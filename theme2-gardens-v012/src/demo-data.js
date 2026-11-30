@@ -1,5 +1,5 @@
-import {localRecords,occupiedIds,occupancy,client,publicRecords} from './local-demo.js?v=mx378twb';
-import {getCurrentFloor,resolveFloorSlotProfile} from './starlight-floors.js?v=mx378twb';
+import {localRecords,occupiedIds,occupancy,client,publicRecords} from './local-demo.js';
+import {getCurrentFloor,resolveFloorSlotProfile} from './starlight-floors.js';
 // Isolated review fixtures: no real memorial data, account, database or production API.
 export const SAMPLE_CHILD_ID='T2-G01-W03-R2-C03';
 export const FIXTURES=Object.freeze({

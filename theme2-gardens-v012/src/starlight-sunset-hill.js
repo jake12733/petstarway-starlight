@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PetStarWay · 노을 언덕 (개인 맞춤형 무지개다리 배웅 테마)
  * - 공동 접속이 아닌 1:1 개인 맞춤형 공간
  * - 푸른 언덕 + 노을빛 하늘 + 저 멀리 반려동물 행성
@@ -7,7 +7,7 @@
  * - 다리가 이어지면 '오늘은 돌아갈게요' 또는 '마지막 인사하기(텍스트 입력 → 친구들과 반려동물 행성으로 배웅 컷신)' 선택
  */
 
-import { t, drawFittedCanvasText } from './starlight-i18n.js?v=20261130bb';
+import { t, drawFittedCanvasText } from './starlight-i18n.js?v=20261130bc';
 
 const HILL_CENTER = Object.freeze({ x: 0, y: 0, z: -240 });
 const PLANET_POS = Object.freeze({ x: 0, y: 22, z: -316 });
@@ -1084,6 +1084,10 @@ export function createSunsetHillTheme({
     set('#slSunsetPlayBtn', t('sunsetPlay'));
     set('#slSunsetPetBtn', t('sunsetPet'));
     set('#slSunsetSnapBtn', t('sunsetSnap'));
+    const stayBtn = gateConfirmDialog.querySelector('#slGateStayBtn');
+    const goBtn = gateConfirmDialog.querySelector('#slGateConfirmBtn');
+    if (stayBtn) stayBtn.textContent = t('gateConfirmStay');
+    if (goBtn) goBtn.textContent = t('gateConfirmGo');
   });
   updateFarewellZoneSign('보리');
   const farewellZoneSignGrp = new T.Group();
@@ -1543,8 +1547,8 @@ export function createSunsetHillTheme({
       </div>
     </div>
     <div class="sl-sunset-farewell-actions">
-      <button type="button" class="sl-mini-btn" id="slGateStayBtn">잠시 후</button>
-      <button type="button" class="sl-sunset-enter-btn" id="slGateConfirmBtn">✨ 확인</button>
+      <button type="button" class="sl-mini-btn" id="slGateStayBtn">${t('gateConfirmStay')}</button>
+      <button type="button" class="sl-sunset-enter-btn" id="slGateConfirmBtn">${t('gateConfirmGo')}</button>
     </div>
   `;
   document.body.append(gateConfirmDialog);

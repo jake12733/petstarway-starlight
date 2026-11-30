@@ -1,14 +1,8 @@
 {
-  "mode": "local-db",
-  "environment": "local",
-  "allowedOrigin": "https://jake12733.github.io",
-  "apiBase": "/__localdb",
-  "development": false,
+  "mode": "disconnected",
+  "allowedOrigin": "http://127.0.0.1:4210",
+  "apiBase": "/__unconnected",
   "cognito": null,
-  "loginProviders": {
-    "google": true,
-    "kakao": true,
-    "apple": true,
-    "email": true
-  }
+  "environment": "isolated-test",
+  "development": false
 }

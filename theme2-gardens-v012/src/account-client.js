@@ -1,6 +1,6 @@
-import {rememberAPIFailure,safeAPIFailure} from './api-diagnostics.js?v=mx378twb';
-import {requestId} from './request-id.js?v=mx378twb';
-import {normalizeAge} from './registration-validation.js?v=mx378twb';
+import {rememberAPIFailure,safeAPIFailure} from './api-diagnostics.js';
+import {requestId} from './request-id.js';
+import {normalizeAge} from './registration-validation.js';
 // No IndexedDB or automatic import. Access tokens are supplied only by the existing auth adapter.
 export class AccountClient{
  constructor({request=(...args)=>fetch(...args),token=()=>null,base='',onClear=()=>{},createURL=b=>URL.createObjectURL(b),revokeURL=u=>URL.revokeObjectURL(u),uuid=()=>requestId(),onCommit=()=>{},onDelete=()=>{}}={}){this.onCommit=onCommit;this.onDelete=onDelete;this.request=request;this.token=token;this.base=base;this.onClear=onClear;this.createURL=createURL;this.revokeURL=revokeURL;this.uuid=uuid;this.records=new Map();this.occupied=new Set();this.urls=new Map();this.controllers=new Set();this.photoRequests=new Map();this.sub=null;this.generation=0;this.pending=null;this.verified=false;}

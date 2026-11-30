@@ -1,12 +1,12 @@
 import{renderSupportContact}from'./support-contact.js';
-import {readLaunchAccess,launchPeriodText} from './launch-access.js?v=mx378twb';
+import {readLaunchAccess,launchPeriodText} from './launch-access.js';
 import{client,connection,development,logout}from'./local-demo.js';
 import{readSession}from'./account-auth.js';
 import{spaces}from'./space-client.js';
 import{requestId}from'./request-id.js';
 import{appendBusinessInfo}from'./business-info.js';
 import{renderToyProductCopy,toyCheckoutStatus}from'./toy-product-copy.js';
-import {startSeatRenewal} from './seat-payment.js?v=mx378twb';
+import {startSeatRenewal} from './seat-payment.js';
 export function mountMyPage({login,register,visit,editPhoto,readLetters,toys,pause}){
  const iconPaths={'person':'<circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/>','▧':'<rect x="3" y="4" width="18" height="16" rx="1"/><circle cx="8" cy="9" r="1.5"/><path d="m4 18 5-5 4 3 3-5 4 7"/>','◇':'<path d="m12 2 9 5v10l-9 5-9-5V7zm0 10v10M3 7l9 5 9-5"/>','▣':'<rect x="2" y="5" width="20" height="15" rx="2"/><path d="M2 10h20M6 16h4"/>','bell':'<path d="M5 16h14l-2-4V9a5 5 0 0 0-10 0v3zm5 4h4M12 2v2"/>','ⓘ':'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>','chat':'<path d="M21 11a9 8 0 0 1-9 8H8l-5 3 1-6a8 8 0 0 1-1-5 9 8 0 0 1 18 0Z"/>','⚙':'<path d="m10 2 4 0 1 3 3 1 3 3-2 3 1 4-3 2-3-1-2 4-4-1-1-3-4-1-1-4 3-2 0-4 4-1Z"/><circle cx="12" cy="12" r="3"/>'};
  const icon=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(iconPaths[name]||'')+'</svg>';

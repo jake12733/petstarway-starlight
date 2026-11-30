@@ -1,6 +1,6 @@
-import {readRegistrationIntent,markRegistrationIntent} from './registration-auth.js?v=mx378twb';
-import {ENTRY} from './deployment.js?v=mx378twb';
-import {completeLogin,config,safeReturnPath,recordLoginDiagnostic,readLoginDiagnostic,loginFailureMessage,extractOAuthFailure} from './account-auth.js?v=mx378twb';
+import {readRegistrationIntent,markRegistrationIntent} from './registration-auth.js';
+import {ENTRY} from './deployment.js';
+import {completeLogin,config,safeReturnPath,recordLoginDiagnostic,readLoginDiagnostic,loginFailureMessage,extractOAuthFailure} from './account-auth.js';
 const status=document.getElementById('message'),button=document.getElementById('login');button.onclick=()=>location.assign(ENTRY+'?login=1');
 const search=location.search,oauthFailure=extractOAuthFailure(search);history.replaceState(null,'',location.pathname);button.hidden=true;
 try{if(!config.redirectUri||new URL(config.redirectUri).origin!==location.origin||new URL(config.redirectUri).pathname.replace(/\/$/,'')!==location.pathname.replace(/\/$/,'')){recordLoginDiagnostic(sessionStorage,{stage:'callback',code:'callback_path',status:'failed'});throw Error('Callback mismatch');}const returnTo=await completeLogin(search,sessionStorage,fetch,Date.now(),oauthFailure);markRegistrationIntent(sessionStorage,'authenticated');recordLoginDiagnostic(sessionStorage,{stage:'return_redirect',status:'started',provider:readLoginDiagnostic(sessionStorage)?.provider,code:'request_started'});location.replace(returnTo);}catch(e){const intent=readRegistrationIntent(sessionStorage);if(intent){markRegistrationIntent(sessionStorage,'failed');location.replace(safeReturnPath(intent.returnTo));}else{status.textContent=loginFailureMessage(sessionStorage);button.hidden=false;}}

@@ -1,4 +1,4 @@
-import {WORLD_LOOK,clampWorldPitch} from './world-camera.js?v=mx378twb';
+import {WORLD_LOOK,clampWorldPitch} from './world-camera.js';
 export function createWorldLook(canvas,{blocked,getLook,setLook,onManual,onPick}){
  let pointer=null;const cancel=()=>{const id=pointer?.id;pointer=null;if(id!==undefined&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);};
  canvas.addEventListener('pointerdown',e=>{if(e.target!==canvas||e.button!==0||pointer||blocked())return;e.preventDefault();canvas.setPointerCapture(e.pointerId);pointer={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,dragging:false};});

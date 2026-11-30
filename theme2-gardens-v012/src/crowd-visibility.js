@@ -1,4 +1,4 @@
-import {toLocal} from './layout.js?v=mx378twb';
+import {toLocal} from './layout.js';
 // Analytic wall/solid visibility. No distance threshold and no per-agent scene raycasts.
 export function crowdOccluder(layout,shop,desk){const c=layout.config;
  function box(a,b,x0,x1,z0,z1,y0,y1){let lo=0,hi=1;for(const [p,q,min,max]of[[a.x,b.x,x0,x1],[a.y,b.y,y0,y1],[a.z,b.z,z0,z1]]){const d=q-p;if(Math.abs(d)<1e-8){if(p<min||p>max)return false;continue;}let t=(min-p)/d,u=(max-p)/d;if(t>u)[t,u]=[u,t];lo=Math.max(lo,t);hi=Math.min(hi,u);if(lo>hi)return false;}return hi>.001&&lo<.995;}

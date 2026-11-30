@@ -1,9 +1,9 @@
 import * as T from '../vendor/three.module.js';
-import {softDisc} from './bouquet.js?v=mx378twb';
-import {createCharacter} from './ongi/character.js?v=mx378twb';
-import {STEP_PHASE_PER_METER} from './ongi/gait.js?v=mx378twb';
-import {toWorld,ringPoint} from './layout.js?v=mx378twb';
-import {clearSegment} from './route.js?v=mx378twb';
+import {softDisc} from './bouquet.js';
+import {createCharacter} from './ongi/character.js';
+import {STEP_PHASE_PER_METER} from './ongi/gait.js';
+import {toWorld,ringPoint} from './layout.js';
+import {clearSegment} from './route.js';
 const TAU=Math.PI*2,FRAME=48,MAX=300;
 export function makeCrowdReview({scene,layout,blocked,groundAt,occluders,visitor,setCamera,setScale,getMetrics,params}){
  const c=layout.config,root=new T.Group();root.name='LOCAL synthetic animated visitors · no networking';scene.add(root);

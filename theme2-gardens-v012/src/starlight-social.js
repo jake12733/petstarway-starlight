@@ -3,8 +3,8 @@
  * - Strict CSP 준수 (외부 CDN/인라인 스타일 없음, 동일 출처 SSE / Canvas / MediaRecorder)
  */
 
-import { makeNiche, disposeNiche, NICHE } from './niche-model.js?v=mx378twb';
-import { detailOrbit, nicheFit } from './niche-controls.js?v=mx378twb';
+import { makeNiche, disposeNiche, NICHE } from './niche-model.js';
+import { detailOrbit, nicheFit } from './niche-controls.js';
 import {
   SOMANG_SEAT_ID,
   SOMANG_PROFILE,
@@ -12,8 +12,8 @@ import {
   loadSavedPetAlbum,
   removePhotoFromPetAlbum,
   drawCoverPhotoWithMotion,
-} from './starlight-pet-albums.js?v=mx378twb';
-import { getCurrentFloor, getFloorHeroWallShowcase } from './starlight-floors.js?v=mx378twb';
+} from './starlight-pet-albums.js';
+import { getCurrentFloor, getFloorHeroWallShowcase } from './starlight-floors.js';
 
 function getRealisticPhotoForSpecies(species = '', petId = '') {
   const s = `${species} ${petId}`;

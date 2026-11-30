@@ -1,9 +1,9 @@
-import {fitTripo} from './tripo-fit.js?v=mx378twb';
-import {toyLoadScope,expectedToyCancellation} from './toy-load-scope.js?v=mx378twb';
-import {loadToyModel,placementPose,chooseVisibleToys} from './toy-model.js?v=mx378twb';
+import {fitTripo} from './tripo-fit.js';
+import {toyLoadScope,expectedToyCancellation} from './toy-load-scope.js';
+import {loadToyModel,placementPose,chooseVisibleToys} from './toy-model.js';
 // Local development placement viewer only. Original v012 is not modified.
-import * as T from '../vendor/three.module.js';import {client,development,revalidateAccount} from './local-demo.js?v=mx378twb';
-import {fitToy,TOY_BAY} from './toy-fit.js?v=mx378twb';
+import * as T from '../vendor/three.module.js';import {client,development,revalidateAccount} from './local-demo.js';
+import {fitToy,TOY_BAY} from './toy-fit.js';
 export function mountShopToys(scene,layout){
  const root=new T.Group();root.name='Owner-only custom toy placements - isolated developer work';scene.add(root);
  let epoch=0,busy=false,again=false,focus=null,camera=null,lastUpdate=0,viewRevision=0;const report=window.__shopToyReport={loaded:[],errors:[],cancelled:0};const loaded=new Map();

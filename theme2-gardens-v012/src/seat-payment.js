@@ -1,4 +1,4 @@
-import {retainSeatFailure,seatErrorCode,recordSeatPhase,seatRequestShape} from './seat-checkout-errors.js?v=mx378twb';
+import {retainSeatFailure,seatErrorCode,recordSeatPhase,seatRequestShape} from './seat-checkout-errors.js';
 const key='petstarway.seat-test-payment';
 let busy=false,sdkPromise;
 export function validateSeatCheckout(checkout){const mode=checkout?.order?.mode,prefix=mode==='TEST'?'test':mode==='LIVE'?'live':null;if(!prefix||!new RegExp('^'+prefix+'_ck_[A-Za-z0-9]+$').test(checkout.clientKey||'')||checkout.order.amount!==2900||checkout.order.state!=='CREATED')throw Error('자리 결제 주문과 연결 상태를 다시 확인해주세요.');return checkout;}

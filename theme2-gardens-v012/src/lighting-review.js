@@ -1,4 +1,4 @@
-import {openDemo,client,login,occupancy,refreshOccupancy} from './local-demo.js?v=mx378twb';
+import {openDemo,client,login,occupancy,refreshOccupancy} from './local-demo.js';
 const $=id=>document.getElementById(id),key='petstarway.v008.visual-test-records';
 const targets=[['02',1,2],['02',2,4],['02',3,3],['02',4,1],['03',1,4],['03',2,3],['03',3,2],['03',4,4],['04',1,3],['04',2,2],['04',3,4],['04',4,3]].map(([w,r,c],i)=>({id:`T2-G01-W${w}-R${r}-C0${c}`,name:i===5?'별이 · 샘플':i===6?'나비 · 샘플':'빛검수 '+String(i+1).padStart(2,'0'),scope:i===6?'private':'public',picture:i===5?'dog':i===6?'cat':null}));
 let tracked=JSON.parse(localStorage.getItem(key)||'[]');

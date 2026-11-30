@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import {createCharacter} from './ongi/character.js?v=mx378twb';
+import {createCharacter} from './ongi/character.js';
 // One shared animated geometry per material/LOD, not one draw or CPU skeleton per visitor.
 export function crowdGPU(root,max=300){
  const source=createCharacter('#8d9b80');source.update(1,0,0,0);source.g.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(source.g),height=bounds.getSize(new T.Vector3()).y,unit=1.65/height,parts=[];source.g.traverse(o=>{if(o.isMesh)parts.push(o);});

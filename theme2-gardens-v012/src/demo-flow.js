@@ -1,15 +1,15 @@
-import {launchPeriodText} from './launch-access.js?v=mx378twb';
-import {privateDraftEnvelope,expiredPrivateDraft} from './privacy-browser.js?v=mx378twb';
-import {registrationMessages as rm} from './registration-messages.js?v=mx378twb';
-import {readRegistrationIntent,saveRegistrationIntent,clearRegistrationIntent} from './registration-auth.js?v=mx378twb';
-import {safeReturnPath,readLoginDiagnostic,recordLoginDiagnostic,loginFailureMessage} from './account-auth.js?v=mx378twb';
-import {localRecords,saveDemo,CONNECTION_MESSAGE,client,login,logout,completeLocalDbLogin,occupancy,connection,development} from './local-demo.js?v=mx378twb';
-import {validateRegistration} from './registration-validation.js?v=mx378twb';
-import {loginSheetMarkup,makeLoginSheet,setProviderButtonState} from './login-sheet.js?v=mx378twb';
-import {mountLocalDbAuth} from './local-db-auth-ui.js?v=mx378twb';
-import {requestId} from './request-id.js?v=mx378twb';
-import {savePetVideo,loadPetVideo,deletePetVideo} from './starlight-pet-albums.js?v=mx378twb';
-import {getCurrentFloor,recordPetOnFloor} from './starlight-floors.js?v=mx378twb';
+import {launchPeriodText} from './launch-access.js';
+import {privateDraftEnvelope,expiredPrivateDraft} from './privacy-browser.js';
+import {registrationMessages as rm} from './registration-messages.js';
+import {readRegistrationIntent,saveRegistrationIntent,clearRegistrationIntent} from './registration-auth.js';
+import {safeReturnPath,readLoginDiagnostic,recordLoginDiagnostic,loginFailureMessage} from './account-auth.js';
+import {localRecords,saveDemo,CONNECTION_MESSAGE,client,login,logout,completeLocalDbLogin,occupancy,connection,development} from './local-demo.js';
+import {validateRegistration} from './registration-validation.js';
+import {loginSheetMarkup,makeLoginSheet,setProviderButtonState} from './login-sheet.js';
+import {mountLocalDbAuth} from './local-db-auth-ui.js';
+import {requestId} from './request-id.js';
+import {savePetVideo,loadPetVideo,deletePetVideo} from './starlight-pet-albums.js';
+import {getCurrentFloor,recordPetOnFloor} from './starlight-floors.js';
 export function makeDemoFlow({layout,profile,focusSlot,visitOwnedSeat,refresh,chooseEmpty,review,readOnly=false,captureNavigation=()=>null,prepareRegistration=async()=>{},previewRegistration=()=>{},finishRegistration=async()=>{},closeRegistration=()=>{},registrationAccess=async()=>null,confirmRegistration=async()=>false}){
  const draftKey='petstarway.v012.registrationDraft';
  const authDialog=document.createElement('dialog');authDialog.id='registrationLogin';authDialog.setAttribute('aria-labelledby','registrationLoginTitle');

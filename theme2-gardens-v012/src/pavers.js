@@ -1,4 +1,4 @@
-import {lanternField} from './lantern-bake.js?v=mx378twb';
+import {lanternField} from './lantern-bake.js';
 import * as T from '../vendor/three.module.js';
 // Periodic jittered-site Voronoi paving. 64 shared stones, matching edges, no regular hex grid.
 export function stonePavers(spacing=.68,gap=.022,depth=.13){const period=8,hash=(x,z)=>{const n=Math.sin(((x%period+period)%period)*127.1+((z%period+period)%period)*311.7+19.7)*43758.5453;return n-Math.floor(n);},site=(x,z)=>({x:x*spacing+(hash(x,z)-.5)*spacing*.64,z:z*spacing+(hash(z+3,x+1)-.5)*spacing*.64});const meshes=[];

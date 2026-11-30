@@ -1,5 +1,5 @@
-import {bakedMaterial,lanternField} from './lantern-bake.js?v=mx378twb';
-import {spatialInstances} from './cull.js?v=mx378twb';
+import {bakedMaterial,lanternField} from './lantern-bake.js';
+import {spatialInstances} from './cull.js';
 import * as T from '../vendor/three.module.js';
 function createHydrangeaGeometry(p,ix,uv,colors){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);if(uv)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));if(colors)g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();return g;}
 export function makeHydrangeaFlowerGeo(){

@@ -1,5 +1,5 @@
-import {workshopAccess} from './workshop-plan.js?v=mx378twb';
-import * as T from '../vendor/three.module.js';import {toLocal,toWorld} from './layout.js?v=mx378twb';
+import {workshopAccess} from './workshop-plan.js';
+import * as T from '../vendor/three.module.js';import {toLocal,toWorld} from './layout.js';
 export const nicheScale=c=>c.nicheScale||1;
 export function sourceSlot(s,c){const k=nicheScale(c),base=c.sourceGeometry||c;return {...s,x:s.local.x/k,z:s.local.z/k,y:base.baseHeight+(s.row-.5)*base.rowPitch,yaw:s.angle,local:{x:s.local.x/k,z:s.local.z/k}};}
 export function gardenMatrix(g,c){const k=nicheScale(c);return new T.Matrix4().makeRotationY(g.angle).scale(new T.Vector3(k,k,k)).setPosition(g.x,c.baseHeight*(1-k),g.z);}

@@ -1,6 +1,6 @@
-import {startupAsset} from './startup-assets.js?v=mx378twb';
+import {startupAsset} from './startup-assets.js';
 import * as T from '../vendor/three.module.js';
-import {batchStatic} from './batch.js?v=mx378twb';
+import {batchStatic} from './batch.js';
 export async function makeCherry(scene,{woodOnly=false,localLight=true,goldStrength=1.25}={}){
 const meta=await startupAsset('assets/cherry-trunk.json','json');const field={sample:()=>1,visible:()=>1};const root=new T.Group();root.name='v004 layered crown on preserved v002 scaffold';scene.add(root);let seed=2844;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const barkAtlas=new T.TextureLoader().load('assets/hd/bark-tile.webp');barkAtlas.colorSpace=T.SRGBColorSpace;barkAtlas.wrapS=barkAtlas.wrapT=T.RepeatWrapping;barkAtlas.anisotropy=4;

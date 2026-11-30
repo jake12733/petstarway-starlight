@@ -1,5 +1,5 @@
 // Public SPA configuration. No client secret belongs in browser code.
-import {validateDeployment,ENTRY} from './deployment.js?v=mx378twb';
+import {validateDeployment,ENTRY} from './deployment.js';
 const configURL=new URL('../account-config.json',import.meta.url);if(new URLSearchParams(location.search).get('dev')==='1')configURL.search='dev=1';
 export const deployment=validateDeployment(await fetch(configURL,{cache:'no-store',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('계정 연결 설정을 읽지 못했습니다.');return r.json();}),location.origin);
 export const config=Object.freeze(deployment.cognito||{});

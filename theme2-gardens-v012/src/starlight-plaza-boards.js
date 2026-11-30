@@ -1,12 +1,12 @@
-﻿/**
+/**
  * PetStarWay · 중앙 벚꽃나무 광장 좌·우 3D 나무판자 게시판 & 이번 달 반려동물 기일 추모 보드
  * - 좌측 (-7.6, +5.8): 전통 공원형 나무판자 게시판 (지붕 + 처마 랜턴 + 나무 판자 + 핀으로 꽂힌 게시글)
  * - 우측 (+7.6, +5.8): 이번 달 반려동물 기일 추모 보드 (나무 스탠드 + 반려동물 실사 사진 + 프로필 + 3D 추모칸 바로가기)
  * - Strict CSP 준수 (외부 CDN·인라인 스타일 없음)
  */
 
-import { SOMANG_PROFILE, SOMANG_SEAT_ID, SOMANG_PHOTOS } from './starlight-pet-albums.js?v=mx378twb';
-import { t, drawFittedCanvasText } from './starlight-i18n.js?v=20261130bb';
+import { SOMANG_PROFILE, SOMANG_SEAT_ID, SOMANG_PHOTOS } from './starlight-pet-albums.js';
+import { t, drawFittedCanvasText } from './starlight-i18n.js?v=20261130bc';
 
 const BOARD_POSTS_STORAGE_KEY = 'petstarway_plaza_board_posts_v1';
 const ANNIV_HEARTS_STORAGE_KEY = 'petstarway_plaza_anniv_hearts_v1';

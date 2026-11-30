@@ -1,11 +1,11 @@
-import {sweepPrivateBrowser,allowPrivateDraftWrites} from './privacy-browser.js?v=mx378twb';
+import {sweepPrivateBrowser,allowPrivateDraftWrites} from './privacy-browser.js';
 void sweepPrivateBrowser();
-import {OccupancyState,OccupancyPoller} from './occupancy-state.js?v=mx378twb';
-import {AccountClient} from './account-client.js?v=mx378twb';
-import {deployment,readSession,clearSession,createLogin} from './account-auth.js?v=mx378twb';
-import {startSeatPayment} from './seat-payment.js?v=mx378twb';
-import {authenticationProvider} from './login-sheet.js?v=mx378twb';
-import {ENTRY,connectionLabel} from './deployment.js?v=mx378twb';
+import {OccupancyState,OccupancyPoller} from './occupancy-state.js';
+import {AccountClient} from './account-client.js';
+import {deployment,readSession,clearSession,createLogin} from './account-auth.js';
+import {startSeatPayment} from './seat-payment.js';
+import {authenticationProvider} from './login-sheet.js';
+import {ENTRY,connectionLabel} from './deployment.js';
 export const CONNECTION_MESSAGE='서버 저장이 확인된 뒤에 자리 등록이 완료됩니다.';
 export const publicRecords=new Map(),occupancy=new OccupancyState();
 export const connection=deployment;

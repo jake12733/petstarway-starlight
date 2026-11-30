@@ -6,10 +6,10 @@
  *   등록/저장 이벤트 발생 시 자동으로 갱신
  */
 
-import { toWorld } from './layout.js?v=mx378twb';
-import { sourceSlot, gardenMatrix } from './world-scale.js?v=mx378twb';
-import { SOMANG_SEAT_ID, drawCoverPhotoWithMotion } from './starlight-pet-albums.js?v=mx378twb';
-import { getCurrentFloor, buildFloorGardenRisingRoster, getFloorHeroWallShowcase } from './starlight-floors.js?v=mx378twb';
+import { toWorld } from './layout.js';
+import { sourceSlot, gardenMatrix } from './world-scale.js';
+import { SOMANG_SEAT_ID, drawCoverPhotoWithMotion } from './starlight-pet-albums.js';
+import { getCurrentFloor, buildFloorGardenRisingRoster, getFloorHeroWallShowcase } from './starlight-floors.js';
 
 const FALLBACK_GARDEN_ROSTER = [
   [

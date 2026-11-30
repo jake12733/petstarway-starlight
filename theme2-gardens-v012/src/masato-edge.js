@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.js';
-import {MASATO} from './masato-ground.js?v=mx378twb';
-import {workshopDoor,WORKSHOP} from './workshop-plan.js?v=mx378twb';
-import {toLocal} from './layout.js?v=mx378twb';
+import {MASATO} from './masato-ground.js';
+import {workshopDoor,WORKSHOP} from './workshop-plan.js';
+import {toLocal} from './layout.js';
 // Merge shallow earth shoulders into the one existing terrain. Stone, walking
 // heights and navigation stay untouched; no overlay plane or extra draw call.
 export function integrateMasatoEdges(mesh,items,paving,layout){

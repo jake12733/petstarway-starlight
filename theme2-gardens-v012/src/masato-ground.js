@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import {WORKSHOP} from './workshop-plan.js?v=mx378twb';
+import {WORKSHOP} from './workshop-plan.js';
 export const MASATO=Object.freeze({height:-.16,radius:240,segments:96,textureSize:256,tileMetres:1.28,color:0xbda58a});
 // Deterministic low-contrast millimetre grain: generated once, mipmapped, no particles.
 export function masatoPixels(){const bytes=new Uint8Array(MASATO.textureSize**2*4);let seed=41837;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);for(let y=0;y<MASATO.textureSize;y++)for(let x=0;x<MASATO.textureSize;x++){const i=(y*MASATO.textureSize+x)*4,n=rnd(),grain=n<.08?174+rnd()*32:220+rnd()*35;bytes[i]=grain;bytes[i+1]=grain-1;bytes[i+2]=grain-3;bytes[i+3]=255;}return bytes;}

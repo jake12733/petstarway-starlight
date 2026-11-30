@@ -1,4 +1,4 @@
-import * as T from '../vendor/three.module.js';import {cameraDetailFront} from './motion-runtime.js?v=mx378twb';
+import * as T from '../vendor/three.module.js';import {cameraDetailFront} from './motion-runtime.js';
 const ANGLES=[0,.35,-.35,.65,-.65];
 export function createFollowController(){
  const position=new T.Vector3(),target=new T.Vector3(),lastPlayer=new T.Vector3(Infinity,0,Infinity),offset=new T.Vector3(),wanted=new T.Vector3(),frames=Array.from({length:8},()=>new T.Vector3()),result={position,target,distance:3.7,hide:false,fallback:false,framePoints:frames,probeCalls:0};let lastTime=-Infinity,lastYaw=Infinity,lastFocus=false,angle=0,distance=3.7,ready=false;

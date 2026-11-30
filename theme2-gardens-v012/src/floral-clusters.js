@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.js';
-import {toWorld} from './layout.js?v=mx378twb';
-import {bakedMaterial,lanternField} from './lantern-bake.js?v=mx378twb';
+import {toWorld} from './layout.js';
+import {bakedMaterial,lanternField} from './lantern-bake.js';
 
 // Authored cluster placements, not a row of equally spaced individual flowers.
 // The same eight organ-cluster prototypes serve one study garden and the later rollout.

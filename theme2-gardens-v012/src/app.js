@@ -1,35 +1,36 @@
-﻿import {registrationAccessMessage} from './registration-messages.js?v=mx378twb';
-import {startupAsset} from './startup-assets.js?v=mx378twb';
+import {registrationAccessMessage} from './registration-messages.js';
+import {t as trText,drawFittedCanvasText} from './starlight-i18n.js?v=20261130bc';
+import {startupAsset} from './startup-assets.js';
 const startupStage=detail=>window.dispatchEvent(new CustomEvent('petstarway-startup-stage',{detail}));
-import {readLaunchAccess,launchPeriodText} from './launch-access.js?v=mx378twb';
-import {mountSurfaceProbe} from './surface-probe.js?v=mx378twb';
-import {seatArrivalMessage,seatBlockedMessage} from './owned-toy-controls.js?v=mx378twb';
-import {mountMyPage} from './my-page.js?v=mx378twb';
-import {mountStarlightAddons} from './starlight-addons.js?v=20261130bb';
-import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.js?v=mx378twb';
-import {PORTAL_POS} from './starlight-heaven-portal.js?v=mx378twb';
-import {WORLD_CHARACTER_SCALE} from './world-character-units.js?v=mx378twb';
-import {makeExpandedWorkshop} from './expanded-workshop.js?v=mx378twb';import {makeWorkshopItems} from './workshop-items.js?v=mx378twb';import {makeWorkshopStudio} from './workshop-studio.js?v=mx378twb';import {makeAtelierPanel} from './atelier-panel.js?v=mx378twb';import {WORKSHOP,insideWorkshop,workshopDoor,workshopExitPoints} from './workshop-plan.js?v=mx378twb';
-import {makeNicheDetail} from './niche-detail.js?v=mx378twb';
-import {createWorldCamera as createFollowController,cameraGeometryClearance,clampWorldPitch} from './world-camera.js?v=mx378twb';import {createWorldLook} from './world-look.js?v=mx378twb';import {integrateMovement,frameRecorder,advanceRoute} from './motion-runtime.js?v=mx378twb';
-import {worldDetailViews} from './world-detail-views.js?v=mx378twb';
+import {readLaunchAccess,launchPeriodText} from './launch-access.js';
+import {mountSurfaceProbe} from './surface-probe.js';
+import {seatArrivalMessage,seatBlockedMessage} from './owned-toy-controls.js';
+import {mountMyPage} from './my-page.js';
+import {mountStarlightAddons} from './starlight-addons.js?v=20261130bc';
+import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.js';
+import {PORTAL_POS} from './starlight-heaven-portal.js';
+import {WORLD_CHARACTER_SCALE} from './world-character-units.js';
+import {makeExpandedWorkshop} from './expanded-workshop.js';import {makeWorkshopItems} from './workshop-items.js';import {makeWorkshopStudio} from './workshop-studio.js';import {makeAtelierPanel} from './atelier-panel.js';import {WORKSHOP,insideWorkshop,workshopDoor,workshopExitPoints} from './workshop-plan.js';
+import {makeNicheDetail} from './niche-detail.js';
+import {createWorldCamera as createFollowController,cameraGeometryClearance,clampWorldPitch} from './world-camera.js';import {createWorldLook} from './world-look.js';import {integrateMovement,frameRecorder,advanceRoute} from './motion-runtime.js';
+import {worldDetailViews} from './world-detail-views.js';
 
-import {mapGardenPlacements,signLocal,restoreWorldPose} from './world-scale.js?v=mx378twb';
+import {mapGardenPlacements,signLocal,restoreWorldPose} from './world-scale.js';
 
-import {makeWorkshopFlow} from './workshop-flow.js?v=mx378twb';import {makeWorkshopStaff} from './workshop-staff.js?v=mx378twb';
-import {mountShopToys} from './shop-toys.js?v=mx378twb';
-import {readRegistrationIntent,validRegistrationNavigation} from './registration-auth.js?v=mx378twb';
+import {makeWorkshopFlow} from './workshop-flow.js';import {makeWorkshopStaff} from './workshop-staff.js';
+import {mountShopToys} from './shop-toys.js';
+import {readRegistrationIntent,validRegistrationNavigation} from './registration-auth.js';
 import {createJoystick} from './touch-joystick.js?v=joy1';
-import {viewParameters} from './deployment.js?v=mx378twb';
-import {gpuProfile} from './gpu-profile.js?v=mx378twb';
-import {crowdOccluder} from './crowd-visibility.js?v=mx378twb';
-import {makeSpaceProps} from './space-props.js?v=mx378twb';import {makeSpaceUI} from './space-ui.js?v=mx378twb';
-import {makeMaterials as makePreviousMaterials} from './materials-v007.js?v=mx378twb';
-import {makeStarlights as makeChampagneLights} from './starlights.js?v=mx378twb';import {makeStarlights as makePreviousLights} from './starlights-v007.js?v=mx378twb';import {OccupancyState} from './occupancy-state.js?v=mx378twb';
-import {eveningLights} from '../src/scene-lighting.js';import {configureLanternBake} from './lantern-bake.js?v=mx378twb';
-import {floralPlan,makeFloralClusters} from './floral-clusters.js?v=mx378twb';
-import {makeVisitor,measuredCharacter} from './actors.js?v=mx378twb';import {facilityBlock,facilityGround,facilityLocal} from './facilities.js?v=mx378twb';import {openDemo,client,localRecords,occupancy,refreshOccupancy,testOccupancyFailure,development} from './local-demo.js?v=mx378twb';import {makeDemoFlow} from './demo-flow.js?v=mx378twb';
-import * as T from '../vendor/three.module.js';import {createLayout,toWorld,toLocal,slotCamera,makeCollision,ringPoint} from './layout.js?v=mx378twb';import {profile,SAMPLE_CHILD_ID} from './demo-data.js?v=mx378twb';import {makeMaterials,roundedBox} from './materials.js?v=mx378twb';import {createGardenFactory,instanceGardens} from './garden.js?v=mx378twb';import {plantingPlan,lanternPlan,makeLandscape,makeForest} from './landscape.js?v=mx378twb';import {makeHydrangeas,makeHydrangeaFlowerGeo} from './hydrangea.js?v=mx378twb';import {makeCherry} from './tree.js?v=mx378twb';import {makeShop} from './model.js?v=mx378twb';import {makeDesk} from './desk.js?v=mx378twb';import {batchStatic} from './batch.js?v=mx378twb';import {createCharacter} from './ongi/character.js?v=mx378twb';import {guideRoute,detour,focusBezier,shortestAngle} from './route.js?v=mx378twb';
+import {viewParameters} from './deployment.js';
+import {gpuProfile} from './gpu-profile.js';
+import {crowdOccluder} from './crowd-visibility.js';
+import {makeSpaceProps} from './space-props.js';import {makeSpaceUI} from './space-ui.js';
+import {makeMaterials as makePreviousMaterials} from './materials-v007.js';
+import {makeStarlights as makeChampagneLights} from './starlights.js';import {makeStarlights as makePreviousLights} from './starlights-v007.js';import {OccupancyState} from './occupancy-state.js';
+import {eveningLights} from '../src/scene-lighting.js';import {configureLanternBake} from './lantern-bake.js';
+import {floralPlan,makeFloralClusters} from './floral-clusters.js';
+import {makeVisitor,measuredCharacter} from './actors.js';import {facilityBlock,facilityGround,facilityLocal} from './facilities.js';import {openDemo,client,localRecords,occupancy,refreshOccupancy,testOccupancyFailure,development} from './local-demo.js';import {makeDemoFlow} from './demo-flow.js';
+import * as T from '../vendor/three.module.js';import {createLayout,toWorld,toLocal,slotCamera,makeCollision,ringPoint} from './layout.js';import {profile,SAMPLE_CHILD_ID} from './demo-data.js';import {makeMaterials,roundedBox} from './materials.js';import {createGardenFactory,instanceGardens} from './garden.js';import {plantingPlan,lanternPlan,makeLandscape,makeForest} from './landscape.js';import {makeHydrangeas,makeHydrangeaFlowerGeo} from './hydrangea.js';import {makeCherry} from './tree.js';import {makeShop} from './model.js';import {makeDesk} from './desk.js';import {batchStatic} from './batch.js';import {createCharacter} from './ongi/character.js';import {guideRoute,detour,focusBezier,shortestAngle} from './route.js';
 const $=id=>document.getElementById(id),params=viewParameters(location.search,development),canvas=$('scene'),notice=$('notice'),debug=$('debug'),mode=development?(params.get('mode')||'visit'):'visit',blockout=mode==='blockout',load=mode==='load',review=development&&(params.has('review')||params.has('debug')||mode!=='visit');document.body.classList.toggle('review',review);$('reviewTools').hidden=!review;let thirdPerson=true,staffWelcomed=false,pickPurpose='visit',demo=null,memorial=null,nicheDetail=null;let demoBootDone=false;const demoBoot=openDemo().catch(()=>console.warn('Account server unavailable; no local data imported')).finally(()=>{demoBootDone=true;});if(params.has('capture'))document.body.classList.add('capture');debug.hidden=!review||!params.has('debug');
 canvas.tabIndex=0;
 startupStage('LAYOUT');const c=await startupAsset('layout-config.json'),layout=createLayout(c),sourceLayout=createLayout(c.sourceGeometry||c),materials=(review&&params.get('starStyle')==='v007'?makePreviousMaterials:makeMaterials)(c),scene=new T.Scene();scene.background=new T.Color(0x283452);scene.fog=new T.FogExp2(0x283d50,.010);const camera=new T.PerspectiveCamera(c.camera.fov,1,.045,260),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});renderer.debug.checkShaderErrors=false;renderer.setPixelRatio(Math.min(devicePixelRatio,1.0));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=c.camera.exposure;renderer.shadowMap.enabled=false;
@@ -48,7 +49,7 @@ const factory=createGardenFactory(c.sourceGeometry||c,materials,plants),gardenMo
 
 const cameraSolids=[...gardenModel.meshes.filter(o=>[materials.stone,materials.backStone,materials.wood].includes(o.material)),...[...(shop?.root.children||[]),...(desk?.root.children||[])].flatMap(root=>{const out=[];root.traverse(o=>{if(o.isMesh)out.push(o);});return out;})];let cameraClearance=Object.assign((a,w)=>a.distanceTo(w),{hit:false,detail:null,normal:new T.Vector3(),point:new T.Vector3(),traceEnabled:false,stats:()=>({rays:0,objects:cameraSolids.length})});
 const starMode=review&&['all','off'].includes(params.get('starReview'))?params.get('starReview'):'server';let starState=occupancy;if(starMode!=='server'){starState=new OccupancyState({ids:layout.slots.map(s=>s.id)});starState.snapshot({seats:layout.slots.map(s=>({seatId:s.id,occupied:starMode==='all'}))});$('lightReviewTag').hidden=false;$('lightReviewTag').textContent=starMode==='all'?'가상 1,000칸 점등 부하 검수 · 서버 미등록':'별빛 OFF 비교 · 등록 자료는 동일';if(starMode==='all'){for(const id of ['prepare','registerHere'])$(id).disabled=true;}}const stars=(review&&params.get('starStyle')==='v007'?makePreviousLights:makeChampagneLights)(scene,layout,starState);
-const labels=new T.Group();scene.add(labels);for(const g of layout.gardens){const cv=document.createElement('canvas');cv.width=512;cv.height=256;const ctx=cv.getContext('2d');ctx.fillStyle='#ede5d4';ctx.fillRect(0,0,512,256);ctx.strokeStyle='#a8926a';ctx.lineWidth=10;ctx.strokeRect(8,8,496,240);ctx.fillStyle='#1f1912';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='800 110px "Gowun Batang","Pretendard",serif';ctx.fillText('정원 '+g.id.slice(1),256,132);const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.anisotropy=8;const post=new T.Mesh(roundedBox(.74,.74,.22),materials.stone),p=toWorld(g,signLocal(c).x,signLocal(c).z);post.position.set(p.x,.20,p.z);post.rotation.y=g.angle;scene.add(post);const text=new T.Mesh(new T.PlaneGeometry(.65,.28),new T.MeshBasicMaterial({map:tex,toneMapped:false}));text.position.set(p.x-Math.sin(g.angle)*.12,.38,p.z-Math.cos(g.angle)*.12);text.rotation.y=g.angle+Math.PI;scene.add(text);const sp=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false}));sp.position.set(g.x,4.4,g.z);sp.scale.set(3.6,1.8,1);labels.add(sp);}
+const gardenSignRedraws=[];const labels=new T.Group();scene.add(labels);for(const g of layout.gardens){const cv=document.createElement('canvas');cv.width=512;cv.height=256;const ctx=cv.getContext('2d');const drawGardenSign=()=>{ctx.fillStyle='#ede5d4';ctx.fillRect(0,0,512,256);ctx.strokeStyle='#a8926a';ctx.lineWidth=10;ctx.strokeRect(8,8,496,240);drawFittedCanvasText(ctx,trText('signGarden',g.id.slice(1)),256,128,448,{baseSize:106,minSize:46,weight:'800',color:'#1f1912',align:'center'});};drawGardenSign();const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.anisotropy=8;gardenSignRedraws.push(()=>{drawGardenSign();tex.needsUpdate=true;});const post=new T.Mesh(roundedBox(.74,.74,.22),materials.stone),p=toWorld(g,signLocal(c).x,signLocal(c).z);post.position.set(p.x,.20,p.z);post.rotation.y=g.angle;scene.add(post);const text=new T.Mesh(new T.PlaneGeometry(.65,.28),new T.MeshBasicMaterial({map:tex,toneMapped:false}));text.position.set(p.x-Math.sin(g.angle)*.12,.38,p.z-Math.cos(g.angle)*.12);text.rotation.y=g.angle+Math.PI;scene.add(text);const sp=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false}));sp.position.set(g.x,4.4,g.z);sp.scale.set(3.6,1.8,1);labels.add(sp);}window.addEventListener('petstarway-lang-change',()=>{for(const fn of gardenSignRedraws)fn();});
 let groundCache=null;function groundAt(x,z){if(Math.hypot(x,z+240)<29)return 0;if(groundCache&&groundCache.x===x&&groundCache.z===z)return groundCache.height;const height=facilityGround(c,x,z)||landscape.heightAt(x,z);groundCache={x,z,height};return height;}
 const signColliders=layout.gardens.map(g=>toWorld(g,signLocal(c).x,signLocal(c).z));
 const portalPillars=[{x:PORTAL_POS.x-1.18,z:PORTAL_POS.z},{x:PORTAL_POS.x+1.18,z:PORTAL_POS.z}];
@@ -206,7 +207,7 @@ function animate(now){const frameCPUStart=profiler?performance.now():0;requestAn
  if(workshopFlow&&workshopActor){const p=facilityLocal(c.shop,camera.position.x,camera.position.z);workshopFlow.near.hidden=!!selected||!!route||!!animation||!!document.querySelector('dialog[open]')||Math.abs(p.x)>WORKSHOP.half||Math.abs(p.z)>WORKSHOP.half||Math.hypot(camera.position.x-workshopActor.counterCenter.x,camera.position.z-workshopActor.counterCenter.z)>3.2;}
  const deskDistance=Math.hypot(camera.position.x-c.desk.x,camera.position.z-(c.desk.z+1.7)),doorX=workshopDoor(c).x,doorZ=workshopDoor(c).z,doorDistance=Math.hypot(camera.position.x-doorX,camera.position.z-doorZ);$('nearStaff').hidden=!!selected||!!route||cinematic||deskDistance>3.1;
  if(!staffWelcomed&&!selected&&!route&&!animation&&!cinematic&&deskDistance<1.1&&!document.querySelector('dialog[open]'))openGuide();
- const here=layout.gardens.find(g=>Math.hypot(camera.position.x-g.x,camera.position.z-g.z)<(c.gardenDetectRadius||6.3)),baseWhere=selected?`정원 ${String(selected.garden).padStart(2,'0')} · 벽 ${selected.wall} · ${selected.row}단 ${selected.col}열`:insideWorkshop(c,camera.position.x,camera.position.z)?'추억 공방':here?`정원 ${here.id.slice(1)}`:deskDistance<3?'안내데스크':doorDistance<3?'기억상점':Math.hypot(camera.position.x,camera.position.z)<18?'원형 산책로':'입구',where=`${getCurrentFloor()}층 · ${baseWhere}`;if($('where').textContent!==where)$('where').textContent=where;
+ const here=layout.gardens.find(g=>Math.hypot(camera.position.x-g.x,camera.position.z-g.z)<(c.gardenDetectRadius||6.3)),baseWhere=selected?`${trText('signGarden',String(selected.garden).padStart(2,'0'))} · ${selected.wall}-${selected.row}-${selected.col}`:insideWorkshop(c,camera.position.x,camera.position.z)?trText('locWorkshop'):here?trText('signGarden',here.id.slice(1)):deskDistance<3?trText('signDesk'):doorDistance<3?trText('locShop'):Math.hypot(camera.position.x,camera.position.z)<18?trText('locRing'):trText('locEntry'),where=`${trText('floorBtn',getCurrentFloor())} · ${baseWhere}`;if($('where').textContent!==where)$('where').textContent=where;
  if(tree){const maxPetals=tree.flowers.instanceMatrix.count,distance=Math.hypot(camera.position.x,camera.position.z),n=load?maxPetals:Math.round(maxPetals*(.42+.58*Math.max(0,Math.min(1,(32-distance)/18))));tree.flowers.count=n;tree.flowers.geometry=!load&&distance>16?tree.lowFlowerGeo:tree.flowerGeo;treeSize.value=Math.sqrt(maxPetals/Math.max(1,n))*.96;}
  renderCamera.updateMatrixWorld();projection.multiplyMatrices(renderCamera.projectionMatrix,renderCamera.matrixWorldInverse);frustum.setFromProjectionMatrix(projection);
  for(const g of gardens){const near=load||Math.hypot(camera.position.x-g.garden.x,camera.position.z-g.garden.z)<14;if(near&&!blockout)g.details.setView(renderCamera.position,frustum,selected?.id,now);g.details.group.visible=near;}

@@ -1,7 +1,8 @@
-import {addOpenShowroom} from './open-showroom.js?v=mx378twb';
-import {counterHeight,displayHeight,characterDiameter} from './world-character-units.js?v=mx378twb';
+import {addOpenShowroom} from './open-showroom.js';
+import {counterHeight,displayHeight,characterDiameter} from './world-character-units.js';
 
-import * as T from '../vendor/three.module.js';import {makeShop} from './model.js?v=mx378twb';import {roundedBox} from './materials.js?v=mx378twb';import {batchStatic} from './batch.js?v=mx378twb';import {WORKSHOP as P,insideWorkshop,workshopWorld} from './workshop-plan.js?v=mx378twb';
+import {t as trText,drawFittedCanvasText} from './starlight-i18n.js?v=20261130bc';
+import * as T from '../vendor/three.module.js';import {makeShop} from './model.js';import {roundedBox} from './materials.js';import {batchStatic} from './batch.js';import {WORKSHOP as P,insideWorkshop,workshopWorld} from './workshop-plan.js';
 export function makeExpandedWorkshop(scene,c){
  const kit=makeShop(scene,c.shop.widthScale);scene.remove(kit.root);
  const outer=new T.Group(),root=new T.Group();root.scale.x=c.shop.widthScale;outer.add(root);scene.add(outer);outer.name='Expanded memory workshop';
@@ -45,12 +46,14 @@ export function makeExpandedWorkshop(scene,c){
  for(const x of[-1.10,1.10])box(P.studio.x+x,P.floor+1.17,backdropZ,.04,2.34,.04,cream,studio);
  block(P.studio.x,backdropZ,2.25,.16);
  addOpenShowroom({root,box,mesh,block,wood,dark,trim,H,C,floor:P.floor,worldScale:c.shop.scale});
- const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=256;const ctx=signCanvas.getContext('2d');ctx.fillStyle='#c79d6c';ctx.fillRect(0,0,1024,256);ctx.fillStyle='#493423';ctx.font='700 130px "Gowun Batang","Pretendard",serif';ctx.textAlign='center';ctx.fillText('추억 공방',512,174);const tex=new T.CanvasTexture(signCanvas);tex.colorSpace=T.SRGBColorSpace;box(0,3.02,H+.10,2.1,.49,.04,dark,walls.front);const signFace=mesh(new T.PlaneGeometry(2.0,.43),new T.MeshBasicMaterial({map:tex,toneMapped:false}),0,3.02,H+.123,walls.front);signFace.name='Readable exterior workshop sign';signFace.castShadow=false;
- const plaque=(text,x,y,z,width,parent,angle=0)=>{const cv=document.createElement('canvas');cv.width=1024;cv.height=192;const tx=cv.getContext('2d');tx.fillStyle='#e4d5bd';tx.fillRect(0,0,1024,192);tx.fillStyle='#303447';tx.font='700 105px "Gowun Batang","Pretendard",serif';tx.textAlign='center';tx.fillText(text,512,133,960);const texture=new T.CanvasTexture(cv);texture.colorSpace=T.SRGBColorSpace;const mount=new T.Group();mount.position.set(x,y,z);mount.rotation.y=angle;parent.add(mount);box(0,0,-.012,width+.035,.18,.025,dark,mount);const plane=mesh(new T.PlaneGeometry(width,.15),new T.MeshBasicMaterial({map:texture,toneMapped:false,side:T.FrontSide}),0,0,.003,mount);plane.name='Mounted single-sided '+text;plane.castShadow=false;};
- plaque('장난감 제작',-H+.075,1.55,P.desk.z,.95,walls.left,Math.PI/2);
- plaque('내 장난감',H-.075,1.55,P.shelf.z,.85,walls.right,-Math.PI/2);
- plaque('장난감 전시',P.display.x,tableTop-.20,P.display.z+.535,.75,table);
- plaque('촬영 공간',P.studio.x,1.85,backdropZ+.03,.85,studio);
+ const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=256;const ctx=signCanvas.getContext('2d');const drawSign=()=>{ctx.fillStyle='#c79d6c';ctx.fillRect(0,0,1024,256);drawFittedCanvasText(ctx,trText('signWorkshop'),512,134,920,{baseSize:130,minSize:54,weight:'700',color:'#493423',align:'center'});};drawSign();const tex=new T.CanvasTexture(signCanvas);tex.colorSpace=T.SRGBColorSpace;box(0,3.02,H+.10,2.1,.49,.04,dark,walls.front);const signFace=mesh(new T.PlaneGeometry(2.0,.43),new T.MeshBasicMaterial({map:tex,toneMapped:false}),0,3.02,H+.123,walls.front);signFace.name='Readable exterior workshop sign';signFace.castShadow=false;
+ const plaqueRedraws=[()=>{drawSign();tex.needsUpdate=true;}];
+ const plaque=(key,x,y,z,width,parent,angle=0)=>{const cv=document.createElement('canvas');cv.width=1024;cv.height=192;const tx=cv.getContext('2d');const drawPlaque=()=>{tx.fillStyle='#e4d5bd';tx.fillRect(0,0,1024,192);drawFittedCanvasText(tx,trText(key),512,102,940,{baseSize:105,minSize:46,weight:'700',color:'#303447',align:'center'});};drawPlaque();const texture=new T.CanvasTexture(cv);texture.colorSpace=T.SRGBColorSpace;plaqueRedraws.push(()=>{drawPlaque();texture.needsUpdate=true;});const mount=new T.Group();mount.position.set(x,y,z);mount.rotation.y=angle;parent.add(mount);box(0,0,-.012,width+.035,.18,.025,dark,mount);const plane=mesh(new T.PlaneGeometry(width,.15),new T.MeshBasicMaterial({map:texture,toneMapped:false,side:T.FrontSide}),0,0,.003,mount);plane.name='Mounted single-sided '+key;plane.castShadow=false;};
+ plaque('signWsMake',-H+.075,1.55,P.desk.z,.95,walls.left,Math.PI/2);
+ plaque('signWsMine',H-.075,1.55,P.shelf.z,.85,walls.right,-Math.PI/2);
+ plaque('signWsDisplay',P.display.x,tableTop-.20,P.display.z+.535,.75,table);
+ plaque('signWsPhoto',P.studio.x,1.85,backdropZ+.03,.85,studio);
+ globalThis.addEventListener?.('petstarway-lang-change',()=>{for(const fn of plaqueRedraws)fn();});
  for(const group of cutaways){batchStatic(group);group.traverse(o=>{if(o.isMesh)o.userData.cameraCutaway=true;});}
 
  const addHit=(kind,x,y,z,w,h,d)=>{const o=mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),x,y,z);o.userData.workshopAction=kind;o.userData.cameraCutaway=true;o.castShadow=false;o.receiveShadow=false;hits.push(o);return o;};

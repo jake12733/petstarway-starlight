@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PetStarWay · 별빛 숲 8대 부가기능 통합 모듈
  * 1. 포옹하기 (말 없는 위로 · 3D 빛 파동 이펙트)
  * 2. 동시접속자 수 단계적 표시 (초반 촛불/실시간 추모 알림 → 일정 인원 이상 시 동접자 전환)
@@ -10,16 +10,16 @@
  * 8. SNS 공유 카드 저장 (실제 3D 정원 캡처 + 9:16/1:1 템플릿 PNG 다운로드)
  */
 
-import { mountStarlightSocial } from './starlight-social.js?v=mx378twb';
-import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261130bb';
-import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=mx378twb';
-import { createColumbariumRisingPhotos } from './starlight-garden-photos.js?v=mx378twb';
-import { createAnimalConstellations } from './starlight-constellations.js?v=20261130bb';
-import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=mx378twb';
-import { createHeavenPortal } from './starlight-heaven-portal.js?v=mx378twb';
-import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261130bb';
-import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations } from './starlight-i18n.js?v=20261130bb';
-import { SOMANG_PROFILE } from './starlight-pet-albums.js?v=mx378twb';
+import { mountStarlightSocial } from './starlight-social.js';
+import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261130bc';
+import { mountStarlightThemeCustomizer } from './starlight-themes.js';
+import { createColumbariumRisingPhotos } from './starlight-garden-photos.js';
+import { createAnimalConstellations } from './starlight-constellations.js?v=20261130bc';
+import { createPlazaWoodenBoards } from './starlight-plaza-boards.js';
+import { createHeavenPortal } from './starlight-heaven-portal.js';
+import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261130bc';
+import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations } from './starlight-i18n.js?v=20261130bc';
+import { SOMANG_PROFILE } from './starlight-pet-albums.js';
 
 const STORAGE_KEY = 'petstarway_starlight_addons_v1';
 const ONLINE_THRESHOLD = 15;
@@ -1753,12 +1753,12 @@ export function mountStarlightAddons({
     const simulatedOnline = state.presenceDemoHigh ? 24 : 3;
     const isOnlineMode = simulatedOnline >= ONLINE_THRESHOLD;
     presenceBtn.classList.toggle('is-online', isOnlineMode);
-    if (isOnlineMode) {
+    if (isOnlineMode && getLang() === 'ko') {
       textEl.textContent = `현재 ${simulatedOnline}명이 별빛 숲에 함께 머물고 있어요`;
       tagEl.textContent = `촛불 ${state.todayCandles}`;
     } else {
-      textEl.textContent = `오늘 켜진 촛불 ${state.todayCandles} · 포옹 ${state.todayHugs}`;
-      tagEl.textContent = '실시간 추모';
+      textEl.textContent = t('bannerTribute', state.todayCandles, state.todayHugs);
+      tagEl.textContent = t('bannerLive');
     }
   }
 
@@ -1770,13 +1770,17 @@ export function mountStarlightAddons({
       const first = matches[0];
       const info = computeDDay(first.month, first.day, first.year, first.label);
       const suffix = info.milestone ? ` · ${info.milestone}` : '';
-      todayBanner.textContent = `✨ 오늘 기억하는 날 · ${first.petName} (${first.label}${suffix})${matches.length > 1 ? ` 외 ${matches.length - 1}건` : ''}`;
+      todayBanner.textContent = getLang() === 'ko'
+        ? `✨ 오늘 기억하는 날 · ${first.petName} (${first.label}${suffix})${matches.length > 1 ? ` 외 ${matches.length - 1}건` : ''}`
+        : `✨ ${t('bannerToday')}`;
     } else if (list.length > 0) {
       const sorted = [...list]
         .map((a) => ({ ...a, d: computeDDay(a.month, a.day, a.year, a.label) }))
         .sort((a, b) => a.d.days - b.d.days);
       todayBanner.hidden = false;
-      todayBanner.textContent = `📅 다가오는 기억일 · ${sorted[0].petName} ${sorted[0].label} (${sorted[0].d.label})`;
+      todayBanner.textContent = getLang() === 'ko'
+        ? `📅 다가오는 기억일 · ${sorted[0].petName} ${sorted[0].label} (${sorted[0].d.label})`
+        : `📅 ${t('bannerToday')}`;
     } else {
       todayBanner.hidden = true;
     }
@@ -1884,6 +1888,8 @@ export function mountStarlightAddons({
       }
       langSelectEl.value = getLang();
     }
+    renderPresence();
+    renderTodayBanner();
   }
   langSelectEl?.addEventListener('click', (e) => e.stopPropagation());
   langSelectEl?.addEventListener('change', () => {

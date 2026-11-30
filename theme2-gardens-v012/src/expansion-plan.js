@@ -1,4 +1,4 @@
-import {createLayout,toWorld,ringPoint,slotCamera} from './layout.js?v=mx378twb';
+import {createLayout,toWorld,ringPoint,slotCamera} from './layout.js';
 export const EXPANSION=Object.freeze({scale:1.25,gardenDistance:27.5,walkBoundary:37,forestRadius:40,scope:'one-wall-pilot; full rollout gated on actual visual review'});
 export function expansionPlan(c){c=c.sourceGeometry||c;
  const old=createLayout(c),k=EXPANSION.scale,config=structuredClone(c);

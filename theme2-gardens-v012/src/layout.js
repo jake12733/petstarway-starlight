@@ -1,4 +1,4 @@
-import {indexedCollision} from './collision-grid.js?v=mx378twb';
+import {indexedCollision} from './collision-grid.js';
 export const rad=d=>d*Math.PI/180;
 export function createLayout(c){
  const wallArc=c.columns*c.columnPitch/c.gardenRadius,total=c.wallsPerGarden*wallArc+(c.wallsPerGarden-1)*rad(c.wallGapDegrees),gardens=[],slots=[];

@@ -1,4 +1,4 @@
-import {requireToyScope} from './toy-load-scope.js?v=mx378twb';
+import {requireToyScope} from './toy-load-scope.js';
 import * as T from '../vendor/three.module.js';
 export function buildToyModel(info,data,textures){
  const group=new T.Group();group.userData.texturedParts=0;

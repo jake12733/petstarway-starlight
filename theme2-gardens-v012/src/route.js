@@ -1,5 +1,5 @@
-import {workshopExitPoints} from './workshop-plan.js?v=mx378twb';
-import {toWorld,ringPoint} from './layout.js?v=mx378twb';
+import {workshopExitPoints} from './workshop-plan.js';
+import {toWorld,ringPoint} from './layout.js';
 export function guideRoute(layout,from,garden){const c=layout.config,p=[];const exit=workshopExitPoints(c,from);if(exit.length){p.push(...exit);from=exit.at(-1);}let a=Math.atan2(from.x,from.z),source=layout.gardens.find(g=>Math.hypot(from.x-g.x,from.z-g.z)<(c.gardenDetectRadius||6.3));
  if(source){p.push(toWorld(source,0,0),toWorld(source,0,c.gardenEntryLocalZ));a=source.angle;p.push(ringPoint(c,a));}
  else if(from.z>c.ringRadius&&Math.abs(from.x)<9){if(Math.abs(from.x)>2){p.push({x:from.x,z:27.5},{x:0,z:27.5});}a=0;p.push(ringPoint(c,a));}

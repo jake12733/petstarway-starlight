@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.js';
-import {loadToyModel} from './toy-model.js?v=mx378twb';
-import {batchStatic} from './batch.js?v=mx378twb';
+import {loadToyModel} from './toy-model.js';
+import {batchStatic} from './batch.js';
 
 // Static developer-authored example only. No account/inventory/placement writes.
 export function addOpenShowroom({root,box,mesh,block,wood,dark,trim,H,C,floor,worldScale=1}){

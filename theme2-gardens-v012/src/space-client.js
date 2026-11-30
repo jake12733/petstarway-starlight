@@ -1,5 +1,5 @@
-import {requestId} from './request-id.js?v=mx378twb';
-import {client,publicRecords} from './local-demo.js?v=mx378twb';
+import {requestId} from './request-id.js';
+import {client,publicRecords} from './local-demo.js';
 export class SpaceClient{
  constructor(){this.cache=new Map();this.pending=new Map();this.generation=0;this.onChange=()=>{};this.visitReady=false;}
  clear(){this.generation++;this.cache.clear();this.pending.clear();publicRecords.clear();this.onChange();}

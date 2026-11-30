@@ -1,6 +1,6 @@
-import {spaces} from './space-client.js?v=mx378twb';
-import {client} from './local-demo.js?v=mx378twb';
-import {profile} from './demo-data.js?v=mx378twb';
+import {spaces} from './space-client.js';
+import {client} from './local-demo.js';
+import {profile} from './demo-data.js';
 const $=id=>document.getElementById(id),copy=x=>structuredClone(x),date=x=>x?new Date(x).toLocaleString('ko-KR'):'작성일 기록 없음';
 export function makeSpaceUI({props,back,register,photo,refresh,readOnly=false}){
  const visibility=document.createElement('select');visibility.id='letterVisibility';visibility.setAttribute('aria-label','이 편지 공개 범위');for(const[value,text]of [['public','공개 편지'],['private','비공개 편지']])visibility.add(new Option(text,value));$('letterBody').before(visibility);let slot=null,data=null,epoch=0,editor=null,draft=null,recordId=null,lastRevision=null,draftOwner=false,reading=null,listScroll=0,deleteResolve=null;const letterDrafts=new Map();

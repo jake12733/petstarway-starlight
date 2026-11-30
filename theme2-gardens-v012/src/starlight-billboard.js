@@ -1,11 +1,11 @@
-﻿/**
+/**
  * PetStarWay · 밤하늘 좌·우 대칭 투명 홀로그램 6종 반려동물 안내 전광판 & 동일 화면 확대 뷰어
  * - 중앙 벚꽃나무 왼쪽·오른쪽 열린 밤하늘에 각각 1개씩(총 2개) 배치, 벚꽃 가지 가림 0%
  * - 강아지·고양이·토끼·거북이·새·파충류 6종 배경 사진이 부드럽게 넘어가며 재생 (단일 텍스처 공유로 60fps 유지)
  * - 어느 전광판이든 호버/클릭 시 이름표 말풍선이 뜨고, '자세히 보기 ›' 클릭 시 전광판 화면을 그대로 확대 표시
  */
 
-import { t as trText, I18N_FONT_STACK } from './starlight-i18n.js?v=20261130bb';
+import { t as trText, I18N_FONT_STACK } from './starlight-i18n.js?v=20261130bc';
 
 const SCENES = [
   {

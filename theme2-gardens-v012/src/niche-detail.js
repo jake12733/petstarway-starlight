@@ -1,12 +1,12 @@
-import {registrationPreviewState} from './registration-preview-state.js?v=mx378twb';
-import {nicheViewport} from './niche-viewport.js?v=mx378twb';
-import {resolveNicheRecord,placedNicheToys,nicheToyMessage} from './niche-data.js?v=mx378twb';
-import {profile} from './demo-data.js?v=mx378twb';
-import {initialRegistrationDecor} from './registration-decor.js?v=mx378twb';
-import * as T from '../vendor/three.module.js';import {client,development} from './local-demo.js?v=mx378twb';import {spaces} from './space-client.js?v=mx378twb';import {loadToyModel} from './toy-model.js?v=mx378twb';import {makeNiche,disposeNiche,NICHE} from './niche-model.js?v=mx378twb';
-export {detailOrbit} from './niche-controls.js?v=mx378twb';import {detailOrbit,nicheFit} from './niche-controls.js?v=mx378twb';
-import {createLiveVideoCoverTexture,loadPetVideo} from './starlight-pet-albums.js?v=mx378twb';
-import {toHdAsset} from './starlight-floors.js?v=mx378twb';
+import {registrationPreviewState} from './registration-preview-state.js';
+import {nicheViewport} from './niche-viewport.js';
+import {resolveNicheRecord,placedNicheToys,nicheToyMessage} from './niche-data.js';
+import {profile} from './demo-data.js';
+import {initialRegistrationDecor} from './registration-decor.js';
+import * as T from '../vendor/three.module.js';import {client,development} from './local-demo.js';import {spaces} from './space-client.js';import {loadToyModel} from './toy-model.js';import {makeNiche,disposeNiche,NICHE} from './niche-model.js';
+export {detailOrbit} from './niche-controls.js';import {detailOrbit,nicheFit} from './niche-controls.js';
+import {createLiveVideoCoverTexture,loadPetVideo} from './starlight-pet-albums.js';
+import {toHdAsset} from './starlight-floors.js';
 function makeWarmDust(){const n=140,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*3.2;pos[i*3+1]=Math.random()*1.6-.3;pos[i*3+2]=(Math.random()-.5)*2.4+.3;}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));const cv=document.createElement('canvas');cv.width=cv.height=32;const x=cv.getContext('2d'),gr=x.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,214,150,1)');gr.addColorStop(1,'rgba(255,170,80,0)');x.fillStyle=gr;x.fillRect(0,0,32,32);const tex=new T.CanvasTexture(cv);const pts=new T.Points(g,new T.PointsMaterial({map:tex,size:.022,transparent:true,opacity:.75,depthWrite:false,blending:T.AdditiveBlending}));pts.name='Warm floating memorial dust';return pts;}
 export function makeNicheDetail({renderer,canvas,onOpen,onClose,onLetters,onFlowers,onDecor,onPhoto,onLogin,onReady=()=>{}}){
  const overlay=document.createElement('section');overlay.id='nicheDetailOverlay';overlay.hidden=true;overlay.innerHTML='<header class="nd-top"><button data-back>‹ 정원으로</button><span class="nd-title"></span><button data-close aria-label="상세 닫기">×</button></header><span class="nd-hint">드래그로 회전 · 휠 / 두 손가락으로 확대</span><section class="nd-access" hidden><h2></h2><p></p><button data-login hidden>로그인하고 보기</button><button data-retry>다시 시도</button></section><button class="nd-toy-back" hidden>‹ 추모칸으로</button><button class="nd-front">정면 보기</button><footer class="nd-bottom"><div><div class="nd-name"></div><div class="nd-id"></div></div><nav class="nd-actions"><button data-action="flower">헌화</button><button data-action="letter">편지</button><button data-action="decor">꾸미기</button><button data-action="photo">사진</button><button data-action="toy">장난감</button></nav><div class="nd-message" role="status"></div></footer>';document.body.append(overlay);

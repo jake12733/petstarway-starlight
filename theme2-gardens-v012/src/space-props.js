@@ -1,8 +1,8 @@
-import {defaultNicheDecor} from './niche-layout.js?v=mx378twb';
-import {createOpenLetter,disposeNiche,NICHE} from './niche-model.js?v=mx378twb';
-import {decorForExpandedView} from './world-scale.js?v=mx378twb';
-import {makeBouquet,neutralInterior,softDisc} from './bouquet.js?v=mx378twb';
-import * as T from '../vendor/three.module.js';import {Batch} from './materials.js?v=mx378twb';import {spaces} from './space-client.js?v=mx378twb';import {profile} from './demo-data.js?v=mx378twb';
+import {defaultNicheDecor} from './niche-layout.js';
+import {createOpenLetter,disposeNiche,NICHE} from './niche-model.js';
+import {decorForExpandedView} from './world-scale.js';
+import {makeBouquet,neutralInterior,softDisc} from './bouquet.js';
+import * as T from '../vendor/three.module.js';import {Batch} from './materials.js';import {spaces} from './space-client.js';import {profile} from './demo-data.js';
 // Vase profile, five-petal flowers and cloth toy proportions reuse Theme1 v014 room.js; Three batches share one kit.
 function merged(parts){const p=[],n=[],uv=[],v=new T.Vector3(),normal=new T.Vector3(),nm=new T.Matrix3();for(const[g,m]of parts){const q=g.index?g.toNonIndexed():g;nm.getNormalMatrix(m);for(let i=0;i<q.attributes.position.count;i++){v.fromBufferAttribute(q.attributes.position,i).applyMatrix4(m);normal.fromBufferAttribute(q.attributes.normal,i).applyNormalMatrix(nm);p.push(v.x,v.y,v.z);n.push(normal.x,normal.y,normal.z);uv.push(q.attributes.uv?.getX(i)||0,q.attributes.uv?.getY(i)||0);}if(q!==g)q.dispose();}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));return g;}
 export function makeSpaceProps(scene,layout){

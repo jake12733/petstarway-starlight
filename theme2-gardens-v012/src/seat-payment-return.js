@@ -5,8 +5,8 @@ const query=new URLSearchParams(location.search),callback={result:query.get('res
 try{const p=JSON.parse(sessionStorage.getItem('petstarway.seat-test-payment'));if(p?.orderId===callback.orderId&&(!callback.returnedOrderId||callback.returnedOrderId===p.orderId)&&callback.result==='success'&&callback.paymentKey){p.returnPayment={amount:callback.amount,paymentKey:callback.paymentKey};sessionStorage.setItem('petstarway.seat-test-payment',JSON.stringify(p));}}catch{}
 history.replaceState(null,'',location.pathname);
 const message=document.getElementById('paymentMessage'),retry=document.getElementById('paymentRetry'),back=document.getElementById('paymentBack');
-const {deployment,readSession}=await import('./account-auth.js?v=mx378twb'),{ENTRY}=await import('./deployment.js?v=mx378twb'),{pendingSeatPayment,saveSeatPayment,clearSeatPayment,seatPaymentReceipt,saveSeatPaymentReceipt}=await import('./seat-payment.js?v=mx378twb');
-const {saveRegistrationIntent,markRegistrationIntent,clearRegistrationIntent}=await import('./registration-auth.js?v=mx378twb');
+const {deployment,readSession}=await import('./account-auth.js'),{ENTRY}=await import('./deployment.js'),{pendingSeatPayment,saveSeatPayment,clearSeatPayment,seatPaymentReceipt,saveSeatPaymentReceipt}=await import('./seat-payment.js');
+const {saveRegistrationIntent,markRegistrationIntent,clearRegistrationIntent}=await import('./registration-auth.js');
 let pending=pendingSeatPayment()||seatPaymentReceipt();
 if(!callback.result&&!callback.orderId&&pending?.orderId){callback.orderId=pending.orderId;callback.result=pending.returnPayment?'success':'restore';}
 back.onclick=()=>{if(pending?.seatId){saveRegistrationIntent(sessionStorage,{slotId:pending.seatId,action:'register',returnTo:ENTRY+'?slot='+encodeURIComponent(pending.seatId)});if(readSession(sessionStorage))markRegistrationIntent(sessionStorage,'authenticated');}location.assign(ENTRY+(pending?.seatId?'?slot='+encodeURIComponent(pending.seatId):''));};

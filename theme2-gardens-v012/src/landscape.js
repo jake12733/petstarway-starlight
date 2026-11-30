@@ -1,12 +1,12 @@
-import {startupAsset} from './startup-assets.js?v=mx378twb';
-import {makeMasatoGround} from './masato-ground.js?v=mx378twb';
-import {integrateMasatoEdges} from './masato-edge.js?v=mx378twb';
-import {workshopAccess,workshopDoor} from './workshop-plan.js?v=mx378twb';
-import {expandedGround} from './world-scale.js?v=mx378twb';
-import {lanternField,bakedMaterial,lanternBakeStrength} from './lantern-bake.js?v=mx378twb';
-import {stonePavers,floorChunks} from './pavers.js?v=mx378twb';
-import {spatialInstances} from './cull.js?v=mx378twb';
-import * as T from '../vendor/three.module.js';import {Batch,roundedBox} from './materials.js?v=mx378twb';import {toWorld,ringPoint} from './layout.js?v=mx378twb';
+import {startupAsset} from './startup-assets.js';
+import {makeMasatoGround} from './masato-ground.js';
+import {integrateMasatoEdges} from './masato-edge.js';
+import {workshopAccess,workshopDoor} from './workshop-plan.js';
+import {expandedGround} from './world-scale.js';
+import {lanternField,bakedMaterial,lanternBakeStrength} from './lantern-bake.js';
+import {stonePavers,floorChunks} from './pavers.js';
+import {spatialInstances} from './cull.js';
+import * as T from '../vendor/three.module.js';import {Batch,roundedBox} from './materials.js';import {toWorld,ringPoint} from './layout.js';
 export function insideFacilityBed(c,p){return [c.shop,c.desk].some(b=>Math.abs(p.x-b.x)<(b.width/2+1.3*p.size+.32)&&Math.abs(p.z-b.z)<(b.depth/2+1.3*p.size+.32));}
 export function plantingPlan(layout){const c=layout.config,centers=[];let n=0;const add=(x,z,size)=>centers.push({x,z,size,yaw:n++*2.39996});
  for(const g of layout.gardens){

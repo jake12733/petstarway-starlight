@@ -1,5 +1,5 @@
 ﻿export async function requirePrelaunchLogin(options={}){
- const{deployment,readSession,createLogin}=options.auth||await import('./account-auth.js?v=mx378twb');const document=options.document||globalThis.document,request=options.request||globalThis.fetch,storage=options.storage||globalThis.sessionStorage;
+ const{deployment,readSession,createLogin}=options.auth||await import('./account-auth.js');const document=options.document||globalThis.document,request=options.request||globalThis.fetch,storage=options.storage||globalThis.sessionStorage;
  if(deployment.prelaunchPrivate!==true)return true;
  const session=readSession(storage);let allowed=false,unavailable=false,unapproved=false;
  try{const r=await request(deployment.apiBase+'/api/site-access',{cache:'no-store',headers:session?.accessToken?{Authorization:'Bearer '+session.accessToken}:{},signal:AbortSignal.timeout(15000)});if(r.ok){const data=await r.json();allowed=data.privateMode===true&&data.authenticated===true&&data.approved===true;}else{unapproved=r.status===403;unavailable=r.status!==401&&!unapproved;}}

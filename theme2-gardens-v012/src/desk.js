@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.js';
+import {t as trText,drawFittedCanvasText} from './starlight-i18n.js?v=20261130bc';
 export function makeDesk(scene,kit,config=null){
  const root=new T.Group();root.name='Theme2 information pavilion';scene.add(root);
  const wood=kit.wood,stone=kit.stone,trim=wood.clone();trim.color.set(0xb78754);const dark=wood.clone();dark.color.set(0x68442f);
@@ -6,7 +7,9 @@ export function makeDesk(scene,kit,config=null){
  const ball=(x,y,z,a,b,c,m,p=root)=>kit.ball(x,y,z,a,b,c,m,p);
  const beam=(a,b,w=.16,m=trim)=>kit.beam(a,b,w,m,root);
  function tex(draw,w=1024,h=512){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
- const label=tex((c,w,h)=>{c.fillStyle='#cba36f';c.fillRect(0,0,w,h);c.strokeStyle='#7c522f';c.lineWidth=12;c.strokeRect(14,14,w-28,h-28);c.fillStyle='#39251c';c.textAlign='center';c.textBaseline='middle';c.font='700 175px "Gowun Batang","Pretendard",serif';c.fillText('안내데스크',w/2,h/2+10);},1024,300);
+ function drawLabel(c,w,h){c.fillStyle='#cba36f';c.fillRect(0,0,w,h);c.strokeStyle='#7c522f';c.lineWidth=12;c.strokeRect(14,14,w-28,h-28);drawFittedCanvasText(c,trText('signDesk'),w/2,h/2+10,w-110,{baseSize:170,minSize:64,weight:'700',color:'#39251c',align:'center'});}
+ const labelCanvas=document.createElement('canvas');labelCanvas.width=1024;labelCanvas.height=300;const labelCtx=labelCanvas.getContext('2d');drawLabel(labelCtx,1024,300);const label=new T.CanvasTexture(labelCanvas);label.colorSpace=T.SRGBColorSpace;
+ globalThis.addEventListener?.('petstarway-lang-change',()=>{drawLabel(labelCtx,1024,300);label.needsUpdate=true;});
  box(0,.07,0,5.65,.18,4.8,stone);const floor=new T.MeshStandardMaterial({map:new T.TextureLoader().load('assets/hd/stone.webp'),color:0xb7a78b,roughness:.93,bumpMap:kit.rough,bumpScale:.025});floor.map.colorSpace=T.SRGBColorSpace;
  for(let z=0;z<6;z++)for(let x=0;x<7;x++){const b=box((x-3)*.79,.18,(z-2.5)*.77,.775,.10,.755,floor,root);b.rotation.y=Math.sin(x*17+z)*.018;}
  // Four freestanding posts, solid back, open front and open sides.

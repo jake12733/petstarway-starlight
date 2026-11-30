@@ -6,15 +6,15 @@
  * - 빛나는 크림 대리석 제단 바닥 + 꽃병·부케 + 기울어진 브러시드 골드 명패 + 일렁이는 3D 필러 촛불 + 하단 자리 명패
  */
 
-import { nicheLayout, defaultNicheDecor } from './niche-layout.js?v=mx378twb';
-import { fitTripo } from './tripo-fit.js?v=mx378twb';
-import { previewLines } from './niche-controls.js?v=mx378twb';
-import { softDisc } from './bouquet.js?v=mx378twb';
+import { nicheLayout, defaultNicheDecor } from './niche-layout.js';
+import { fitTripo } from './tripo-fit.js';
+import { previewLines } from './niche-controls.js';
+import { softDisc } from './bouquet.js';
 import * as T from '../vendor/three.module.js';
-import { softBox, roundedRing } from './theme1-room-geometry.js?v=mx378twb';
-import { decorForExpandedView } from './world-scale.js?v=mx378twb';
-import { makeBouquet } from './bouquet.js?v=mx378twb';
-import { fitToy } from './toy-fit.js?v=mx378twb';
+import { softBox, roundedRing } from './theme1-room-geometry.js';
+import { decorForExpandedView } from './world-scale.js';
+import { makeBouquet } from './bouquet.js';
+import { fitToy } from './toy-fit.js';
 
 export const NICHE = Object.freeze({
   width: 0.78,

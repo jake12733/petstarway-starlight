@@ -9,7 +9,7 @@
  */
 
 import * as T from '../vendor/three.module.js';
-import { createCharacter } from './ongi/character.js?v=mx378twb';
+import { createCharacter } from './ongi/character.js';
 
 const THEME_STORAGE_KEY = 'petstarway_ui_preferences_v1';
 const GEMINI_KEY_STORAGE = 'petstarway_gemini_api_key_v1';

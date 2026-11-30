@@ -1,10 +1,10 @@
 import * as T from '../vendor/three.module.js';
-import {softDisc} from './bouquet.js?v=mx378twb';
-import {STEP_PHASE_PER_METER} from './ongi/gait.js?v=mx378twb';
-import {toWorld,ringPoint} from './layout.js?v=mx378twb';
-import {clearSegment} from './route.js?v=mx378twb';
-import {crowdGPU} from './crowd-gpu.js?v=mx378twb';
-import {allocateLabels} from './crowd-labels.js?v=mx378twb';
+import {softDisc} from './bouquet.js';
+import {STEP_PHASE_PER_METER} from './ongi/gait.js';
+import {toWorld,ringPoint} from './layout.js';
+import {clearSegment} from './route.js';
+import {crowdGPU} from './crowd-gpu.js';
+import {allocateLabels} from './crowd-labels.js';
 const TAU=Math.PI*2,MAX=300;
 export function makeCrowdReview({scene,layout,blocked,dynamicBlocked=blocked,groundAt,occluders,setCamera,getMetrics,params}){
  const c=layout.config,root=new T.Group();root.name='local visitor rendering · no multiplayer connection';scene.add(root);const gpu=crowdGPU(root),scale=.7,unit=gpu.unit;

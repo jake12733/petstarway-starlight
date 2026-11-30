@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PetStarWay · 중앙 벚꽃나무 앞 천국의 문 3D 포탈 (starlight-heaven-portal.js)
  * - 위치: 중앙 벚꽃나무 정면 돌길 끝자락 (x = 0, z = 6.35, +Z 방향 응시)
  * - 디자인: 순백 백옥 대리석 2단 제단 + 플루티드 황금·진주 기둥 2주 + 입체 천사 날개 한 쌍 +
@@ -9,7 +9,7 @@
  *   3) 1층 ~ 5층 카드 중 원하는 층 클릭 시 확인 단계 없이 즉시 해당 층으로 순간이동!
  */
 
-import { t, drawFittedCanvasText } from './starlight-i18n.js?v=20261130bb';
+import { t, drawFittedCanvasText } from './starlight-i18n.js?v=20261130bc';
 import {
   HEAVEN_FLOORS,
   TOTAL_FLOORS,
@@ -18,7 +18,7 @@ import {
   setCurrentFloor,
   getCustomPetsForFloor,
   toThumbAsset,
-} from './starlight-floors.js?v=mx378twb';
+} from './starlight-floors.js';
 
 export const PORTAL_POS = Object.freeze({ x: 0, z: 6.35 });
 const INTERACT_RADIUS = 6.4;

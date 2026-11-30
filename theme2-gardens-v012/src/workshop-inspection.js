@@ -1,4 +1,4 @@
-import {confirmPhotoTransfer} from './privacy-notice.js?v=mx378twb';
+import {confirmPhotoTransfer} from './privacy-notice.js';
 // Uses authenticated private photo IDs only; cannot submit a client verdict.
 export function workshopInspection({form,api,client,state,capabilities}){
  const panel=document.createElement('section');panel.className='ws-photo-guidance';panel.setAttribute('aria-label','장난감 사진 검사');

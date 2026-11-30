@@ -1,4 +1,4 @@
-import {appendBusinessInfo} from './business-info.js?v=mx378twb';
+import {appendBusinessInfo} from './business-info.js';
 export function mountHomeLegalFooter(){
  if(document.getElementById('homeLegalFooter'))return;
  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./home-legal-footer.css',import.meta.url).href;document.head.append(css);

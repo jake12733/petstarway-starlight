@@ -1,4 +1,4 @@
-import {insideWorkshop,workshopAccess} from './workshop-plan.js?v=mx378twb';
+import {insideWorkshop,workshopAccess} from './workshop-plan.js';
 // Same collision predicates as the previous expanded map; static props are spatially indexed.
 export function indexedCollision(layout,plants=[],forest=[],lanterns=[]){const c=layout.config,cell=2,grid=new Map(),gardens=layout.gardens.map(g=>({...g,cos:Math.cos(g.angle),sin:Math.sin(g.angle)}));
  const add=(p,r)=>{for(let x=Math.floor((p.x-r)/cell);x<=Math.floor((p.x+r)/cell);x++)for(let z=Math.floor((p.z-r)/cell);z<=Math.floor((p.z+r)/cell);z++){const key=x+','+z;if(!grid.has(key))grid.set(key,[]);grid.get(key).push({x:p.x,z:p.z,r2:r*r});}};

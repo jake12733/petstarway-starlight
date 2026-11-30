@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.js';
-import {WORKSHOP,workshopLocal,workshopDoor} from './workshop-plan.js?v=mx378twb';
-import {solidRayIndex} from './solid-ray-index.js?v=mx378twb';
+import {WORKSHOP,workshopLocal,workshopDoor} from './workshop-plan.js';
+import {solidRayIndex} from './solid-ray-index.js';
 export const WORLD_LOOK=Object.freeze({rotationPerCSSPixel:.004,minPitch:-.22,maxPitch:.96,dragThreshold:6});
 export const clampWorldPitch=p=>T.MathUtils.clamp(Number.isFinite(p)?p:0,WORLD_LOOK.minPitch,WORLD_LOOK.maxPitch);
 // Geometry is queried in 3D. Walkable-area limits, plants and 2D navigation solids
