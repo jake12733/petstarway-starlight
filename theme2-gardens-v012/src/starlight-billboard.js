@@ -5,7 +5,7 @@
  * - 어느 전광판이든 호버/클릭 시 이름표 말풍선이 뜨고, '자세히 보기 ›' 클릭 시 전광판 화면을 그대로 확대 표시
  */
 
-import { t as trText, I18N_FONT_STACK } from './starlight-i18n.js?v=20261130bc';
+import { t as trText, I18N_FONT_STACK } from './starlight-i18n.js?v=20261130bd';
 
 const SCENES = [
   {

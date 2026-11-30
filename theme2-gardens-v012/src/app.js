@@ -1,12 +1,12 @@
 import {registrationAccessMessage} from './registration-messages.js';
-import {t as trText,drawFittedCanvasText} from './starlight-i18n.js?v=20261130bc';
+import {t as trText,drawFittedCanvasText} from './starlight-i18n.js?v=20261130bd';
 import {startupAsset} from './startup-assets.js';
 const startupStage=detail=>window.dispatchEvent(new CustomEvent('petstarway-startup-stage',{detail}));
 import {readLaunchAccess,launchPeriodText} from './launch-access.js';
 import {mountSurfaceProbe} from './surface-probe.js';
 import {seatArrivalMessage,seatBlockedMessage} from './owned-toy-controls.js';
 import {mountMyPage} from './my-page.js';
-import {mountStarlightAddons} from './starlight-addons.js?v=20261130bc';
+import {mountStarlightAddons} from './starlight-addons.js?v=20261130bd';
 import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.js';
 import {PORTAL_POS} from './starlight-heaven-portal.js';
 import {WORLD_CHARACTER_SCALE} from './world-character-units.js';

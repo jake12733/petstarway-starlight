@@ -1,4 +1,6 @@
 import{renderSupportContact}from'./support-contact.js';
+import{applyKoMapToTree}from'./starlight-i18n.js?v=20261130bd';
+import{CORE_KO_MAP}from'./starlight-core-i18n.js?v=20261130bd';
 import {readLaunchAccess,launchPeriodText} from './launch-access.js';
 import{client,connection,development,logout}from'./local-demo.js';
 import{readSession}from'./account-auth.js';
@@ -14,7 +16,9 @@ export function mountMyPage({login,register,visit,editPhoto,readLetters,toys,pau
  const panel=document.createElement('dialog');panel.className='my-page';panel.setAttribute('aria-label','마이페이지');panel.innerHTML='<header><h2>마이페이지</h2><button class="mp-close" aria-label="닫기">×</button></header><div class="mp-body"></div>';document.body.append(panel);
  const body=panel.querySelector('.mp-body'),title=panel.querySelector('h2'),photoRemovals=new Map();let epoch=0,view='home',content=null,profile=null;
  const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
- const close=()=>{epoch++;panel.close();};panel.querySelector('.mp-close').onclick=close;panel.addEventListener('cancel',()=>epoch++);panel.addEventListener('click',e=>{if(e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close();}});
+ const close=()=>{epoch++;panel.close();};panel.querySelector('.mp-close').onclick=close;
+ const syncMyPageI18n=()=>{applyKoMapToTree(opener,CORE_KO_MAP);applyKoMapToTree(panel,CORE_KO_MAP);};
+ window.addEventListener('petstarway-lang-change',syncMyPageI18n);syncMyPageI18n();panel.addEventListener('cancel',()=>epoch++);panel.addEventListener('click',e=>{if(e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close();}});
  for(const type of ['pointerdown','pointermove','pointerup','wheel','touchstart'])panel.addEventListener(type,e=>e.stopPropagation(),{passive:true});
  const action=(parent,text,fn,cls='mp-action')=>{const b=node('button',text,cls);b.type='button';b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await fn();}catch(e){const old=body.querySelector('.mp-inline-error');old?.remove();const error=node('p',e.message+' 입력은 유지됩니다.','mp-inline-error mp-error');error.setAttribute('role','alert');body.append(error);}finally{b.disabled=false;}};parent.append(b);return b;};
  function message(text,error=false,retry){body.replaceChildren();if(view!=='home')action(body,'‹ 마이페이지',()=>open('home'),'mp-link');body.append(node('p',text,error?'mp-empty mp-error':'mp-empty'));if(retry)action(body,'다시 시도',retry);}

@@ -1,7 +1,7 @@
 import {addOpenShowroom} from './open-showroom.js';
 import {counterHeight,displayHeight,characterDiameter} from './world-character-units.js';
 
-import {t as trText,drawFittedCanvasText} from './starlight-i18n.js?v=20261130bc';
+import {t as trText,drawFittedCanvasText} from './starlight-i18n.js?v=20261130bd';
 import * as T from '../vendor/three.module.js';import {makeShop} from './model.js';import {roundedBox} from './materials.js';import {batchStatic} from './batch.js';import {WORKSHOP as P,insideWorkshop,workshopWorld} from './workshop-plan.js';
 export function makeExpandedWorkshop(scene,c){
  const kit=makeShop(scene,c.shop.widthScale);scene.remove(kit.root);

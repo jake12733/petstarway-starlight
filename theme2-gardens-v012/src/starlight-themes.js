@@ -10,6 +10,8 @@
 
 import * as T from '../vendor/three.module.js';
 import { createCharacter } from './ongi/character.js';
+import { applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
+import { THEME_KO_MAP } from './starlight-themes-i18n.js?v=20261130bd';
 
 const THEME_STORAGE_KEY = 'petstarway_ui_preferences_v1';
 const GEMINI_KEY_STORAGE = 'petstarway_gemini_api_key_v1';
@@ -1628,6 +1630,7 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
     }
     renderDialog();
     renderAiQuota();
+    applyKoMapToTree(dialog, THEME_KO_MAP);
     void syncAiQuotaFromServer();
     if (!dialog.open) dialog.showModal();
     if (activeTab === 'custom') {
@@ -1642,6 +1645,11 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
   });
 
   window.addEventListener('petstarway-open-theme-picker', openThemePicker);
+  window.addEventListener('petstarway-lang-change', () => {
+    renderDialog();
+    applyKoMapToTree(dialog, THEME_KO_MAP);
+  });
+  applyKoMapToTree(dialog, THEME_KO_MAP);
 
   return { openThemePicker, prefs };
 }

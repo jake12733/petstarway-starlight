@@ -1,6 +1,9 @@
 // Local SQLite DB 4-provider authentication UI (Email + Google + Kakao + Apple)
 // Strictly external JS/CSS (CSP compliant, no inline scripts/styles, no native form-action).
 
+import { applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
+import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
+
 const PROVIDER_META = {
   google: {
     label: 'Google',
@@ -315,6 +318,10 @@ export function mountLocalDbAuth({authDialog, apiBase, authStatus, mode = 'local
       setTimeout(() => setStatus(`소셜 로그인을 완료하지 못했습니다. (${authError})`, true), 50);
     }
   }
+
+  const syncAuthI18n = () => applyKoMapToTree(authDialog, CORE_KO_MAP);
+  window.addEventListener('petstarway-lang-change', syncAuthI18n);
+  syncAuthI18n();
 
   return {
     start,

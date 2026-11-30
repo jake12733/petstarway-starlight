@@ -1006,6 +1006,58 @@ export function t(key, ...args) {
   return typeof val === 'function' ? val(...args) : val;
 }
 
+export function L(koText, map = {}) {
+  if (currentLang === 'ko') return koText;
+  return map[currentLang] ?? map.en ?? koText;
+}
+
+export function registerI18n(entries) {
+  for (const [lang, map] of Object.entries(entries || {})) {
+    if (!DICT[lang]) DICT[lang] = {};
+    Object.assign(DICT[lang], map);
+  }
+}
+
+const LANG_IDX = { en: 0, ja: 1, 'zh-CN': 2, 'zh-TW': 3, es: 4, fr: 5, de: 6, vi: 7 };
+export function trMap(map, koText) {
+  const idx = LANG_IDX[currentLang];
+  if (idx === undefined) return koText;
+  return map[koText]?.[idx] ?? koText;
+}
+
+export function applyKoMapToTree(root, map) {
+  if (!root || !map) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    const parent = node.parentElement;
+    if (!parent || parent.tagName === 'SCRIPT' || parent.tagName === 'STYLE') continue;
+    if (node._i18nKo === undefined) {
+      const raw = node.nodeValue;
+      const trimmed = raw.trim();
+      if (!trimmed || !map[trimmed]) continue;
+      node._i18nKo = trimmed;
+      const idx = raw.indexOf(trimmed);
+      node._i18nPad = [raw.slice(0, idx), raw.slice(idx + trimmed.length)];
+    }
+    const [lead, trail] = node._i18nPad || ['', ''];
+    node.nodeValue = lead + trMap(map, node._i18nKo) + trail;
+  }
+  const attrs = ['placeholder', 'title', 'aria-label', 'alt'];
+  const els = root.querySelectorAll ? [root, ...root.querySelectorAll('*')] : [];
+  for (const el of els) {
+    for (const attr of attrs) {
+      const key = `_i18nAttr_${attr}`;
+      if (el[key] === undefined) {
+        const val = el.getAttribute?.(attr);
+        if (!val || !map[val.trim()]) continue;
+        el[key] = val.trim();
+      }
+      el.setAttribute(attr, trMap(map, el[key]));
+    }
+  }
+}
+
 export function setLang(nextLang) {
   if (!DICT[nextLang]) return currentLang;
   currentLang = nextLang;

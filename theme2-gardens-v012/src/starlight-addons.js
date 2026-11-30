@@ -11,14 +11,16 @@
  */
 
 import { mountStarlightSocial } from './starlight-social.js';
-import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261130bc';
+import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261130bd';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js';
 import { createColumbariumRisingPhotos } from './starlight-garden-photos.js';
-import { createAnimalConstellations } from './starlight-constellations.js?v=20261130bc';
+import { createAnimalConstellations } from './starlight-constellations.js?v=20261130bd';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js';
 import { createHeavenPortal } from './starlight-heaven-portal.js';
-import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261130bc';
-import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations } from './starlight-i18n.js?v=20261130bc';
+import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261130bd';
+import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
+import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
+import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { SOMANG_PROFILE } from './starlight-pet-albums.js';
 
 const STORAGE_KEY = 'petstarway_starlight_addons_v1';
@@ -1890,6 +1892,10 @@ export function mountStarlightAddons({
     }
     renderPresence();
     renderTodayBanner();
+    for (const el of document.querySelectorAll('dialog, #slAudioBar, #nicheDetailOverlay, #homeLegalFooter, .home-legal-jump, #spaceActions, #startupError')) {
+      applyKoMapToTree(el, MODALS_KO_MAP);
+      applyKoMapToTree(el, CORE_KO_MAP);
+    }
   }
   langSelectEl?.addEventListener('click', (e) => e.stopPropagation());
   langSelectEl?.addEventListener('change', () => {
@@ -4355,6 +4361,8 @@ export function mountStarlightAddons({
       iframeFocusedSince = 0;
     }
   }
+
+  applyDockTranslations();
 
   return { update, state, sendComfortHug, setNearbyVisitor, heavenPortal };
 }

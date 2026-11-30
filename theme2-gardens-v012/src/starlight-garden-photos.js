@@ -10,6 +10,8 @@ import { toWorld } from './layout.js';
 import { sourceSlot, gardenMatrix } from './world-scale.js';
 import { SOMANG_SEAT_ID, drawCoverPhotoWithMotion } from './starlight-pet-albums.js';
 import { getCurrentFloor, buildFloorGardenRisingRoster, getFloorHeroWallShowcase } from './starlight-floors.js';
+import { t, trMap } from './starlight-i18n.js?v=20261130bd';
+import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 
 const FALLBACK_GARDEN_ROSTER = [
   [
@@ -201,7 +203,7 @@ function drawMedallionCanvas(canvas, item, img) {
 
   ctx.fillStyle = '#f2eaff';
   ctx.font = '700 14.5px "Pretendard", "Malgun Gothic", sans-serif';
-  ctx.fillText(item.sub || '별빛 추모 자리', cx, pillY + 48, pillW - 26);
+  ctx.fillText(item.sub || trMap(CORE_KO_MAP, '별빛 추모 자리'), cx, pillY + 48, pillW - 26);
 }
 
 export function createColumbariumRisingPhotos({ T, scene, layout, groundAt, profile }) {
@@ -260,7 +262,7 @@ export function createColumbariumRisingPhotos({ T, scene, layout, groundAt, prof
         if (rec?.occupied && rec?.name && !rec?.redacted) {
           realItems.push({
             name: rec.name,
-            sub: `${floor}층 · 정원 ${String(garden.index).padStart(2, '0')} · ${slot.row}단 ${slot.col}열`,
+            sub: `${t('floorBtn', floor)} · ${t('signGarden', String(garden.index).padStart(2, '0'))} · ${slot.row}-${slot.col}`,
             src: rec.photo || (slot.col % 2 === 0 ? 'assets/sample-cat.jpg' : 'assets/sample-dog.jpg'),
           });
         }

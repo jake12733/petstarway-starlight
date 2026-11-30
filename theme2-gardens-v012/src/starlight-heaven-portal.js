@@ -9,7 +9,7 @@
  *   3) 1층 ~ 5층 카드 중 원하는 층 클릭 시 확인 단계 없이 즉시 해당 층으로 순간이동!
  */
 
-import { t, drawFittedCanvasText } from './starlight-i18n.js?v=20261130bc';
+import { t, drawFittedCanvasText } from './starlight-i18n.js?v=20261130bd';
 import {
   HEAVEN_FLOORS,
   TOTAL_FLOORS,

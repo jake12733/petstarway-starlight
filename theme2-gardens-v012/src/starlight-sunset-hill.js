@@ -7,7 +7,8 @@
  * - 다리가 이어지면 '오늘은 돌아갈게요' 또는 '마지막 인사하기(텍스트 입력 → 친구들과 반려동물 행성으로 배웅 컷신)' 선택
  */
 
-import { t, drawFittedCanvasText } from './starlight-i18n.js?v=20261130bc';
+import { t, drawFittedCanvasText, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
+import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 
 const HILL_CENTER = Object.freeze({ x: 0, y: 0, z: -240 });
 const PLANET_POS = Object.freeze({ x: 0, y: 22, z: -316 });
@@ -1088,6 +1089,9 @@ export function createSunsetHillTheme({
     const goBtn = gateConfirmDialog.querySelector('#slGateConfirmBtn');
     if (stayBtn) stayBtn.textContent = t('gateConfirmStay');
     if (goBtn) goBtn.textContent = t('gateConfirmGo');
+    for (const el of document.querySelectorAll('#slSunsetChoiceDialog, #slSunsetFarewellDialog, #slSunsetCompleteDialog, #slSunsetChatDialog, #slGateConfirmDialog, #slSunsetCamOverlay')) {
+      applyKoMapToTree(el, MODALS_KO_MAP);
+    }
   });
   updateFarewellZoneSign('보리');
   const farewellZoneSignGrp = new T.Group();

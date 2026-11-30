@@ -5,6 +5,8 @@
 
 import { makeNiche, disposeNiche, NICHE } from './niche-model.js';
 import { detailOrbit, nicheFit } from './niche-controls.js';
+import { applyKoMapToTree, trMap } from './starlight-i18n.js?v=20261130bd';
+import { SOCIAL_KO_MAP } from './starlight-social-i18n.js?v=20261130bd';
 import {
   SOMANG_SEAT_ID,
   SOMANG_PROFILE,
@@ -1807,6 +1809,18 @@ export function mountStarlightSocial({
       }
     }
   }
+
+  const syncSocialI18n = () => {
+    applyKoMapToTree(ceremonyBanner, SOCIAL_KO_MAP);
+    applyKoMapToTree(hugNotiBanner, SOCIAL_KO_MAP);
+    applyKoMapToTree(galleryDialog, SOCIAL_KO_MAP);
+    applyKoMapToTree(hugVideoDialog, SOCIAL_KO_MAP);
+    applyKoMapToTree(nichePillWrap, SOCIAL_KO_MAP);
+    const gBtn = document.getElementById('slNicheGalleryBtn');
+    if (gBtn) gBtn.textContent = trMap(SOCIAL_KO_MAP, '🕯️ 사진 갤러리 · 촛불 놓기');
+  };
+  window.addEventListener('petstarway-lang-change', syncSocialI18n);
+  syncSocialI18n();
 
   return {
     teleportToGardenIndex,

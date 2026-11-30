@@ -6,7 +6,8 @@
  */
 
 import { SOMANG_PROFILE, SOMANG_SEAT_ID, SOMANG_PHOTOS } from './starlight-pet-albums.js';
-import { t, drawFittedCanvasText } from './starlight-i18n.js?v=20261130bc';
+import { t, drawFittedCanvasText, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
+import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 
 const BOARD_POSTS_STORAGE_KEY = 'petstarway_plaza_board_posts_v1';
 const ANNIV_HEARTS_STORAGE_KEY = 'petstarway_plaza_anniv_hearts_v1';
@@ -1072,6 +1073,9 @@ export function createPlazaWoodenBoards({
     if (bh2) bh2.textContent = t('board3dTitle');
     const ah2 = annivDialog?.querySelector('h2');
     if (ah2) ah2.textContent = t('anniv3dTitle', currentMonthNum);
+    for (const el of document.querySelectorAll('#slPlazaBoardDialog, #slMonthAnnivDialog, #slPlazaPillWrap')) {
+      applyKoMapToTree(el, MODALS_KO_MAP);
+    }
   });
 
   drawLeftWoodenBulletin();
