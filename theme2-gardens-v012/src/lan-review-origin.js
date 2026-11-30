@@ -1,0 +1,1 @@
+export const LAN_REVIEW_ORIGIN = "http://172.30.1.97:4210";

@@ -1,0 +1,13 @@
+// Reusable real mesh geometry; no raster backdrop of the reference design.
+export function roundedRing(w,h,depth,radius,border){
+ const vertices=[],indices=[],n=12,contour=(w,h,r)=>{const p=[];for(let c=0;c<4;c++){const a0=c*Math.PI/2;const cx=(c===0||c===3?1:-1)*(w/2-r),cy=(c<2?1:-1)*(h/2-r);for(let i=0;i<=n;i++){const a=a0+i/n*Math.PI/2;p.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}}return p;};
+ const bevel=Math.min(.008,border*.24),sections=[{w,h,r:radius,z:-depth/2},{w,h,r:radius,z:depth/2-bevel},{w:w-bevel*2,h:h-bevel*2,r:radius-bevel,z:depth/2},{w:w-border*2+bevel*2,h:h-border*2+bevel*2,r:Math.max(.002,radius-border+bevel),z:depth/2},{w:w-border*2,h:h-border*2,r:Math.max(.002,radius-border),z:depth/2-bevel},{w:w-border*2,h:h-border*2,r:Math.max(.002,radius-border),z:-depth/2}];
+ const count=4*(n+1);for(const s of sections)for(const [x,y] of contour(s.w,s.h,s.r))vertices.push(x,y,s.z,0,0,0,...(Math.abs(x)>w/2-radius*.65?[x/w+.5,.5-y/h]:[y/h+.5,.5-x/w]));
+ for(let k=0;k<sections.length;k++){const next=(k+1)%sections.length;for(let i=0;i<count;i++){const j=(i+1)%count,a=k*count+i,b=k*count+j,c=next*count+j,d=next*count+i;indices.push(a,b,c,a,c,d);}}
+ for(let i=0;i<indices.length;i+=3){const a=indices[i]*8,b=indices[i+1]*8,c=indices[i+2]*8,ux=vertices[b]-vertices[a],uy=vertices[b+1]-vertices[a+1],uz=vertices[b+2]-vertices[a+2],vx=vertices[c]-vertices[a],vy=vertices[c+1]-vertices[a+1],vz=vertices[c+2]-vertices[a+2];const n=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];for(const p of[a,b,c])for(let j=0;j<3;j++)vertices[p+3+j]+=n[j];}
+ for(let i=0;i<vertices.length;i+=8){const l=Math.hypot(...vertices.slice(i+3,i+6))||1;for(let j=3;j<6;j++)vertices[i+j]/=l;}
+ return{vertices:new Float32Array(vertices),indices:new Uint32Array(indices)};
+}
+export function softBox(segments=8,radius=.12){const v=[],idx=[];for(let face=0;face<6;face++){const axis=Math.floor(face/2),sign=face%2?1:-1,u=(axis+1)%3,w=(axis+2)%3,base=v.length/8;for(let j=0;j<=segments;j++)for(let i=0;i<=segments;i++){const p=[0,0,0];p[axis]=sign*.5;p[u]=i/segments-.5;p[w]=j/segments-.5;const q=p.map(x=>Math.max(-.5+radius,Math.min(.5-radius,x))),d=p.map((x,k)=>x-q[k]),l=Math.hypot(...d)||1,n=d.map(x=>x/l);v.push(...q.map((x,k)=>x+n[k]*radius),...n,i/segments,j/segments);}for(let j=0;j<segments;j++)for(let i=0;i<segments;i++){const a=base+j*(segments+1)+i,b=a+1,c=a+segments+2,d=a+segments+1;idx.push(a,b,c,a,c,d);}}return{vertices:new Float32Array(v),indices:new Uint32Array(idx)};}
+
+export function glassPane(){return{vertices:new Float32Array([-.5,-.5,0,0,0,1,0,1,.5,-.5,0,0,0,1,1,1,.5,.5,0,0,0,1,1,0,-.5,.5,0,0,0,1,0,0]),indices:new Uint32Array([0,1,2,0,2,3])};}

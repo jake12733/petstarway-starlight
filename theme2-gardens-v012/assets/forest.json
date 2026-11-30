@@ -1,0 +1,31 @@
+{
+  "parts": [
+    {
+      "name": "tree_small_02_branches",
+      "vertexOffset": 0,
+      "vertexCount": 24539,
+      "indexOffset": 785248,
+      "indexCount": 30000,
+      "texture": "/assets/tree_tree_small_02_branches.jpg"
+    },
+    {
+      "name": "tree_small_02_leaves",
+      "vertexOffset": 905248,
+      "vertexCount": 95957,
+      "indexOffset": 3975872,
+      "indexCount": 96000,
+      "texture": "/assets/tree_tree_small_02_leaves.jpg"
+    },
+    {
+      "name": "tree_small_02_trunk",
+      "vertexOffset": 4359872,
+      "vertexCount": 14323,
+      "indexOffset": 4818208,
+      "indexCount": 30000,
+      "texture": "/assets/tree_tree_small_02_trunk.jpg"
+    }
+  ],
+  "source": "Poly Haven Tree Small 02, CC0",
+  "triangles": 52000,
+  "visualStatus": "review LOD; not final hero-tree approval"
+}

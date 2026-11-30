@@ -1,0 +1,7 @@
+.privacy-transfer-notice{box-sizing:border-box;width:min(440px,calc(100vw - 28px));max-height:80dvh;overflow:auto;padding:24px;background:#fff;color:#253047;border:1px solid #d7dce6;border-radius:16px;font:14.5px/1.68 var(--font-sans,'Pretendard',-apple-system,sans-serif)}
+.privacy-transfer-notice::backdrop{background:rgb(12 17 35 / .45)}
+.privacy-transfer-notice h2{font:700 20px/1.35 var(--font-display,'Gowun Batang',serif);margin:0 0 16px}
+.privacy-transfer-notice p{overflow-wrap:anywhere;margin:12px 0}
+.privacy-transfer-notice label{display:flex;gap:10px;align-items:start;margin:16px 0}
+.privacy-transfer-notice input{min-width:20px;min-height:20px}
+.privacy-transfer-notice button{min-height:44px;padding:10px 16px;margin:6px;border:1px solid #ccd2df;border-radius:8px;background:#26344f;color:white;font:inherit}

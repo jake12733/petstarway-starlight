@@ -1,0 +1,156 @@
+{
+  "parts": [
+    {
+      "name": "Hand-shaped tapered carrot plush body",
+      "vertexOffset": 0,
+      "vertexCount": 1813,
+      "indexOffset": 58016,
+      "indexCount": 10650,
+      "texture": "texture-baaf188fabb8f82a.png",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "instances": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "emission": 0
+    },
+    {
+      "name": "Leaf centre stitch",
+      "vertexOffset": 100616,
+      "vertexCount": 798,
+      "indexOffset": 126152,
+      "indexCount": 2052,
+      "texture": null,
+      "color": [
+        0.2800000011920929,
+        0.4300000071525574,
+        0.07500000298023224,
+        1
+      ],
+      "instances": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "emission": 0
+    },
+    {
+      "name": "Plush carrot sewn curved groove",
+      "vertexOffset": 134360,
+      "vertexCount": 1365,
+      "indexOffset": 178040,
+      "indexCount": 6912,
+      "texture": null,
+      "color": [
+        0.550000011920929,
+        0.1599999964237213,
+        0.02500000037252903,
+        1
+      ],
+      "instances": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "emission": 0
+    },
+    {
+      "name": "Stuffed green leaf 1",
+      "vertexOffset": 205688,
+      "vertexCount": 897,
+      "indexOffset": 234392,
+      "indexCount": 4950,
+      "texture": "texture-14c91eb101a211ee.png",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "instances": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "emission": 0
+    }
+  ],
+  "triangles": 8188,
+  "uniqueTriangles": 8188,
+  "skyUnchanged": true,
+  "lighting": "Web directional approximation; Cycles indirect light is not baked"
+}

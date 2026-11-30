@@ -1,0 +1,28 @@
+/* Scope every rule to this sheet so the garden's existing dialog theme stays intact. */
+#registrationLogin{all:initial;box-sizing:border-box;display:none;position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:440px;max-height:100vh;max-height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:32px 22px calc(24px + env(safe-area-inset-bottom,0px));border:0;border-radius:28px 28px 0 0;background:#fff;color:#172345;font-family:var(--font-sans,'Pretendard',-apple-system,sans-serif);font-size:14px;line-height:1.48;letter-spacing:-0.012em;transform:translateY(100%);transition:transform 260ms cubic-bezier(.22,.61,.36,1);outline:none;-webkit-font-smoothing:antialiased;}
+#registrationLogin[open]{display:block;}
+#registrationLogin.is-open{transform:translateY(0);}
+#registrationLogin.is-closing{transform:translateY(100%);}
+#registrationLogin::backdrop{background:rgba(13,23,44,.32);}
+#registrationLogin *,#registrationLogin *::before,#registrationLogin *::after{box-sizing:border-box;}
+#registrationLogin .login-sheet-handle{position:absolute;top:11px;left:50%;width:44px;height:5px;transform:translateX(-50%);border-radius:4px;background:#d0d1d5;}
+#registrationLogin button{all:unset;box-sizing:border-box;font-family:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+#registrationLogin button:focus-visible{outline:2px solid #4777c5;outline-offset:3px;}
+#registrationLogin button:disabled{cursor:wait;opacity:.6;}
+#registrationLogin .login-sheet-close{position:absolute;right:16px;top:16px;width:32px;height:32px;display:grid;place-items:center;color:#777c87;}
+#registrationLogin .login-sheet-close svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;}
+#registrationLogin .login-sheet-brand{margin:0;font-family:var(--font-display,'Gowun Batang',serif);font-size:17px;line-height:22px;font-weight:700;font-style:normal;letter-spacing:-0.02em;color:#172345;}
+#registrationLogin h2{margin:16px 0 0;padding:0;font:700 26px/1.28 var(--font-display,'Gowun Batang',serif);letter-spacing:-0.025em;color:#172345;outline:none;}
+#registrationLogin .login-sheet-description{margin:10px 0 0;font-size:14px;line-height:20px;color:#80838b;}
+#registrationLogin .login-sheet-actions{display:grid;gap:10px;margin-top:24px;}
+#registrationLogin .login-sheet-provider{width:100%;height:48px;display:flex;align-items:center;justify-content:center;gap:12px;border-radius:12px;font-size:15px;line-height:20px;font-weight:600;white-space:nowrap;}
+#registrationLogin .login-sheet-provider svg{flex:none;width:22px;height:22px;display:block;}
+#registrationLogin .login-sheet-kakao{background:#FEE500;color:rgba(0,0,0,.85);border:1px solid #FEE500;}
+#registrationLogin .login-sheet-google{background:#fff;color:#34363d;border:1px solid #d7d9de;}
+#registrationLogin .login-sheet-apple{background:#000;color:#fff;border:1px solid #000;gap:8px;}
+#registrationLogin .login-sheet-apple img{display:block;flex:none;width:30px;height:30px;object-fit:contain;}
+#registrationLogin .login-sheet-status{margin:12px 0 0;color:#68717f;font-size:13px;overflow-wrap:anywhere;}
+#registrationLogin .login-sheet-later{display:block;margin:16px auto 0;padding:4px 10px;color:#8a8c93;font-size:13px;line-height:20px;text-align:center;}
+#registrationLogin [data-provider="email"]{min-height:44px;min-width:44px;color:#596274;}
+#registrationLogin button.login-provider-unavailable:disabled{cursor:not-allowed;opacity:1;}
+@media(prefers-reduced-motion:reduce){#registrationLogin{transition:none;}}

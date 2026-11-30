@@ -1,0 +1,14 @@
+{
+  "mode": "local-db",
+  "environment": "local",
+  "allowedOrigin": "https://jake12733.github.io",
+  "apiBase": "/__localdb",
+  "development": false,
+  "cognito": null,
+  "loginProviders": {
+    "google": true,
+    "kakao": true,
+    "apple": true,
+    "email": true
+  }
+}

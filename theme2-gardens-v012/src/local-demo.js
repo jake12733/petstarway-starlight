@@ -1,0 +1,59 @@
+import {sweepPrivateBrowser,allowPrivateDraftWrites} from './privacy-browser.js?v=mx378twb';
+void sweepPrivateBrowser();
+import {OccupancyState,OccupancyPoller} from './occupancy-state.js?v=mx378twb';
+import {AccountClient} from './account-client.js?v=mx378twb';
+import {deployment,readSession,clearSession,createLogin} from './account-auth.js?v=mx378twb';
+import {startSeatPayment} from './seat-payment.js?v=mx378twb';
+import {authenticationProvider} from './login-sheet.js?v=mx378twb';
+import {ENTRY,connectionLabel} from './deployment.js?v=mx378twb';
+export const CONNECTION_MESSAGE='서버 저장이 확인된 뒤에 자리 등록이 완료됩니다.';
+export const publicRecords=new Map(),occupancy=new OccupancyState();
+export const connection=deployment;
+export const development=deployment.development===true&&new URLSearchParams(location.search).get('dev')==='1';
+let poller,authRefresh;
+const occupancyEvent=()=>window.dispatchEvent(new Event('petstarway-occupancy'));
+export const client=new AccountClient({base:deployment.apiBase||'/__unconnected',onCommit:card=>{occupancy.confirm(card.id,true);occupancyEvent();},onDelete:id=>{occupancy.confirm(id,false);occupancyEvent();},token:()=>deployment.mode==='cognito'?readSession(sessionStorage)?.accessToken:null,onClear:()=>window.dispatchEvent(new Event('petstarway-account-clear'))});
+export const localRecords=client.records,occupiedIds=occupancy.confirmedOccupied;
+export async function openDemo(){
+ document.getElementById('connectionStatus').textContent=connectionLabel(deployment);
+ document.body.classList.toggle('development',development);
+ for(const e of document.querySelectorAll('[data-development]'))e.hidden=!development;
+ if(!occupancy.ids.length)occupancy.initialize(await(await fetch('occupancy-ids.json',{signal:AbortSignal.timeout(10000)})).json());
+ if(deployment.mode==='disconnected'){occupancy.failure='계정·저장 서버 연결 준비 중입니다. 등록 여부는 아직 확인되지 않았어요.';occupancyEvent();return localRecords;}
+ poller=new OccupancyPoller(occupancy,{url:client.base+'/api/occupancy?themeId=theme2',onChange:occupancyEvent});await poller.refresh();
+ const timer=setInterval(()=>{if(!document.hidden)poller.refresh();},5000);window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){poller.refresh();revalidateAccount();}});window.addEventListener('focus',()=>revalidateAccount());
+ if(deployment.mode==='cognito'&&!readSession(sessionStorage))return localRecords;
+ try{await client.session();await client.refresh();}catch(e){if(client.sub)throw e;}return localRecords;
+}
+export async function hydratePhoto(id){return client.photo(id);}
+export async function saveDemo(item){if(!client.records.get(item.id)?.owner){const p=await(await client.api('/api/launch-access')).json();if(p.seatCheckout===true){if(!p.canRegister)throw Error('SEAT_CHECKOUT_DISABLED');return startSeatPayment(client,item);}if(p.canRegister!==true||p.automaticBilling!==false)throw Error('출시 일정을 확인해주세요. 사진과 입력은 유지됩니다.');}return client.save(item);}
+export async function login(account,{provider=null,returnTo=ENTRY+'?mine=1',shouldContinue=()=>true}={}){
+ if(deployment.mode==='local-fixture'){
+  if(!development)throw Error('검수 계정은 개발 모드에서만 사용할 수 있습니다.');
+  allowPrivateDraftWrites();client.identity(null);const r=await fetch(client.base+'/__test/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account})});if(!r.ok)throw Error('로컬 검수 로그인 실패');
+  await client.session();await client.refresh();window.dispatchEvent(new Event('petstarway-account-ready'));
+ }else if(deployment.mode==='cognito'){clearSession(sessionStorage);const url=await createLogin(sessionStorage,returnTo,Date.now(),authenticationProvider(provider));if(shouldContinue()){location.assign(url);return true;}else{clearSession(sessionStorage);return false;}}
+ else throw Error('실제 계정 연결 준비 중입니다. 연결되면 이 화면에서 로그인할 수 있습니다.');
+}
+export async function completeLocalDbLogin(){
+ if(deployment.mode!=='local-db')throw Error('로컬 DB 모드가 아닙니다.');
+ allowPrivateDraftWrites();client.identity(null);
+ await client.session();await client.refresh();window.dispatchEvent(new Event('petstarway-account-ready'));
+}
+export async function logout({switchAccount=false}={}){
+ await sweepPrivateBrowser({logout:true});client.identity(null);clearSession(sessionStorage);sessionStorage.removeItem('petstarway.v012.registrationDraft');sessionStorage.removeItem('petstarway.v012.pending');
+ try{localStorage.setItem('petstarway.logoutNotice',String(Date.now())+'-'+Math.random());}catch{}
+ if(deployment.mode==='local-fixture')await fetch(client.base+'/__test/logout',{method:'POST'});
+ else if(deployment.mode==='local-db')await fetch(client.base+'/auth/logout',{method:'POST',credentials:'same-origin'});
+ else if(deployment.mode==='cognito'){if(!switchAccount)sessionStorage.removeItem('petstarway.accountSwitch');const url=new URL('/logout',deployment.cognito.domain);url.search=new URLSearchParams({client_id:deployment.cognito.clientId,logout_uri:deployment.cognito.logoutUri});location.assign(url.href);}
+ window.dispatchEvent(new Event('petstarway-account-ready'));
+}
+window.addEventListener('storage',e=>{if(e.key==='petstarway.logoutNotice'&&e.newValue){clearSession(sessionStorage);client.identity(null);sessionStorage.removeItem('petstarway.v012.registrationDraft');sessionStorage.removeItem('petstarway.v012.pending');window.dispatchEvent(new Event('petstarway-account-ready'));}});
+export async function refreshOccupancy(){if(poller)await poller.refresh();}
+export async function testOccupancyFailure(){throw Error('서버 연결 끊김 검수는 별도 자동 시험에서 수행합니다.');}
+export function revalidateAccount(){
+ if(deployment.mode==='disconnected'||!poller||deployment.mode==='cognito'&&!readSession(sessionStorage)){if(client.sub)client.identity(null);return;}
+ if(authRefresh)return authRefresh;client.verified=false;window.dispatchEvent(new Event('petstarway-account-pending'));
+ authRefresh=(async()=>{try{await client.session();client.verified=false;await client.refresh();client.verified=true;}catch{client.verified=false;}finally{authRefresh=null;window.dispatchEvent(new Event('petstarway-account-ready'));}})();return authRefresh;
+}

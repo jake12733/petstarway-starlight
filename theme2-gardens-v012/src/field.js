@@ -1,0 +1,4 @@
+// Quantized local signed-distance field of the actual fused woody scaffold.
+export function makeField(meta,buffer){const data=new Int8Array(buffer),[nx,ny,nz]=meta.fieldGrid,min=meta.bounds[0],step=meta.step,unit=meta.fieldUnit;function sample(x,y,z){x=(x-min[0])/step;y=(y-min[1])/step;z=(z-min[2])/step;if(x<0||y<0||z<0||x>=nx-1||y>=ny-1||z>=nz-1)return 2;const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z),fx=x-ix,fy=y-iy,fz=z-iz;let v=0;for(let k=0;k<2;k++)for(let j=0;j<2;j++)for(let i=0;i<2;i++)v+=data[((iz+k)*ny+iy+j)*nx+ix+i]*(i?fx:1-fx)*(j?fy:1-fy)*(k?fz:1-fz);return v*unit;}
+function visible(a,b){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.hypot(dx,dy,dz);if(len<.10)return 1;const ux=dx/len,uy=dy/len,uz=dz/len;let t=.085;for(let k=0;k<160&&t<len-.07;k++){const d=sample(a[0]+ux*t,a[1]+uy*t,a[2]+uz*t);if(d<.018)return 0;t+=Math.max(.055,Math.min(.45,d*.72));}return t>=len-.07?1:0;}
+return{sample,visible};}
