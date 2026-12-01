@@ -17,7 +17,8 @@ import { createColumbariumRisingPhotos } from './starlight-garden-photos.js';
 import { createAnimalConstellations } from './starlight-constellations.js?v=20261130bd';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js';
 import { createHeavenPortal } from './starlight-heaven-portal.js';
-import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261201pt2';
+import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261201i18n';
+import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
@@ -1883,6 +1884,8 @@ export function mountStarlightAddons({
     shareBtn.querySelector('span').textContent = t('shareCard');
     const nameBtnTextEl = document.getElementById('slPlayerNameText');
     if (nameBtnTextEl) nameBtnTextEl.textContent = t('playerNameSet');
+    const sunsetHillSpan = document.querySelector('#slSunsetHillBtn span');
+    if (sunsetHillSpan) sunsetHillSpan.textContent = shText('dockBtn');
     if (langSelectEl) {
       for (const opt of langSelectEl.options) {
         const spec = SUPPORTED_LANGUAGES.find((l) => l.code === opt.value);

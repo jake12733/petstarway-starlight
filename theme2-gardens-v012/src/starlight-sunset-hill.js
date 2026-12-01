@@ -9,6 +9,7 @@
 
 import { t, drawFittedCanvasText, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
+import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 
 const HILL_CENTER = Object.freeze({ x: 0, y: 0, z: -240 });
 const PLANET_POS = Object.freeze({ x: 0, y: 22, z: -316 });
@@ -728,7 +729,7 @@ export function createSunsetHillTheme({
     phCtx.font = 'bold 14px Pretendard, sans-serif';
     phCtx.textAlign = 'left';
     phCtx.textBaseline = 'middle';
-    phCtx.fillText(`✦ PETSTARWAY · ${activePetName}만의 노을 언덕`, 44, 35);
+    phCtx.fillText(shText('holoBadge', activePetName), 44, 35);
 
     phCtx.fillStyle = '#d4f8ff';
     phCtx.font = 'bold 14px Pretendard, sans-serif';
@@ -736,30 +737,9 @@ export function createSunsetHillTheme({
     phCtx.fillText(`▶ HOLOGRAM FILM  00:${String(Math.floor(loop)).padStart(2, '0')} / 00:20`, W - 34, 35);
 
     const cx = W * 0.5;
-    const dynamicScenes = [
-      {
-        headline: `🌅 ${activePetName}${withParticle} 다시 만나는 1:1 천국의 언덕`,
-        subtitle: `“잠시 떨어져 있던 시간 끝, 이제 ${activePetName}${withParticle} 둘만의 노을 언덕에서 다시 만나요.”`,
-      },
-      {
-        headline: `🐾 ${activePetName}의 모습 그대로, 1:1 교감과 대화`,
-        subtitle: `“${activePetName}의 생김새와 이름을 담아 재회하고, 다정한 대화와 쓰다듬기로 따뜻한 교감을 나눠요.”`,
-      },
-      {
-        headline: `📸 ${activePetName}${withParticle} 함께 걷는 추억의 사진 회랑`,
-        subtitle: `“무지개 다리를 향해 ${activePetName}${withParticle} 걸어갈 때마다, 소중한 순간들이 길 양옆에 펼쳐집니다.”`,
-      },
-      {
-        headline: `🏡 ${activePetName}${objParticle} 위한 카페·마당·추억 전시관`,
-        subtitle: `“좋아하던 간식과 장난감, 포근한 카페와 넓은 마당에서 ${activePetName}${withParticle} 즐거운 시간을 보내세요.”`,
-      },
-      {
-        headline: `✨ 이별이 아닌, 가장 따뜻한 배웅 — ${activePetName} 만나러 가기`,
-        subtitle: `“그동안 감사했고 너무 즐거웠어요, 사랑해요 — 지금 무지개 문 너머 ${activePetName}${objParticle} 만나러 가보세요.”`,
-      },
-    ];
-    const headline = dynamicScenes[sceneIdx]?.headline || sc.headline;
-    const subtitle = dynamicScenes[sceneIdx]?.subtitle || sc.subtitle;
+    const localizedSlides = shText('holoSlides', activePetName);
+    const headline = localizedSlides[sceneIdx]?.h || sc.headline;
+    const subtitle = localizedSlides[sceneIdx]?.s || sc.subtitle;
 
     // 헤드라인 + 영화 자막 바
     phCtx.textAlign = 'center';
@@ -912,7 +892,7 @@ export function createSunsetHillTheme({
     ctx.font = 'bold 31px Pretendard, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`🌈 ${name} 만나러 가는 문`, 256, 56);
+    drawFittedCanvasText(ctx, shText('gateSign', name), 256, 56, 468, { baseSize: 30, minSize: 16, color: '#fff9f0' });
     gateSignTex.needsUpdate = true;
   }
   updateGateSign('소망이');
@@ -1197,10 +1177,25 @@ export function createSunsetHillTheme({
     drawFittedCanvasText(farewellZoneSignCtx, t('farewellSysLine2'), 360, 122, 672, { baseSize: 24, minSize: 15, color: '#ffe8b3' });
     farewellZoneSignTex.needsUpdate = true;
   }
-  window.addEventListener('petstarway-lang-change', () => {
+  function applySunsetLanguage() {
+    updateGateSign(petName);
     updatePhotoZoneSign(petName);
     updateFarewellZoneSign(petName);
+    drawSunsetPromoHologram(performance.now() * 0.001, petName);
+    promoHoloTex.needsUpdate = true;
     const set = (sel, val) => { const el = hud?.querySelector?.(sel); if (el) el.textContent = val; };
+    set('.sl-sunset-badge', shText('badge'));
+    set('#slSunsetTitle', shText('title', petName));
+    set('#slSunsetSongTitle', shText('songTitle'));
+    set('#slSunsetChatSend', shText('chatSend'));
+    const chatInputEl = hud?.querySelector?.('#slSunsetChatInput');
+    if (chatInputEl) chatInputEl.placeholder = shText('chatPlaceholder');
+    const chips = hud?.querySelectorAll?.('#slSunsetChatChips .sl-sunset-chip');
+    if (chips?.length >= 3) {
+      chips[0].textContent = shText('chip1'); chips[0].dataset.q = shText('chip1Q');
+      chips[1].textContent = shText('chip2'); chips[1].dataset.q = shText('chip2Q');
+      chips[2].textContent = shText('chip3'); chips[2].dataset.q = shText('chip3Q');
+    }
     set('#slSunsetExitBtn', t('sunsetExit'));
     set('#slSunsetOpenChatBtn', t('sunsetChat'));
     set('#slSunsetPlayBtn', t('sunsetPlay'));
@@ -1210,10 +1205,11 @@ export function createSunsetHillTheme({
     const goBtn = gateConfirmDialog.querySelector('#slGateConfirmBtn');
     if (stayBtn) stayBtn.textContent = t('gateConfirmStay');
     if (goBtn) goBtn.textContent = t('gateConfirmGo');
-    for (const el of document.querySelectorAll('#slSunsetChoiceDialog, #slSunsetFarewellDialog, #slSunsetCompleteDialog, #slSunsetChatDialog, #slGateConfirmDialog, #slSunsetCamOverlay')) {
+    for (const el of document.querySelectorAll('#slSunsetSetupDialog, #slSunsetChoiceDialog, #slSunsetFarewellDialog, #slSunsetCompleteDialog, #slSunsetChatDialog, #slGateConfirmDialog, #slSunsetCamOverlay')) {
       applyKoMapToTree(el, MODALS_KO_MAP);
     }
-  });
+  }
+  window.addEventListener('petstarway-lang-change', applySunsetLanguage);
   updateFarewellZoneSign('보리');
   const farewellZoneSignGrp = new T.Group();
   farewellZoneSignGrp.position.set(HILL_CENTER.x, 2.25, HILL_CENTER.z - 6.8);
@@ -1830,15 +1826,15 @@ export function createSunsetHillTheme({
     hud.hidden = false;
     hud.querySelector('#slSunsetFarewellBanner').hidden = true;
     hud.querySelector('#slSunsetActionBar').hidden = false;
-    hud.querySelector('#slSunsetTitle').textContent = `🌅 노을 언덕 · ${petName}와(과) 나만의 시간`;
     hud.querySelector('#slSunsetPetNameTag').textContent = `🐾 ${petName}`;
     hud.querySelector('#slSunsetPetNameTag').hidden = false;
+    applySunsetLanguage();
 
     teleportTo?.({
       x: HILL_CENTER.x,
       z: HILL_CENTER.z + 13.5,
       look: { x: PLANET_POS.x, y: 4.5, z: GATE_Z },
-      message: `🌈 앞쪽 "${petName} 만나러 가기" 무지개 문으로 걸어 들어가 보세요!`,
+      message: shText('enterToast', petName),
     });
   }
 
@@ -1883,7 +1879,7 @@ export function createSunsetHillTheme({
       x: HILL_CENTER.x,
       z: HILL_CENTER.z + 13.5,
       look: { x: HILL_CENTER.x, y: 2.8, z: HILL_CENTER.z - 12 },
-      message: `✨ "${petName} 만나러 가는 문"을 넘어 천국의 마당에 도착했어요! ${petName}가(이) 무지개 길을 타고 달려오고 있어요!`,
+      message: shText('gateArriveToast', petName),
     });
   });
 
@@ -1895,7 +1891,7 @@ export function createSunsetHillTheme({
   });
 
   hud.querySelector('#slSunsetExitBtn').addEventListener('click', () => {
-    exitSunsetHill('🌙 별빛 숲으로 돌아왔어요. 언제든 노을 언덕에서 다시 만날 수 있어요.');
+    exitSunsetHill(shText('exitToast'));
   });
 
   hud.querySelector('#slSunsetPlayBtn').addEventListener('click', () => {
@@ -2283,23 +2279,23 @@ export function createSunsetHillTheme({
       const mm = String(Math.floor(rem / 60)).padStart(2, '0');
       const ss = String(rem % 60).padStart(2, '0');
 
-      hud.querySelector('#slSunsetTimerText').textContent = `⏱ 남은 시간 ${mm}:${ss}`;
+      hud.querySelector('#slSunsetTimerText').textContent = shText('timer', mm, ss);
       hud.querySelector('#slSunsetProgress').value = Math.round(bridgePct * 100);
       hud.querySelector('#slSunsetProgressLabel').textContent = !gateEntered
-        ? `🌈 "${petName} 만나러 가기" 문으로 들어가세요`
+        ? shText('gateHint', petName)
         : bridgePct >= 1
-          ? '🌈 무지개다리 연결 완료!'
-          : `🌈 무지개다리 연결 ${Math.round(bridgePct * 100)}%`;
+          ? shText('bridgeDone')
+          : shText('bridgeProgress', Math.round(bridgePct * 100));
 
       for (const seg of bridgeSegs) {
         seg.grp.visible = bridgePct >= seg.threshold;
       }
       if (gateEntered && bridgePct >= 1 && !bridgeIntroDone) {
         bridgeIntroDone = true;
-        const walkInvite = '주인님 같이 산책해요! 🐾';
+        const walkInvite = shText('walkInvite');
         showPetBubble(walkInvite, 7000);
         appendChatLogRow('pet', walkInvite);
-        notify?.(`🐾 ${petName}: "${walkInvite}" 앞으로 걸어가며 추억 사진을 함께 봐요.`);
+        notify?.(shText('walkInviteToast', petName));
       }
 
       // 친구들도 다리 끝부분을 따라 마중 나와 기다림
