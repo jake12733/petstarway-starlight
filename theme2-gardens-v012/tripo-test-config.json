@@ -1,0 +1,31 @@
+{
+  "environment": "isolated-test",
+  "provider": "Tripo",
+  "apiBase": "https://pkhrey5zaa.execute-api.ap-northeast-2.amazonaws.com/theme2",
+  "auth": "Cognito JWT",
+  "serverKeyOnly": true,
+  "paymentMode": "TEST",
+  "publicGenerationEnabled": false,
+  "developerPaidAccess": "pending verified Cognito identity and approved test reviewer access",
+  "paths": {
+    "capabilities": "/api/shop/capabilities",
+    "notice": "/api/shop/privacy/notice",
+    "ack": "/api/shop/privacy/ack",
+    "draft": "/api/shop/draft",
+    "original": "/api/shop/photos/original",
+    "photos": "/api/shop/photos",
+    "inspection": "/api/shop/photos/{id}/inspection",
+    "paymentCapabilities": "/api/shop/payments/capabilities",
+    "orders": "/api/shop/payments/orders",
+    "checkout": "/api/shop/payments/orders/{id}/checkout",
+    "confirm": "/api/shop/payments/orders/{id}/confirm",
+    "cancel": "/api/shop/payments/orders/{id}/cancel",
+    "generationStatus": "/api/shop/generation",
+    "myToys": "/api/shop/mine",
+    "webAsset": "/api/shop/assets/{id}/web/{filename}"
+  },
+  "note": "No direct browser-to-Tripo call; backend initiates approved generation after test payment and consent. Existing test reviewer restriction remains.",
+  "fixturePreview": "https://d3hh41uyuf9hqt.cloudfront.net/developer/yoonth/theme2-gardens-v012/tripo-fixture-v001/index.html",
+  "fixtureStatus": "render-verified",
+  "fixtureGenerationCalls": 0
+}

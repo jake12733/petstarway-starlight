@@ -433,6 +433,8 @@ function bridgePointAt(T, t) {
   return new T.Vector3(x, linearY + arc, z);
 }
 
+import { makeCherry } from './tree.js';
+
 export function createSunsetHillTheme({
   T,
   scene,
@@ -959,38 +961,16 @@ export function createSunsetHillTheme({
     avenueGroup.add(curb);
   }
 
-  // 양옆 벚꽃나무 가로수 (좌 7그루 · 우 7그루)
-  const trunkMat = new T.MeshStandardMaterial({ color: 0x5b3f35, roughness: 0.85 });
-  const blossomMats = [
-    new T.MeshStandardMaterial({ color: 0xffb8d4, roughness: 0.72 }),
-    new T.MeshStandardMaterial({ color: 0xffcfe3, roughness: 0.72 }),
-    new T.MeshStandardMaterial({ color: 0xffe0ee, roughness: 0.72 }),
-  ];
-  function createCherryTree(x, z) {
-    const tree = new T.Group();
-    tree.position.set(x, 0, z);
-    const trunk = new T.Mesh(new T.CylinderGeometry(0.14, 0.22, 1.9, 8), trunkMat);
-    trunk.position.y = 0.95;
-    tree.add(trunk);
-    const canopyOffsets = [
-      [0, 2.35, 0, 1.05, 0],
-      [-0.58, 2.05, 0.36, 0.76, 1],
-      [0.58, 2.08, -0.32, 0.74, 2],
-      [0.12, 2.65, -0.35, 0.68, 1],
-    ];
-    for (const [cx, cy, cz, cr, mi] of canopyOffsets) {
-      const puff = new T.Mesh(new T.SphereGeometry(cr, 12, 10), blossomMats[mi]);
-      puff.scale.set(1.12, 0.82, 1.08);
-      puff.position.set(cx, cy, cz);
-      tree.add(puff);
-    }
-    return tree;
-  }
+  // 양옆 벚꽃나무 가로수 (따뜻한 밝은 수피 + 풍성한 분홍빛 5잎 벚꽃잎 가로수)
+  const postGateCoords = [];
   for (let ti = 0; ti < 8; ti++) {
     const tz = HILL_CENTER.z + 14.8 - ti * 3.6;
-    for (const side of [-1, 1]) {
-      avenueGroup.add(createCherryTree(HILL_CENTER.x + side * 3.85, tz));
-    }
+    for (const side of [-1, 1]) postGateCoords.push([HILL_CENTER.x + side * 4.85, tz]);
+  }
+  const preGateCoords = [];
+  for (let ti = 0; ti < 4; ti++) {
+    const tz = HILL_CENTER.z + 13.0 - ti * 3.4;
+    for (const side of [-1, 1]) preGateCoords.push([HILL_CENTER.x + side * 4.85, tz]);
   }
 
   // 무지개 문 통과 전 (스폰 위치 ~ 무지개 문) 회색 돌길 + 양옆 벚꽃나무 가로수
@@ -1008,13 +988,98 @@ export function createSunsetHillTheme({
     preCurb.position.set(HILL_CENTER.x + side * 1.89, 0.03, prePathCenterZ);
     preGateAvenueGroup.add(preCurb);
   }
-  for (let ti = 0; ti < 4; ti++) {
-    const tz = HILL_CENTER.z + 13.0 - ti * 3.4;
-    for (const side of [-1, 1]) {
-      preGateAvenueGroup.add(createCherryTree(HILL_CENTER.x + side * 3.85, tz));
-    }
-  }
   root.add(preGateAvenueGroup);
+
+  void (async () => {
+    try {
+      const dummy = new T.Group();
+      const cherry = await makeCherry(dummy, { woodOnly: false, localLight: false, goldStrength: 1.05 });
+      const barkMat = new T.MeshStandardMaterial({
+        color: 0xb89682,
+        map: cherry.trunk.material.map || null,
+        roughness: 0.88,
+        emissive: new T.Color(0x3f261e),
+        emissiveIntensity: 0.28,
+      });
+      const flowerGeo = cherry.flowerGeo;
+      const flowerMat = new T.MeshStandardMaterial({
+        color: 0xffffff,
+        vertexColors: true,
+        roughness: 0.85,
+        side: T.DoubleSide,
+        emissive: new T.Color(0xffb8d6),
+        emissiveIntensity: 0.24,
+      });
+      const totalSampled = cherry.flowers.count;
+      const perTreeBlossoms = 6500;
+      const treeScale = 0.34;
+
+      const shootMeshes = cherry.root.children.filter(ch => ch.isInstancedMesh && ch !== cherry.flowers);
+      const srcMat = new T.Matrix4();
+      const treeMat = new T.Matrix4();
+      const combMat = new T.Matrix4();
+      const blossomScaleMat = new T.Matrix4().makeScale(1.38, 1.38, 1.38);
+      const tmpColor = new T.Color();
+      const obj = new T.Object3D();
+
+      const buildAvenueFromLobbyCherry = (targetGroup, coords) => {
+        const trunkInst = new T.InstancedMesh(cherry.trunk.geometry, barkMat, coords.length);
+        trunkInst.castShadow = trunkInst.receiveShadow = false;
+        const flowerInst = new T.InstancedMesh(flowerGeo, flowerMat, coords.length * perTreeBlossoms);
+        flowerInst.castShadow = flowerInst.receiveShadow = false;
+        const shootInsts = shootMeshes.map(sm => {
+          const im = new T.InstancedMesh(sm.geometry, barkMat, coords.length * sm.count);
+          im.castShadow = im.receiveShadow = false;
+          return im;
+        });
+
+        coords.forEach(([tx, tz], ti) => {
+          const yaw = (ti * 2.39996) % (Math.PI * 2);
+          const sc = treeScale * (0.94 + (ti % 3) * 0.06);
+          obj.position.set(tx, -0.22, tz);
+          obj.rotation.set(0, yaw, 0);
+          obj.scale.setScalar(sc);
+          obj.updateMatrix();
+          treeMat.copy(obj.matrix);
+          trunkInst.setMatrixAt(ti, treeMat);
+
+          shootMeshes.forEach((sm, si) => {
+            const out = shootInsts[si];
+            for (let j = 0; j < sm.count; j++) {
+              sm.getMatrixAt(j, srcMat);
+              combMat.multiplyMatrices(treeMat, srcMat);
+              out.setMatrixAt(ti * sm.count + j, combMat);
+            }
+          });
+
+          const step = Math.max(1, Math.floor(totalSampled / perTreeBlossoms));
+          const offset = (ti * 137) % step;
+          for (let k = 0; k < perTreeBlossoms; k++) {
+            const fi = (k * step + offset) % totalSampled;
+            cherry.flowers.getMatrixAt(fi, srcMat);
+            combMat.multiplyMatrices(treeMat, srcMat);
+            combMat.multiply(blossomScaleMat);
+            const outIdx = ti * perTreeBlossoms + k;
+            flowerInst.setMatrixAt(outIdx, combMat);
+            cherry.flowers.getColorAt(fi, tmpColor);
+            tmpColor.offsetHSL(0, 0.05, 0.08);
+            flowerInst.setColorAt(outIdx, tmpColor);
+          }
+        });
+
+        trunkInst.instanceMatrix.needsUpdate = true;
+        flowerInst.instanceMatrix.needsUpdate = true;
+        if (flowerInst.instanceColor) flowerInst.instanceColor.needsUpdate = true;
+        shootInsts.forEach(im => { im.instanceMatrix.needsUpdate = true; });
+        targetGroup.add(trunkInst, flowerInst, ...shootInsts);
+      };
+
+      buildAvenueFromLobbyCherry(avenueGroup, postGateCoords);
+      buildAvenueFromLobbyCherry(preGateAvenueGroup, preGateCoords);
+    } catch (e) {
+      console.warn('Sunset hill lobby cherry build failed:', e);
+    }
+  })();
 
   // 추억 사진 구간 시작 전 시스템 상태창 안내판
   const photoZoneSignCv = document.createElement('canvas');

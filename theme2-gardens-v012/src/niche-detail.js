@@ -22,7 +22,8 @@ export function makeNicheDetail({renderer,canvas,onOpen,onClose,onLetters,onFlow
  const drafts=registrationPreviewState();let draftVersion=0;
  async function previewRegistration(s,draft){
   if(!active||slot?.id!==s.id||!document.body.classList.contains('niche-registering'))return;
-  const snapshot=drafts.capture(client.sub,s.id,draft),version=++draftVersion,openVersion=epoch;let photo=null;
+  el('.nd-access').hidden=true;
+  const snapshot=drafts.capture(client.sub,s.id,draft),version=++draftVersion,openVersion=++epoch;let photo=null;
   try{if(draft.video){photo=videoTexture(draft.video);}else{if(videoSource)stopVideo();if(draft.photo){photo=await new T.TextureLoader().loadAsync(draft.photo);photo.colorSpace=T.SRGBColorSpace;photo.needsUpdate=true;}}if(!drafts.current(snapshot,client.sub,s.id)||version!==draftVersion||openVersion!==epoch||!active||slot?.id!==s.id||!document.body.classList.contains('niche-registering')){if(!draft.video)photo?.dispose();return;}
    const built=makeNiche({slotId:s.id,data:{memorial:{name:draft.name||'아이 이름',age:draft.age},canReadLetters:false,decor:initialRegistrationDecor(draft.initialDecor),decorCustomized:false},photo});disposeNiche(content?.root);content=built;scene.add(content.root);el('.nd-title').textContent='자리 등록 미리보기 · 아직 저장되지 않았어요';el('.nd-name').textContent=draft.name||'아이 이름';report.registrationDraft=true;report.photoLoaded=!!photo;report.draftRevision=snapshot.revision;ready=true;render();
   }catch{photo?.dispose();if(openVersion===epoch)message('사진 미리보기를 불러오지 못했습니다. 입력은 유지됩니다.');}

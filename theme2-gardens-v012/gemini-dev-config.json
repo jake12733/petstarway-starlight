@@ -1,0 +1,43 @@
+{
+  "environment": "developer-test",
+  "mode": "fixture-dev",
+  "providerEnabled": false,
+  "apiBase": "https://lshivp2v2g.execute-api.ap-northeast-2.amazonaws.com/theme2",
+  "auth": "Cognito JWT; access token",
+  "allowedOrigin": "https://d3hh41uyuf9hqt.cloudfront.net",
+  "paths": {
+    "quota": {
+      "method": "GET",
+      "path": "/api/ai/theme-quota"
+    },
+    "generate": {
+      "method": "POST",
+      "path": "/api/ai/generate-theme"
+    },
+    "unlock": {
+      "method": "POST",
+      "path": "/api/ai/unlock-pass",
+      "enabled": false
+    }
+  },
+  "request": {
+    "prompt": "string (1-600 chars)",
+    "scope": [
+      "all",
+      "theme",
+      "pad",
+      "character"
+    ],
+    "photoPalette": "optional dominant/accent #RRGGBB"
+  },
+  "serverControls": {
+    "fixtureDailyLimit": 3,
+    "providerCalls": 0,
+    "paymentUnlockEnabled": false,
+    "rejectBrowserKeyAndOriginalPhoto": true
+  },
+  "note": "Company Gemini generation verified in AWS using gemini-3.1-flash-lite. Live provider remains disabled pending verified developer identity. Fixture responses are not actual Gemini.",
+  "providerConfigured": true,
+  "providerStatus": "provider_verified_pending_developer_auth",
+  "model": "gemini-3.1-flash-lite"
+}

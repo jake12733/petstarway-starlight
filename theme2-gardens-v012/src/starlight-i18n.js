@@ -46,7 +46,7 @@ const DICT = {
     pickerDesc: '3D 전체 맵에서 정원을 한눈에 보고 원하는 자리를 선택하세요.',
     pickerViewAll: '🗺️ 전체 맵 위에서 보기',
     pickerViewGarden: '🏛️ 선택 정원 확대',
-    pickerLegend: '● 등록 자리 / ○ 빈자리 / ? 상태 미확인',
+    pickerLegend: '★ 내 자리 / ● 등록 자리 / ○ 빈자리 / ? 상태 미확인',
     menuTitle: '별빛 숲 둘러보기',
     staffGo: '안내 직원에게 가기',
     shopGo: '기억상점으로 가기',

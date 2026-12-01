@@ -5675,15 +5675,30 @@ header {
 
 
 /* ===== 노을 언덕 · 개인 맞춤형 무지개다리 배웅 테마 ===== */
-body.is-sunset-hill #slStatusBar,
+body.is-sunset-hill #slStatusBar > :not(#slDock),
 body.is-sunset-hill #slLiveToast,
 body.is-sunset-hill .sl-live-toast,
 body.is-sunset-hill footer,
 body.is-sunset-hill #where {
   display: none !important;
 }
+body.is-sunset-hill #slStatusBar {
+  display: flex !important;
+  z-index: 43 !important;
+  top: 66px !important;
+  pointer-events: none !important;
+}
 body.is-sunset-hill .sl-toast-stack {
   top: 82px !important;
+}
+body.is-sunset-hill .sl-hud-cluster {
+  z-index: 43 !important;
+  top: 66px !important;
+  display: flex !important;
+}
+body.is-sunset-hill #slDock {
+  display: block !important;
+  pointer-events: auto !important;
 }
 .sl-sunset-dialog {
   max-width: 540px !important;
@@ -6471,15 +6486,28 @@ dialog#pickerDialog #slotGrid {
   border: 1px solid rgba(255, 236, 210, 0.12);
 }
 dialog#pickerDialog #slotGrid button {
+  margin: 0 !important;
+  width: 100%;
   min-height: 44px;
   padding: 8px 4px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
   border-radius: 11px !important;
   border: 1px solid rgba(176, 214, 188, 0.32) !important;
   background: linear-gradient(180deg, rgba(46, 72, 66, 0.72), rgba(30, 48, 46, 0.85)) !important;
   color: #eef9f2 !important;
-  font: 600 11.5px/1.25 var(--font-sans) !important;
+  font: 600 11px/1.2 var(--font-sans) !important;
   cursor: pointer;
   transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+dialog#pickerDialog #slotGrid button.mine {
+  border-color: rgba(146, 244, 198, 0.85) !important;
+  background: linear-gradient(180deg, rgba(48, 138, 102, 0.90), rgba(26, 86, 64, 0.95)) !important;
+  color: #f4fff9 !important;
+  box-shadow: 0 0 14px rgba(102, 232, 174, 0.28);
 }
 dialog#pickerDialog #slotGrid button:hover {
   transform: translateY(-1px);

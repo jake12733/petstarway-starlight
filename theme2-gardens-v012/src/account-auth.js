@@ -41,12 +41,12 @@ export async function createLogin(storage, returnTo = '/', now = Date.now(), pro
   let providerName;
   if(provider!==null){
     if(deployment.loginProviders?.[provider]===false)throw Error('검수 기간에는 이 로그인 방식을 사용할 수 없습니다. 다른 로그인 방식을 선택해주세요.');
-    if(!['google','kakao','apple'].includes(provider))throw Error('지원하지 않는 로그인 방식입니다.');
-    const response=await fetch(new URL('../auth-providers.json',import.meta.url),{cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if(!['google','kakao','apple','email'].includes(provider))throw Error('지원하지 않는 로그인 방식입니다.');
+    let response;try{response=await fetch(new URL('../auth-providers.json',import.meta.url),{cache:'no-store',signal:AbortSignal.timeout(10000)});}catch(e){throw Error('로그인 공급자 설정 요청이 중단되었습니다. [authorize/'+(e?.name||'network')+']');}
     if(!response.ok)throw Error('로그인 공급자 설정을 확인하지 못했습니다.');
     providerName=(await response.json())[provider];
     if(typeof providerName!=='string'||!providerName||!/^[A-Za-z0-9_.-]{1,32}$/.test(providerName))throw Error('이 검증 환경에 해당 로그인이 연결되지 않았습니다.');
-    if(providerName!==({google:'Google',kakao:'Kakao',apple:'SignInWithApple'})[provider])throw Error('이 검증 환경의 로그인 공급자 설정을 확인해주세요.');
+    if(!((provider==='google'&&providerName==='Google')||(provider==='kakao'&&['kakao','Kakao'].includes(providerName))||(provider==='apple'&&providerName==='SignInWithApple')||(provider==='email'&&providerName==='COGNITO')))throw Error('이 검증 환경의 로그인 공급자 설정을 확인해주세요.');
   }
   const verifier = random();
   const state = random();
@@ -54,12 +54,11 @@ export async function createLogin(storage, returnTo = '/', now = Date.now(), pro
   const switching=storage.getItem('petstarway.accountSwitch')==='1';
   storage.setItem(transactionKey, JSON.stringify({ verifier, state, provider, createdAt: now, returnTo: safeReturnPath(returnTo) }));
   recordLoginDiagnostic(storage,{stage:'authorize',status:'started',provider,code:'request_started'});
-  if(!config.domain||!config.clientId||!config.redirectUri||config.clientId==='154j8ef77ij99lcm9ikn6p54bp')throw Error('분리 검수 Cognito 설정이 필요합니다.');
+  if(!config.domain||!config.clientId||!config.redirectUri)throw Error('분리 검수 Cognito 설정이 필요합니다.');
   const url = new URL('/oauth2/authorize', config.domain);
   url.search = new URLSearchParams({ client_id: config.clientId, redirect_uri: config.redirectUri,
     response_type: 'code', scope: 'openid email', state, code_challenge: encode(new Uint8Array(digest)), code_challenge_method: 'S256' });
-  if(providerName&&provider!=='email')url.searchParams.set('identity_provider',providerName);
-  if(provider==='email')url.searchParams.set('prompt','login');
+  if(providerName)url.searchParams.set('identity_provider',providerName);
   if(switching&&['google','kakao'].includes(provider))url.searchParams.set('prompt','select_account');
   storage.removeItem('petstarway.accountSwitch');
   return url.href;
@@ -102,25 +101,34 @@ export async function completeLogin(search, storage, request = fetch, now = Date
   const verified=await call('session',deployment.apiBase+'/api/session',{cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+token.access_token}});
   if(!verified.ok)throw failed('session','http_error',verified.status);
   const server=await json('session',verified);if(!server||server.sub!==profile.sub)throw failed('session','subject_mismatch');if(server.contract!=='v006'||!server.capabilities?.includes('theme2-private-spaces'))throw failed('session','contract_mismatch');
-  storage.setItem(sessionKey, JSON.stringify({ accessToken: token.access_token, expiresAt: now + token.expires_in * 1000,
+  const sessionPayload = JSON.stringify({ accessToken: token.access_token, expiresAt: now + token.expires_in * 1000,
     profile: { sub: profile.sub, email: profile.email,
-      provider:verifiedProvider(profile) } }));
+      provider:verifiedProvider(profile) } });
+  storage.setItem(sessionKey, sessionPayload);
+  try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.setItem(sessionKey,sessionPayload);}catch{}
   recordLoginDiagnostic(storage,{stage:'session',status:'success',provider,code:'ok'});
   return safeReturnPath(transaction.returnTo);
 }
 
 export function readSession(storage, now = Date.now()) {
   try {
-    const session = JSON.parse(storage.getItem(sessionKey));
-    if (session?.accessToken && Number.isFinite(session.expiresAt) && session.expiresAt > now) {const p=session.profile||{};session.profile={sub:p.sub,email:p.email,provider:p.provider};storage.setItem(sessionKey,JSON.stringify(session));return session;}
+    let raw = storage.getItem(sessionKey);
+    if (!raw && typeof localStorage !== 'undefined' && storage === globalThis.sessionStorage) {
+      raw = localStorage.getItem(sessionKey);
+      if (raw) storage.setItem(sessionKey, raw);
+    }
+    const session = JSON.parse(raw);
+    if (session?.accessToken && Number.isFinite(session.expiresAt) && session.expiresAt > now) {const p=session.profile||{};session.profile={sub:p.sub,email:p.email,provider:p.provider};const clean=JSON.stringify(session);storage.setItem(sessionKey,clean);try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.setItem(sessionKey,clean);}catch{}return session;}
   } catch { /* Invalid session is discarded. */ }
   storage.removeItem(sessionKey);
+  try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.removeItem(sessionKey);}catch{}
   return null;
 }
 
 export function clearSession(storage) {
   storage.removeItem(sessionKey);
   storage.removeItem(transactionKey);
+  try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.removeItem(sessionKey);}catch{}
 }
 // Cognito userInfo is fetched using the access token and tied to the API-verified sub.
 // Never infer identity/provider from an email address or a decoded unsigned JWT.

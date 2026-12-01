@@ -1,0 +1,21 @@
+{
+  "mode": "TEST",
+  "clientKey": "test_ck_c19xWXHASoJLr8E4xsUjLU2Aib2s75xQ6A",
+  "apiBase": "https://pkhrey5zaa.execute-api.ap-northeast-2.amazonaws.com/theme2",
+  "seat": {
+    "checkoutEnabledServer": true,
+    "capabilities": "/api/seat-payments/capabilities",
+    "orders": "/api/seat-payments/orders",
+    "confirm": "/api/seat-payments/orders/{id}/confirm",
+    "cancel": "/api/seat-payments/orders/{id}/cancel"
+  },
+  "toy": {
+    "checkoutEnabledServer": true,
+    "capabilities": "/api/shop/payments/capabilities",
+    "orders": "/api/shop/payments/orders",
+    "confirm": "/api/shop/payments/orders/{id}/confirm",
+    "cancel": "/api/shop/payments/orders/{id}/cancel"
+  },
+  "access": "Cognito JWT plus designated test reviewer; developer first sign-in and authorization pending",
+  "refund": "Separate refund-request route is not deployed; cancel support does not prove completed-payment refund readiness"
+}
