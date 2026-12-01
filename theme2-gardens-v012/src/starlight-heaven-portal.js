@@ -217,106 +217,7 @@ export function createHeavenPortal({
   step2.position.y = 0.135;
   root.add(step2);
 
-  // 2. 좌·우 천국 대리석 플루티드 기둥 + 황금 주초/주두 + 세라핌/대천사 다층 깃털 날개
-  const wingPairs = [];
-  function makeAngelFeatherTexture() {
-    const cv = document.createElement('canvas');
-    cv.width = 256;
-    cv.height = 512;
-    const ctx = cv.getContext('2d');
-    ctx.clearRect(0, 0, 256, 512);
-
-    // 깃털 실루엣 소프트 그라데이션 바탕
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(128, 14);
-    ctx.bezierCurveTo(62, 110, 34, 290, 74, 468);
-    ctx.quadraticCurveTo(128, 504, 182, 468);
-    ctx.bezierCurveTo(222, 290, 194, 110, 128, 14);
-    ctx.closePath();
-    const bg = ctx.createLinearGradient(0, 14, 0, 500);
-    bg.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
-    bg.addColorStop(0.55, 'rgba(252, 250, 255, 0.96)');
-    bg.addColorStop(0.88, 'rgba(244, 240, 252, 0.88)');
-    bg.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
-    ctx.fillStyle = bg;
-    ctx.fill();
-    ctx.clip();
-
-    // 미세한 깃털 우지(barb) 결 140가닥
-    for (let i = 0; i < 140; i++) {
-      const y = 26 + (i / 140) * 462;
-      const spread = 24 + Math.sin((i / 140) * Math.PI) * 84;
-      const alpha = (0.14 + (i % 5) * 0.05) * (1 - Math.max(0, (y - 420) / 80));
-      ctx.strokeStyle = i % 3 === 0 ? `rgba(218, 224, 242, ${alpha.toFixed(2)})` : `rgba(255, 255, 255, ${(alpha + 0.12).toFixed(2)})`;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(128, y);
-      ctx.quadraticCurveTo(128 - spread * 0.55, y + 16, 128 - spread, y + 34);
-      ctx.moveTo(128, y);
-      ctx.quadraticCurveTo(128 + spread * 0.55, y + 16, 128 + spread, y + 34);
-      ctx.stroke();
-    }
-
-    // 중앙 깃대(rachis) 은은한 하이라이트
-    const shaftGrad = ctx.createLinearGradient(0, 18, 0, 470);
-    shaftGrad.addColorStop(0, 'rgba(255, 250, 235, 0.95)');
-    shaftGrad.addColorStop(1, 'rgba(255, 255, 255, 0.15)');
-    ctx.strokeStyle = shaftGrad;
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.moveTo(128, 18);
-    ctx.lineTo(128, 468);
-    ctx.stroke();
-    ctx.restore();
-
-    const tex = new T.CanvasTexture(cv);
-    tex.colorSpace = T.SRGBColorSpace;
-    return tex;
-  }
-
-  const angelFeatherTex = makeAngelFeatherTexture();
-  const primaryFeatherMat = new T.MeshStandardMaterial({
-    map: angelFeatherTex,
-    color: 0xffffff,
-    emissive: 0xf4f6ff,
-    emissiveIntensity: 0.42,
-    roughness: 0.35,
-    metalness: 0.04,
-    transparent: true,
-    alphaTest: 0.06,
-    side: T.DoubleSide,
-    depthWrite: true,
-  });
-  const covertFeatherMat = new T.MeshStandardMaterial({
-    map: angelFeatherTex,
-    color: 0xfffaf2,
-    emissive: 0xffe8cc,
-    emissiveIntensity: 0.32,
-    roughness: 0.4,
-    metalness: 0.04,
-    transparent: true,
-    alphaTest: 0.06,
-    side: T.DoubleSide,
-    depthWrite: true,
-  });
-
-  function makeCurvedFeatherPlane(w, h, bend) {
-    const geo = new T.PlaneGeometry(w, h, 3, 8);
-    // 피벗을 상단 어깨(y=0)에 두고 아래(y=-h)로 드리우도록 이동
-    geo.translate(0, -h * 0.5, 0);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const py = pos.getY(i);
-      const t = Math.abs(py) / h; // 0(어깨) -> 1(깃끝)
-      const px = pos.getX(i);
-      pos.setX(i, px + bend * t * t);
-      pos.setZ(i, Math.sin(t * Math.PI) * 0.045 - (px * px) * 0.45);
-    }
-    geo.computeVertexNormals();
-    return geo;
-  }
-
+  // 2. 좌·우 천국 대리석 플루티드 기둥 + 황금 주초/주두
   const pillarX = 1.18;
   const pillarH = 2.65;
   for (const sx of [-1, 1]) {
@@ -349,76 +250,6 @@ export function createHeavenPortal({
     const capTop = new T.Mesh(new T.BoxGeometry(0.48, 0.11, 0.48), marbleMat);
     capTop.position.set(x, 0.51 + pillarH + 0.18, 0);
     root.add(capTop);
-
-    // 3. 대천사 스타일 다층 깃털 날개 (어깨 위 풍성한 능선 + 기둥 옆으로 길게 드리우는 4단 겹침 깃털)
-    const wingGroup = new T.Group();
-    wingGroup.position.set(x + sx * 0.16, 3.38, -0.02);
-    wingGroup.rotation.y = sx * -0.18;
-
-    // 기둥 연결부 황금 장식 브로치
-    const shoulderGem = new T.Mesh(new T.SphereGeometry(0.075, 14, 12), goldMat);
-    shoulderGem.scale.set(1.1, 0.9, 0.7);
-    shoulderGem.position.set(0, -0.08, 0.05);
-    wingGroup.add(shoulderGem);
-
-    // 1단: 외곽 길게 드리우는 주 날개 깃털 13매 (위로 솟아올라 아래로 길게 흐르는 아치형 실루엣)
-    const primaryCount = 13;
-    for (let f = 0; f < primaryCount; f++) {
-      const r = f / (primaryCount - 1); // 0(상단 외곽) -> 1(하단 최장 깃털)
-      const anchorX = sx * (0.28 + Math.sin(r * Math.PI * 0.85) * 0.78);
-      const anchorY = 0.58 - Math.pow(r, 1.15) * 0.95;
-      const len = 1.05 + r * 1.12;
-      const w = 0.34 - r * 0.04;
-      const fGeo = makeCurvedFeatherPlane(w, len, sx * (0.22 - r * 0.14));
-      const feather = new T.Mesh(fGeo, primaryFeatherMat);
-      feather.position.set(anchorX, anchorY, -0.04 - r * 0.03);
-      feather.rotation.z = sx * (0.52 - r * 0.48); // 위쪽은 대각선 바깥쪽, 아래쪽은 수직으로 길게!
-      wingGroup.add(feather);
-    }
-
-    // 2단: 중단 깃털 11매 (1단 위를 촘촘히 덮는 볼륨 레이어)
-    const secCount = 11;
-    for (let f = 0; f < secCount; f++) {
-      const r = f / (secCount - 1);
-      const anchorX = sx * (0.22 + Math.sin(r * Math.PI * 0.82) * 0.62);
-      const anchorY = 0.52 - Math.pow(r, 1.1) * 0.74;
-      const len = 0.76 + r * 0.74;
-      const w = 0.31;
-      const fGeo = makeCurvedFeatherPlane(w, len, sx * (0.16 - r * 0.1));
-      const feather = new T.Mesh(fGeo, covertFeatherMat);
-      feather.position.set(anchorX, anchorY, 0.01 - r * 0.015);
-      feather.rotation.z = sx * (0.48 - r * 0.42);
-      wingGroup.add(feather);
-    }
-
-    // 3단: 상단 덮깃 9매 (부드러운 겹침 음영)
-    const covCount = 9;
-    for (let f = 0; f < covCount; f++) {
-      const r = f / (covCount - 1);
-      const anchorX = sx * (0.14 + Math.sin(r * Math.PI * 0.8) * 0.48);
-      const anchorY = 0.48 - r * 0.52;
-      const len = 0.52 + r * 0.44;
-      const fGeo = makeCurvedFeatherPlane(0.28, len, sx * 0.1);
-      const feather = new T.Mesh(fGeo, primaryFeatherMat);
-      feather.position.set(anchorX, anchorY, 0.045 - r * 0.01);
-      feather.rotation.z = sx * (0.44 - r * 0.38);
-      wingGroup.add(feather);
-    }
-
-    // 4단: 어깨 상단 솜깃털 9매 (사진처럼 둥글고 풍성하게 부풀어 오른 윗능선)
-    for (let f = 0; f < 9; f++) {
-      const r = f / 8;
-      const anchorX = sx * (0.08 + r * 0.74);
-      const anchorY = 0.36 + Math.sin(r * Math.PI) * 0.34;
-      const fGeo = makeCurvedFeatherPlane(0.26, 0.42, sx * 0.06);
-      const plume = new T.Mesh(fGeo, primaryFeatherMat);
-      plume.position.set(anchorX, anchorY, 0.07);
-      plume.rotation.z = sx * (0.78 - r * 0.45);
-      wingGroup.add(plume);
-    }
-
-    root.add(wingGroup);
-    wingPairs.push({ grp: wingGroup, sx });
   }
 
   // 4. 상단 천상의 대리석·황금 아치 & 태양 후광 크라운
@@ -802,13 +633,9 @@ export function createHeavenPortal({
   let lastVeilPaint = -999;
   function update(dt, now) {
     const t = now * 0.001;
-    // 천사 왕관 코어 회전 & 후광/날개 숨쉬기
+    // 천사 왕관 코어 회전 & 후광 숨쉬기
     starCore.rotation.y = t * 1.1;
     crownGroup.position.y = archY + pillarX + 0.42 + Math.sin(t * 1.6) * 0.04;
-    for (const wp of wingPairs) {
-      wp.grp.rotation.z = wp.sx * Math.sin(t * 1.15) * 0.025;
-      wp.grp.rotation.y = wp.sx * (-0.16 + Math.sin(t * 1.15) * 0.03);
-    }
 
     // 로비 중앙 벚꽃나무 아래 흩날리는 벚꽃잎 애니메이션
     const safeDt = Math.min(0.05, Math.max(0.001, dt || 0.016));
