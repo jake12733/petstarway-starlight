@@ -990,6 +990,62 @@ export function createSunsetHillTheme({
   }
   root.add(preGateAvenueGroup);
 
+  // 길 위 흩날리는 벚꽃잎 파티클 (InstancedMesh, 220송이)
+  const PETAL_COUNT = 220;
+  const petalShape = new T.Shape();
+  petalShape.moveTo(0, 0);
+  petalShape.bezierCurveTo(0.036, 0.028, 0.04, 0.08, 0.009, 0.105);
+  petalShape.lineTo(0, 0.086);
+  petalShape.lineTo(-0.009, 0.105);
+  petalShape.bezierCurveTo(-0.04, 0.08, -0.036, 0.028, 0, 0);
+  const petalGeo = new T.ShapeGeometry(petalShape, 5);
+  const petalMat = new T.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: new T.Color(0xff9ec8),
+    emissiveIntensity: 0.36,
+    roughness: 0.65,
+    side: T.DoubleSide,
+    transparent: true,
+    opacity: 0.92,
+  });
+  const petalInst = new T.InstancedMesh(petalGeo, petalMat, PETAL_COUNT);
+  petalInst.frustumCulled = false;
+  const petalColors = [0xffd6ea, 0xffc0de, 0xffe8f3, 0xffb4d6].map(h => new T.Color(h));
+  const petalState = [];
+  const petalDummy = new T.Object3D();
+  const petalZMin = pathEndZ - 1.5;
+  const petalZMax = pathStartZ + 1.5;
+  for (let i = 0; i < PETAL_COUNT; i++) {
+    const st = {
+      x: HILL_CENTER.x + (Math.random() - 0.5) * 9.6,
+      y: 0.15 + Math.random() * 5.4,
+      z: petalZMin + Math.random() * (petalZMax - petalZMin),
+      vy: 0.42 + Math.random() * 0.42,
+      vx: (Math.random() - 0.35) * 0.28,
+      vz: (Math.random() - 0.5) * 0.22,
+      phase: Math.random() * Math.PI * 2,
+      freq: 1.4 + Math.random() * 1.6,
+      swayAmp: 0.32 + Math.random() * 0.35,
+      rx: Math.random() * Math.PI * 2,
+      ry: Math.random() * Math.PI * 2,
+      rz: Math.random() * Math.PI * 2,
+      vrx: (Math.random() - 0.5) * 2.4,
+      vry: (Math.random() - 0.5) * 2.8,
+      vrz: (Math.random() - 0.5) * 2.2,
+      scale: 0.85 + Math.random() * 0.65,
+    };
+    petalState.push(st);
+    petalDummy.position.set(st.x, st.y, st.z);
+    petalDummy.rotation.set(st.rx, st.ry, st.rz);
+    petalDummy.scale.setScalar(st.scale);
+    petalDummy.updateMatrix();
+    petalInst.setMatrixAt(i, petalDummy.matrix);
+    petalInst.setColorAt(i, petalColors[i % petalColors.length]);
+  }
+  petalInst.instanceMatrix.needsUpdate = true;
+  if (petalInst.instanceColor) petalInst.instanceColor.needsUpdate = true;
+  root.add(petalInst);
+
   void (async () => {
     try {
       const dummy = new T.Group();
@@ -2466,6 +2522,28 @@ export function createSunsetHillTheme({
       hp.mesh.position.z += hp.vz * dt;
       hp.mesh.material.opacity = Math.sin(p * Math.PI) * 0.9;
     }
+
+    // 4-1) 길 위 흩날리는 벚꽃잎 애니메이션
+    for (let i = 0; i < PETAL_COUNT; i++) {
+      const st = petalState[i];
+      st.y -= st.vy * dt;
+      st.x += (st.vx + Math.sin(t * st.freq + st.phase) * st.swayAmp) * dt;
+      st.z += (st.vz + Math.cos(t * (st.freq * 0.8) + st.phase) * (st.swayAmp * 0.6)) * dt;
+      st.rx += st.vrx * dt;
+      st.ry += st.vry * dt;
+      st.rz += st.vrz * dt;
+      if (st.y <= 0.04 || st.x < HILL_CENTER.x - 6.0 || st.x > HILL_CENTER.x + 6.0 || st.z < petalZMin - 1 || st.z > petalZMax + 1) {
+        st.x = HILL_CENTER.x + (Math.random() - 0.5) * 9.6;
+        st.y = 3.8 + Math.random() * 2.2;
+        st.z = petalZMin + Math.random() * (petalZMax - petalZMin);
+      }
+      petalDummy.position.set(st.x, st.y, st.z);
+      petalDummy.rotation.set(st.rx, st.ry, st.rz);
+      petalDummy.scale.setScalar(st.scale);
+      petalDummy.updateMatrix();
+      petalInst.setMatrixAt(i, petalDummy.matrix);
+    }
+    petalInst.instanceMatrix.needsUpdate = true;
 
     // 5) 3D 캐릭터 & 반려동물 위 말풍선 스크린 투영 업데이트
     const vw = window.innerWidth || 1280;
