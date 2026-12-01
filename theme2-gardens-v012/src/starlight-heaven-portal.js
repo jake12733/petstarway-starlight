@@ -623,7 +623,61 @@ export function createHeavenPortal({
     setTimeout(() => flashEl.classList.remove('is-active'), 360);
 
     const spec = setCurrentFloor(targetFloor);
-    syncLabels();
+    // 중앙 벚꽃나무 아래 흩날리는 벚꽃잎 파티클 (InstancedMesh, 380송이)
+  const LOBBY_PETAL_COUNT = 380;
+  const lPetalShape = new T.Shape();
+  lPetalShape.moveTo(0, 0);
+  lPetalShape.bezierCurveTo(0.048, 0.036, 0.052, 0.105, 0.012, 0.138);
+  lPetalShape.lineTo(0, 0.112);
+  lPetalShape.lineTo(-0.012, 0.138);
+  lPetalShape.bezierCurveTo(-0.052, 0.105, -0.048, 0.036, 0, 0);
+  const lPetalGeo = new T.ShapeGeometry(lPetalShape, 5);
+  const lPetalMat = new T.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: new T.Color(0xe6a8ff),
+    emissiveIntensity: 0.62,
+    roughness: 0.55,
+    side: T.DoubleSide,
+    transparent: true,
+    opacity: 0.94,
+  });
+  const lPetalInst = new T.InstancedMesh(lPetalGeo, lPetalMat, LOBBY_PETAL_COUNT);
+  lPetalInst.frustumCulled = false;
+  const lPetalColors = [0xffd6f4, 0xf2b8ff, 0xffe4f8, 0xdcaeff].map(h => new T.Color(h));
+  const lPetalState = [];
+  const lPetalDummy = new T.Object3D();
+  for (let i = 0; i < LOBBY_PETAL_COUNT; i++) {
+    const st = {
+      x: (Math.random() - 0.5) * 18.0,
+      y: 0.15 + Math.random() * 7.0,
+      z: -11.0 + Math.random() * 19.5,
+      vy: 0.36 + Math.random() * 0.42,
+      vx: 0.18 + (Math.random() - 0.3) * 0.36,
+      vz: (Math.random() - 0.5) * 0.28,
+      phase: Math.random() * Math.PI * 2,
+      freq: 1.3 + Math.random() * 1.6,
+      swayAmp: 0.34 + Math.random() * 0.38,
+      rx: Math.random() * Math.PI * 2,
+      ry: Math.random() * Math.PI * 2,
+      rz: Math.random() * Math.PI * 2,
+      vrx: (Math.random() - 0.5) * 2.6,
+      vry: (Math.random() - 0.5) * 3.0,
+      vrz: (Math.random() - 0.5) * 2.4,
+      scale: 0.95 + Math.random() * 0.72,
+    };
+    lPetalState.push(st);
+    lPetalDummy.position.set(st.x, st.y, st.z);
+    lPetalDummy.rotation.set(st.rx, st.ry, st.rz);
+    lPetalDummy.scale.setScalar(st.scale);
+    lPetalDummy.updateMatrix();
+    lPetalInst.setMatrixAt(i, lPetalDummy.matrix);
+    lPetalInst.setColorAt(i, lPetalColors[i % lPetalColors.length]);
+  }
+  lPetalInst.instanceMatrix.needsUpdate = true;
+  if (lPetalInst.instanceColor) lPetalInst.instanceColor.needsUpdate = true;
+  root.add(lPetalInst);
+
+  syncLabels();
     paintVeilCanvas(veilCanvas, performance.now() * 0.001, spec);
     veilTex.needsUpdate = true;
 
@@ -689,6 +743,60 @@ export function createHeavenPortal({
     }
   });
 
+  // 중앙 벚꽃나무 아래 흩날리는 벚꽃잎 파티클 (InstancedMesh, 380송이)
+  const LOBBY_PETAL_COUNT = 380;
+  const lPetalShape = new T.Shape();
+  lPetalShape.moveTo(0, 0);
+  lPetalShape.bezierCurveTo(0.048, 0.036, 0.052, 0.105, 0.012, 0.138);
+  lPetalShape.lineTo(0, 0.112);
+  lPetalShape.lineTo(-0.012, 0.138);
+  lPetalShape.bezierCurveTo(-0.052, 0.105, -0.048, 0.036, 0, 0);
+  const lPetalGeo = new T.ShapeGeometry(lPetalShape, 5);
+  const lPetalMat = new T.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: new T.Color(0xe6a8ff),
+    emissiveIntensity: 0.62,
+    roughness: 0.55,
+    side: T.DoubleSide,
+    transparent: true,
+    opacity: 0.94,
+  });
+  const lPetalInst = new T.InstancedMesh(lPetalGeo, lPetalMat, LOBBY_PETAL_COUNT);
+  lPetalInst.frustumCulled = false;
+  const lPetalColors = [0xffd6f4, 0xf2b8ff, 0xffe4f8, 0xdcaeff].map(h => new T.Color(h));
+  const lPetalState = [];
+  const lPetalDummy = new T.Object3D();
+  for (let i = 0; i < LOBBY_PETAL_COUNT; i++) {
+    const st = {
+      x: (Math.random() - 0.5) * 18.0,
+      y: 0.15 + Math.random() * 7.0,
+      z: -11.0 + Math.random() * 19.5,
+      vy: 0.36 + Math.random() * 0.42,
+      vx: 0.18 + (Math.random() - 0.3) * 0.36,
+      vz: (Math.random() - 0.5) * 0.28,
+      phase: Math.random() * Math.PI * 2,
+      freq: 1.3 + Math.random() * 1.6,
+      swayAmp: 0.34 + Math.random() * 0.38,
+      rx: Math.random() * Math.PI * 2,
+      ry: Math.random() * Math.PI * 2,
+      rz: Math.random() * Math.PI * 2,
+      vrx: (Math.random() - 0.5) * 2.6,
+      vry: (Math.random() - 0.5) * 3.0,
+      vrz: (Math.random() - 0.5) * 2.4,
+      scale: 0.95 + Math.random() * 0.72,
+    };
+    lPetalState.push(st);
+    lPetalDummy.position.set(st.x, st.y, st.z);
+    lPetalDummy.rotation.set(st.rx, st.ry, st.rz);
+    lPetalDummy.scale.setScalar(st.scale);
+    lPetalDummy.updateMatrix();
+    lPetalInst.setMatrixAt(i, lPetalDummy.matrix);
+    lPetalInst.setColorAt(i, lPetalColors[i % lPetalColors.length]);
+  }
+  lPetalInst.instanceMatrix.needsUpdate = true;
+  if (lPetalInst.instanceColor) lPetalInst.instanceColor.needsUpdate = true;
+  root.add(lPetalInst);
+
   syncLabels();
 
   let lastVeilPaint = -999;
@@ -701,6 +809,29 @@ export function createHeavenPortal({
       wp.grp.rotation.z = wp.sx * Math.sin(t * 1.15) * 0.025;
       wp.grp.rotation.y = wp.sx * (-0.16 + Math.sin(t * 1.15) * 0.03);
     }
+
+    // 로비 중앙 벚꽃나무 아래 흩날리는 벚꽃잎 애니메이션
+    const safeDt = Math.min(0.05, Math.max(0.001, dt || 0.016));
+    for (let i = 0; i < LOBBY_PETAL_COUNT; i++) {
+      const st = lPetalState[i];
+      st.y -= st.vy * safeDt;
+      st.x += (st.vx + Math.sin(t * st.freq + st.phase) * st.swayAmp) * safeDt;
+      st.z += (st.vz + Math.cos(t * (st.freq * 0.8) + st.phase) * (st.swayAmp * 0.6)) * safeDt;
+      st.rx += st.vrx * safeDt;
+      st.ry += st.vry * safeDt;
+      st.rz += st.vrz * safeDt;
+      if (st.y <= 0.06 || st.x < -10.5 || st.x > 10.5 || st.z < -12.5 || st.z > 10.0) {
+        st.x = (Math.random() - 0.5) * 18.0;
+        st.y = 5.4 + Math.random() * 2.2;
+        st.z = -11.0 + Math.random() * 19.5;
+      }
+      lPetalDummy.position.set(st.x, st.y, st.z);
+      lPetalDummy.rotation.set(st.rx, st.ry, st.rz);
+      lPetalDummy.scale.setScalar(st.scale);
+      lPetalDummy.updateMatrix();
+      lPetalInst.setMatrixAt(i, lPetalDummy.matrix);
+    }
+    lPetalInst.instanceMatrix.needsUpdate = true;
 
     // 플레이어 근접 감지 → 상호작용 버튼 자동 노출
     const pos = typeof getPosition === 'function' ? getPosition() : null;
