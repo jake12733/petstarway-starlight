@@ -17,7 +17,7 @@ import { createColumbariumRisingPhotos } from './starlight-garden-photos.js';
 import { createAnimalConstellations } from './starlight-constellations.js?v=20261130bd';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js';
 import { createHeavenPortal } from './starlight-heaven-portal.js';
-import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261201petals';
+import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261201pt2';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';

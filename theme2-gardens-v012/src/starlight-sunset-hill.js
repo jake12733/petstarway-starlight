@@ -990,49 +990,49 @@ export function createSunsetHillTheme({
   }
   root.add(preGateAvenueGroup);
 
-  // 길 위 흩날리는 벚꽃잎 파티클 (InstancedMesh, 220송이)
-  const PETAL_COUNT = 220;
+  // 길 위 흩날리는 벚꽃잎 파티클 (InstancedMesh, 460송이 — 길 위에서 선명하게 흩날리는 벚꽃비)
+  const PETAL_COUNT = 460;
   const petalShape = new T.Shape();
   petalShape.moveTo(0, 0);
-  petalShape.bezierCurveTo(0.036, 0.028, 0.04, 0.08, 0.009, 0.105);
-  petalShape.lineTo(0, 0.086);
-  petalShape.lineTo(-0.009, 0.105);
-  petalShape.bezierCurveTo(-0.04, 0.08, -0.036, 0.028, 0, 0);
+  petalShape.bezierCurveTo(0.052, 0.04, 0.058, 0.115, 0.014, 0.15);
+  petalShape.lineTo(0, 0.122);
+  petalShape.lineTo(-0.014, 0.15);
+  petalShape.bezierCurveTo(-0.058, 0.115, -0.052, 0.04, 0, 0);
   const petalGeo = new T.ShapeGeometry(petalShape, 5);
   const petalMat = new T.MeshStandardMaterial({
     color: 0xffffff,
     emissive: new T.Color(0xff9ec8),
-    emissiveIntensity: 0.36,
-    roughness: 0.65,
+    emissiveIntensity: 0.55,
+    roughness: 0.6,
     side: T.DoubleSide,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.95,
   });
   const petalInst = new T.InstancedMesh(petalGeo, petalMat, PETAL_COUNT);
   petalInst.frustumCulled = false;
-  const petalColors = [0xffd6ea, 0xffc0de, 0xffe8f3, 0xffb4d6].map(h => new T.Color(h));
+  const petalColors = [0xffd6ea, 0xffb8dc, 0xffeaf4, 0xffa6d0].map(h => new T.Color(h));
   const petalState = [];
   const petalDummy = new T.Object3D();
-  const petalZMin = pathEndZ - 1.5;
-  const petalZMax = pathStartZ + 1.5;
+  const petalZMin = pathEndZ - 2.0;
+  const petalZMax = pathStartZ + 4.5;
   for (let i = 0; i < PETAL_COUNT; i++) {
     const st = {
-      x: HILL_CENTER.x + (Math.random() - 0.5) * 9.6,
-      y: 0.15 + Math.random() * 5.4,
+      x: HILL_CENTER.x + (Math.random() - 0.5) * 8.4,
+      y: 0.15 + Math.random() * 4.8,
       z: petalZMin + Math.random() * (petalZMax - petalZMin),
-      vy: 0.42 + Math.random() * 0.42,
-      vx: (Math.random() - 0.35) * 0.28,
-      vz: (Math.random() - 0.5) * 0.22,
+      vy: 0.45 + Math.random() * 0.48,
+      vx: 0.25 + (Math.random() - 0.25) * 0.45,
+      vz: (Math.random() - 0.5) * 0.28,
       phase: Math.random() * Math.PI * 2,
-      freq: 1.4 + Math.random() * 1.6,
-      swayAmp: 0.32 + Math.random() * 0.35,
+      freq: 1.5 + Math.random() * 1.7,
+      swayAmp: 0.38 + Math.random() * 0.42,
       rx: Math.random() * Math.PI * 2,
       ry: Math.random() * Math.PI * 2,
       rz: Math.random() * Math.PI * 2,
-      vrx: (Math.random() - 0.5) * 2.4,
-      vry: (Math.random() - 0.5) * 2.8,
-      vrz: (Math.random() - 0.5) * 2.2,
-      scale: 0.85 + Math.random() * 0.65,
+      vrx: (Math.random() - 0.5) * 2.8,
+      vry: (Math.random() - 0.5) * 3.2,
+      vrz: (Math.random() - 0.5) * 2.5,
+      scale: 1.05 + Math.random() * 0.75,
     };
     petalState.push(st);
     petalDummy.position.set(st.x, st.y, st.z);
@@ -2532,9 +2532,9 @@ export function createSunsetHillTheme({
       st.rx += st.vrx * dt;
       st.ry += st.vry * dt;
       st.rz += st.vrz * dt;
-      if (st.y <= 0.04 || st.x < HILL_CENTER.x - 6.0 || st.x > HILL_CENTER.x + 6.0 || st.z < petalZMin - 1 || st.z > petalZMax + 1) {
-        st.x = HILL_CENTER.x + (Math.random() - 0.5) * 9.6;
-        st.y = 3.8 + Math.random() * 2.2;
+      if (st.y <= 0.04 || st.x < HILL_CENTER.x - 5.5 || st.x > HILL_CENTER.x + 5.5 || st.z < petalZMin - 1 || st.z > petalZMax + 1) {
+        st.x = HILL_CENTER.x + (Math.random() - 0.5) * 8.4;
+        st.y = 3.6 + Math.random() * 2.0;
         st.z = petalZMin + Math.random() * (petalZMax - petalZMin);
       }
       petalDummy.position.set(st.x, st.y, st.z);
