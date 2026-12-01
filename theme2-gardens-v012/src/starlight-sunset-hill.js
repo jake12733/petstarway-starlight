@@ -741,11 +741,8 @@ export function createSunsetHillTheme({
     const headline = localizedSlides[sceneIdx]?.h || sc.headline;
     const subtitle = localizedSlides[sceneIdx]?.s || sc.subtitle;
 
-    // 헤드라인 + 영화 자막 바
-    phCtx.textAlign = 'center';
-    phCtx.fillStyle = '#fff8eb';
-    phCtx.font = 'bold 24px Pretendard, sans-serif';
-    phCtx.fillText(headline, cx, 256);
+    // 헤드라인 + 영화 자막 바 (긴 외국어 자막 자동 폭 맞춤)
+    drawFittedCanvasText(phCtx, headline, cx, 256, W - 110, { baseSize: 24, minSize: 15, color: '#fff8eb' });
 
     phCtx.fillStyle = 'rgba(8, 12, 28, 0.82)';
     phCtx.beginPath();
@@ -754,9 +751,7 @@ export function createSunsetHillTheme({
     phCtx.strokeStyle = 'rgba(255, 224, 158, 0.6)';
     phCtx.lineWidth = 1.8;
     phCtx.stroke();
-    phCtx.fillStyle = '#ffe9b8';
-    phCtx.font = '600 18px Pretendard, sans-serif';
-    phCtx.fillText(subtitle, cx, 316);
+    drawFittedCanvasText(phCtx, subtitle, cx, 316, W - 128, { baseSize: 18, minSize: 12, color: '#ffe9b8' });
 
     // 하단 프로그레스 바
     phCtx.fillStyle = 'rgba(255,255,255,0.18)';
