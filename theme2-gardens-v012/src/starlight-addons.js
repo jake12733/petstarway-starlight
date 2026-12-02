@@ -13,7 +13,6 @@
 import { mountStarlightSocial } from './starlight-social.js';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261130bd';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js';
-import { createColumbariumRisingPhotos } from './starlight-garden-photos.js';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261202emptycards';
 import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261201i18n';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
@@ -1358,7 +1357,7 @@ export function mountStarlightAddons({
   }
 
   // 중앙 벚꽃나무·광장·10개 정원 상공 전체를 가득 수놓는 96개 다층 부유 연등 (GPU InstancedMesh 단 4회 Draw Call!)
-  const AMBIENT_LANTERN_COUNT = 96;
+  const AMBIENT_LANTERN_COUNT = 24;
   const ambLanternGroup = new T.Group();
   ambLanternGroup.name = 'InstancedAmbientSkyLanterns96';
   fxGroup.add(ambLanternGroup);
@@ -1571,15 +1570,6 @@ export function mountStarlightAddons({
     onOpenLantern: () => document.getElementById('slLanternBtn')?.click(),
     onOpenTribute: () => document.getElementById('slTributeBtn')?.click(),
     onOpenGuide: () => document.getElementById('prepare')?.click(),
-  });
-
-  // 3-d. 각 납골당(정원 01~10) 석재 벽면 위로 등록 동물 사진이 반복적으로 떠오르는 3D 모션
-  const columbariumRisingPhotos = createColumbariumRisingPhotos({
-    T,
-    scene,
-    layout,
-    groundAt,
-    profile,
   });
 
   // 4. 3D 촛불 / 선택 꽃 헌화 오브젝트 생성·복원·제거 (PointLight 제거 → 셰이더 재컴파일 0회!)
@@ -4336,9 +4326,6 @@ export function mountStarlightAddons({
     skyBillboard.update(dt, now);
 
     // 7. 각 납골당 상공 등록 동물 사진 반복 상승 모션 갱신
-    columbariumRisingPhotos.update(dt, now, renderCamera.position);
-
-    // 8. 중앙 광장 좌·우 3D 나무판자 게시판 및 이번 달 기일 보드 업데이트
     plazaBoards.update(dt, now);
 
     // 9-B. 노을 언덕 개인 맞춤형 배웅 테마 업데이트
