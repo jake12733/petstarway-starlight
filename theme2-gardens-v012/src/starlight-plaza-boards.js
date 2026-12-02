@@ -570,12 +570,13 @@ export function createPlazaWoodenBoards({
     const cardH = 264;
     const startY = 142;
 
-    shown.forEach((post, idx) => {
+    for (let idx = 0; idx < 6; idx++) {
+      const post = shown[idx] || null;
       const col = idx % cols;
       const row = Math.floor(idx / cols);
       const cx = padX + col * (cardW + gapX);
       const cy = startY + row * (cardH + gapY);
-      const pal = NOTE_PALETTES[post.category] || NOTE_PALETTES['추모 이야기'];
+      const pal = (post && NOTE_PALETTES[post.category]) || NOTE_PALETTES['추모 이야기'];
       const tilt = ((idx % 3) - 1) * 0.014 * (row === 0 ? 1 : -1);
 
       ctx.save();
@@ -612,7 +613,8 @@ export function createPlazaWoodenBoards({
       ctx.arc(-3.5, -cardH * 0.5 + 12.5, 3.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // 카테고리 배지
+      if (post) {
+        // 카테고리 배지
       const catText = post.pinned ? `📌 ${post.category}` : post.category;
       ctx.font = '700 17px "Pretendard", system-ui, sans-serif';
       const badgeW = Math.min(cardW - 44, ctx.measureText(catText).width + 24);
@@ -664,12 +666,13 @@ export function createPlazaWoodenBoards({
       ctx.textAlign = 'left';
       ctx.fillText(`✍️ ${post.author}`, -cardW * 0.5 + 19, cardH * 0.5 - 21);
 
-      ctx.fillStyle = '#a85a1c';
-      ctx.textAlign = 'right';
-      ctx.fillText(`💛 ${post.likes || 0}`, cardW * 0.5 - 19, cardH * 0.5 - 21);
+        ctx.fillStyle = '#a85a1c';
+        ctx.textAlign = 'right';
+        ctx.fillText(`💛 ${post.likes || 0}`, cardW * 0.5 - 19, cardH * 0.5 - 21);
+      }
 
       ctx.restore();
-    });
+    }
 
     // 하단 나무 안내 바
     ctx.save();
@@ -743,12 +746,13 @@ export function createPlazaWoodenBoards({
     const cardH = 266;
     const startY = 138;
 
-    shown.forEach((pet, idx) => {
+    for (let idx = 0; idx < 4; idx++) {
+      const pet = shown[idx] || null;
       const col = idx % 2;
       const row = Math.floor(idx / 2);
       const x = padX + col * (cardW + gapX);
       const y = startY + row * (cardH + gapY);
-      const isToday = pet.day === todayDay;
+      const isToday = pet ? pet.day === todayDay : false;
 
       ctx.save();
       // 카드 그림자 + 크림-아이보리 액자 카드
@@ -793,8 +797,9 @@ export function createPlazaWoodenBoards({
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      const img = ensurePetImage(pet.photo, drawRightAnniversaryBoard);
-      drawCoverImageRounded(ctx, img, photoX, photoY, photoW, photoH, 12, pet.focusY ?? 0.44);
+      if (pet) {
+        const img = ensurePetImage(pet.photo, drawRightAnniversaryBoard);
+        drawCoverImageRounded(ctx, img, photoX, photoY, photoW, photoH, 12, pet.focusY ?? 0.44);
 
       // 사진 하단 D-Day / 기일 날짜 리본
       ctx.beginPath();
@@ -850,13 +855,14 @@ export function createPlazaWoodenBoards({
 
       // 하단 추모 마음 수
       const hearts = annivHearts[pet.id] || 0;
-      ctx.fillStyle = '#9c5221';
-      ctx.font = '700 17px "Pretendard", system-ui, sans-serif';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(`🤍 함께 기억하는 마음 ${hearts}명`, infoX, y + cardH - 18, infoW);
+        ctx.fillStyle = '#9c5221';
+        ctx.font = '700 17px "Pretendard", system-ui, sans-serif';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(`🤍 함께 기억하는 마음 ${hearts}명`, infoX, y + cardH - 18, infoW);
+      }
 
       ctx.restore();
-    });
+    }
 
     // 하단 안내 바
     ctx.save();

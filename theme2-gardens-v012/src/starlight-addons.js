@@ -14,7 +14,7 @@ import { mountStarlightSocial } from './starlight-social.js';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261130bd';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js';
 import { createColumbariumRisingPhotos } from './starlight-garden-photos.js';
-import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261202notext';
+import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261202emptycards';
 import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261201i18n';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
