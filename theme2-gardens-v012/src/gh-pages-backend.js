@@ -1094,7 +1094,6 @@ window.fetch = async function patchedGhFetch(input, init = {}) {
   }
   if (route === '/api/occupancy' || u.pathname.endsWith('/api/occupancy')) {
     const occSet = new Set([
-      'T2-G01-W01-R2-C02',
       ...db.memorials.map((m) => m.seatId),
     ]);
     const allSeats = [];

@@ -21,74 +21,7 @@ const NOTE_PALETTES = {
   '산책 기록': { paper: '#f5fbf2', border: '#9ec498', pin: '#4d9960', badgeBg: '#2f633e', badgeText: '#f1fff2' },
 };
 
-const DEFAULT_BOARD_POSTS = [
-  {
-    id: 'bp-notice-1',
-    category: '공지',
-    title: '별빛 숲 나무 게시판에 오신 걸 환영해요',
-    body: '소중한 아이와의 추억, 따뜻한 위로 한마디를 나무 게시판에 자유롭게 남겨주세요. 비방·광고 글은 삼가주세요.',
-    author: '별빛 숲 지기',
-    date: '상시 공지',
-    likes: 18,
-    pinned: true,
-    userAuthored: false,
-  },
-  {
-    id: 'bp-story-1',
-    category: '추모 이야기',
-    title: '우리 소망이, 첫 눈 오던 날 기억나니',
-    body: '하얀 털 위로 눈송이가 내려앉으면 코를 킁킁거리며 좋아하던 소망이. 정원 01에서 오늘도 촛불 켜고 가요.',
-    author: '소망이 엄마',
-    date: '오늘',
-    likes: 14,
-    pinned: false,
-    userAuthored: false,
-  },
-  {
-    id: 'bp-comfort-1',
-    category: '위로 나누기',
-    title: '오늘 유난히 아이가 보고 싶은 밤이네요',
-    body: '산책할 때 들리던 발소리가 문득 떠올라 별빛 숲에 들어왔어요. 여기 계신 모든 보호자님들 오늘 밤 평온하시길.',
-    author: '달빛산책',
-    date: '오늘',
-    likes: 21,
-    pinned: false,
-    userAuthored: false,
-  },
-  {
-    id: 'bp-walk-1',
-    category: '산책 기록',
-    title: '중앙 벚꽃나무 아래서 소원등 띄웠어요',
-    body: '코코가 좋아하는 노란 달빛 색깔로 소원등을 올려보냈어요. 밤하늘 고양이자리 옆으로 둥실 떠오르네요.',
-    author: '봄날의기억',
-    date: '어제',
-    likes: 11,
-    pinned: false,
-    userAuthored: false,
-  },
-  {
-    id: 'bp-story-2',
-    category: '추모 이야기',
-    title: '보리야, 13년 동안 고마웠어',
-    body: '낙엽 밟는 소리를 제일 좋아했던 우리 보리. 아프지 않은 별빛 숲에서 친구들이랑 신나게 뛰어놀고 있어.',
-    author: '보리네 가족',
-    date: '2일 전',
-    likes: 16,
-    pinned: false,
-    userAuthored: false,
-  },
-  {
-    id: 'bp-comfort-2',
-    category: '위로 나누기',
-    title: '다들 오늘도 잘 버텨내셨어요 💛',
-    body: '그리움은 사라지지 않지만 함께 기억하는 사람들이 있어 조금은 덜 외롭네요. 서로 따뜻한 포옹 나눠요.',
-    author: '별하늘가족',
-    date: '3일 전',
-    likes: 25,
-    pinned: false,
-    userAuthored: false,
-  },
-];
+const DEFAULT_BOARD_POSTS = [];
 
 const BLOCKED_POST_PATTERNS = [
   /https?:\/\//i,
@@ -108,13 +41,13 @@ function validateBoardText(text) {
 function loadBoardPosts() {
   try {
     const raw = localStorage.getItem(BOARD_POSTS_STORAGE_KEY);
-    if (!raw) return DEFAULT_BOARD_POSTS.map((p) => ({ ...p }));
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    if (Array.isArray(parsed)) return parsed.filter((p) => p && p.userAuthored);
   } catch {
     // ignore storage errors
   }
-  return DEFAULT_BOARD_POSTS.map((p) => ({ ...p }));
+  return [];
 }
 
 function saveBoardPosts(posts) {
@@ -156,81 +89,7 @@ function getCurrentMonthAnniversaryProfiles(state) {
   const month = now.getMonth() + 1;
   const todayDay = now.getDate();
 
-  const base = [
-    {
-      id: 'ma-somang',
-      petId: SOMANG_PROFILE.id,
-      name: SOMANG_PROFILE.name,
-      species: SOMANG_PROFILE.species,
-      age: `${SOMANG_PROFILE.age}살`,
-      photo: SOMANG_PHOTOS[0].src,
-      focusY: 0.44,
-      photoFocusClass: '',
-      month,
-      day: todayDay,
-      cycle: '1주기',
-      gardenIndex: 0,
-      seatId: SOMANG_SEAT_ID,
-      slotLabel: SOMANG_PROFILE.slotLabel,
-      quote: '하얀 털을 휘날리며 산책길을 뛰던 천사, 별빛 숲에서 오늘도 환하게 웃고 있어요.',
-      bio: '11년 동안 매일 아침 반가운 꼬리 인사로 하루를 열어주던 사랑스러운 말티즈 소망이. 벚꽃 흩날리는 산책길과 포근한 담요 위 낮잠을 가장 좋아했어요.',
-      accent: '#ffd88a',
-    },
-    {
-      id: 'ma-bori',
-      petId: 'w-bori',
-      name: '보리',
-      species: '골든 리트리버',
-      age: '13살',
-      photo: 'assets/sample-dog.jpg',
-      focusY: 0.80,
-      photoFocusClass: 'focus-low',
-      month,
-      day: Math.min(28, Math.max(1, ((todayDay + 14) % 27) + 1)),
-      cycle: '2주기',
-      gardenIndex: 1,
-      slotLabel: '정원 02 · 별빛 자리',
-      quote: '산책길 낙엽 밟는 소리를 제일 좋아하던 우리 보리',
-      bio: '바스락거리는 낙엽 소리에 귀를 쫑긋 세우고 뒤돌아보며 웃어주던 다정한 보리. 고구마 간식과 창가 햇살을 사랑하던 13년의 따뜻한 기억입니다.',
-      accent: '#ffcaa2',
-    },
-    {
-      id: 'ma-coco',
-      petId: 'w-coco',
-      name: '코코',
-      species: '코리안 숏헤어',
-      age: '15살',
-      photo: 'assets/hd/cat.webp',
-      focusY: 0.62,
-      photoFocusClass: 'focus-midlow',
-      month,
-      day: Math.min(28, Math.max(1, ((todayDay + 21) % 27) + 1)),
-      cycle: '3주기',
-      gardenIndex: 3,
-      slotLabel: '정원 04 · 수국 옆자리',
-      quote: '오후 3시 창가 햇볕 아래서 골골송 불러주던 작은 천사',
-      bio: '항상 무릎 위에 올라와 조용한 골골송으로 지친 하루를 달래주던 코코. 파란 수국이 핀 정원 04에서 별빛을 받으며 쉬고 있어요.',
-      accent: '#f4b5dc',
-    },
-    {
-      id: 'ma-mongsil',
-      petId: 'w-mongsil',
-      name: '몽실이',
-      species: '롭이어 토끼',
-      age: '8살',
-      photo: 'assets/hd/rabbit.webp',
-      focusY: 0.62,
-      photoFocusClass: 'focus-midlow',
-      month,
-      day: Math.min(28, Math.max(1, ((todayDay + 7) % 27) + 1)),
-      cycle: '2주기',
-      gardenIndex: 5,
-      slotLabel: '정원 06 · 벚꽃 전망',
-      quote: '보송한 긴 귀와 작은 발자국이 남긴 따스한 온기',
-      bio: '아삭한 당근 소리에 폴짝 달려오던 보송보송한 롭이어 토끼 몽실이. 작지만 누구보다 깊고 따스한 사랑을 남겨주었어요.',
-      accent: '#d5c2ff',
-    },
-  ];
+  const base = [];
 
   // 사용자가 직접 등록한 이번 달 기일도 자동으로 보드에 반영
   const existingNames = new Set(base.map((b) => b.name));
@@ -896,6 +755,13 @@ export function createPlazaWoodenBoards({
 
     // 2열 x 2행 큼직한 반려동물 실사 프로필 카드 4장
     const shown = profiles.slice(0, 4);
+    if (shown.length === 0) {
+      ctx.fillStyle = 'rgba(255, 240, 220, 0.72)';
+      ctx.font = '600 26px "Pretendard", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('등록된 기일 프로필이 없습니다', W * 0.5, 410);
+    }
     const padX = 46;
     const gapX = 28;
     const gapY = 24;
