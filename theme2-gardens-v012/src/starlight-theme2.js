@@ -73,8 +73,8 @@ export function createTheme2HologramMonument(T, scene) {
     depthWrite: false,
     side: T.DoubleSide,
   });
-  const beamCone = new T.Mesh(new T.CylinderGeometry(3.75, 1.65, 7.2, 48, 1, true), beamMat);
-  beamCone.position.y = 3.65;
+  const beamCone = new T.Mesh(new T.CylinderGeometry(5.6, 1.9, 10.6, 48, 1, true), beamMat);
+  beamCone.position.y = 5.35;
   group.add(beamCone);
 
   const innerBeamMat = new T.MeshBasicMaterial({
@@ -86,16 +86,16 @@ export function createTheme2HologramMonument(T, scene) {
     depthWrite: false,
     side: T.DoubleSide,
   });
-  const innerBeamCone = new T.Mesh(new T.CylinderGeometry(2.1, 1.15, 6.6, 36, 1, true), innerBeamMat);
-  innerBeamCone.position.y = 3.35;
+  const innerBeamCone = new T.Mesh(new T.CylinderGeometry(3.2, 1.35, 9.6, 36, 1, true), innerBeamMat);
+  innerBeamCone.position.y = 4.85;
   group.add(innerBeamCone);
 
   // 2-1. 3D 입체감을 더하는 부유 홀로그램 에너지 링 3단
   const holoRings = [];
   const ringConfigs = [
-    { radius: 1.72, tube: 0.024, y: 0.38, color: 0xfff0c8, opacity: 0.52, speed: 0.8 },
-    { radius: 2.08, tube: 0.020, y: 1.05, color: 0x9de6ff, opacity: 0.38, speed: -0.6 },
-    { radius: 2.48, tube: 0.018, y: 1.95, color: 0xf4b6ff, opacity: 0.28, speed: 0.5 },
+    { radius: 2.05, tube: 0.032, y: 0.55, color: 0xfff0c8, opacity: 0.52, speed: 0.8 },
+    { radius: 2.65, tube: 0.026, y: 1.75, color: 0x9de6ff, opacity: 0.38, speed: -0.6 },
+    { radius: 3.25, tube: 0.024, y: 3.2, color: 0xf4b6ff, opacity: 0.28, speed: 0.5 },
   ];
   for (const rc of ringConfigs) {
     const rMesh = new T.Mesh(
@@ -116,14 +116,14 @@ export function createTheme2HologramMonument(T, scene) {
 
   // 3. 풀 컬러 반투명 포옹 홀로그램 다층 패럴랙스 입체 프로젝션
   const texLoader = new T.TextureLoader();
-  const holoTex = texLoader.load('assets/theme2-hologram.png?v=20261202holo3d');
+  const holoTex = texLoader.load('assets/theme2-hologram.png?v=20261202holobig');
   holoTex.colorSpace = T.SRGBColorSpace;
 
   const holoGroup = new T.Group();
-  holoGroup.position.set(0, 3.35, 0);
+  holoGroup.position.set(0, 4.85, 0);
   group.add(holoGroup);
 
-  const holoGeo = new T.PlaneGeometry(7.8, 6.7);
+  const holoGeo = new T.PlaneGeometry(11.8, 10.1);
   const holoMat = new T.MeshBasicMaterial({
     map: holoTex,
     transparent: true,
@@ -132,7 +132,7 @@ export function createTheme2HologramMonument(T, scene) {
     side: T.DoubleSide,
   });
   const holoPlane = new T.Mesh(holoGeo, holoMat);
-  holoPlane.position.z = 0.18;
+  holoPlane.position.z = 0.26;
   holoPlane.renderOrder = 5;
   holoGroup.add(holoPlane);
 
@@ -161,7 +161,7 @@ export function createTheme2HologramMonument(T, scene) {
     side: T.DoubleSide,
   });
   const holoBackPlane = new T.Mesh(holoGeo, holoBackMat);
-  holoBackPlane.position.z = -0.22;
+  holoBackPlane.position.z = -0.30;
   holoBackPlane.scale.setScalar(1.036);
   holoBackPlane.renderOrder = 3;
   holoGroup.add(holoBackPlane);
@@ -277,12 +277,12 @@ export function createTheme2HologramMonument(T, scene) {
   const motes = [];
   for (let i = 0; i < MOTE_COUNT; i++) {
     const a = (i * 2.39996) % (Math.PI * 2);
-    const rad = 1.1 + (i % 8) * 0.48;
+    const rad = 1.4 + (i % 8) * 0.65;
     motes.push({
       x: Math.cos(a) * rad,
-      y: 0.35 + ((i * 0.33) % 6.2),
+      y: 0.35 + ((i * 0.45) % 9.6),
       z: Math.sin(a) * rad,
-      vy: 0.28 + (i % 5) * 0.08,
+      vy: 0.34 + (i % 5) * 0.09,
       phase: i * 0.7,
     });
   }
@@ -317,7 +317,7 @@ export function createTheme2HologramMonument(T, scene) {
   function update(dt, now, camera) {
     if (!group.visible) return;
     const t = now * 0.001;
-    holoGroup.position.y = 3.35 + Math.sin(t * 1.15) * 0.12;
+    holoGroup.position.y = 4.85 + Math.sin(t * 1.15) * 0.16;
     holoMat.opacity = 0.92 + Math.sin(t * 2.0) * 0.04;
     holoMidMat.opacity = 0.30 + Math.sin(t * 1.7 + 0.8) * 0.06;
     holoBackMat.opacity = 0.20 + Math.cos(t * 1.5) * 0.05;
@@ -342,7 +342,7 @@ export function createTheme2HologramMonument(T, scene) {
     for (let i = 0; i < MOTE_COUNT; i++) {
       const m = motes[i];
       m.y += m.vy * dt;
-      if (m.y > 6.8) m.y = 0.35;
+      if (m.y > 10.2) m.y = 0.35;
       dummy.position.set(m.x + Math.sin(t + m.phase) * 0.14, m.y, m.z + Math.cos(t + m.phase) * 0.14);
       dummy.scale.setScalar(0.75 + 0.45 * Math.sin(t * 2.4 + m.phase));
       dummy.updateMatrix();
