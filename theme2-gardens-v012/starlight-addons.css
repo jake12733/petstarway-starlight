@@ -6710,21 +6710,3 @@ dialog#pickerDialog > p:last-of-type {
 .sl-sunset-cam-flash.is-flashing {
   opacity: 0.78;
 }
-
-/* ===== 1층 ↔ 2층 테마 전환 번쩍 이펙트 (#slFloorFlashOverlay) ===== */
-.sl-floor-flash {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #fff0d4 32%, #b9d7ff 70%, #2a2448 100%);
-  transition: opacity 0.2s ease-in;
-}
-.sl-floor-flash.is-flash {
-  opacity: 0.96;
-}
-.sl-floor-flash.is-fadeout {
-  opacity: 0;
-  transition: opacity 0.58s ease-out;
-}
