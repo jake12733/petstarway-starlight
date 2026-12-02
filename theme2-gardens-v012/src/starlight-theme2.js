@@ -11,160 +11,228 @@ export function createTheme2HologramMonument(T, scene) {
   group.visible = false;
   scene.add(group);
 
-  // 1. 바닥 원형 석재 플라자 + 중앙 매립형 빛나는 프로젝터 디스크
+  // 1. 바닥 원형 석재 플라자 + 3단 기념비 기단 (실물 조형물 좌대)
   const plazaStoneMat = new T.MeshStandardMaterial({ color: 0xb5aea6, roughness: 0.85, metalness: 0.04 });
   const plazaRingMat = new T.MeshStandardMaterial({ color: 0x9c958d, roughness: 0.88, metalness: 0.05 });
-  const darkRimMat = new T.MeshStandardMaterial({ color: 0x35323e, roughness: 0.45, metalness: 0.4 });
+  const pedestalLightMat = new T.MeshStandardMaterial({ color: 0xd8d0c5, roughness: 0.62, metalness: 0.08 });
+  const pedestalDarkMat = new T.MeshStandardMaterial({ color: 0x4b464f, roughness: 0.55, metalness: 0.18 });
+  const brassTrimMat = new T.MeshStandardMaterial({ color: 0xd4b075, roughness: 0.35, metalness: 0.65 });
 
   const plazaBase = new T.Mesh(new T.CylinderGeometry(5.3, 5.4, 0.08, 64), plazaStoneMat);
   plazaBase.position.y = 0.04;
+  plazaBase.receiveShadow = true;
   group.add(plazaBase);
 
-  const innerRing = new T.Mesh(new T.RingGeometry(2.65, 2.75, 64), plazaRingMat);
+  const innerRing = new T.Mesh(new T.RingGeometry(4.15, 4.3, 64), plazaRingMat);
   innerRing.rotation.x = -Math.PI / 2;
   innerRing.position.y = 0.085;
   group.add(innerRing);
 
-  const rim = new T.Mesh(new T.CylinderGeometry(1.78, 1.85, 0.1, 48), darkRimMat);
-  rim.position.y = 0.06;
-  group.add(rim);
+  // 3단 석재 기단
+  const step1 = new T.Mesh(new T.CylinderGeometry(3.55, 3.85, 0.42, 48), pedestalLightMat);
+  step1.position.y = 0.29;
+  step1.castShadow = step1.receiveShadow = true;
+  group.add(step1);
 
-  const lensMat = new T.MeshBasicMaterial({ color: 0xfff3dd, transparent: true, opacity: 0.95 });
-  const lens = new T.Mesh(new T.CircleGeometry(1.75, 48), lensMat);
-  lens.rotation.x = -Math.PI / 2;
-  lens.position.y = 0.115;
-  group.add(lens);
+  const step2 = new T.Mesh(new T.CylinderGeometry(2.95, 3.15, 0.48, 48), pedestalDarkMat);
+  step2.position.y = 0.74;
+  step2.castShadow = step2.receiveShadow = true;
+  group.add(step2);
 
-  const lensGlowRing = new T.Mesh(
-    new T.RingGeometry(1.45, 1.92, 48),
-    new T.MeshBasicMaterial({
-      color: 0xa6e8ff,
-      transparent: true,
-      opacity: 0.55,
-      blending: T.AdditiveBlending,
-      depthWrite: false,
-      side: T.DoubleSide,
-    })
-  );
-  lensGlowRing.rotation.x = -Math.PI / 2;
-  lensGlowRing.position.y = 0.125;
-  group.add(lensGlowRing);
+  const step3 = new T.Mesh(new T.CylinderGeometry(2.55, 2.7, 0.62, 48), pedestalLightMat);
+  step3.position.y = 1.29;
+  step3.castShadow = step3.receiveShadow = true;
+  group.add(step3);
 
-  // 2. 위로 뻗어 오르는 이중 볼륨 무지개·오로라 홀로그램 빛 기둥
-  const beamCv = document.createElement('canvas');
-  beamCv.width = 256;
-  beamCv.height = 256;
-  const bCtx = beamCv.getContext('2d');
-  const bGrad = bCtx.createLinearGradient(0, 256, 0, 0);
-  bGrad.addColorStop(0.0, 'rgba(255, 240, 210, 0.58)');
-  bGrad.addColorStop(0.25, 'rgba(162, 224, 255, 0.32)');
-  bGrad.addColorStop(0.55, 'rgba(244, 180, 245, 0.18)');
-  bGrad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
-  bCtx.fillStyle = bGrad;
-  bCtx.fillRect(0, 0, 256, 256);
-  const beamTex = new T.CanvasTexture(beamCv);
-  beamTex.colorSpace = T.SRGBColorSpace;
+  const brassBand = new T.Mesh(new T.CylinderGeometry(2.62, 2.62, 0.07, 48), brassTrimMat);
+  brassBand.position.y = 1.61;
+  group.add(brassBand);
 
-  const beamMat = new T.MeshBasicMaterial({
-    map: beamTex,
-    transparent: true,
-    opacity: 0.78,
-    blending: T.AdditiveBlending,
-    depthWrite: false,
-    side: T.DoubleSide,
-  });
-  const beamCone = new T.Mesh(new T.CylinderGeometry(14.5, 2.8, 30.5, 48, 1, true), beamMat);
-  beamCone.position.y = 15.25;
-  group.add(beamCone);
-
-  const innerBeamMat = new T.MeshBasicMaterial({
-    map: beamTex,
-    color: 0xbef0ff,
-    transparent: true,
-    opacity: 0.38,
-    blending: T.AdditiveBlending,
-    depthWrite: false,
-    side: T.DoubleSide,
-  });
-  const innerBeamCone = new T.Mesh(new T.CylinderGeometry(8.5, 1.8, 28.0, 36, 1, true), innerBeamMat);
-  innerBeamCone.position.y = 14.0;
-  group.add(innerBeamCone);
-
-  // 2-1. 3D 입체감을 더하는 부유 홀로그램 에너지 링 3단
-  const holoRings = [];
-  const ringConfigs = [
-    { radius: 2.8, tube: 0.060, y: 1.4, color: 0xfff0c8, opacity: 0.54, speed: 0.8 },
-    { radius: 4.4, tube: 0.050, y: 5.2, color: 0x9de6ff, opacity: 0.40, speed: -0.6 },
-    { radius: 6.2, tube: 0.045, y: 10.5, color: 0xf4b6ff, opacity: 0.30, speed: 0.5 },
-  ];
-  for (const rc of ringConfigs) {
-    const rMesh = new T.Mesh(
-      new T.TorusGeometry(rc.radius, rc.tube, 12, 64),
-      new T.MeshBasicMaterial({
-        color: rc.color,
-        transparent: true,
-        opacity: rc.opacity,
-        blending: T.AdditiveBlending,
-        depthWrite: false,
-      })
-    );
-    rMesh.rotation.x = Math.PI / 2;
-    rMesh.position.y = rc.y;
-    group.add(rMesh);
-    holoRings.push({ mesh: rMesh, baseY: rc.y, baseOpacity: rc.opacity, speed: rc.speed });
+  // 기단 주변 4방향 업라이트 스포트라이트 기구
+  const spotFixtureMat = new T.MeshStandardMaterial({ color: 0x2c2a30, roughness: 0.45, metalness: 0.55 });
+  const spotLensMat = new T.MeshBasicMaterial({ color: 0xffe6ba });
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const fx = Math.cos(a) * 3.95;
+    const fz = Math.sin(a) * 3.95;
+    const fix = new T.Group();
+    fix.position.set(fx, 0.14, fz);
+    fix.lookAt(0, 5.5, 0);
+    const body = new T.Mesh(new T.CylinderGeometry(0.14, 0.17, 0.26, 16), spotFixtureMat);
+    body.rotation.x = Math.PI / 2;
+    fix.add(body);
+    const capLens = new T.Mesh(new T.CircleGeometry(0.12, 16), spotLensMat);
+    capLens.position.z = 0.135;
+    fix.add(capLens);
+    group.add(fix);
   }
 
-  // 3. 풀 컬러 반투명 포옹 홀로그램 다층 패럴랙스 입체 프로젝션
-  const texLoader = new T.TextureLoader();
-  const holoTex = texLoader.load('assets/theme2-hologram.png?v=20261202holosky');
-  holoTex.colorSpace = T.SRGBColorSpace;
+  // 2. 중앙 대형 3D 실물 추모 조형물 (무릎 꿇고 골든 리트리버를 따뜻하게 껴안은 반려인)
+  const sculpture = new T.Group();
+  sculpture.position.set(0, 1.64, 0);
+  sculpture.scale.setScalar(3.65); // 총 높이 약 17m+ 대형 3D 모형
+  group.add(sculpture);
 
-  const holoGroup = new T.Group();
-  holoGroup.position.set(0, 14.5, 0);
-  group.add(holoGroup);
+  const addPart = (geo, mat, pos, rot = [0, 0, 0], scale = [1, 1, 1], parent = sculpture) => {
+    const mesh = new T.Mesh(geo, mat);
+    mesh.position.set(...pos);
+    mesh.rotation.set(...rot);
+    mesh.scale.set(...scale);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
 
-  const holoGeo = new T.PlaneGeometry(34.0, 29.0);
-  const holoMat = new T.MeshBasicMaterial({
-    map: holoTex,
-    transparent: true,
-    opacity: 0.96,
-    depthWrite: false,
-    side: T.DoubleSide,
-  });
-  const holoPlane = new T.Mesh(holoGeo, holoMat);
-  holoPlane.position.z = 0.62;
-  holoPlane.renderOrder = 5;
-  holoGroup.add(holoPlane);
+  const addLimb = (pts, radius, mat, parent = sculpture) => {
+    const curve = new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p)));
+    const geo = new T.TubeGeometry(curve, 20, radius, 14, false);
+    const mesh = new T.Mesh(geo, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    // 끝단 둥근 마감
+    addPart(new T.SphereGeometry(radius, 12, 10), mat, pts[0], [0, 0, 0], [1, 1, 1], parent);
+    addPart(new T.SphereGeometry(radius * 0.94, 12, 10), mat, pts[pts.length - 1], [0, 0, 0], [1, 1, 1], parent);
+    return mesh;
+  };
 
-  const holoMidMat = new T.MeshBasicMaterial({
-    map: holoTex,
-    color: 0xaeeaff,
-    transparent: true,
-    opacity: 0.34,
-    blending: T.AdditiveBlending,
-    depthWrite: false,
-    side: T.DoubleSide,
-  });
-  const holoMidPlane = new T.Mesh(holoGeo, holoMidMat);
-  holoMidPlane.position.z = 0.0;
-  holoMidPlane.scale.setScalar(1.018);
-  holoMidPlane.renderOrder = 4;
-  holoGroup.add(holoMidPlane);
+  // 현실적인 실물 모형 재질 (부드러운 새틴-매트 컬러 조각 마감)
+  const skinMat = new T.MeshStandardMaterial({ color: 0xe6baa0, roughness: 0.56, metalness: 0.04 });
+  const hairMat = new T.MeshStandardMaterial({ color: 0x3b2f2a, roughness: 0.72, metalness: 0.05 });
+  const sweaterMat = new T.MeshStandardMaterial({ color: 0xd2d6dc, roughness: 0.78, metalness: 0.03 });
+  const pantsMat = new T.MeshStandardMaterial({ color: 0x3d4756, roughness: 0.76, metalness: 0.05 });
+  const shoeMat = new T.MeshStandardMaterial({ color: 0xf0eee9, roughness: 0.52, metalness: 0.05 });
 
-  const holoBackMat = new T.MeshBasicMaterial({
-    map: holoTex,
-    color: 0xf4b6ff,
-    transparent: true,
-    opacity: 0.24,
-    blending: T.AdditiveBlending,
-    depthWrite: false,
-    side: T.DoubleSide,
-  });
-  const holoBackPlane = new T.Mesh(holoGeo, holoBackMat);
-  holoBackPlane.position.z = -0.72;
-  holoBackPlane.scale.setScalar(1.036);
-  holoBackPlane.renderOrder = 3;
-  holoGroup.add(holoBackPlane);
+  const furGoldMat = new T.MeshStandardMaterial({ color: 0xdca85e, roughness: 0.72, metalness: 0.04 });
+  const furCreamMat = new T.MeshStandardMaterial({ color: 0xf1d49c, roughness: 0.74, metalness: 0.03 });
+  const furDarkGoldMat = new T.MeshStandardMaterial({ color: 0xc2893f, roughness: 0.74, metalness: 0.04 });
+  const noseMat = new T.MeshStandardMaterial({ color: 0x241d1a, roughness: 0.35, metalness: 0.12 });
+  const tongueMat = new T.MeshStandardMaterial({ color: 0xd97d85, roughness: 0.45, metalness: 0.04 });
+
+  // --- [A] 반려인 (왼쪽에서 무릎을 굽혀 앉아 강아지를 감싸 안은 포즈) ---
+  const person = new T.Group();
+  person.position.set(-0.42, 0, -0.05);
+  sculpture.add(person);
+
+  // 골반 & 엉덩이
+  addPart(new T.SphereGeometry(0.28, 20, 16), pantsMat, [0, 0.54, -0.08], [0, 0, 0], [1.05, 0.85, 0.95], person);
+
+  // 왼다리 (무릎을 세워 쪼그려 앉은 다리)
+  addLimb(
+    [[-0.18, 0.52, -0.06], [-0.28, 0.72, 0.32], [-0.26, 0.38, 0.38], [-0.24, 0.10, 0.36]],
+    0.135,
+    pantsMat,
+    person
+  );
+  // 왼발 운동화
+  addPart(new T.CapsuleGeometry(0.09, 0.18, 8, 12), shoeMat, [-0.24, 0.07, 0.45], [Math.PI / 2, 0, -0.1], [1, 1, 0.85], person);
+
+  // 오른다리 (바닥에 무릎 꿇은 다리)
+  addLimb(
+    [[0.12, 0.50, -0.08], [0.16, 0.14, 0.18], [0.14, 0.12, -0.22], [0.12, 0.14, -0.44]],
+    0.13,
+    pantsMat,
+    person
+  );
+  // 오른발 운동화
+  addPart(new T.CapsuleGeometry(0.085, 0.17, 8, 12), shoeMat, [0.12, 0.09, -0.48], [Math.PI / 2.3, 0, 0], [1, 1, 0.85], person);
+
+  // 상체 (강아지 쪽으로 다정하게 기울어진 니트 스웨터 상체)
+  const torso = new T.Group();
+  torso.position.set(0.04, 0.66, -0.04);
+  torso.rotation.set(0.24, 0.28, -0.22);
+  person.add(torso);
+
+  addPart(new T.CylinderGeometry(0.26, 0.24, 0.72, 22), sweaterMat, [0, 0.34, 0], [0, 0, 0], [1.18, 1, 0.82], torso);
+  addPart(new T.SphereGeometry(0.26, 20, 16), sweaterMat, [0, 0.68, 0], [0, 0, 0], [1.22, 0.72, 0.86], torso);
+  addPart(new T.TorusGeometry(0.14, 0.045, 10, 24), sweaterMat, [0, 0.84, 0.01], [Math.PI / 2, 0, 0], [1, 1, 1], torso);
+
+  // 목 & 머리 (강아지 머리에 다정하게 기대는 각도)
+  addPart(new T.CylinderGeometry(0.095, 0.11, 0.18, 16), skinMat, [0, 0.92, 0.02], [0.08, 0, 0], [1, 1, 1], torso);
+  const pHead = new T.Group();
+  pHead.position.set(0.03, 1.12, 0.06);
+  pHead.rotation.set(0.16, 0.32, -0.18);
+  torso.add(pHead);
+
+  addPart(new T.SphereGeometry(0.21, 24, 20), skinMat, [0, 0, 0], [0, 0, 0], [0.92, 1.06, 0.96], pHead);
+  // 머리카락 볼륨
+  addPart(new T.SphereGeometry(0.222, 22, 18), hairMat, [-0.01, 0.05, -0.04], [-0.15, 0, 0], [0.96, 0.98, 1.02], pHead);
+  addPart(new T.SphereGeometry(0.15, 16, 14), hairMat, [0.0, 0.14, 0.04], [0.2, 0, 0], [1.15, 0.65, 1.05], pHead);
+  // 코 & 귀
+  addPart(new T.SphereGeometry(0.028, 10, 8), skinMat, [0, -0.02, 0.195], [0, 0, 0], [0.9, 1.1, 1.2], pHead);
+  addPart(new T.SphereGeometry(0.04, 10, 8), skinMat, [-0.19, -0.01, 0], [0, 0, 0], [0.5, 1.2, 0.8], pHead);
+  addPart(new T.SphereGeometry(0.04, 10, 8), skinMat, [0.19, -0.01, 0], [0, 0, 0], [0.5, 1.2, 0.8], pHead);
+
+  // 왼팔 (강아지 목과 가슴 앞을 감싸 안는 팔)
+  addLimb(
+    [[-0.28, 1.32, 0.02], [-0.14, 1.26, 0.36], [0.22, 1.34, 0.44], [0.46, 1.44, 0.30]],
+    0.095,
+    sweaterMat,
+    person
+  );
+  addPart(new T.SphereGeometry(0.082, 12, 10), skinMat, [0.50, 1.45, 0.26], [0, 0, 0], [1.1, 0.9, 0.8], person);
+
+  // 오른팔 (강아지 등·어깨를 감싸 안는 팔)
+  addLimb(
+    [[0.26, 1.32, 0.08], [0.52, 1.36, -0.04], [0.80, 1.34, 0.08], [0.88, 1.26, 0.24]],
+    0.095,
+    sweaterMat,
+    person
+  );
+  addPart(new T.SphereGeometry(0.082, 12, 10), skinMat, [0.90, 1.24, 0.28], [0, 0, 0], [1.1, 0.9, 0.8], person);
+
+  // --- [B] 골든 리트리버 (오른쪽에 늠름하고 편안하게 앉아 포옹받는 모습) ---
+  const dog = new T.Group();
+  dog.position.set(0.38, 0, 0.14);
+  dog.rotation.y = -0.22;
+  sculpture.add(dog);
+
+  // 몸통 & 엉덩이 (앉은 자세)
+  addPart(new T.SphereGeometry(0.34, 22, 18), furGoldMat, [0.06, 0.38, -0.18], [0.2, 0, 0], [0.95, 1.05, 1.15], dog);
+  addPart(new T.CapsuleGeometry(0.28, 0.48, 12, 20), furGoldMat, [0.02, 0.78, 0.04], [0.48, 0, 0], [0.95, 1, 1.08], dog);
+  // 풍성한 크림색 가슴 털 (러프)
+  addPart(new T.SphereGeometry(0.31, 20, 16), furCreamMat, [0.0, 0.94, 0.24], [0.25, 0, 0], [0.92, 1.15, 0.95], dog);
+  addPart(new T.SphereGeometry(0.26, 18, 14), furCreamMat, [0.0, 1.16, 0.22], [0.1, 0, 0], [0.95, 0.95, 0.92], dog);
+
+  // 앞다리 2개 (바닥을 짚고 앉은 자세)
+  for (const sx of [-0.17, 0.17]) {
+    addLimb([[sx, 0.86, 0.24], [sx * 1.05, 0.46, 0.34], [sx * 1.05, 0.10, 0.36]], 0.088, furGoldMat, dog);
+    addPart(new T.SphereGeometry(0.095, 12, 10), furCreamMat, [sx * 1.05, 0.07, 0.42], [0, 0, 0], [0.95, 0.65, 1.25], dog);
+  }
+
+  // 뒷다리 접힌 허벅지 & 발
+  for (const sx of [-0.28, 0.30]) {
+    addPart(new T.SphereGeometry(0.18, 16, 14), furDarkGoldMat, [sx, 0.28, -0.08], [0.2, 0, 0], [0.75, 1.05, 1.35], dog);
+    addPart(new T.SphereGeometry(0.09, 12, 10), furCreamMat, [sx * 0.92, 0.07, 0.16], [0, 0, 0], [0.9, 0.65, 1.3], dog);
+  }
+
+  // 풍성한 꼬리 (뒤쪽으로 부드럽게 뻗은 꼬리)
+  addLimb([[0.08, 0.28, -0.42], [0.28, 0.22, -0.66], [0.46, 0.32, -0.78]], 0.075, furCreamMat, dog);
+
+  // 골든 리트리버 머리 (살짝 왼쪽을 바라보며 미소 짓는 표정)
+  const dHead = new T.Group();
+  dHead.position.set(-0.02, 1.44, 0.26);
+  dHead.rotation.set(-0.06, -0.26, 0.04);
+  dog.add(dHead);
+
+  // 두개골 & 볼
+  addPart(new T.SphereGeometry(0.26, 22, 18), furGoldMat, [0, 0.02, 0], [0, 0, 0], [1.02, 0.96, 1.04], dHead);
+  addPart(new T.SphereGeometry(0.16, 14, 12), furCreamMat, [-0.14, -0.05, 0.08], [0, 0, 0], [0.85, 0.85, 0.95], dHead);
+  addPart(new T.SphereGeometry(0.16, 14, 12), furCreamMat, [0.14, -0.05, 0.08], [0, 0, 0], [0.85, 0.85, 0.95], dHead);
+
+  // 주둥이 (부드럽게 뻗은 리트리버 머즐)
+  addPart(new T.CapsuleGeometry(0.115, 0.18, 10, 16), furCreamMat, [0, -0.05, 0.25], [Math.PI / 2, 0, 0], [1.05, 1, 0.85], dHead);
+  // 코
+  addPart(new T.SphereGeometry(0.055, 12, 10), noseMat, [0, -0.01, 0.38], [0, 0, 0], [1.15, 0.85, 0.9], dHead);
+  // 살짝 벌린 입 & 혀
+  addPart(new T.SphereGeometry(0.048, 10, 8), tongueMat, [0, -0.11, 0.29], [0.4, 0, 0], [0.8, 0.45, 1.3], dHead);
+  // 눈 2개
+  addPart(new T.SphereGeometry(0.032, 10, 8), noseMat, [-0.11, 0.06, 0.21], [0, 0, 0], [1, 1, 0.8], dHead);
+  addPart(new T.SphereGeometry(0.032, 10, 8), noseMat, [0.11, 0.06, 0.21], [0, 0, 0], [1, 1, 0.8], dHead);
+  // 늘어진 리트리버 귀 2개
+  addPart(new T.SphereGeometry(0.13, 14, 12), furDarkGoldMat, [-0.24, -0.06, -0.02], [0.15, 0, 0.28], [0.42, 1.35, 0.88], dHead);
+  addPart(new T.SphereGeometry(0.13, 14, 12), furDarkGoldMat, [0.24, -0.06, -0.02], [0.15, 0, -0.28], [0.42, 1.35, 0.88], dHead);
 
   // 4. 주변 파스텔 꽃밭 링 (라벤더 + 파스텔 핑크/블루 수국·장미, 정면 통로 제외, 낮고 정돈된 화단)
   const flowerBushGeo = new T.IcosahedronGeometry(0.36, 1);
@@ -309,31 +377,22 @@ export function createTheme2HologramMonument(T, scene) {
   horizonDome.position.y = 22;
   group.add(horizonDome);
 
-  // 은은한 중앙 조명
-  const centerLight = new T.PointLight(0xffe6c8, 5.5, 45, 1.2);
-  centerLight.position.set(0, 9.0, 2.5);
+  // 은은한 중앙 조명 + 3D 입체감을 살리는 상향/림 라이트
+  const centerLight = new T.PointLight(0xffe6c8, 6.2, 42, 1.1);
+  centerLight.position.set(0, 6.5, 5.2);
   group.add(centerLight);
 
-  function update(dt, now, camera) {
+  const rimLight = new T.PointLight(0xaad8ff, 4.2, 40, 1.1);
+  rimLight.position.set(-4.5, 11.5, -5.0);
+  group.add(rimLight);
+
+  const warmSideLight = new T.PointLight(0xffcf9a, 3.8, 36, 1.1);
+  warmSideLight.position.set(5.0, 5.5, 3.5);
+  group.add(warmSideLight);
+
+  function update(dt, now) {
     if (!group.visible) return;
     const t = now * 0.001;
-    holoGroup.position.y = 14.5 + Math.sin(t * 1.15) * 0.28;
-    holoMat.opacity = 0.92 + Math.sin(t * 2.0) * 0.04;
-    holoMidMat.opacity = 0.30 + Math.sin(t * 1.7 + 0.8) * 0.06;
-    holoBackMat.opacity = 0.20 + Math.cos(t * 1.5) * 0.05;
-    lensGlowRing.scale.setScalar(1.0 + Math.sin(t * 2.1) * 0.04);
-
-    if (camera) {
-      const dx = camera.position.x - group.position.x;
-      const dz = camera.position.z - group.position.z;
-      holoGroup.rotation.y = Math.atan2(dx, dz);
-    }
-
-    for (const r of holoRings) {
-      r.mesh.position.y = r.baseY + Math.sin(t * 1.1 + r.baseY) * 0.14;
-      r.mesh.rotation.z = t * r.speed;
-      r.mesh.material.opacity = r.baseOpacity + Math.sin(t * 1.8 + r.baseY) * 0.08;
-    }
 
     for (const l of lanterns) {
       l.mesh.position.y = l.baseY + Math.sin(t * 0.9 + l.phase) * 0.16;
