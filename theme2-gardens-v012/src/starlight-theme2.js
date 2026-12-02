@@ -484,26 +484,42 @@ export function createTheme2HologramMonument(T, scene) {
   sunHalo.lookAt(0, 8, 0);
   group.add(sunHalo);
 
-  // 따뜻한 코랄-핑크-골든 아워 노을 지평선 돔
+  // 따뜻한 코랄-핑크-골든 아워 풀 반구 노을 하늘 돔 + 부드러운 노을 구름
   const skyCv = document.createElement('canvas');
-  skyCv.width = 64;
+  skyCv.width = 512;
   skyCv.height = 256;
   const sCtx = skyCv.getContext('2d');
   const sGrad = sCtx.createLinearGradient(0, 0, 0, 256);
-  sGrad.addColorStop(0.0, 'rgba(107, 72, 96, 0.0)');
-  sGrad.addColorStop(0.32, 'rgba(168, 102, 124, 0.45)');
-  sGrad.addColorStop(0.58, 'rgba(236, 146, 118, 0.72)');
-  sGrad.addColorStop(0.82, 'rgba(255, 198, 132, 0.85)');
-  sGrad.addColorStop(1.0, 'rgba(232, 162, 126, 0.65)');
+  sGrad.addColorStop(0.0, '#726696');
+  sGrad.addColorStop(0.28, '#b8768c');
+  sGrad.addColorStop(0.55, '#eb967a');
+  sGrad.addColorStop(0.80, '#ffc88a');
+  sGrad.addColorStop(1.0, '#ffe1ae');
   sCtx.fillStyle = sGrad;
-  sCtx.fillRect(0, 0, 64, 256);
+  sCtx.fillRect(0, 0, 512, 256);
+
+  // 부드러운 핑크-골드 노을 구름 띠
+  for (let c = 0; c < 26; c++) {
+    const cx = ((c * 97) % 512);
+    const cy = 96 + ((c * 37) % 108);
+    const rx = 44 + (c % 5) * 18;
+    const ry = 8 + (c % 3) * 4;
+    const cg = sCtx.createRadialGradient(cx, cy, 2, cx, cy, rx);
+    cg.addColorStop(0, c % 2 === 0 ? 'rgba(255, 224, 178, 0.45)' : 'rgba(255, 176, 168, 0.36)');
+    cg.addColorStop(1, 'rgba(255, 176, 168, 0.0)');
+    sCtx.fillStyle = cg;
+    sCtx.beginPath();
+    sCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    sCtx.fill();
+  }
+
   const skyTex = new T.CanvasTexture(skyCv);
   skyTex.colorSpace = T.SRGBColorSpace;
   const horizonDome = new T.Mesh(
-    new T.CylinderGeometry(122, 122, 68, 48, 1, true),
-    new T.MeshBasicMaterial({ map: skyTex, transparent: true, side: T.BackSide, depthWrite: false, fog: false })
+    new T.SphereGeometry(138, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    new T.MeshBasicMaterial({ map: skyTex, side: T.BackSide, depthWrite: false, fog: false })
   );
-  horizonDome.position.y = 26;
+  horizonDome.position.y = -2;
   group.add(horizonDome);
 
   // =========================================================================

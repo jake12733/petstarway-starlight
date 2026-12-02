@@ -6,7 +6,7 @@ import {readLaunchAccess,launchPeriodText} from './launch-access.js';
 import {mountSurfaceProbe} from './surface-probe.js';
 import {seatArrivalMessage,seatBlockedMessage} from './owned-toy-controls.js';
 import {mountMyPage} from './my-page.js';
-import {mountStarlightAddons} from './starlight-addons.js?v=20261202plaza2';
+import {mountStarlightAddons} from './starlight-addons.js?v=20261203sunset';
 import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.js?v=20261202theme2';
 import {createTheme2HologramMonument} from './starlight-theme2.js?v=20261203sunset';
 import {PORTAL_POS} from './starlight-heaven-portal.js?v=20261202nowings';
@@ -244,7 +244,31 @@ let lastOccupancyVersion=-1;function syncOccupancy(){const summary=occupancy.sum
 
 window.addEventListener('petstarway-account-pending',()=>{factory.clearAccountTextures();for(const g of gardens)g.details.refresh({loadNow:false});});
 const theme2Monument=createTheme2HologramMonument(T,scene);
-function syncThemeFloorVisuals(){const f=getCurrentFloor();if(tree?.root)tree.root.visible=(f===1);if(instantTree)instantTree.visible=(f===1);theme2Monument.group.visible=(f===2);}
+const floor1Mood={fogColor:scene.fog.color.getHex(),fogDensity:scene.fog.density,hemiSky:evening.hemisphere.color.getHex(),hemiGround:evening.hemisphere.groundColor.getHex(),hemiInt:evening.hemisphere.intensity,moonColor:evening.moon.color.getHex(),moonInt:evening.moon.intensity,moonPos:evening.moon.position.clone(),fillColor:evening.fill.color.getHex(),fillInt:evening.fill.intensity,stone:materials.stone.color.getHex(),backStone:materials.backStone.color.getHex(),inside:materials.inside.color.getHex(),soil:materials.soil.color.getHex(),green:materials.green.color.getHex(),exposure:renderer.toneMappingExposure};
+function syncThemeFloorVisuals(){
+ const f=getCurrentFloor(),is2=(f===2);
+ if(tree?.root)tree.root.visible=!is2;
+ if(instantTree)instantTree.visible=!is2;
+ if(starlightAddons?.nightSkyGroup)starlightAddons.nightSkyGroup.visible=!is2;
+ theme2Monument.group.visible=is2;
+ if(is2){
+  scene.fog.color.setHex(0xf2b48e);scene.fog.density=0.0038;
+  evening.hemisphere.color.setHex(0xffd7ba);evening.hemisphere.groundColor.setHex(0xb8946e);evening.hemisphere.intensity=2.15;
+  evening.moon.color.setHex(0xffb470);evening.moon.intensity=2.65;evening.moon.position.set(-40,14,-65);
+  evening.fill.color.setHex(0xffe6d2);evening.fill.intensity=1.55;
+  materials.stone.color.setHex(0xf2e2c8);materials.backStone.color.setHex(0xe8d5b7);materials.inside.color.setHex(0xdfd0ba);
+  materials.soil.color.setHex(0x526b3e);materials.green.color.setHex(0x709452);
+  renderer.toneMappingExposure=Math.max(floor1Mood.exposure,1.08);
+ }else{
+  scene.fog.color.setHex(floor1Mood.fogColor);scene.fog.density=floor1Mood.fogDensity;
+  evening.hemisphere.color.setHex(floor1Mood.hemiSky);evening.hemisphere.groundColor.setHex(floor1Mood.hemiGround);evening.hemisphere.intensity=floor1Mood.hemiInt;
+  evening.moon.color.setHex(floor1Mood.moonColor);evening.moon.intensity=floor1Mood.moonInt;evening.moon.position.copy(floor1Mood.moonPos);
+  evening.fill.color.setHex(floor1Mood.fillColor);evening.fill.intensity=floor1Mood.fillInt;
+  materials.stone.color.setHex(floor1Mood.stone);materials.backStone.color.setHex(floor1Mood.backStone);materials.inside.color.setHex(floor1Mood.inside);
+  materials.soil.color.setHex(floor1Mood.soil);materials.green.color.setHex(floor1Mood.green);
+  renderer.toneMappingExposure=floor1Mood.exposure;
+ }
+}
 syncThemeFloorVisuals();
 scene.background.setHex(getFloorSpec().skyAccent||0x283452);
 window.addEventListener('petstarway-seat-registered',e=>{const id=e.detail?.slotId||'';const msg=id?`✨ 자리가 등록되었습니다 (${id})`:'✨ 자리가 등록되었습니다.';notify(msg);const w=$('where');if(w)w.textContent=msg;});

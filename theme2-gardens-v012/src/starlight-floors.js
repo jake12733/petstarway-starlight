@@ -122,7 +122,7 @@ export const HEAVEN_FLOORS = [
     veilTop: '#ff9e7d',
     veilMid: '#ffd8a8',
     veilBot: '#e8a8c8',
-    skyAccent: 0x6b4860,
+    skyAccent: 0xe89480,
     heroShowcase: {
       name: '홀로그램 정원',
       species: '반려가족',

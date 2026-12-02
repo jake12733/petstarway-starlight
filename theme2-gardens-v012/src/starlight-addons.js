@@ -4390,5 +4390,5 @@ export function mountStarlightAddons({
 
   applyDockTranslations();
 
-  return { update, state, sendComfortHug, setNearbyVisitor, heavenPortal: null };
+  return { update, state, sendComfortHug, setNearbyVisitor, heavenPortal: null, nightSkyGroup };
 }
