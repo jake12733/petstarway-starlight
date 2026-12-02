@@ -7,7 +7,7 @@
 export function createTheme2HologramMonument(T, scene) {
   const group = new T.Group();
   group.name = 'Theme2HologramMonument';
-  group.position.set(0, -0.14, 0);
+  group.position.set(0, -0.08, 0);
   group.visible = false;
   scene.add(group);
 
@@ -58,13 +58,13 @@ export function createTheme2HologramMonument(T, scene) {
     depthWrite: false,
     side: T.DoubleSide,
   });
-  const beamCone = new T.Mesh(new T.CylinderGeometry(3.8, 1.6, 6.8, 48, 1, true), beamMat);
-  beamCone.position.y = 3.5;
+  const beamCone = new T.Mesh(new T.CylinderGeometry(2.85, 1.48, 5.8, 48, 1, true), beamMat);
+  beamCone.position.y = 2.95;
   group.add(beamCone);
 
   // 3. 풀 컬러 반투명 포옹 홀로그램 메인 프로젝션 (사진 #1 인물+골든 리트리버)
   const texLoader = new T.TextureLoader();
-  const holoTex = texLoader.load('assets/theme2-hologram.png?v=20261202plaza2');
+  const holoTex = texLoader.load('assets/theme2-hologram.png?v=20261202center2');
   holoTex.colorSpace = T.SRGBColorSpace;
 
   const holoMat = new T.MeshBasicMaterial({
@@ -74,39 +74,39 @@ export function createTheme2HologramMonument(T, scene) {
     depthWrite: false,
     side: T.DoubleSide,
   });
-  const holoPlane = new T.Mesh(new T.PlaneGeometry(6.8, 5.8), holoMat);
-  holoPlane.position.set(0, 3.05, 0);
+  const holoPlane = new T.Mesh(new T.PlaneGeometry(6.2, 5.3), holoMat);
+  holoPlane.position.set(0, 2.75, 0);
   holoPlane.renderOrder = 4;
   group.add(holoPlane);
 
-  // 4. 주변 파스텔 꽃밭 링 (라벤더 + 파스텔 핑크/블루 수국·장미, 정면 통로 제외)
-  const flowerBushGeo = new T.IcosahedronGeometry(0.42, 1);
+  // 4. 주변 파스텔 꽃밭 링 (라벤더 + 파스텔 핑크/블루 수국·장미, 정면 통로 제외, 낮고 정돈된 화단)
+  const flowerBushGeo = new T.IcosahedronGeometry(0.36, 1);
   const flowerColors = [0x9f88d6, 0xb89ee8, 0xf2bfd0, 0xa8c8ee, 0xf7dce6];
-  const bushCount = 54;
+  const bushCount = 60;
   const bushMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
   const bushInst = new T.InstancedMesh(flowerBushGeo, bushMat, bushCount);
-  const leafGeo = new T.CylinderGeometry(0.55, 0.72, 0.25, 8);
+  const leafGeo = new T.CylinderGeometry(0.42, 0.56, 0.18, 8);
   const leafMat = new T.MeshStandardMaterial({ color: 0x3b4d3f, roughness: 0.92 });
   const leafInst = new T.InstancedMesh(leafGeo, leafMat, bushCount);
   const dummy = new T.Object3D();
   const cTmp = new T.Color();
   let bIdx = 0;
-  for (let i = 0; i < 64 && bIdx < bushCount; i++) {
-    const a = (i / 64) * Math.PI * 2;
+  for (let i = 0; i < 72 && bIdx < bushCount; i++) {
+    const a = (i / 72) * Math.PI * 2;
     // 정면 입구(a ≈ PI/2 방향, 즉 z > 0)는 산책로로 비워둠
     if (Math.sin(a) > 0.78 && Math.abs(Math.cos(a)) < 0.62) continue;
-    const rad = 5.65 + (i % 3) * 0.55;
+    const rad = 5.45 + (i % 3) * 0.42;
     const bx = Math.cos(a) * rad;
     const bz = Math.sin(a) * rad;
-    const sc = 0.85 + (i % 4) * 0.22;
-    dummy.position.set(bx, 0.22 * sc, bz);
+    const sc = 0.55 + (i % 4) * 0.12;
+    dummy.position.set(bx, 0.12 * sc, bz);
     dummy.rotation.set(0, i * 1.1, 0);
-    dummy.scale.set(sc * 1.25, sc * 0.72, sc * 1.15);
+    dummy.scale.set(sc * 1.2, sc * 0.68, sc * 1.1);
     dummy.updateMatrix();
     leafInst.setMatrixAt(bIdx, dummy.matrix);
 
-    dummy.position.set(bx, 0.36 * sc, bz);
-    dummy.scale.set(sc * 1.1, sc * 0.85, sc * 1.1);
+    dummy.position.set(bx, 0.24 * sc, bz);
+    dummy.scale.set(sc * 1.05, sc * 0.78, sc * 1.05);
     dummy.updateMatrix();
     bushInst.setMatrixAt(bIdx, dummy.matrix);
     bushInst.setColorAt(bIdx, cTmp.setHex(flowerColors[i % flowerColors.length]));
@@ -230,7 +230,7 @@ export function createTheme2HologramMonument(T, scene) {
   function update(dt, now, camera) {
     if (!group.visible) return;
     const t = now * 0.001;
-    holoPlane.position.y = 3.05 + Math.sin(t * 1.15) * 0.10;
+    holoPlane.position.y = 2.75 + Math.sin(t * 1.15) * 0.10;
     holoMat.opacity = 0.90 + Math.sin(t * 2.0) * 0.04;
 
     if (camera) {
