@@ -30,20 +30,35 @@ export function createTheme2HologramMonument(T, scene) {
   group.add(rim);
 
   const lensMat = new T.MeshBasicMaterial({ color: 0xfff3dd, transparent: true, opacity: 0.95 });
-  const lens = new T.Mesh(new T.CircleGeometry(1.62, 48), lensMat);
+  const lens = new T.Mesh(new T.CircleGeometry(1.75, 48), lensMat);
   lens.rotation.x = -Math.PI / 2;
   lens.position.y = 0.115;
   group.add(lens);
 
-  // 2. 위로 뻗어 오르는 무지개·오로라 홀로그램 빛 기둥
+  const lensGlowRing = new T.Mesh(
+    new T.RingGeometry(1.45, 1.92, 48),
+    new T.MeshBasicMaterial({
+      color: 0xa6e8ff,
+      transparent: true,
+      opacity: 0.55,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      side: T.DoubleSide,
+    })
+  );
+  lensGlowRing.rotation.x = -Math.PI / 2;
+  lensGlowRing.position.y = 0.125;
+  group.add(lensGlowRing);
+
+  // 2. 위로 뻗어 오르는 이중 볼륨 무지개·오로라 홀로그램 빛 기둥
   const beamCv = document.createElement('canvas');
   beamCv.width = 256;
   beamCv.height = 256;
   const bCtx = beamCv.getContext('2d');
   const bGrad = bCtx.createLinearGradient(0, 256, 0, 0);
-  bGrad.addColorStop(0.0, 'rgba(255, 240, 210, 0.56)');
-  bGrad.addColorStop(0.25, 'rgba(162, 224, 255, 0.30)');
-  bGrad.addColorStop(0.55, 'rgba(244, 180, 245, 0.16)');
+  bGrad.addColorStop(0.0, 'rgba(255, 240, 210, 0.58)');
+  bGrad.addColorStop(0.25, 'rgba(162, 224, 255, 0.32)');
+  bGrad.addColorStop(0.55, 'rgba(244, 180, 245, 0.18)');
   bGrad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
   bCtx.fillStyle = bGrad;
   bCtx.fillRect(0, 0, 256, 256);
@@ -58,26 +73,98 @@ export function createTheme2HologramMonument(T, scene) {
     depthWrite: false,
     side: T.DoubleSide,
   });
-  const beamCone = new T.Mesh(new T.CylinderGeometry(2.85, 1.48, 5.8, 48, 1, true), beamMat);
-  beamCone.position.y = 2.95;
+  const beamCone = new T.Mesh(new T.CylinderGeometry(3.75, 1.65, 7.2, 48, 1, true), beamMat);
+  beamCone.position.y = 3.65;
   group.add(beamCone);
 
-  // 3. 풀 컬러 반투명 포옹 홀로그램 메인 프로젝션 (사진 #1 인물+골든 리트리버)
-  const texLoader = new T.TextureLoader();
-  const holoTex = texLoader.load('assets/theme2-hologram.png?v=20261202center2');
-  holoTex.colorSpace = T.SRGBColorSpace;
-
-  const holoMat = new T.MeshBasicMaterial({
-    map: holoTex,
+  const innerBeamMat = new T.MeshBasicMaterial({
+    map: beamTex,
+    color: 0xbef0ff,
     transparent: true,
-    opacity: 0.94,
+    opacity: 0.36,
+    blending: T.AdditiveBlending,
     depthWrite: false,
     side: T.DoubleSide,
   });
-  const holoPlane = new T.Mesh(new T.PlaneGeometry(6.2, 5.3), holoMat);
-  holoPlane.position.set(0, 2.75, 0);
-  holoPlane.renderOrder = 4;
-  group.add(holoPlane);
+  const innerBeamCone = new T.Mesh(new T.CylinderGeometry(2.1, 1.15, 6.6, 36, 1, true), innerBeamMat);
+  innerBeamCone.position.y = 3.35;
+  group.add(innerBeamCone);
+
+  // 2-1. 3D 입체감을 더하는 부유 홀로그램 에너지 링 3단
+  const holoRings = [];
+  const ringConfigs = [
+    { radius: 1.72, tube: 0.024, y: 0.38, color: 0xfff0c8, opacity: 0.52, speed: 0.8 },
+    { radius: 2.08, tube: 0.020, y: 1.05, color: 0x9de6ff, opacity: 0.38, speed: -0.6 },
+    { radius: 2.48, tube: 0.018, y: 1.95, color: 0xf4b6ff, opacity: 0.28, speed: 0.5 },
+  ];
+  for (const rc of ringConfigs) {
+    const rMesh = new T.Mesh(
+      new T.TorusGeometry(rc.radius, rc.tube, 12, 64),
+      new T.MeshBasicMaterial({
+        color: rc.color,
+        transparent: true,
+        opacity: rc.opacity,
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    rMesh.rotation.x = Math.PI / 2;
+    rMesh.position.y = rc.y;
+    group.add(rMesh);
+    holoRings.push({ mesh: rMesh, baseY: rc.y, baseOpacity: rc.opacity, speed: rc.speed });
+  }
+
+  // 3. 풀 컬러 반투명 포옹 홀로그램 다층 패럴랙스 입체 프로젝션
+  const texLoader = new T.TextureLoader();
+  const holoTex = texLoader.load('assets/theme2-hologram.png?v=20261202holo3d');
+  holoTex.colorSpace = T.SRGBColorSpace;
+
+  const holoGroup = new T.Group();
+  holoGroup.position.set(0, 3.35, 0);
+  group.add(holoGroup);
+
+  const holoGeo = new T.PlaneGeometry(7.8, 6.7);
+  const holoMat = new T.MeshBasicMaterial({
+    map: holoTex,
+    transparent: true,
+    opacity: 0.96,
+    depthWrite: false,
+    side: T.DoubleSide,
+  });
+  const holoPlane = new T.Mesh(holoGeo, holoMat);
+  holoPlane.position.z = 0.18;
+  holoPlane.renderOrder = 5;
+  holoGroup.add(holoPlane);
+
+  const holoMidMat = new T.MeshBasicMaterial({
+    map: holoTex,
+    color: 0xaeeaff,
+    transparent: true,
+    opacity: 0.34,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    side: T.DoubleSide,
+  });
+  const holoMidPlane = new T.Mesh(holoGeo, holoMidMat);
+  holoMidPlane.position.z = 0.0;
+  holoMidPlane.scale.setScalar(1.018);
+  holoMidPlane.renderOrder = 4;
+  holoGroup.add(holoMidPlane);
+
+  const holoBackMat = new T.MeshBasicMaterial({
+    map: holoTex,
+    color: 0xf4b6ff,
+    transparent: true,
+    opacity: 0.24,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    side: T.DoubleSide,
+  });
+  const holoBackPlane = new T.Mesh(holoGeo, holoBackMat);
+  holoBackPlane.position.z = -0.22;
+  holoBackPlane.scale.setScalar(1.036);
+  holoBackPlane.renderOrder = 3;
+  holoGroup.add(holoBackPlane);
 
   // 4. 주변 파스텔 꽃밭 링 (라벤더 + 파스텔 핑크/블루 수국·장미, 정면 통로 제외, 낮고 정돈된 화단)
   const flowerBushGeo = new T.IcosahedronGeometry(0.36, 1);
@@ -230,13 +317,22 @@ export function createTheme2HologramMonument(T, scene) {
   function update(dt, now, camera) {
     if (!group.visible) return;
     const t = now * 0.001;
-    holoPlane.position.y = 2.75 + Math.sin(t * 1.15) * 0.10;
-    holoMat.opacity = 0.90 + Math.sin(t * 2.0) * 0.04;
+    holoGroup.position.y = 3.35 + Math.sin(t * 1.15) * 0.12;
+    holoMat.opacity = 0.92 + Math.sin(t * 2.0) * 0.04;
+    holoMidMat.opacity = 0.30 + Math.sin(t * 1.7 + 0.8) * 0.06;
+    holoBackMat.opacity = 0.20 + Math.cos(t * 1.5) * 0.05;
+    lensGlowRing.scale.setScalar(1.0 + Math.sin(t * 2.1) * 0.04);
 
     if (camera) {
       const dx = camera.position.x - group.position.x;
       const dz = camera.position.z - group.position.z;
-      holoPlane.rotation.y = Math.atan2(dx, dz);
+      holoGroup.rotation.y = Math.atan2(dx, dz);
+    }
+
+    for (const r of holoRings) {
+      r.mesh.position.y = r.baseY + Math.sin(t * 1.1 + r.baseY) * 0.14;
+      r.mesh.rotation.z = t * r.speed;
+      r.mesh.material.opacity = r.baseOpacity + Math.sin(t * 1.8 + r.baseY) * 0.08;
     }
 
     for (const l of lanterns) {
