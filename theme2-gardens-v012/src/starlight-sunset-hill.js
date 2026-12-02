@@ -434,8 +434,6 @@ function bridgePointAt(T, t) {
   return new T.Vector3(x, linearY + arc, z);
 }
 
-import { makeCherry } from './tree.js';
-
 export function createSunsetHillTheme({
   T,
   scene,
@@ -936,16 +934,38 @@ export function createSunsetHillTheme({
     avenueGroup.add(curb);
   }
 
-  // 양옆 벚꽃나무 가로수 (따뜻한 밝은 수피 + 풍성한 분홍빛 5잎 벚꽃잎 가로수)
-  const postGateCoords = [];
+  // 양옆 벚꽃나무 가로수 (수정 전 원본 디자인)
+  const trunkMat = new T.MeshStandardMaterial({ color: 0x5b3f35, roughness: 0.85 });
+  const blossomMats = [
+    new T.MeshStandardMaterial({ color: 0xffb8d4, roughness: 0.72 }),
+    new T.MeshStandardMaterial({ color: 0xffcfe3, roughness: 0.72 }),
+    new T.MeshStandardMaterial({ color: 0xffe0ee, roughness: 0.72 }),
+  ];
+  function createCherryTree(x, z) {
+    const tree = new T.Group();
+    tree.position.set(x, 0, z);
+    const trunk = new T.Mesh(new T.CylinderGeometry(0.14, 0.22, 1.9, 8), trunkMat);
+    trunk.position.y = 0.95;
+    tree.add(trunk);
+    const canopyOffsets = [
+      [0, 2.35, 0, 1.05, 0],
+      [-0.58, 2.05, 0.36, 0.76, 1],
+      [0.58, 2.08, -0.32, 0.74, 2],
+      [0.12, 2.65, -0.35, 0.68, 1],
+    ];
+    for (const [cx, cy, cz, cr, mi] of canopyOffsets) {
+      const puff = new T.Mesh(new T.SphereGeometry(cr, 12, 10), blossomMats[mi]);
+      puff.scale.set(1.12, 0.82, 1.08);
+      puff.position.set(cx, cy, cz);
+      tree.add(puff);
+    }
+    return tree;
+  }
   for (let ti = 0; ti < 8; ti++) {
     const tz = HILL_CENTER.z + 14.8 - ti * 3.6;
-    for (const side of [-1, 1]) postGateCoords.push([HILL_CENTER.x + side * 4.85, tz]);
-  }
-  const preGateCoords = [];
-  for (let ti = 0; ti < 4; ti++) {
-    const tz = HILL_CENTER.z + 13.0 - ti * 3.4;
-    for (const side of [-1, 1]) preGateCoords.push([HILL_CENTER.x + side * 4.85, tz]);
+    for (const side of [-1, 1]) {
+      avenueGroup.add(createCherryTree(HILL_CENTER.x + side * 3.85, tz));
+    }
   }
 
   // 무지개 문 통과 전 (스폰 위치 ~ 무지개 문) 회색 돌길 + 양옆 벚꽃나무 가로수
@@ -963,154 +983,13 @@ export function createSunsetHillTheme({
     preCurb.position.set(HILL_CENTER.x + side * 1.89, 0.03, prePathCenterZ);
     preGateAvenueGroup.add(preCurb);
   }
-  root.add(preGateAvenueGroup);
-
-  // 길 위 흩날리는 벚꽃잎 파티클 (InstancedMesh, 460송이 — 길 위에서 선명하게 흩날리는 벚꽃비)
-  const PETAL_COUNT = 460;
-  const petalShape = new T.Shape();
-  petalShape.moveTo(0, 0);
-  petalShape.bezierCurveTo(0.052, 0.04, 0.058, 0.115, 0.014, 0.15);
-  petalShape.lineTo(0, 0.122);
-  petalShape.lineTo(-0.014, 0.15);
-  petalShape.bezierCurveTo(-0.058, 0.115, -0.052, 0.04, 0, 0);
-  const petalGeo = new T.ShapeGeometry(petalShape, 5);
-  const petalMat = new T.MeshStandardMaterial({
-    color: 0xffffff,
-    emissive: new T.Color(0xff9ec8),
-    emissiveIntensity: 0.55,
-    roughness: 0.6,
-    side: T.DoubleSide,
-    transparent: true,
-    opacity: 0.95,
-  });
-  const petalInst = new T.InstancedMesh(petalGeo, petalMat, PETAL_COUNT);
-  petalInst.frustumCulled = false;
-  const petalColors = [0xffd6ea, 0xffb8dc, 0xffeaf4, 0xffa6d0].map(h => new T.Color(h));
-  const petalState = [];
-  const petalDummy = new T.Object3D();
-  const petalZMin = pathEndZ - 2.0;
-  const petalZMax = pathStartZ + 4.5;
-  for (let i = 0; i < PETAL_COUNT; i++) {
-    const st = {
-      x: HILL_CENTER.x + (Math.random() - 0.5) * 8.4,
-      y: 0.15 + Math.random() * 4.8,
-      z: petalZMin + Math.random() * (petalZMax - petalZMin),
-      vy: 0.45 + Math.random() * 0.48,
-      vx: 0.25 + (Math.random() - 0.25) * 0.45,
-      vz: (Math.random() - 0.5) * 0.28,
-      phase: Math.random() * Math.PI * 2,
-      freq: 1.5 + Math.random() * 1.7,
-      swayAmp: 0.38 + Math.random() * 0.42,
-      rx: Math.random() * Math.PI * 2,
-      ry: Math.random() * Math.PI * 2,
-      rz: Math.random() * Math.PI * 2,
-      vrx: (Math.random() - 0.5) * 2.8,
-      vry: (Math.random() - 0.5) * 3.2,
-      vrz: (Math.random() - 0.5) * 2.5,
-      scale: 1.05 + Math.random() * 0.75,
-    };
-    petalState.push(st);
-    petalDummy.position.set(st.x, st.y, st.z);
-    petalDummy.rotation.set(st.rx, st.ry, st.rz);
-    petalDummy.scale.setScalar(st.scale);
-    petalDummy.updateMatrix();
-    petalInst.setMatrixAt(i, petalDummy.matrix);
-    petalInst.setColorAt(i, petalColors[i % petalColors.length]);
-  }
-  petalInst.instanceMatrix.needsUpdate = true;
-  if (petalInst.instanceColor) petalInst.instanceColor.needsUpdate = true;
-  root.add(petalInst);
-
-  void (async () => {
-    try {
-      const dummy = new T.Group();
-      const cherry = await makeCherry(dummy, { woodOnly: false, localLight: false, goldStrength: 1.05 });
-      const barkMat = new T.MeshStandardMaterial({
-        color: 0xb89682,
-        map: cherry.trunk.material.map || null,
-        roughness: 0.88,
-        emissive: new T.Color(0x3f261e),
-        emissiveIntensity: 0.28,
-      });
-      const flowerGeo = cherry.flowerGeo;
-      const flowerMat = new T.MeshStandardMaterial({
-        color: 0xffffff,
-        vertexColors: true,
-        roughness: 0.85,
-        side: T.DoubleSide,
-        emissive: new T.Color(0xffb8d6),
-        emissiveIntensity: 0.24,
-      });
-      const totalSampled = cherry.flowers.count;
-      const perTreeBlossoms = 6500;
-      const treeScale = 0.34;
-
-      const shootMeshes = cherry.root.children.filter(ch => ch.isInstancedMesh && ch !== cherry.flowers);
-      const srcMat = new T.Matrix4();
-      const treeMat = new T.Matrix4();
-      const combMat = new T.Matrix4();
-      const blossomScaleMat = new T.Matrix4().makeScale(1.38, 1.38, 1.38);
-      const tmpColor = new T.Color();
-      const obj = new T.Object3D();
-
-      const buildAvenueFromLobbyCherry = (targetGroup, coords) => {
-        const trunkInst = new T.InstancedMesh(cherry.trunk.geometry, barkMat, coords.length);
-        trunkInst.castShadow = trunkInst.receiveShadow = false;
-        const flowerInst = new T.InstancedMesh(flowerGeo, flowerMat, coords.length * perTreeBlossoms);
-        flowerInst.castShadow = flowerInst.receiveShadow = false;
-        const shootInsts = shootMeshes.map(sm => {
-          const im = new T.InstancedMesh(sm.geometry, barkMat, coords.length * sm.count);
-          im.castShadow = im.receiveShadow = false;
-          return im;
-        });
-
-        coords.forEach(([tx, tz], ti) => {
-          const yaw = (ti * 2.39996) % (Math.PI * 2);
-          const sc = treeScale * (0.94 + (ti % 3) * 0.06);
-          obj.position.set(tx, -0.22, tz);
-          obj.rotation.set(0, yaw, 0);
-          obj.scale.setScalar(sc);
-          obj.updateMatrix();
-          treeMat.copy(obj.matrix);
-          trunkInst.setMatrixAt(ti, treeMat);
-
-          shootMeshes.forEach((sm, si) => {
-            const out = shootInsts[si];
-            for (let j = 0; j < sm.count; j++) {
-              sm.getMatrixAt(j, srcMat);
-              combMat.multiplyMatrices(treeMat, srcMat);
-              out.setMatrixAt(ti * sm.count + j, combMat);
-            }
-          });
-
-          const step = Math.max(1, Math.floor(totalSampled / perTreeBlossoms));
-          const offset = (ti * 137) % step;
-          for (let k = 0; k < perTreeBlossoms; k++) {
-            const fi = (k * step + offset) % totalSampled;
-            cherry.flowers.getMatrixAt(fi, srcMat);
-            combMat.multiplyMatrices(treeMat, srcMat);
-            combMat.multiply(blossomScaleMat);
-            const outIdx = ti * perTreeBlossoms + k;
-            flowerInst.setMatrixAt(outIdx, combMat);
-            cherry.flowers.getColorAt(fi, tmpColor);
-            tmpColor.offsetHSL(0, 0.05, 0.08);
-            flowerInst.setColorAt(outIdx, tmpColor);
-          }
-        });
-
-        trunkInst.instanceMatrix.needsUpdate = true;
-        flowerInst.instanceMatrix.needsUpdate = true;
-        if (flowerInst.instanceColor) flowerInst.instanceColor.needsUpdate = true;
-        shootInsts.forEach(im => { im.instanceMatrix.needsUpdate = true; });
-        targetGroup.add(trunkInst, flowerInst, ...shootInsts);
-      };
-
-      buildAvenueFromLobbyCherry(avenueGroup, postGateCoords);
-      buildAvenueFromLobbyCherry(preGateAvenueGroup, preGateCoords);
-    } catch (e) {
-      console.warn('Sunset hill lobby cherry build failed:', e);
+  for (let ti = 0; ti < 4; ti++) {
+    const tz = HILL_CENTER.z + 13.0 - ti * 3.4;
+    for (const side of [-1, 1]) {
+      preGateAvenueGroup.add(createCherryTree(HILL_CENTER.x + side * 3.85, tz));
     }
-  })();
+  }
+  root.add(preGateAvenueGroup);
 
   // 추억 사진 구간 시작 전 시스템 상태창 안내판
   const photoZoneSignCv = document.createElement('canvas');
@@ -2513,28 +2392,6 @@ export function createSunsetHillTheme({
       hp.mesh.position.z += hp.vz * dt;
       hp.mesh.material.opacity = Math.sin(p * Math.PI) * 0.9;
     }
-
-    // 4-1) 길 위 흩날리는 벚꽃잎 애니메이션
-    for (let i = 0; i < PETAL_COUNT; i++) {
-      const st = petalState[i];
-      st.y -= st.vy * dt;
-      st.x += (st.vx + Math.sin(t * st.freq + st.phase) * st.swayAmp) * dt;
-      st.z += (st.vz + Math.cos(t * (st.freq * 0.8) + st.phase) * (st.swayAmp * 0.6)) * dt;
-      st.rx += st.vrx * dt;
-      st.ry += st.vry * dt;
-      st.rz += st.vrz * dt;
-      if (st.y <= 0.04 || st.x < HILL_CENTER.x - 5.5 || st.x > HILL_CENTER.x + 5.5 || st.z < petalZMin - 1 || st.z > petalZMax + 1) {
-        st.x = HILL_CENTER.x + (Math.random() - 0.5) * 8.4;
-        st.y = 3.6 + Math.random() * 2.0;
-        st.z = petalZMin + Math.random() * (petalZMax - petalZMin);
-      }
-      petalDummy.position.set(st.x, st.y, st.z);
-      petalDummy.rotation.set(st.rx, st.ry, st.rz);
-      petalDummy.scale.setScalar(st.scale);
-      petalDummy.updateMatrix();
-      petalInst.setMatrixAt(i, petalDummy.matrix);
-    }
-    petalInst.instanceMatrix.needsUpdate = true;
 
     // 5) 3D 캐릭터 & 반려동물 위 말풍선 스크린 투영 업데이트
     const vw = window.innerWidth || 1280;
