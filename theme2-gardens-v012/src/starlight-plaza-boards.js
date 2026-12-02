@@ -558,13 +558,6 @@ export function createPlazaWoodenBoards({
     ctx.strokeStyle = 'rgba(240, 198, 134, 0.72)';
     ctx.lineWidth = 3;
     ctx.stroke();
-
-    drawFittedCanvasText(ctx, t('board3dTitle'), 76, 72, 480, { baseSize: 36, minSize: 20, color: '#fff3d6', align: 'left' });
-
-    ctx.fillStyle = '#f2d39c';
-    ctx.font = '600 22px "Pretendard", system-ui, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(`보호자 나눔터 · 총 ${boardPosts.length}건 · 클릭해서 글 보기 / 글쓰기`, W - 76, 72);
     ctx.restore();
 
     // 핀으로 꽂힌 종이 메모지 카드 6장 (3열 x 2행)
@@ -684,11 +677,6 @@ export function createPlazaWoodenBoards({
     ctx.roundRect(42, H - 56, W - 84, 38, 12);
     ctx.fillStyle = 'rgba(38, 20, 9, 0.78)';
     ctx.fill();
-    ctx.fillStyle = '#ffe9bf';
-    ctx.font = '700 19px "Pretendard", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    drawFittedCanvasText(ctx, t('board3dFooter'), W * 0.5, H - 37, W - 120, { baseSize: 22, minSize: 14, color: '#fff0d2', align: 'center' });
     ctx.restore();
 
     leftTex.needsUpdate = true;
@@ -744,24 +732,10 @@ export function createPlazaWoodenBoards({
     ctx.strokeStyle = 'rgba(246, 212, 146, 0.78)';
     ctx.lineWidth = 3;
     ctx.stroke();
-
-    drawFittedCanvasText(ctx, t('anniv3dTitle', month), 74, 70, 560, { baseSize: 35, minSize: 20, color: '#fff5dc', align: 'left' });
-
-    ctx.fillStyle = '#f5d79b';
-    ctx.font = '700 21px "Pretendard", system-ui, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(`이번 달 별빛 가족 ${profiles.length}명 · 클릭해서 프로필 보기`, W - 74, 70);
     ctx.restore();
 
     // 2열 x 2행 큼직한 반려동물 실사 프로필 카드 4장
     const shown = profiles.slice(0, 4);
-    if (shown.length === 0) {
-      ctx.fillStyle = 'rgba(255, 240, 220, 0.72)';
-      ctx.font = '600 26px "Pretendard", system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('등록된 기일 프로필이 없습니다', W * 0.5, 410);
-    }
     const padX = 46;
     const gapX = 28;
     const gapY = 24;
@@ -890,11 +864,6 @@ export function createPlazaWoodenBoards({
     ctx.roundRect(42, H - 56, W - 84, 38, 12);
     ctx.fillStyle = 'rgba(28, 16, 10, 0.82)';
     ctx.fill();
-    ctx.fillStyle = '#ffe9bf';
-    ctx.font = '700 19px "Pretendard", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('👆 기일 보드를 클릭하면 아이 프로필 · 3D 추모 공간 · 마음 남기기로 이어져요', W * 0.5, H - 37);
     ctx.restore();
 
     rightTex.needsUpdate = true;
