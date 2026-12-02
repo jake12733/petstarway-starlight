@@ -73,29 +73,29 @@ export function createTheme2HologramMonument(T, scene) {
     depthWrite: false,
     side: T.DoubleSide,
   });
-  const beamCone = new T.Mesh(new T.CylinderGeometry(8.8, 2.2, 17.6, 48, 1, true), beamMat);
-  beamCone.position.y = 8.85;
+  const beamCone = new T.Mesh(new T.CylinderGeometry(14.5, 2.8, 30.5, 48, 1, true), beamMat);
+  beamCone.position.y = 15.25;
   group.add(beamCone);
 
   const innerBeamMat = new T.MeshBasicMaterial({
     map: beamTex,
     color: 0xbef0ff,
     transparent: true,
-    opacity: 0.36,
+    opacity: 0.38,
     blending: T.AdditiveBlending,
     depthWrite: false,
     side: T.DoubleSide,
   });
-  const innerBeamCone = new T.Mesh(new T.CylinderGeometry(5.2, 1.5, 16.0, 36, 1, true), innerBeamMat);
-  innerBeamCone.position.y = 8.05;
+  const innerBeamCone = new T.Mesh(new T.CylinderGeometry(8.5, 1.8, 28.0, 36, 1, true), innerBeamMat);
+  innerBeamCone.position.y = 14.0;
   group.add(innerBeamCone);
 
   // 2-1. 3D 입체감을 더하는 부유 홀로그램 에너지 링 3단
   const holoRings = [];
   const ringConfigs = [
-    { radius: 2.35, tube: 0.042, y: 0.85, color: 0xfff0c8, opacity: 0.52, speed: 0.8 },
-    { radius: 3.35, tube: 0.036, y: 3.0, color: 0x9de6ff, opacity: 0.38, speed: -0.6 },
-    { radius: 4.45, tube: 0.032, y: 5.8, color: 0xf4b6ff, opacity: 0.28, speed: 0.5 },
+    { radius: 2.8, tube: 0.060, y: 1.4, color: 0xfff0c8, opacity: 0.54, speed: 0.8 },
+    { radius: 4.4, tube: 0.050, y: 5.2, color: 0x9de6ff, opacity: 0.40, speed: -0.6 },
+    { radius: 6.2, tube: 0.045, y: 10.5, color: 0xf4b6ff, opacity: 0.30, speed: 0.5 },
   ];
   for (const rc of ringConfigs) {
     const rMesh = new T.Mesh(
@@ -116,14 +116,14 @@ export function createTheme2HologramMonument(T, scene) {
 
   // 3. 풀 컬러 반투명 포옹 홀로그램 다층 패럴랙스 입체 프로젝션
   const texLoader = new T.TextureLoader();
-  const holoTex = texLoader.load('assets/theme2-hologram.png?v=20261202holotall');
+  const holoTex = texLoader.load('assets/theme2-hologram.png?v=20261202holosky');
   holoTex.colorSpace = T.SRGBColorSpace;
 
   const holoGroup = new T.Group();
-  holoGroup.position.set(0, 8.35, 0);
+  holoGroup.position.set(0, 14.5, 0);
   group.add(holoGroup);
 
-  const holoGeo = new T.PlaneGeometry(19.6, 16.8);
+  const holoGeo = new T.PlaneGeometry(34.0, 29.0);
   const holoMat = new T.MeshBasicMaterial({
     map: holoTex,
     transparent: true,
@@ -132,7 +132,7 @@ export function createTheme2HologramMonument(T, scene) {
     side: T.DoubleSide,
   });
   const holoPlane = new T.Mesh(holoGeo, holoMat);
-  holoPlane.position.z = 0.38;
+  holoPlane.position.z = 0.62;
   holoPlane.renderOrder = 5;
   holoGroup.add(holoPlane);
 
@@ -161,7 +161,7 @@ export function createTheme2HologramMonument(T, scene) {
     side: T.DoubleSide,
   });
   const holoBackPlane = new T.Mesh(holoGeo, holoBackMat);
-  holoBackPlane.position.z = -0.44;
+  holoBackPlane.position.z = -0.72;
   holoBackPlane.scale.setScalar(1.036);
   holoBackPlane.renderOrder = 3;
   holoGroup.add(holoBackPlane);
@@ -277,12 +277,12 @@ export function createTheme2HologramMonument(T, scene) {
   const motes = [];
   for (let i = 0; i < MOTE_COUNT; i++) {
     const a = (i * 2.39996) % (Math.PI * 2);
-    const rad = 1.6 + (i % 8) * 0.95;
+    const rad = 2.0 + (i % 8) * 1.45;
     motes.push({
       x: Math.cos(a) * rad,
-      y: 0.35 + ((i * 0.72) % 16.5),
+      y: 0.35 + ((i * 1.15) % 28.0),
       z: Math.sin(a) * rad,
-      vy: 0.42 + (i % 5) * 0.11,
+      vy: 0.55 + (i % 5) * 0.14,
       phase: i * 0.7,
     });
   }
@@ -310,14 +310,14 @@ export function createTheme2HologramMonument(T, scene) {
   group.add(horizonDome);
 
   // 은은한 중앙 조명
-  const centerLight = new T.PointLight(0xffe6c8, 4.5, 32, 1.3);
-  centerLight.position.set(0, 5.5, 1.8);
+  const centerLight = new T.PointLight(0xffe6c8, 5.5, 45, 1.2);
+  centerLight.position.set(0, 9.0, 2.5);
   group.add(centerLight);
 
   function update(dt, now, camera) {
     if (!group.visible) return;
     const t = now * 0.001;
-    holoGroup.position.y = 8.35 + Math.sin(t * 1.15) * 0.22;
+    holoGroup.position.y = 14.5 + Math.sin(t * 1.15) * 0.28;
     holoMat.opacity = 0.92 + Math.sin(t * 2.0) * 0.04;
     holoMidMat.opacity = 0.30 + Math.sin(t * 1.7 + 0.8) * 0.06;
     holoBackMat.opacity = 0.20 + Math.cos(t * 1.5) * 0.05;
@@ -342,7 +342,7 @@ export function createTheme2HologramMonument(T, scene) {
     for (let i = 0; i < MOTE_COUNT; i++) {
       const m = motes[i];
       m.y += m.vy * dt;
-      if (m.y > 17.2) m.y = 0.35;
+      if (m.y > 29.5) m.y = 0.35;
       dummy.position.set(m.x + Math.sin(t + m.phase) * 0.14, m.y, m.z + Math.cos(t + m.phase) * 0.14);
       dummy.scale.setScalar(0.75 + 0.45 * Math.sin(t * 2.4 + m.phase));
       dummy.updateMatrix();
