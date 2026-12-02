@@ -771,15 +771,6 @@ export function createSunsetHillTheme({
     transparent: true,
     opacity: 0.45,
   });
-  // 무지개 문 정면 상단 중앙에 거대 극장형 1화면 홀로그램 홍보 영상 배치 (26.0m × 11.2m, 문 이름표 위 약 1m 여백)
-  const holoGrp = new T.Group();
-  holoGrp.position.set(0, 9.6, 0.72);
-  const promoScreen = new T.Mesh(new T.PlaneGeometry(26.0, 11.2), promoHoloMat);
-  holoGrp.add(promoScreen);
-  const promoBacking = new T.Mesh(new T.PlaneGeometry(26.5, 11.7), promoFrameMat);
-  promoBacking.position.z = -0.02;
-  holoGrp.add(promoBacking);
-  gateWallsGroup.add(holoGrp);
   rainbowGate.add(gateWallsGroup);
 
   // 문 안쪽: 로비 '천국의 문'처럼 영롱하게 빛나는 무지개빛 포탈 베일 (중앙 광원 + 파동 링 + 별빛 입자, 뒤가 전혀 비치지 않음)
@@ -1055,8 +1046,6 @@ export function createSunsetHillTheme({
     updateGateSign(petName);
     updatePhotoZoneSign(petName);
     updateFarewellZoneSign(petName);
-    drawSunsetPromoHologram(performance.now() * 0.001, petName);
-    promoHoloTex.needsUpdate = true;
     const set = (sel, val) => { const el = hud?.querySelector?.(sel); if (el) el.textContent = val; };
     set('.sl-sunset-badge', shText('badge'));
     set('#slSunsetTitle', shText('title', petName));
@@ -2109,8 +2098,6 @@ export function createSunsetHillTheme({
       lastGateHoloDrawAt = now;
       drawRainbowPortalVeil(t);
       vortexTex.needsUpdate = true;
-      drawSunsetPromoHologram(t, petName);
-      promoHoloTex.needsUpdate = true;
     }
     for (const sp of gateSparkles) {
       sp.mesh.rotation.y += dt * 2.2;
