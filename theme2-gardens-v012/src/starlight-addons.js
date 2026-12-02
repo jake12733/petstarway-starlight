@@ -11,7 +11,7 @@
  */
 
 import { mountStarlightSocial } from './starlight-social.js';
-import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261202video';
+import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261202animals';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261202emptycards';
 import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261202directhill';
