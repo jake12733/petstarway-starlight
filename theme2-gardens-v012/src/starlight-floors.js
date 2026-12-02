@@ -11,7 +11,7 @@
 const FLOOR_STATE_KEY = 'petstarway_active_floor_v1';
 const FLOOR_CUSTOM_PETS_KEY = 'petstarway_floor_custom_pets_v1';
 
-export const TOTAL_FLOORS = 5;
+export const TOTAL_FLOORS = 1;
 
 const ASSET_KEY_MAP = Object.freeze({
   'assets/somang/somang-1.jpg': 'somang-1',
