@@ -7,7 +7,7 @@
  * - 다리가 이어지면 '오늘은 돌아갈게요' 또는 '마지막 인사하기(텍스트 입력 → 친구들과 반려동물 행성으로 배웅 컷신)' 선택
  */
 
-import { t, drawFittedCanvasText, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
+import { t, drawFittedCanvasText, applyKoMapToTree } from './starlight-i18n.js?v=20261202signs';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 
@@ -989,8 +989,7 @@ export function createSunsetHillTheme({
   const photoZoneSignCtx = photoZoneSignCv.getContext('2d');
   const photoZoneSignTex = new T.CanvasTexture(photoZoneSignCv);
   photoZoneSignTex.colorSpace = T.SRGBColorSpace;
-  function updatePhotoZoneSign(name) {
-    const safeName = (name || '우리 아이').trim();
+  function updatePhotoZoneSign() {
     photoZoneSignCtx.clearRect(0, 0, 640, 128);
     photoZoneSignCtx.fillStyle = 'rgba(13, 18, 36, 0.94)';
     photoZoneSignCtx.beginPath();
@@ -1000,10 +999,10 @@ export function createSunsetHillTheme({
     photoZoneSignCtx.strokeStyle = 'rgba(255, 224, 130, 0.9)';
     photoZoneSignCtx.stroke();
     drawFittedCanvasText(photoZoneSignCtx, t('photoSysTitle'), 320, 40, 580, { baseSize: 20, minSize: 14, color: '#ffe082' });
-    drawFittedCanvasText(photoZoneSignCtx, t('photoSysBody', safeName), 320, 82, 588, { baseSize: 25, minSize: 15, color: '#ffffff' });
+    drawFittedCanvasText(photoZoneSignCtx, t('photoSysBody', '반려동물'), 320, 82, 588, { baseSize: 25, minSize: 15, color: '#ffffff' });
     photoZoneSignTex.needsUpdate = true;
   }
-  updatePhotoZoneSign('보리');
+  updatePhotoZoneSign();
   const photoZoneSignGrp = new T.Group();
   photoZoneSignGrp.position.set(HILL_CENTER.x, 2.25, HILL_CENTER.z + 9.8);
   const photoZoneSignMesh = new T.Mesh(
@@ -1026,9 +1025,7 @@ export function createSunsetHillTheme({
   const farewellZoneSignCtx = farewellZoneSignCv.getContext('2d');
   const farewellZoneSignTex = new T.CanvasTexture(farewellZoneSignCv);
   farewellZoneSignTex.colorSpace = T.SRGBColorSpace;
-  function updateFarewellZoneSign(name) {
-    const safeName = (name || '우리 아이').trim();
-    const josa = particleGwaWa(safeName);
+  function updateFarewellZoneSign() {
     farewellZoneSignCtx.clearRect(0, 0, 720, 160);
     farewellZoneSignCtx.fillStyle = 'rgba(13, 18, 36, 0.94)';
     farewellZoneSignCtx.beginPath();
@@ -1038,7 +1035,7 @@ export function createSunsetHillTheme({
     farewellZoneSignCtx.strokeStyle = 'rgba(255, 224, 130, 0.9)';
     farewellZoneSignCtx.stroke();
     drawFittedCanvasText(farewellZoneSignCtx, t('farewellSysTitle'), 360, 40, 660, { baseSize: 21, minSize: 14, color: '#ffe082' });
-    drawFittedCanvasText(farewellZoneSignCtx, t('farewellSysLine1', safeName, josa), 360, 84, 672, { baseSize: 25, minSize: 15, color: '#ffffff' });
+    drawFittedCanvasText(farewellZoneSignCtx, t('farewellSysLine1', '반려동물', '과'), 360, 84, 672, { baseSize: 25, minSize: 15, color: '#ffffff' });
     drawFittedCanvasText(farewellZoneSignCtx, t('farewellSysLine2'), 360, 122, 672, { baseSize: 24, minSize: 15, color: '#ffe8b3' });
     farewellZoneSignTex.needsUpdate = true;
   }

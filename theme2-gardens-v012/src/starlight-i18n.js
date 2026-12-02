@@ -108,7 +108,7 @@ const DICT = {
     photoSysTitle: '✨ SYSTEM · 추억 사진 안내',
     photoSysBody: (name) => `여기를 지나가면 ${name}의 사진이 나옵니다!`,
     farewellSysTitle: '✨ SYSTEM · 마지막 인사 안내',
-    farewellSysLine1: (name, josa) => `이제 ${name}${josa} 헤어져야 할 시간입니다.`,
+    farewellSysLine1: (name, josa) => `이제는 ${name}${josa} 헤어져야 할 시간입니다`,
     farewellSysLine2: '마지막 인사를 해주세요 😢',
     sunsetExit: '별빛 숲으로',
     sunsetChat: '💬 아이와 대화하기',
