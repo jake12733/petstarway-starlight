@@ -20,7 +20,8 @@ dialog#registration.registration-inline .registration-photo-label{font-weight:60
 .registration-video-hint{margin:7px 0 0;font-size:11.8px;line-height:1.45;color:#d6be9e}
 #registration:not(.registration-inline) #initialDecor,#registration:not(.registration-inline) label[for=initialDecor]{display:none}
 dialog#registration.registration-inline .registration-limit{padding:10px 12px;background:rgba(255,218,154,.12);border:1px solid rgba(235,192,126,.3);border-radius:10px;color:#f5dfc0;font-size:12.5px;line-height:1.55}
-dialog#registration.registration-inline .formActions{position:sticky;bottom:-18px;background:linear-gradient(180deg,rgba(27,17,12,.92),#1b110c);padding:12px 0 calc(12px + env(safe-area-inset-bottom));z-index:1;flex-wrap:wrap;border-top:1px solid rgba(214,174,116,.24)}
+dialog#registration.registration-inline .formActions{position:sticky;bottom:-18px;background:#1b110c;box-shadow:0 -10px 22px rgba(16,10,6,.94);padding:12px 0 calc(14px + env(safe-area-inset-bottom));z-index:5;flex-wrap:wrap;border-top:1px solid rgba(214,174,116,.28)}
+dialog#registration.registration-inline #demoForm{padding-bottom:18px}
 dialog#registration.registration-inline #demoNext{background:linear-gradient(135deg,#e2a756,#b9762d);color:#1f1108;font-weight:800;border:0}
 dialog#registration.registration-inline #formStatus{flex-basis:100%;margin:0;display:block;color:#ffcfb0;font-size:13.5px;line-height:1.55;white-space:normal;overflow-wrap:anywhere}
 dialog#registration.registration-inline label:has(#fitMode),dialog#registration.registration-inline label:has(#zoom),dialog#registration.registration-inline label:has(#cropX),dialog#registration.registration-inline label:has(#cropY){display:none}

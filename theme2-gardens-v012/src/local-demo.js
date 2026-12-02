@@ -6,6 +6,7 @@ import {deployment,readSession,clearSession,createLogin} from './account-auth.js
 import {startSeatPayment} from './seat-payment.js';
 import {authenticationProvider} from './login-sheet.js';
 import {ENTRY,connectionLabel} from './deployment.js';
+import {readLaunchAccess} from './launch-access.js';
 export const CONNECTION_MESSAGE='서버 저장이 확인된 뒤에 자리 등록이 완료됩니다.';
 export const publicRecords=new Map(),occupancy=new OccupancyState();
 export const connection=deployment;
@@ -27,7 +28,7 @@ export async function openDemo(){
  try{await client.session();}catch(e){window.__openDemoSessionErr=String(e?.message||e);return localRecords;}try{await client.refresh();}catch(e){console.warn("openDemo refresh:",e);}return localRecords;
 }
 export async function hydratePhoto(id){return client.photo(id);}
-export async function saveDemo(item){if(!client.records.get(item.id)?.owner){const p=await(await client.api('/api/launch-access')).json();if(p.seatCheckout===true){if(!p.canRegister)throw Error('SEAT_CHECKOUT_DISABLED');return startSeatPayment(client,item);}if(p.canRegister!==true||p.automaticBilling!==false)throw Error('출시 일정을 확인해주세요. 사진과 입력은 유지됩니다.');}return client.save(item);}
+export async function saveDemo(item){if(!client.records.get(item.id)?.owner){const p=await readLaunchAccess(client);if(p.seatCheckout===true){if(!p.canRegister)throw Error('SEAT_CHECKOUT_DISABLED');return startSeatPayment(client,item);}if(p.canRegister!==true||p.automaticBilling!==false)throw Error('출시 일정을 확인해주세요. 사진과 입력은 유지됩니다.');}return client.save(item);}
 export async function login(account,{provider=null,returnTo=ENTRY+'?mine=1',shouldContinue=()=>true}={}){
  if(deployment.mode==='local-fixture'){
   if(!development)throw Error('검수 계정은 개발 모드에서만 사용할 수 있습니다.');
