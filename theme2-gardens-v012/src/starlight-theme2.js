@@ -7,7 +7,7 @@
 export function createTheme2HologramMonument(T, scene) {
   const group = new T.Group();
   group.name = 'Theme2HologramMonument';
-  group.position.set(0, -0.14, -8);
+  group.position.set(0, -0.14, 0);
   group.visible = false;
   scene.add(group);
 
