@@ -985,6 +985,9 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
   }
 
   async function syncAiQuotaFromServer() {
+    const host = String(location.hostname || '');
+    const hasLocalDb = window.__petstarwayGhPagesBackend === true || host === '127.0.0.1' || host === 'localhost';
+    if (!hasLocalDb) return;
     try {
       const res = await fetch(`/__localdb/ai/theme-quota?clientId=${encodeURIComponent(aiClientId)}`, { cache: 'no-store' });
       if (res.ok) {

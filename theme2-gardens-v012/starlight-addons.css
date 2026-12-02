@@ -6606,3 +6606,20 @@ dialog#pickerDialog > p:last-of-type {
   border-color: #ffe2a4;
   color: #fffdf8;
 }
+
+/* SNS 공유 카드 태그 유도 안내 1줄 */
+.sl-share-sns-note {
+  margin: 10px 0 6px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 224, 186, 0.14);
+  border: 1px solid rgba(255, 214, 170, 0.34);
+  color: #fff2e0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+}
+.sl-share-sns-note strong {
+  color: #ffd89b;
+  font-weight: 700;
+}

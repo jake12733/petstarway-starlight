@@ -984,6 +984,7 @@ async function fileToDataUrl(file) {
   });
 }
 
+window.__petstarwayGhPagesBackend = true;
 const nativeFetch = window.fetch.bind(window);
 window.fetch = async function patchedGhFetch(input, init = {}) {
   const rawUrl = typeof input === 'string' ? input : input?.url || '';

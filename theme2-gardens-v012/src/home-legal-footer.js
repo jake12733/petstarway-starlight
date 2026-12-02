@@ -6,7 +6,7 @@ export function mountHomeLegalFooter(){
  const backdrop=document.createElement('div');backdrop.id='homeLegalBackdrop';backdrop.className='home-legal-backdrop';backdrop.hidden=true;
  const footer=document.createElement('section');footer.id='homeLegalFooter';footer.className='home-legal-footer';footer.setAttribute('role','dialog');footer.setAttribute('aria-modal','true');footer.setAttribute('aria-label','사업자 정보 및 정책');footer.tabIndex=-1;footer.hidden=true;
  const nav=document.createElement('nav');nav.setAttribute('aria-label','정책');
- for(const[text,url]of [['이용약관','/terms'],['개인정보처리방침','/privacy'],['환불정책','/refund']]){const a=document.createElement('a');a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener noreferrer';nav.append(a);}
+ for(const[text,url]of [['이용약관','./terms/index.html'],['개인정보처리방침','./privacy/index.html'],['환불정책','./refund/index.html']]){const a=document.createElement('a');a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener noreferrer';nav.append(a);}
  footer.append(nav);appendBusinessInfo(footer);
  function closeLegal(){
   footer.hidden=true;backdrop.hidden=true;

@@ -2458,8 +2458,17 @@ export function mountStarlightAddons({
     }
   }
 
+  function hasLocalDbBackend() {
+    const host = String(location.hostname || '');
+    return window.__petstarwayGhPagesBackend === true || host === '127.0.0.1' || host === 'localhost';
+  }
+
   async function syncPrayerQuota() {
     loadLocalPrayerFallback();
+    if (!hasLocalDbBackend()) {
+      if (lanternDialog.open) renderLanternDialog();
+      return;
+    }
     try {
       const r = await fetch(`/__localdb/social/prayers?guestId=${encodeURIComponent(prayerGuestId)}`, { cache: 'no-store', credentials: 'same-origin' });
       if (r.ok) {
@@ -3132,6 +3141,12 @@ export function mountStarlightAddons({
   }
 
   async function syncAccountAndFamilyFromDb() {
+    if (!hasLocalDbBackend()) {
+      dbFamilyMode = false;
+      renderTodayBanner();
+      if (familyDialog.open) renderFamilyDialog();
+      return;
+    }
     try {
       const data = await familyApi('/family/state');
       if (data.authenticated) {
@@ -3672,6 +3687,7 @@ export function mountStarlightAddons({
       <label for="slShareQuote">추모 문구 (최대 40자 · 자동 2줄 줄바꿈)</label>
       <input id="slShareQuote" maxlength="40" placeholder="별빛 숲에서 오늘도 너를 기억해">
     </div>
+    <p class="sl-share-sns-note">🕯️ 인스타·쓰레드에 <strong>#펫스타웨이</strong>로 남겨주시면 별빛 숲에서 함께 촛불을 켜드릴게요</p>
     <div class="sl-btn-row">
       <button type="button" class="sl-secondary" id="slCopyShareLink">🔗 추모 링크 복사</button>
       <button type="button" class="sl-secondary" id="slNativeShareBtn">📤 바로 공유</button>

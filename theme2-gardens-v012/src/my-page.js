@@ -50,7 +50,7 @@ export function mountMyPage({login,register,visit,editPhoto,readLetters,toys,pau
     const group=node('div',undefined,'mp-group');row(group,'▧','사진·편지 관리',()=>open('manage'));row(group,'◇','내 장난감',()=>open('toys'));row(group,'▣','이용권·결제 내역',()=>open('payments'));body.append(group);
     const info=node('div',undefined,'mp-group');for(const [key,symbol,name]of [['notices','bell','공지사항'],['guide','ⓘ','이용 안내'],['contact','chat','문의하기'],['settings','⚙','계정 설정']])row(info,symbol,name,()=>open(key));body.append(info);
     if(verified)action(body,'⇥ 로그아웃',async()=>{close();await logout();},'mp-row');else action(body,'로그인',()=>{close();login();},'mp-row');
-    const legal=node('div',undefined,'mp-bottom');const terms=node('a','이용약관','mp-action');terms.href='https://petstarway.com/terms';terms.target='_blank';terms.rel='noopener noreferrer';legal.append(terms);const privacy=node('a','\uAC1C\uC778\uC815\uBCF4\uCC98\uB9AC\uBC29\uCE68','mp-action');privacy.href='/privacy';privacy.target='_blank';privacy.rel='noopener noreferrer';legal.append(privacy);const refund=node('a','환불정책','mp-action');refund.href='/production-release-check/refund/index.html';refund.target='_blank';refund.rel='noopener noreferrer';legal.append(refund);body.append(legal);appendBusinessInfo(body);
+    const legal=node('div',undefined,'mp-bottom');const terms=node('a','이용약관','mp-action');terms.href='./terms/index.html';terms.target='_blank';terms.rel='noopener noreferrer';legal.append(terms);const privacy=node('a','\uAC1C\uC778\uC815\uBCF4\uCC98\uB9AC\uBC29\uCE68','mp-action');privacy.href='./privacy/index.html';privacy.target='_blank';privacy.rel='noopener noreferrer';legal.append(privacy);const refund=node('a','환불정책','mp-action');refund.href='./refund/index.html';refund.target='_blank';refund.rel='noopener noreferrer';legal.append(refund);body.append(legal);appendBusinessInfo(body);
    }else if(next==='children'||next==='manage'){await children(body,next==='manage'?'manage':'visit');}
    else if(next==='toys'){
     let data;try{data=await api('/api/shop/mine');}catch(e){if([404,405,503].includes(e.status)){message('장난감 보관함 연결을 준비하고 있어요. 기존 제작물은 해당 검수 환경에 보존돼 있어요.');return;}throw e;}
@@ -64,7 +64,7 @@ export function mountMyPage({login,register,visit,editPhoto,readLetters,toys,pau
     renderToyProductCopy(body);
     try{const cap=await api('/api/shop/payments/capabilities');if(mark!==epoch)return;body.append(node('p',toyCheckoutStatus(cap)));}catch{if(mark!==epoch)return;body.append(node('p','장난감 결제 연결 상태를 확인하지 못했어요. 잠시 후 다시 확인해주세요.','mp-error'));}
     body.append(node('p','결제 내역 목록 조회는 연결 준비 중입니다. 기존 주문 기록이 삭제된 것은 아닙니다.','mp-empty'));
-    const policy=node('a','환불·해지 및 제작 정책');policy.href='/production-release-check/refund/index.html';policy.target='_blank';policy.rel='noopener noreferrer';body.append(policy);
+    const policy=node('a','환불·해지 및 제작 정책');policy.href='./refund/index.html';policy.target='_blank';policy.rel='noopener noreferrer';body.append(policy);
     try{const period=await readLaunchAccess(client);if(mark===epoch)body.append(node('p',launchPeriodText(period)));}catch{if(mark===epoch)body.append(node('p','출시 일정 확인 중'));}
    }
    else if(next==='settings'){
