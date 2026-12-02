@@ -14,7 +14,6 @@ import { mountStarlightSocial } from './starlight-social.js';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261130bd';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js';
 import { createColumbariumRisingPhotos } from './starlight-garden-photos.js';
-import { createAnimalConstellations } from './starlight-constellations.js?v=20261130bd';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js';
 import { createHeavenPortal } from './starlight-heaven-portal.js?v=20261202nowings';
 import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261201i18n';
@@ -1022,9 +1021,6 @@ export function mountStarlightAddons({
       speed: 0.55 + (i % 4) * 0.18,
     });
   }
-
-  // 0-e. 밤하늘 6종 반려동물 별자리 (강아지·새·고양이·토끼·거북이·도마뱀 별자리)
-  const animalConstellations = createAnimalConstellations(T, nightSkyGroup, 232);
 
   // ===== Light a Paw 스타일 확대·축소 컨트롤 (#slZoomControl) =====
   const zoomControl = document.createElement('div');
@@ -4242,7 +4238,6 @@ export function mountStarlightAddons({
       const sc = orb.baseSize * (1 + wave * 0.06);
       orb.sp.scale.set(sc, sc, 1);
     }
-    animalConstellations.update(now);
     if (now >= nextAmbientStarAt && activeShootingStars.length < 2) {
       spawnShootingStar();
       nextAmbientStarAt = now + 13000 + Math.random() * 6000;
