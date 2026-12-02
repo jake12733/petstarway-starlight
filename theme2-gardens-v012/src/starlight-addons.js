@@ -15,7 +15,6 @@ import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261130bd
 import { mountStarlightThemeCustomizer } from './starlight-themes.js';
 import { createColumbariumRisingPhotos } from './starlight-garden-photos.js';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js';
-import { createHeavenPortal } from './starlight-heaven-portal.js?v=20261202nowings';
 import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261201i18n';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
@@ -4168,19 +4167,6 @@ export function mountStarlightAddons({
     getCurrentUserName: () => dbUser?.displayName || '별빛 보호자',
   });
 
-  // ===== 중앙 벚꽃나무 정면 천국의 문 3D 포탈 (1층 ~ 5층 근접 상호작용 & 클릭 즉시 이동) =====
-  const heavenPortal = createHeavenPortal({
-    T,
-    scene,
-    renderCamera,
-    canvas,
-    groundAt,
-    getPosition,
-    teleportTo,
-    notify,
-    onOpenSunsetHill: () => sunsetHill.openSetup(),
-  });
-
   const sunsetHillBtn = document.createElement('button');
   sunsetHillBtn.type = 'button';
   sunsetHillBtn.id = 'slSunsetHillBtn';
@@ -4355,9 +4341,6 @@ export function mountStarlightAddons({
     // 8. 중앙 광장 좌·우 3D 나무판자 게시판 및 이번 달 기일 보드 업데이트
     plazaBoards.update(dt, now);
 
-    // 9. 중앙 벚꽃나무 앞 천국의 문 3D 포탈 근접 감지 & 빛 베일 업데이트
-    heavenPortal.update(dt, now);
-
     // 9-B. 노을 언덕 개인 맞춤형 배웅 테마 업데이트
     sunsetHill.update(dt, now);
 
@@ -4378,5 +4361,5 @@ export function mountStarlightAddons({
 
   applyDockTranslations();
 
-  return { update, state, sendComfortHug, setNearbyVisitor, heavenPortal };
+  return { update, state, sendComfortHug, setNearbyVisitor, heavenPortal: null };
 }
