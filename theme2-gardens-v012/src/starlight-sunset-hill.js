@@ -1632,8 +1632,8 @@ export function createSunsetHillTheme({
     playBoostUntil = 0;
     petMoodUntil = 0;
     bridgeIntroDone = false;
-    gateEntered = false;
-    gatePromptShown = false;
+    gateEntered = true;
+    gatePromptShown = true;
     bridgeElapsedSec = 0;
     borderFarewellTriggered = false;
     emotionalUntil = 0;
@@ -1643,16 +1643,16 @@ export function createSunsetHillTheme({
     updateGateSign(petName);
     updatePhotoZoneSign(petName);
     updateFarewellZoneSign(petName);
-    rainbowGate.visible = true;
-    gateWallsGroup.visible = true;
-    gateVortex.visible = true;
-    preGateAvenueGroup.visible = true;
-    avenueGroup.visible = false;
+    rainbowGate.visible = false;
+    gateWallsGroup.visible = false;
+    gateVortex.visible = false;
+    preGateAvenueGroup.visible = false;
+    avenueGroup.visible = true;
 
     const spec = PET_SPECIES_PRESETS[petSpecies] || PET_SPECIES_PRESETS.maltese;
     const heroPhotoUrl = customPhotoUrls[0] || spec.photo || DEFAULT_MEMORY_PHOTOS[0];
     rebuildMyPet(petSpecies, parsedPrompt.customColors, heroPhotoUrl);
-    myPet.grp.visible = false;
+    myPet.grp.visible = true;
     // 입장 직후: 반려동물이 저 멀리 무지개다리 위에서 보호자를 향해 뛰어 내려올 준비
     myPet.grp.position.set(BRIDGE_START.x, BRIDGE_START.y + 0.2, BRIDGE_START.z);
     for (const seg of bridgeSegs) seg.grp.visible = false;
@@ -1696,8 +1696,8 @@ export function createSunsetHillTheme({
     teleportTo?.({
       x: HILL_CENTER.x,
       z: HILL_CENTER.z + 13.5,
-      look: { x: PLANET_POS.x, y: 4.5, z: GATE_Z },
-      message: shText('enterToast', petName),
+      look: { x: HILL_CENTER.x, y: 2.8, z: HILL_CENTER.z - 12 },
+      message: shText('gateArriveToast', petName),
     });
   }
 
