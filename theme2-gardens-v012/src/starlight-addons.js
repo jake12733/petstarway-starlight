@@ -4166,6 +4166,30 @@ export function mountStarlightAddons({
   sunsetHillBtn.addEventListener('click', () => sunsetHill.openSetup());
   dockGrid.append(sunsetHillBtn);
 
+  const floorFlashOverlay = document.createElement('div');
+  floorFlashOverlay.id = 'slFloorFlashOverlay';
+  floorFlashOverlay.className = 'sl-floor-flash';
+  document.body.append(floorFlashOverlay);
+
+  let floorSwitching = false;
+  function triggerFloorFlashSwitch(nextFloor, msg) {
+    if (floorSwitching) return;
+    floorSwitching = true;
+    floorFlashOverlay.classList.remove('is-fadeout');
+    floorFlashOverlay.classList.add('is-flash');
+    setTimeout(() => {
+      setCurrentFloor(nextFloor);
+      syncFloorThemeBtn();
+      notify?.(msg);
+      floorFlashOverlay.classList.remove('is-flash');
+      floorFlashOverlay.classList.add('is-fadeout');
+      setTimeout(() => {
+        floorFlashOverlay.classList.remove('is-fadeout');
+        floorSwitching = false;
+      }, 600);
+    }, 210);
+  }
+
   const floorThemeBtn = document.createElement('button');
   floorThemeBtn.type = 'button';
   floorThemeBtn.id = 'slFloorThemeSwitchBtn';
@@ -4177,9 +4201,8 @@ export function mountStarlightAddons({
   syncFloorThemeBtn();
   floorThemeBtn.addEventListener('click', () => {
     const next = getCurrentFloor() === 1 ? 2 : 1;
-    setCurrentFloor(next);
-    syncFloorThemeBtn();
-    notify?.(next === 2 ? '✨ 2층 · 홀로그램 추모 정원(1,000칸)으로 이동했습니다.' : '🌸 1층 · 별빛 벚꽃 정원(1,000칸)으로 이동했습니다.');
+    const msg = next === 2 ? '✨ 2층 · 홀로그램 추모 정원(1,000칸)으로 이동했습니다.' : '🌸 1층 · 별빛 벚꽃 정원(1,000칸)으로 이동했습니다.';
+    triggerFloorFlashSwitch(next, msg);
   });
   window.addEventListener('petstarway-floor-change', syncFloorThemeBtn);
   dockGrid.append(floorThemeBtn);
