@@ -9,74 +9,74 @@ import { t as trText, I18N_FONT_STACK } from './starlight-i18n.js?v=20261130bd';
 
 const SCENES = [
   {
-    id: 'dog',
-    species: '강아지',
-    emoji: '🐶',
+    id: 'forest',
+    species: '별빛 숲',
+    emoji: '🌸',
     imgPath: 'assets/hd/dog.webp',
-    badge: '01 · 강아지 반려가족',
-    title: '모든 작은 생명을 기억하는 3D 별빛 숲',
-    line1: '산책길 발걸음과 꼬리 치던 반가운 인사를',
-    line2: '언제든 다시 만날 수 있는 온라인 추모 정원입니다',
+    badge: '01 · 별빛 숲 추모 정원',
+    title: '별빛 아래 다시 만나는 우리 아이만의 작은 정원',
+    line1: '사진첩만 넘기며 그리워하던 밤, 앱 설치 없이 걸어와',
+    line2: '1층부터 5층까지 나만의 별빛 추모 자리에 마음을 남겨보세요',
     accent: '#ffd88a',
     accentSoft: 'rgba(255, 216, 138, 0.28)',
   },
   {
-    id: 'cat',
-    species: '고양이',
-    emoji: '🐱',
+    id: 'sunset',
+    species: '노을 언덕',
+    emoji: '🌅',
     imgPath: 'assets/hd/cat.webp',
-    badge: '02 · 고양이 반려가족',
-    title: '사진 · 편지 · 애착 장난감으로 꾸미는 자리',
-    line1: '창가 햇볕 아래 골골송 불러주던 고요한 순간을',
-    line2: '우리 아이만의 3D 추모 벽과 편지함에 남겨보세요',
+    badge: '02 · 1:1 비공개 노을 언덕',
+    title: '단둘만의 1:1 비공개 배웅 공간, 노을 언덕',
+    line1: '“조금만 더 같이 있을 걸…” 못다 한 마지막 인사를 건네고',
+    line2: '아이의 모습과 성격 그대로 다시 걸으며 쓰다듬어 줄 수 있어요',
     accent: '#ffb5dc',
     accentSoft: 'rgba(255, 181, 220, 0.28)',
   },
   {
-    id: 'rabbit',
-    species: '토끼',
-    emoji: '🐰',
+    id: 'tribute',
+    species: '촛불·헌화',
+    emoji: '🕯️',
     imgPath: 'assets/hd/rabbit.webp',
-    badge: '03 · 토끼 · 소동물',
-    title: '토끼와 작은 소동물 가족도 함께하는 공간',
-    line1: '보송한 귀와 작은 발자국이 남긴 따스한 온기를',
-    line2: '벚꽃 흩날리는 별빛 정원 속에 영원히 간직해요',
+    badge: '03 · 24시간 촛불 · 5종 꽃말 헌화',
+    title: '꺼지지 않는 촛불과 꽃말 헌화로 전하는 온기',
+    line1: '혼자 외롭지 않도록 따뜻한 촛불과 다섯 가지 꽃을 놓아주고',
+    line2: '조용히 안아주며 오늘도 변함없이 사랑한다고 말해주세요',
     accent: '#e0c4ff',
     accentSoft: 'rgba(224, 196, 255, 0.28)',
   },
   {
-    id: 'turtle',
-    species: '거북이',
-    emoji: '🐢',
-    imgPath: 'assets/hd/turtle.webp',
-    badge: '04 · 거북이 반려가족',
-    title: '느리게 함께 걸어온 소중한 시간을 영원히',
-    line1: '오랜 세월 묵묵히 곁을 지켜준 거북이 친구에게',
-    line2: '따뜻한 촛불을 밝히고 그리운 마음을 전해보세요',
-    accent: '#9ee8c8',
-    accentSoft: 'rgba(158, 232, 200, 0.26)',
-  },
-  {
-    id: 'bird',
-    species: '새',
-    emoji: '🦜',
+    id: 'lantern',
+    species: '한지 소원등',
+    emoji: '🏮',
     imgPath: 'assets/hd/bird.webp',
-    badge: '05 · 반려새 가족',
-    title: '밤하늘로 날아간 반려새에게 띄우는 소원등',
-    line1: '아침마다 맑은 노랫소리로 하루를 열어주던 아이에게',
-    line2: '중앙 벚꽃나무 아래에서 별빛 소원등을 띄워보세요',
+    badge: '04 · 한지 소원등 · 기도하기',
+    title: '밤하늘로 띄워 보내는 한지 소원등 한 줄',
+    line1: '낮에는 괜찮은 척 버티다가도 밤이 조용해지면 더 보고 싶은 날',
+    line2: '그리운 마음 한 줄을 담아 밤하늘 별빛 위로 천천히 띄워보세요',
     accent: '#ffcf96',
     accentSoft: 'rgba(255, 207, 150, 0.28)',
   },
   {
-    id: 'reptile',
-    species: '파충류',
-    emoji: '🦎',
+    id: 'family',
+    species: '기념일·가족',
+    emoji: '📅',
+    imgPath: 'assets/hd/turtle.webp',
+    badge: '05 · 기념일 · 가족 공동 관리',
+    title: '온 가족이 함께 기억하는 생일과 무지개다리 기념일',
+    line1: '생일과 입양일, 기일을 캘린더에 간직하고 가족과 함께 돌보며',
+    line2: '마음이 담긴 추모 카드로 언제든 꺼내 볼 수 있게 저장해요',
+    accent: '#9ee8c8',
+    accentSoft: 'rgba(158, 232, 200, 0.26)',
+  },
+  {
+    id: 'allpets',
+    species: '모든 아이들',
+    emoji: '🐾',
     imgPath: 'assets/hd/reptile.webp',
-    badge: '06 · 파충류 · 특수동물',
-    title: '파충류까지, 모든 사랑은 별빛이 됩니다',
-    line1: '강아지·고양이부터 토끼·거북이·새·파충류까지',
-    line2: '우리가 사랑한 모든 아이들이 별빛으로 기다리고 있어요',
+    badge: '06 · 모든 반려동물 · 무료 산책',
+    title: '강아지·고양이부터 작은 소동물까지, 모두의 안식처',
+    line1: '햄스터·토끼·앵무새까지 사랑받았던 모든 아이가 편히 쉬는 곳',
+    line2: '정기 구독 없이 무료 산책, 필요한 꾸밈만 가볍게 열려 있어요',
     accent: '#ffe3a8',
     accentSoft: 'rgba(255, 227, 168, 0.30)',
   },
@@ -109,8 +109,8 @@ function roundRectPath(ctx, x, y, w, h, r) {
 }
 
 function drawCoverImage(ctx, img, x, y, w, h, zoom = 1, panX = 0) {
-  const iw = img.naturalWidth || img.width;
-  const ih = img.naturalHeight || img.height;
+  const iw = img.videoWidth || img.naturalWidth || img.width;
+  const ih = img.videoHeight || img.naturalHeight || img.height;
   if (!iw || !ih) return;
   const scale = Math.max(w / iw, h / ih) * zoom;
   const dw = iw * scale;
@@ -137,7 +137,16 @@ export function createSkyPurposeBillboard({
   cv.height = H;
   const ctx = cv.getContext('2d');
 
-  // 6종 반려동물 배경 사진 사전 로드
+  // 전광판 전용 감성 동영상 (assets/billboard-empathy.mp4) + 폴백 이미지 사전 로드
+  const bgVideo = document.createElement('video');
+  bgVideo.src = 'assets/billboard-empathy.mp4';
+  bgVideo.muted = true;
+  bgVideo.loop = true;
+  bgVideo.playsInline = true;
+  bgVideo.preload = 'auto';
+  bgVideo.autoplay = true;
+  bgVideo.play().catch(() => {});
+
   const loadedImages = new Map();
   for (const sc of SCENES) {
     const img = new Image();
@@ -489,7 +498,7 @@ export function createSkyPurposeBillboard({
 
     const sc = SCENES[currentWorldSceneIdx];
     pillTitleEl.textContent = `${sc.emoji} ${sc.species} · 별빛 숲 안내`;
-    pillSubEl.textContent = '강아지 · 고양이 · 토끼 · 거북이 · 새 · 파충류 · 클릭해서 그대로 확대';
+    pillSubEl.textContent = '별빛 숲 · 노을 언덕 · 촛불·헌화 · 소원등 · 기념일 · 클릭해서 확대';
     pillWrap.hidden = false;
 
     const halfW = Math.min(window.innerWidth * 0.46, Math.max(170, Math.ceil((pillWrap.offsetWidth || 340) * 0.5) + 16));
@@ -530,23 +539,30 @@ export function createSkyPurposeBillboard({
     roundRectPath(targetCtx, bx, by, bw, bh, 28);
     targetCtx.clip();
 
-    // 확대 뷰어에서도 투명 홀로그램 감성 그대로 유지 (배경 별빛 투과 + 사진 선명도 강화)
-    const photoBaseAlpha = isExpanded ? 0.72 : 0.6;
-    const drawPhotoLayer = (sceneObj, alpha, progress01) => {
-      const img = loadedImages.get(sceneObj.id);
-      if (!img || !img.complete || !img.naturalWidth) return;
+    // 확대 뷰어에서도 투명 홀로그램 감성 그대로 유지 (배경 별빛 투과 + 동영상 선명도 강화)
+    const photoBaseAlpha = isExpanded ? 0.78 : 0.66;
+    if (bgVideo.readyState >= 2 && bgVideo.videoWidth > 0) {
       targetCtx.save();
-      targetCtx.globalAlpha = photoBaseAlpha * alpha;
-      const zoom = 1.02 + progress01 * 0.065;
-      const panX = (progress01 - 0.5) * -22;
-      drawCoverImage(targetCtx, img, bx, by, bw, bh, zoom, panX);
+      targetCtx.globalAlpha = photoBaseAlpha;
+      drawCoverImage(targetCtx, bgVideo, bx, by, bw, bh, 1.0, 0);
       targetCtx.restore();
-    };
+    } else {
+      const drawPhotoLayer = (sceneObj, alpha, progress01) => {
+        const img = loadedImages.get(sceneObj.id);
+        if (!img || !img.complete || !img.naturalWidth) return;
+        targetCtx.save();
+        targetCtx.globalAlpha = photoBaseAlpha * alpha;
+        const zoom = 1.02 + progress01 * 0.065;
+        const panX = (progress01 - 0.5) * -22;
+        drawCoverImage(targetCtx, img, bx, by, bw, bh, zoom, panX);
+        targetCtx.restore();
+      };
 
-    if (enterAlpha < 1) {
-      drawPhotoLayer(prevSc, 1 - enterAlpha, 1);
+      if (enterAlpha < 1) {
+        drawPhotoLayer(prevSc, 1 - enterAlpha, 1);
+      }
+      drawPhotoLayer(sc, enterAlpha, localT / SCENE_DURATION);
     }
-    drawPhotoLayer(sc, enterAlpha, localT / SCENE_DURATION);
 
     // 좌측(반려동물) 투명하게 살리고 우측(텍스트) 선명도 확보하는 홀로그램 유리 그라데이션
     const scrimGrad = targetCtx.createLinearGradient(bx, by, bx + bw, by);
@@ -788,7 +804,12 @@ export function createSkyPurposeBillboard({
     const t = now * 0.001;
 
     if (!dialog.open && !isPaused) {
-      playbackElapsed = (playbackElapsed + dt) % TOTAL_DURATION;
+      if (bgVideo.readyState >= 2 && !bgVideo.paused) {
+        playbackElapsed = bgVideo.currentTime % TOTAL_DURATION;
+      } else {
+        playbackElapsed = (playbackElapsed + dt) % TOTAL_DURATION;
+        if (bgVideo.paused && bgVideo.readyState >= 2) bgVideo.play().catch(() => {});
+      }
     }
 
     // 좌·우 두 전광판 모두 은은하게 부유
@@ -805,7 +826,8 @@ export function createSkyPurposeBillboard({
     if (document.hidden || dialog.open) return;
     const curSecond = Math.floor(playbackElapsed);
     const isFocused = Boolean(hoveredBillboard || pinnedBillboard);
-    if (curSecond !== lastDrawSecond || isFocused !== lastDrawHovered || now - lastDrawAt >= 1000) {
+    const frameInterval = (bgVideo.readyState >= 2 && !bgVideo.paused) ? 50 : 1000;
+    if (curSecond !== lastDrawSecond || isFocused !== lastDrawHovered || now - lastDrawAt >= frameInterval) {
       let anyVisible = !renderCamera;
       if (renderCamera) {
         for (const bb of billboards) {
