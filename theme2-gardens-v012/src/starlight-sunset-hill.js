@@ -1819,8 +1819,47 @@ export function createSunsetHillTheme({
     }
   }
 
-  hud.querySelector('#slSunsetSnapBtn').addEventListener('click', () => {
+  // ===== 노을 언덕 카메라 뷰파인더 오버레이 (#slSunsetCamOverlay) =====
+  const camOverlay = document.createElement('div');
+  camOverlay.id = 'slSunsetCamOverlay';
+  camOverlay.className = 'sl-sunset-cam-overlay';
+  camOverlay.hidden = true;
+  camOverlay.innerHTML = `
+    <div class="sl-sunset-cam-frame" aria-hidden="true"></div>
+    <div class="sl-sunset-cam-top">
+      <span class="sl-sunset-cam-badge">📷 노을 언덕 카메라 · 화면을 움직여 구도를 맞춘 뒤 셔터를 눌러보세요</span>
+    </div>
+    <div class="sl-sunset-cam-bar">
+      <button type="button" class="sl-sunset-cam-shutter" id="slSunsetCamShutter">📸 찰칵! 촬영 및 저장</button>
+      <button type="button" class="sl-sunset-cam-close" id="slSunsetCamClose">✕ 닫기</button>
+    </div>
+  `;
+  document.body.append(camOverlay);
+
+  const camFlash = document.createElement('div');
+  camFlash.className = 'sl-sunset-cam-flash';
+  document.body.append(camFlash);
+
+  function openSunsetCamera() {
+    hud.hidden = true;
+    camOverlay.hidden = false;
+  }
+  function closeSunsetCamera() {
+    camOverlay.hidden = true;
+    if (active) hud.hidden = false;
+  }
+
+  camOverlay.querySelector('#slSunsetCamClose').addEventListener('click', closeSunsetCamera);
+  camOverlay.querySelector('#slSunsetCamShutter').addEventListener('click', () => {
+    camOverlay.hidden = true;
+    camFlash.classList.add('is-flashing');
+    setTimeout(() => camFlash.classList.remove('is-flashing'), 180);
     captureSunsetMemoryCard(`노을 언덕에서 ${petName}와(과) 함께한 포근한 시간`);
+    if (active) hud.hidden = false;
+  });
+
+  hud.querySelector('#slSunsetSnapBtn').addEventListener('click', () => {
+    openSunsetCamera();
   });
 
   // ===== 4-B. Gemini AI 반려동물 대화 + 3D 말풍선 =====
