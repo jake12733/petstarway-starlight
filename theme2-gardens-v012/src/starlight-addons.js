@@ -15,6 +15,7 @@ import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261202an
 import { mountStarlightThemeCustomizer } from './starlight-themes.js';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261202emptycards';
 import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261202camera';
+import { getCurrentFloor, setCurrentFloor } from './starlight-floors.js?v=20261202theme2';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
@@ -4164,6 +4165,24 @@ export function mountStarlightAddons({
   sunsetHillBtn.innerHTML = '<span>🌅 노을 언덕</span>';
   sunsetHillBtn.addEventListener('click', () => sunsetHill.openSetup());
   dockGrid.append(sunsetHillBtn);
+
+  const floorThemeBtn = document.createElement('button');
+  floorThemeBtn.type = 'button';
+  floorThemeBtn.id = 'slFloorThemeSwitchBtn';
+  floorThemeBtn.className = 'sl-dock-btn';
+  const syncFloorThemeBtn = () => {
+    const f = getCurrentFloor();
+    floorThemeBtn.innerHTML = f === 1 ? '<span>✨ 2층 홀로그램 정원</span>' : '<span>🌸 1층 벚꽃 정원</span>';
+  };
+  syncFloorThemeBtn();
+  floorThemeBtn.addEventListener('click', () => {
+    const next = getCurrentFloor() === 1 ? 2 : 1;
+    setCurrentFloor(next);
+    syncFloorThemeBtn();
+    notify?.(next === 2 ? '✨ 2층 · 홀로그램 추모 정원(1,000칸)으로 이동했습니다.' : '🌸 1층 · 별빛 벚꽃 정원(1,000칸)으로 이동했습니다.');
+  });
+  window.addEventListener('petstarway-floor-change', syncFloorThemeBtn);
+  dockGrid.append(floorThemeBtn);
 
   // 전역 모달 바깥 화면(Backdrop) 클릭 시 자동 닫기 (닫기 버튼 없이도 바깥 클릭으로 닫힘)
   let backdropDownDialog = null;

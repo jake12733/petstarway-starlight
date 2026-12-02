@@ -11,7 +11,7 @@
 const FLOOR_STATE_KEY = 'petstarway_active_floor_v1';
 const FLOOR_CUSTOM_PETS_KEY = 'petstarway_floor_custom_pets_v1';
 
-export const TOTAL_FLOORS = 1;
+export const TOTAL_FLOORS = 2;
 
 const ASSET_KEY_MAP = Object.freeze({
   'assets/somang/somang-1.jpg': 'somang-1',
@@ -116,38 +116,23 @@ export const HEAVEN_FLOORS = [
   {
     floor: 2,
     code: '2F',
-    name: '2층 · 별빛 벚꽃 정원',
-    subtitle: '포근한 구름결 위 포메라니안·랙돌·햄스터 친구들의 정원',
+    name: '2층 · 홀로그램 추모 정원',
+    subtitle: '반려자와 반려동물이 빛으로 함께 안고 있는 홀로그램 안식처 (1,000칸)',
     badgeColor: '#b8e8ff',
     veilTop: '#6ce0ff',
-    veilMid: '#d6ecff',
+    veilMid: '#ffe2f4',
     veilBot: '#b8c8ff',
-    skyAccent: 0x1f3254,
+    skyAccent: 0x222646,
     heroShowcase: {
-      name: '구름이',
-      species: '포메라니안',
-      age: 9,
-      quote: '하얀 솜사탕처럼 품에 안기던 구름이, 은하수 구름 위를 마음껏 뛰어놀렴',
+      name: '홀로그램 정원',
+      species: '반려가족',
+      age: 0,
+      quote: '언제든 빛으로 다시 만나 따뜻하게 안아주는 홀로그램 추모 정원',
       photos: [
-        'assets/hd/pom.webp',
-        'assets/hd/ragdoll.webp',
-        'assets/hd/hamster.webp',
-        'assets/hd/somang-2.webp',
+        'assets/theme2-hologram.png',
       ],
     },
-    residents: [
-      { slotId: 'T2-G01-W01-R2-C02', name: '구름이', species: '포메라니안', age: 9, photo: 'assets/hd/pom.webp', desc: '솜사탕 같은 미소로 반겨주던 2층 대표 천사 구름이' },
-      { slotId: 'T2-G01-W02-R2-C03', name: '솜사탕', species: '포메라니안', age: 8, photo: 'assets/hd/somang-2.webp', desc: '총총거리며 산책길을 앞서가던 작은 솜사탕' },
-      { slotId: 'T2-G02-W01-R2-C02', name: '루나', species: '랙돌 고양이', age: 11, photo: 'assets/hd/ragdoll.webp', desc: '푸른 호수 같은 눈동자로 바라보던 루나' },
-      { slotId: 'T2-G03-W02-R3-C02', name: '토리', species: '골든 햄스터', age: 3, photo: 'assets/hd/hamster.webp', desc: '볼주머니 가득 해바라기씨를 모으던 귀여운 토리' },
-      { slotId: 'T2-G04-W01-R2-C04', name: '밀크', species: '랙돌', age: 10, photo: 'assets/sample-cat.jpg', desc: '우유처럼 부드러운 털결이 그리운 밀크' },
-      { slotId: 'T2-G05-W03-R2-C02', name: '은하', species: '왕관앵무', age: 7, photo: 'assets/hd/bird.webp', desc: '은하수 별빛을 닮은 깃털의 은하' },
-      { slotId: 'T2-G06-W02-R2-C03', name: '모찌', species: '미니 토끼', age: 6, photo: 'assets/hd/rabbit.webp', desc: '말랑하고 따스했던 작은 친구 모찌' },
-      { slotId: 'T2-G07-W01-R3-C03', name: '별사탕', species: '햄스터', age: 2, photo: 'assets/hd/hamster.webp', desc: '작은 두 손으로 간식을 쥐던 별사탕' },
-      { slotId: 'T2-G08-W02-R2-C02', name: '설기', species: '포메라니안', age: 12, photo: 'assets/hd/pom.webp', desc: '사계절 내내 가족의 웃음이 되어준 설기' },
-      { slotId: 'T2-G09-W01-R2-C03', name: '사파이어', species: '랙돌', age: 13, photo: 'assets/hd/ragdoll.webp', desc: '밤하늘 보석처럼 빛나던 사파이어' },
-      { slotId: 'T2-G10-W02-R2-C04', name: '방울이', species: '코숏', age: 9, photo: 'assets/hd/cat.webp', desc: '맑은 방울 소리로 다가오던 방울이' },
-    ],
+    residents: [],
   },
   {
     floor: 3,
