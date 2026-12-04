@@ -6,9 +6,7 @@ const GH_STORE_KEY = 'petstarway_gh_pages_db_v1';
 function loadDb() {
   const fallback = {
     sessionUser: null,
-    users: [
-      { id: 'u-admin', email: 'yunt59894@gmail.com', displayName: '별빛 운영자', provider: 'google', role: 'admin', isAdmin: true },
-    ],
+    users: [],
     memorials: [],
     requests: {},
     aiQuota: { passUnlocked: false, used: 0 },
@@ -19,7 +17,16 @@ function loadDb() {
   try {
     const raw = localStorage.getItem(GH_STORE_KEY);
     if (!raw) return fallback;
-    return { ...fallback, ...JSON.parse(raw) };
+    const parsed = { ...fallback, ...JSON.parse(raw) };
+    if (Array.isArray(parsed.users)) {
+      parsed.users = parsed.users
+        .filter((u) => u && u.id !== 'u-admin')
+        .map((u) => ({ ...u, role: 'guardian', isAdmin: false }));
+    }
+    if (parsed.sessionUser) {
+      parsed.sessionUser = { ...parsed.sessionUser, role: 'guardian', isAdmin: false };
+    }
+    return parsed;
   } catch {
     return fallback;
   }
@@ -1036,10 +1043,13 @@ window.fetch = async function patchedGhFetch(input, init = {}) {
         email,
         displayName,
         provider,
-        role: email === 'yunt59894@gmail.com' ? 'admin' : 'guardian',
-        isAdmin: email === 'yunt59894@gmail.com',
+        role: 'guardian',
+        isAdmin: false,
       };
       db.users.unshift(user);
+    } else {
+      user.role = 'guardian';
+      user.isAdmin = false;
     }
     db.sessionUser = user;
     saveDb(db);
