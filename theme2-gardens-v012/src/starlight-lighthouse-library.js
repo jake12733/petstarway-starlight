@@ -525,7 +525,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
         const pm = new T.PMREMGenerator(renderer);
         scene.environment = pm.fromEquirectangular(skyTexture).texture;
         scene.environmentIntensity = 0.42;
-        if (seaMat) { seaMat.envMap = scene.environment; seaMat.envMapRotation.copy(scene.environmentRotation); seaMat.envMapIntensity = 1.0; seaMat.needsUpdate = true; }
+        if (seaMat) { seaMat.envMap = scene.environment; seaMat.envMapRotation.copy(scene.environmentRotation); seaMat.envMapIntensity = 1.75; seaMat.needsUpdate = true; }
         pm.dispose();
       } catch (e) { console.warn('env map skipped', e); }
     });
@@ -542,7 +542,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     seaMap.anisotropy = 8;
     seaU = {
       uSeaT: { value: 0 },
-      uDeep: { value: new T.Color(0x16234a) },
+      uDeep: { value: new T.Color(0x23305a) },
       uShallow: { value: new T.Color(0x2f7f86) },
       uHaze: { value: new T.Color(0xf2b2a0) },
       uRocks: { value: SEA_ROCKS.map(([x, z, r]) => new T.Vector3(x, z, r)) },
@@ -590,9 +590,10 @@ float seaFoam = 0.0;`)
   vec3 n1 = texture2D(normalMap, sw / 19.0 + uSeaT * vec2(0.012, 0.007)).xyz * 2.0 - 1.0;
   vec3 n2 = texture2D(normalMap, sw / 53.0 + uSeaT * vec2(-0.005, 0.009)).xyz * 2.0 - 1.0;
   vec3 n3 = texture2D(normalMap, sw / 6.5 + uSeaT * vec2(0.031, -0.022)).xyz * 2.0 - 1.0;
-  vec3 mapN = vec3(n1.xy + n2.xy * 0.9 + n3.xy * 0.5, n1.z * n2.z * n3.z);
   float camD = length(vSeaW - cameraPosition);
-  mapN.xy *= normalScale * mix(1.0, 0.45, smoothstep(30.0, 600.0, camD)) * (1.0 - seaFoam * 0.6);
+  float nearW = 1.0 - smoothstep(18.0, 140.0, camD);
+  vec3 mapN = vec3(n1.xy + n2.xy * 0.9 + n3.xy * 0.5 * nearW, n1.z * n2.z * mix(1.0, n3.z, nearW));
+  mapN.xy *= normalScale * mix(1.0, 0.16, smoothstep(25.0, 420.0, camD)) * (1.0 - seaFoam * 0.6);
   normal = normalize(tbn * mapN);
 }`)
         .replace('#include <opaque_fragment>', `#include <opaque_fragment>
