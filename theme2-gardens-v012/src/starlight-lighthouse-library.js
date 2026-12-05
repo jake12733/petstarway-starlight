@@ -12,7 +12,7 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v7.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v8.glb';
 const INTERIOR_URL = 'assets/theme2/interiors-v3.glb';
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
@@ -564,14 +564,19 @@ float seaFoam = 0.0;`)
 {
   vec2 sw = vec2(vSeaW.x, -vSeaW.z);
   float dI = length(vSeaW.xz);
-  float shallow = 1.0 - smoothstep(60.0, 96.0, dI);
+  float th = atan(-vSeaW.z, vSeaW.x);
+  float shoreR = 63.6 + 1.1 * sin(3.0 * th + 0.4) + 0.7 * sin(5.0 * th + 2.1) + 0.45 * sin(9.0 * th + 4.0) + 0.25 * sin(14.0 * th + 1.3);
+  float dS = dI - shoreR;
+  float shallow = 1.0 - smoothstep(0.0, 26.0, dS);
   diffuseColor.rgb = mix(uDeep, uShallow, shallow * 0.8);
   if (dI < 100.0) {
     float fn = texture2D(normalMap, sw / 4.0 + uSeaT * vec2(0.021, 0.013)).r;
     float fn2 = texture2D(normalMap, sw / 11.0 - uSeaT * vec2(0.008, 0.017)).g;
     float br = fn * 0.6 + fn2 * 0.4;
-    float pulse = 0.5 + 0.5 * sin(dI * 1.3 - uSeaT * 1.25);
-    float foamI = 1.0 - smoothstep(0.0, 1.2 + pulse * 1.6, dI - 59.7 + (br - 0.5) * 2.4);
+    float pulse = 0.5 + 0.5 * sin(uSeaT * 0.9 + th * 3.0);
+    float foamI = 1.0 - smoothstep(0.0, 0.9 + pulse * 1.5, dS + (br - 0.5) * 1.6);
+    float wl = sin(dS * 0.85 + uSeaT * 1.15 + sin(th * 7.0) * 0.6);
+    foamI = max(foamI, smoothstep(0.9, 1.0, wl) * (1.0 - smoothstep(1.0, 10.0, dS)) * smoothstep(0.4, 0.75, br) * 0.85);
     float foamR = 0.0;
     for (int i = 0; i < ${SEA_ROCKS.length}; i++) {
       vec3 r = uRocks[i];
