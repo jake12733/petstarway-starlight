@@ -1390,7 +1390,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     let act = null, wp = null;
     if (free) {
       if (sitting) { act = { t: 'stand' }; wp = [sitting.pt.p[0], sitting.pt.p[1] + 1.55, sitting.pt.p[2]]; }
-      else if (ferris && ridePath && Math.hypot(player.x - FERRIS_C.x, player.z - FERRIS_C.z) < 8.5) { act = { t: 'ride' }; wp = [player.x, player.y + 2.3, player.z]; }
+      else if (ferris && ridePath && Math.hypot(player.x - FERRIS_C.x, player.z - FERRIS_C.z) < 12) { act = { t: 'ride' }; wp = [player.x, player.y + 2.3, player.z]; }
       else { const i = nearSeat(); if (i >= 0) { act = { t: 'sit', i }; const s = seatPts[i]; wp = [s.p[0], s.p[1] + 1.1, s.p[2]]; } }
     }
     pillAct = act;
