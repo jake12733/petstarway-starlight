@@ -381,6 +381,8 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
   function applyCharacterAppearance() {
     const payload = buildAppearancePayload(prefs.custom);
     visitor?.applyAppearance?.(payload);
+    // 2층(테마2)에서도 같은 캐릭터·UI가 적용되도록 알림
+    try { window.__petstarwayAppearance = payload; window.dispatchEvent(new CustomEvent('petstarway-appearance', { detail: payload })); } catch {}
     previewChar3d?.actor?.applyAppearance?.(payload);
     previewChar3d?.renderOnce?.();
     renderNow?.();
