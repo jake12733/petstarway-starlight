@@ -299,7 +299,7 @@ function helixStrip(T, { rIn, rOut, y0, y1, a0, a1, segs, vertical = false, h = 
   return g;
 }
 
-export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () => {}, getJoystick = () => null, getZoom = () => 1, avatarHeight = 1.155 }) {
+export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155 }) {
   let built = false;
   let active = false;
   let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, modelReady = false;
@@ -372,66 +372,24 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   #lhLevels.is-on{display:flex}
   #lhLevels button{min-width:92px;border:1px solid rgba(255,214,170,.6);background:rgba(58,36,52,.72);color:#fff3e4;border-radius:12px;padding:8px 10px;font-size:13px;font-weight:700;cursor:pointer;backdrop-filter:blur(8px)}
   #lhLevels .lh-level{font-size:12px;text-align:center;color:#ffe2bd;background:rgba(58,36,52,.6);border-radius:10px;padding:6px 8px;line-height:1.35}
-  #lhSeatCard{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:31;display:none;min-width:260px;max-width:min(360px,92vw);background:rgba(255,248,238,.97);color:#3d2a33;border-radius:18px;padding:14px 16px;box-shadow:0 10px 30px rgba(60,30,40,.28);font-size:14px}
+  #lhSeatCard{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:31;display:none;min-width:260px;max-width:min(360px,92vw);background:rgba(34,38,62,.88);color:#f7f1e8;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px 16px;box-shadow:0 10px 30px rgba(10,12,30,.35);font-size:14px;backdrop-filter:blur(10px)}
   #lhSeatCard.is-on{display:block}
   #lhSeatCard .lh-row{display:flex;gap:12px;align-items:center}
-  #lhSeatCard img{width:64px;height:64px;border-radius:12px;object-fit:cover;background:#f1e2d2}
+  #lhSeatCard img{width:64px;height:64px;border-radius:12px;object-fit:cover;background:#3a3f63}
   #lhSeatCard strong{display:block;font-size:15px}
-  #lhSeatCard small{color:#8a6f78}
+  #lhSeatCard small{color:rgba(247,241,232,.7)}
   #lhSeatCard .lh-actions{display:flex;gap:8px;margin-top:12px}
-  #lhSeatCard .lh-actions button{flex:1;border:0;border-radius:12px;padding:9px 10px;font-weight:700;cursor:pointer;background:#f0dfcf;color:#4b3340}
-  #lhSeatCard .lh-actions button.lh-primary{background:#e98a72;color:#fff}
-  @media (max-width:700px){#lhOverlay{top:auto;bottom:150px}#lhOverlay .lh-title{font-size:12px;padding:6px 12px;text-align:center}#lhOverlay .lh-sub{display:block;margin:2px 0 0}#lhLevels{right:10px}#lhLevels button{min-width:76px;font-size:12px;padding:7px 8px}#lhSeatCard{bottom:150px}}
+  #lhSeatCard .lh-actions button{flex:1;border:0;border-radius:999px;padding:9px 10px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.12);color:#f7f1e8}
+  #lhSeatCard .lh-actions button.lh-primary{background:#f3d9a4;color:#2a2d48}
+  @media (max-width:700px){#lhSeatCard{bottom:150px}}
   `;
   document.head.append(style);
-  const overlay = document.createElement('div');
-  overlay.id = 'lhOverlay';
-  overlay.innerHTML = `<div class="lh-title">🗼 2층 · 등대 별빛 서고<span class="lh-sub" id="lhCount">서가 10층 · 1,000칸</span></div>`;
-  const levelsEl = document.createElement('div');
-  levelsEl.id = 'lhLevels';
-  levelsEl.innerHTML = `<button type="button" data-act="walk">🚶 걷기</button><button type="button" data-act="up">▲ 위 서가</button><div class="lh-level" id="lhLevelText">전체 보기</div><button type="button" data-act="down">▼ 아래 서가</button><button type="button" data-act="all">🗼 전체 보기</button>`;
   const card = document.createElement('div');
   card.id = 'lhSeatCard';
-  document.body.append(overlay, levelsEl, card);
-  levelsEl.addEventListener('click', (e) => {
-    const act = e.target.closest('button')?.dataset.act;
-    if (act === 'walk') setWalk();
-    if (act === 'all') showAll();
-    if (act === 'up') focus(focusLevel < 0 ? 0 : Math.min(LEVELS - 1, focusLevel + 1));
-    if (act === 'down') focus(focusLevel < 0 ? 0 : Math.max(0, focusLevel - 1));
-  });
-  function syncLevelText() {
-    const el = document.getElementById('lhLevelText');
-    if (!el) return;
-    el.innerHTML = mode === 'walk' ? '걷기 모드' : focusLevel < 0 ? '전체 보기' : `서가 ${String(focusLevel + 1).padStart(2, '0')}<br>${focusLevel * PER_LEVEL + 1}~${(focusLevel + 1) * PER_LEVEL}번`;
-  }
-  function toOrbit() {
-    if (mode === 'orbit' || !camera) { mode = 'orbit'; return; }
-    mode = 'orbit';
-    const p = camera.position, hd = Math.hypot(p.x, p.z);
-    view.ty = player.y + 1.3;
-    view.yaw = Math.atan2(p.x, p.z);
-    view.pitch = Math.atan2(p.y - view.ty, hd);
-    view.radius = Math.hypot(hd, p.y - view.ty);
-  }
-  function setWalk() {
-    mode = 'walk';
-    focusLevel = -1;
-    syncLevelText();
-  }
-  function showAll() {
-    toOrbit();
-    focusLevel = -1;
-    Object.assign(goal, { radius: 80, pitch: 0.26, ty: 16 });
-    syncLevelText();
-  }
-  function focus(level) {
-    toOrbit();
-    focusLevel = level;
-    Object.assign(goal, { radius: 22, pitch: 0.12, ty: floorY(level) + 1.5 });
-    goal.yaw = Math.round(view.yaw / (Math.PI * 2)) * Math.PI * 2;
-    syncLevelText();
-  }
+  document.body.append(card);
+  const input = { f: 0, s: 0, speed: 1.65, yaw: 0, pitch: 0 };
+  let saved1F = null;
+  function drive(f, s, speed, yaw, pitch) { input.f = f; input.s = s; input.speed = speed; input.yaw = yaw; input.pitch = pitch; }
 
   // ---------- 씬 구성 ----------
   function build() {
@@ -667,87 +625,8 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     }
   }
 
-  // ---------- 입력 (2층일 때만 가로채서 1층 조작과 분리) ----------
-  const pointers = new Map();
-  let downAt = null, lastPinch = 0;
   const raycaster = new T.Raycaster();
   const ndc = new T.Vector2();
-  const onCanvas = (e) => active && e.target === cv;
-  window.addEventListener('pointerdown', (e) => {
-    if (!onCanvas(e)) return;
-    e.stopImmediatePropagation(); e.preventDefault();
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    downAt = { x: e.clientX, y: e.clientY, t: performance.now() };
-    cv.setPointerCapture?.(e.pointerId);
-  }, true);
-  window.addEventListener('pointermove', (e) => {
-    if (!active || !pointers.has(e.pointerId)) return;
-    e.stopImmediatePropagation();
-    const p = pointers.get(e.pointerId);
-    const dx = e.clientX - p.x, dy = e.clientY - p.y;
-    p.x = e.clientX; p.y = e.clientY;
-    if (pointers.size === 1) {
-      if (mode === 'walk') {
-        walkGoal.yaw -= dx * 0.006;
-        walkGoal.pitch = Math.max(-0.12, Math.min(0.18, walkGoal.pitch - dy * 0.004));
-      } else {
-        goal.yaw -= dx * 0.006;
-        goal.pitch = Math.max(-0.05, Math.min(1.25, goal.pitch + dy * 0.004));
-      }
-    } else if (pointers.size === 2) {
-      const [a, b] = [...pointers.values()];
-      const dist = Math.hypot(a.x - b.x, a.y - b.y);
-      if (lastPinch) {
-        if (mode === 'walk') walkGoal.dist = Math.max(2.5, Math.min(18, walkGoal.dist * (lastPinch / dist)));
-        else goal.radius = Math.max(9, Math.min(100, goal.radius * (lastPinch / dist)));
-      }
-      lastPinch = dist;
-    }
-  }, true);
-  const up = (e) => {
-    if (!active || !pointers.has(e.pointerId)) return;
-    e.stopImmediatePropagation();
-    pointers.delete(e.pointerId);
-    if (pointers.size < 2) lastPinch = 0;
-    if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6 && performance.now() - downAt.t < 500) pick(e.clientX, e.clientY);
-    downAt = null;
-  };
-  window.addEventListener('pointerup', up, true);
-  window.addEventListener('pointercancel', up, true);
-  for (const type of ['click', 'dblclick', 'mousedown', 'mouseup', 'touchstart', 'touchmove', 'touchend', 'contextmenu']) {
-    window.addEventListener(type, (e) => { if (onCanvas(e)) e.stopImmediatePropagation(); }, true);
-  }
-  window.addEventListener('wheel', (e) => {
-    if (!onCanvas(e)) return;
-    e.stopImmediatePropagation(); e.preventDefault();
-    if (mode === 'walk') walkGoal.dist = Math.max(2.5, Math.min(18, walkGoal.dist * Math.exp(e.deltaY * 0.0012)));
-    else goal.radius = Math.max(9, Math.min(100, goal.radius * Math.exp(e.deltaY * 0.0012)));
-  }, { capture: true, passive: false });
-  window.addEventListener('keydown', (e) => {
-    if (!active) return;
-    const tag = (e.target?.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
-    const key = e.key.toLowerCase();
-    if (key === 'shift') shift = true;
-    if (mode === 'walk' && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
-      keysDown.add(key);
-      e.stopImmediatePropagation(); e.preventDefault();
-      return;
-    }
-    const upL = () => focus(focusLevel < 0 ? 0 : Math.min(LEVELS - 1, focusLevel + 1));
-    const dnL = () => focus(focusLevel < 0 ? 0 : Math.max(0, focusLevel - 1));
-    const map = { arrowleft: () => (goal.yaw += 0.12), a: () => (goal.yaw += 0.12), arrowright: () => (goal.yaw -= 0.12), d: () => (goal.yaw -= 0.12), arrowup: upL, w: upL, arrowdown: dnL, s: dnL, escape: () => (selected >= 0 ? clearSelection() : showAll()) };
-    const fn = map[e.key.toLowerCase()];
-    if (fn) { e.stopImmediatePropagation(); e.preventDefault(); fn(); }
-  }, true);
-  window.addEventListener('keyup', (e) => {
-    const key = e.key.toLowerCase();
-    if (key === 'shift') shift = false;
-    keysDown.delete(key);
-    if (active && /^(arrow|[wasd]$)/i.test(e.key)) e.stopImmediatePropagation();
-  }, true);
-  window.addEventListener('blur', () => { keysDown.clear(); shift = false; });
-
   function pick(cx, cy) {
     const rect = cv.getBoundingClientRect();
     ndc.set(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
@@ -771,7 +650,6 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       ? `<div class="lh-row"><img src="${s.photo}" alt=""><div><strong>${s.name}</strong><small>${label} · ${s.id}</small><br><small>예시로 등록된 자리예요</small></div></div><div class="lh-actions"><button type="button" data-act="close">닫기</button></div>`
       : `<div class="lh-row"><div><strong>빈자리 · ${label}</strong><small>등대 별빛 서고 · ${s.id}</small><br><small>노을 바다가 보이는 서가 자리예요</small></div></div><div class="lh-actions"><button type="button" data-act="close">닫기</button><button type="button" class="lh-primary" data-act="reg">이 자리 등록하기</button></div>`;
     card.classList.add('is-on');
-    if (mode === 'orbit' && focusLevel !== s.level) focus(s.level);
   }
   card.addEventListener('click', (e) => {
     const act = e.target.closest('button')?.dataset.act;
@@ -799,22 +677,29 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
 
   function setActive(on) {
     if (on && !built) build();
+    if (on && !active) {
+      saved1F = getLook();
+      Object.assign(player, SPAWN);
+      camInit = false;
+      setLook(0, 0);
+    } else if (!on && active && saved1F) {
+      setLook(saved1F.yaw, saved1F.pitch);
+    }
     active = !!on;
-    overlay.classList.toggle('is-on', active);
-    levelsEl.classList.toggle('is-on', active);
     document.body.classList.toggle('lh-theme2-on', active);
     if (!active) clearSelection();
-    else {
-      Object.assign(player, SPAWN);
-      Object.assign(walk, { yaw: 0, pitch: 0, dist: 3.7 });
-      camInit = false;
-      Object.assign(walkGoal, walk);
-      keysDown.clear();
-      setWalk();
-    }
     syncBtn();
     notify(active ? '🗼 2층 · 등대 별빛 서고(1,000칸)로 이동했어요.' : '🌸 1층 · 별빛 벚꽃 정원으로 돌아왔어요.');
   }
+
+  // 1층 하단 버튼을 2층에서 누르면 2층에 맞게 안내 (1층 화면이 열리지 않게)
+  document.addEventListener('click', (e) => {
+    if (!active) return;
+    const b = e.target.closest?.('#prepare,#myChild');
+    if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    notify(b.id === 'prepare' ? '🗼 서가의 빈 칸을 눌러 자리를 골라주세요. 2층 자리 등록은 결제 연동과 함께 열려요.' : '🗼 2층에 등록된 아이가 아직 없어요.');
+  }, true);
 
   function render(dt, now) {
     if (!built) return;
@@ -822,48 +707,43 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     if (Math.abs(camera.aspect - w / h) > 1e-3) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
     const k = 1 - Math.exp(-dt * 4.5);
     const t = now * 0.001;
-    // 내 캐릭터 이동 (걷기 모드: 키보드 WASD·방향키 / 발바닥 조이스틱)
-    if (mode === 'walk') {
-      const jv = getJoystick?.() || { x: 0, y: 0 };
-      let f = (keysDown.has('w') || keysDown.has('arrowup') ? 1 : 0) - (keysDown.has('s') || keysDown.has('arrowdown') ? 1 : 0) - (jv.y || 0);
-      let s = (keysDown.has('d') || keysDown.has('arrowright') ? 1 : 0) - (keysDown.has('a') || keysDown.has('arrowleft') ? 1 : 0) + (jv.x || 0);
+    // 내 캐릭터 이동: 1층과 같은 입력값(WASD·방향키·발바닥 조이스틱·Shift/W 두 번 달리기)과 같은 속도
+    {
+      const yaw = input.yaw;
+      let f = input.f, s = input.s;
       const len = Math.hypot(f, s);
       if (len > 1) { f /= len; s /= len; }
       if (len > 0.01) {
-        const sp = (shift ? 3.0 : 1.65) * dt;
-        const fx = -Math.sin(walk.yaw), fz = -Math.cos(walk.yaw), rx = Math.cos(walk.yaw), rz = -Math.sin(walk.yaw);
-        const dx = (fx * f + rx * s) * sp, dz = (fz * f + rz * s) * sp;
+        const sp = input.speed * dt;
+        const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp, dz = (-Math.cos(yaw) * f - Math.sin(yaw) * s) * sp;
         if (!tryMove(player.x + dx, player.z + dz)) { tryMove(player.x + dx, player.z) || tryMove(player.x, player.z + dz); }
       }
       const gy = surfaceAt(player.x, player.z, player.y);
       player.y = gy > player.y ? gy : Math.max(gy, player.y - 9 * dt);
     }
-    if (visitor) visitor.updatePose(player, walk.yaw, dt, t, player.y, false);
+    if (visitor) visitor.updatePose(player, input.yaw, dt, t, player.y, false);
     updateNpcs(dt, t);
-    if (mode !== 'walk' && Math.abs(camera.fov - 46) > 0.05) { camera.fov += (46 - camera.fov) * k; camera.updateProjectionMatrix(); }
-    if (mode === 'walk') {
-      // 1층(테마1)과 같은 3인칭 카메라: always-third-person.js 공식 + 같은 아바타 설정값
-      for (const key of ['yaw', 'pitch']) walk[key] += (walkGoal[key] - walk[key]) * (1 - Math.exp(-dt * 12));
-      // 1층 실측값(cameraTrace): 발 기준 뒤 3.725m·오른쪽 0.65m·높이 1.944m, 캐릭터 몸통(0.725m)을 바라봄, fov 61
-      const h0 = 1.944 + T.MathUtils.clamp(-walk.pitch * 0.8, -0.2, 0.35);
+    {
+      // 1층 follow 카메라와 같은 공식(stable-follow.js) + 1층 실측 배치값
+      const yaw = input.yaw, pitch = input.pitch;
+      const h0 = 1.965 + T.MathUtils.clamp(-pitch * 0.8, -0.2, 0.35);
       let back = 3.725, side = 0.65;
-      for (let d = back; d >= 1.1; d -= 0.12) { const q = d / back; const x = player.x + Math.sin(walk.yaw) * d + Math.cos(walk.yaw) * side * q, z = player.z + Math.cos(walk.yaw) * d - Math.sin(walk.yaw) * side * q; if (!blocked(x, z, player.y + 0.6)) { side *= q; back = d; break; } if (d - 0.12 < 1.1) { back = 1.1; side *= 1.1 / 3.725; } }
-      const want = new T.Vector3(player.x + Math.sin(walk.yaw) * back + Math.cos(walk.yaw) * side, player.y + h0, player.z + Math.cos(walk.yaw) * back - Math.sin(walk.yaw) * side);
+      for (let d = back; d >= 1.1; d -= 0.12) { const q = d / back; const x = player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, z = player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q; if (!blocked(x, z, player.y + 0.6)) { side *= q; back = d; break; } if (d - 0.12 < 1.1) { back = 1.1; side *= 1.1 / 3.725; } }
+      const want = new T.Vector3(player.x + Math.sin(yaw) * back + Math.cos(yaw) * side, player.y + h0, player.z + Math.cos(yaw) * back - Math.sin(yaw) * side);
       if (!camInit) { camPos.copy(want); camInit = true; }
       camPos.lerp(want, 1 - Math.exp(-Math.min(0.1, dt) * 24));
       camera.position.copy(camPos);
-      camera.lookAt(player.x, player.y + 0.725 + Math.sin(walk.pitch) * 2, player.z);
+      camera.lookAt(player.x - Math.sin(yaw) * 2.4, player.y + 0.59 + Math.sin(pitch) * 5, player.z - Math.cos(yaw) * 2.4);
       const zoom = Math.max(0.65, Math.min(2.2, Number(getZoom?.()) || 1));
       const zf = Math.max(26, Math.min(82, 61 / zoom));
       const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, 0.65 / camera.aspect)) * 180 / Math.PI;
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
-    } else {
-      for (const key of ['yaw', 'pitch', 'radius', 'ty']) view[key] += (goal[key] - view[key]) * k;
-      const cp = Math.cos(view.pitch);
-      const fit = camera.aspect < 1 ? Math.min(2.1, 1.05 / camera.aspect) : 1;
-      const rad = view.radius * fit;
-      camera.position.set(Math.sin(view.yaw) * cp * rad, view.ty + Math.sin(view.pitch) * rad, Math.cos(view.yaw) * cp * rad);
-      camera.lookAt(0, view.ty, 0);
+    }
+    // 상단 위치 표시 (1층과 같은 형식: "2층 · 위치")
+    {
+      const r = Math.hypot(player.x, player.z);
+      const lvl = Math.max(0, Math.min(LEVELS - 1, Math.round((player.y - BASE_Y) / LEVEL_H)));
+      setWhere(r < radiusAt(player.y) ? (player.y > BASE_Y + 1 ? `2층 · 서가 ${String(lvl + 1).padStart(2, '0')}` : '2층 · 등대 1층') : r < 20 ? '2층 · 등대 광장' : '2층 · 입구');
     }
     beamPivot.rotation.y = t * 0.45;
     lanternMat.opacity = 0.88 + Math.sin(t * 2.1) * 0.06;
@@ -872,5 +752,5 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     renderer.render(scene, camera);
   }
 
-  return { get active() { return active; }, setActive, render, TOTAL };
+  return { get active() { return active; }, setActive, render, drive, pickAt: pick, TOTAL };
 }
