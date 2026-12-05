@@ -397,7 +397,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   let prevShadow = null, shadowFrame = 0;
   let ferris = null; // 대관람차 (천천히 회전, 곤돌라는 늘 똑바로)
   // 등대 안에서 카메라와 내 캐릭터 사이를 가리는 계단·발코니는 캐릭터 둘레만 비쳐 보이게 (가림 구멍)
-  const holeU = { uHoleOn: { value: 0 }, uHolePC: { value: new T.Vector2(0.5, 0.5) }, uHolePD: { value: 4 }, uHoleR: { value: 0.27 }, uHoleRes: { value: new T.Vector2(1, 1) } };
+  const holeU = { uHoleOn: { value: 0 }, uHolePC: { value: new T.Vector2(0.5, 0.5) }, uHolePD: { value: 4 }, uHoleR: { value: 0.27 }, uHoleY: { value: 99 }, uHoleRes: { value: new T.Vector2(1, 1) } };
   const patchHole = (m) => {
     if (!m || m.userData.lhHole || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) return;
     m.userData.lhHole = true;
@@ -405,8 +405,11 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     m.onBeforeCompile = (sh, r) => {
       prev?.call(m, sh, r);
       Object.assign(sh.uniforms, holeU);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vLhW;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 lw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n lw = instanceMatrix * lw;\n#endif\n lw = modelMatrix * lw; vLhW = lw.xyz; }');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uHoleOn, uHolePD, uHoleR;\nuniform vec2 uHolePC, uHoleRes;')
+        .replace('#include <common>', '#include <common>\nuniform float uHoleOn, uHolePD, uHoleR, uHoleY;\nuniform vec2 uHolePC, uHoleRes;\nvarying vec3 vLhW;')
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 if (uHoleOn > 0.5) {
   float vd = vViewPosition.z;
@@ -414,12 +417,13 @@ if (uHoleOn > 0.5) {
   vec2 dd = (sp - uHolePC) * vec2(uHoleRes.x / uHoleRes.y, 1.0);
   float inC = 1.0 - smoothstep(uHoleR * 0.7, uHoleR, length(dd));
   float cut = inC * step(vd, uHolePD - 1.1);
+  cut = max(cut, 1.05 * step(uHoleY, vLhW.y) * step(vd, uHolePD - 0.3));   // 카메라와 캐릭터 사이 머리 위 계단·발코니
   if (vd < 0.75) cut = 2.0;
   float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   if (ign < cut * 0.86) discard;
 }`);
     };
-    m.customProgramCacheKey = () => 'lhHole1';
+    m.customProgramCacheKey = () => 'lhHole2';
     m.needsUpdate = true;
   };
   const holeTmp = new T.Vector3(), holeRes = new T.Vector2();
@@ -1436,6 +1440,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         camera.updateMatrixWorld();
         holeTmp.set(player.x, player.y + 0.95, player.z).applyMatrix4(camera.matrixWorldInverse);
         holeU.uHolePD.value = -holeTmp.z;
+        holeU.uHoleY.value = player.y + 1.75;
         holeTmp.set(player.x, player.y + 0.95, player.z).project(camera);
         holeU.uHolePC.value.set((holeTmp.x + 1) / 2, (holeTmp.y + 1) / 2);
         renderer.getDrawingBufferSize(holeRes); holeU.uHoleRes.value.copy(holeRes);
