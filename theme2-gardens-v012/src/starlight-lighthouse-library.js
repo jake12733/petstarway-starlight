@@ -61,8 +61,8 @@ function drawNiche(img) {
   const [c, ctx] = canvas(256, 128);
   // 벽 (크림 석회)
   const wall = ctx.createLinearGradient(0, 0, 0, 128);
-  wall.addColorStop(0, '#f1e3cb');
-  wall.addColorStop(1, '#e6d3b6');
+  wall.addColorStop(0, '#ead2ad');
+  wall.addColorStop(1, '#ddc199');
   ctx.fillStyle = wall;
   ctx.fillRect(0, 0, 256, 128);
   noise(ctx, 256, 128, 260, 0.25, false);
@@ -74,7 +74,7 @@ function drawNiche(img) {
     ctx.fillRect(x + (x ? 0 : 9), 0, 1, 128);
   }
   // 아치 벽감 (안쪽 따뜻한 불빛)
-  const ax = 70, ay = 8, aw = 116, ah = 108;
+  const ax = 52, ay = 6, aw = 152, ah = 112;
   ctx.save();
   archPath(ctx, ax - 6, ay - 4, aw + 12, ah + 8);
   ctx.fillStyle = '#f9efdf';
@@ -82,9 +82,9 @@ function drawNiche(img) {
   ctx.restore();
   archPath(ctx, ax, ay, aw, ah);
   const g = ctx.createRadialGradient(ax + aw / 2, ay + ah * 0.55, 6, ax + aw / 2, ay + ah * 0.55, aw * 0.75);
-  g.addColorStop(0, '#ffe6b0');
-  g.addColorStop(0.55, '#f6c27c');
-  g.addColorStop(1, '#c98a52');
+  g.addColorStop(0, '#ffefc4');
+  g.addColorStop(0.5, '#f9b866');
+  g.addColorStop(1, '#cf7f43');
   ctx.fillStyle = g;
   ctx.fill();
   ctx.save();
@@ -296,7 +296,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   let active = false;
   let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, glowPts;
   const seatMap = [];
-  const view = { yaw: 0, pitch: 0.42, radius: 60, ty: 12.5 };
+  const view = { yaw: 0, pitch: 0.27, radius: 66, ty: 14.5 };
   const goal = { ...view };
   let focusLevel = -1;
   let selected = -1;
@@ -346,7 +346,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   }
   function showAll() {
     focusLevel = -1;
-    Object.assign(goal, { radius: 60, pitch: 0.42, ty: 12.5 });
+    Object.assign(goal, { radius: 66, pitch: 0.27, ty: 14.5 });
     syncLevelText();
   }
   function focus(level) {
@@ -487,8 +487,8 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     // 꽃밭 · 덤불 · 데이지 · 억새 · 나무 · 볼라드 조명
     {
       const d = new T.Object3D();
-      const bush = new T.InstancedMesh(new T.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), greenDark, 220);
-      const daisy = new T.InstancedMesh(new T.IcosahedronGeometry(0.13, 0), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), 2200);
+      const bush = new T.InstancedMesh(new T.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), M(0x789a57, { roughness: 0.95 }), 220);
+      const daisy = new T.InstancedMesh(new T.IcosahedronGeometry(0.16, 0), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), 3600);
       const white = new T.Color(0xfffcf5), yellow = new T.Color(0xffe27a), pink = new T.Color(0xffd8e4);
       let di = 0;
       const beds = [];
@@ -505,8 +505,8 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
         d.rotation.set(0, hash(i) * 3, 0);
         d.updateMatrix();
         bush.setMatrixAt(i, d.matrix);
-        const n = 10;
-        for (let k = 0; k < n && di < 2200; k++, di++) {
+        const n = 16;
+        for (let k = 0; k < n && di < 3600; k++, di++) {
           const aa = hash(di + 900) * Math.PI * 2, rr = Math.sqrt(hash(di + 1900)) * s * 1.3;
           d.position.set(x + Math.cos(aa) * rr, s * 0.62 * (1 - (rr / (s * 1.4)) ** 2) + 0.12, z + Math.sin(aa) * rr * 0.8);
           d.scale.setScalar(0.8 + hash(di) * 0.7);
