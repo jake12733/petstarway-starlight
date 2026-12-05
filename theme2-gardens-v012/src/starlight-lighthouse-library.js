@@ -632,9 +632,6 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
           plane.userData.boardId = b.id;
           scene.add(plane);
           boardFaces.push(plane);
-          const lab = labelSprite(b.id === 'left' ? '🏛️ 석재 게시판 · 글 보기 · 쓰기' : `🕯️ ${month}월 반려동물 기일 · 프로필 보기`);
-          lab.position.set(b.cx, 5.05, b.cz);
-          scene.add(lab);
         }
       }
     } catch (e) { console.warn('[theme2] stone boards skipped', e); }
