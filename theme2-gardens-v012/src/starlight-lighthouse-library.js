@@ -32,7 +32,7 @@ const STONE_BOARDS = [
   { id: 'left', cx: -7.6, cz: 23.5, rotY: 0.62653, w: 3.12, h: 1.88, y: 1.92 },
   { id: 'right', cx: 7.6, cz: 23.5, rotY: -0.62653, w: 3.12, h: 1.88, y: 1.92 },
 ];
-const SKY_URL = 'assets/theme2/sunset-sky-v1.jpg';
+const SKY_URL = 'assets/theme2/sunset-sky-v2.jpg';
 const SEATS_URL = 'assets/theme2/lighthouse-seats-v3.json';
 const COLLISION_URL = 'assets/theme2/collision-v5.json'; // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
 const LEVELS = 10;
@@ -614,7 +614,7 @@ if (uHoleOn > 0.5) {
 
     // 하늘: Blender로 만든 '저물어가는 노을' 360° 파노라마 (해가 수평선에 반쯤 걸린 순간)
     const SUN_DIR = new T.Vector3(-230, 0, -470).normalize();
-    const SKY_SUN_U = 0.4336; // Blender 파노라마에서 해가 있는 가로 위치
+    const SKY_SUN_U = 0.4266; // 하늘 그림 속 해(지움) 자리 = 새 해 자리 // Blender 파노라마에서 해가 있는 가로 위치
     const skyRotY = (SKY_SUN_U - 0.5) * Math.PI * 2 - Math.atan2(SUN_DIR.z, SUN_DIR.x) + Math.PI; // 하늘의 해 = 햇빛·그림자 방향과 일치
     scene.backgroundRotation = new T.Euler(0, skyRotY, 0);
     scene.environmentRotation = new T.Euler(0, skyRotY, 0);
@@ -910,7 +910,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       new T.TextureLoader().load('assets/theme2/sun-v2.png', (st) => {
         st.colorSpace = T.SRGBColorSpace;
         const sun = new T.Sprite(new T.SpriteMaterial({ map: st, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
-        sun.position.copy(new T.Vector3(-230, 0, -470).normalize().multiplyScalar(470)).setY(5.6);
+        sun.position.copy(new T.Vector3(-230, 0, -470).normalize().multiplyScalar(470)).setY(12.5); // 원래 하늘 그림의 해가 있던 높이 (수평선 바로 위)
         sun.scale.set(210, 210, 1);
         sun.renderOrder = -1;
         scene.add(sun); sunParts.push(sun);
