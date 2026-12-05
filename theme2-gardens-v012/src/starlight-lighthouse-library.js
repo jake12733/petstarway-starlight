@@ -13,6 +13,7 @@ import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
 const MODEL_URL = 'assets/theme2/lighthouse-v3.glb';
+const SKY_URL = 'assets/theme2/sunset-sky-v1.jpg';
 const SEATS_URL = 'assets/theme2/lighthouse-seats-v1.json';
 const LEVELS = 10;
 const ROWS = 4;
@@ -397,7 +398,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     built = true;
     scene = new T.Scene();
     scene.background = new T.Color(0xf2a98e);
-    scene.fog = new T.Fog(0xf0b29e, 120, 520);
+    scene.fog = new T.Fog(0xf0ae9c, 140, 560);
     camera = new T.PerspectiveCamera(61, 1, 0.1, 1400);
     const tex = (c, rx = 1, ry = 1) => {
       const t = new T.CanvasTexture(c);
@@ -409,17 +410,26 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     };
     const glowTexture = tex(glowTex());
 
-    // 하늘 (Blender 렌더와 같은 금빛→분홍→보라 노을) + 해 + 원경
-    const skyMat = new T.MeshBasicMaterial({ map: tex(skyTex()), side: T.BackSide, fog: false });
-    const sky = new T.Mesh(new T.SphereGeometry(900, 40, 20), skyMat);
-    scene.add(sky);
-    const sun = new T.Mesh(new T.CircleGeometry(10, 40), new T.MeshBasicMaterial({ color: 0xfff1cc, fog: false }));
-    sun.position.set(-230, 9, -470);
-    sun.lookAt(0, 9, 0);
-    scene.add(sun);
-    sunHalo = new T.Sprite(new T.SpriteMaterial({ map: glowTexture, color: 0xffc48a, transparent: true, opacity: 0.85, depthWrite: false, fog: false, blending: T.AdditiveBlending }));
-    sunHalo.position.set(-229, 9, -468);
-    sunHalo.scale.set(130, 130, 1);
+    // 하늘: Blender로 만든 '저물어가는 노을' 360° 파노라마 (해가 수평선에 반쯤 걸린 순간)
+    const SUN_DIR = new T.Vector3(-230, 0, -470).normalize();
+    const SKY_SUN_U = 0.4336; // Blender 파노라마에서 해가 있는 가로 위치
+    const skyRotY = (SKY_SUN_U - 0.5) * Math.PI * 2 - Math.atan2(SUN_DIR.z, SUN_DIR.x);
+    scene.backgroundRotation = new T.Euler(0, skyRotY, 0);
+    scene.environmentRotation = new T.Euler(0, skyRotY, 0);
+    new T.TextureLoader().load(SKY_URL, (skyTexture) => {
+      skyTexture.mapping = T.EquirectangularReflectionMapping;
+      skyTexture.colorSpace = T.SRGBColorSpace;
+      scene.background = skyTexture;
+      try {
+        const pm = new T.PMREMGenerator(renderer);
+        scene.environment = pm.fromEquirectangular(skyTexture).texture;
+        scene.environmentIntensity = 0.6;
+        pm.dispose();
+      } catch (e) { console.warn('env map skipped', e); }
+    });
+    sunHalo = new T.Sprite(new T.SpriteMaterial({ map: glowTexture, color: 0xffa36a, transparent: true, opacity: 0.55, depthWrite: false, fog: false, blending: T.AdditiveBlending }));
+    sunHalo.position.copy(SUN_DIR).multiplyScalar(520).setY(4);
+    sunHalo.scale.set(150, 110, 1);
     scene.add(sunHalo);
 
     // 바다 (윤슬 텍스처 흐름) + 해 반사
@@ -443,9 +453,9 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     }
 
     // 조명 + 하늘빛 반사(환경맵)
-    scene.add(new T.HemisphereLight(0xffd7c2, 0x8f6f7c, 1.6));
-    const sunLight = new T.DirectionalLight(0xffa874, 2.4);
-    sunLight.position.set(-120, 40, -240);
+    scene.add(new T.HemisphereLight(0xf0b8cc, 0x7c5a72, 1.55));
+    const sunLight = new T.DirectionalLight(0xff9a62, 2.2);
+    sunLight.position.set(-115, 22, -235);
     scene.add(sunLight);
     const fill = new T.DirectionalLight(0xffe6d4, 0.9);
     fill.position.set(30, 50, 90);
@@ -455,14 +465,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       pl.position.set(0, floorY(i * 3) + 2.2, -2);
       scene.add(pl);
     }
-    try {
-      const envScene = new T.Scene();
-      envScene.add(new T.Mesh(new T.SphereGeometry(50, 32, 16), new T.MeshBasicMaterial({ map: skyMat.map, side: T.BackSide })));
-      const pm = new T.PMREMGenerator(renderer);
-      scene.environment = pm.fromScene(envScene, 0.04).texture;
-      scene.environmentIntensity = 0.55;
-      pm.dispose();
-    } catch (e) { console.warn('env map skipped', e); }
+
 
     // 등불실 회전 불빛 (모델 위에 겹침)
     lanternMat = new T.MeshBasicMaterial({ color: 0xffdf9e, transparent: true, opacity: 0 });
@@ -771,7 +774,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     }
     beamPivot.rotation.y = t * 0.45;
     lanternMat.opacity = 0.88 + Math.sin(t * 2.1) * 0.06;
-    sunHalo.material.opacity = 0.75 + Math.sin(t * 0.7) * 0.08;
+    sunHalo.material.opacity = 0.5 + Math.sin(t * 0.7) * 0.06;
     seaMap.offset.set(t * 0.004, t * 0.01);
     renderer.render(scene, camera);
   }
