@@ -1835,6 +1835,65 @@ export function mountStarlightAddons({
   const shareBtn = makeDockBtn('slShareBtn', '📸 공유 카드');
   // 별빛 기능 창에서 소원등 · 촛불·헌화 · 기다리는 아이 항목은 숨김 (테마1·테마2 공통, 2026-12-05 태현님 요청)
   for (const b of [lanternBtn, tributeBtn, waitingBtn]) { b.hidden = true; b.style.display = 'none'; }
+  // BGM 버튼은 위쪽 음소거가 있으니 숨기고, 그 자리에 '등록 자리 확인' (2026-12-06 태현님 요청)
+  bgmBtn.hidden = true; bgmBtn.style.display = 'none';
+  const mySeatsBtn = makeDockBtn('slMySeatsBtn', '📍 등록 자리 확인');
+  dockGrid.insertBefore(mySeatsBtn, bgmBtn);
+  {
+    const st = document.createElement('style');
+    st.textContent = `
+    #slMySeats{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);max-height:80vh;overflow:auto;z-index:80;display:none;
+      background:linear-gradient(180deg,rgba(38,32,64,.97),rgba(26,24,48,.97));color:#f6ecff;border:1px solid rgba(255,214,170,.22);border-radius:20px;padding:18px;box-shadow:0 18px 50px rgba(20,10,40,.5);font-family:inherit}
+    #slMySeats.is-on{display:block}
+    #slMySeats .ms-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+    #slMySeats h2{margin:0;font-size:19px}
+    #slMySeats .ms-sub{margin:0 0 12px;font-size:12.5px;color:#d9c9ee}
+    #slMySeats h3{margin:12px 0 8px;font-size:13.5px;color:#ffd9a8}
+    #slMySeats button{font:inherit;cursor:pointer;border:0;border-radius:12px}
+    #slMySeats .ms-close{background:rgba(255,255,255,.12);color:#fff;padding:6px 12px;font-size:12.5px}
+    #slMySeats .ms-seat{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:11px 12px;margin-bottom:8px;background:rgba(255,255,255,.07);color:#f6ecff;border:1px solid rgba(255,255,255,.1)}
+    #slMySeats .ms-seat:hover{background:rgba(242,191,114,.18);border-color:rgba(242,191,114,.5)}
+    #slMySeats .ms-seat strong{display:block;font-size:14px}
+    #slMySeats .ms-seat small{display:block;font-size:11.5px;color:#cbb8e6;margin-top:2px}
+    #slMySeats .ms-go{flex:none;font-size:12px;font-weight:700;color:#2b1a10;background:linear-gradient(180deg,#f2bf72,#d99a4e);padding:6px 10px;border-radius:999px}
+    #slMySeats .ms-empty{font-size:12.5px;color:#d9c9ee;background:rgba(255,255,255,.05);border-radius:12px;padding:12px;margin:0 0 8px}
+    #slMySeats .ms-act{width:100%;padding:10px;font-weight:700;color:#2b1a10;background:linear-gradient(180deg,#f2bf72,#d99a4e)}`;
+    document.head.appendChild(st);
+  }
+  const seatsPanel = document.createElement('div');
+  seatsPanel.id = 'slMySeats';
+  document.body.appendChild(seatsPanel);
+  const seatLabel = (id) => {
+    const m = /G(\d+)-W(\d+)-R(\d+)-C(\d+)/.exec(String(id || ''));
+    return m ? `1층 · 정원 ${m[1]} · 벽 ${m[2]} · ${Number(m[3])}단 ${Number(m[4])}열` : String(id || '');
+  };
+  const closeSeats = () => seatsPanel.classList.remove('is-on');
+  async function openMySeats() {
+    const api = window.petstarwaySeats;
+    seatsPanel.innerHTML = '<div class="ms-head"><h2>📍 등록 자리 확인</h2><button type="button" class="ms-close" data-ms="close">닫기</button></div><p class="ms-sub">불러오는 중…</p>';
+    seatsPanel.classList.add('is-on');
+    let rows = null, failed = false;
+    try { rows = await api?.mine(); } catch { failed = true; }
+    let h1 = '';
+    if (failed) h1 = '<p class="ms-empty">자리 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>';
+    else if (rows === null) h1 = '<p class="ms-empty">로그인하면 내가 등록한 자리를 모두 볼 수 있어요.</p><button type="button" class="ms-act" data-ms="login">로그인</button>';
+    else if (!rows.length) h1 = '<p class="ms-empty">아직 등록한 자리가 없어요.</p><button type="button" class="ms-act" data-ms="register">자리 등록하기</button>';
+    else h1 = rows.map((r) => `<button type="button" class="ms-seat" data-id="${String(r.id).replace(/"/g, '')}"><span><strong>${(r.name || '우리 아이').replace(/</g, '&lt;')}</strong><small>${seatLabel(r.id)}</small></span><span class="ms-go">순간이동</span></button>`).join('');
+    const n = Array.isArray(rows) ? rows.length : 0;
+    seatsPanel.innerHTML = `<div class="ms-head"><h2>📍 등록 자리 확인</h2><button type="button" class="ms-close" data-ms="close">닫기</button></div>
+      <p class="ms-sub">${n ? `내가 등록한 자리 ${n}개 · 누르면 그 자리로 순간이동해요.` : '내가 등록한 자리를 한눈에 보고 바로 찾아갈 수 있어요.'}</p>
+      <h3>🌸 1층 벚꽃 정원</h3>${h1}
+      <h3>🗼 2층 등대 별빛 서고</h3><p class="ms-empty">아직 등록한 자리가 없어요. 2층 자리 등록은 결제 연동과 함께 열려요.</p>`;
+  }
+  seatsPanel.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const api = window.petstarwaySeats;
+    if (b.dataset.ms === 'close') return closeSeats();
+    if (b.dataset.ms === 'login') { closeSeats(); api?.login(); return; }
+    if (b.dataset.ms === 'register') { closeSeats(); api?.register(); return; }
+    if (b.dataset.id) { closeSeats(); api?.visit(b.dataset.id); }
+  });
+  mySeatsBtn.addEventListener('click', (e) => { e.stopPropagation(); openMySeats(); });
 
   const dockToggleBtn = dockHead.querySelector('#slDockToggle');
   const themeOpenBtn = dockHead.querySelector('#slThemeOpenBtn');

@@ -6,7 +6,7 @@ import {readLaunchAccess,launchPeriodText} from './launch-access.js';
 import {mountSurfaceProbe} from './surface-probe.js';
 import {seatArrivalMessage,seatBlockedMessage} from './owned-toy-controls.js';
 import {mountMyPage} from './my-page.js';
-import {mountStarlightAddons} from './starlight-addons.js?v=20261205ui1';
+import {mountStarlightAddons} from './starlight-addons.js?v=20261206ui2';
 import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261205seat2';
 import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.js';
 import {PORTAL_POS} from './starlight-heaven-portal.js?v=20261202nowings';
@@ -147,6 +147,8 @@ workshopFlow=makeWorkshopFlow({login:action=>demo.loginFor(action),register:()=>
 const myPage=mountMyPage({login:()=>demo.loginFor('account'),register:()=>demo.start(selected),visit:visitOwnedSeat,editPhoto:id=>demo.open(layout.slotById.get(id),{photo:true}),readLetters:async id=>{const s=layout.slotById.get(id);focusSlot(s);await memorial.open(s);await memorial.letters({top:true});},toys:()=>workshopFlow.inventory(),pause:()=>{release();route=null;animation=null;}});
 const starlightAddons=mountStarlightAddons({T,scene,renderCamera,renderer,canvas,layout,picks,guideGarden,teleportGarden,teleportTo,travel,notify,getPosition:()=>camera.position,groundAt,profile,getSelectedSlot:()=>selected,getZoom:()=>targetZoom,setZoom,nudgeZoom,visitor,renderNow:()=>renderer.render(scene,renderCamera)});
 const lighthouse2=createLighthouseLibrary({T,renderer,canvas,notify,getPlazaBoards:()=>starlightAddons?.plazaBoards,openGuide:()=>openGuide(),openWorkshop:()=>workshopFlow?.open(),getZoom:()=>currentZoom,getLook:()=>({yaw,pitch}),setLook:(y,p)=>{yaw=y;pitch=p;},setWhere:(t)=>{const w=$('where');if(w&&w.textContent!==t)w.textContent=t;}});
+// 별빛 기능 창 '등록 자리 확인'용: 내 자리 목록 · 순간이동 (2026-12-06)
+window.petstarwaySeats={signedIn:()=>!!client.sub,mine:async()=>{if(!client.sub)return null;await client.session?.().catch?.(()=>{});return await client.mine();},visit:id=>{const go=()=>visitOwnedSeat(id);if(lighthouse2.active){lighthouse2.setActive(false);setTimeout(go,120);}else go();},login:()=>demo?.loginFor('account'),register:()=>$('prepare')?.click()};
 
 if(shop){workshopItems=makeWorkshopItems(scene,c,shop);
 let studioPose=null;workshopStudio=makeWorkshopStudio({visitor,renderSettings:renderer,lights:[evening.hemisphere,evening.moon,evening.fill,...shop.inner.children.filter(o=>o.isPointLight)],displayOrigin:shop.displayWorld,onOpen:()=>{studioPose=snapshot();release();route=null;},onClose:()=>{if(studioPose){camera.position.copy(studioPose.p);yaw=studioPose.yaw;pitch=studioPose.pitch;baseFov=studioPose.baseFov;viewName=studioPose.viewName;visitor.restoreState(studioPose.avatar,camera.position);followController.restore(studioPose.rig);studioPose=null;}workshopItems.cancelPreview();release();}});atelierPanel=makeAtelierPanel({items:workshopItems,studio:workshopStudio,flow:workshopFlow});}
