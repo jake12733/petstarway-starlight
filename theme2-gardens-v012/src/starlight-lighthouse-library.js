@@ -12,7 +12,7 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v17.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v18.glb';
 const INTERIOR_URL = 'assets/theme2/interiors-v3.glb';
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
@@ -34,7 +34,7 @@ const STONE_BOARDS = [
 ];
 const SKY_URL = 'assets/theme2/sunset-sky-v1.jpg';
 const SEATS_URL = 'assets/theme2/lighthouse-seats-v2.json';
-const COLLISION_URL = 'assets/theme2/collision-v4.json'; // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
+const COLLISION_URL = 'assets/theme2/collision-v5.json'; // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
 const LEVELS = 10;
 const ROWS = 4;
 const COLS = 25;
@@ -396,6 +396,33 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, seaU = null, seaMat = null, modelReady = false, sunShadow = null;
   let prevShadow = null, shadowFrame = 0;
   let ferris = null; // 대관람차 (천천히 회전, 곤돌라는 늘 똑바로)
+  // 등대 안에서 카메라와 내 캐릭터 사이를 가리는 계단·발코니는 캐릭터 둘레만 비쳐 보이게 (가림 구멍)
+  const holeU = { uHoleOn: { value: 0 }, uHolePC: { value: new T.Vector2(0.5, 0.5) }, uHolePD: { value: 4 }, uHoleR: { value: 0.24 }, uHoleRes: { value: new T.Vector2(1, 1) } };
+  const patchHole = (m) => {
+    if (!m || m.userData.lhHole || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) return;
+    m.userData.lhHole = true;
+    const prev = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => {
+      prev?.call(m, sh, r);
+      Object.assign(sh.uniforms, holeU);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uHoleOn, uHolePD, uHoleR;\nuniform vec2 uHolePC, uHoleRes;')
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if (uHoleOn > 0.5) {
+  float vd = vViewPosition.z;
+  vec2 sp = gl_FragCoord.xy / uHoleRes;
+  vec2 dd = (sp - uHolePC) * vec2(uHoleRes.x / uHoleRes.y, 1.0);
+  float inC = 1.0 - smoothstep(uHoleR * 0.7, uHoleR, length(dd));
+  float cut = inC * step(vd, uHolePD - 1.1);
+  if (vd < 0.75) cut = 2.0;
+  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  if (ign < cut * 0.86) discard;
+}`);
+    };
+    m.customProgramCacheKey = () => 'lhHole1';
+    m.needsUpdate = true;
+  };
+  const holeTmp = new T.Vector3(), holeRes = new T.Vector2();
   // 해 방향 (해가 지는 쪽, 고도 약 12°) → 길게 늘어진 노을 그림자
   const SUN_SHADOW_DIR = new T.Vector3(-0.44, 0.36, -0.9).normalize();
   const SHADOW_HALF = window.innerWidth < 900 ? 34 : 46;
@@ -844,6 +871,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         };
         ferris.update(0);
       }
+      out.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(patchHole); });
       modelReady = true;
       console.info('[theme2] lighthouse model', { draws, instanced: inst });
       if (active) notify('🗼 2층 · 등대 별빛 서고(1,000칸)에 오신 걸 환영해요.');
@@ -1401,6 +1429,18 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     }
     if (pick2.open) pickerCamera(dt);
+    {
+      const inTower = !inside && !pick2.open && Math.hypot(player.x, player.z) < radiusAt(player.y) + 0.6;
+      holeU.uHoleOn.value = inTower ? 1 : 0;
+      if (inTower) {
+        camera.updateMatrixWorld();
+        holeTmp.set(player.x, player.y + 0.95, player.z).applyMatrix4(camera.matrixWorldInverse);
+        holeU.uHolePD.value = -holeTmp.z;
+        holeTmp.set(player.x, player.y + 0.95, player.z).project(camera);
+        holeU.uHolePC.value.set((holeTmp.x + 1) / 2, (holeTmp.y + 1) / 2);
+        renderer.getDrawingBufferSize(holeRes); holeU.uHoleRes.value.copy(holeRes);
+      }
+    }
     // 상단 위치 표시 (1층과 같은 형식: "2층 · 위치")
     {
       const r = Math.hypot(player.x, player.z);
