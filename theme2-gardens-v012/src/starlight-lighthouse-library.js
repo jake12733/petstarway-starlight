@@ -12,7 +12,7 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v15.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v16.glb';
 const INTERIOR_URL = 'assets/theme2/interiors-v3.glb';
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
@@ -34,7 +34,7 @@ const STONE_BOARDS = [
 ];
 const SKY_URL = 'assets/theme2/sunset-sky-v1.jpg';
 const SEATS_URL = 'assets/theme2/lighthouse-seats-v2.json';
-const COLLISION_URL = 'assets/theme2/collision-v2.json'; // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
+const COLLISION_URL = 'assets/theme2/collision-v3.json'; // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
 const LEVELS = 10;
 const ROWS = 4;
 const COLS = 25;
@@ -395,6 +395,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   let active = false;
   let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, seaU = null, seaMat = null, modelReady = false, sunShadow = null;
   let prevShadow = null, shadowFrame = 0;
+  let ferris = null; // 대관람차 (천천히 회전, 곤돌라는 늘 똑바로)
   // 해 방향 (해가 지는 쪽, 고도 약 12°) → 길게 늘어진 노을 그림자
   const SUN_SHADOW_DIR = new T.Vector3(-0.44, 0.36, -0.9).normalize();
   const SHADOW_HALF = window.innerWidth < 900 ? 34 : 46;
@@ -769,9 +770,12 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       };
       const groups = new Map();
       const singles = [];
+      const wheelParts = [], gondParts = [];
+      const fwTag = (o) => { for (let p = o; p; p = p.parent) { if (/^FWWheel/.test(p.name)) return { t: 'wheel' }; const m = /^FWGondola(\d+)$/.exec(p.name); if (m) return { t: 'gond', i: Number(m[1]), node: p }; } return null; };
       root.traverse((o) => {
         if (!o.isMesh) return;
         fixMat(o.material);
+        { const tg = fwTag(o); if (tg) { (tg.t === 'wheel' ? wheelParts : gondParts).push({ o, tg }); return; } }
         const key = o.geometry.uuid + '|' + o.material.uuid;
         if (!groups.has(key)) groups.set(key, []);
         if (o.isInstancedMesh) {
@@ -803,6 +807,42 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         draws++;
       }
       scene.add(out);
+      // 대관람차: 바퀴는 허브 축(로컬 X)으로 회전, 곤돌라 12개는 테를 따라 돌되 늘 아래로 매달림
+      const hub = root.getObjectByName('FWHub');
+      if (hub && wheelParts.length) {
+        const hubPos = new T.Vector3(), hubQ = new T.Quaternion(), hs = new T.Vector3();
+        hub.matrixWorld.decompose(hubPos, hubQ, hs);
+        const hubInv = hub.matrixWorld.clone().invert();
+        const pivot = new T.Group(); pivot.position.copy(hubPos); pivot.quaternion.copy(hubQ);
+        const spin = new T.Group(); pivot.add(spin);
+        for (const { o } of wheelParts) { const m = new T.Mesh(o.geometry, o.material); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(hubInv, o.matrixWorld); m.castShadow = m.receiveShadow = true; spin.add(m); }
+        scene.add(pivot);
+        const nodes = new Map();
+        for (const g of gondParts) nodes.set(g.tg.i, g.tg.node);
+        const ids = [...nodes.keys()].sort((a, b) => a - b);
+        const base = ids.map((i) => { const n = nodes.get(i); const p = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(); n.matrixWorld.decompose(p, q, s); return { local: p.clone().sub(hubPos).applyQuaternion(hubQ.clone().invert()), q }; });
+        const first = nodes.get(ids[0]); const firstInv = first.matrixWorld.clone().invert();
+        const parts = gondParts.filter((g) => g.tg.i === ids[0]).map(({ o }) => {
+          const im = new T.InstancedMesh(o.geometry, o.material, ids.length);
+          im.frustumCulled = false; im.castShadow = im.receiveShadow = true;
+          scene.add(im);
+          return { im, rel: new T.Matrix4().multiplyMatrices(firstInv, o.matrixWorld) };
+        });
+        const ax = new T.Vector3(1, 0, 0), tmpV = new T.Vector3(), tmpM = new T.Matrix4(), one = new T.Vector3(1, 1, 1);
+        ferris = {
+          update(t) {
+            const a = t * 0.045;                                        // 약 140초에 한 바퀴
+            spin.rotation.x = a;
+            base.forEach((b, k) => {
+              tmpV.copy(b.local).applyAxisAngle(ax, a).applyQuaternion(hubQ).add(hubPos);
+              tmpM.compose(tmpV, b.q, one);
+              for (const p of parts) p.im.setMatrixAt(k, new T.Matrix4().multiplyMatrices(tmpM, p.rel));
+            });
+            for (const p of parts) p.im.instanceMatrix.needsUpdate = true;
+          },
+        };
+        ferris.update(0);
+      }
       modelReady = true;
       console.info('[theme2] lighthouse model', { draws, instanced: inst });
       if (active) notify('🗼 2층 · 등대 별빛 서고(1,000칸)에 오신 걸 환영해요.');
@@ -1387,6 +1427,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     lanternMat.opacity = 0.88 + Math.sin(t * 2.1) * 0.06;
     sunHalo.material.opacity = 0.5 + Math.sin(t * 0.7) * 0.06;
     if (seaU) seaU.uSeaT.value = t;
+    ferris?.update(t);
     renderer.render(scene, camera);
   }
 
