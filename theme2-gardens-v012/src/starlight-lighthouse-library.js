@@ -12,7 +12,7 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v20.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v21.glb';
 const INTERIOR_URL = 'assets/theme2/interiors-v3.glb';
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
@@ -397,6 +397,11 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   let prevShadow = null, shadowFrame = 0;
   let ferris = null; // 대관람차 (천천히 회전, 곤돌라는 늘 똑바로)
   let modelRoot = null, sunParts = []; // 클릭 가림 검사용 모델 / Blender로 만든 노을 해
+  // 앉기 · 관람차 탑승 (Blender s32_sit_ride.py: 앉을 자리 좌표 + 탑승 객실 + 탑승 카메라 모션)
+  let seatPts = [], ridePath = null, sitting = null, ride = null, ferrisAng = 0, rideCabin = null;
+  fetch('assets/theme2/sit-points-v1.json').then((r) => r.json()).then((j) => { seatPts = j.seats || []; }).catch(() => {});
+  fetch('assets/theme2/ferris-ride-v1.json').then((r) => r.json()).then((j) => { ridePath = j; }).catch(() => {});
+  const FERRIS_C = { x: 36, z: -30 }, RIDE_TIME = 48;
   // 등대 안에서 카메라와 내 캐릭터 사이를 가리는 계단·발코니는 캐릭터 둘레만 비쳐 보이게 (가림 구멍)
   const holeU = { uHoleOn: { value: 0 }, uHolePC: { value: new T.Vector2(0.5, 0.5) }, uHolePD: { value: 4 }, uHoleR: { value: 0.27 }, uHoleY: { value: 99 }, uHoleRes: { value: new T.Vector2(1, 1) } };
   const patchHole = (m) => {
@@ -803,11 +808,13 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       };
       const groups = new Map();
       const singles = [];
-      const wheelParts = [], gondParts = [];
+      const wheelParts = [], gondParts = []; let rideCabinParts = null;
       const fwTag = (o) => { for (let p = o; p; p = p.parent) { if (/^FWWheel/.test(p.name)) return { t: 'wheel' }; const m = /^FWGondola(\d+)$/.exec(p.name); if (m) return { t: 'gond', i: Number(m[1]), node: p }; } return null; };
       root.traverse((o) => {
         if (!o.isMesh) return;
         fixMat(o.material);
+        { let cabNode = null; for (let p = o; p; p = p.parent) if (/^FWRideCabin/.test(p.name) && !p.isMesh) { cabNode = p; break; } if (!cabNode && /^FWRideCabin/.test(o.name)) cabNode = o;
+          if (cabNode) { (rideCabinParts ||= []).push({ o, node: cabNode }); return; } }
         { const tg = fwTag(o); if (tg) { (tg.t === 'wheel' ? wheelParts : gondParts).push({ o, tg }); return; } }
         { let sn = null; for (let p = o; p; p = p.parent) { const mm = /^SunArt([A-Za-z]+\d?)/.exec(p.name); if (mm) { sn = mm[1]; break; } }
           if (sn) {
@@ -870,19 +877,31 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
           return { im, rel: new T.Matrix4().multiplyMatrices(firstInv, o.matrixWorld) };
         });
         const ax = new T.Vector3(1, 0, 0), tmpV = new T.Vector3(), tmpM = new T.Matrix4(), one = new T.Vector3(1, 1, 1);
+        const hideM = new T.Matrix4().makeScale(0, 0, 0);
         ferris = {
-          update(t) {
-            const a = t * 0.045;                                        // 약 140초에 한 바퀴
+          hide: -1,
+          // a = 바퀴 회전각 (평소 약 140초에 한 바퀴, 탑승 중에는 RIDE_TIME초에 한 바퀴)
+          update(a) {
             spin.rotation.x = a;
             base.forEach((b, k) => {
               tmpV.copy(b.local).applyAxisAngle(ax, a).applyQuaternion(hubQ).add(hubPos);
               tmpM.compose(tmpV, b.q, one);
-              for (const p of parts) p.im.setMatrixAt(k, new T.Matrix4().multiplyMatrices(tmpM, p.rel));
+              for (const p of parts) p.im.setMatrixAt(k, k === this.hide ? hideM : new T.Matrix4().multiplyMatrices(tmpM, p.rel));
             });
             for (const p of parts) p.im.instanceMatrix.needsUpdate = true;
           },
+          hangAt(k, a, out) { return out.copy(base[k].local).applyAxisAngle(ax, a).applyQuaternion(hubQ).add(hubPos); },
+          lowest(a) { let bk = 0, by = 1e9; base.forEach((b, k) => { const y = this.hangAt(k, a, tmpV).y; if (y < by) { by = y; bk = k; } }); return bk; },
+          count: base.length,
         };
         ferris.update(0);
+        if (rideCabinParts?.length) {
+          const cn = rideCabinParts[0].node; const cnInv = cn.matrixWorld.clone().invert();
+          const cq = new T.Quaternion(); cn.matrixWorld.decompose(new T.Vector3(), cq, new T.Vector3());
+          const grp = new T.Group(); grp.quaternion.copy(cq); grp.visible = false;
+          for (const { o } of rideCabinParts) { const m = new T.Mesh(o.geometry, o.material); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(cnInv, o.matrixWorld); m.material.side = T.FrontSide; grp.add(m); }
+          scene.add(grp); rideCabin = grp;
+        }
       }
       out.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(patchHole); });
       modelRoot = out;
@@ -1224,7 +1243,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   }
 
   function setActive(on) {
-    if (!on) { closePicker2(); closeCheckout(); }
+    if (!on) { closePicker2(); closeCheckout(); if (ride) endRide(); if (sitting) standUp(); }
     if (on && !built) build();
     if (on && !active) {
       saved1F = getLook();
@@ -1312,6 +1331,76 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     askPill.classList.toggle('is-on', on);
     if (on) { askPill.style.left = ((projV.x * 0.5 + 0.5) * window.innerWidth).toFixed(1) + 'px'; askPill.style.top = ((-projV.y * 0.5 + 0.5) * window.innerHeight).toFixed(1) + 'px'; }
   }
+  // ---------- 앉기 · 관람차 탑승 ----------
+  const actPill = document.createElement('button');
+  actPill.type = 'button'; actPill.className = 'lh-enter-pill'; actPill.style.zIndex = '40';
+  document.body.append(actPill);
+  const rideBar = document.createElement('div');
+  rideBar.id = 'lhRideBar';
+  rideBar.innerHTML = '<span class="rb-t">🎡 관람차 탑승 중</span><button type="button" class="rb-x">내리기</button>';
+  const rbStyle = document.createElement('style');
+  rbStyle.textContent = '#lhRideBar{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:45;display:none;align-items:center;gap:12px;padding:9px 10px 9px 16px;border-radius:999px;background:rgba(30,24,52,.82);color:#fff;font-size:14px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25)}#lhRideBar.is-on{display:flex}#lhRideBar button{border:0;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;background:linear-gradient(180deg,#f2bf72,#d99a4e);color:#2b1a10;cursor:pointer}';
+  document.head.appendChild(rbStyle); document.body.append(rideBar);
+  rideBar.querySelector('.rb-x').addEventListener('click', (e) => { e.stopPropagation(); endRide(); });
+  let pillAct = null;
+  actPill.addEventListener('click', (e) => { e.stopPropagation(); if (pillAct?.t === 'sit') sitDown(pillAct.i); else if (pillAct?.t === 'ride') startRide(); else if (pillAct?.t === 'stand') standUp(); });
+  function nearSeat() {
+    let bi = -1, bd = 1.6;
+    for (let i = 0; i < seatPts.length; i++) { const s = seatPts[i]; if (Math.abs(s.p[1] - player.y) > 1.2) continue; const d = Math.hypot(player.x - s.p[0], player.z - s.p[2]); if (d < bd) { bd = d; bi = i; } }
+    return bi;
+  }
+  function sitDown(i) {
+    const pt = seatPts[i]; if (!pt) return;
+    sitting = { i, pt, yaw: Math.atan2(pt.f[0], pt.f[2]), back: { x: player.x, z: player.z } };
+    player.x = pt.p[0]; player.z = pt.p[2];
+    clearSelection();
+    notify(pt.k === 'gazebo' ? '🪑 정자에 앉았어요. 이동 키를 누르면 일어나요.' : pt.k === 'hall' ? '🌸 꽃나무 아래 벤치에 앉았어요. 이동 키를 누르면 일어나요.' : '🪑 벤치에 앉았어요. 이동 키를 누르면 일어나요.');
+  }
+  function standUp() {
+    if (!sitting) return;
+    const pt = sitting.pt, yaw = sitting.yaw;
+    let ok = false;
+    for (const d of [0.75, 1.0, 1.3]) { const x = pt.p[0] + pt.f[0] * d, z = pt.p[2] + pt.f[2] * d; if (!blocked(x, z, player.y + 0.2)) { player.x = x; player.z = z; ok = true; break; } }
+    if (!ok) { player.x = sitting.back.x; player.z = sitting.back.z; }
+    sitting = null;
+    visitor?.setSitting?.(false);
+    visitor?.restoreState?.({ heading: yaw, phase: 0 }, player);
+    camInit = false;
+  }
+  function startRide() {
+    if (!ferris || !ridePath || ride) return;
+    if (sitting) standUp();
+    const k = ferris.lowest(ferrisAng);
+    ride = { k, t0: performance.now(), yaw0: input.yaw, pitch0: input.pitch, back: { x: player.x, z: player.z, y: player.y } };
+    clearSelection();
+    rideBar.classList.add('is-on');
+    notify('🎡 관람차에 탔어요. 한 바퀴 도는 동안 마우스로 둘러볼 수 있어요.');
+  }
+  function endRide() {
+    if (!ride) return;
+    const b = ride.back; ride = null;
+    rideBar.classList.remove('is-on');
+    if (rideCabin) rideCabin.visible = false;
+    player.x = b.x; player.z = b.z; player.y = b.y;
+    camInit = false;
+    notify('🎡 관람차에서 내렸어요.');
+  }
+  function updateActPill() {
+    const free = active && !inside && !pick2.open && !ride && camera && !document.querySelector('dialog[open]') && !document.getElementById('lhCheckout')?.classList.contains('is-on');
+    let act = null, wp = null;
+    if (free) {
+      if (sitting) { act = { t: 'stand' }; wp = [sitting.pt.p[0], sitting.pt.p[1] + 1.55, sitting.pt.p[2]]; }
+      else if (ferris && ridePath && Math.hypot(player.x - FERRIS_C.x, player.z - FERRIS_C.z) < 8.5) { act = { t: 'ride' }; wp = [player.x, player.y + 2.3, player.z]; }
+      else { const i = nearSeat(); if (i >= 0) { act = { t: 'sit', i }; const s = seatPts[i]; wp = [s.p[0], s.p[1] + 1.1, s.p[2]]; } }
+    }
+    pillAct = act;
+    if (!act) { actPill.classList.remove('is-on'); return; }
+    actPill.textContent = act.t === 'ride' ? '🎡 관람차 타기' : act.t === 'stand' ? '🚶 일어나기' : (seatPts[act.i].k === 'gazebo' ? '🪑 정자에 앉기' : '🪑 앉기');
+    projV.set(wp[0], wp[1], wp[2]).project(camera);
+    const on = projV.z < 1 && Math.abs(projV.x) < 1.05 && Math.abs(projV.y) < 1.05;
+    actPill.classList.toggle('is-on', on);
+    if (on) { actPill.style.left = ((projV.x * 0.5 + 0.5) * window.innerWidth).toFixed(1) + 'px'; actPill.style.top = ((-projV.y * 0.5 + 0.5) * window.innerHeight).toFixed(1) + 'px'; }
+  }
   function updateEnterPills() {
     const show = active && !inside && camera && !document.querySelector('dialog[open]');
     const w = window.innerWidth, h = window.innerHeight;
@@ -1365,7 +1454,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     }, undefined, (err) => { interiorLoading = false; console.warn('[theme2] interior load failed', err); notify('실내를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); });
   }
   function enterBuilding(id) {
-    if (!active || inside) return;
+    if (!active || inside || ride) return;
+    if (sitting) standUp();
     loadInteriors(() => {
       const r = ROOMS[id];
       inside = id;
@@ -1508,7 +1598,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       let f = input.f, s = input.s;
       const len = Math.hypot(f, s);
       if (len > 1) { f /= len; s /= len; }
-      if (len > 0.01 && !pick2.open) {
+      if (sitting && len > 0.3) standUp();
+      if (len > 0.01 && !pick2.open && !sitting && !ride) {
         const sp = input.speed * dt;
         const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp, dz = (-Math.cos(yaw) * f - Math.sin(yaw) * s) * sp;
         if (!tryMove(player.x + dx, player.z + dz)) { tryMove(player.x + dx, player.z) || tryMove(player.x, player.z + dz); }
@@ -1522,7 +1613,17 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       const dz = player.z - r.cz, dx = player.x - r.cx;
       if ((inside === 'desk' && dz > 7.7 && Math.abs(dx) < 1.2) || (inside === 'shop' && dz > 5.35 && Math.abs(dx) < 1.1)) exitBuilding();
     }
-    if (visitor) visitor.updatePose(player, input.yaw, dt, t, player.y, false);
+    if (visitor) {
+      if (ride) { visitor.updatePose(player, input.yaw, dt, t, player.y, true); }
+      else if (sitting) {
+        const sp = sitting.pt, sc = visitor.dimensions.scale;
+        visitor.setSitting?.(true);
+        visitor.g.visible = true;
+        visitor.g.rotation.y = sitting.yaw;
+        visitor.place(sp.p[0], sp.p[1] + 0.03 + visitor.dimensions.minY - 0.68 * sc, sp.p[2]);
+        visitor.update(dt, 0, 0, t);
+      } else visitor.updatePose(player, input.yaw, dt, t, player.y, false);
+    }
     updateNpcs(dt, t);
     {
       // 1층 follow 카메라와 같은 공식(stable-follow.js) + 1층 실측 배치값
@@ -1557,6 +1658,23 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     }
     if (pick2.open) pickerCamera(dt);
+    if (ride && ferris && ridePath) {
+      const u = Math.min(1, (performance.now() - ride.t0) / 1000 / RIDE_TIME);
+      const fi = u * ridePath.n, i0 = Math.floor(fi), i1 = Math.min(ridePath.n, i0 + 1), w = fi - i0;
+      const lerp3 = (A) => [0, 1, 2].map((c) => A[i0][c] * (1 - w) + A[i1][c] * w);
+      const off = lerp3(ridePath.off), dir = lerp3(ridePath.dir);
+      const hang = ferris.hangAt(ride.k, ferrisAng, new T.Vector3());
+      if (rideCabin) { rideCabin.position.copy(hang); rideCabin.visible = true; }
+      // 마우스로 둘러보기: 탑승 중 드래그한 만큼 시선을 더 돌림
+      const yawOff = input.yaw - ride.yaw0, pitchOff = T.MathUtils.clamp(input.pitch - ride.pitch0, -0.5, 0.6);
+      const d = new T.Vector3(dir[0], dir[1], dir[2]).applyAxisAngle(new T.Vector3(0, 1, 0), yawOff);
+      d.y += pitchOff; d.normalize();
+      camera.position.set(hang.x + off[0], hang.y + off[1], hang.z + off[2]);
+      camera.lookAt(camera.position.x + d.x * 40, camera.position.y + d.y * 40, camera.position.z + d.z * 40);
+      if (Math.abs(camera.fov - 70) > 0.01) { camera.fov = 70; camera.updateProjectionMatrix(); }
+      rideBar.querySelector('.rb-t').textContent = u < 0.42 ? '🎡 천천히 올라가는 중…' : u < 0.58 ? '🌅 꼭대기 · 노을 바다가 한눈에' : '🎡 내려가는 중…';
+      if (u >= 1) endRide();
+    }
     {
       const inTower = !inside && !pick2.open && Math.hypot(player.x, player.z) < radiusAt(player.y) + 0.6;
       holeU.uHoleOn.value = inTower ? 1 : 0;
@@ -1581,6 +1699,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     }
     updateEnterPills();
     updateAskPill();
+    updateActPill();
     lobbyStaff?.update(dt, 0, 0, t);
     deskStaff?.update(dt, 0, 0, t);
     shopStaff?.update(dt, 0, 0, t);
@@ -1598,7 +1717,11 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     lanternMat.opacity = 0.88 + Math.sin(t * 2.1) * 0.06;
     sunHalo.material.opacity = 0.5 + Math.sin(t * 0.7) * 0.06;
     if (seaU) seaU.uSeaT.value = t;
-    ferris?.update(t);
+    if (ferris) {
+      ferrisAng += dt * (ride ? (Math.PI * 2) / RIDE_TIME : 0.045);
+      ferris.hide = ride ? ride.k : -1;
+      ferris.update(ferrisAng);
+    }
     for (const sm of sunParts) sm.material.opacity = 0.96 + 0.04 * Math.sin(t * 0.6);
     renderer.render(scene, camera);
   }
