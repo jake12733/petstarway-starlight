@@ -955,6 +955,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     selected = idx;
     const s = seatMap[idx];
     frames.getMatrixAt(idx, selectMesh.matrix);
+    selectMesh.matrixWorldNeedsUpdate = true;
     selectMesh.visible = true;
     const label = `서가 ${String(s.level + 1).padStart(2, '0')} · ${s.n + 1}번 칸`;
     card.innerHTML = s.occupied
