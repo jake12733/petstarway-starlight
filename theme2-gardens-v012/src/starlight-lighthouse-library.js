@@ -320,7 +320,11 @@ function helixStrip(T, { rIn, rOut, y0, y1, a0, a1, segs, vertical = false, h = 
 export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () => {}, getPlazaBoards = () => null, openGuide = () => {}, openWorkshop = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155 }) {
   let built = false;
   let active = false;
-  let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, modelReady = false;
+  let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, modelReady = false, sunShadow = null;
+  let prevShadow = null, shadowFrame = 0;
+  // 해 방향 (해가 지는 쪽, 고도 약 12°) → 길게 늘어진 노을 그림자
+  const SUN_SHADOW_DIR = new T.Vector3(-0.44, 0.205, -0.9).normalize();
+  const SHADOW_HALF = window.innerWidth < 900 ? 34 : 46;
   const seatMap = [];
   const view = { yaw: 0, pitch: 0.26, radius: 80, ty: 16 };
   const goal = { ...view };
@@ -509,10 +513,19 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     }
 
     // 조명 + 하늘빛 반사(환경맵)
-    scene.add(new T.HemisphereLight(0xf0b8cc, 0x7c5a72, 1.55));
-    const sunLight = new T.DirectionalLight(0xff9a62, 2.2);
+    scene.add(new T.HemisphereLight(0xf0b8cc, 0x6e4c66, 1.3));
+    const sunLight = new T.DirectionalLight(0xff9a62, 2.5);
     sunLight.position.set(-115, 22, -235);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(window.innerWidth < 900 ? 1024 : 2048, window.innerWidth < 900 ? 1024 : 2048);
+    Object.assign(sunLight.shadow.camera, { left: -SHADOW_HALF, right: SHADOW_HALF, top: SHADOW_HALF, bottom: -SHADOW_HALF, near: 1, far: 320 });
+    sunLight.shadow.camera.updateProjectionMatrix();
+    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.normalBias = 0.05;
+    sunLight.shadow.radius = 3;
     scene.add(sunLight);
+    scene.add(sunLight.target);
+    sunShadow = sunLight;
     const fill = new T.DirectionalLight(0xffe6d4, 0.9);
     fill.position.set(30, 50, 90);
     scene.add(fill);
@@ -609,12 +622,14 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
           const m = new T.Mesh(first.geometry, first.material);
           m.matrixAutoUpdate = false;
           m.matrix.copy(first.matrixWorld);
+          m.castShadow = m.receiveShadow = true;
           out.add(m);
         } else {
           const im = new T.InstancedMesh(first.geometry, first.material, list.length);
           list.forEach((o, i) => im.setMatrixAt(i, o.matrixWorld));
           im.instanceMatrix.needsUpdate = true;
           im.computeBoundingSphere();
+          im.castShadow = im.receiveShadow = true;
           out.add(im);
           inst += list.length;
         }
@@ -872,6 +887,17 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       setLook(saved1F.yaw, saved1F.pitch);
     }
     if (!on && inside) { inside = null; roomBar.classList.remove('is-on'); }
+    if (on && !active) {
+      prevShadow = { enabled: renderer.shadowMap.enabled, type: renderer.shadowMap.type };
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = T.PCFSoftShadowMap;
+      renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.needsUpdate = true;
+    } else if (!on && active && prevShadow) {
+      renderer.shadowMap.enabled = prevShadow.enabled;
+      renderer.shadowMap.type = prevShadow.type;
+      renderer.shadowMap.autoUpdate = true;
+    }
     active = !!on;
     document.body.classList.toggle('lh-theme2-on', active);
     if (!active) updateEnterPills();
@@ -960,6 +986,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     interiorLoading = true;
     notify('🏛️ 실내를 준비하고 있어요…');
     new GLTFLoader().load(INTERIOR_URL, (gltf) => {
+      gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       scene.add(gltf.scene);
       buildInteriorExtras();
       try { renderer.compile(scene, camera); } catch {}
@@ -1053,6 +1080,14 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       }
     }
     updateEnterPills();
+    if (sunShadow) {
+      const snap = (v) => Math.round(v / 0.5) * 0.5;
+      const tx = snap(player.x), ty = player.y, tz = snap(player.z);
+      sunShadow.target.position.set(tx, ty, tz);
+      sunShadow.position.set(tx + SUN_SHADOW_DIR.x * 140, ty + SUN_SHADOW_DIR.y * 140, tz + SUN_SHADOW_DIR.z * 140);
+      sunShadow.target.updateMatrixWorld();
+      if ((shadowFrame++ & 1) === 0) renderer.shadowMap.needsUpdate = true;
+    }
     beamPivot.rotation.y = t * 0.45;
     lanternMat.opacity = 0.88 + Math.sin(t * 2.1) * 0.06;
     sunHalo.material.opacity = 0.5 + Math.sin(t * 0.7) * 0.06;
