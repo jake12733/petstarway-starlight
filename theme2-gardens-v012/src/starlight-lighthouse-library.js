@@ -9,6 +9,10 @@
 
 import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
+import { thirdPersonPose } from './always-third-person.js';
+
+// 1층 layout-config.json의 avatar 값과 동일
+const THEME1_CAM = { avatar: { thirdPersonDistance: 3.7, thirdPersonHeight: 2.05, shoulderOffset: 0.65 } };
 
 const LEVELS = 10;
 const ROWS = 4;
@@ -294,7 +298,7 @@ function helixStrip(T, { rIn, rOut, y0, y1, a0, a1, segs, vertical = false, h = 
   return g;
 }
 
-export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () => {}, getJoystick = () => null, avatarHeight = 1.25 }) {
+export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () => {}, getJoystick = () => null, getZoom = () => 1, avatarHeight = 1.65 }) {
   let built = false;
   let active = false;
   let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, glowPts;
@@ -307,7 +311,9 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   let mode = 'walk';
   const SPAWN = { x: 0, y: 0, z: 42 };
   const player = { ...SPAWN };
-  const walk = { yaw: 0, pitch: 0.16, dist: 4.8 };
+  const walk = { yaw: 0, pitch: 0, dist: 3.7 };
+  let camInit = false;
+  const camPos = new T.Vector3();
   const walkGoal = { ...walk };
   const keysDown = new Set();
   let shift = false, visitor = null;
@@ -1120,7 +1126,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     if (pointers.size === 1) {
       if (mode === 'walk') {
         walkGoal.yaw -= dx * 0.006;
-        walkGoal.pitch = Math.max(-0.25, Math.min(1.1, walkGoal.pitch + dy * 0.004));
+        walkGoal.pitch = Math.max(-0.6, Math.min(0.6, walkGoal.pitch - dy * 0.004));
       } else {
         goal.yaw -= dx * 0.006;
         goal.pitch = Math.max(-0.05, Math.min(1.25, goal.pitch + dy * 0.004));
@@ -1237,7 +1243,8 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     if (!active) clearSelection();
     else {
       Object.assign(player, SPAWN);
-      Object.assign(walk, { yaw: 0, pitch: 0.16, dist: 4.8 });
+      Object.assign(walk, { yaw: 0, pitch: 0, dist: 3.7 });
+      camInit = false;
       Object.assign(walkGoal, walk);
       keysDown.clear();
       setWalk();
@@ -1270,29 +1277,19 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     }
     if (visitor) visitor.updatePose(player, walk.yaw, dt, t, player.y, false);
     updateNpcs(dt, t);
-    const wantFov = mode === 'walk' ? 64 : 46;
-    if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov += (wantFov - camera.fov) * k; camera.updateProjectionMatrix(); }
+    if (mode !== 'walk' && Math.abs(camera.fov - 46) > 0.05) { camera.fov += (46 - camera.fov) * k; camera.updateProjectionMatrix(); }
     if (mode === 'walk') {
-      for (const key of ['yaw', 'pitch', 'dist']) walk[key] += (walkGoal[key] - walk[key]) * (1 - Math.exp(-dt * 8));
-      const fit = camera.aspect < 1 ? Math.min(1.6, 0.9 / camera.aspect) : 1;
-      const dist = walk.dist * fit;
-      const hd = Math.cos(walk.pitch) * dist, hy = Math.sin(walk.pitch) * dist;
-      const head = player.y + 1.25;
-      let cx = player.x + Math.sin(walk.yaw) * hd, cz = player.z + Math.cos(walk.yaw) * hd, cy = Math.max(player.y + 0.6, head + 0.55 + hy);
-      for (let i = 1; i <= 10; i++) {
-        const q = i / 10;
-        if (blocked(player.x + (cx - player.x) * q, player.z + (cz - player.z) * q, player.y + 0.6)) {
-          const qq = Math.max(0.12, ((i - 1) / 10) * 0.92);
-          cx = player.x + (cx - player.x) * qq; cz = player.z + (cz - player.z) * qq; cy = head + (cy - head) * qq;
-          break;
-        }
-      }
-      if (player.y > BASE_Y + 1 && Math.hypot(player.x, player.z) < radiusAt(player.y)) cy = Math.min(cy, player.y + 2.55);
-      camera.position.set(cx, cy, cz);
-      // 1층처럼 캐릭터 너머 먼 곳을 바라봐서 하늘·수평선이 함께 보이게
-      const ahead = 12, look = Math.max(-0.05, walk.pitch * 0.45);
-      const lx = player.x - Math.sin(walk.yaw) * ahead, lz = player.z - Math.cos(walk.yaw) * ahead;
-      camera.lookAt(lx, cy - Math.tan(look) * (ahead + hd) + 0.15, lz);
+      // 1층(테마1)과 같은 3인칭 카메라: always-third-person.js 공식 + 같은 아바타 설정값
+      for (const key of ['yaw', 'pitch']) walk[key] += (walkGoal[key] - walk[key]) * (1 - Math.exp(-dt * 12));
+      const pose = thirdPersonPose(player, walk.yaw, walk.pitch, THEME1_CAM, (x, z) => blocked(x, z, player.y + 0.6), player.y);
+      if (!camInit) { camPos.copy(pose.position); camInit = true; }
+      camPos.lerp(pose.position, 1 - Math.exp(-dt * 14));
+      camera.position.copy(camPos);
+      camera.lookAt(pose.target);
+      const zoom = Math.max(0.65, Math.min(2.2, Number(getZoom?.()) || 1));
+      const zf = Math.max(26, Math.min(82, 61 / zoom));
+      const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, 0.65 / camera.aspect)) * 180 / Math.PI;
+      if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     } else {
       for (const key of ['yaw', 'pitch', 'radius', 'ty']) view[key] += (goal[key] - view[key]) * k;
       const cp = Math.cos(view.pitch);
