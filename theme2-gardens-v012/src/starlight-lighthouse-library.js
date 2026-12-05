@@ -13,6 +13,13 @@ import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
 const MODEL_URL = 'assets/theme2/lighthouse-v5.glb';
+const INTERIOR_URL = 'assets/theme2/interiors-v1.glb';
+// 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
+const ROOM_Y = -60;
+const ROOMS = {
+  desk: { cx: -25, cz: 0, spawn: { x: -25, z: 6.0 }, label: '2층 · 안내데스크 (실내)' },
+  shop: { cx: 25, cz: 0, spawn: { x: 25, z: 4.0 }, label: '2층 · 추억 공방 (실내)' },
+};
 // 석고 안내데스크(desk)·추억공방(shop) 건물 (Blender 모델 위치와 동일, rotY = 정면 방향)
 const BUILDINGS = [
   { id: 'desk', x: -22.0, z: 41.0, rotY: 2.64911, w: 9.4, d: 7.4 },
@@ -331,6 +338,8 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   let shift = false, visitor = null, playerTag = null;
   const boardFaces = [];
   const buildingHits = [];
+  const interiorHits = [];
+  let inside = null, interiorLoaded = false, interiorLoading = false;
   const readNickname = () => { try { return localStorage.getItem('petstarway_player_nickname_v1') || '별빛 보호자'; } catch { return '별빛 보호자'; } };
   const npcs = [];
 
@@ -339,6 +348,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   const RAMP_Y0 = floorY(0) + 0.02, RAMP_Y1 = floorY(LEVELS - 1);
   const angN = (x, z) => ((Math.atan2(x, z) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
   function surfaceAt(x, z, curY) {
+    if (curY < -30) return ROOM_Y;
     const r = Math.hypot(x, z);
     let best = r < R_BOTTOM + 1.9 ? (r < radiusAt(BASE_Y) - 0.1 ? BASE_Y + 0.05 : 0.7) : 0.03;
     const th = Math.atan2(x, z);
@@ -358,7 +368,32 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     }
     return best;
   }
+  function roomBlocked(x, z) {
+    if (inside === 'desk') {
+      const dx = x - ROOMS.desk.cx, dz = z - ROOMS.desk.cz, rr = Math.hypot(dx, dz);
+      if (rr > 7.45 && !(Math.abs(dx) < 1.1 && dz > 0)) return true;
+      if (rr > 8.3) return true;
+      if (Math.abs(dx) < 2.5 && dz < -1.8 && dz > -7.6) return true;            // 안내 카운터 + 뒤 벽면
+      for (const sx of [-1, 1]) {
+        if (Math.abs(dx - sx * 5.2) < 0.75 && Math.abs(dz - 1.2) < 1.5) return true; // 벨벳 벤치
+        for (const pz of [2.7, -2.6]) if (Math.hypot(dx - sx * 5.6, dz - pz) < 0.75) return true; // 화분
+      }
+      return false;
+    }
+    if (inside === 'shop') {
+      const dx = x - ROOMS.shop.cx, dz = z - ROOMS.shop.cz;
+      if (Math.abs(dx) > 7.55) return true;
+      if (dz < -4.45) return true;                                                // 진열장
+      if (dz > 5.1 && !(Math.abs(dx) < 1.0)) return true;
+      if (dz > 6.0) return true;
+      if (Math.abs(dx) < 1.95 && Math.abs(dz - 0.6) < 1.05) return true;          // 작업대
+      if (dx > 4.85 && dx < 6.4 && dz > -3.7 && dz < 0.5) return true;            // 주문 카운터
+      return false;
+    }
+    return false;
+  }
   function blocked(x, z, y) {
+    if (y < -30) return roomBlocked(x, z);
     const r = Math.hypot(x, z);
     if (r > 54) return true;
     const tn = angN(x, z);
@@ -745,6 +780,19 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     }
   }
   function pick(cx, cy) {
+    if (inside) {
+      const rr = cv.getBoundingClientRect();
+      ndc.set(((cx - rr.left) / rr.width) * 2 - 1, -((cy - rr.top) / rr.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const ih = raycaster.intersectObjects(interiorHits, false)[0];
+      if (ih) {
+        const act = ih.object.userData.action;
+        if (act === 'exit') return exitBuilding();
+        if (act === 'guide') return openGuide();
+        if (act === 'workshop') return openWorkshop();
+      }
+      return;
+    }
     if (boardFaces.length) {
       const rect0 = cv.getBoundingClientRect();
       ndc.set(((cx - rect0.left) / rect0.width) * 2 - 1, -((cy - rect0.top) / rect0.height) * 2 + 1);
@@ -761,7 +809,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       const fh2 = raycaster.intersectObject(frames, false)[0];
       if (hh && (!fh2 || hh.distance < fh2.distance)) {
         clearSelection();
-        return hh.object.userData.buildingId === 'desk' ? openGuide() : openWorkshop();
+        return enterBuilding(hh.object.userData.buildingId);
       }
     }
     const rect = cv.getBoundingClientRect();
@@ -822,8 +870,10 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     } else if (!on && active && saved1F) {
       setLook(saved1F.yaw, saved1F.pitch);
     }
+    if (!on && inside) { inside = null; roomBar.classList.remove('is-on'); }
     active = !!on;
     document.body.classList.toggle('lh-theme2-on', active);
+    if (!active) updateEnterPills();
     if (!active) clearSelection();
     syncBtn();
     notify(active ? '🗼 2층 · 등대 별빛 서고(1,000칸)로 이동했어요.' : '🌸 1층 · 별빛 벚꽃 정원으로 돌아왔어요.');
@@ -838,6 +888,106 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     if (over) cv.style.cursor = 'pointer';
     else if (cv.style.cursor === 'pointer') cv.style.cursor = '';
   });
+
+  // ---------- 건물 들어가기 · 실내 ----------
+  const enterStyle = document.createElement('style');
+  enterStyle.textContent = `
+  .lh-enter-pill{position:fixed;z-index:29;transform:translate(-50%,-100%);display:none;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,232,194,.65);background:rgba(18,25,48,.86);color:#fff6e6;font:600 13px/1.2 "Pretendard",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(10,12,30,.35);backdrop-filter:blur(6px);white-space:nowrap}
+  .lh-enter-pill:hover{background:rgba(40,46,84,.95)}
+  .lh-enter-pill.is-on{display:inline-flex}
+  #lhRoomBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:30;display:none;gap:8px}
+  #lhRoomBar.is-on{display:flex}
+  #lhRoomBar button{padding:9px 16px;border-radius:999px;border:1px solid rgba(255,232,194,.65);background:rgba(18,25,48,.88);color:#fff6e6;font:600 13px/1.2 "Pretendard",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(10,12,30,.35)}
+  #lhRoomBar button.lh-main{background:#f3d9a4;color:#2a2d48;border-color:#f3d9a4}
+  @media (max-width:700px){#lhRoomBar{top:auto;bottom:150px}.lh-enter-pill{font-size:12px;padding:7px 12px}}
+  `;
+  document.head.append(enterStyle);
+  const enterPills = {};
+  for (const b of BUILDINGS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'lh-enter-pill';
+    btn.textContent = b.id === 'desk' ? '🏛️ 안내데스크 들어가기' : '🧸 추억 공방 들어가기';
+    btn.addEventListener('click', (e) => { e.stopPropagation(); enterBuilding(b.id); });
+    document.body.append(btn);
+    enterPills[b.id] = btn;
+  }
+  const roomBar = document.createElement('div');
+  roomBar.id = 'lhRoomBar';
+  roomBar.innerHTML = '<button type="button" class="lh-main" data-act="main"></button><button type="button" data-act="exit">🚪 밖으로 나가기</button>';
+  roomBar.addEventListener('click', (e) => {
+    const act = e.target.closest('button')?.dataset.act;
+    if (act === 'exit') exitBuilding();
+    if (act === 'main') (inside === 'desk' ? openGuide : openWorkshop)();
+  });
+  document.body.append(roomBar);
+  const projV = new T.Vector3();
+  function updateEnterPills() {
+    const show = active && !inside && camera && !document.querySelector('dialog[open]');
+    const w = window.innerWidth, h = window.innerHeight;
+    for (const b of BUILDINGS) {
+      const el = enterPills[b.id];
+      if (!show) { el.classList.remove('is-on'); continue; }
+      projV.set(b.x, b.id === 'desk' ? 8.6 : 7.6, b.z).project(camera);
+      const on = projV.z < 1 && Math.abs(projV.x) < 1.05 && projV.y < 1.1 && projV.y > -1.0;
+      el.classList.toggle('is-on', on);
+      if (on) { el.style.left = ((projV.x * 0.5 + 0.5) * w).toFixed(1) + 'px'; el.style.top = ((-projV.y * 0.5 + 0.5) * h).toFixed(1) + 'px'; }
+    }
+  }
+  function buildInteriorExtras() {
+    const hit = (w, h, d, x, y, z, action) => {
+      const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ visible: false }));
+      m.position.set(x, y, z); m.userData.action = action; scene.add(m); interiorHits.push(m);
+    };
+    hit(5.0, 2.4, 2.6, -25, ROOM_Y + 1.2, -3.2, 'guide');           // 안내 카운터 + 직원
+    hit(5.0, 3.6, 0.6, -25, ROOM_Y + 2.6, -6.8, 'guide');
+    hit(2.4, 3.2, 0.6, -25, ROOM_Y + 1.6, 8.0, 'exit');
+    hit(3.8, 2.2, 2.0, 25, ROOM_Y + 1.1, 0.6, 'workshop');          // 작업대 · 3D 제작기
+    hit(14.0, 4.0, 0.8, 25, ROOM_Y + 2.0, -5.1, 'workshop');        // 장난감 진열장
+    hit(1.4, 1.4, 4.0, 30.6, ROOM_Y + 0.7, -1.6, 'workshop');       // 주문 카운터
+    hit(2.4, 3.2, 0.6, 25, ROOM_Y + 1.6, 5.6, 'exit');
+    const st = measuredCharacter(avatarHeight, '#b4a181');
+    scene.add(st.g); st.g.rotation.y = 0; st.place(-25, ROOM_Y, -3.3); st.update(0, 0, 0, 0); st.anchorFeet?.(ROOM_Y);
+    st.g.add(nameSprite('안내 직원'));
+    const lamp = (x, y, z, i, d) => { const l = new T.PointLight(0xffc888, i, d, 2); l.position.set(x, y, z); scene.add(l); };
+    lamp(-25, ROOM_Y + 4.3, 0, 60, 16); lamp(-25, ROOM_Y + 2.4, -5, 18, 8);
+    lamp(25, ROOM_Y + 3.8, 0, 55, 16); lamp(21, ROOM_Y + 3.8, -2, 18, 9); lamp(29, ROOM_Y + 3.8, -2, 18, 9);
+  }
+  function loadInteriors(done) {
+    if (interiorLoaded) return done();
+    if (interiorLoading) return;
+    interiorLoading = true;
+    notify('🏛️ 실내를 준비하고 있어요…');
+    new GLTFLoader().load(INTERIOR_URL, (gltf) => {
+      scene.add(gltf.scene);
+      buildInteriorExtras();
+      interiorLoaded = true; interiorLoading = false;
+      done();
+    }, undefined, (err) => { interiorLoading = false; console.warn('[theme2] interior load failed', err); notify('실내를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); });
+  }
+  function enterBuilding(id) {
+    if (!active || inside) return;
+    loadInteriors(() => {
+      const r = ROOMS[id];
+      inside = id;
+      player.x = r.spawn.x; player.z = r.spawn.z; player.y = ROOM_Y;
+      camInit = false;
+      setLook(0, 0);
+      roomBar.querySelector('[data-act="main"]').textContent = id === 'desk' ? '💁 안내 받기' : '🧸 장난감 만들기';
+      roomBar.classList.add('is-on');
+      notify(id === 'desk' ? '🏛️ 안내데스크에 들어왔어요. 직원이나 카운터를 누르면 안내를 받을 수 있어요.' : '🧸 추억 공방에 들어왔어요. 작업대나 진열장을 누르면 장난감을 만들 수 있어요.');
+    });
+  }
+  function exitBuilding() {
+    if (!inside) return;
+    const b = BUILDINGS.find((x) => x.id === inside);
+    inside = null;
+    roomBar.classList.remove('is-on');
+    const out = b.d / 2 + 3.0;
+    player.x = b.x + Math.sin(b.rotY) * out; player.z = b.z + Math.cos(b.rotY) * out; player.y = 0.03;
+    camInit = false;
+    setLook(b.rotY + Math.PI, 0);
+  }
 
   // 1층 하단 버튼을 2층에서 누르면 2층에 맞게 안내 (1층 화면이 열리지 않게)
   document.addEventListener('click', (e) => {
@@ -868,6 +1018,11 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       const gy = surfaceAt(player.x, player.z, player.y);
       player.y = gy > player.y ? gy : Math.max(gy, player.y - 9 * dt);
     }
+    if (inside) {
+      const r = ROOMS[inside];
+      const dz = player.z - r.cz, dx = player.x - r.cx;
+      if ((inside === 'desk' && dz > 7.7 && Math.abs(dx) < 1.2) || (inside === 'shop' && dz > 5.35 && Math.abs(dx) < 1.1)) exitBuilding();
+    }
     if (visitor) visitor.updatePose(player, input.yaw, dt, t, player.y, false);
     updateNpcs(dt, t);
     {
@@ -890,9 +1045,12 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     {
       const r = Math.hypot(player.x, player.z);
       const lvl = Math.max(0, Math.min(LEVELS - 1, Math.round((player.y - BASE_Y) / LEVEL_H)));
+      if (inside) { setWhere(ROOMS[inside].label); } else {
       const nearB = BUILDINGS.find((b) => Math.hypot(player.x - b.x, player.z - b.z) < 9);
       if (nearB) { setWhere(nearB.id === 'desk' ? '2층 · 안내데스크' : '2층 · 추억 공방'); } else setWhere(r < radiusAt(player.y) ? (player.y > BASE_Y + 1 ? `2층 · 서가 ${String(lvl + 1).padStart(2, '0')}` : '2층 · 등대 1층') : r < 20 ? '2층 · 등대 광장' : '2층 · 입구');
+      }
     }
+    updateEnterPills();
     beamPivot.rotation.y = t * 0.45;
     lanternMat.opacity = 0.88 + Math.sin(t * 2.1) * 0.06;
     sunHalo.material.opacity = 0.5 + Math.sin(t * 0.7) * 0.06;
