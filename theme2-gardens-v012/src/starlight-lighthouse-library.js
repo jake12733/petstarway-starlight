@@ -12,7 +12,7 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v13.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v14.glb';
 const INTERIOR_URL = 'assets/theme2/interiors-v3.glb';
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
@@ -55,7 +55,7 @@ const radiusAt = (y) => R_BOTTOM + (R_TOP - R_BOTTOM) * Math.max(0, Math.min(1, 
 const floorY = (level) => BASE_Y + level * LEVEL_H;
 // 팔각 홀 서가 (Blender s20_octagon.py와 같은 식): 뒤쪽 5면 벽 × (5열 × 4단) = 층당 100칸
 const OCT_H = Math.PI / 8, OCT_TAN = Math.tan(OCT_H), OCT_COS = Math.cos(OCT_H);
-const OCT_D = 1.8, OCT_SW = 1.5, OCT_PIL = 0.32, OCT_BULGE = 0.5, OCT_SHIFT = 0.6, OCT_LD = 0.8;
+const OCT_D = 1.8, OCT_SW = 2.2, OCT_PIL = 0.32, OCT_BULGE = 0.35, OCT_SHIFT = 0.6, OCT_LD = 0.8;
 const OCT_C = [0, 1, 2, 3, 4].map((k) => Math.PI / 2 + k * Math.PI / 4);
 const WALL_A0 = Math.PI / 2 - OCT_H, WALL_A1 = Math.PI / 2 + Math.PI + OCT_H;
 const octA = (l) => radiusAt(floorY(l) + LEVEL_H) * OCT_COS - 0.05;
@@ -80,7 +80,10 @@ function landingY(x, z, curY) {
   let best = -1e9;
   for (let l = 0; l < LEVELS - 1; l++) {
     const tm = flightTm(l);
-    const ys = [[floorY(l + 1), flightDc(l, tm) - OCT_SW / 2 - 0.14, octA(l + 1) - OCT_D + 0.03, tm - 0.05, octHalf(l + 1)]];
+    // 위 계단참: 계단 끝 ~ 1번 벽 발코니 모서리까지 넓게 채운 판 (d ≥ 안쪽, t ≥ tm, 1번 벽 안쪽선 이내)
+    { const dIn = flightDc(l, tm) - OCT_SW / 2 - 0.14, ri1 = octA(l + 1) - OCT_D, y = floorY(l + 1);
+      if (d >= dIn && d <= ri1 + 0.03 && t >= tm - 0.05 && (d + t) * Math.SQRT1_2 <= ri1 + 0.03 && y <= curY + 0.8 && y > best) best = y; }
+    const ys = [];
     if (l >= 1) ys.push([floorY(l), flightDc(l, -tm) - OCT_SW / 2 - 0.14, octA(l) - OCT_D + 0.03, -octHalf(l), -tm + 0.05]);
     for (const [y, d0, d1, t0, t1] of ys) if (d >= d0 && d <= d1 && t >= t0 && t <= t1 && y <= curY + 0.8 && y > best) best = y;
   }
