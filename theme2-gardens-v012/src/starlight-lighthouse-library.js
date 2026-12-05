@@ -1259,7 +1259,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       grid += `<button type="button" class="${cls}" data-seat="${idx}">${idx === selected ? '★' : s?.occupied ? '●' : '○'} ${row + 1}단 ${c + 1}열</button>`;
     }
     pk.innerHTML = `<div class="pk-head"><h2>${pick2.purpose === 'visit' ? '자리 찾기' : '자리 선택 · 등록 여부 확인'}</h2><button type="button" class="pk-close" data-pk="close">닫기</button></div>
-      <p class="pk-sub">등대 별빛 서고 · 서가 ${two(L + 1)}층 빈자리 ${empty}칸 · 원하는 칸을 고르세요.</p>
+      <p class="pk-sub">등대 별빛 서고 · 서가 ${two(L + 1)} · 빈자리 ${empty}칸 · 원하는 칸을 고르세요.</p>
       <div class="pk-views"><button type="button" data-view="all" class="${pick2.view === 'all' ? 'on' : ''}">🗼 등대 전체 보기</button><button type="button" data-view="zoom" class="${pick2.view === 'zoom' ? 'on' : ''}">🔍 선택 서가 확대</button></div>
       <div class="pk-box"><p class="pk-lbl">서가 (층)</p><div class="pk-lv">${Array.from({ length: LEVELS }, (_, i) => `<button type="button" data-lv="${i}" class="${i === L ? 'on' : ''}">서가 ${two(i + 1)}</button>`).join('')}</div>
         <div class="pk-wall">${[0, 1, 2, 3, 4].map((k) => `<button type="button" data-wall="${k}" class="${k === W ? 'on' : ''}">벽 ${k + 1}</button>`).join('')}</div></div>
@@ -1291,12 +1291,14 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const dir = new T.Vector3(Math.sin(c), 0, Math.cos(c));
     const cy = floorY(L) + 0.32 + ((LEVEL_H - 0.55) / ROWS) * 2;
     let pos, look;
+    const wide = window.innerWidth > 720;                                   // 넓은 화면: 오른쪽 패널을 피해 서가가 왼쪽에 보이게
     if (pick2.view === 'zoom') {
-      look = dir.clone().multiplyScalar(A).setY(cy);
-      pos = dir.clone().multiplyScalar(A - 5.6).setY(cy + 0.55);
+      const right = new T.Vector3(-dir.z, 0, dir.x).multiplyScalar(wide ? 1.7 : 0);
+      look = dir.clone().multiplyScalar(A).setY(cy).add(right);
+      pos = dir.clone().multiplyScalar(A - 7.2).setY(cy + 0.7).add(right);
     } else {
-      look = new T.Vector3(0, Math.max(6, floorY(L) + 1.5), 0);
-      pos = new T.Vector3(0, look.y + 5, 31);
+      look = new T.Vector3(wide ? 7 : 0, Math.max(6, floorY(L) + 1.5), 0);
+      pos = new T.Vector3(wide ? 7 : 0, look.y + 5, 33);
     }
     if (!pick2.init) { pick2.camPos.copy(camera.position); pick2.camLook.copy(look); pick2.init = true; }
     const kk = 1 - Math.exp(-Math.min(0.1, dt) * 5);
