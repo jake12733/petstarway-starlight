@@ -1087,8 +1087,87 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   card.addEventListener('click', (e) => {
     const act = e.target.closest('button')?.dataset.act;
     if (act === 'close') clearSelection();
-    if (act === 'reg') notify('🗼 2층 등대 별빛 서고 자리 등록은 결제 연동과 함께 곧 열려요.');
+    if (act === 'reg' && selected >= 0) openCheckout(selected);
   });
+
+  // ---------- 자리 결제창 ('이 자리 등록하기' → 바로 결제 단계) ----------
+  const ckStyle = document.createElement('style');
+  ckStyle.textContent = `
+  #lhCheckout{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:rgba(18,12,32,.55);backdrop-filter:blur(3px)}
+  #lhCheckout.is-on{display:flex}
+  #lhCheckout .ck-box{width:min(420px,92vw);max-height:90vh;overflow:auto;background:#fffaf4;color:#2b2233;border-radius:22px;padding:20px 20px 16px;box-shadow:0 24px 60px rgba(20,10,40,.45);font-family:inherit}
+  #lhCheckout .ck-head{display:flex;justify-content:space-between;align-items:center}
+  #lhCheckout h2{margin:0;font-size:19px;letter-spacing:-.02em}
+  #lhCheckout .ck-x{border:0;background:#efe7f2;color:#4a3d58;border-radius:10px;padding:6px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+  #lhCheckout .ck-step{font-size:11.5px;color:#9a7f63;margin:2px 0 12px;font-weight:700;letter-spacing:.04em}
+  #lhCheckout .ck-seat{background:linear-gradient(135deg,#3b2f5c,#8a5a8f);color:#fff;border-radius:16px;padding:14px;margin-bottom:12px}
+  #lhCheckout .ck-seat small{display:block;opacity:.85;font-size:12px;margin-top:3px}
+  #lhCheckout .ck-seat strong{font-size:16px}
+  #lhCheckout label.ck-l{display:block;font-size:12.5px;font-weight:700;margin:10px 0 6px;color:#4a3d58}
+  #lhCheckout input[type=text]{width:100%;box-sizing:border-box;border:1px solid #e3d6e6;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;background:#fff}
+  #lhCheckout .ck-row{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;padding:7px 0;border-bottom:1px dashed #eadfe6}
+  #lhCheckout .ck-total{font-size:17px;font-weight:800;color:#3b2f5c;border-bottom:0}
+  #lhCheckout .ck-pay{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  #lhCheckout .ck-pay label{display:flex;gap:7px;align-items:center;border:1px solid #e3d6e6;border-radius:12px;padding:9px 10px;font-size:13px;cursor:pointer;background:#fff}
+  #lhCheckout .ck-pay label:has(input:checked){border-color:#d99a4e;background:#fff3e2;font-weight:700}
+  #lhCheckout .ck-agree{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:#5d5068;margin:12px 0 4px;line-height:1.5}
+  #lhCheckout .ck-note{font-size:11.5px;color:#7d6f88;line-height:1.5;margin:6px 0 0}
+  #lhCheckout .ck-msg{font-size:12.5px;color:#b5652b;background:#fff1e4;border-radius:10px;padding:9px 11px;margin-top:10px;display:none}
+  #lhCheckout .ck-msg.is-on{display:block}
+  #lhCheckout .ck-go{width:100%;margin-top:12px;border:0;border-radius:14px;padding:13px;font:inherit;font-size:15px;font-weight:800;color:#2b1a10;background:linear-gradient(180deg,#f2bf72,#d99a4e);cursor:pointer}
+  #lhCheckout .ck-go:disabled{opacity:.5;cursor:not-allowed}`;
+  document.head.appendChild(ckStyle);
+  const ck = document.createElement('div');
+  ck.id = 'lhCheckout';
+  document.body.appendChild(ck);
+  let ckSeat = -1;
+  function openCheckout(idx) {
+    const s = seatMap[idx]; if (!s || s.occupied) return;
+    ckSeat = idx;
+    const label = `서가 ${String(s.level + 1).padStart(2, '0')} · ${s.n + 1}번 칸`;
+    let nick = ''; try { nick = localStorage.getItem('petstarway_lh_petname') || ''; } catch {}
+    ck.innerHTML = `<div class="ck-box" role="dialog" aria-modal="true" aria-label="자리 결제">
+      <div class="ck-head"><h2>💳 자리 결제</h2><button type="button" class="ck-x" data-ck="close">닫기</button></div>
+      <p class="ck-step">등대 별빛 서고 · 결제 단계</p>
+      <div class="ck-seat"><strong>🗼 ${label}</strong><small>2층 등대 별빛 서고 · ${s.id}</small><small>노을 바다가 보이는 서가 자리예요</small></div>
+      <label class="ck-l" for="ckPet">아이 이름</label>
+      <input type="text" id="ckPet" maxlength="20" placeholder="자리에 새길 아이 이름" value="${nick.replace(/"/g, '')}">
+      <label class="ck-l">결제 금액</label>
+      <div class="ck-row"><span>추모 자리 1개월 이용권</span><span>2,900원</span></div>
+      <div class="ck-row ck-total"><span>총 결제 금액</span><span>2,900원</span></div>
+      <label class="ck-l">결제 수단</label>
+      <div class="ck-pay">
+        <label><input type="radio" name="ckPay" value="card" checked>💳 신용·체크카드</label>
+        <label><input type="radio" name="ckPay" value="kakao">🟡 카카오페이</label>
+        <label><input type="radio" name="ckPay" value="naver">🟢 네이버페이</label>
+        <label><input type="radio" name="ckPay" value="toss">🔵 토스페이</label>
+      </div>
+      <label class="ck-agree"><input type="checkbox" id="ckAgree"> 주문 내용을 확인했으며, 이용약관·개인정보 처리방침·환불 규정에 동의합니다.</label>
+      <p class="ck-note">추모 자리는 2,900원에 1개월 단건 이용권이며 자동결제 없이 직접 재결제합니다.</p>
+      <div class="ck-msg" id="ckMsg"></div>
+      <button type="button" class="ck-go" data-ck="pay">2,900원 결제하기</button>
+    </div>`;
+    ck.classList.add('is-on');
+    setTimeout(() => ck.querySelector('#ckPet')?.focus(), 30);
+  }
+  function closeCheckout() { ck.classList.remove('is-on'); ckSeat = -1; }
+  ck.addEventListener('click', (e) => {
+    if (e.target === ck) return closeCheckout();
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ck === 'close') return closeCheckout();
+    if (b.dataset.ck === 'pay') {
+      const msg = ck.querySelector('#ckMsg');
+      const pet = ck.querySelector('#ckPet').value.trim();
+      const say = (t) => { msg.textContent = t; msg.classList.add('is-on'); };
+      if (!pet) { say('아이 이름을 입력해 주세요.'); ck.querySelector('#ckPet').focus(); return; }
+      if (!ck.querySelector('#ckAgree').checked) { say('주문 내용 확인과 약관 동의에 체크해 주세요.'); return; }
+      try { localStorage.setItem('petstarway_lh_petname', pet); } catch {}
+      const api = window.petstarwaySeats;
+      if (api && !api.signedIn()) { say('결제하려면 로그인이 필요해요. 로그인 후 다시 결제하기를 눌러 주세요.'); api.login?.(); return; }
+      say('2층 자리 결제는 결제(PG) 연동이 열리면 이 버튼으로 바로 진행돼요. 지금은 결제되지 않았어요.');
+    }
+  });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ck.classList.contains('is-on')) closeCheckout(); });
 
   // ---------- 1층 ↔ 2층 전환 버튼 (별빛 기능 독) ----------
   const switchBtn = document.createElement('button');
@@ -1109,7 +1188,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   }
 
   function setActive(on) {
-    if (!on) closePicker2();
+    if (!on) { closePicker2(); closeCheckout(); }
     if (on && !built) build();
     if (on && !active) {
       saved1F = getLook();
