@@ -1218,7 +1218,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         for (let d = 0.6; d <= full + 1e-6; d += 0.1) { const q = d / full; const x = player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, z = player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q; if (blocked(x, z, player.y + 0.6)) break; ok = d; }
         ok = Math.max(0.6, ok - 0.15); side *= ok / full; back = ok;
       }
-      const want = new T.Vector3(player.x + Math.sin(yaw) * back + Math.cos(yaw) * side, player.y + h0, player.z + Math.cos(yaw) * back - Math.sin(yaw) * side);
+      if (playerTag) playerTag.visible = back > 1.5;                       // 벽에 붙어 카메라가 가까우면 내 이름표가 화면을 가리지 않게
+      const lift = Math.max(0, (2.2 - back) * 0.35);                               // 가까워질수록 조금 위에서 내려다봄
+      const want = new T.Vector3(player.x + Math.sin(yaw) * back + Math.cos(yaw) * side, player.y + h0 + lift, player.z + Math.cos(yaw) * back - Math.sin(yaw) * side);
       if (!camInit) { camPos.copy(want); camInit = true; }
       camPos.lerp(want, 1 - Math.exp(-Math.min(0.1, dt) * 24));
       camera.position.copy(camPos);
