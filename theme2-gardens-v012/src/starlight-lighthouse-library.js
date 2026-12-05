@@ -12,7 +12,12 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v4.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v5.glb';
+// 석고 안내데스크(desk)·추억공방(shop) 건물 (Blender 모델 위치와 동일, rotY = 정면 방향)
+const BUILDINGS = [
+  { id: 'desk', x: -22.0, z: 41.0, rotY: 2.64911, w: 9.4, d: 7.4 },
+  { id: 'shop', x: 22.0, z: 41.0, rotY: -2.64911, w: 12.4, d: 9.2 },
+];
 // 석재 게시판 2개 (Blender 모델의 받침대 위치와 동일, rotY = 앞면이 바라보는 방향)
 const STONE_BOARDS = [
   { id: 'left', cx: -7.6, cz: 23.5, rotY: 0.62653, w: 3.12, h: 1.88, y: 1.92 },
@@ -305,7 +310,7 @@ function helixStrip(T, { rIn, rOut, y0, y1, a0, a1, segs, vertical = false, h = 
   return g;
 }
 
-export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () => {}, getPlazaBoards = () => null, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155 }) {
+export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () => {}, getPlazaBoards = () => null, openGuide = () => {}, openWorkshop = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155 }) {
   let built = false;
   let active = false;
   let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, modelReady = false;
@@ -325,6 +330,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   const keysDown = new Set();
   let shift = false, visitor = null, playerTag = null;
   const boardFaces = [];
+  const buildingHits = [];
   const readNickname = () => { try { return localStorage.getItem('petstarway_player_nickname_v1') || '별빛 보호자'; } catch { return '별빛 보호자'; } };
   const npcs = [];
 
@@ -359,6 +365,10 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     const rw = radiusAt(y);
     if (tn >= THETA0 - 0.04 && tn <= THETA0 + THETA_SPAN + 0.04 && r > rw - 0.45 && r < rw + 1.25) return true;
     if (y < BASE_Y + 0.6 && r < 2.6) return true;
+    for (const b of BUILDINGS) {
+      const dx = x - b.x, dz = z - b.z, c = Math.cos(b.rotY), s = Math.sin(b.rotY);
+      if (Math.abs(dx * c - dz * s) < b.w / 2 + 0.2 && Math.abs(dx * s + dz * c) < b.d / 2 + 0.2) return true;
+    }
     for (const b of STONE_BOARDS) {
       const dx = x - b.cx, dz = z - b.cz, c = Math.cos(b.rotY), s = Math.sin(b.rotY);
       const lx = dx * c - dz * s, lz = dx * s + dz * c;
@@ -639,6 +649,27 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.add(playerTag);
 
+    // 안내데스크·추억공방: 건물을 누르면 1층과 같은 안내 / 추억 공방 화면이 열림
+    for (const b of BUILDINGS) {
+      const hb = new T.Mesh(new T.BoxGeometry(b.w, 6.5, b.d), new T.MeshBasicMaterial({ visible: false }));
+      hb.position.set(b.x, 3.2, b.z);
+      hb.rotation.y = b.rotY;
+      hb.userData.buildingId = b.id;
+      scene.add(hb);
+      buildingHits.push(hb);
+    }
+    {
+      const b = BUILDINGS[0];
+      const staff2 = measuredCharacter(avatarHeight, '#b4a181');
+      scene.add(staff2.g);
+      const sx = b.x - Math.sin(b.rotY) * 0.9, sz = b.z - Math.cos(b.rotY) * 0.9;
+      staff2.g.rotation.y = b.rotY;
+      staff2.place(sx, 0.54, sz);
+      staff2.update(0, 0, 0, 0);
+      staff2.anchorFeet?.(0.54);
+      staff2.g.add(nameSprite('안내 직원'));
+    }
+
     // 방문객 NPC: 산책로 · 광장 · 아트리움 · 서가 발코니를 천천히 걸음
     const palette = ['#8ea8d8', '#b89ad9', '#8bc9b5', '#e8a8b8', '#d8be8a', '#7fa9c9', '#a8b896', '#f0b48a'];
     const zones = [
@@ -722,6 +753,17 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       const fh = raycaster.intersectObject(frames, false)[0];
       if (bh && (!fh || bh.distance < fh.distance)) { clearSelection(); return openStoneBoard(bh.object.userData.boardId); }
     }
+    if (buildingHits.length) {
+      const rect1 = cv.getBoundingClientRect();
+      ndc.set(((cx - rect1.left) / rect1.width) * 2 - 1, -((cy - rect1.top) / rect1.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const hh = raycaster.intersectObjects(buildingHits, false)[0];
+      const fh2 = raycaster.intersectObject(frames, false)[0];
+      if (hh && (!fh2 || hh.distance < fh2.distance)) {
+        clearSelection();
+        return hh.object.userData.buildingId === 'desk' ? openGuide() : openWorkshop();
+      }
+    }
     const rect = cv.getBoundingClientRect();
     ndc.set(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
@@ -788,11 +830,11 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   }
 
   cv.addEventListener('pointermove', (e) => {
-    if (!active || !boardFaces.length || !camera || e.buttons) return;
+    if (!active || !(boardFaces.length || buildingHits.length) || !camera || e.buttons) return;
     const rect = cv.getBoundingClientRect();
     ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    const over = raycaster.intersectObjects(boardFaces, false).length > 0;
+    const over = raycaster.intersectObjects([...boardFaces, ...buildingHits], false).length > 0;
     if (over) cv.style.cursor = 'pointer';
     else if (cv.style.cursor === 'pointer') cv.style.cursor = '';
   });
@@ -848,7 +890,8 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     {
       const r = Math.hypot(player.x, player.z);
       const lvl = Math.max(0, Math.min(LEVELS - 1, Math.round((player.y - BASE_Y) / LEVEL_H)));
-      setWhere(r < radiusAt(player.y) ? (player.y > BASE_Y + 1 ? `2층 · 서가 ${String(lvl + 1).padStart(2, '0')}` : '2층 · 등대 1층') : r < 20 ? '2층 · 등대 광장' : '2층 · 입구');
+      const nearB = BUILDINGS.find((b) => Math.hypot(player.x - b.x, player.z - b.z) < 9);
+      if (nearB) { setWhere(nearB.id === 'desk' ? '2층 · 안내데스크' : '2층 · 추억 공방'); } else setWhere(r < radiusAt(player.y) ? (player.y > BASE_Y + 1 ? `2층 · 서가 ${String(lvl + 1).padStart(2, '0')}` : '2층 · 등대 1층') : r < 20 ? '2층 · 등대 광장' : '2층 · 입구');
     }
     beamPivot.rotation.y = t * 0.45;
     lanternMat.opacity = 0.88 + Math.sin(t * 2.1) * 0.06;
