@@ -12,7 +12,7 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v19.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v20.glb';
 const INTERIOR_URL = 'assets/theme2/interiors-v3.glb';
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
@@ -33,7 +33,7 @@ const STONE_BOARDS = [
   { id: 'right', cx: 7.6, cz: 23.5, rotY: -0.62653, w: 3.12, h: 1.88, y: 1.92 },
 ];
 const SKY_URL = 'assets/theme2/sunset-sky-v1.jpg';
-const SEATS_URL = 'assets/theme2/lighthouse-seats-v2.json';
+const SEATS_URL = 'assets/theme2/lighthouse-seats-v3.json';
 const COLLISION_URL = 'assets/theme2/collision-v5.json'; // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
 const LEVELS = 10;
 const ROWS = 4;
@@ -970,6 +970,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       ...Array.from({ length: 3 }, () => ({ kind: 'atrium', rMin: 4.0, rMax: 6.2, y: () => BASE_Y + 0.05 })),
       ...[2, 4, 6, 8].map((l) => ({ kind: 'deck', level: l, rMin: octA(l) - 1.4, rMax: octA(l) - 0.6, y: () => floorY(l) })),
     ];
+    zones.length = 0; // 방문객 NPC 없음 (2026-12-06 태현님 요청)
     zones.forEach((z, i) => {
       const a = measuredCharacter(avatarHeight * (0.92 + hash(i + 40) * 0.12), palette[i % palette.length]);
       scene.add(a.g);

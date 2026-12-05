@@ -4382,7 +4382,7 @@ export function mountStarlightAddons({
     }
 
     // 5. 타 보호자 근접 포옹 감지 및 3D 포옹 팔 모션 업데이트
-    social.updateSocial(dt, now, nearHugBtn);
+    social.updateSocial(dt, now, null); // '○○님과 포옹하기' 알약 숨김 (2026-12-06 태현님 요청)
 
     // 6. 밤하늘 투명 홀로그램 사이트 소개 영상 전광판 프레임 갱신
     skyBillboard.update(dt, now);
