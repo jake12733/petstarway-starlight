@@ -689,7 +689,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         }
       }
       scene.add(frames);
-      selectMesh = new T.Mesh(new T.BoxGeometry(1.06, 1.06, 0.55), new T.MeshBasicMaterial({ color: 0xff9e7a, transparent: true, opacity: 0.4, depthWrite: false }));
+      selectMesh = new T.Mesh(new T.BoxGeometry(1.02, 1.04, 0.62), new T.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0.55, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, fog: false }));
+      selectMesh.renderOrder = 20;
       selectMesh.visible = false;
       selectMesh.matrixAutoUpdate = false;
       scene.add(selectMesh);
