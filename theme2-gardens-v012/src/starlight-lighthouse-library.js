@@ -12,7 +12,7 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v10.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v11.glb';
 const INTERIOR_URL = 'assets/theme2/interiors-v3.glb';
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
@@ -55,20 +55,22 @@ const radiusAt = (y) => R_BOTTOM + (R_TOP - R_BOTTOM) * Math.max(0, Math.min(1, 
 const floorY = (level) => BASE_Y + level * LEVEL_H;
 // 팔각 홀 서가 (Blender s20_octagon.py와 같은 식): 뒤쪽 5면 벽 × (5열 × 4단) = 층당 100칸
 const OCT_H = Math.PI / 8, OCT_TAN = Math.tan(OCT_H), OCT_COS = Math.cos(OCT_H);
-const OCT_D = 1.8, OCT_SW = 1.3, OCT_PIL = 0.32;
+const OCT_D = 1.8, OCT_SW = 1.5, OCT_PIL = 0.32, OCT_BULGE = 0.7;
 const OCT_C = [0, 1, 2, 3, 4].map((k) => Math.PI / 2 + k * Math.PI / 4);
 const WALL_A0 = Math.PI / 2 - OCT_H, WALL_A1 = Math.PI / 2 + Math.PI + OCT_H;
 const octA = (l) => radiusAt(floorY(l) + LEVEL_H) * OCT_COS - 0.05;
 const octWall = (a) => { const t = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); return Math.max(0, Math.min(4, Math.round((t - Math.PI / 2) / (Math.PI / 4)))); };
 const octProj = (x, z, k) => { const c = OCT_C[k]; return [x * Math.sin(c) + z * Math.cos(c), x * Math.cos(c) - z * Math.sin(c)]; };
-const flightWall = (l) => (l % 2 ? 4 : 0);
+const flightWall = () => 0; // 계단은 모두 오른쪽(0번 벽)에 층층이 쌓인 곡선 계단
 const flightTm = (l) => (octA(l) - OCT_D - OCT_SW) * OCT_TAN - 0.1;
 function flightY(l, x, z) {
-  const k = flightWall(l), A = octA(l), tm = flightTm(l);
-  const [d, t] = octProj(x, z, k);
-  if (d < A - OCT_D - OCT_SW || d > A - OCT_D + 0.05 || t < -tm || t > tm) return null;
-  const f = k === 0 ? (t + tm) / (2 * tm) : (tm - t) / (2 * tm);
-  return floorY(l) + f * LEVEL_H + 0.06;
+  const A = octA(l), tm = flightTm(l);
+  const [d, t] = octProj(x, z, 0);
+  if (t < -tm - 0.05 || t > tm + 0.05) return null;
+  const tc = Math.max(-tm, Math.min(tm, t));
+  const dc = A - OCT_D - OCT_SW / 2 - OCT_BULGE * (1 - (tc / tm) ** 2);
+  if (Math.abs(d - dc) > OCT_SW / 2 + 0.02) return null;
+  return floorY(l) + ((tc + tm) / (2 * tm)) * LEVEL_H + 0.06;
 }
 const seatId = (level, n) => `LH-${String(level + 1).padStart(2, '0')}-${String(n + 1).padStart(3, '0')}`;
 function hash(i) {
