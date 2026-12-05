@@ -1833,6 +1833,8 @@ export function mountStarlightAddons({
   const bgmBtn = makeDockBtn('slBgmBtn', '🎵 BGM 꺼짐');
   const familyBtn = makeDockBtn('slFamilyBtn', '📅 기념일·가족');
   const shareBtn = makeDockBtn('slShareBtn', '📸 공유 카드');
+  // 별빛 기능 창에서 소원등 · 촛불·헌화 · 기다리는 아이 항목은 숨김 (테마1·테마2 공통, 2026-12-05 태현님 요청)
+  for (const b of [lanternBtn, tributeBtn, waitingBtn]) { b.hidden = true; b.style.display = 'none'; }
 
   const dockToggleBtn = dockHead.querySelector('#slDockToggle');
   const themeOpenBtn = dockHead.querySelector('#slThemeOpenBtn');
