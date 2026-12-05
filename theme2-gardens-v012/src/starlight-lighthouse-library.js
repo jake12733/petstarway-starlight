@@ -339,7 +339,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   const boardFaces = [];
   const buildingHits = [];
   const interiorHits = [];
-  let inside = null, interiorLoaded = false, interiorLoading = false;
+  let inside = null, interiorLoaded = false, interiorLoading = false, makeNameTag = null;
   const readNickname = () => { try { return localStorage.getItem('petstarway_player_nickname_v1') || '별빛 보호자'; } catch { return '별빛 보호자'; } };
   const npcs = [];
 
@@ -649,6 +649,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       return sp;
     };
     playerTag = nameSprite(readNickname());
+    makeNameTag = nameSprite;
 
     // 석재 게시판 앞면: 1층 나무 게시판과 같은 글·기일 데이터를 석판 디자인으로 표시
     try {
@@ -948,7 +949,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     hit(2.4, 3.2, 0.6, 25, ROOM_Y + 1.6, 5.6, 'exit');
     const st = measuredCharacter(avatarHeight, '#b4a181');
     scene.add(st.g); st.g.rotation.y = 0; st.place(-25, ROOM_Y, -3.3); st.update(0, 0, 0, 0); st.anchorFeet?.(ROOM_Y);
-    st.g.add(nameSprite('안내 직원'));
+    if (makeNameTag) st.g.add(makeNameTag('안내 직원'));
     const lamp = (x, y, z, i, d) => { const l = new T.PointLight(0xffc888, i, d, 2); l.position.set(x, y, z); scene.add(l); };
     lamp(-25, ROOM_Y + 4.3, 0, 60, 16); lamp(-25, ROOM_Y + 2.4, -5, 18, 8);
     lamp(25, ROOM_Y + 3.8, 0, 55, 16); lamp(21, ROOM_Y + 3.8, -2, 18, 9); lamp(29, ROOM_Y + 3.8, -2, 18, 9);
