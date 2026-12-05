@@ -296,7 +296,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   let active = false;
   let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, glowPts;
   const seatMap = [];
-  const view = { yaw: 0, pitch: 0.27, radius: 66, ty: 14.5 };
+  const view = { yaw: 0, pitch: 0.26, radius: 80, ty: 16 };
   const goal = { ...view };
   let focusLevel = -1;
   let selected = -1;
@@ -346,7 +346,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   }
   function showAll() {
     focusLevel = -1;
-    Object.assign(goal, { radius: 66, pitch: 0.27, ty: 14.5 });
+    Object.assign(goal, { radius: 80, pitch: 0.26, ty: 16 });
     syncLevelText();
   }
   function focus(level) {
@@ -396,9 +396,9 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       sunHalo.position.set(-209, 8, -518);
       sunHalo.scale.set(120, 120, 1);
       scene.add(sunHalo);
-      const head = new T.Mesh(new T.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: 0x8c7aa6, fog: false }));
-      head.scale.set(120, 14, 30);
-      head.position.set(220, -3, -470);
+      const head = new T.Mesh(new T.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: 0xa894b4, fog: false }));
+      head.scale.set(100, 9, 26);
+      head.position.set(260, -3.5, -520);
       scene.add(head);
     }
 
@@ -681,7 +681,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       const d = new T.Object3D();
       const frameGeo = new T.BoxGeometry(1, 1, 0.3);
       frames = new T.InstancedMesh(frameGeo, creamDark, TOTAL);
-      const emptyMat = new T.MeshBasicMaterial({ map: tex(drawNiche(null)) });
+      const emptyMat = new T.MeshBasicMaterial({ map: tex(drawNiche(null)), color: 0xf2d2aa });
       const faceMats = { empty: emptyMat };
       const buckets = { empty: [] };
       for (let l = 0; l < LEVELS; l++) {
@@ -722,7 +722,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       addFaces('empty', emptyMat);
       PHOTO_KEYS.forEach((k) => {
         if (!buckets[k]?.length) return;
-        const mat = new T.MeshBasicMaterial({ map: tex(drawNiche(null)) });
+        const mat = new T.MeshBasicMaterial({ map: tex(drawNiche(null)), color: 0xf6dcbc });
         const img = new Image();
         img.onload = () => { mat.map = tex(drawNiche(img)); mat.needsUpdate = true; };
         img.src = `assets/thumbs/${k}.webp`;
@@ -826,12 +826,12 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       const trunk = new T.Mesh(new T.CylinderGeometry(0.2, 0.34, 2.8, 8), wood);
       trunk.position.y = BASE_Y + 1.8;
       scene.add(trunk);
-      const blossom = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: 0xfff1f2, roughness: 0.75 }), 26);
-      const bc = [new T.Color(0xfff6f6), new T.Color(0xfde0e6), new T.Color(0xffffff)];
-      for (let i = 0; i < 26; i++) {
-        const a = hash(i + 5) * Math.PI * 2, r = Math.sqrt(hash(i + 6)) * 1.9;
+      const blossom = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: 0xfff6f4, roughness: 0.75 }), 64);
+      const bc = [new T.Color(0xffffff), new T.Color(0xfde8ec), new T.Color(0xfffaf2)];
+      for (let i = 0; i < 64; i++) {
+        const a = hash(i + 5) * Math.PI * 2, r = Math.sqrt(hash(i + 6)) * 2.1;
         d.position.set(Math.cos(a) * r, BASE_Y + 3.2 + hash(i + 7) * 1.4 - r * 0.25, Math.sin(a) * r);
-        d.scale.setScalar(0.55 + hash(i + 8) * 0.45); d.rotation.set(0, 0, 0); d.updateMatrix();
+        d.scale.setScalar(0.32 + hash(i + 8) * 0.3); d.rotation.set(0, 0, 0); d.updateMatrix();
         blossom.setMatrixAt(i, d.matrix);
         blossom.setColorAt(i, bc[i % 3]);
       }
