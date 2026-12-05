@@ -562,13 +562,15 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     new GLTFLoader().load(MODEL_URL, (gltf) => {
       const root = gltf.scene;
       root.updateMatrixWorld(true);
-      const paverTex = tex(pavers(1), 1, 1);
+      const paverTex = tex(pavers(1), 2, 2);
       const floorTex = tex(radialFloor(), 1, 1);
       floorTex.wrapS = floorTex.wrapT = T.ClampToEdgeWrapping;
       const fixMat = (m) => {
         if (!m) return m;
         if (m.name === 'Pavers') { m.map = paverTex; m.color.set(0xffffff); m.roughness = 0.9; m.needsUpdate = true; }
         if (m.name === 'AtriumFloor') { m.map = floorTex; m.color.set(0xffffff); m.needsUpdate = true; }
+        if (m.name === 'NicheGlow') { m.color.set(0xffb066); m.emissive.set(0xff9a44); m.emissiveIntensity = 1.5; m.needsUpdate = true; }
+        if (m.name === 'NicheWall') { m.color.set(0xf1dcc0); m.needsUpdate = true; }
         return m;
       };
       const groups = new Map();
