@@ -13,7 +13,7 @@ import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
 const MODEL_URL = 'assets/theme2/lighthouse-v7.glb';
-const INTERIOR_URL = 'assets/theme2/interiors-v2.glb';
+const INTERIOR_URL = 'assets/theme2/interiors-v3.glb';
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
 const ROOMS = {
@@ -346,7 +346,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   const buildingHits = [];
   const interiorHits = [];
   let inside = null, interiorLoaded = false, interiorLoading = false, makeNameTag = null;
-  let lobbyStaff = null, deskStaff = null, staffWelcomed2 = false;
+  let lobbyStaff = null, deskStaff = null, shopStaff = null, staffWelcomed2 = false;
   const STAFF_HEIGHT = 1.65 * 0.9; // 1층 안내 직원과 같은 키
   function guide() { lobbyStaff?.nod?.(); deskStaff?.nod?.(); openGuide(); }
   const readNickname = () => { try { return localStorage.getItem('petstarway_player_nickname_v1') || '별빛 보호자'; } catch { return '별빛 보호자'; } };
@@ -398,6 +398,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       if (dz > 6.0) return true;
       if (Math.abs(dx) < 1.95 && Math.abs(dz - 0.6) < 1.05) return true;          // 작업대
       if (dx > 4.85 && dx < 6.4 && dz > -3.7 && dz < 0.5) return true;            // 주문 카운터
+      if (Math.hypot(dx - 6.85, dz + 1.6) < 0.8) return true;                     // 공방 직원 받침
       return false;
     }
     return false;
@@ -801,7 +802,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
         const act = ih.object.userData.action;
         if (act === 'exit') return exitBuilding();
         if (act === 'guide') return guide();
-        if (act === 'workshop') return openWorkshop();
+        if (act === 'workshop') { shopStaff?.nod?.(); return openWorkshop(); }
       }
       return;
     }
@@ -941,7 +942,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   roomBar.addEventListener('click', (e) => {
     const act = e.target.closest('button')?.dataset.act;
     if (act === 'exit') exitBuilding();
-    if (act === 'main') (inside === 'desk' ? guide : openWorkshop)();
+    if (act === 'main') { if (inside === 'desk') guide(); else { shopStaff?.nod?.(); openWorkshop(); } }
   });
   document.body.append(roomBar);
   const projV = new T.Vector3();
@@ -982,11 +983,17 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     hit(3.8, 2.2, 2.0, 25, ROOM_Y + 1.1, 0.6, 'workshop');          // 작업대 · 3D 제작기
     hit(14.0, 4.0, 0.8, 25, ROOM_Y + 2.0, -5.1, 'workshop');        // 장난감 진열장
     hit(1.4, 1.4, 4.0, 30.6, ROOM_Y + 0.7, -1.6, 'workshop');       // 주문 카운터
+    hit(1.2, 2.2, 1.2, 31.85, ROOM_Y + 1.6, -1.6, 'workshop');      // 공방 직원
     hit(2.4, 3.2, 0.6, 25, ROOM_Y + 1.6, 5.6, 'exit');
     const st = measuredCharacter(STAFF_HEIGHT, '#b4a181');
     scene.add(st.g); st.g.rotation.y = 0; st.place(-25, ROOM_Y + 0.53, -4.05); st.update(0, 0, 0, 0); st.anchorFeet?.(ROOM_Y + 0.53);
     if (makeNameTag) { const tg = makeNameTag('안내 직원'); tg.position.y = 1.86 / st.dimensions.scale * 0 + 2.02; st.g.add(tg); }
     lobbyStaff = st;
+    // 추억 공방 주문 카운터 뒤 직원 (원형 받침 위, 방 안쪽을 바라봄)
+    const ws = measuredCharacter(STAFF_HEIGHT, '#9fb3c8');
+    scene.add(ws.g); ws.g.rotation.y = -Math.PI / 2; ws.place(31.85, ROOM_Y + 0.53, -1.6); ws.update(0, 0, 0, 0); ws.anchorFeet?.(ROOM_Y + 0.53);
+    if (makeNameTag) ws.g.add(makeNameTag('공방 직원'));
+    shopStaff = ws;
     const lamp = (x, y, z, i, d) => { const l = new T.PointLight(0xffc888, i, d, 2); l.position.set(x, y, z); scene.add(l); };
     lamp(-25, ROOM_Y + 4.3, 0, 60, 16); lamp(-25, ROOM_Y + 2.4, -5, 18, 8);
     lamp(25, ROOM_Y + 3.8, 0, 55, 16); lamp(21, ROOM_Y + 3.8, -2, 18, 9); lamp(29, ROOM_Y + 3.8, -2, 18, 9);
@@ -1096,6 +1103,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     updateAskPill();
     lobbyStaff?.update(dt, 0, 0, t);
     deskStaff?.update(dt, 0, 0, t);
+    shopStaff?.update(dt, 0, 0, t);
     if (inside === 'desk' && !staffWelcomed2 && Math.hypot(player.x - (-25), player.z - (-1.6)) < 0.9 && !document.querySelector('dialog[open]')) { staffWelcomed2 = true; guide(); }
     if (sunShadow) {
       const snap = (v) => Math.round(v / 0.5) * 0.5;
