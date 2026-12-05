@@ -12,7 +12,7 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v6.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v7.glb';
 const INTERIOR_URL = 'assets/theme2/interiors-v2.glb';
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
@@ -20,7 +20,7 @@ const ROOMS = {
   // 안내데스크: 로비 가운데 금색 원판 위에서 카운터를 바라보며 시작
   desk: { cx: -25, cz: 0, spawn: { x: -25, z: 0.0, yaw: 0 }, label: '2층 · 안내데스크 (실내)' },
   // 추억 공방: 진열장과 작업대 사이에서 주문 카운터·창문 쪽을 바라보며 시작
-  shop: { cx: 25, cz: 0, spawn: { x: 23.4, z: -2.9, yaw: -Math.PI / 2 }, label: '2층 · 추억 공방 (실내)' },
+  shop: { cx: 25, cz: 0, spawn: { x: 24.8, z: -2.6, yaw: -Math.PI / 2 }, label: '2층 · 추억 공방 (실내)' },
 };
 // 석고 안내데스크(desk)·추억공방(shop) 건물 (Blender 모델 위치와 동일, rotY = 정면 방향)
 const BUILDINGS = [
@@ -715,18 +715,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       scene.add(hb);
       buildingHits.push(hb);
     }
-    {
-      const b = BUILDINGS[0];
-      const staff2 = measuredCharacter(STAFF_HEIGHT, '#b4a181');
-      deskStaff = staff2;
-      scene.add(staff2.g);
-      const sx = b.x - Math.sin(b.rotY) * 1.0, sz = b.z - Math.cos(b.rotY) * 1.0; // 카운터 안쪽 원형 받침 위
-      staff2.g.rotation.y = b.rotY;
-      staff2.place(sx, 0.99, sz);
-      staff2.update(0, 0, 0, 0);
-      staff2.anchorFeet?.(0.99);
-      staff2.g.add(nameSprite('안내 직원'));
-    }
+    // 바깥 안내데스크 건물에는 카운터·직원 없음 (안내는 실내 로비에서)
 
     // 방문객 NPC: 산책로 · 광장 · 아트리움 · 서가 발코니를 천천히 걸음
     const palette = ['#8ea8d8', '#b89ad9', '#8bc9b5', '#e8a8b8', '#d8be8a', '#7fa9c9', '#a8b896', '#f0b48a'];
