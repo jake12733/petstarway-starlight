@@ -17,8 +17,9 @@ const INTERIOR_URL = 'assets/theme2/interiors-v1.glb';
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
 const ROOMS = {
-  desk: { cx: -25, cz: 0, spawn: { x: -25, z: 6.0 }, label: '2층 · 안내데스크 (실내)' },
-  shop: { cx: 25, cz: 0, spawn: { x: 25, z: 4.0 }, label: '2층 · 추억 공방 (실내)' },
+  desk: { cx: -25, cz: 0, spawn: { x: -25, z: 6.0, yaw: 0 }, label: '2층 · 안내데스크 (실내)' },
+  // 추억 공방: 진열장과 작업대 사이에서 주문 카운터·창문 쪽을 바라보며 시작
+  shop: { cx: 25, cz: 0, spawn: { x: 23.4, z: -2.9, yaw: -Math.PI / 2 }, label: '2층 · 추억 공방 (실내)' },
 };
 // 석고 안내데스크(desk)·추억공방(shop) 건물 (Blender 모델 위치와 동일, rotY = 정면 방향)
 const BUILDINGS = [
@@ -344,6 +345,9 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   const buildingHits = [];
   const interiorHits = [];
   let inside = null, interiorLoaded = false, interiorLoading = false, makeNameTag = null;
+  let lobbyStaff = null, deskStaff = null, staffWelcomed2 = false;
+  const STAFF_HEIGHT = 1.65 * 0.9; // 1층 안내 직원과 같은 키
+  function guide() { lobbyStaff?.nod?.(); deskStaff?.nod?.(); openGuide(); }
   const readNickname = () => { try { return localStorage.getItem('petstarway_player_nickname_v1') || '별빛 보호자'; } catch { return '별빛 보호자'; } };
   const npcs = [];
 
@@ -711,7 +715,8 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     }
     {
       const b = BUILDINGS[0];
-      const staff2 = measuredCharacter(avatarHeight, '#b4a181');
+      const staff2 = measuredCharacter(STAFF_HEIGHT, '#b4a181');
+      deskStaff = staff2;
       scene.add(staff2.g);
       const sx = b.x - Math.sin(b.rotY) * 0.9, sz = b.z - Math.cos(b.rotY) * 0.9;
       staff2.g.rotation.y = b.rotY;
@@ -804,7 +809,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       if (ih) {
         const act = ih.object.userData.action;
         if (act === 'exit') return exitBuilding();
-        if (act === 'guide') return openGuide();
+        if (act === 'guide') return guide();
         if (act === 'workshop') return openWorkshop();
       }
       return;
@@ -945,10 +950,24 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   roomBar.addEventListener('click', (e) => {
     const act = e.target.closest('button')?.dataset.act;
     if (act === 'exit') exitBuilding();
-    if (act === 'main') (inside === 'desk' ? openGuide : openWorkshop)();
+    if (act === 'main') (inside === 'desk' ? guide : openWorkshop)();
   });
   document.body.append(roomBar);
   const projV = new T.Vector3();
+  const askPill = document.createElement('button');
+  askPill.type = 'button';
+  askPill.className = 'lh-enter-pill';
+  askPill.textContent = '💁 안내 직원에게 물어보기';
+  askPill.addEventListener('click', (e) => { e.stopPropagation(); guide(); });
+  document.body.append(askPill);
+  function updateAskPill() {
+    const near = active && inside === 'desk' && lobbyStaff && camera && !document.querySelector('dialog[open]') && Math.hypot(player.x - (-25), player.z - (-1.5)) < 4.2;
+    if (!near) { askPill.classList.remove('is-on'); return; }
+    projV.set(-25, ROOM_Y + 2.45, -3.0).project(camera);
+    const on = projV.z < 1 && Math.abs(projV.x) < 1.05 && Math.abs(projV.y) < 1.05;
+    askPill.classList.toggle('is-on', on);
+    if (on) { askPill.style.left = ((projV.x * 0.5 + 0.5) * window.innerWidth).toFixed(1) + 'px'; askPill.style.top = ((-projV.y * 0.5 + 0.5) * window.innerHeight).toFixed(1) + 'px'; }
+  }
   function updateEnterPills() {
     const show = active && !inside && camera && !document.querySelector('dialog[open]');
     const w = window.innerWidth, h = window.innerHeight;
@@ -973,9 +992,10 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     hit(14.0, 4.0, 0.8, 25, ROOM_Y + 2.0, -5.1, 'workshop');        // 장난감 진열장
     hit(1.4, 1.4, 4.0, 30.6, ROOM_Y + 0.7, -1.6, 'workshop');       // 주문 카운터
     hit(2.4, 3.2, 0.6, 25, ROOM_Y + 1.6, 5.6, 'exit');
-    const st = measuredCharacter(avatarHeight, '#b4a181');
-    scene.add(st.g); st.g.rotation.y = 0; st.place(-25, ROOM_Y, -3.3); st.update(0, 0, 0, 0); st.anchorFeet?.(ROOM_Y);
-    if (makeNameTag) st.g.add(makeNameTag('안내 직원'));
+    const st = measuredCharacter(STAFF_HEIGHT, '#b4a181');
+    scene.add(st.g); st.g.rotation.y = 0; st.place(-25, ROOM_Y, -3.0); st.update(0, 0, 0, 0); st.anchorFeet?.(ROOM_Y);
+    if (makeNameTag) { const tg = makeNameTag('안내 직원'); tg.position.y = 1.86 / st.dimensions.scale * 0 + 2.02; st.g.add(tg); }
+    lobbyStaff = st;
     const lamp = (x, y, z, i, d) => { const l = new T.PointLight(0xffc888, i, d, 2); l.position.set(x, y, z); scene.add(l); };
     lamp(-25, ROOM_Y + 4.3, 0, 60, 16); lamp(-25, ROOM_Y + 2.4, -5, 18, 8);
     lamp(25, ROOM_Y + 3.8, 0, 55, 16); lamp(21, ROOM_Y + 3.8, -2, 18, 9); lamp(29, ROOM_Y + 3.8, -2, 18, 9);
@@ -1001,7 +1021,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       inside = id;
       player.x = r.spawn.x; player.z = r.spawn.z; player.y = ROOM_Y;
       camInit = false;
-      setLook(0, 0);
+      setLook(r.spawn.yaw || 0, 0);
       roomBar.querySelector('[data-act="main"]').textContent = id === 'desk' ? '💁 안내 받기' : '🧸 장난감 만들기';
       roomBar.classList.add('is-on');
       notify(id === 'desk' ? '🏛️ 안내데스크에 들어왔어요. 직원이나 카운터를 누르면 안내를 받을 수 있어요.' : '🧸 추억 공방에 들어왔어요. 작업대나 진열장을 누르면 장난감을 만들 수 있어요.');
@@ -1080,6 +1100,10 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       }
     }
     updateEnterPills();
+    updateAskPill();
+    lobbyStaff?.update(dt, 0, 0, t);
+    deskStaff?.update(dt, 0, 0, t);
+    if (inside === 'desk' && !staffWelcomed2 && Math.hypot(player.x - (-25), player.z - (-1.5)) < 1.2 && !document.querySelector('dialog[open]')) { staffWelcomed2 = true; guide(); }
     if (sunShadow) {
       const snap = (v) => Math.round(v / 0.5) * 0.5;
       const tx = snap(player.x), ty = player.y, tz = snap(player.z);
