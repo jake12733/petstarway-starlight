@@ -15,7 +15,6 @@ import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261202an
 import { mountStarlightThemeCustomizer } from './starlight-themes.js';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261202emptycards';
 import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261202camera';
-import { getCurrentFloor, setCurrentFloor } from './starlight-floors.js?v=20261202theme2';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
@@ -56,20 +55,17 @@ function validateLanternMessage(text) {
 
 const DEFAULT_WAITING_PETS = [
   { ...SOMANG_PROFILE, candles: 0, hugs: 5 },
-  { id: 'w-bori', name: '보리', species: '말티즈', gardenIndex: 1, slotLabel: '정원 02 · 별빛 자리', quote: '산책길 낙엽 밟는 소리를 제일 좋아하던 우리 보리', candles: 1, hugs: 2 },
   { id: 'w-coco', name: '코코', species: '코리안 숏헤어', gardenIndex: 3, slotLabel: '정원 04 · 수국 옆자리', quote: '창가 햇볕 아래서 골골송 불러주던 작은 천사', candles: 0, hugs: 1 },
   { id: 'w-maru', name: '마루', species: '시바견', gardenIndex: 5, slotLabel: '정원 06 · 벚꽃 전망', quote: '문 앞에서 항상 꼬리 치며 반겨주던 든든한 친구', candles: 2, hugs: 3 },
   { id: 'w-dubu', name: '두부', species: '비숑 프리제', gardenIndex: 7, slotLabel: '정원 08 · 등나무 아래', quote: '눈처럼 하얗고 포근했던 14년의 선물', candles: 0, hugs: 0 },
 ];
 
 const DEFAULT_NOTIFICATIONS = [
-  { id: 'n-1', sender: '달빛산책', petName: '보리', gardenIndex: 1, action: '촛불을 밝혀주었어요 🕯️', time: '방금 전', visitedBack: false },
   { id: 'n-2', sender: '봄날의기억', petName: '코코', gardenIndex: 3, action: '따뜻한 포옹을 보내주었어요 🤗', time: '12분 전', visitedBack: false },
   { id: 'n-3', sender: '별하늘가족', petName: '마루', gardenIndex: 5, action: '분홍 벚꽃을 헌화했어요 🌸', time: '1시간 전', visitedBack: false },
 ];
 
 const AMBIENT_TOASTS = [
-  '🕯️ 누군가 정원 02 \'보리\'에게 촛불을 밝혔어요',
   '🌸 누군가 정원 04 \'코코\'에게 분홍 벚꽃을 놓았어요',
   '🤗 정원 산책로에서 따뜻한 포옹의 빛이 나누어졌어요',
   '🏮 중앙 벚꽃나무 광장에서 소원등이 밤하늘로 떠올랐어요',
@@ -95,21 +91,25 @@ function loadState() {
       { id: 'lh-2', text: '우리 다음에 다시 만나면 꼭 안아줄게', color: 'blossom', time: '오늘', prayers: 2 },
     ],
     anniversaries: [
-      { id: 'a-1', petName: '보리', label: '무지개다리 기일', month: todayMonth, day: todayDay },
-      { id: 'a-2', petName: '보리', label: '생일', month: ((todayMonth + 2 - 1) % 12) + 1, day: Math.min(28, todayDay + 5) },
+      { id: 'a-1', petName: '코코', label: '무지개다리 기일', month: todayMonth, day: todayDay },
+      { id: 'a-2', petName: '마루', label: '생일', month: ((todayMonth + 2 - 1) % 12) + 1, day: Math.min(28, todayDay + 5) },
     ],
     privacyScope: 'family',
     familyMembers: [
       { id: 'f-1', name: '나 (대표 보호자)', role: '소유자' },
       { id: 'f-2', name: '엄마', role: '공동 관리자 · 편지/사진 편집' },
     ],
-    sharePetName: '보리',
+    sharePetName: '코코',
     shareQuote: '별빛 숲에서 오늘도 너를 기억해',
   };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...fallback, somangSeeded: true };
     const merged = { ...fallback, ...JSON.parse(raw) };
+    if (Array.isArray(merged.waitingPets)) merged.waitingPets = merged.waitingPets.filter((p) => p?.id !== 'w-bori' && p?.name !== '보리');
+    if (Array.isArray(merged.notifications)) merged.notifications = merged.notifications.filter((n) => n?.id !== 'n-1' && n?.petName !== '보리');
+    if (Array.isArray(merged.anniversaries)) merged.anniversaries = merged.anniversaries.filter((a) => a?.petName !== '보리');
+    if (merged.sharePetName === '보리') merged.sharePetName = '코코';
     if (!merged.somangSeeded) {
       merged.somangSeeded = true;
       if (Array.isArray(merged.waitingPets) && !merged.waitingPets.some((p) => p.id === 'w-somang')) {
@@ -4166,47 +4166,6 @@ export function mountStarlightAddons({
   sunsetHillBtn.addEventListener('click', () => sunsetHill.openSetup());
   dockGrid.append(sunsetHillBtn);
 
-  const floorFlashOverlay = document.createElement('div');
-  floorFlashOverlay.id = 'slFloorFlashOverlay';
-  floorFlashOverlay.className = 'sl-floor-flash';
-  document.body.append(floorFlashOverlay);
-
-  let floorSwitching = false;
-  function triggerFloorFlashSwitch(nextFloor, msg) {
-    if (floorSwitching) return;
-    floorSwitching = true;
-    floorFlashOverlay.classList.remove('is-fadeout');
-    floorFlashOverlay.classList.add('is-flash');
-    setTimeout(() => {
-      setCurrentFloor(nextFloor);
-      syncFloorThemeBtn();
-      notify?.(msg);
-      floorFlashOverlay.classList.remove('is-flash');
-      floorFlashOverlay.classList.add('is-fadeout');
-      setTimeout(() => {
-        floorFlashOverlay.classList.remove('is-fadeout');
-        floorSwitching = false;
-      }, 600);
-    }, 210);
-  }
-
-  const floorThemeBtn = document.createElement('button');
-  floorThemeBtn.type = 'button';
-  floorThemeBtn.id = 'slFloorThemeSwitchBtn';
-  floorThemeBtn.className = 'sl-dock-btn';
-  const syncFloorThemeBtn = () => {
-    const f = getCurrentFloor();
-    floorThemeBtn.innerHTML = f === 1 ? '<span>✨ 2층 홀로그램 정원</span>' : '<span>🌸 1층 벚꽃 정원</span>';
-  };
-  syncFloorThemeBtn();
-  floorThemeBtn.addEventListener('click', () => {
-    const next = getCurrentFloor() === 1 ? 2 : 1;
-    const msg = next === 2 ? '✨ 2층 · 홀로그램 추모 정원(1,000칸)으로 이동했습니다.' : '🌸 1층 · 별빛 벚꽃 정원(1,000칸)으로 이동했습니다.';
-    triggerFloorFlashSwitch(next, msg);
-  });
-  window.addEventListener('petstarway-floor-change', syncFloorThemeBtn);
-  dockGrid.append(floorThemeBtn);
-
   // 전역 모달 바깥 화면(Backdrop) 클릭 시 자동 닫기 (닫기 버튼 없이도 바깥 클릭으로 닫힘)
   let backdropDownDialog = null;
   document.addEventListener('pointerdown', (e) => {
@@ -4390,5 +4349,5 @@ export function mountStarlightAddons({
 
   applyDockTranslations();
 
-  return { update, state, sendComfortHug, setNearbyVisitor, heavenPortal: null, nightSkyGroup };
+  return { update, state, sendComfortHug, setNearbyVisitor, heavenPortal: null };
 }

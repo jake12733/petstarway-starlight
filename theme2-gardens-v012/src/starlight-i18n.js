@@ -79,7 +79,7 @@ const DICT = {
     locRing: '원형 산책로',
     locWorkshop: '추억 공방',
     locShop: '기억상점',
-    bannerToday: '오늘 기억하는 날 · 보리 (무지개다리 기일)',
+    bannerToday: '오늘 기억하는 날 · 별빛 친구들',
     bannerTribute: (c, h) => `오늘 켜진 촛불 ${c} · 포옹 ${h}`,
     bannerLive: '실시간 추모',
     gateConfirmStay: '잠시 후',

@@ -22,7 +22,6 @@ const FALLBACK_GARDEN_ROSTER = [
     { name: '몽실', sub: '정원 01 · 롭이어 토끼', src: 'assets/thumbs/rabbit.webp' },
   ],
   [
-    { name: '보리', sub: '정원 02 · 말티즈', src: 'assets/thumbs/sample-dog.webp' },
     { name: '루나', sub: '정원 02 · 러시안 블루', src: 'assets/thumbs/cat.webp' },
     { name: '하늘', sub: '정원 02 · 앵무새', src: 'assets/thumbs/bird.webp' },
     { name: '콩이', sub: '정원 02 · 골든 리트리버', src: 'assets/thumbs/dog.webp' },
