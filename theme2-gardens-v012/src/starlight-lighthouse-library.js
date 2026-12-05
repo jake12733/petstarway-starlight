@@ -397,7 +397,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   let prevShadow = null, shadowFrame = 0;
   let ferris = null; // 대관람차 (천천히 회전, 곤돌라는 늘 똑바로)
   // 등대 안에서 카메라와 내 캐릭터 사이를 가리는 계단·발코니는 캐릭터 둘레만 비쳐 보이게 (가림 구멍)
-  const holeU = { uHoleOn: { value: 0 }, uHolePC: { value: new T.Vector2(0.5, 0.5) }, uHolePD: { value: 4 }, uHoleR: { value: 0.24 }, uHoleRes: { value: new T.Vector2(1, 1) } };
+  const holeU = { uHoleOn: { value: 0 }, uHolePC: { value: new T.Vector2(0.5, 0.5) }, uHolePD: { value: 4 }, uHoleR: { value: 0.27 }, uHoleRes: { value: new T.Vector2(1, 1) } };
   const patchHole = (m) => {
     if (!m || m.userData.lhHole || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) return;
     m.userData.lhHole = true;
@@ -531,7 +531,7 @@ if (uHoleOn > 0.5) {
       const lv = Math.max(0, Math.min(LEVELS - 1, Math.floor((y - BASE_Y + 0.3) / LEVEL_H)));
       if (octProj(x, z, octWall(tn))[0] > octA(lv) - 0.35) return true;
     }
-    for (let l = 0; l < LEVELS - 1; l++) {                                                // 계단 아래 (머리 닿는 곳)
+    if (!forCam) for (let l = 0; l < LEVELS - 1; l++) {                                   // 계단 아래 (머리 닿는 곳) — 카메라는 무시하고 비쳐 보이게 처리
       const fy = flightY(l, x, z);
       if (fy !== null && fy - y > 0.6 && fy - y < 2.3) return true;
     }
