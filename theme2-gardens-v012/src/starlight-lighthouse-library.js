@@ -12,7 +12,7 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v14.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v15.glb';
 const INTERIOR_URL = 'assets/theme2/interiors-v3.glb';
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
@@ -34,7 +34,7 @@ const STONE_BOARDS = [
 ];
 const SKY_URL = 'assets/theme2/sunset-sky-v1.jpg';
 const SEATS_URL = 'assets/theme2/lighthouse-seats-v2.json';
-const COLLISION_URL = 'assets/theme2/collision-v1.json'; // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
+const COLLISION_URL = 'assets/theme2/collision-v2.json'; // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
 const LEVELS = 10;
 const ROWS = 4;
 const COLS = 25;
@@ -774,7 +774,11 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         fixMat(o.material);
         const key = o.geometry.uuid + '|' + o.material.uuid;
         if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(o);
+        if (o.isInstancedMesh) {
+          // Blender가 GPU 인스턴싱으로 묶어 보낸 것(정자 기둥 등)은 하나하나 풀어서 넣음 — 예전엔 첫 번째 하나만 그려져 기둥이 1개만 보였음
+          const lm = new T.Matrix4();
+          for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, lm); groups.get(key).push({ geometry: o.geometry, material: o.material, matrixWorld: new T.Matrix4().multiplyMatrices(o.matrixWorld, lm) }); }
+        } else groups.get(key).push(o);
       });
       const out = new T.Group();
       out.name = 'Theme2LighthouseModel';
