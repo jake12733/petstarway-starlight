@@ -20,7 +20,7 @@ const ROOMS = {
   // 안내데스크: 로비 가운데 금색 원판 위에서 카운터를 바라보며 시작
   desk: { cx: -25, cz: 0, spawn: { x: -25, z: 0.0, yaw: 0 }, label: '2층 · 안내데스크 (실내)' },
   // 추억 공방: 진열장과 작업대 사이에서 주문 카운터·창문 쪽을 바라보며 시작
-  shop: { cx: 25, cz: 0, spawn: { x: 24.8, z: -2.6, yaw: -Math.PI / 2 }, label: '2층 · 추억 공방 (실내)' },
+  shop: { cx: 25, cz: 0, spawn: { x: 25.4, z: -2.2, yaw: -Math.PI / 2 }, label: '2층 · 추억 공방 (실내)' },
 };
 // 석고 안내데스크(desk)·추억공방(shop) 건물 (Blender 모델 위치와 동일, rotY = 정면 방향)
 const BUILDINGS = [
@@ -1013,6 +1013,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       player.x = r.spawn.x; player.z = r.spawn.z; player.y = ROOM_Y;
       camInit = false;
       setLook(r.spawn.yaw || 0, 0);
+      visitor?.restoreState?.({ heading: (r.spawn.yaw || 0) + Math.PI, phase: 0 }, player);
       roomBar.querySelector('[data-act="main"]').textContent = id === 'desk' ? '💁 안내 받기' : '🧸 장난감 만들기';
       roomBar.classList.add('is-on');
       notify(id === 'desk' ? '🏛️ 안내데스크에 들어왔어요. 직원이나 카운터를 누르면 안내를 받을 수 있어요.' : '🧸 추억 공방에 들어왔어요. 작업대나 진열장을 누르면 장난감을 만들 수 있어요.');
@@ -1027,6 +1028,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     player.x = b.x + Math.sin(b.rotY) * out; player.z = b.z + Math.cos(b.rotY) * out; player.y = 0.03;
     camInit = false;
     setLook(b.rotY + Math.PI, 0);
+    visitor?.restoreState?.({ heading: b.rotY + Math.PI * 2, phase: 0 }, player);
   }
 
   // 1층 하단 버튼을 2층에서 누르면 2층에 맞게 안내 (1층 화면이 열리지 않게)
