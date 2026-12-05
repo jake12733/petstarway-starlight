@@ -35,7 +35,7 @@ export function loginFailureMessage(storage){const d=readLoginDiagnostic(storage
 const encode = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 const random = () => encode(crypto.getRandomValues(new Uint8Array(32)));
 
-export function safeReturnPath(value){try{if(typeof value!=='string'||/[\\\x00-\x20]/.test(value))return ENTRY;const u=new URL(value,deployment.allowedOrigin);return u.origin===deployment.allowedOrigin&&u.pathname===ENTRY?u.pathname+u.search+u.hash:ENTRY;}catch{return ENTRY;}}
+export function safeReturnPath(value){try{if(typeof value!=='string'||/[\\\x00-\x20]/.test(value))return '/';const u=new URL(value,deployment.allowedOrigin);return u.origin===deployment.allowedOrigin&&(u.pathname==='/'||u.pathname===ENTRY)?(u.pathname===ENTRY?'/':u.pathname)+u.search+u.hash:'/';}catch{return '/';}}
 export async function createLogin(storage, returnTo = '/', now = Date.now(), provider = null) {
   if(deployment.mode!=='cognito')throw Error('실제 계정 연결 준비 중입니다.');
   let providerName;
