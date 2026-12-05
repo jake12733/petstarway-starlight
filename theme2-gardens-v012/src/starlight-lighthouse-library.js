@@ -1215,6 +1215,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       if (!api?.pay) { say('결제 연결을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.'); return; }
       ckBusy = true; syncGo(); b.textContent = '결제창 여는 중…'; msg.classList.remove('on');
       ck.style.zIndex = '900'; // 토스페이먼츠 결제창이 결제 페이지 위에 뜨도록
+      setTimeout(() => { if (ckBusy) { b.textContent = '토스페이먼츠 결제창에서 결제를 진행해 주세요'; } }, 1500);
       try {
         await api.pay({ id: s.id, name: pet, description: `2층 등대 별빛 서고 · 서가 ${String(s.level + 1).padStart(2, '0')}` });
       } catch (err) {
