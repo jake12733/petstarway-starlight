@@ -7,10 +7,13 @@
  * - 디테일은 대부분 캔버스로 그린 텍스처 + 인스턴싱으로 처리 (모바일 부담 최소화)
  */
 
+import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
+const MODEL_URL = 'assets/theme2/lighthouse-v1.glb';
+const SEATS_URL = 'assets/theme2/lighthouse-seats-v1.json';
 const LEVELS = 10;
 const ROWS = 4;
 const COLS = 25;
@@ -21,9 +24,9 @@ const BASE_Y = 0.75;
 const TOWER_H = BASE_Y + LEVELS * LEVEL_H + 0.5;
 const R_BOTTOM = 11.6;
 const R_TOP = 8.0;
-const OPEN = 2.5; // 앞쪽 단면(컷어웨이) 각도
-const THETA0 = OPEN / 2 + 0.05;
-const THETA_SPAN = Math.PI * 2 - OPEN - 0.1;
+const OPEN = (140 * Math.PI) / 180; // 앞쪽 단면(컷어웨이) 각도 = Blender 모델과 동일
+const THETA0 = OPEN / 2;
+const THETA_SPAN = Math.PI * 2 - OPEN;
 
 const PHOTO_KEYS = ['somang-1', 'somang-2', 'somang-3', 'somang-4', 'dog', 'cat', 'rabbit', 'turtle', 'bird', 'reptile', 'pom', 'shiba', 'hamster', 'ragdoll', 'sample-dog', 'sample-cat'];
 const DEMO_NAMES = ['소망이', '해피', '코코', '몽실이', '하늘이', '나비', '별이', '두부', '느림이', '구름이', '루나', '토리', '밀크', '보리', '마루', '초코'];
@@ -181,21 +184,22 @@ function plaster() {
 function skyTex() {
   const [c, ctx] = canvas(1024, 512);
   const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#6f6bb0');
-  g.addColorStop(0.25, '#a98ccc');
-  g.addColorStop(0.4, '#e59ab8');
-  g.addColorStop(0.47, '#f8b495');
-  g.addColorStop(0.5, '#ffd8a2');
-  g.addColorStop(1, '#ffd8a2');
+  g.addColorStop(0, '#2e2e72');
+  g.addColorStop(0.2, '#5a4a9e');
+  g.addColorStop(0.32, '#9a64b4');
+  g.addColorStop(0.4, '#e076a4');
+  g.addColorStop(0.46, '#ff9a86');
+  g.addColorStop(0.495, '#ffc27e');
+  g.addColorStop(0.5, '#ffb070');
+  g.addColorStop(1, '#ffb070');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 1024, 512);
-  // 분홍·금빛 구름 띠
-  for (let i = 0; i < 120; i++) {
-    const y = 60 + Math.pow(Math.random(), 0.8) * 180;
+  for (let i = 0; i < 140; i++) {
+    const y = 70 + Math.pow(Math.random(), 0.7) * 175;
     const x = Math.random() * 1024;
-    const w = 60 + Math.random() * 220, h = 4 + Math.random() * 10;
-    const warm = y > 170;
-    ctx.fillStyle = warm ? `rgba(255,${180 + Math.random() * 40},${150 + Math.random() * 40},${0.25 + Math.random() * 0.3})` : `rgba(${235 + Math.random() * 20},${150 + Math.random() * 40},${190 + Math.random() * 40},${0.2 + Math.random() * 0.25})`;
+    const w = 80 + Math.random() * 260, h = 3 + Math.random() * 9;
+    const warm = y > 190;
+    ctx.fillStyle = warm ? `rgba(255,${190 + Math.random() * 40},${140 + Math.random() * 40},${0.3 + Math.random() * 0.3})` : `rgba(${240 + Math.random() * 15},${150 + Math.random() * 40},${200 + Math.random() * 40},${0.25 + Math.random() * 0.25})`;
     ctx.beginPath();
     ctx.ellipse(x, y, w / 2, h / 2, 0, 0, 7);
     ctx.fill();
@@ -298,7 +302,7 @@ function helixStrip(T, { rIn, rOut, y0, y1, a0, a1, segs, vertical = false, h = 
 export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () => {}, getJoystick = () => null, getZoom = () => 1, avatarHeight = 1.155 }) {
   let built = false;
   let active = false;
-  let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, glowPts;
+  let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, modelReady = false;
   const seatMap = [];
   const view = { yaw: 0, pitch: 0.26, radius: 80, ty: 16 };
   const goal = { ...view };
@@ -322,18 +326,19 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   const angN = (x, z) => ((Math.atan2(x, z) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
   function surfaceAt(x, z, curY) {
     const r = Math.hypot(x, z);
-    let best = r < R_BOTTOM + 1.9 ? (r < radiusAt(BASE_Y) - 0.2 ? BASE_Y : 0.7) : 0;
+    let best = r < R_BOTTOM + 1.9 ? (r < radiusAt(BASE_Y) - 0.1 ? BASE_Y + 0.05 : 0.7) : 0.03;
     const th = Math.atan2(x, z);
-    for (let k = 0; k <= RAMP_TURNS + 1; k++) {
+    for (let k = -1; k <= RAMP_TURNS + 1; k++) {
       const t = (th + k * Math.PI * 2 - RAMP_A0) / (RAMP_A1 - RAMP_A0);
       if (t < 0 || t > 1) continue;
-      const y = RAMP_Y0 + t * (RAMP_Y1 - RAMP_Y0);
-      if (r >= radiusAt(y) - 4.6 && r <= radiusAt(y) - 2.55 && y <= curY + 0.8 && y > best) best = y;
+      const y = RAMP_Y0 + t * (RAMP_Y1 - RAMP_Y0) + 0.08;
+      const rr = radiusAt(y);
+      if (r >= rr - 4.7 && r <= rr - 2.6 && y <= curY + 0.8 && y > best) best = y;
     }
     const tn = angN(x, z);
     if (tn >= THETA0 && tn <= THETA0 + THETA_SPAN) {
       for (let l = 1; l < LEVELS; l++) {
-        const y = floorY(l), ro = radiusAt(y) - 0.35, ri = ro - 2.2;
+        const y = floorY(l), ro = radiusAt(y) - 0.3, ri = ro - 2.3;
         if (r >= ri && r <= ro && y <= curY + 0.8 && y > best) best = y;
       }
     }
@@ -341,11 +346,11 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   }
   function blocked(x, z, y) {
     const r = Math.hypot(x, z);
-    if (r > 49) return true;
+    if (r > 54) return true;
     const tn = angN(x, z);
     const rw = radiusAt(y);
-    if (tn >= THETA0 - 0.06 && tn <= THETA0 + THETA_SPAN + 0.06 && r > rw - 0.5 && r < rw + 0.8) return true;
-    if (y < BASE_Y + 0.5 && r < 2.5) return true;
+    if (tn >= THETA0 - 0.04 && tn <= THETA0 + THETA_SPAN + 0.04 && r > rw - 0.45 && r < rw + 1.25) return true;
+    if (y < BASE_Y + 0.6 && r < 2.6) return true;
     return false;
   }
   function tryMove(nx, nz) {
@@ -432,9 +437,9 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   function build() {
     built = true;
     scene = new T.Scene();
-    scene.background = new T.Color(0xf6c3a4);
-    scene.fog = new T.Fog(0xf3c0b0, 110, 420);
-    camera = new T.PerspectiveCamera(46, 1, 0.3, 1200);
+    scene.background = new T.Color(0xf2a98e);
+    scene.fog = new T.Fog(0xf0b29e, 120, 520);
+    camera = new T.PerspectiveCamera(61, 1, 0.1, 1400);
     const tex = (c, rx = 1, ry = 1) => {
       const t = new T.CanvasTexture(c);
       t.colorSpace = T.SRGBColorSpace;
@@ -443,44 +448,28 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       t.anisotropy = 4;
       return t;
     };
-    const M = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.02, ...o });
-    const plasterMap = tex(plaster(), 6, 4);
-    const cream = M(0xffffff, { map: plasterMap });
-    const creamTrim = M(0xf6ead6);
-    const creamDark = M(0xe4cfb0);
-    const wood = M(0x9a6a44), woodDark = M(0x6b4529);
-    const brass = M(0xb88c55, { roughness: 0.38, metalness: 0.6 });
-    const green = M(0x6f8f52, { roughness: 0.95 }), greenDark = M(0x56703f, { roughness: 0.95 });
-    const rock = M(0x8f8a92, { roughness: 0.95 });
     const glowTexture = tex(glowTex());
-    const glowSpots = [];
 
-    // 하늘 + 해 + 원경 곶
-    {
-      const sky = new T.Mesh(new T.SphereGeometry(800, 40, 20), new T.MeshBasicMaterial({ map: tex(skyTex()), side: T.BackSide, fog: false }));
-      sky.rotation.y = 0.9;
-      scene.add(sky);
-      const sun = new T.Mesh(new T.CircleGeometry(11, 40), new T.MeshBasicMaterial({ color: 0xfff3cf, fog: false }));
-      sun.position.set(-210, 8, -520);
-      sun.lookAt(0, 8, 0);
-      scene.add(sun);
-      sunHalo = new T.Sprite(new T.SpriteMaterial({ map: glowTexture, color: 0xffc58a, transparent: true, opacity: 0.85, depthWrite: false, fog: false, blending: T.AdditiveBlending }));
-      sunHalo.position.set(-209, 8, -518);
-      sunHalo.scale.set(120, 120, 1);
-      scene.add(sunHalo);
-      const head = new T.Mesh(new T.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: 0xa894b4, fog: false }));
-      head.scale.set(100, 9, 26);
-      head.position.set(260, -3.5, -520);
-      scene.add(head);
-    }
+    // 하늘 (Blender 렌더와 같은 금빛→분홍→보라 노을) + 해 + 원경
+    const skyMat = new T.MeshBasicMaterial({ map: tex(skyTex()), side: T.BackSide, fog: false });
+    const sky = new T.Mesh(new T.SphereGeometry(900, 40, 20), skyMat);
+    scene.add(sky);
+    const sun = new T.Mesh(new T.CircleGeometry(10, 40), new T.MeshBasicMaterial({ color: 0xfff1cc, fog: false }));
+    sun.position.set(-230, 9, -470);
+    sun.lookAt(0, 9, 0);
+    scene.add(sun);
+    sunHalo = new T.Sprite(new T.SpriteMaterial({ map: glowTexture, color: 0xffc48a, transparent: true, opacity: 0.85, depthWrite: false, fog: false, blending: T.AdditiveBlending }));
+    sunHalo.position.set(-229, 9, -468);
+    sunHalo.scale.set(130, 130, 1);
+    scene.add(sunHalo);
 
     // 바다 (윤슬 텍스처 흐름) + 해 반사
+    seaMap = tex(seaTex(), 30, 30);
+    const sea = new T.Mesh(new T.CircleGeometry(900, 64), new T.MeshStandardMaterial({ color: 0xffffff, map: seaMap, roughness: 0.3, metalness: 0.2 }));
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.y = -3.2;
+    scene.add(sea);
     {
-      seaMap = tex(seaTex(), 30, 30);
-      const sea = new T.Mesh(new T.CircleGeometry(800, 64), new T.MeshStandardMaterial({ color: 0xffffff, map: seaMap, roughness: 0.3, metalness: 0.2 }));
-      sea.rotation.x = -Math.PI / 2;
-      sea.position.y = -3.4;
-      scene.add(sea);
       const [gc, gx] = canvas(64, 512);
       const gg = gx.createLinearGradient(0, 0, 0, 512);
       gg.addColorStop(0, 'rgba(255,240,200,1)');
@@ -489,561 +478,136 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       for (let i = 0; i < 160; i++) { const y = Math.random() * 512, w = 4 + Math.random() * 46 * (1 - y / 512); gx.fillRect(32 - w / 2, y, w, 1 + Math.random() * 2); }
       const glint = new T.Mesh(new T.PlaneGeometry(90, 520), new T.MeshBasicMaterial({ map: new T.CanvasTexture(gc), transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending }));
       glint.rotation.x = -Math.PI / 2;
-      glint.rotation.z = Math.atan2(210, 520);
-      glint.position.set(-105, -3.3, -290);
+      glint.rotation.z = Math.atan2(230, 470);
+      glint.position.set(-115, -3.1, -250);
       scene.add(glint);
     }
 
-    // 해안 언덕(섬) · 바위 · 잔디 · 포장 산책로
-    {
-      const island = new T.Mesh(new T.CylinderGeometry(58, 66, 7, 64), rock);
-      island.position.y = -3.7;
-      scene.add(island);
-      const top = new T.Mesh(new T.CylinderGeometry(58, 58, 0.4, 64), green);
-      top.position.y = -0.2;
-      scene.add(top);
-      const paverMap = tex(pavers(1), 10, 10);
-      const paveMat = M(0xffffff, { map: paverMap, roughness: 0.9 });
-      const plaza = new T.Mesh(new T.CircleGeometry(19, 72), paveMat);
-      plaza.rotation.x = -Math.PI / 2;
-      plaza.position.y = 0.02;
-      scene.add(plaza);
-      const curb = new T.Mesh(new T.TorusGeometry(19, 0.22, 6, 96), creamTrim);
-      curb.rotation.x = Math.PI / 2;
-      curb.position.y = 0.06;
-      scene.add(curb);
-      const loopMap = tex(pavers(7), 24, 3);
-      const loop = new T.Mesh(new T.RingGeometry(30, 34.5, 96), M(0xffffff, { map: loopMap, roughness: 0.9 }));
-      loop.rotation.x = -Math.PI / 2;
-      loop.position.y = 0.03;
-      scene.add(loop);
-      for (const r of [30, 34.5]) {
-        const c = new T.Mesh(new T.TorusGeometry(r, 0.16, 6, 120), creamTrim);
-        c.rotation.x = Math.PI / 2;
-        c.position.y = 0.07;
-        scene.add(c);
-      }
-      const path = new T.Mesh(new T.PlaneGeometry(5.5, 40), M(0xffffff, { map: tex(pavers(3), 1.4, 9), roughness: 0.9 }));
-      path.rotation.x = -Math.PI / 2;
-      path.position.set(0, 0.04, 38);
-      scene.add(path);
-      // 바다 쪽 바위 해안
-      const d = new T.Object3D();
-      const rocks = new T.InstancedMesh(new T.DodecahedronGeometry(1, 1), rock, 90);
-      for (let i = 0; i < 90; i++) {
-        const a = (i / 90) * Math.PI * 2 + hash(i) * 0.06;
-        const r = 56 + hash(i + 50) * 8;
-        d.position.set(Math.sin(a) * r, -1.4 - hash(i + 7) * 1.4, Math.cos(a) * r);
-        d.scale.set(2.2 + hash(i + 1) * 3.4, 1.6 + hash(i + 2) * 2.6, 2.2 + hash(i + 3) * 3.2);
-        d.rotation.set(hash(i + 4) * 3, hash(i + 5) * 3, 0);
-        d.updateMatrix();
-        rocks.setMatrixAt(i, d.matrix);
-      }
-      scene.add(rocks);
-      // 로프 울타리 (해안 쪽 반원)
-      const posts = new T.InstancedMesh(new T.CylinderGeometry(0.14, 0.17, 1.3, 8), wood, 44);
-      const ropePts = [];
-      for (let i = 0; i < 44; i++) {
-        const a = Math.PI * 0.55 + (i / 43) * Math.PI * 1.0;
-        const r = 50.5;
-        d.position.set(Math.sin(a) * r, 0.65, Math.cos(a) * r);
-        d.scale.setScalar(1); d.rotation.set(0, 0, 0); d.updateMatrix();
-        posts.setMatrixAt(i, d.matrix);
-        ropePts.push(new T.Vector3(Math.sin(a) * r, 1.15, Math.cos(a) * r));
-        if (i < 43) { const am = a + (Math.PI / 43) * 0.5; ropePts.push(new T.Vector3(Math.sin(am) * r, 0.88, Math.cos(am) * r)); }
-      }
-      scene.add(posts);
-      scene.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(ropePts), 400, 0.045, 5, false), M(0xcaa77c)));
+    // 조명 + 하늘빛 반사(환경맵)
+    scene.add(new T.HemisphereLight(0xffd7c2, 0x8f6f7c, 1.6));
+    const sunLight = new T.DirectionalLight(0xffa874, 2.4);
+    sunLight.position.set(-120, 40, -240);
+    scene.add(sunLight);
+    const fill = new T.DirectionalLight(0xffe6d4, 0.9);
+    fill.position.set(30, 50, 90);
+    scene.add(fill);
+    for (let i = 0; i < 4; i++) {
+      const pl = new T.PointLight(0xffb870, 40, 24, 2);
+      pl.position.set(0, floorY(i * 3) + 2.2, -2);
+      scene.add(pl);
     }
+    try {
+      const envScene = new T.Scene();
+      envScene.add(new T.Mesh(new T.SphereGeometry(50, 32, 16), new T.MeshBasicMaterial({ map: skyMat.map, side: T.BackSide })));
+      const pm = new T.PMREMGenerator(renderer);
+      scene.environment = pm.fromScene(envScene, 0.04).texture;
+      scene.environmentIntensity = 0.55;
+      pm.dispose();
+    } catch (e) { console.warn('env map skipped', e); }
 
-    // 꽃밭 · 덤불 · 데이지 · 억새 · 나무 · 볼라드 조명
+    // 등불실 회전 불빛 (모델 위에 겹침)
+    lanternMat = new T.MeshBasicMaterial({ color: 0xffdf9e, transparent: true, opacity: 0 });
+    const beam = new T.Mesh(new T.ConeGeometry(3.4, 70, 24, 1, true), new T.MeshBasicMaterial({ color: 0xfff0c4, transparent: true, opacity: 0.08, depthWrite: false, side: T.DoubleSide, fog: false }));
+    beam.geometry.translate(0, -35, 0);
+    beam.rotation.z = Math.PI / 2;
+    beamPivot = new T.Group();
+    beamPivot.position.y = TOWER_H + 4.45;
+    beamPivot.add(beam);
+    scene.add(beamPivot);
+
+    // 칸 선택용 투명 상자 1,000개 (Blender 모델의 벽감 위치와 동일)
     {
       const d = new T.Object3D();
-      const bush = new T.InstancedMesh(new T.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), M(0x789a57, { roughness: 0.95 }), 220);
-      const daisy = new T.InstancedMesh(new T.IcosahedronGeometry(0.16, 0), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), 3600);
-      const white = new T.Color(0xfffcf5), yellow = new T.Color(0xffe27a), pink = new T.Color(0xffd8e4);
-      let di = 0;
-      const beds = [];
-      for (let i = 0; i < 220; i++) {
-        const a = hash(i + 10) * Math.PI * 2;
-        const band = hash(i + 20);
-        let r = band < 0.5 ? 20.5 + hash(i + 30) * 8.5 : 35.5 + hash(i + 40) * 13;
-        let [x, , z] = polar(a, r, 0);
-        if (Math.abs(x) < 4.2 && z > 18) x += 5 * Math.sign(x || 1);
-        beds.push([x, z]);
-        d.position.set(x, 0, z);
-        const s = 0.9 + hash(i + 50) * 1.3;
-        d.scale.set(s * 1.4, s * 0.7, s);
-        d.rotation.set(0, hash(i) * 3, 0);
-        d.updateMatrix();
-        bush.setMatrixAt(i, d.matrix);
-        const n = 16;
-        for (let k = 0; k < n && di < 3600; k++, di++) {
-          const aa = hash(di + 900) * Math.PI * 2, rr = Math.sqrt(hash(di + 1900)) * s * 1.3;
-          d.position.set(x + Math.cos(aa) * rr, s * 0.62 * (1 - (rr / (s * 1.4)) ** 2) + 0.12, z + Math.sin(aa) * rr * 0.8);
-          d.scale.setScalar(0.8 + hash(di) * 0.7);
-          d.rotation.set(0, 0, 0);
-          d.updateMatrix();
-          daisy.setMatrixAt(di, d.matrix);
-          const hv = hash(di + 333);
-          daisy.setColorAt(di, hv < 0.18 ? yellow : hv < 0.26 ? pink : white);
-        }
-      }
-      daisy.count = di;
-      scene.add(bush, daisy);
-      // 억새 (깃털처럼 기울어진 이삭)
-      const plumes = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6), new T.MeshStandardMaterial({ color: 0xf2e3c6, roughness: 0.95 }), 260);
-      const stems = new T.InstancedMesh(new T.CylinderGeometry(0.02, 0.03, 1.6, 4), M(0xb8a37a), 260);
-      for (let i = 0; i < 260; i++) {
-        const c = Math.floor(i / 6);
-        const ca = hash(c + 600) * Math.PI * 2, cr = 22 + hash(c + 700) * 26;
-        const [cx, , cz] = polar(ca, cr, 0);
-        const lean = (hash(i + 3) - 0.5) * 0.7;
-        const x = cx + (hash(i + 1) - 0.5) * 1.4, z = cz + (hash(i + 2) - 0.5) * 1.4;
-        d.position.set(x, 0.8, z);
-        d.rotation.set(lean * 0.4, 0, lean);
-        d.scale.setScalar(1); d.updateMatrix();
-        stems.setMatrixAt(i, d.matrix);
-        d.position.set(x - Math.sin(lean) * 1.4, 1.95, z);
-        d.scale.set(0.2, 0.75, 0.2);
-        d.updateMatrix();
-        plumes.setMatrixAt(i, d.matrix);
-      }
-      scene.add(stems, plumes);
-      // 둥근 나무 (해안 언덕)
-      const crowns = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), M(0x7e9b58, { roughness: 0.9 }), 60);
-      const trunks = new T.InstancedMesh(new T.CylinderGeometry(0.22, 0.32, 3, 6), woodDark, 15);
-      for (let t = 0; t < 15; t++) {
-        const a = -0.6 + (t / 14) * 2.6 + hash(t) * 0.15;
-        const [x, , z] = polar(a + Math.PI * 0.9, 44 + hash(t + 9) * 9, 0);
-        d.position.set(x, 1.5, z); d.scale.setScalar(1); d.rotation.set(0, 0, 0); d.updateMatrix();
-        trunks.setMatrixAt(t, d.matrix);
-        for (let k = 0; k < 4; k++) {
-          d.position.set(x + (hash(t * 4 + k) - 0.5) * 2.4, 3.6 + hash(t * 4 + k + 50) * 1.4, z + (hash(t * 4 + k + 99) - 0.5) * 2.4);
-          d.scale.setScalar(1.4 + hash(t * 4 + k + 7) * 0.8); d.updateMatrix();
-          crowns.setMatrixAt(t * 4 + k, d.matrix);
-        }
-      }
-      scene.add(trunks, crowns);
-      // 볼라드 조명
-      const bollards = new T.InstancedMesh(new T.CylinderGeometry(0.17, 0.2, 1.0, 10), M(0x5e4535), 56);
-      const caps = new T.InstancedMesh(new T.CylinderGeometry(0.19, 0.19, 0.28, 10), new T.MeshBasicMaterial({ color: 0xffe2a8 }), 56);
-      for (let i = 0; i < 56; i++) {
-        const a = (i / 56) * Math.PI * 2;
-        const r = i % 2 ? 29.4 : 35.1;
-        d.position.set(...polar(a, r, 0.5)); d.scale.setScalar(1); d.rotation.set(0, 0, 0); d.updateMatrix();
-        bollards.setMatrixAt(i, d.matrix);
-        d.position.y = 1.1; d.updateMatrix();
-        caps.setMatrixAt(i, d.matrix);
-        glowSpots.push([...polar(a, r, 1.15), 1.6]);
-      }
-      for (let i = 0; i < 8; i++) {
-        const z = 20 + i * 4.4, x = i % 2 ? 3.4 : -3.4;
-        const b = new T.Mesh(new T.CylinderGeometry(0.17, 0.2, 1.0, 10), M(0x5e4535));
-        b.position.set(x, 0.5, z);
-        const cp = new T.Mesh(new T.CylinderGeometry(0.19, 0.19, 0.28, 10), caps.material);
-        cp.position.set(x, 1.1, z);
-        scene.add(b, cp);
-        glowSpots.push([x, 1.15, z, 1.6]);
-      }
-      scene.add(bollards, caps);
-    }
-
-    // 등대 외벽 (앞면 컷어웨이 · 석회 질감 · 아치 창 · 띠 몰딩)
-    {
-      const shellGeo = new T.CylinderGeometry(R_TOP + 0.55, R_BOTTOM + 0.55, TOWER_H, 72, 1, true, THETA0 - 0.05, THETA_SPAN + 0.1);
-      const shell = new T.Mesh(shellGeo, new T.MeshStandardMaterial({ color: 0xffffff, map: plasterMap, roughness: 0.85, side: T.DoubleSide }));
-      shell.position.y = TOWER_H / 2;
-      scene.add(shell);
-      // 단면 두께 (양쪽 기둥)
-      for (const a of [THETA0 - 0.05, THETA0 + THETA_SPAN + 0.05]) {
-        const pts = [];
-        for (let i = 0; i <= 12; i++) { const y = (i / 12) * TOWER_H; pts.push(new T.Vector3(...polar(a, radiusAt(y) + 0.2, y))); }
-        const geo = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 12, 0.55, 8, false);
-        scene.add(new T.Mesh(geo, creamTrim));
-      }
-      // 층 띠 몰딩 (바깥)
-      for (let l = 0; l <= LEVELS; l++) {
-        const y = floorY(l) - 0.1;
-        const band = new T.Mesh(new T.CylinderGeometry(radiusAt(y) + 0.72, radiusAt(y) + 0.72, 0.3, 72, 1, true, THETA0 - 0.05, THETA_SPAN + 0.1), creamTrim);
-        band.position.y = y;
-        scene.add(band);
-      }
-      // 아치 창문 (불 켜진 유리)
-      const winMat = new T.MeshBasicMaterial({ map: tex(windowTex()), transparent: false });
-      const wins = new T.InstancedMesh(new T.PlaneGeometry(1.6, 2.3), winMat, LEVELS * 5);
-      const d = new T.Object3D();
-      let wi = 0;
-      for (let l = 0; l < LEVELS; l++) {
-        for (let k = 0; k < 5; k++) {
-          const a = THETA0 + 0.5 + (k / 4) * (THETA_SPAN - 1.0) + (l % 2) * 0.22;
-          const y = floorY(l) + 1.4;
-          d.position.set(...polar(a, radiusAt(y) + 0.58, y));
-          d.rotation.set(0, a, 0); d.updateMatrix();
-          wins.setMatrixAt(wi++, d.matrix);
-        }
-      }
-      scene.add(wins);
-      // 기단 + 지붕 테라스 + 꼭대기 난간
-      const plinth = new T.Mesh(new T.CylinderGeometry(R_BOTTOM + 1.5, R_BOTTOM + 1.9, 0.8, 72), creamDark);
-      plinth.position.y = 0.3;
-      scene.add(plinth);
-      const roof = new T.Mesh(new T.CylinderGeometry(R_TOP + 1.5, R_TOP + 0.7, 0.7, 72), creamTrim);
-      roof.position.y = TOWER_H + 0.35;
-      scene.add(roof);
-      const railPosts = new T.InstancedMesh(new T.BoxGeometry(0.08, 1.0, 0.08), woodDark, 64);
-      for (let i = 0; i < 64; i++) {
-        const a = (i / 64) * Math.PI * 2;
-        d.position.set(...polar(a, R_TOP + 1.35, TOWER_H + 1.2)); d.rotation.set(0, 0, 0); d.updateMatrix();
-        railPosts.setMatrixAt(i, d.matrix);
-      }
-      scene.add(railPosts);
-      const topRail = new T.Mesh(new T.TorusGeometry(R_TOP + 1.35, 0.07, 6, 96), woodDark);
-      topRail.rotation.x = Math.PI / 2;
-      topRail.position.y = TOWER_H + 1.72;
-      scene.add(topRail);
-      // 등불실 (유리 + 창살 + 돔 + 피니얼)
-      const neck = new T.Mesh(new T.CylinderGeometry(4.6, 5.6, 1.6, 40), creamTrim);
-      neck.position.y = TOWER_H + 1.5;
-      scene.add(neck);
-      const balc = new T.Mesh(new T.CylinderGeometry(5.4, 5.4, 0.25, 40), creamTrim);
-      balc.position.y = TOWER_H + 2.35;
-      scene.add(balc);
-      lanternMat = new T.MeshBasicMaterial({ color: 0xffdf9e, transparent: true, opacity: 0.94 });
-      const lantern = new T.Mesh(new T.CylinderGeometry(3.6, 3.6, 4.0, 32), lanternMat);
-      lantern.position.y = TOWER_H + 4.5;
-      scene.add(lantern);
-      const mull = new T.InstancedMesh(new T.BoxGeometry(0.14, 4.0, 0.14), M(0x5a4038), 16);
-      for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * Math.PI * 2;
-        d.position.set(...polar(a, 3.66, TOWER_H + 4.5)); d.rotation.set(0, a, 0); d.updateMatrix();
-        mull.setMatrixAt(i, d.matrix);
-      }
-      scene.add(mull);
-      for (const y of [TOWER_H + 3.2, TOWER_H + 5.6]) {
-        const ring = new T.Mesh(new T.TorusGeometry(3.66, 0.06, 4, 48), M(0x5a4038));
-        ring.rotation.x = Math.PI / 2;
-        ring.position.y = y;
-        scene.add(ring);
-      }
-      const dome = new T.Mesh(new T.SphereGeometry(4.1, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2), M(0x6a5150, { roughness: 0.45, metalness: 0.35 }));
-      dome.position.y = TOWER_H + 6.5;
-      scene.add(dome);
-      const ribs = new T.InstancedMesh(new T.TorusGeometry(4.12, 0.05, 4, 24, Math.PI / 2), brass, 12);
-      for (let i = 0; i < 12; i++) {
-        d.position.set(0, TOWER_H + 6.5, 0); d.rotation.set(0, (i / 12) * Math.PI * 2, Math.PI / 2); d.updateMatrix();
-        ribs.setMatrixAt(i, d.matrix);
-      }
-      scene.add(ribs);
-      const finial = new T.Mesh(new T.SphereGeometry(0.5, 12, 8), brass);
-      finial.position.y = TOWER_H + 11;
-      scene.add(finial);
-      glowSpots.push([0, TOWER_H + 4.5, 0, 16]);
-      const beam = new T.Mesh(new T.ConeGeometry(3.4, 70, 24, 1, true), new T.MeshBasicMaterial({ color: 0xfff0c4, transparent: true, opacity: 0.1, depthWrite: false, side: T.DoubleSide, fog: false }));
-      beam.geometry.translate(0, -35, 0);
-      beam.rotation.z = Math.PI / 2;
-      beamPivot = new T.Group();
-      beamPivot.position.y = TOWER_H + 4.5;
-      beamPivot.add(beam);
-      scene.add(beamPivot);
-    }
-
-    // 내부 서가: 아치형 벽감 1,000칸 (텍스처로 그린 아치·사진·꽃) + 기둥
-    {
-      const d = new T.Object3D();
-      const frameGeo = new T.BoxGeometry(1, 1, 0.3);
-      frames = new T.InstancedMesh(frameGeo, creamDark, TOTAL);
-      const emptyMat = new T.MeshBasicMaterial({ map: tex(drawNiche(null)), color: 0xf2d2aa });
-      const faceMats = { empty: emptyMat };
-      const buckets = { empty: [] };
+      frames = new T.InstancedMesh(new T.BoxGeometry(1, 1, 0.5), new T.MeshBasicMaterial({ visible: false }), TOTAL);
+      const STEP = (THETA_SPAN - 0.1) / COLS;
+      const cellH = (LEVEL_H - 0.55) / ROWS;
       for (let l = 0; l < LEVELS; l++) {
         for (let row = 0; row < ROWS; row++) {
-          const cellH = (LEVEL_H - 0.55) / ROWS;
           const y = floorY(l) + 0.32 + cellH * (row + 0.5);
-          const r = radiusAt(y) - 0.15;
-          const step = (THETA_SPAN - 0.12) / COLS;
-          const cellW = step * r * 0.985;
+          const r = radiusAt(y) - 0.02;
           for (let col = 0; col < COLS; col++) {
             const n = row * COLS + col, idx = l * PER_LEVEL + n;
-            const a = THETA0 + 0.06 + (col + 0.5) * step;
-            d.position.set(...polar(a, r, y));
-            d.rotation.set(0, a + Math.PI, 0);
-            d.scale.set(cellW, cellH * 0.97, 1);
+            const a = THETA0 + 0.05 + (col + 0.5) * STEP;
+            d.position.set(...polar(a, r + 0.1, y));
+            d.rotation.set(0, a, 0);
+            d.scale.set(STEP * r, cellH * 0.96, 1);
             d.updateMatrix();
             frames.setMatrixAt(idx, d.matrix);
-            const occupied = hash(idx * 7 + 3) < 0.085;
-            const pk = Math.floor(hash(idx + 77) * PHOTO_KEYS.length);
-            seatMap[idx] = { level: l, n, id: seatId(l, n), occupied, name: occupied ? DEMO_NAMES[pk] : '', photo: occupied ? `assets/thumbs/${PHOTO_KEYS[pk]}.webp` : '' };
-            d.position.set(...polar(a, r - 0.16, y));
-            d.scale.set(cellW, cellH * 0.97, 1);
-            d.updateMatrix();
-            const key = occupied ? PHOTO_KEYS[pk] : 'empty';
-            (buckets[key] ||= []).push(d.matrix.clone());
+            seatMap[idx] = { level: l, n, id: seatId(l, n), occupied: false, name: '', photo: '' };
           }
         }
       }
       scene.add(frames);
-      const faceGeo = new T.PlaneGeometry(1, 1);
-      const addFaces = (key, mat) => {
-        const list = buckets[key];
-        if (!list?.length) return;
-        const m = new T.InstancedMesh(faceGeo, mat, list.length);
-        list.forEach((mx, j) => m.setMatrixAt(j, mx));
-        scene.add(m);
-      };
-      addFaces('empty', emptyMat);
-      PHOTO_KEYS.forEach((k) => {
-        if (!buckets[k]?.length) return;
-        const mat = new T.MeshBasicMaterial({ map: tex(drawNiche(null)), color: 0xf6dcbc });
-        const img = new Image();
-        img.onload = () => { mat.map = tex(drawNiche(img)); mat.needsUpdate = true; };
-        img.src = `assets/thumbs/${k}.webp`;
-        faceMats[k] = mat;
-        addFaces(k, mat);
-      });
-      // 5칸마다 기둥 (서가 구획)
-      const pil = new T.InstancedMesh(new T.BoxGeometry(0.34, LEVEL_H - 0.35, 0.42), creamTrim, LEVELS * 6);
-      let pi = 0;
-      for (let l = 0; l < LEVELS; l++) {
-        for (let b = 0; b <= 5; b++) {
-          const a = THETA0 + 0.06 + b * 5 * ((THETA_SPAN - 0.12) / COLS);
-          const y = floorY(l) + (LEVEL_H - 0.35) / 2 + 0.05;
-          d.position.set(...polar(a, radiusAt(y) - 0.3, y)); d.rotation.set(0, a, 0); d.scale.setScalar(1); d.updateMatrix();
-          pil.setMatrixAt(pi++, d.matrix);
-        }
-      }
-      scene.add(pil);
-      const empty = seatMap.filter((s) => !s.occupied).length;
-      const cnt = document.getElementById('lhCount');
-      if (cnt) cnt.textContent = `서가 10층 · 1,000칸 · 빈자리 ${empty.toLocaleString()}칸`;
-      selectMesh = new T.Mesh(new T.BoxGeometry(1.08, 1.08, 0.5), new T.MeshBasicMaterial({ color: 0xff9e7a, transparent: true, opacity: 0.4, depthWrite: false }));
+      selectMesh = new T.Mesh(new T.BoxGeometry(1.06, 1.06, 0.55), new T.MeshBasicMaterial({ color: 0xff9e7a, transparent: true, opacity: 0.4, depthWrite: false }));
       selectMesh.visible = false;
       selectMesh.matrixAutoUpdate = false;
       scene.add(selectMesh);
+      fetch(SEATS_URL).then((r) => r.json()).then((j) => {
+        for (const [idx, key] of j.photos || []) {
+          const s = seatMap[idx];
+          if (!s) continue;
+          const k = PHOTO_KEYS.indexOf(key);
+          s.occupied = true;
+          s.name = DEMO_NAMES[(k >= 0 ? k : idx) % DEMO_NAMES.length];
+          s.photo = `assets/thumbs/${key}.webp`;
+        }
+        const empty = seatMap.filter((s) => !s.occupied).length;
+        const cnt = document.getElementById('lhCount');
+        if (cnt) cnt.textContent = `서가 10층 · 1,000칸 · 빈자리 ${empty.toLocaleString()}칸`;
+      }).catch(() => {});
     }
 
-    // 층 발코니 (크림 난간벽 + 나무 손잡이 + 화분) · 나선 계단 · 아트리움
-    {
-      const d = new T.Object3D();
-      const deckMat = new T.MeshStandardMaterial({ color: 0xffffff, map: tex(pavers(11, ['#efe1ca', '#e9d8bd', '#f3e7d3']), 8, 1), roughness: 0.85, side: T.DoubleSide });
-      const potCount = (LEVELS - 1) * 14;
-      const pots = new T.InstancedMesh(new T.CylinderGeometry(0.2, 0.15, 0.28, 8), M(0xc98e6a), potCount);
-      const potGreens = new T.InstancedMesh(new T.IcosahedronGeometry(0.28, 0), green, potCount);
-      const potFlowers = new T.InstancedMesh(new T.IcosahedronGeometry(0.09, 0), new T.MeshStandardMaterial({ color: 0xffffff }), potCount * 4);
-      let pc = 0, pf = 0;
-      for (let l = 1; l < LEVELS; l++) {
-        const y = floorY(l);
-        const rOut = radiusAt(y) - 0.35, rIn = rOut - 2.2;
-        const deck = new T.Mesh(new T.RingGeometry(rIn, rOut, 72, 1, THETA0 - Math.PI / 2, THETA_SPAN), deckMat);
-        deck.rotation.x = -Math.PI / 2;
-        deck.position.y = y;
-        scene.add(deck);
-        const under = new T.Mesh(new T.CylinderGeometry(rIn, rIn, 0.32, 72, 1, true, THETA0, THETA_SPAN), creamTrim);
-        under.position.y = y - 0.16;
-        scene.add(under);
-        const wall = new T.Mesh(new T.CylinderGeometry(rIn + 0.06, rIn + 0.06, 0.62, 72, 1, true, THETA0, THETA_SPAN), new T.MeshStandardMaterial({ color: 0xf5e8d4, roughness: 0.8, side: T.DoubleSide }));
-        wall.position.y = y + 0.31;
-        scene.add(wall);
-        const pts = [];
-        for (let i = 0; i <= 48; i++) { const a = THETA0 + (i / 48) * THETA_SPAN; pts.push(new T.Vector3(...polar(a, rIn + 0.06, y + 0.98))); }
-        scene.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 72, 0.06, 5, false), wood));
-        const bal = new T.InstancedMesh(new T.BoxGeometry(0.05, 0.36, 0.05), woodDark, 40);
-        for (let i = 0; i < 40; i++) {
-          const a = THETA0 + (i / 39) * THETA_SPAN;
-          d.position.set(...polar(a, rIn + 0.06, y + 0.8)); d.rotation.set(0, 0, 0); d.scale.setScalar(1); d.updateMatrix();
-          bal.setMatrixAt(i, d.matrix);
-        }
-        scene.add(bal);
-        for (let i = 0; i < 14; i++) {
-          const a = THETA0 + 0.15 + (i / 13) * (THETA_SPAN - 0.3);
-          d.position.set(...polar(a, rIn + 0.06, y + 1.12)); d.updateMatrix();
-          pots.setMatrixAt(pc, d.matrix);
-          d.position.y = y + 1.38; d.updateMatrix();
-          potGreens.setMatrixAt(pc, d.matrix);
-          for (let k = 0; k < 4; k++) {
-            const [px, , pz] = polar(a + (hash(pf) - 0.5) * 0.04, rIn + 0.06 + (hash(pf + 1) - 0.5) * 0.3, 0);
-            d.position.set(px, y + 1.5 + hash(pf + 2) * 0.12, pz); d.updateMatrix();
-            potFlowers.setMatrixAt(pf++, d.matrix);
-          }
-          pc++;
-        }
-      }
-      scene.add(pots, potGreens, potFlowers);
-      // 나선 계단: 넓은 크림색 경사로 + 계단 무늬 + 바깥 난간벽 + 나무 손잡이
-      const turns = (LEVELS - 1) / 3;
-      const a0 = THETA0 + 0.3, a1 = a0 + turns * Math.PI * 2;
-      const y0 = floorY(0) + 0.02, y1 = floorY(LEVELS - 1);
-      const rIn = (y) => radiusAt(y) - 0.35 - 2.2 - 2.0;
-      const rOut = (y) => radiusAt(y) - 0.35 - 2.2 - 0.05;
-      const stairMat = new T.MeshStandardMaterial({ color: 0xffffff, map: tex(stairTex(), 1, 1), roughness: 0.8, side: T.DoubleSide });
-      scene.add(new T.Mesh(helixStrip(T, { rIn, rOut, y0, y1, a0, a1, segs: 420 }), stairMat));
-      const sideMat = new T.MeshStandardMaterial({ color: 0xf6eadb, roughness: 0.8, side: T.DoubleSide });
-      scene.add(new T.Mesh(helixStrip(T, { rIn, y0, y1, a0, a1, segs: 420, vertical: true, h: 0.7 }), sideMat));
-      scene.add(new T.Mesh(helixStrip(T, { rIn, y0: y0 - 0.35, y1: y1 - 0.35, a0, a1, segs: 420, vertical: true, h: 0.35 }), sideMat));
-      const hr = [];
-      for (let i = 0; i <= 160; i++) { const t = i / 160, a = a0 + (a1 - a0) * t, y = y0 + (y1 - y0) * t; hr.push(new T.Vector3(...polar(a, rIn(y), y + 0.78))); }
-      scene.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(hr), 480, 0.06, 5, false), wood));
-      // 아트리움 바닥 (방사형 석재) + 원형 화단 + 꽃나무 + 원형 나무 벤치
-      const floor = new T.Mesh(new T.CircleGeometry(radiusAt(BASE_Y) - 0.2, 72), M(0xffffff, { map: tex(radialFloor()) }));
-      floor.rotation.x = -Math.PI / 2;
-      floor.position.y = BASE_Y;
-      scene.add(floor);
-      const bed = new T.Mesh(new T.CylinderGeometry(2.2, 2.3, 0.4, 32), creamTrim);
-      bed.position.y = BASE_Y + 0.2;
-      scene.add(bed);
-      const soil = new T.Mesh(new T.CircleGeometry(2.0, 32), green);
-      soil.rotation.x = -Math.PI / 2;
-      soil.position.y = BASE_Y + 0.41;
-      scene.add(soil);
-      const trunk = new T.Mesh(new T.CylinderGeometry(0.2, 0.34, 2.8, 8), wood);
-      trunk.position.y = BASE_Y + 1.8;
-      scene.add(trunk);
-      const blossom = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: 0xfff6f4, roughness: 0.75 }), 64);
-      const bc = [new T.Color(0xffffff), new T.Color(0xfde8ec), new T.Color(0xfffaf2)];
-      for (let i = 0; i < 64; i++) {
-        const a = hash(i + 5) * Math.PI * 2, r = Math.sqrt(hash(i + 6)) * 2.1;
-        d.position.set(Math.cos(a) * r, BASE_Y + 3.2 + hash(i + 7) * 1.4 - r * 0.25, Math.sin(a) * r);
-        d.scale.setScalar(0.32 + hash(i + 8) * 0.3); d.rotation.set(0, 0, 0); d.updateMatrix();
-        blossom.setMatrixAt(i, d.matrix);
-        blossom.setColorAt(i, bc[i % 3]);
-      }
-      scene.add(blossom);
-      for (let k = 0; k < 4; k++) {
-        const bench = new T.Mesh(new T.TorusGeometry(3.4, 0.24, 6, 20, Math.PI / 2.6), wood);
-        bench.rotation.x = Math.PI / 2;
-        bench.rotation.z = (k / 4) * Math.PI * 2 + 0.2;
-        bench.position.y = BASE_Y + 0.45;
-        bench.scale.set(1, 1, 0.5);
-        scene.add(bench);
-      }
-      // 서가 층별 벽등 불빛
-      for (let l = 0; l < LEVELS; l++) {
-        for (let k = 0; k < 4; k++) {
-          const a = THETA0 + 0.06 + (k + 1) * 5 * ((THETA_SPAN - 0.12) / COLS);
-          glowSpots.push([...polar(a, radiusAt(floorY(l) + 2.3) - 0.6, floorY(l) + 2.35), 1.4]);
-        }
-      }
-    }
-
-    // 바깥 정원 소품: 공방 오두막 · 정자 · 정문 아치 추모비(사진·당근·공) · 벤치
-    {
-      const hut = new T.Group();
-      const body = new T.Mesh(new T.BoxGeometry(8, 3.6, 5.4), M(0xe7d2b2));
-      body.position.y = 1.8;
-      const roofM = new T.Mesh(new T.ConeGeometry(6.4, 2.4, 4), M(0x6f6070, { roughness: 0.7 }));
-      roofM.rotation.y = Math.PI / 4;
-      roofM.scale.set(1.05, 1, 0.82);
-      roofM.position.y = 4.8;
-      const [wc, wctx] = canvas(256, 96);
-      wctx.fillStyle = '#ffe2ae'; wctx.fillRect(0, 0, 256, 96);
-      wctx.fillStyle = '#8a5b36';
-      for (let i = 0; i < 4; i++) wctx.fillRect(0, 22 + i * 22, 256, 3);
-      for (let i = 0; i < 30; i++) { wctx.fillStyle = ['#e98a72', '#7fb3d5', '#f4d35e', '#a3c585'][i % 4]; wctx.fillRect(8 + (i % 10) * 24, 8 + Math.floor(i / 10) * 22, 12, 12); }
-      const glowWin = new T.Mesh(new T.PlaneGeometry(5.4, 2.0), new T.MeshBasicMaterial({ map: tex(wc) }));
-      glowWin.position.set(0, 2.0, 2.71);
-      hut.add(body, roofM, glowWin);
-      hut.position.set(31, 0, -18);
-      hut.rotation.y = -0.95;
-      scene.add(hut);
-      glowSpots.push([31 + 2.2, 2, -18 + 1.6, 5]);
-      for (const [x, z, ry] of [[-30, 6, 0.6], [27, 17, -0.5], [-22, -26, 2.2]]) {
-        const pg = new T.Group();
-        for (const [px, pz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) {
-          const p = new T.Mesh(new T.BoxGeometry(0.28, 3, 0.28), wood);
-          p.position.set(px, 1.5, pz);
-          pg.add(p);
-        }
-        const top = new T.Mesh(new T.ConeGeometry(3.8, 1.3, 4), M(0x8a5d3d));
-        top.rotation.y = Math.PI / 4;
-        top.position.y = 3.55;
-        const seat = new T.Mesh(new T.BoxGeometry(3, 0.18, 0.8), wood);
-        seat.position.y = 0.55;
-        pg.add(top, seat);
-        pg.position.set(x, 0, z);
-        pg.rotation.y = ry;
-        scene.add(pg);
-      }
-      // 정문 아치 추모비 2기 (참고 이미지 앞쪽)
-      const memo = (x, z, ry, key) => {
-        const g = new T.Group();
-        const base = new T.Mesh(new T.BoxGeometry(3.2, 1.0, 1.4), creamTrim);
-        base.position.y = 0.5;
-        const back = new T.Mesh(new T.BoxGeometry(3.0, 2.2, 0.5), creamTrim);
-        back.position.set(0, 1.6, -0.45);
-        const arch = new T.Mesh(new T.CylinderGeometry(1.5, 1.5, 0.5, 24, 1, false, -Math.PI / 2, Math.PI), creamTrim);
-        arch.rotation.set(Math.PI / 2, 0, Math.PI / 2);
-        arch.position.set(0, 2.7, -0.45);
-        const photoMat = new T.MeshBasicMaterial({ color: 0xffe9c8 });
-        const im = new Image();
-        im.onload = () => {
-          const [pc, px] = canvas(128, 140);
-          px.fillStyle = '#7a4f2e'; px.fillRect(0, 0, 128, 140);
-          px.fillStyle = '#fff6e6'; px.fillRect(6, 6, 116, 128);
-          const s = Math.min(im.width, im.height);
-          px.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 12, 12, 104, 116);
-          photoMat.map = tex(pc); photoMat.color.set(0xffffff); photoMat.needsUpdate = true;
-        };
-        im.src = `assets/thumbs/${key}.webp`;
-        const photo = new T.Mesh(new T.PlaneGeometry(1.1, 1.2), photoMat);
-        photo.position.set(0, 1.75, -0.19);
-        photo.rotation.x = -0.1;
-        const carrot = new T.Mesh(new T.ConeGeometry(0.12, 0.6, 8), M(0xf08a3c));
-        carrot.rotation.z = Math.PI / 2;
-        carrot.position.set(0.9, 1.1, 0.2);
-        const ball = new T.Mesh(new T.SphereGeometry(0.2, 12, 8), M(0xc58ad8));
-        ball.position.set(-0.9, 1.2, 0.2);
-        const vase = new T.Mesh(new T.CylinderGeometry(0.16, 0.12, 0.4, 10), M(0xfbf6ee));
-        vase.position.set(-1.1, 1.2, -0.3);
-        g.add(base, back, arch, photo, carrot, ball, vase);
-        g.position.set(x, 0, z);
-        g.rotation.y = ry;
-        scene.add(g);
+    // Blender로 만든 등대·정원 모델 불러오기 (같은 모양은 InstancedMesh로 묶어 가볍게)
+    notify('🗼 2층 등대 모델을 불러오고 있어요…');
+    new GLTFLoader().load(MODEL_URL, (gltf) => {
+      const root = gltf.scene;
+      root.updateMatrixWorld(true);
+      const paverTex = tex(pavers(1), 1, 1);
+      const floorTex = tex(radialFloor(), 1, 1);
+      floorTex.wrapS = floorTex.wrapT = T.ClampToEdgeWrapping;
+      const fixMat = (m) => {
+        if (!m) return m;
+        if (m.name === 'Pavers') { m.map = paverTex; m.color.set(0xffffff); m.roughness = 0.9; m.needsUpdate = true; }
+        if (m.name === 'AtriumFloor') { m.map = floorTex; m.color.set(0xffffff); m.needsUpdate = true; }
+        return m;
       };
-      memo(-9.5, 31, 0.35, 'dog');
-      memo(10, 33, -0.4, 'cat');
-      const benchGeo = new T.BoxGeometry(2.6, 0.16, 0.66);
-      const backGeo = new T.BoxGeometry(2.6, 0.5, 0.1);
-      for (const [x, z, ry] of [[-14, 24, 0.55], [14, 25, -0.55], [-36, -8, 1.7], [38, 2, -1.6], [-6, -40, 3.0]]) {
-        const g = new T.Group();
-        const s = new T.Mesh(benchGeo, wood); s.position.y = 0.55;
-        const b = new T.Mesh(backGeo, wood); b.position.set(0, 0.95, -0.3);
-        g.add(s, b);
-        g.position.set(x, 0, z);
-        g.rotation.y = ry;
-        scene.add(g);
+      const groups = new Map();
+      const singles = [];
+      root.traverse((o) => {
+        if (!o.isMesh) return;
+        fixMat(o.material);
+        const key = o.geometry.uuid + '|' + o.material.uuid;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(o);
+      });
+      const out = new T.Group();
+      out.name = 'Theme2LighthouseModel';
+      let inst = 0, draws = 0;
+      for (const list of groups.values()) {
+        const first = list[0];
+        if (list.length === 1) {
+          const m = new T.Mesh(first.geometry, first.material);
+          m.matrixAutoUpdate = false;
+          m.matrix.copy(first.matrixWorld);
+          out.add(m);
+        } else {
+          const im = new T.InstancedMesh(first.geometry, first.material, list.length);
+          list.forEach((o, i) => im.setMatrixAt(i, o.matrixWorld));
+          im.instanceMatrix.needsUpdate = true;
+          im.computeBoundingSphere();
+          out.add(im);
+          inst += list.length;
+        }
+        draws++;
       }
-    }
-
-    // 불빛 글로우 (볼라드·벽등·등불실 — 가벼운 가짜 블룸)
-    {
-      const pos = [], size = [];
-      for (const [x, y, z, s] of glowSpots) { pos.push(x, y, z); size.push(s); }
-      const g = new T.BufferGeometry();
-      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-      glowPts = new T.Points(g, new T.PointsMaterial({ map: glowTexture, size: 2.2, sizeAttenuation: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: 0xffd08a }));
-      scene.add(glowPts);
-      const big = glowSpots.filter((s) => s[3] > 4);
-      for (const [x, y, z, s] of big) {
-        const sp = new T.Sprite(new T.SpriteMaterial({ map: glowTexture, color: 0xffd79a, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending }));
-        sp.position.set(x, y, z);
-        sp.scale.set(s, s, 1);
-        scene.add(sp);
-      }
-    }
-
-    // 조명: 노을 햇빛 + 하늘빛 + 내부 따뜻한 불빛
-    scene.add(new T.HemisphereLight(0xffdcc8, 0x9a7a86, 1.45));
-    const sunLight = new T.DirectionalLight(0xffb27e, 2.3);
-    sunLight.position.set(-80, 36, -160);
-    scene.add(sunLight);
-    const front = new T.DirectionalLight(0xffe8d6, 0.85);
-    front.position.set(30, 40, 90);
-    scene.add(front);
-    for (let i = 0; i < 4; i++) {
-      const pl = new T.PointLight(0xffc27a, 34, 22, 2);
-      pl.position.set(0, floorY(i * 3) + 2.2, -3);
-      scene.add(pl);
-    }
+      scene.add(out);
+      modelReady = true;
+      console.info('[theme2] lighthouse model', { draws, instanced: inst });
+      if (active) notify('🗼 2층 · 등대 별빛 서고(1,000칸)에 오신 걸 환영해요.');
+    }, undefined, (err) => {
+      console.warn('[theme2] model load failed', err);
+      notify('2층 모델을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.');
+    });
 
     // 내 캐릭터 (1층과 같은 캐릭터)
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
@@ -1051,10 +615,10 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     // 방문객 NPC: 산책로 · 광장 · 아트리움 · 서가 발코니를 천천히 걸음
     const palette = ['#8ea8d8', '#b89ad9', '#8bc9b5', '#e8a8b8', '#d8be8a', '#7fa9c9', '#a8b896', '#f0b48a'];
     const zones = [
-      ...Array.from({ length: 5 }, () => ({ kind: 'ring', rMin: 31, rMax: 33.6, y: () => 0 })),
-      ...Array.from({ length: 4 }, () => ({ kind: 'plaza', rMin: 14.6, rMax: 18.2, y: () => 0 })),
-      ...Array.from({ length: 3 }, () => ({ kind: 'atrium', rMin: 3.2, rMax: 6.6, y: () => BASE_Y })),
-      ...[2, 4, 6, 8].map((l) => ({ kind: 'deck', level: l, rMin: radiusAt(floorY(l)) - 2.25, rMax: radiusAt(floorY(l)) - 1.0, y: () => floorY(l) })),
+      ...Array.from({ length: 5 }, () => ({ kind: 'ring', rMin: 30.2, rMax: 34.3, y: () => 0.03 })),
+      ...Array.from({ length: 4 }, () => ({ kind: 'plaza', rMin: 14.6, rMax: 18.4, y: () => 0.1 })),
+      ...Array.from({ length: 3 }, () => ({ kind: 'atrium', rMin: 4.0, rMax: 6.2, y: () => BASE_Y + 0.05 })),
+      ...[2, 4, 6, 8].map((l) => ({ kind: 'deck', level: l, rMin: radiusAt(floorY(l)) - 2.4, rMax: radiusAt(floorY(l)) - 0.9, y: () => floorY(l) })),
     ];
     zones.forEach((z, i) => {
       const a = measuredCharacter(avatarHeight * (0.92 + hash(i + 40) * 0.12), palette[i % palette.length]);
