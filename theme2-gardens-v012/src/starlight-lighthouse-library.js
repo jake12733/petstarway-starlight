@@ -12,7 +12,7 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v11.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v12.glb';
 const INTERIOR_URL = 'assets/theme2/interiors-v3.glb';
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
@@ -71,6 +71,18 @@ function flightY(l, x, z) {
   const dc = A - OCT_D - OCT_SW / 2 - OCT_BULGE * (1 - (tc / tm) ** 2);
   if (Math.abs(d - dc) > OCT_SW / 2 + 0.02) return null;
   return floorY(l) + ((tc + tm) / (2 * tm)) * LEVEL_H + 0.06;
+}
+// 계단참: 계단 위·아래와 발코니를 잇는 판 (Blender s22_landings.py와 같은 식)
+function landingY(x, z, curY) {
+  const [d, t] = octProj(x, z, 0);
+  let best = -1e9;
+  for (let l = 0; l < LEVELS - 1; l++) {
+    const A = octA(l), tm = flightTm(l), di = A - OCT_D - OCT_SW - 0.12;
+    const ys = [[floorY(l + 1), di, octA(l + 1) - OCT_D + 0.02, tm - 0.7, tm + 0.35]];
+    if (l >= 1) ys.push([floorY(l), di, A - OCT_D + 0.02, -tm - 0.35, -tm + 0.3]);
+    for (const [y, d0, d1, t0, t1] of ys) if (d >= d0 && d <= d1 && t >= t0 && t <= t1 && y <= curY + 0.8 && y > best) best = y;
+  }
+  return best;
 }
 const seatId = (level, n) => `LH-${String(level + 1).padStart(2, '0')}-${String(n + 1).padStart(3, '0')}`;
 function hash(i) {
@@ -424,6 +436,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       const fy = flightY(l, x, z);
       if (fy !== null && fy <= curY + 0.8 && fy > best) best = fy;
     }
+    best = Math.max(best, landingY(x, z, curY));
     return best;
   }
   function roomBlocked(x, z) {
