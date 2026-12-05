@@ -1213,16 +1213,30 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       try { localStorage.setItem('petstarway_lh_petname', pet); } catch {}
       const api = window.petstarwaySeats;
       if (!api?.pay) { say('결제 연결을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.'); return; }
-      if (!api.signedIn()) { say('결제하려면 로그인이 필요해요. 로그인 후 다시 결제하기를 눌러 주세요.'); api.login?.(); return; }
       ckBusy = true; syncGo(); b.textContent = '결제창 여는 중…'; msg.classList.remove('on');
+      ck.style.zIndex = '900'; // 토스페이먼츠 결제창이 결제 페이지 위에 뜨도록
       try {
         await api.pay({ id: s.id, name: pet, description: `2층 등대 별빛 서고 · 서가 ${String(s.level + 1).padStart(2, '0')}` });
       } catch (err) {
-        say(err?.message || '결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.');
-      } finally { ckBusy = false; b.textContent = '2,900원 결제하기'; syncGo(); }
+        const code = err?.code || '';
+        say(code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요. 다시 결제하려면 결제하기를 눌러 주세요.' : (err?.message || '결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.'));
+      } finally { ckBusy = false; b.textContent = '2,900원 결제하기'; syncGo(); ck.style.zIndex = ''; }
     }
   });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ck.classList.contains('is-on')) closeCheckout(); });
+  // 토스 결제창에서 돌아왔을 때 결과 안내 (?lhpay=success|fail)
+  {
+    const q = new URLSearchParams(location.search), r = q.get('lhpay');
+    if (r) {
+      let info = null; try { info = JSON.parse(sessionStorage.getItem('petstarway.lh.testpay')); } catch {}
+      const seat = info?.seat || '';
+      setTimeout(() => notify(r === 'success'
+        ? `💳 ${seat} 결제 인증이 완료됐어요. (테스트 결제 · 실제 출금 없음 — 자리 확정은 결제 서버 연동 후 진행돼요)`
+        : `💳 결제가 완료되지 않았어요${q.get('message') ? ' · ' + q.get('message') : ''}. 다시 시도해 주세요.`), 2500);
+      ['lhpay', 'paymentKey', 'orderId', 'amount', 'paymentType', 'code', 'message'].forEach((k) => q.delete(k));
+      history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+    }
+  }
 
   // ---------- 1층 ↔ 2층 전환 버튼 (별빛 기능 독) ----------
   const switchBtn = document.createElement('button');
