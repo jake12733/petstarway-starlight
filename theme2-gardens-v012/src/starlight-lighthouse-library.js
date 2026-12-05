@@ -588,6 +588,43 @@ if (uHoleOn > 0.5) {
   @media (max-width:700px){#lhSeatCard{bottom:150px}}
   `;
   document.head.append(style);
+  // ---------- 1층 UI 테마를 2층 화면(카드·자리 선택·버튼)에도 그대로 ----------
+  const themeStyle = document.createElement('style');
+  themeStyle.textContent = `
+  #lhSeatCard,#lhPicker,#slMySeats,#lhRideBar,.lh-enter-pill,#lhRoomBar button:not(.lh-main){background:var(--lh-ui-bg,rgba(34,38,62,.9))!important;color:var(--lh-ui-text,#f7f1e8)!important;border-color:var(--lh-ui-border,rgba(255,255,255,.14))!important;box-shadow:var(--lh-ui-shadow,0 10px 30px rgba(10,12,30,.35))!important}
+  #lhPicker h2,#slMySeats h2,#lhSeatCard strong{color:var(--lh-ui-text,#fff)!important}
+  #lhPicker .pk-sub,#lhPicker .pk-lbl,#lhPicker .pk-legend,#slMySeats .ms-sub,#slMySeats .ms-empty,#slMySeats .ms-seat small,#lhSeatCard small{color:var(--lh-ui-sub,rgba(247,241,232,.72))!important}
+  #lhPicker .pk-box,#lhPicker .pk-legend,#slMySeats .ms-empty{background:var(--lh-ui-chip,rgba(255,255,255,.06))!important;border-color:var(--lh-ui-border,rgba(255,255,255,.1))!important}
+  #lhPicker .pk-views button:not(.on),#lhPicker .pk-lv button:not(.on),#lhPicker .pk-wall button:not(.on),#lhPicker .pk-close,#lhSeatCard .lh-actions button:not(.lh-primary),#slMySeats .ms-seat,#slMySeats .ms-close{background:var(--lh-ui-chip,rgba(255,255,255,.1))!important;color:var(--lh-ui-text,#f6ecff)!important}
+  #lhPicker .pk-grid button:not(.sel):not(.taken){color:var(--lh-ui-text,#dff7ec)!important}
+  #lhPicker .pk-grid button.taken{color:var(--lh-ui-sub,#bfb2d6)!important}
+  #lhPicker .pk-views button.on,#lhPicker .pk-lv button.on,#lhPicker .pk-wall button.on,#lhPicker .pk-grid button.sel,#lhSeatCard .lh-actions button.lh-primary,#slMySeats .ms-go,#slMySeats .ms-act,#lhRideBar button{background:var(--lh-ui-accent,linear-gradient(180deg,#f2bf72,#d99a4e))!important;color:var(--lh-ui-accent-text,#2b1a10)!important}`;
+  document.head.append(themeStyle);
+  function syncUiTheme() {
+    const src = document.querySelector('body > footer');
+    if (!src) return;
+    const cs = getComputedStyle(src), btn = src.querySelector('button'), bcs = btn ? getComputedStyle(btn) : cs;
+    const r = document.documentElement.style;
+    const bg = (cs.backgroundImage && cs.backgroundImage !== 'none') ? cs.backgroundImage + ', ' + cs.backgroundColor : cs.backgroundColor;
+    const text = bcs.color || cs.color;
+    r.setProperty('--lh-ui-bg', bg);
+    r.setProperty('--lh-ui-text', text);
+    r.setProperty('--lh-ui-sub', 'color-mix(in srgb, ' + text + ' 72%, transparent)');
+    r.setProperty('--lh-ui-chip', 'color-mix(in srgb, ' + text + ' 10%, transparent)');
+    r.setProperty('--lh-ui-border', cs.borderTopColor && cs.borderTopWidth !== '0px' ? cs.borderTopColor : 'color-mix(in srgb, ' + text + ' 16%, transparent)');
+    if (cs.boxShadow && cs.boxShadow !== 'none') r.setProperty('--lh-ui-shadow', cs.boxShadow);
+    // 포인트 색: 커스텀 테마는 강조색, 프리셋은 기본 금빛
+    const acc = getComputedStyle(document.documentElement).getPropertyValue('--sl-c-accent').trim();
+    const accText = getComputedStyle(document.documentElement).getPropertyValue('--sl-c-accent-text').trim();
+    if (document.body.dataset.uiTheme === 'custom' && acc) { r.setProperty('--lh-ui-accent', acc); r.setProperty('--lh-ui-accent-text', accText || '#fff'); }
+    else { r.removeProperty('--lh-ui-accent'); r.removeProperty('--lh-ui-accent-text'); }
+  }
+  let themeSyncT = 0;
+  const queueThemeSync = () => { clearTimeout(themeSyncT); themeSyncT = setTimeout(syncUiTheme, 60); };
+  new MutationObserver(queueThemeSync).observe(document.body, { attributes: true, attributeFilter: ['data-ui-theme'] });
+  new MutationObserver(queueThemeSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-ui-theme'] });
+  window.addEventListener('petstarway-appearance', (e) => { queueThemeSync(); try { visitor?.applyAppearance?.(e.detail); } catch {} });
+  setTimeout(syncUiTheme, 400); setTimeout(syncUiTheme, 2500);
   const card = document.createElement('div');
   card.id = 'lhSeatCard';
   document.body.append(card);
@@ -978,6 +1015,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     // 내 캐릭터 (1층과 같은 캐릭터)
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.add(playerTag);
+    // 1층 'UI 테마 · 방향키 · 캐릭터 설정'에서 꾸민 캐릭터를 2층에도 그대로
+    try { if (window.__petstarwayAppearance) visitor.applyAppearance?.(window.__petstarwayAppearance); } catch {}
 
     // 안내데스크·추억공방: 건물을 누르면 1층과 같은 안내 / 추억 공방 화면이 열림
     for (const b of BUILDINGS) {
