@@ -342,8 +342,8 @@ export function createLighthouseLibrary({ T, renderer, canvas, notify = () => {}
     // 내부 서가: 층마다 원형 벽에 4단 × 25열 = 100칸 → 10층 1,000칸
     {
       const frameGeo = new T.BoxGeometry(1.12, 0.5, 0.34);
-      frames = new T.InstancedMesh(frameGeo, new T.MeshStandardMaterial({ color: 0xf6ead8, roughness: 0.7 }), TOTAL);
-      glows = new T.InstancedMesh(new T.PlaneGeometry(0.98, 0.38), new T.MeshBasicMaterial({ color: 0xffe4b5 }), TOTAL);
+      frames = new T.InstancedMesh(frameGeo, new T.MeshStandardMaterial({ color: 0xe4cfb1, roughness: 0.72 }), TOTAL);
+      glows = new T.InstancedMesh(new T.PlaneGeometry(0.96, 0.38), new T.MeshBasicMaterial({ color: 0xffd896 }), TOTAL);
       const d = new T.Object3D();
       const occupiedByPhoto = PHOTO_KEYS.map(() => []);
       let gi = 0;
