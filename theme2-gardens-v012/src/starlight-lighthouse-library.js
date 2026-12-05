@@ -307,7 +307,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   let mode = 'walk';
   const SPAWN = { x: 0, y: 0, z: 42 };
   const player = { ...SPAWN };
-  const walk = { yaw: 0, pitch: 0.28, dist: 4.6 };
+  const walk = { yaw: 0, pitch: 0.16, dist: 4.8 };
   const walkGoal = { ...walk };
   const keysDown = new Set();
   let shift = false, visitor = null;
@@ -1120,7 +1120,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     if (pointers.size === 1) {
       if (mode === 'walk') {
         walkGoal.yaw -= dx * 0.006;
-        walkGoal.pitch = Math.max(0.02, Math.min(1.1, walkGoal.pitch + dy * 0.004));
+        walkGoal.pitch = Math.max(-0.25, Math.min(1.1, walkGoal.pitch + dy * 0.004));
       } else {
         goal.yaw -= dx * 0.006;
         goal.pitch = Math.max(-0.05, Math.min(1.25, goal.pitch + dy * 0.004));
@@ -1237,7 +1237,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     if (!active) clearSelection();
     else {
       Object.assign(player, SPAWN);
-      Object.assign(walk, { yaw: 0, pitch: 0.28, dist: 4.6 });
+      Object.assign(walk, { yaw: 0, pitch: 0.16, dist: 4.8 });
       Object.assign(walkGoal, walk);
       keysDown.clear();
       setWalk();
@@ -1270,7 +1270,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     }
     if (visitor) visitor.updatePose(player, walk.yaw, dt, t, player.y, false);
     updateNpcs(dt, t);
-    const wantFov = mode === 'walk' ? 60 : 46;
+    const wantFov = mode === 'walk' ? 64 : 46;
     if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov += (wantFov - camera.fov) * k; camera.updateProjectionMatrix(); }
     if (mode === 'walk') {
       for (const key of ['yaw', 'pitch', 'dist']) walk[key] += (walkGoal[key] - walk[key]) * (1 - Math.exp(-dt * 8));
@@ -1278,7 +1278,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       const dist = walk.dist * fit;
       const hd = Math.cos(walk.pitch) * dist, hy = Math.sin(walk.pitch) * dist;
       const head = player.y + 1.25;
-      let cx = player.x + Math.sin(walk.yaw) * hd, cz = player.z + Math.cos(walk.yaw) * hd, cy = head + hy;
+      let cx = player.x + Math.sin(walk.yaw) * hd, cz = player.z + Math.cos(walk.yaw) * hd, cy = Math.max(player.y + 0.6, head + 0.55 + hy);
       for (let i = 1; i <= 10; i++) {
         const q = i / 10;
         if (blocked(player.x + (cx - player.x) * q, player.z + (cz - player.z) * q, player.y + 0.6)) {
@@ -1289,7 +1289,10 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       }
       if (player.y > BASE_Y + 1 && Math.hypot(player.x, player.z) < radiusAt(player.y)) cy = Math.min(cy, player.y + 2.55);
       camera.position.set(cx, cy, cz);
-      camera.lookAt(player.x, head, player.z);
+      // 1층처럼 캐릭터 너머 먼 곳을 바라봐서 하늘·수평선이 함께 보이게
+      const ahead = 12, look = Math.max(-0.05, walk.pitch * 0.45);
+      const lx = player.x - Math.sin(walk.yaw) * ahead, lz = player.z - Math.cos(walk.yaw) * ahead;
+      camera.lookAt(lx, cy - Math.tan(look) * (ahead + hd) + 0.15, lz);
     } else {
       for (const key of ['yaw', 'pitch', 'radius', 'ty']) view[key] += (goal[key] - view[key]) * k;
       const cp = Math.cos(view.pitch);
