@@ -1212,7 +1212,12 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       const yaw = input.yaw, pitch = input.pitch;
       const h0 = 1.965 + T.MathUtils.clamp(-pitch * 0.8, -0.2, 0.35);
       let back = 3.725, side = 0.65;
-      for (let d = back; d >= 1.1; d -= 0.12) { const q = d / back; const x = player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, z = player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q; if (!blocked(x, z, player.y + 0.6)) { side *= q; back = d; break; } if (d - 0.12 < 1.1) { back = 1.1; side *= 1.1 / 3.725; } }
+      // 캐릭터 쪽에서 바깥으로 훑어서 처음 막히는 곳 바로 앞에 카메라를 둠 (벽 너머로 빠져나가 화면이 깨지던 문제)
+      {
+        const full = back; let ok = 0.6;
+        for (let d = 0.6; d <= full + 1e-6; d += 0.1) { const q = d / full; const x = player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, z = player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q; if (blocked(x, z, player.y + 0.6)) break; ok = d; }
+        ok = Math.max(0.6, ok - 0.15); side *= ok / full; back = ok;
+      }
       const want = new T.Vector3(player.x + Math.sin(yaw) * back + Math.cos(yaw) * side, player.y + h0, player.z + Math.cos(yaw) * back - Math.sin(yaw) * side);
       if (!camInit) { camPos.copy(want); camInit = true; }
       camPos.lerp(want, 1 - Math.exp(-Math.min(0.1, dt) * 24));
