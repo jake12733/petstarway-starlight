@@ -237,6 +237,40 @@ function seaTex() {
   }
   return c;
 }
+// 바다 물결 노멀맵 (타일링되는 파도 합성 → 법선)
+function seaNormalTex() {
+  const N = 256;
+  const H = new Float32Array(N * N);
+  let seed = 9;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const waves = [];
+  for (let i = 0; i < 30; i++) {
+    const ang = 0.5 + (rnd() - 0.5) * 2.4;
+    const mag = 2 + Math.floor(rnd() * rnd() * 26);
+    let kx = Math.round(Math.cos(ang) * mag), ky = Math.round(Math.sin(ang) * mag);
+    if (!kx && !ky) kx = 1;
+    waves.push([kx * Math.PI * 2 / N, ky * Math.PI * 2 / N, 1 / Math.pow(Math.hypot(kx, ky), 1.2), rnd() * 6.283]);
+  }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let h = 0;
+    for (const w of waves) h += w[2] * Math.sin(w[0] * x + w[1] * y + w[3]);
+    H[y * N + x] = h;
+  }
+  const [c, ctx] = canvas(N, N);
+  const img = ctx.createImageData(N, N);
+  const s = 9.0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = (H[y * N + ((x + 1) % N)] - H[y * N + ((x + N - 1) % N)]) * s;
+    const dy = (H[((y + 1) % N) * N + x] - H[((y + N - 1) % N) * N + x]) * s;
+    const l = Math.hypot(dx, dy, 1), o = (y * N + x) * 4;
+    img.data[o] = (-dx / l * 0.5 + 0.5) * 255;
+    img.data[o + 1] = (dy / l * 0.5 + 0.5) * 255;
+    img.data[o + 2] = (1 / l * 0.5 + 0.5) * 255;
+    img.data[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
 function glowTex() {
   const [c, ctx] = canvas(64, 64);
   const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -322,7 +356,7 @@ function helixStrip(T, { rIn, rOut, y0, y1, a0, a1, segs, vertical = false, h = 
 export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () => {}, getPlazaBoards = () => null, openGuide = () => {}, openWorkshop = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155 }) {
   let built = false;
   let active = false;
-  let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, modelReady = false, sunShadow = null;
+  let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, seaU = null, seaMat = null, modelReady = false, sunShadow = null;
   let prevShadow = null, shadowFrame = 0;
   // 해 방향 (해가 지는 쪽, 고도 약 12°) → 길게 늘어진 노을 그림자
   const SUN_SHADOW_DIR = new T.Vector3(-0.44, 0.36, -0.9).normalize();
@@ -491,6 +525,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
         const pm = new T.PMREMGenerator(renderer);
         scene.environment = pm.fromEquirectangular(skyTexture).texture;
         scene.environmentIntensity = 0.42;
+        if (seaMat) { seaMat.envMap = scene.environment; seaMat.envMapRotation.copy(scene.environmentRotation); seaMat.envMapIntensity = 1.0; seaMat.needsUpdate = true; }
         pm.dispose();
       } catch (e) { console.warn('env map skipped', e); }
     });
@@ -499,25 +534,74 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     sunHalo.scale.set(150, 110, 1);
     scene.add(sunHalo);
 
-    // 바다 (윤슬 텍스처 흐름) + 해 반사
-    seaMap = tex(seaTex(), 30, 30);
-    const sea = new T.Mesh(new T.CircleGeometry(900, 64), new T.MeshStandardMaterial({ color: 0xffffff, map: seaMap, roughness: 0.3, metalness: 0.2 }));
-    sea.rotation.x = -Math.PI / 2;
-    sea.position.y = -3.2;
-    scene.add(sea);
-    {
-      const [gc, gx] = canvas(64, 512);
-      const gg = gx.createLinearGradient(0, 0, 0, 512);
-      gg.addColorStop(0, 'rgba(255,240,200,1)');
-      gg.addColorStop(1, 'rgba(255,200,150,0)');
-      gx.fillStyle = gg;
-      for (let i = 0; i < 160; i++) { const y = Math.random() * 512, w = 4 + Math.random() * 46 * (1 - y / 512); gx.fillRect(32 - w / 2, y, w, 1 + Math.random() * 2); }
-      const glint = new T.Mesh(new T.PlaneGeometry(90, 520), new T.MeshBasicMaterial({ map: new T.CanvasTexture(gc), transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending }));
-      glint.rotation.x = -Math.PI / 2;
-      glint.rotation.z = Math.atan2(230, 470);
-      glint.position.set(-115, -3.1, -250);
-      scene.add(glint);
+    // 바다: 실시간 물결(노멀맵 3겹 흐름) + 하늘 반사(프레넬) + 해 반짝임 + 얕은 물빛 + 섬·바위 둘레 흰 포말
+    const SEA_Y = -2.7;
+    const SEA_ROCKS = [[-67.32,-18.61,0.94],[54.67,-38.9,1.07],[-31.06,-72.88,1.07],[-45.76,-59.67,1.16],[73.6,-33.66,1.21],[-2.37,-87.59,1.34],[3.45,-67.25,1.34],[-77.11,-26.06,1.45],[-56.15,-73.52,1.48],[28.73,-85.87,1.49],[-65.92,-29.03,1.61],[-74.02,-34.33,1.6],[77.47,-52.33,1.7],[83.15,-23.04,1.71],[63.85,-60.43,1.81],[51.75,-58.35,1.82],[64.13,-27.47,1.89],[21.37,-77.06,1.89],[-58.7,-68.5,2.07],[-70.77,-58.28,2.25],[-68.02,-41.35,2.31],[-80.04,-47.16,2.37],[-29.64,-77.37,2.38],[-57.01,-36.52,2.39],[-37.41,-62.33,2.4],[-68.51,-50.47,2.39],[-63.78,-60.81,2.45],[-32.49,-65.16,2.46],[-67.63,-58.21,2.45],[-72.34,-52.18,2.45],[-48.8,-76.48,2.46],[46.61,-50.57,2.49],[58.54,-40.8,2.53],[22.79,-75.36,2.6],[-72.6,-18.69,2.62],[-70.97,-56.88,2.64],[-29.97,-67.64,2.66],[51.55,-69.61,2.66],[80.89,-41.02,2.7],[-85.96,-34.31,2.71]];
+    seaMap = new T.CanvasTexture(seaNormalTex());
+    seaMap.wrapS = seaMap.wrapT = T.RepeatWrapping;
+    seaMap.anisotropy = 8;
+    seaU = {
+      uSeaT: { value: 0 },
+      uDeep: { value: new T.Color(0x16234a) },
+      uShallow: { value: new T.Color(0x2f7f86) },
+      uHaze: { value: new T.Color(0xf2b2a0) },
+      uRocks: { value: SEA_ROCKS.map(([x, z, r]) => new T.Vector3(x, z, r)) },
+    };
+    seaMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0.0, normalMap: seaMap, normalScale: new T.Vector2(0.55, 0.55), fog: false });
+    seaMat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, seaU);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vSeaW;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSeaW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>
+varying vec3 vSeaW;
+uniform float uSeaT;
+uniform vec3 uDeep, uShallow, uHaze;
+uniform vec3 uRocks[${SEA_ROCKS.length}];
+float seaFoam = 0.0;`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+{
+  vec2 sw = vec2(vSeaW.x, -vSeaW.z);
+  float dI = length(vSeaW.xz);
+  float shallow = 1.0 - smoothstep(60.0, 96.0, dI);
+  diffuseColor.rgb = mix(uDeep, uShallow, shallow * 0.8);
+  if (dI < 100.0) {
+    float fn = texture2D(normalMap, sw / 4.0 + uSeaT * vec2(0.021, 0.013)).r;
+    float fn2 = texture2D(normalMap, sw / 11.0 - uSeaT * vec2(0.008, 0.017)).g;
+    float br = fn * 0.6 + fn2 * 0.4;
+    float pulse = 0.5 + 0.5 * sin(dI * 1.3 - uSeaT * 1.25);
+    float foamI = 1.0 - smoothstep(0.0, 1.2 + pulse * 1.6, dI - 59.7 + (br - 0.5) * 2.4);
+    float foamR = 0.0;
+    for (int i = 0; i < ${SEA_ROCKS.length}; i++) {
+      vec3 r = uRocks[i];
+      float p2 = 0.5 + 0.5 * sin(length(vSeaW.xz - r.xy) * 2.2 - uSeaT * 1.6 + float(i));
+      float d = length(vSeaW.xz - r.xy) - r.z;
+      foamR = max(foamR, 1.0 - smoothstep(0.0, 0.7 + p2 * 0.9, d + (br - 0.5) * 1.2));
     }
+    float f = max(foamI, foamR * 0.9);
+    seaFoam = clamp(f * smoothstep(0.25, 0.62, br + f * 0.35), 0.0, 1.0);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.92, 0.9), seaFoam * 0.92);
+  }
+}`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.9, seaFoam);')
+        .replace('#include <normal_fragment_maps>', `{
+  vec2 sw = vec2(vSeaW.x, -vSeaW.z);
+  vec3 n1 = texture2D(normalMap, sw / 19.0 + uSeaT * vec2(0.012, 0.007)).xyz * 2.0 - 1.0;
+  vec3 n2 = texture2D(normalMap, sw / 53.0 + uSeaT * vec2(-0.005, 0.009)).xyz * 2.0 - 1.0;
+  vec3 n3 = texture2D(normalMap, sw / 6.5 + uSeaT * vec2(0.031, -0.022)).xyz * 2.0 - 1.0;
+  vec3 mapN = vec3(n1.xy + n2.xy * 0.9 + n3.xy * 0.5, n1.z * n2.z * n3.z);
+  float camD = length(vSeaW - cameraPosition);
+  mapN.xy *= normalScale * mix(1.0, 0.45, smoothstep(30.0, 600.0, camD)) * (1.0 - seaFoam * 0.6);
+  normal = normalize(tbn * mapN);
+}`)
+        .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length(vSeaW - cameraPosition)) * 0.5);`);
+    };
+    const sea = new T.Mesh(new T.CircleGeometry(1300, 96), seaMat);
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.y = SEA_Y;
+    scene.add(sea);
 
     // 조명 + 하늘빛 반사(환경맵)
     scene.add(new T.HemisphereLight(0xf0b8cc, 0x5e4058, 0.95));
@@ -1116,7 +1200,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     beamPivot.rotation.y = t * 0.45;
     lanternMat.opacity = 0.88 + Math.sin(t * 2.1) * 0.06;
     sunHalo.material.opacity = 0.5 + Math.sin(t * 0.7) * 0.06;
-    seaMap.offset.set(t * 0.004, t * 0.01);
+    if (seaU) seaU.uSeaT.value = t;
     renderer.render(scene, camera);
   }
 
