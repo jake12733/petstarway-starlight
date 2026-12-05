@@ -12,7 +12,7 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v18.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v19.glb';
 const INTERIOR_URL = 'assets/theme2/interiors-v3.glb';
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
@@ -396,6 +396,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, seaU = null, seaMat = null, modelReady = false, sunShadow = null;
   let prevShadow = null, shadowFrame = 0;
   let ferris = null; // 대관람차 (천천히 회전, 곤돌라는 늘 똑바로)
+  let modelRoot = null, sunParts = []; // 클릭 가림 검사용 모델 / Blender로 만든 노을 해
   // 등대 안에서 카메라와 내 캐릭터 사이를 가리는 계단·발코니는 캐릭터 둘레만 비쳐 보이게 (가림 구멍)
   const holeU = { uHoleOn: { value: 0 }, uHolePC: { value: new T.Vector2(0.5, 0.5) }, uHolePD: { value: 4 }, uHoleR: { value: 0.27 }, uHoleY: { value: 99 }, uHoleRes: { value: new T.Vector2(1, 1) } };
   const patchHole = (m) => {
@@ -808,6 +809,14 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         if (!o.isMesh) return;
         fixMat(o.material);
         { const tg = fwTag(o); if (tg) { (tg.t === 'wheel' ? wheelParts : gondParts).push({ o, tg }); return; } }
+        { let sn = null; for (let p = o; p; p = p.parent) { const mm = /^SunArt([A-Za-z]+\d?)/.exec(p.name); if (mm) { sn = mm[1]; break; } }
+          if (sn) {
+            const OP = { Core: 1, Mid: 0.85, Rim: 0.7, Corona1: 0.34, Corona2: 0.17, Corona3: 0.075, Rays: 0.14, Streak: 0.2 };
+            const src = o.material; const col = (src.emissive && (src.emissive.r + src.emissive.g + src.emissive.b) > 0.05) ? src.emissive.clone() : src.color.clone();
+            const mat = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: OP[sn] ?? 0.3, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide, toneMapped: false });
+            const sm = new T.Mesh(o.geometry, mat); sm.matrixAutoUpdate = false; sm.matrix.copy(o.matrixWorld); sm.renderOrder = -1; sm.userData.sunArt = sn; sm.userData.baseOp = mat.opacity;
+            sunParts.push(sm); return;
+          } }
         const key = o.geometry.uuid + '|' + o.material.uuid;
         if (!groups.has(key)) groups.set(key, []);
         if (o.isInstancedMesh) {
@@ -876,6 +885,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         ferris.update(0);
       }
       out.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(patchHole); });
+      modelRoot = out;
+      if (sunParts.length) { for (const sm of sunParts) scene.add(sm); if (sunHalo) sunHalo.visible = false; }
       modelReady = true;
       console.info('[theme2] lighthouse model', { draws, instanced: inst });
       if (active) notify('🗼 2층 · 등대 별빛 서고(1,000칸)에 오신 걸 환영해요.');
@@ -1064,6 +1075,10 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     raycaster.setFromCamera(ndc, camera);
     const hit = raycaster.intersectObject(frames, false)[0];
     if (!hit || hit.instanceId == null) return clearSelection();
+    if (modelRoot) {                                                  // 벽·계단 뒤에 가려진 칸은 클릭되지 않게
+      const oc = raycaster.intersectObject(modelRoot, true)[0];
+      if (oc && oc.distance < hit.distance - 0.35) return clearSelection();
+    }
     select(hit.instanceId);
   }
   function clearSelection() {
@@ -1090,81 +1105,83 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     if (act === 'reg' && selected >= 0) openCheckout(selected);
   });
 
-  // ---------- 자리 결제창 ('이 자리 등록하기' → 바로 결제 단계) ----------
+  // ---------- 자리 결제창 ('이 자리 등록하기' → 바로 결제 단계, 본섭 테마1 결제창(토스페이먼츠) 구성 참고) ----------
   const ckStyle = document.createElement('style');
   ckStyle.textContent = `
-  #lhCheckout{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:rgba(18,12,32,.55);backdrop-filter:blur(3px)}
+  #lhCheckout{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:rgba(40,40,40,.62)}
   #lhCheckout.is-on{display:flex}
-  #lhCheckout .ck-box{width:min(420px,92vw);max-height:90vh;overflow:auto;background:#fffaf4;color:#2b2233;border-radius:22px;padding:20px 20px 16px;box-shadow:0 24px 60px rgba(20,10,40,.45);font-family:inherit}
-  #lhCheckout .ck-head{display:flex;justify-content:space-between;align-items:center}
-  #lhCheckout h2{margin:0;font-size:19px;letter-spacing:-.02em}
-  #lhCheckout .ck-x{border:0;background:#efe7f2;color:#4a3d58;border-radius:10px;padding:6px 11px;font:inherit;font-size:12.5px;cursor:pointer}
-  #lhCheckout .ck-step{font-size:11.5px;color:#9a7f63;margin:2px 0 12px;font-weight:700;letter-spacing:.04em}
-  #lhCheckout .ck-seat{background:linear-gradient(135deg,#3b2f5c,#8a5a8f);color:#fff;border-radius:16px;padding:14px;margin-bottom:12px}
-  #lhCheckout .ck-seat small{display:block;opacity:.85;font-size:12px;margin-top:3px}
-  #lhCheckout .ck-seat strong{font-size:16px}
-  #lhCheckout label.ck-l{display:block;font-size:12.5px;font-weight:700;margin:10px 0 6px;color:#4a3d58}
-  #lhCheckout input[type=text]{width:100%;box-sizing:border-box;border:1px solid #e3d6e6;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;background:#fff}
-  #lhCheckout .ck-row{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;padding:7px 0;border-bottom:1px dashed #eadfe6}
-  #lhCheckout .ck-total{font-size:17px;font-weight:800;color:#3b2f5c;border-bottom:0}
-  #lhCheckout .ck-pay{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-  #lhCheckout .ck-pay label{display:flex;gap:7px;align-items:center;border:1px solid #e3d6e6;border-radius:12px;padding:9px 10px;font-size:13px;cursor:pointer;background:#fff}
-  #lhCheckout .ck-pay label:has(input:checked){border-color:#d99a4e;background:#fff3e2;font-weight:700}
-  #lhCheckout .ck-agree{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:#5d5068;margin:12px 0 4px;line-height:1.5}
-  #lhCheckout .ck-note{font-size:11.5px;color:#7d6f88;line-height:1.5;margin:6px 0 0}
-  #lhCheckout .ck-msg{font-size:12.5px;color:#b5652b;background:#fff1e4;border-radius:10px;padding:9px 11px;margin-top:10px;display:none}
-  #lhCheckout .ck-msg.is-on{display:block}
-  #lhCheckout .ck-go{width:100%;margin-top:12px;border:0;border-radius:14px;padding:13px;font:inherit;font-size:15px;font-weight:800;color:#2b1a10;background:linear-gradient(180deg,#f2bf72,#d99a4e);cursor:pointer}
-  #lhCheckout .ck-go:disabled{opacity:.5;cursor:not-allowed}`;
+  #lhCheckout .ck-box{position:relative;display:grid;grid-template-columns:1fr 194px;width:min(650px,94vw);min-height:min(650px,86vh);max-height:92vh;background:#fff;color:#191f28;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35);font-family:inherit}
+  #lhCheckout .ck-left{padding:28px 24px 20px;overflow:auto}
+  #lhCheckout .ck-right{background:#f9fafb;padding:68px 20px 20px;display:flex;flex-direction:column}
+  #lhCheckout h2{margin:0 0 22px;font-size:17px;font-weight:600;color:#333d4b}
+  #lhCheckout .ck-x{position:absolute;right:14px;top:12px;border:0;background:none;font-size:24px;line-height:1;color:#4e5968;cursor:pointer;padding:6px}
+  #lhCheckout .ck-sec{font-size:13px;color:#8b95a1;margin:0 0 10px}
+  #lhCheckout .ck-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  #lhCheckout .ck-tile{border:0;background:#f2f4f6;border-radius:12px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font:inherit;font-size:12px;color:#333d4b;cursor:pointer;outline:2px solid transparent}
+  #lhCheckout .ck-tile:hover{background:#e8ebee}
+  #lhCheckout .ck-tile.on{outline-color:#3182f6;background:#e8f3ff}
+  #lhCheckout .ck-ico{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff}
+  #lhCheckout .ck-more{display:block;margin:12px auto 0;border:0;background:none;font:inherit;font-size:13px;color:#4e5968;cursor:pointer}
+  #lhCheckout .ck-extra{display:none;margin-top:18px}
+  #lhCheckout .ck-extra.on{display:block}
+  #lhCheckout .ck-k{font-size:13px;color:#8b95a1;margin:0 0 6px}
+  #lhCheckout .ck-v{font-size:14px;color:#333d4b;margin:0 0 22px;line-height:1.45}
+  #lhCheckout .ck-amt{font-size:24px;font-weight:700;color:#191f28;margin:0 0 22px}
+  #lhCheckout .ck-agree{display:flex;gap:6px;align-items:flex-start;font-size:11.5px;color:#6b7684;line-height:1.45;margin-top:auto}
+  #lhCheckout .ck-go{margin-top:10px;width:100%;border:0;border-radius:10px;padding:12px;font:inherit;font-size:14px;font-weight:700;color:#fff;background:#3182f6;cursor:pointer}
+  #lhCheckout .ck-go:disabled{background:#c9d4e3;cursor:not-allowed}
+  #lhCheckout .ck-msg{display:none;font-size:11.5px;color:#d9480f;line-height:1.45;margin-top:8px}
+  #lhCheckout .ck-msg.on{display:block}
+  #lhCheckout .ck-brand{font-size:12px;color:#8b95a1;margin-top:12px;text-align:right}
+  @media (max-width:640px){#lhCheckout .ck-box{grid-template-columns:1fr;min-height:0}#lhCheckout .ck-right{padding:18px 20px}}`;
   document.head.appendChild(ckStyle);
   const ck = document.createElement('div');
   ck.id = 'lhCheckout';
   document.body.appendChild(ck);
-  let ckSeat = -1;
+  const CARDS = [['신한', '#0046ff', 'S'], ['하나', '#00a19a', 'H'], ['우리', '#0067ac', 'W'], ['케이뱅크', '#1a1aa6', 'K'], ['토스뱅크', '#3182f6', 'T'], ['카카오뱅크', '#f7d300', 'B'], ['KB국민(KB pay)', '#f5a300', 'KB'], ['비씨(페이북)', '#e2231a', 'BC'], ['농협(NH페이)', '#f2a900', 'NH']];
+  const MORE = [['삼성', '#1428a0', 'SS'], ['현대', '#111', 'HD'], ['롯데', '#e60012', 'L'], ['씨티', '#056dae', 'C'], ['광주', '#00479d', 'GJ'], ['수협', '#0067b1', 'SH']];
+  const EASY = [['카카오페이', '#fee500', 'K'], ['네이버페이', '#03c75a', 'N'], ['토스페이', '#0064ff', 'T'], ['페이코', '#fa2828', 'P']];
+  let ckSeat = -1, ckMethod = '';
+  const tiles = (list) => list.map(([n, c, s]) => `<button type="button" class="ck-tile" data-m="${n}"><span class="ck-ico" style="background:${c};${c === '#fee500' || c === '#f7d300' ? 'color:#191f28' : ''}">${s}</span>${n}</button>`).join('');
   function openCheckout(idx) {
     const s = seatMap[idx]; if (!s || s.occupied) return;
-    ckSeat = idx;
-    const label = `서가 ${String(s.level + 1).padStart(2, '0')} · ${s.n + 1}번 칸`;
-    let nick = ''; try { nick = localStorage.getItem('petstarway_lh_petname') || ''; } catch {}
-    ck.innerHTML = `<div class="ck-box" role="dialog" aria-modal="true" aria-label="자리 결제">
-      <div class="ck-head"><h2>💳 자리 결제</h2><button type="button" class="ck-x" data-ck="close">닫기</button></div>
-      <p class="ck-step">등대 별빛 서고 · 결제 단계</p>
-      <div class="ck-seat"><strong>🗼 ${label}</strong><small>2층 등대 별빛 서고 · ${s.id}</small><small>노을 바다가 보이는 서가 자리예요</small></div>
-      <label class="ck-l" for="ckPet">아이 이름</label>
-      <input type="text" id="ckPet" maxlength="20" placeholder="자리에 새길 아이 이름" value="${nick.replace(/"/g, '')}">
-      <label class="ck-l">결제 금액</label>
-      <div class="ck-row"><span>추모 자리 1개월 이용권</span><span>2,900원</span></div>
-      <div class="ck-row ck-total"><span>총 결제 금액</span><span>2,900원</span></div>
-      <label class="ck-l">결제 수단</label>
-      <div class="ck-pay">
-        <label><input type="radio" name="ckPay" value="card" checked>💳 신용·체크카드</label>
-        <label><input type="radio" name="ckPay" value="kakao">🟡 카카오페이</label>
-        <label><input type="radio" name="ckPay" value="naver">🟢 네이버페이</label>
-        <label><input type="radio" name="ckPay" value="toss">🔵 토스페이</label>
+    ckSeat = idx; ckMethod = '';
+    const label = `2층 등대 별빛 서고 · 서가 ${String(s.level + 1).padStart(2, '0')} · ${s.n + 1}번 칸`;
+    ck.innerHTML = `<div class="ck-box" role="dialog" aria-modal="true" aria-label="결제 방법 선택">
+      <button type="button" class="ck-x" data-ck="close" aria-label="닫기">✕</button>
+      <div class="ck-left">
+        <h2>결제 방법을 선택해주세요</h2>
+        <p class="ck-sec">신용·체크카드</p>
+        <div class="ck-grid">${tiles(CARDS)}</div>
+        <div class="ck-extra" id="ckExtra"><div class="ck-grid">${tiles(MORE)}</div><p class="ck-sec" style="margin-top:18px">간편결제</p><div class="ck-grid">${tiles(EASY)}</div></div>
+        <button type="button" class="ck-more" data-ck="more">더 보기 ⌄</button>
       </div>
-      <label class="ck-agree"><input type="checkbox" id="ckAgree"> 주문 내용을 확인했으며, 이용약관·개인정보 처리방침·환불 규정에 동의합니다.</label>
-      <p class="ck-note">추모 자리는 2,900원에 1개월 단건 이용권이며 자동결제 없이 직접 재결제합니다.</p>
-      <div class="ck-msg" id="ckMsg"></div>
-      <button type="button" class="ck-go" data-ck="pay">2,900원 결제하기</button>
+      <div class="ck-right">
+        <p class="ck-k">상품명</p><p class="ck-v">추모 자리 1개월 이용권</p>
+        <p class="ck-k">자리</p><p class="ck-v">${label}<br><span style="color:#8b95a1;font-size:12px">${s.id}</span></p>
+        <p class="ck-k">결제 금액</p><p class="ck-amt">2,900원</p>
+        <label class="ck-agree"><input type="checkbox" id="ckAgree"> 주문 내용 확인 및 이용약관·환불 규정 동의 (자동결제 없음, 1개월 단건)</label>
+        <button type="button" class="ck-go" data-ck="pay" disabled>결제하기</button>
+        <div class="ck-msg" id="ckMsg"></div>
+        <div class="ck-brand">결제 대행 · 토스페이먼츠</div>
+      </div>
     </div>`;
     ck.classList.add('is-on');
-    setTimeout(() => ck.querySelector('#ckPet')?.focus(), 30);
   }
   function closeCheckout() { ck.classList.remove('is-on'); ckSeat = -1; }
+  const syncGo = () => { const go = ck.querySelector('.ck-go'); if (go) go.disabled = !(ckMethod && ck.querySelector('#ckAgree')?.checked); };
+  ck.addEventListener('change', syncGo);
   ck.addEventListener('click', (e) => {
     if (e.target === ck) return closeCheckout();
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.ck === 'close') return closeCheckout();
+    if (b.dataset.ck === 'more') { const ex = ck.querySelector('#ckExtra'); const on = ex.classList.toggle('on'); b.textContent = on ? '접기 ⌃' : '더 보기 ⌄'; return; }
+    if (b.dataset.m) { ckMethod = b.dataset.m; for (const t of ck.querySelectorAll('.ck-tile')) t.classList.toggle('on', t === b); syncGo(); return; }
     if (b.dataset.ck === 'pay') {
-      const msg = ck.querySelector('#ckMsg');
-      const pet = ck.querySelector('#ckPet').value.trim();
-      const say = (t) => { msg.textContent = t; msg.classList.add('is-on'); };
-      if (!pet) { say('아이 이름을 입력해 주세요.'); ck.querySelector('#ckPet').focus(); return; }
-      if (!ck.querySelector('#ckAgree').checked) { say('주문 내용 확인과 약관 동의에 체크해 주세요.'); return; }
-      try { localStorage.setItem('petstarway_lh_petname', pet); } catch {}
+      const msg = ck.querySelector('#ckMsg'); const say = (t) => { msg.textContent = t; msg.classList.add('on'); };
       const api = window.petstarwaySeats;
       if (api && !api.signedIn()) { say('결제하려면 로그인이 필요해요. 로그인 후 다시 결제하기를 눌러 주세요.'); api.login?.(); return; }
-      say('2층 자리 결제는 결제(PG) 연동이 열리면 이 버튼으로 바로 진행돼요. 지금은 결제되지 않았어요.');
+      say(`${ckMethod}로 결제를 진행하려면 결제(PG) 연동이 필요해요. 연동되면 이 버튼에서 바로 결제창이 열려요. 지금은 결제되지 않았어요.`);
     }
   });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ck.classList.contains('is-on')) closeCheckout(); });
@@ -1505,7 +1522,16 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       if (!camInit) { camPos.copy(want); camInit = true; }
       camPos.lerp(want, 1 - Math.exp(-Math.min(0.1, dt) * 24));
       camera.position.copy(camPos);
-      camera.lookAt(player.x - Math.sin(yaw) * 2.4, player.y + 0.59 + Math.sin(pitch) * 5, player.z - Math.cos(yaw) * 2.4);
+      {
+        // 위로 올려다볼 때는 하늘 끝(거의 머리 위)까지 보이게: pitch 0.96(최대) → 올려다보는 각 약 80°
+        const lx = player.x - Math.sin(yaw) * 2.4, ly = player.y + 0.59 + Math.sin(Math.min(pitch, 0.22)) * 5, lz = player.z - Math.cos(yaw) * 2.4;
+        const up = T.MathUtils.smoothstep(pitch, 0.22, 0.96);
+        if (up > 0) {
+          const el = 0.25 + up * 1.15, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+          const sx = camPos.x + fx * Math.cos(el) * 12, sy = camPos.y + Math.sin(el) * 12, sz = camPos.z + fz * Math.cos(el) * 12;
+          camera.lookAt(lx + (sx - lx) * up, ly + (sy - ly) * up, lz + (sz - lz) * up);
+        } else camera.lookAt(lx, ly, lz);
+      }
       const zoom = Math.max(0.65, Math.min(2.2, Number(getZoom?.()) || 1));
       const zf = Math.max(26, Math.min(82, 61 / zoom));
       const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, 0.65 / camera.aspect)) * 180 / Math.PI;
@@ -1554,6 +1580,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     sunHalo.material.opacity = 0.5 + Math.sin(t * 0.7) * 0.06;
     if (seaU) seaU.uSeaT.value = t;
     ferris?.update(t);
+    for (const sm of sunParts) { const k = sm.userData.sunArt; if (/Corona|Rays|Streak/.test(k)) sm.material.opacity = sm.userData.baseOp * (0.86 + 0.14 * Math.sin(t * 0.8 + k.length)); }
     renderer.render(scene, camera);
   }
 
