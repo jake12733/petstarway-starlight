@@ -13,7 +13,7 @@
 import { mountStarlightSocial } from './starlight-social.js';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261202animals';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js';
-import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261202emptycards';
+import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261205stone1';
 import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261202camera';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
@@ -4349,5 +4349,5 @@ export function mountStarlightAddons({
 
   applyDockTranslations();
 
-  return { update, state, sendComfortHug, setNearbyVisitor, heavenPortal: null };
+  return { update, state, sendComfortHug, setNearbyVisitor, heavenPortal: null, plazaBoards };
 }

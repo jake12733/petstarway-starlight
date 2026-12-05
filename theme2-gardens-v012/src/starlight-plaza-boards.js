@@ -251,6 +251,35 @@ function createLanternGlowTexture(T) {
   return tex;
 }
 
+// 2층(등대 별빛 서고) 석재 게시판용: 크림 석회암 블록 배경 (1층 나무 게시판에는 영향 없음)
+function drawStoneSlabBackdrop(ctx, w, h, { tone = 'light' } = {}) {
+  const base = tone === 'warm' ? ['#d9c8ae', '#d2bfa3', '#dfcfb6', '#cdb99c'] : ['#e6d9c3', '#dfd0b8', '#ebdfcb', '#d8c8ae'];
+  ctx.fillStyle = '#b9a588';
+  ctx.fillRect(0, 0, w, h);
+  const rowH = h / 6;
+  for (let r = 0; r < 6; r++) {
+    const off = r % 2 ? 0.5 : 0;
+    const blockW = w / 4;
+    for (let c = -1; c < 5; c++) {
+      const x = (c + off) * blockW + 3, y = r * rowH + 3;
+      const g = ctx.createLinearGradient(x, y, x + blockW, y + rowH);
+      g.addColorStop(0, base[(r + c + 8) % base.length]);
+      g.addColorStop(1, base[(r + c + 9) % base.length]);
+      ctx.fillStyle = g;
+      ctx.fillRect(x, y, blockW - 6, rowH - 6);
+    }
+  }
+  for (let i = 0; i < 2600; i++) {
+    ctx.fillStyle = Math.random() < 0.5 ? 'rgba(120, 96, 70, 0.10)' : 'rgba(255, 252, 240, 0.16)';
+    ctx.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.5, 1 + Math.random() * 2.5);
+  }
+  const vig = ctx.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, w * 0.7);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(70, 50, 30, 0.22)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, w, h);
+}
+
 function drawWoodenPlankBackdrop(ctx, w, h, { warmTone = 'cedar' } = {}) {
   const plankCount = 7;
   const plankH = h / plankCount;
@@ -542,12 +571,16 @@ export function createPlazaWoodenBoards({
   leftTex.magFilter = T.LinearFilter;
   leftTex.generateMipmaps = false;
 
-  function drawLeftWoodenBulletin() {
-    const ctx = leftCtx;
+  function drawLeftWoodenBulletin(ctx = leftCtx, skin = 'wood') {
+    if (skin === 'wood' && stoneFaces) {
+      drawLeftWoodenBulletin(stoneFaces.left.ctx, 'stone');
+      stoneFaces.left.tex.needsUpdate = true;
+    }
     const W = leftCanvas.width;
     const H = leftCanvas.height;
 
-    drawWoodenPlankBackdrop(ctx, W, H, { warmTone: 'cedar' });
+    if (skin === 'stone') drawStoneSlabBackdrop(ctx, W, H, { tone: 'light' });
+    else drawWoodenPlankBackdrop(ctx, W, H, { warmTone: 'cedar' });
 
     // 상단 나무 현판 헤더
     ctx.save();
@@ -700,6 +733,24 @@ export function createPlazaWoodenBoards({
   rightTex.magFilter = T.LinearFilter;
   rightTex.generateMipmaps = false;
 
+  // 2층 석재 게시판이 같은 글·기일 데이터를 석판 디자인으로 보여주기 위한 별도 캔버스 (요청 시에만 생성)
+  let stoneFaces = null;
+  function makeStoneFace() {
+    const c = document.createElement('canvas');
+    c.width = 1280;
+    c.height = 768;
+    const sctx = c.getContext('2d');
+    const rawFill = sctx.fillText.bind(sctx);
+    sctx.fillText = (s, ...a) => rawFill(String(s).replace(/🪵/g, '🏛️').replace(/나무판자/g, '석판').replace(/나무 게시판/g, '석재 게시판'), ...a);
+    const tex = new T.CanvasTexture(c);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.anisotropy = 8;
+    tex.minFilter = T.LinearFilter;
+    tex.magFilter = T.LinearFilter;
+    tex.generateMipmaps = false;
+    return { canvas: c, ctx: sctx, tex };
+  }
+
   function ensurePetImage(url, onLoad) {
     if (!url) return null;
     const cached = petImageCache.get(url);
@@ -718,13 +769,17 @@ export function createPlazaWoodenBoards({
     return null;
   }
 
-  function drawRightAnniversaryBoard() {
-    const ctx = rightCtx;
+  function drawRightAnniversaryBoard(ctx = rightCtx, skin = 'wood') {
+    if (skin === 'wood' && stoneFaces) {
+      drawRightAnniversaryBoard(stoneFaces.right.ctx, 'stone');
+      stoneFaces.right.tex.needsUpdate = true;
+    }
     const W = rightCanvas.width;
     const H = rightCanvas.height;
     const { month, todayDay, profiles } = getCurrentMonthAnniversaryProfiles(state);
 
-    drawWoodenPlankBackdrop(ctx, W, H, { warmTone: 'walnut' });
+    if (skin === 'stone') drawStoneSlabBackdrop(ctx, W, H, { tone: 'warm' });
+    else drawWoodenPlankBackdrop(ctx, W, H, { warmTone: 'walnut' });
 
     // 상단 추모 보드 헤더
     ctx.save();
@@ -1288,6 +1343,7 @@ export function createPlazaWoodenBoards({
   }
 
   function isOverlayBlocking() {
+    if (document.body.classList.contains('lh-theme2-on')) return true;
     if (document.querySelector('dialog[open]')) return true;
     const spaceView = document.getElementById('spaceView');
     if (spaceView && !spaceView.hidden) return true;
@@ -1379,6 +1435,14 @@ export function createPlazaWoodenBoards({
     leftBoard,
     rightBoard,
     openBulletin: () => openBoardById('left-bulletin'),
+    enableStoneFaces: () => {
+      if (!stoneFaces) {
+        stoneFaces = { left: makeStoneFace(), right: makeStoneFace() };
+        drawLeftWoodenBulletin();
+        drawRightAnniversaryBoard();
+      }
+      return { left: stoneFaces.left.tex, right: stoneFaces.right.tex };
+    },
     openMonthAnniversary: () => openBoardById('right-anniversary'),
     refreshAnniversaries: () => {
       drawRightAnniversaryBoard();
