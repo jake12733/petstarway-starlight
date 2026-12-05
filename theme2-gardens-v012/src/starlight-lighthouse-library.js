@@ -317,7 +317,8 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   const camPos = new T.Vector3();
   const walkGoal = { ...walk };
   const keysDown = new Set();
-  let shift = false, visitor = null;
+  let shift = false, visitor = null, playerTag = null;
+  const readNickname = () => { try { return localStorage.getItem('petstarway_player_nickname_v1') || '별빛 보호자'; } catch { return '별빛 보호자'; } };
   const npcs = [];
 
   // ---------- 걸을 수 있는 면 · 벽 충돌 ----------
@@ -569,8 +570,29 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       notify('2층 모델을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.');
     });
 
+    // 1층과 같은 3D 이름표 (내 닉네임 · 이웃 보호자)
+    const nameSprite = (text) => {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+      const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
+      const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthTest: false }));
+      sp.scale.set(1.45, 0.36, 1); sp.position.set(0, 2.02, 0); sp.renderOrder = 15;
+      sp.userData.setText = (t) => {
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 256, 64);
+        ctx.fillStyle = 'rgba(18, 25, 48, 0.82)';
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(14, 10, 228, 44, 22) : ctx.rect(14, 10, 228, 44); ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 232, 194, 0.65)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#fff6e6'; ctx.font = '600 21px "Pretendard", system-ui, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 128, 33);
+        tx.needsUpdate = true;
+      };
+      sp.userData.setText(text);
+      return sp;
+    };
+    playerTag = nameSprite(readNickname());
     // 내 캐릭터 (1층과 같은 캐릭터)
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
+    visitor.g.add(playerTag);
 
     // 방문객 NPC: 산책로 · 광장 · 아트리움 · 서가 발코니를 천천히 걸음
     const palette = ['#8ea8d8', '#b89ad9', '#8bc9b5', '#e8a8b8', '#d8be8a', '#7fa9c9', '#a8b896', '#f0b48a'];
@@ -583,6 +605,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     zones.forEach((z, i) => {
       const a = measuredCharacter(avatarHeight * (0.92 + hash(i + 40) * 0.12), palette[i % palette.length]);
       scene.add(a.g);
+      if (i < 3) a.g.add(nameSprite(['달빛산책', '봄날의기억', '별하늘가족'][i]));
       const span = z.kind === 'deck' ? [THETA0 + 0.15, THETA0 + THETA_SPAN - 0.15] : null;
       const ang = span ? span[0] + hash(i + 3) * (span[1] - span[0]) : hash(i + 3) * Math.PI * 2;
       const r = z.rMin + hash(i + 4) * (z.rMax - z.rMin);
@@ -682,6 +705,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       Object.assign(player, SPAWN);
       camInit = false;
       setLook(0, 0);
+      playerTag?.userData.setText(readNickname());
     } else if (!on && active && saved1F) {
       setLook(saved1F.yaw, saved1F.pitch);
     }
