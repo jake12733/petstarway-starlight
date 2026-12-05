@@ -6,8 +6,8 @@ import {readLaunchAccess,launchPeriodText} from './launch-access.js';
 import {mountSurfaceProbe} from './surface-probe.js';
 import {seatArrivalMessage,seatBlockedMessage} from './owned-toy-controls.js';
 import {mountMyPage} from './my-page.js';
-import {mountStarlightAddons} from './starlight-addons.js?v=20261202floor1';
-import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261205lh18';
+import {mountStarlightAddons} from './starlight-addons.js?v=20261205stone1';
+import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261205lh19';
 import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.js';
 import {PORTAL_POS} from './starlight-heaven-portal.js?v=20261202nowings';
 import {WORLD_CHARACTER_SCALE} from './world-character-units.js';
@@ -146,7 +146,7 @@ for(const id of ['flowerDialog','decorDialog','registration'])$(id).addEventList
 workshopFlow=makeWorkshopFlow({login:action=>demo.loginFor(action),register:()=>demo.start(),visit:visitOwnedSeat,capturePose:captureRegistrationNavigation,pause:()=>window.dispatchEvent(new Event('petstarway-login-sheet-opening')),restorePose:p=>{release();route=null;animation=null;camera.position.copy(p.p);yaw=p.yaw;pitch=p.pitch;baseFov=p.baseFov;viewName=p.viewName;thirdPerson=true;followController.restore(p.rig);visitor.restoreState(p.avatar,camera.position);}});
 const myPage=mountMyPage({login:()=>demo.loginFor('account'),register:()=>demo.start(selected),visit:visitOwnedSeat,editPhoto:id=>demo.open(layout.slotById.get(id),{photo:true}),readLetters:async id=>{const s=layout.slotById.get(id);focusSlot(s);await memorial.open(s);await memorial.letters({top:true});},toys:()=>workshopFlow.inventory(),pause:()=>{release();route=null;animation=null;}});
 const starlightAddons=mountStarlightAddons({T,scene,renderCamera,renderer,canvas,layout,picks,guideGarden,teleportGarden,teleportTo,travel,notify,getPosition:()=>camera.position,groundAt,profile,getSelectedSlot:()=>selected,getZoom:()=>targetZoom,setZoom,nudgeZoom,visitor,renderNow:()=>renderer.render(scene,renderCamera)});
-const lighthouse2=createLighthouseLibrary({T,renderer,canvas,notify,getZoom:()=>currentZoom,getLook:()=>({yaw,pitch}),setLook:(y,p)=>{yaw=y;pitch=p;},setWhere:(t)=>{const w=$('where');if(w&&w.textContent!==t)w.textContent=t;}});
+const lighthouse2=createLighthouseLibrary({T,renderer,canvas,notify,getPlazaBoards:()=>starlightAddons?.plazaBoards,getZoom:()=>currentZoom,getLook:()=>({yaw,pitch}),setLook:(y,p)=>{yaw=y;pitch=p;},setWhere:(t)=>{const w=$('where');if(w&&w.textContent!==t)w.textContent=t;}});
 
 if(shop){workshopItems=makeWorkshopItems(scene,c,shop);
 let studioPose=null;workshopStudio=makeWorkshopStudio({visitor,renderSettings:renderer,lights:[evening.hemisphere,evening.moon,evening.fill,...shop.inner.children.filter(o=>o.isPointLight)],displayOrigin:shop.displayWorld,onOpen:()=>{studioPose=snapshot();release();route=null;},onClose:()=>{if(studioPose){camera.position.copy(studioPose.p);yaw=studioPose.yaw;pitch=studioPose.pitch;baseFov=studioPose.baseFov;viewName=studioPose.viewName;visitor.restoreState(studioPose.avatar,camera.position);followController.restore(studioPose.rig);studioPose=null;}workshopItems.cancelPreview();release();}});atelierPanel=makeAtelierPanel({items:workshopItems,studio:workshopStudio,flow:workshopFlow});}

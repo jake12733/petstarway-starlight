@@ -12,7 +12,12 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v3.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v4.glb';
+// 석재 게시판 2개 (Blender 모델의 받침대 위치와 동일, rotY = 앞면이 바라보는 방향)
+const STONE_BOARDS = [
+  { id: 'left', cx: -7.6, cz: 23.5, rotY: 0.62653, w: 3.12, h: 1.88, y: 1.92 },
+  { id: 'right', cx: 7.6, cz: 23.5, rotY: -0.62653, w: 3.12, h: 1.88, y: 1.92 },
+];
 const SKY_URL = 'assets/theme2/sunset-sky-v1.jpg';
 const SEATS_URL = 'assets/theme2/lighthouse-seats-v1.json';
 const LEVELS = 10;
@@ -300,7 +305,7 @@ function helixStrip(T, { rIn, rOut, y0, y1, a0, a1, segs, vertical = false, h = 
   return g;
 }
 
-export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155 }) {
+export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () => {}, getPlazaBoards = () => null, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155 }) {
   let built = false;
   let active = false;
   let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, modelReady = false;
@@ -319,6 +324,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   const walkGoal = { ...walk };
   const keysDown = new Set();
   let shift = false, visitor = null, playerTag = null;
+  const boardFaces = [];
   const readNickname = () => { try { return localStorage.getItem('petstarway_player_nickname_v1') || '별빛 보호자'; } catch { return '별빛 보호자'; } };
   const npcs = [];
 
@@ -353,6 +359,11 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     const rw = radiusAt(y);
     if (tn >= THETA0 - 0.04 && tn <= THETA0 + THETA_SPAN + 0.04 && r > rw - 0.45 && r < rw + 1.25) return true;
     if (y < BASE_Y + 0.6 && r < 2.6) return true;
+    for (const b of STONE_BOARDS) {
+      const dx = x - b.cx, dz = z - b.cz, c = Math.cos(b.rotY), s = Math.sin(b.rotY);
+      const lx = dx * c - dz * s, lz = dx * s + dz * c;
+      if (Math.abs(lx) < 2.35 && Math.abs(lz) < 0.75) return true;
+    }
     return false;
   }
   function tryMove(nx, nz) {
@@ -593,6 +604,40 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       return sp;
     };
     playerTag = nameSprite(readNickname());
+
+    // 석재 게시판 앞면: 1층 나무 게시판과 같은 글·기일 데이터를 석판 디자인으로 표시
+    try {
+      const faces = getPlazaBoards?.()?.enableStoneFaces?.();
+      if (faces) {
+        const labelSprite = (text) => {
+          const c = document.createElement('canvas'); c.width = 512; c.height = 80;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = 'rgba(18, 25, 48, 0.84)';
+          ctx.beginPath(); ctx.roundRect ? ctx.roundRect(8, 8, 496, 64, 32) : ctx.rect(8, 8, 496, 64); ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 232, 194, 0.7)'; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = '#fff6e6'; ctx.font = '600 28px "Pretendard", system-ui, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 256, 42);
+          const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
+          const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthWrite: false }));
+          sp.scale.set(2.9, 0.45, 1); sp.renderOrder = 14;
+          return sp;
+        };
+        const month = new Date().getMonth() + 1;
+        for (const b of STONE_BOARDS) {
+          const tex = b.id === 'left' ? faces.left : faces.right;
+          const m = new T.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: new T.Color(0xffffff), emissiveIntensity: 0.42, roughness: 0.75, metalness: 0.02 });
+          const plane = new T.Mesh(new T.PlaneGeometry(b.w, b.h), m);
+          plane.position.set(b.cx + Math.sin(b.rotY) * 0.065, b.y, b.cz + Math.cos(b.rotY) * 0.065);
+          plane.rotation.y = b.rotY;
+          plane.userData.boardId = b.id;
+          scene.add(plane);
+          boardFaces.push(plane);
+          const lab = labelSprite(b.id === 'left' ? '🏛️ 석재 게시판 · 글 보기 · 쓰기' : `🕯️ ${month}월 반려동물 기일 · 프로필 보기`);
+          lab.position.set(b.cx, 5.05, b.cz);
+          scene.add(lab);
+        }
+      }
+    } catch (e) { console.warn('[theme2] stone boards skipped', e); }
     // 내 캐릭터 (1층과 같은 캐릭터)
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.add(playerTag);
@@ -653,7 +698,31 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
 
   const raycaster = new T.Raycaster();
   const ndc = new T.Vector2();
+  function openStoneBoard(id) {
+    const pbs = getPlazaBoards?.();
+    if (!pbs) return;
+    if (id === 'left') {
+      pbs.openBulletin?.();
+      const dlg = document.getElementById('slBoardDialog');
+      const h2 = dlg?.querySelector('.sl-dialog-head h2');
+      if (h2) {
+        const orig = h2.textContent;
+        h2.textContent = '🏛️ 별빛 서고 석재 게시판';
+        dlg.addEventListener('close', () => { h2.textContent = orig; }, { once: true });
+      }
+    } else {
+      pbs.openMonthAnniversary?.();
+    }
+  }
   function pick(cx, cy) {
+    if (boardFaces.length) {
+      const rect0 = cv.getBoundingClientRect();
+      ndc.set(((cx - rect0.left) / rect0.width) * 2 - 1, -((cy - rect0.top) / rect0.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const bh = raycaster.intersectObjects(boardFaces, false)[0];
+      const fh = raycaster.intersectObject(frames, false)[0];
+      if (bh && (!fh || bh.distance < fh.distance)) { clearSelection(); return openStoneBoard(bh.object.userData.boardId); }
+    }
     const rect = cv.getBoundingClientRect();
     ndc.set(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
@@ -718,6 +787,16 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     syncBtn();
     notify(active ? '🗼 2층 · 등대 별빛 서고(1,000칸)로 이동했어요.' : '🌸 1층 · 별빛 벚꽃 정원으로 돌아왔어요.');
   }
+
+  cv.addEventListener('pointermove', (e) => {
+    if (!active || !boardFaces.length || !camera || e.buttons) return;
+    const rect = cv.getBoundingClientRect();
+    ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const over = raycaster.intersectObjects(boardFaces, false).length > 0;
+    if (over) cv.style.cursor = 'pointer';
+    else if (cv.style.cursor === 'pointer') cv.style.cursor = '';
+  });
 
   // 1층 하단 버튼을 2층에서 누르면 2층에 맞게 안내 (1층 화면이 열리지 않게)
   document.addEventListener('click', (e) => {
