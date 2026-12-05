@@ -702,10 +702,12 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       pbs.openBulletin?.();
       const dlg = document.getElementById('slBoardDialog');
       const h2 = dlg?.querySelector('.sl-dialog-head h2');
+      const sub = dlg?.querySelector('.sl-dialog-head .sl-sub');
       if (h2) {
-        const orig = h2.textContent;
+        const orig = h2.textContent, origSub = sub?.textContent;
         h2.textContent = '🏛️ 별빛 서고 석재 게시판';
-        dlg.addEventListener('close', () => { h2.textContent = orig; }, { once: true });
+        if (sub) sub.textContent = '등대 별빛 서고를 찾은 보호자님들이 따뜻한 안부와 추억을 나누는 석재 게시판입니다.';
+        dlg.addEventListener('close', () => { h2.textContent = orig; if (sub && origSub != null) sub.textContent = origSub; }, { once: true });
       }
     } else {
       pbs.openMonthAnniversary?.();
