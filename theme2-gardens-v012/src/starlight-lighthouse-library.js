@@ -34,6 +34,7 @@ const STONE_BOARDS = [
 ];
 const SKY_URL = 'assets/theme2/sunset-sky-v1.jpg';
 const SEATS_URL = 'assets/theme2/lighthouse-seats-v2.json';
+const COLLISION_URL = 'assets/theme2/collision-v1.json'; // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
 const LEVELS = 10;
 const ROWS = 4;
 const COLS = 25;
@@ -470,8 +471,29 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     }
     return false;
   }
-  function blocked(x, z, y) {
+  // ---------- 오브젝트 충돌 지도 (Blender s25_collision.py) ----------
+  let coll = null;
+  fetch(COLLISION_URL).then((r) => r.json()).then((j) => {
+    const dec = (s) => Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0));
+    coll = { cell: j.cell, l0: { o: j.l0.o, n: j.l0.n, b: dec(j.l0.b) }, up: { o: j.up.o, n: j.up.n, b: j.up.b.map(dec) } };
+  }).catch((e) => console.warn('[theme2] collision map load failed', e));
+  function collHit(x, z, y) {
+    if (!coll) return false;
+    const bx = x, by = -z; // three (x, z) → Blender (x, y)
+    const lv = Math.max(0, Math.min(LEVELS - 1, Math.floor((y - BASE_Y + 0.6) / LEVEL_H)));
+    const g = lv === 0 ? coll.l0 : coll.up, bits = lv === 0 ? coll.l0.b : coll.up.b[lv];
+    const i = Math.floor((bx - g.o) / coll.cell), j = Math.floor((by - g.o) / coll.cell);
+    if (i < 0 || j < 0 || i >= g.n || j >= g.n) return false;
+    const k = j * g.n + i;
+    return (bits[k >> 3] >> (k & 7)) & 1;
+  }
+  function npcHit(x, z, y) {
+    for (const n of npcs) { if (n.px == null) continue; if (Math.abs(n.z.y() - y) < 1.2 && Math.hypot(x - n.px, z - n.pz) < 0.45) return true; }
+    return false;
+  }
+  function blocked(x, z, y, forCam = false) {
     if (y < -30) return roomBlocked(x, z);
+    if (!forCam && (collHit(x, z, y) || npcHit(x, z, y))) return true;
     const r = Math.hypot(x, z);
     if (r > 54) return true;
     const tn = angN(x, z);
@@ -1218,7 +1240,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       // 캐릭터 쪽에서 바깥으로 훑어서 처음 막히는 곳 바로 앞에 카메라를 둠 (벽 너머로 빠져나가 화면이 깨지던 문제)
       {
         const full = back; let ok = 0.6;
-        for (let d = 0.6; d <= full + 1e-6; d += 0.1) { const q = d / full; const x = player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, z = player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q; if (blocked(x, z, player.y + 0.6)) break; ok = d; }
+        for (let d = 0.6; d <= full + 1e-6; d += 0.1) { const q = d / full; const x = player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, z = player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q; if (blocked(x, z, player.y + 0.6, true)) break; ok = d; }
         ok = Math.max(0.6, ok - 0.15); side *= ok / full; back = ok;
       }
       if (playerTag) playerTag.visible = back > 1.5;                       // 벽에 붙어 카메라가 가까우면 내 이름표가 화면을 가리지 않게
