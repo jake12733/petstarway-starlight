@@ -382,6 +382,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       if (rr > 7.45 && !(Math.abs(dx) < 1.1 && dz > 0)) return true;
       if (rr > 8.3) return true;
       if (Math.abs(dx) < 2.5 && dz < -1.8 && dz > -7.6) return true;            // 안내 카운터 + 뒤 벽면
+      if (Math.hypot(dx, dz + 1.25) < 0.55) return true;                           // 안내 직원
       for (const sx of [-1, 1]) {
         if (Math.abs(dx - sx * 5.2) < 0.75 && Math.abs(dz - 1.2) < 1.5) return true; // 벨벳 벤치
         for (const pz of [2.7, -2.6]) if (Math.hypot(dx - sx * 5.6, dz - pz) < 0.75) return true; // 화분
@@ -718,7 +719,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       const staff2 = measuredCharacter(STAFF_HEIGHT, '#b4a181');
       deskStaff = staff2;
       scene.add(staff2.g);
-      const sx = b.x - Math.sin(b.rotY) * 0.9, sz = b.z - Math.cos(b.rotY) * 0.9;
+      const sx = b.x + Math.sin(b.rotY) * 1.55, sz = b.z + Math.cos(b.rotY) * 1.55; // 카운터 앞, 방문객 쪽
       staff2.g.rotation.y = b.rotY;
       staff2.place(sx, 0.54, sz);
       staff2.update(0, 0, 0, 0);
@@ -961,9 +962,9 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   askPill.addEventListener('click', (e) => { e.stopPropagation(); guide(); });
   document.body.append(askPill);
   function updateAskPill() {
-    const near = active && inside === 'desk' && lobbyStaff && camera && !document.querySelector('dialog[open]') && Math.hypot(player.x - (-25), player.z - (-1.5)) < 4.2;
+    const near = active && inside === 'desk' && lobbyStaff && camera && !document.querySelector('dialog[open]') && Math.hypot(player.x - (-25), player.z - (-1.25)) < 4.2;
     if (!near) { askPill.classList.remove('is-on'); return; }
-    projV.set(-25, ROOM_Y + 2.45, -3.0).project(camera);
+    projV.set(-25, ROOM_Y + 2.45, -1.25).project(camera);
     const on = projV.z < 1 && Math.abs(projV.x) < 1.05 && Math.abs(projV.y) < 1.05;
     askPill.classList.toggle('is-on', on);
     if (on) { askPill.style.left = ((projV.x * 0.5 + 0.5) * window.innerWidth).toFixed(1) + 'px'; askPill.style.top = ((-projV.y * 0.5 + 0.5) * window.innerHeight).toFixed(1) + 'px'; }
@@ -993,7 +994,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     hit(1.4, 1.4, 4.0, 30.6, ROOM_Y + 0.7, -1.6, 'workshop');       // 주문 카운터
     hit(2.4, 3.2, 0.6, 25, ROOM_Y + 1.6, 5.6, 'exit');
     const st = measuredCharacter(STAFF_HEIGHT, '#b4a181');
-    scene.add(st.g); st.g.rotation.y = 0; st.place(-25, ROOM_Y, -3.0); st.update(0, 0, 0, 0); st.anchorFeet?.(ROOM_Y);
+    scene.add(st.g); st.g.rotation.y = 0; st.place(-25, ROOM_Y, -1.25); st.update(0, 0, 0, 0); st.anchorFeet?.(ROOM_Y);
     if (makeNameTag) { const tg = makeNameTag('안내 직원'); tg.position.y = 1.86 / st.dimensions.scale * 0 + 2.02; st.g.add(tg); }
     lobbyStaff = st;
     const lamp = (x, y, z, i, d) => { const l = new T.PointLight(0xffc888, i, d, 2); l.position.set(x, y, z); scene.add(l); };
@@ -1103,7 +1104,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     updateAskPill();
     lobbyStaff?.update(dt, 0, 0, t);
     deskStaff?.update(dt, 0, 0, t);
-    if (inside === 'desk' && !staffWelcomed2 && Math.hypot(player.x - (-25), player.z - (-1.5)) < 1.2 && !document.querySelector('dialog[open]')) { staffWelcomed2 = true; guide(); }
+    if (inside === 'desk' && !staffWelcomed2 && Math.hypot(player.x - (-25), player.z - (-1.25)) < 1.5 && !document.querySelector('dialog[open]')) { staffWelcomed2 = true; guide(); }
     if (sunShadow) {
       const snap = (v) => Math.round(v / 0.5) * 0.5;
       const tx = snap(player.x), ty = player.y, tz = snap(player.z);
