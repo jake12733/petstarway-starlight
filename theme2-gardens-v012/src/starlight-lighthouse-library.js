@@ -542,7 +542,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     seaMap.anisotropy = 8;
     seaU = {
       uSeaT: { value: 0 },
-      uDeep: { value: new T.Color(0x23305a) },
+      uDeep: { value: new T.Color(0x2b3463) },
       uShallow: { value: new T.Color(0x2f7f86) },
       uHaze: { value: new T.Color(0xf2b2a0) },
       uRocks: { value: SEA_ROCKS.map(([x, z, r]) => new T.Vector3(x, z, r)) },
@@ -584,6 +584,7 @@ float seaFoam = 0.0;`)
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.92, 0.9), seaFoam * 0.92);
   }
 }`)
+        .replace('#include <envmap_physical_pars_fragment>', T.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );', 'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );\n\t\treflectVec.y = max( reflectVec.y, 0.015 ); reflectVec = normalize( reflectVec );'))
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.9, seaFoam);')
         .replace('#include <normal_fragment_maps>', `{
   vec2 sw = vec2(vSeaW.x, -vSeaW.z);
