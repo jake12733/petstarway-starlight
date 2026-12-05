@@ -12,7 +12,7 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v16.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v17.glb';
 const INTERIOR_URL = 'assets/theme2/interiors-v3.glb';
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
@@ -34,7 +34,7 @@ const STONE_BOARDS = [
 ];
 const SKY_URL = 'assets/theme2/sunset-sky-v1.jpg';
 const SEATS_URL = 'assets/theme2/lighthouse-seats-v2.json';
-const COLLISION_URL = 'assets/theme2/collision-v3.json'; // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
+const COLLISION_URL = 'assets/theme2/collision-v4.json'; // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
 const LEVELS = 10;
 const ROWS = 4;
 const COLS = 25;
@@ -430,6 +430,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     if (curY < -30) return ROOM_Y;
     const r = Math.hypot(x, z);
     let best = r < R_BOTTOM + 1.9 ? (r < radiusAt(BASE_Y) - 0.1 ? BASE_Y + 0.05 : 0.7) : 0.03;
+    if (r >= R_BOTTOM + 1.9 && r < R_BOTTOM + 1.9 + 0.42 * 3) best = 0.7 - 0.175 * (1 + Math.floor((r - R_BOTTOM - 1.9) / 0.42)); // 받침 둘레 계단 3단 (Blender PlinthSteps)
     const tn = angN(x, z);
     if (tn >= WALL_A0 && tn <= WALL_A1) {
       const k = octWall(tn);
@@ -1366,7 +1367,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         if (!tryMove(player.x + dx, player.z + dz)) { tryMove(player.x + dx, player.z) || tryMove(player.x, player.z + dz); }
       }
       const gy = surfaceAt(player.x, player.z, player.y);
-      player.y = gy > player.y ? gy : Math.max(gy, player.y - 9 * dt);
+      // 오를 때는 한 칸씩 살짝 밀어 올리듯 (계단 느낌), 내려갈 때는 기존처럼
+      player.y = gy > player.y ? Math.min(gy, player.y + Math.max(2.6, (gy - player.y) * 16) * dt) : Math.max(gy, player.y - 9 * dt);
     }
     if (inside) {
       const r = ROOMS[inside];
