@@ -1001,6 +1001,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   function select(idx) {
     selected = idx;
     const s = seatMap[idx];
+    if (pick2.open) { pick2.level = s.level; const col = s.n % COLS; pick2.wall = Math.floor(col / 5); renderPicker2(); }
     frames.getMatrixAt(idx, selectMesh.matrix);
     selectMesh.matrixWorldNeedsUpdate = true;
     selectMesh.visible = true;
@@ -1035,6 +1036,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   }
 
   function setActive(on) {
+    if (!on) closePicker2();
     if (on && !built) build();
     if (on && !active) {
       saved1F = getLook();
@@ -1201,13 +1203,108 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   }
 
   // 1층 하단 버튼을 2층에서 누르면 2층에 맞게 안내 (1층 화면이 열리지 않게)
+  // 자리 등록(하단 버튼 · 안내 창의 자리 등록/자리 찾기)은 2층 전용 자리 선택 화면으로 (테마1 정원 화면이 열리지 않게)
   document.addEventListener('click', (e) => {
     if (!active) return;
-    const b = e.target.closest?.('#prepare,#myChild');
+    const b = e.target.closest?.('#prepare,#myChild,#guideRegister,#guideQuickPicker');
     if (!b) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    notify(b.id === 'prepare' ? '🗼 서가의 빈 칸을 눌러 자리를 골라주세요. 2층 자리 등록은 결제 연동과 함께 열려요.' : '🗼 2층에 등록된 아이가 아직 없어요.');
+    if (b.id === 'myChild') { notify('🗼 2층에 등록된 아이가 아직 없어요.'); return; }
+    for (const d of document.querySelectorAll('dialog[open]')) d.close();
+    openPicker2(b.id === 'guideQuickPicker' ? 'visit' : 'register');
   }, true);
+
+  // ---------- 2층 자리 선택 화면 (서가 01~10 · 벽 1~5 · 4단 × 5열) ----------
+  const pick2 = { open: false, level: 0, wall: 2, view: 'all', camPos: new T.Vector3(), camLook: new T.Vector3(), init: false };
+  const pk = document.createElement('div');
+  pk.id = 'lhPicker';
+  const pkStyle = document.createElement('style');
+  pkStyle.textContent = `
+  #lhPicker{position:fixed;right:18px;top:50%;transform:translateY(-50%);width:min(392px,94vw);max-height:88vh;overflow:auto;z-index:60;display:none;
+    background:linear-gradient(180deg,rgba(38,32,64,.95),rgba(26,24,48,.95));color:#f6ecff;border:1px solid rgba(255,214,170,.22);border-radius:20px;padding:18px 18px 14px;
+    box-shadow:0 18px 50px rgba(20,10,40,.45);font-family:inherit;backdrop-filter:blur(8px)}
+  #lhPicker.is-on{display:block}
+  #lhPicker h2{margin:0;font-size:19px;letter-spacing:-.02em}
+  #lhPicker .pk-sub{margin:6px 0 12px;font-size:12.5px;color:#d9c9ee}
+  #lhPicker .pk-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  #lhPicker button{font:inherit;cursor:pointer;border:0;border-radius:12px}
+  #lhPicker .pk-close{background:rgba(255,255,255,.12);color:#fff;padding:6px 12px;font-size:12.5px}
+  #lhPicker .pk-views{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  #lhPicker .pk-views button{padding:9px 6px;background:rgba(255,255,255,.08);color:#f6ecff;font-size:12.5px;font-weight:700}
+  #lhPicker .pk-views button.on,#lhPicker .pk-lv button.on,#lhPicker .pk-wall button.on{background:linear-gradient(180deg,#f2bf72,#d99a4e);color:#2b1a10}
+  #lhPicker .pk-box{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px;margin-bottom:10px}
+  #lhPicker .pk-lv{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  #lhPicker .pk-lv button,#lhPicker .pk-wall button{padding:8px 0;background:rgba(255,255,255,.08);color:#f6ecff;font-size:12px;font-weight:700}
+  #lhPicker .pk-wall{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+  #lhPicker .pk-lbl{font-size:11.5px;color:#cbb8e6;margin:0 0 6px}
+  #lhPicker .pk-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  #lhPicker .pk-grid button{padding:9px 0;font-size:11.5px;font-weight:700;background:rgba(120,200,170,.14);color:#dff7ec;border:1px solid rgba(140,220,190,.25)}
+  #lhPicker .pk-grid button.taken{background:rgba(255,255,255,.07);color:#bfb2d6;border-color:rgba(255,255,255,.1)}
+  #lhPicker .pk-grid button.sel{background:linear-gradient(180deg,#f2bf72,#d99a4e);color:#2b1a10;border-color:transparent}
+  #lhPicker .pk-legend{font-size:11.5px;color:#cbb8e6;text-align:center;background:rgba(255,255,255,.05);border-radius:999px;padding:7px 10px}
+  @media (max-width:720px){#lhPicker{top:auto;bottom:76px;transform:none;right:3vw;left:3vw;width:auto;max-height:50vh;padding:14px}}
+  `;
+  document.head.appendChild(pkStyle);
+  document.body.appendChild(pk);
+  const two = (n) => String(n).padStart(2, '0');
+  function pickIdx(level, wall, row, colVis) { const j = 4 - colVis; return level * PER_LEVEL + row * COLS + wall * 5 + j; }   // 화면 왼쪽 1열 = 벽을 바라볼 때 왼쪽 칸
+  function renderPicker2() {
+    const L = pick2.level, W = pick2.wall;
+    let empty = 0;
+    for (let i = L * PER_LEVEL; i < (L + 1) * PER_LEVEL; i++) if (!seatMap[i]?.occupied) empty++;
+    let grid = '';
+    for (let row = ROWS - 1; row >= 0; row--) for (let c = 0; c < 5; c++) {
+      const idx = pickIdx(L, W, row, c), s = seatMap[idx];
+      const cls = (idx === selected ? 'sel' : '') + (s?.occupied ? ' taken' : '');
+      grid += `<button type="button" class="${cls}" data-seat="${idx}">${idx === selected ? '★' : s?.occupied ? '●' : '○'} ${row + 1}단 ${c + 1}열</button>`;
+    }
+    pk.innerHTML = `<div class="pk-head"><h2>${pick2.purpose === 'visit' ? '자리 찾기' : '자리 선택 · 등록 여부 확인'}</h2><button type="button" class="pk-close" data-pk="close">닫기</button></div>
+      <p class="pk-sub">등대 별빛 서고 · 서가 ${two(L + 1)}층 빈자리 ${empty}칸 · 원하는 칸을 고르세요.</p>
+      <div class="pk-views"><button type="button" data-view="all" class="${pick2.view === 'all' ? 'on' : ''}">🗼 등대 전체 보기</button><button type="button" data-view="zoom" class="${pick2.view === 'zoom' ? 'on' : ''}">🔍 선택 서가 확대</button></div>
+      <div class="pk-box"><p class="pk-lbl">서가 (층)</p><div class="pk-lv">${Array.from({ length: LEVELS }, (_, i) => `<button type="button" data-lv="${i}" class="${i === L ? 'on' : ''}">서가 ${two(i + 1)}</button>`).join('')}</div>
+        <div class="pk-wall">${[0, 1, 2, 3, 4].map((k) => `<button type="button" data-wall="${k}" class="${k === W ? 'on' : ''}">벽 ${k + 1}</button>`).join('')}</div></div>
+      <div class="pk-box"><div class="pk-grid">${grid}</div></div>
+      <div class="pk-legend">★ 선택한 자리 / ● 등록 자리 / ○ 빈자리</div>`;
+  }
+  pk.addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.pk === 'close') return closePicker2();
+    if (t.dataset.view) { pick2.view = t.dataset.view; }
+    if (t.dataset.lv) { pick2.level = Number(t.dataset.lv); pick2.view = 'zoom'; }
+    if (t.dataset.wall) { pick2.wall = Number(t.dataset.wall); pick2.view = 'zoom'; }
+    if (t.dataset.seat) { select(Number(t.dataset.seat)); pick2.view = 'zoom'; }
+    renderPicker2();
+  });
+  function openPicker2(purpose = 'register') {
+    if (!built) return;
+    pick2.purpose = purpose; pick2.open = true; pick2.init = false; pick2.view = 'all';
+    if (!inside && player.y > BASE_Y + 1) pick2.level = Math.max(0, Math.min(LEVELS - 1, Math.round((player.y - BASE_Y) / LEVEL_H)));
+    renderPicker2();
+    pk.classList.add('is-on');
+  }
+  function closePicker2() {
+    if (!pick2.open) return;
+    pick2.open = false; pk.classList.remove('is-on'); camInit = false;
+  }
+  function pickerCamera(dt) {
+    const L = pick2.level, A = octA(L), c = OCT_C[pick2.wall];
+    const dir = new T.Vector3(Math.sin(c), 0, Math.cos(c));
+    const cy = floorY(L) + 0.32 + ((LEVEL_H - 0.55) / ROWS) * 2;
+    let pos, look;
+    if (pick2.view === 'zoom') {
+      look = dir.clone().multiplyScalar(A).setY(cy);
+      pos = dir.clone().multiplyScalar(A - 5.6).setY(cy + 0.55);
+    } else {
+      look = new T.Vector3(0, Math.max(6, floorY(L) + 1.5), 0);
+      pos = new T.Vector3(0, look.y + 5, 31);
+    }
+    if (!pick2.init) { pick2.camPos.copy(camera.position); pick2.camLook.copy(look); pick2.init = true; }
+    const kk = 1 - Math.exp(-Math.min(0.1, dt) * 5);
+    pick2.camPos.lerp(pos, kk); pick2.camLook.lerp(look, kk);
+    camera.position.copy(pick2.camPos); camera.lookAt(pick2.camLook);
+    const fov = 2 * Math.atan(Math.tan(56 * Math.PI / 360) * Math.max(1, 0.65 / camera.aspect)) * 180 / Math.PI;
+    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  }
 
   function render(dt, now) {
     if (!built) return;
@@ -1221,7 +1318,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       let f = input.f, s = input.s;
       const len = Math.hypot(f, s);
       if (len > 1) { f /= len; s /= len; }
-      if (len > 0.01) {
+      if (len > 0.01 && !pick2.open) {
         const sp = input.speed * dt;
         const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp, dz = (-Math.cos(yaw) * f - Math.sin(yaw) * s) * sp;
         if (!tryMove(player.x + dx, player.z + dz)) { tryMove(player.x + dx, player.z) || tryMove(player.x, player.z + dz); }
@@ -1259,6 +1356,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, 0.65 / camera.aspect)) * 180 / Math.PI;
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     }
+    if (pick2.open) pickerCamera(dt);
     // 상단 위치 표시 (1층과 같은 형식: "2층 · 위치")
     {
       const r = Math.hypot(player.x, player.z);
@@ -1276,7 +1374,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     if (inside === 'desk' && !staffWelcomed2 && Math.hypot(player.x - (-25), player.z - (-1.6)) < 0.9 && !document.querySelector('dialog[open]')) { staffWelcomed2 = true; guide(); }
     if (sunShadow) {
       const snap = (v) => Math.round(v / 0.5) * 0.5;
-      const tx = snap(player.x), ty = player.y, tz = snap(player.z);
+      const fx = pick2.open ? 0 : player.x, fy = pick2.open ? floorY(pick2.level) : player.y, fz = pick2.open ? 0 : player.z;
+      const tx = snap(fx), ty = fy, tz = snap(fz);
       sunShadow.target.position.set(tx, ty, tz);
       sunShadow.position.set(tx + SUN_SHADOW_DIR.x * 140, ty + SUN_SHADOW_DIR.y * 140, tz + SUN_SHADOW_DIR.z * 140);
       sunShadow.target.updateMatrixWorld();
