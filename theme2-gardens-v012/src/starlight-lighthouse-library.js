@@ -962,6 +962,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     new GLTFLoader().load(INTERIOR_URL, (gltf) => {
       scene.add(gltf.scene);
       buildInteriorExtras();
+      try { renderer.compile(scene, camera); } catch {}
       interiorLoaded = true; interiorLoading = false;
       done();
     }, undefined, (err) => { interiorLoading = false; console.warn('[theme2] interior load failed', err); notify('실내를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); });
