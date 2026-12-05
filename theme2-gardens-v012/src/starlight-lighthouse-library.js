@@ -323,7 +323,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, modelReady = false, sunShadow = null;
   let prevShadow = null, shadowFrame = 0;
   // 해 방향 (해가 지는 쪽, 고도 약 12°) → 길게 늘어진 노을 그림자
-  const SUN_SHADOW_DIR = new T.Vector3(-0.44, 0.205, -0.9).normalize();
+  const SUN_SHADOW_DIR = new T.Vector3(-0.44, 0.36, -0.9).normalize();
   const SHADOW_HALF = window.innerWidth < 900 ? 34 : 46;
   const seatMap = [];
   const view = { yaw: 0, pitch: 0.26, radius: 80, ty: 16 };
@@ -473,7 +473,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     // 하늘: Blender로 만든 '저물어가는 노을' 360° 파노라마 (해가 수평선에 반쯤 걸린 순간)
     const SUN_DIR = new T.Vector3(-230, 0, -470).normalize();
     const SKY_SUN_U = 0.4336; // Blender 파노라마에서 해가 있는 가로 위치
-    const skyRotY = (SKY_SUN_U - 0.5) * Math.PI * 2 - Math.atan2(SUN_DIR.z, SUN_DIR.x);
+    const skyRotY = (SKY_SUN_U - 0.5) * Math.PI * 2 - Math.atan2(SUN_DIR.z, SUN_DIR.x) + Math.PI; // 하늘의 해 = 햇빛·그림자 방향과 일치
     scene.backgroundRotation = new T.Euler(0, skyRotY, 0);
     scene.environmentRotation = new T.Euler(0, skyRotY, 0);
     new T.TextureLoader().load(SKY_URL, (skyTexture) => {
@@ -483,7 +483,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       try {
         const pm = new T.PMREMGenerator(renderer);
         scene.environment = pm.fromEquirectangular(skyTexture).texture;
-        scene.environmentIntensity = 0.6;
+        scene.environmentIntensity = 0.42;
         pm.dispose();
       } catch (e) { console.warn('env map skipped', e); }
     });
@@ -513,8 +513,8 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     }
 
     // 조명 + 하늘빛 반사(환경맵)
-    scene.add(new T.HemisphereLight(0xf0b8cc, 0x6e4c66, 1.3));
-    const sunLight = new T.DirectionalLight(0xff9a62, 2.5);
+    scene.add(new T.HemisphereLight(0xf0b8cc, 0x5e4058, 0.95));
+    const sunLight = new T.DirectionalLight(0xffa36c, 3.6);
     sunLight.position.set(-115, 22, -235);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(window.innerWidth < 900 ? 1024 : 2048, window.innerWidth < 900 ? 1024 : 2048);
