@@ -12,7 +12,7 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v1.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v2.glb';
 const SEATS_URL = 'assets/theme2/lighthouse-seats-v1.json';
 const LEVELS = 10;
 const ROWS = 4;
