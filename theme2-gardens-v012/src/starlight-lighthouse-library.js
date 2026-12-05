@@ -12,7 +12,7 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v12.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v13.glb';
 const INTERIOR_URL = 'assets/theme2/interiors-v3.glb';
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
@@ -55,20 +55,22 @@ const radiusAt = (y) => R_BOTTOM + (R_TOP - R_BOTTOM) * Math.max(0, Math.min(1, 
 const floorY = (level) => BASE_Y + level * LEVEL_H;
 // 팔각 홀 서가 (Blender s20_octagon.py와 같은 식): 뒤쪽 5면 벽 × (5열 × 4단) = 층당 100칸
 const OCT_H = Math.PI / 8, OCT_TAN = Math.tan(OCT_H), OCT_COS = Math.cos(OCT_H);
-const OCT_D = 1.8, OCT_SW = 1.5, OCT_PIL = 0.32, OCT_BULGE = 0.7;
+const OCT_D = 1.8, OCT_SW = 1.5, OCT_PIL = 0.32, OCT_BULGE = 0.5, OCT_SHIFT = 0.6, OCT_LD = 0.8;
 const OCT_C = [0, 1, 2, 3, 4].map((k) => Math.PI / 2 + k * Math.PI / 4);
 const WALL_A0 = Math.PI / 2 - OCT_H, WALL_A1 = Math.PI / 2 + Math.PI + OCT_H;
 const octA = (l) => radiusAt(floorY(l) + LEVEL_H) * OCT_COS - 0.05;
 const octWall = (a) => { const t = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); return Math.max(0, Math.min(4, Math.round((t - Math.PI / 2) / (Math.PI / 4)))); };
 const octProj = (x, z, k) => { const c = OCT_C[k]; return [x * Math.sin(c) + z * Math.cos(c), x * Math.cos(c) - z * Math.sin(c)]; };
 const flightWall = () => 0; // 계단은 모두 오른쪽(0번 벽)에 층층이 쌓인 곡선 계단
-const flightTm = (l) => (octA(l) - OCT_D - OCT_SW) * OCT_TAN - 0.1;
+const octHalf = (l) => (octA(l) - OCT_D) * OCT_TAN;
+const flightTm = (l) => octHalf(l + 1) - OCT_LD;
+const flightDc = (l, t) => { const tm = flightTm(l), tc = Math.max(-tm, Math.min(tm, t)); return octA(l) - OCT_D - OCT_SW / 2 - OCT_SHIFT - OCT_BULGE * (1 - (tc / tm) ** 2); };
 function flightY(l, x, z) {
   const A = octA(l), tm = flightTm(l);
   const [d, t] = octProj(x, z, 0);
   if (t < -tm - 0.05 || t > tm + 0.05) return null;
   const tc = Math.max(-tm, Math.min(tm, t));
-  const dc = A - OCT_D - OCT_SW / 2 - OCT_BULGE * (1 - (tc / tm) ** 2);
+  const dc = flightDc(l, tc);
   if (Math.abs(d - dc) > OCT_SW / 2 + 0.02) return null;
   return floorY(l) + ((tc + tm) / (2 * tm)) * LEVEL_H + 0.06;
 }
@@ -77,9 +79,9 @@ function landingY(x, z, curY) {
   const [d, t] = octProj(x, z, 0);
   let best = -1e9;
   for (let l = 0; l < LEVELS - 1; l++) {
-    const A = octA(l), tm = flightTm(l), di = A - OCT_D - OCT_SW - 0.12;
-    const ys = [[floorY(l + 1), di, octA(l + 1) - OCT_D + 0.02, tm - 0.7, tm + 0.35]];
-    if (l >= 1) ys.push([floorY(l), di, A - OCT_D + 0.02, -tm - 0.35, -tm + 0.3]);
+    const tm = flightTm(l);
+    const ys = [[floorY(l + 1), flightDc(l, tm) - OCT_SW / 2 - 0.14, octA(l + 1) - OCT_D + 0.03, tm - 0.05, octHalf(l + 1)]];
+    if (l >= 1) ys.push([floorY(l), flightDc(l, -tm) - OCT_SW / 2 - 0.14, octA(l) - OCT_D + 0.03, -octHalf(l), -tm + 0.05]);
     for (const [y, d0, d1, t0, t1] of ys) if (d >= d0 && d <= d1 && t >= t0 && t <= t1 && y <= curY + 0.8 && y > best) best = y;
   }
   return best;
