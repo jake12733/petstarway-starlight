@@ -525,7 +525,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
         const pm = new T.PMREMGenerator(renderer);
         scene.environment = pm.fromEquirectangular(skyTexture).texture;
         scene.environmentIntensity = 0.42;
-        if (seaMat) { seaMat.envMap = scene.environment; seaMat.envMapRotation.copy(scene.environmentRotation); seaMat.envMapIntensity = 1.75; seaMat.needsUpdate = true; }
+        if (seaMat) { seaMat.envMap = scene.environment; seaMat.envMapRotation.copy(scene.environmentRotation); seaMat.envMapIntensity = 2.0; seaMat.needsUpdate = true; }
         pm.dispose();
       } catch (e) { console.warn('env map skipped', e); }
     });
@@ -542,12 +542,12 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     seaMap.anisotropy = 8;
     seaU = {
       uSeaT: { value: 0 },
-      uDeep: { value: new T.Color(0x2b3463) },
-      uShallow: { value: new T.Color(0x2f7f86) },
+      uDeep: { value: new T.Color(0x323a6a) },
+      uShallow: { value: new T.Color(0x3a8a90) },
       uHaze: { value: new T.Color(0xf2b2a0) },
       uRocks: { value: SEA_ROCKS.map(([x, z, r]) => new T.Vector3(x, z, r)) },
     };
-    seaMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0.0, normalMap: seaMap, normalScale: new T.Vector2(0.55, 0.55), fog: false });
+    seaMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0.0, normalMap: seaMap, normalScale: new T.Vector2(0.3, 0.3), fog: false });
     seaMat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, seaU);
       sh.vertexShader = sh.vertexShader
@@ -594,7 +594,7 @@ float seaFoam = 0.0;`)
   float camD = length(vSeaW - cameraPosition);
   float nearW = 1.0 - smoothstep(18.0, 140.0, camD);
   vec3 mapN = vec3(n1.xy + n2.xy * 0.9 + n3.xy * 0.5 * nearW, n1.z * n2.z * mix(1.0, n3.z, nearW));
-  mapN.xy *= normalScale * mix(1.0, 0.16, smoothstep(25.0, 420.0, camD)) * (1.0 - seaFoam * 0.6);
+  mapN.xy *= normalScale * mix(1.0, 0.12, smoothstep(20.0, 320.0, camD)) * (1.0 - seaFoam * 0.6);
   normal = normalize(tbn * mapN);
 }`)
         .replace('#include <opaque_fragment>', `#include <opaque_fragment>
