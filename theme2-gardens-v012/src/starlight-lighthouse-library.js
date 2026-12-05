@@ -9,10 +9,7 @@
 
 import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
-import { thirdPersonPose } from './always-third-person.js';
 
-// 1층 layout-config.json의 avatar 값과 동일
-const THEME1_CAM = { avatar: { thirdPersonDistance: 3.7, thirdPersonHeight: 2.05, shoulderOffset: 0.65 } };
 
 const LEVELS = 10;
 const ROWS = 4;
@@ -298,7 +295,7 @@ function helixStrip(T, { rIn, rOut, y0, y1, a0, a1, segs, vertical = false, h = 
   return g;
 }
 
-export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () => {}, getJoystick = () => null, getZoom = () => 1, avatarHeight = 1.65 }) {
+export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () => {}, getJoystick = () => null, getZoom = () => 1, avatarHeight = 1.155 }) {
   let built = false;
   let active = false;
   let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, glowPts;
@@ -1126,7 +1123,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     if (pointers.size === 1) {
       if (mode === 'walk') {
         walkGoal.yaw -= dx * 0.006;
-        walkGoal.pitch = Math.max(-0.6, Math.min(0.6, walkGoal.pitch - dy * 0.004));
+        walkGoal.pitch = Math.max(-0.12, Math.min(0.18, walkGoal.pitch - dy * 0.004));
       } else {
         goal.yaw -= dx * 0.006;
         goal.pitch = Math.max(-0.05, Math.min(1.25, goal.pitch + dy * 0.004));
@@ -1267,7 +1264,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
       const len = Math.hypot(f, s);
       if (len > 1) { f /= len; s /= len; }
       if (len > 0.01) {
-        const sp = (shift ? 4.2 : 2.3) * dt;
+        const sp = (shift ? 3.0 : 1.65) * dt;
         const fx = -Math.sin(walk.yaw), fz = -Math.cos(walk.yaw), rx = Math.cos(walk.yaw), rz = -Math.sin(walk.yaw);
         const dx = (fx * f + rx * s) * sp, dz = (fz * f + rz * s) * sp;
         if (!tryMove(player.x + dx, player.z + dz)) { tryMove(player.x + dx, player.z) || tryMove(player.x, player.z + dz); }
@@ -1281,11 +1278,15 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     if (mode === 'walk') {
       // 1층(테마1)과 같은 3인칭 카메라: always-third-person.js 공식 + 같은 아바타 설정값
       for (const key of ['yaw', 'pitch']) walk[key] += (walkGoal[key] - walk[key]) * (1 - Math.exp(-dt * 12));
-      const pose = thirdPersonPose(player, walk.yaw, walk.pitch, THEME1_CAM, (x, z) => blocked(x, z, player.y + 0.6), player.y);
-      if (!camInit) { camPos.copy(pose.position); camInit = true; }
-      camPos.lerp(pose.position, 1 - Math.exp(-dt * 14));
+      // 1층 실측값(cameraTrace): 발 기준 뒤 3.725m·오른쪽 0.65m·높이 1.944m, 캐릭터 몸통(0.725m)을 바라봄, fov 61
+      const h0 = 1.944 + T.MathUtils.clamp(-walk.pitch * 0.8, -0.2, 0.35);
+      let back = 3.725, side = 0.65;
+      for (let d = back; d >= 1.1; d -= 0.12) { const q = d / back; const x = player.x + Math.sin(walk.yaw) * d + Math.cos(walk.yaw) * side * q, z = player.z + Math.cos(walk.yaw) * d - Math.sin(walk.yaw) * side * q; if (!blocked(x, z, player.y + 0.6)) { side *= q; back = d; break; } if (d - 0.12 < 1.1) { back = 1.1; side *= 1.1 / 3.725; } }
+      const want = new T.Vector3(player.x + Math.sin(walk.yaw) * back + Math.cos(walk.yaw) * side, player.y + h0, player.z + Math.cos(walk.yaw) * back - Math.sin(walk.yaw) * side);
+      if (!camInit) { camPos.copy(want); camInit = true; }
+      camPos.lerp(want, 1 - Math.exp(-Math.min(0.1, dt) * 24));
       camera.position.copy(camPos);
-      camera.lookAt(pose.target);
+      camera.lookAt(player.x, player.y + 0.725 + Math.sin(walk.pitch) * 2, player.z);
       const zoom = Math.max(0.65, Math.min(2.2, Number(getZoom?.()) || 1));
       const zf = Math.max(26, Math.min(82, 61 / zoom));
       const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, 0.65 / camera.aspect)) * 180 / Math.PI;
