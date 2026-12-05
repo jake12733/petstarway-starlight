@@ -482,7 +482,7 @@ export function createSkyPurposeBillboard({
   function updateBillboardPillPosition() {
     const activeTarget = pinnedBillboard || hoveredBillboard;
     const inNicheView = document.body.classList.contains('niche-detail') || document.body.classList.contains('niche-registering');
-    const shouldShow = Boolean(activeTarget || pillHovered) && !inNicheView && !document.querySelector('dialog[open]');
+    const shouldShow = Boolean(activeTarget || pillHovered) && !inNicheView && !document.querySelector('dialog[open]') && !document.body.classList.contains('lh-theme2-on'); // 2층에서는 1층 전광판 말풍선 숨김
     if (!shouldShow || !renderCamera) {
       pillWrap.hidden = true;
       return;
