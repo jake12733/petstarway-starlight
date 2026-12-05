@@ -12,7 +12,7 @@ import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v9.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v10.glb';
 const INTERIOR_URL = 'assets/theme2/interiors-v3.glb';
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
@@ -33,7 +33,7 @@ const STONE_BOARDS = [
   { id: 'right', cx: 7.6, cz: 23.5, rotY: -0.62653, w: 3.12, h: 1.88, y: 1.92 },
 ];
 const SKY_URL = 'assets/theme2/sunset-sky-v1.jpg';
-const SEATS_URL = 'assets/theme2/lighthouse-seats-v1.json';
+const SEATS_URL = 'assets/theme2/lighthouse-seats-v2.json';
 const LEVELS = 10;
 const ROWS = 4;
 const COLS = 25;
@@ -53,6 +53,23 @@ const DEMO_NAMES = ['소망이', '해피', '코코', '몽실이', '하늘이', '
 
 const radiusAt = (y) => R_BOTTOM + (R_TOP - R_BOTTOM) * Math.max(0, Math.min(1, y / TOWER_H));
 const floorY = (level) => BASE_Y + level * LEVEL_H;
+// 팔각 홀 서가 (Blender s20_octagon.py와 같은 식): 뒤쪽 5면 벽 × (5열 × 4단) = 층당 100칸
+const OCT_H = Math.PI / 8, OCT_TAN = Math.tan(OCT_H), OCT_COS = Math.cos(OCT_H);
+const OCT_D = 1.8, OCT_SW = 1.3, OCT_PIL = 0.32;
+const OCT_C = [0, 1, 2, 3, 4].map((k) => Math.PI / 2 + k * Math.PI / 4);
+const WALL_A0 = Math.PI / 2 - OCT_H, WALL_A1 = Math.PI / 2 + Math.PI + OCT_H;
+const octA = (l) => radiusAt(floorY(l) + LEVEL_H) * OCT_COS - 0.05;
+const octWall = (a) => { const t = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); return Math.max(0, Math.min(4, Math.round((t - Math.PI / 2) / (Math.PI / 4)))); };
+const octProj = (x, z, k) => { const c = OCT_C[k]; return [x * Math.sin(c) + z * Math.cos(c), x * Math.cos(c) - z * Math.sin(c)]; };
+const flightWall = (l) => (l % 2 ? 4 : 0);
+const flightTm = (l) => (octA(l) - OCT_D - OCT_SW) * OCT_TAN - 0.1;
+function flightY(l, x, z) {
+  const k = flightWall(l), A = octA(l), tm = flightTm(l);
+  const [d, t] = octProj(x, z, k);
+  if (d < A - OCT_D - OCT_SW || d > A - OCT_D + 0.05 || t < -tm || t > tm) return null;
+  const f = k === 0 ? (t + tm) / (2 * tm) : (tm - t) / (2 * tm);
+  return floorY(l) + f * LEVEL_H + 0.06;
+}
 const seatId = (level, n) => `LH-${String(level + 1).padStart(2, '0')}-${String(n + 1).padStart(3, '0')}`;
 function hash(i) {
   let x = (i + 1) * 2654435761;
@@ -387,27 +404,23 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   const npcs = [];
 
   // ---------- 걸을 수 있는 면 · 벽 충돌 ----------
-  const RAMP_A0 = THETA0 + 0.3, RAMP_TURNS = (LEVELS - 1) / 3, RAMP_A1 = RAMP_A0 + RAMP_TURNS * Math.PI * 2;
-  const RAMP_Y0 = floorY(0) + 0.02, RAMP_Y1 = floorY(LEVELS - 1);
   const angN = (x, z) => ((Math.atan2(x, z) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
   function surfaceAt(x, z, curY) {
     if (curY < -30) return ROOM_Y;
     const r = Math.hypot(x, z);
     let best = r < R_BOTTOM + 1.9 ? (r < radiusAt(BASE_Y) - 0.1 ? BASE_Y + 0.05 : 0.7) : 0.03;
-    const th = Math.atan2(x, z);
-    for (let k = -1; k <= RAMP_TURNS + 1; k++) {
-      const t = (th + k * Math.PI * 2 - RAMP_A0) / (RAMP_A1 - RAMP_A0);
-      if (t < 0 || t > 1) continue;
-      const y = RAMP_Y0 + t * (RAMP_Y1 - RAMP_Y0) + 0.08;
-      const rr = radiusAt(y);
-      if (r >= rr - 4.7 && r <= rr - 2.6 && y <= curY + 0.8 && y > best) best = y;
-    }
     const tn = angN(x, z);
-    if (tn >= THETA0 && tn <= THETA0 + THETA_SPAN) {
+    if (tn >= WALL_A0 && tn <= WALL_A1) {
+      const k = octWall(tn);
+      const d = octProj(x, z, k)[0];
       for (let l = 1; l < LEVELS; l++) {
-        const y = floorY(l), ro = radiusAt(y) - 0.3, ri = ro - 2.3;
-        if (r >= ri && r <= ro && y <= curY + 0.8 && y > best) best = y;
+        const y = floorY(l), A = octA(l);
+        if (d >= A - OCT_D && d <= A + 0.05 && y <= curY + 0.8 && y > best) best = y;   // 팔각 발코니
       }
+    }
+    for (let l = 0; l < LEVELS - 1; l++) {                                              // 일자 계단
+      const fy = flightY(l, x, z);
+      if (fy !== null && fy <= curY + 0.8 && fy > best) best = fy;
     }
     return best;
   }
@@ -443,7 +456,14 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
     if (r > 54) return true;
     const tn = angN(x, z);
     const rw = radiusAt(y);
-    if (tn >= THETA0 - 0.04 && tn <= THETA0 + THETA_SPAN + 0.04 && r > rw - 0.45 && r < rw + 1.25) return true;
+    if (tn >= WALL_A0 - 0.03 && tn <= WALL_A1 + 0.03 && r < rw + 1.25) {                 // 팔각 벽
+      const lv = Math.max(0, Math.min(LEVELS - 1, Math.floor((y - BASE_Y + 0.3) / LEVEL_H)));
+      if (octProj(x, z, octWall(tn))[0] > octA(lv) - 0.35) return true;
+    }
+    for (let l = 0; l < LEVELS - 1; l++) {                                                // 계단 아래 (머리 닿는 곳)
+      const fy = flightY(l, x, z);
+      if (fy !== null && fy - y > 0.6 && fy - y < 2.3) return true;
+    }
     if (y < BASE_Y + 0.6 && r < 2.6) return true;
     for (const b of BUILDINGS) {
       const dx = x - b.x, dz = z - b.z, c = Math.cos(b.rotY), s = Math.sin(b.rotY);
@@ -648,21 +668,23 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     {
       const d = new T.Object3D();
       frames = new T.InstancedMesh(new T.BoxGeometry(1, 1, 0.5), new T.MeshBasicMaterial({ visible: false }), TOTAL);
-      const STEP = (THETA_SPAN - 0.1) / COLS;
       const cellH = (LEVEL_H - 0.55) / ROWS;
       for (let l = 0; l < LEVELS; l++) {
+        const A = octA(l), W = 2 * A * OCT_TAN - 2 * OCT_PIL, cw = W / 5;
         for (let row = 0; row < ROWS; row++) {
           const y = floorY(l) + 0.32 + cellH * (row + 0.5);
-          const r = radiusAt(y) - 0.02;
-          for (let col = 0; col < COLS; col++) {
-            const n = row * COLS + col, idx = l * PER_LEVEL + n;
-            const a = THETA0 + 0.05 + (col + 0.5) * STEP;
-            d.position.set(...polar(a, r + 0.1, y));
-            d.rotation.set(0, a, 0);
-            d.scale.set(STEP * r, cellH * 0.96, 1);
-            d.updateMatrix();
-            frames.setMatrixAt(idx, d.matrix);
-            seatMap[idx] = { level: l, n, id: seatId(l, n), occupied: false, name: '', photo: '' };
+          for (let k = 0; k < 5; k++) {
+            const c = OCT_C[k];
+            for (let j = 0; j < 5; j++) {
+              const col = k * 5 + j, n = row * COLS + col, idx = l * PER_LEVEL + n;
+              const t = -W / 2 + cw * (j + 0.5);
+              d.position.set(Math.sin(c) * (A + 0.1) + Math.cos(c) * t, y, Math.cos(c) * (A + 0.1) - Math.sin(c) * t);
+              d.rotation.set(0, c, 0);
+              d.scale.set(cw, cellH * 0.96, 1);
+              d.updateMatrix();
+              frames.setMatrixAt(idx, d.matrix);
+              seatMap[idx] = { level: l, n, id: seatId(l, n), occupied: false, name: '', photo: '' };
+            }
           }
         }
       }
@@ -698,7 +720,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         if (!m) return m;
         if (m.name === 'Pavers') { m.map = paverTex; m.color.set(0xffffff); m.roughness = 0.9; m.needsUpdate = true; }
         if (m.name === 'AtriumFloor') { m.map = floorTex; m.color.set(0xffffff); m.needsUpdate = true; }
-        if (m.name === 'NicheGlow') { m.color.set(0xffb066); m.emissive.set(0xff9a44); m.emissiveIntensity = 1.5; m.needsUpdate = true; }
+        if (m.name === 'NicheGlow') { m.color.set(0xffd2a0); m.emissive.set(0xffa860); m.emissiveIntensity = 0.62; m.needsUpdate = true; }
         if (m.name === 'NicheWall') { m.color.set(0xf1dcc0); m.needsUpdate = true; }
         return m;
       };
@@ -815,7 +837,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       ...Array.from({ length: 5 }, () => ({ kind: 'ring', rMin: 30.2, rMax: 34.3, y: () => 0.03 })),
       ...Array.from({ length: 4 }, () => ({ kind: 'plaza', rMin: 14.6, rMax: 18.4, y: () => 0.1 })),
       ...Array.from({ length: 3 }, () => ({ kind: 'atrium', rMin: 4.0, rMax: 6.2, y: () => BASE_Y + 0.05 })),
-      ...[2, 4, 6, 8].map((l) => ({ kind: 'deck', level: l, rMin: radiusAt(floorY(l)) - 2.4, rMax: radiusAt(floorY(l)) - 0.9, y: () => floorY(l) })),
+      ...[2, 4, 6, 8].map((l) => ({ kind: 'deck', level: l, rMin: octA(l) - 1.4, rMax: octA(l) - 0.6, y: () => floorY(l) })),
     ];
     zones.forEach((z, i) => {
       const a = measuredCharacter(avatarHeight * (0.92 + hash(i + 40) * 0.12), palette[i % palette.length]);
@@ -847,7 +869,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
           moving = true;
         }
       }
-      const x = Math.sin(n.ang) * n.r, z = Math.cos(n.ang) * n.r, y = n.z.y();
+      const rr = n.z.kind === 'deck' ? n.r / Math.cos(n.ang - OCT_C[octWall(n.ang)]) : n.r;
+      const x = Math.sin(n.ang) * rr, z = Math.cos(n.ang) * rr, y = n.z.y();
       const d = n.px == null ? 0 : Math.hypot(x - n.px, z - n.pz);
       if (moving && d > 1e-4) {
         const target = headingYaw(x - n.px, z - n.pz);
