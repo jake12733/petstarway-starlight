@@ -70,6 +70,7 @@ export function createLighthouseLibrary({ T, renderer, canvas, notify = () => {}
   #lhSeatCard .lh-actions{display:flex;gap:8px;margin-top:12px}
   #lhSeatCard .lh-actions button{flex:1;border:0;border-radius:12px;padding:9px 10px;font-weight:700;cursor:pointer;background:#f0dfcf;color:#4b3340}
   #lhSeatCard .lh-actions button.lh-primary{background:#e98a72;color:#fff}
+  @media (max-width:700px){#lhOverlay{top:auto;bottom:150px}#lhOverlay .lh-title{font-size:12px;padding:6px 12px;text-align:center}#lhOverlay .lh-sub{display:block;margin:2px 0 0}#lhLevels{right:10px}#lhLevels button{min-width:76px;font-size:12px;padding:7px 8px}#lhSeatCard{bottom:150px}}
   `;
   document.head.append(style);
   const overlay = document.createElement('div');
@@ -365,8 +366,12 @@ export function createLighthouseLibrary({ T, renderer, canvas, notify = () => {}
             // 칸 안쪽 면 (빈자리 = 은은한 불빛 / 등록 자리 = 사진)
             d.position.set(Math.sin(a) * (r - 0.19), y, Math.cos(a) * (r - 0.19));
             d.updateMatrix();
-            if (occupied) occupiedByPhoto[pk].push(d.matrix.clone());
-            else glows.setMatrixAt(gi++, d.matrix);
+            glows.setMatrixAt(gi++, d.matrix);
+            if (occupied) {
+              d.position.set(Math.sin(a) * (r - 0.21), y, Math.cos(a) * (r - 0.21));
+              d.updateMatrix();
+              occupiedByPhoto[pk].push(d.matrix.clone());
+            }
           }
         }
       }
@@ -378,7 +383,7 @@ export function createLighthouseLibrary({ T, renderer, canvas, notify = () => {}
         if (!list.length) return;
         const mat = new T.MeshBasicMaterial({ color: 0xffffff });
         loader.load(`assets/thumbs/${k}.webp`, (tex) => { tex.colorSpace = T.SRGBColorSpace; mat.map = tex; mat.needsUpdate = true; });
-        const m = new T.InstancedMesh(new T.PlaneGeometry(0.62, 0.4), mat, list.length);
+        const m = new T.InstancedMesh(new T.PlaneGeometry(0.4, 0.36), mat, list.length);
         list.forEach((mx, j) => m.setMatrixAt(j, mx));
         scene.add(m);
         photoMeshes.push(m);
@@ -420,19 +425,19 @@ export function createLighthouseLibrary({ T, renderer, canvas, notify = () => {}
         }
         scene.add(posts);
       }
-      // 나선 계단 (아트리움을 감아 오르는 계단, 2개 층마다 한 바퀴)
-      const steps = (LEVELS - 1) * 18;
+      // 나선 계단 (발코니 안쪽을 따라 감아 오르는 계단, 3개 층마다 한 바퀴)
+      const steps = (LEVELS - 1) * 16;
       const stepMesh = new T.InstancedMesh(new T.BoxGeometry(1.7, 0.14, 0.62), new T.MeshStandardMaterial({ color: 0xf0e2cb, roughness: 0.75 }), steps);
       const railPts = [];
       for (let i = 0; i < steps; i++) {
         const t = i / steps;
-        const a = THETA0 + 0.2 + t * Math.PI * 2 * ((LEVELS - 1) / 2);
+        const a = THETA0 + 0.2 + t * Math.PI * 2 * ((LEVELS - 1) / 3);
         const y = floorY(0) + t * (floorY(LEVELS - 1) - floorY(0));
-        const r = 5.4;
+        const r = radiusAt(y) - 0.38 - 2.1 - 0.9;
         d.position.set(Math.sin(a) * r, y, Math.cos(a) * r);
         d.rotation.set(0, a + Math.PI / 2, 0); d.updateMatrix();
         stepMesh.setMatrixAt(i, d.matrix);
-        if (i % 3 === 0) railPts.push(new T.Vector3(Math.sin(a) * 4.5, y + 0.9, Math.cos(a) * 4.5));
+        if (i % 3 === 0) railPts.push(new T.Vector3(Math.sin(a) * (r - 0.85), y + 0.9, Math.cos(a) * (r - 0.85)));
       }
       scene.add(stepMesh);
       scene.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(railPts), steps, 0.05, 5, false), woodDark));
@@ -661,7 +666,9 @@ export function createLighthouseLibrary({ T, renderer, canvas, notify = () => {}
     const k = 1 - Math.exp(-dt * 4.5);
     for (const key of ['yaw', 'pitch', 'radius', 'ty']) view[key] += (goal[key] - view[key]) * k;
     const cp = Math.cos(view.pitch);
-    camera.position.set(Math.sin(view.yaw) * cp * view.radius, view.ty + Math.sin(view.pitch) * view.radius, Math.cos(view.yaw) * cp * view.radius);
+    const fit = camera.aspect < 1 ? Math.min(2.1, 1.05 / camera.aspect) : 1;
+    const rad = view.radius * fit;
+    camera.position.set(Math.sin(view.yaw) * cp * rad, view.ty + Math.sin(view.pitch) * rad, Math.cos(view.yaw) * cp * rad);
     camera.lookAt(0, view.ty, 0);
     const t = now * 0.001;
     if (beam) beam.userData.pivot.rotation.y = t * 0.45;
