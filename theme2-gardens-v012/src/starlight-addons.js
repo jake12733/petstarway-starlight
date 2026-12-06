@@ -1948,6 +1948,8 @@ export function mountStarlightAddons({
   langSelectEl?.addEventListener('click', (e) => e.stopPropagation());
   langSelectEl?.addEventListener('change', () => {
     setLang(langSelectEl.value);
+    // 3D 간판·전광판 등 처음에 한 번 그리는 글자까지 모두 새 언어로 보이도록 다시 불러옴 (2026-12-06)
+    setTimeout(() => { try { location.reload(); } catch {} }, 120);
   });
   window.addEventListener('petstarway-lang-change', applyDockTranslations);
   setLang(getLang());
