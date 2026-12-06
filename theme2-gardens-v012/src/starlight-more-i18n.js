@@ -1819,4 +1819,5 @@ export const MORE_KO_MAP = {
   "🗓️ 2026.12.06  ·  🕯️ 밝힌 마음 3  ·  ✦ PetStarWay": ["🗓️ 2026.12.06 · 🕯️ Revealed Heart 3 · ✦ PetStarWay","🗓️ 2026.12.06 · 🕯️ 明かされた心3 · ✦ PetStarWay","🗓️ 2026.12.06 · 🕯️ 显露之心 3 · ✦ PetStarWay","🗓️ 2026.12.06 · 🕯️ 顯露之心 3 · ✦ PetStarWay","🗓️ 2026.12.06 · 🕯️ Corazón Revelado 3 · ✦ PetStarWay","🗓️ 06.12.2026 · 🕯️ Cœur révélé 3 · ✦ PetStarWay","🗓️ 2026.12.06  ·  🕯️ Entzündetes Herz 3  ·  ✦ PetStarWay","🗓️ 2026.12.06 · 🕯️ Lòng đã thắp sáng 3 · ✦ PetStarWay"],
   "읽기": ["Read","読む","阅读","閱讀","Leer","Lire","Lesen","Đọc"],
   "전광판 클릭 · 자세히 보기": ["Click the billboard · See more","電光掲示板をクリック · 詳しく見る","点击电子屏 · 查看详情","點擊電子屏 · 查看詳情","Toca el cartel · Ver más","Cliquez sur le panneau · En savoir plus","Anzeigetafel anklicken · Mehr sehen","Nhấn bảng quảng cáo · Xem thêm"],
+  "등대 별빛 서고로 이동하고 있어요…": ["Heading to the Starlight Lighthouse Library…","灯台の星明かり書庫へ移動しています…","正在前往灯塔星光书库…","正在前往燈塔星光書庫…","Yendo a la Biblioteca del Faro Estelar…","En route vers la Bibliothèque du Phare étoilé…","Unterwegs zur Sternenlicht-Leuchtturmbibliothek…","Đang đến Thư viện Hải đăng Ánh sao…"],
 };
