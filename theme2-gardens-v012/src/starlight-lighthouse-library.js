@@ -1485,6 +1485,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       }, 140);
     }
   }
+  window.__lhRideElevator = rideElevator; // 다른 기능(노을 언덕 등)에서 테마 전환을 부를 수 있게
   elev.addEventListener('click', (e) => {
     if (e.target === elev) return closeElevator();
     const b = e.target.closest('[data-ev]');

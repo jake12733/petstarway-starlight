@@ -4229,7 +4229,15 @@ export function mountStarlightAddons({
   sunsetHillBtn.id = 'slSunsetHillBtn';
   sunsetHillBtn.className = 'sl-dock-btn sl-dock-btn-sunset';
   sunsetHillBtn.innerHTML = '<span>🌅 노을 언덕</span>';
-  sunsetHillBtn.addEventListener('click', () => sunsetHill.openSetup());
+  sunsetHillBtn.addEventListener('click', () => {
+    // 노을 언덕은 테마1(별빛 벚꽃 정원)에 있음 → 테마2에 있으면 먼저 테마1로 이동한 뒤 열기 (2026-12-06)
+    if (document.body.classList.contains('lh-theme2-on') && typeof window.__lhRideElevator === 'function') {
+      window.__lhRideElevator(false);
+      setTimeout(() => sunsetHill.openSetup(), 1500);
+      return;
+    }
+    sunsetHill.openSetup();
+  });
   dockGrid.append(sunsetHillBtn);
 
   // 전역 모달 바깥 화면(Backdrop) 클릭 시 자동 닫기 (닫기 버튼 없이도 바깥 클릭으로 닫힘)
