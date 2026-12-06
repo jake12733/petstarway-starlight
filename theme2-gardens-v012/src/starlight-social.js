@@ -316,7 +316,8 @@ export function mountStarlightSocial({
   const mouthMat = new T.MeshStandardMaterial({ color: 0xb55966, roughness: 0.6 });
   const pantMat = new T.MeshStandardMaterial({ color: 0x38415c, roughness: 0.85 });
 
-  for (const cfg of FELLOW_GUARDIANS) {
+  // 돌아다니는 동료 보호자 NPC(달빛산책·봄날의기억·별하늘가족)는 만들지 않음 — 공방·안내데스크 직원만 남김 (2026-12-06 태현님 요청)
+  for (const cfg of []) {
     const g = new T.Group();
     const gy = groundAt ? groundAt(cfg.x, cfg.z) : 0;
     g.position.set(cfg.x, gy, cfg.z);

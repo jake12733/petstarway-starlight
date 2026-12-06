@@ -10,7 +10,7 @@
  * 8. SNS 공유 카드 저장 (실제 3D 정원 캡처 + 9:16/1:1 템플릿 PNG 다운로드)
  */
 
-import { mountStarlightSocial } from './starlight-social.js';
+import { mountStarlightSocial } from './starlight-social.js?v=20261206npc1';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261206pay1';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261206th1';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261205stone1';
@@ -2267,7 +2267,9 @@ export function mountStarlightAddons({
   // 초기 프레임 직후 자동 재생(기본 ON) 상태 동기화
   setTimeout(() => {
     if (!lastLoadedUrl) {
-      loadIframeUrl(buildSunoEmbedUrl(audio.getCurrentTrack().clipId, true));
+      // 음소거해 둔 상태로 새로고침하면 자동재생하지 않음 (예전엔 무조건 autoplay=1로 불러와 음소거가 풀린 것처럼 들렸음)
+      const autoOk = !window.__petstarwayMuted && audio.isPlaying();
+      loadIframeUrl(buildSunoEmbedUrl(audio.getCurrentTrack().clipId, autoOk));
     }
     syncAudioUI();
   }, 220);
