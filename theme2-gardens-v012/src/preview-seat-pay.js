@@ -42,6 +42,8 @@ export async function previewSeatPay(client, item) {
   const orderId = 'psw_preview_' + Date.now().toString(36) + '_' + rand(10);
   const mobile = isMobile();
   if (mobile) await draftPut(orderId, { owner: client.sub, item: { id: item.id, name: item.name, age: item.age, description: item.description || '', scope: item.scope, photo: item.photo || null }, at: Date.now() });
+  // 자리 등록 화면이 열려 있으면 다른 화면 요소를 숨기는 규칙이 있어, 토스 결제창만 예외로 보이게 함
+  if (!document.getElementById('pswTossVisible')) { const st = document.createElement('style'); st.id = 'pswTossVisible'; st.textContent = 'body > [id^="__tosspayments"]:not(#_psw_a):not(#_psw_b):not(#_psw_c){visibility:visible!important}'; document.head.append(st); }
   const Toss = await sdk();
   const widgets = Toss(TEST_CLIENT_KEY).widgets({ customerKey: customerKeyFor(client.sub) });
   await widgets.setAmount({ currency: 'KRW', value: AMOUNT });
@@ -49,7 +51,7 @@ export async function previewSeatPay(client, item) {
   openWin = win;
   const back = location.origin + location.pathname;
   const result = await new Promise((resolve, reject) => {
-    win.on('cancel', () => reject(Object.assign(Error('결제를 취소했어요. 사진과 입력은 유지됩니다. 다시 결제하려면 버튼을 눌러 주세요.'), { code: 'USER_CANCEL' })));
+    win.on('cancel', () => reject(Object.assign(Error('결제를 취소했어요.'), { code: 'USER_CANCEL' })));
     win.on('paymentRequest', async () => {
       try {
         const req = { orderId, orderName: ORDER_NAME };
@@ -57,12 +59,12 @@ export async function previewSeatPay(client, item) {
         resolve(await widgets.requestPayment(req));
       } catch (e) {
         const code = e?.code || '';
-        reject(Object.assign(Error(code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요. 사진과 입력은 유지됩니다. 다시 결제하려면 버튼을 눌러 주세요.' : (e?.message || '결제를 완료하지 못했어요.') + ' 사진과 입력은 유지됩니다.'), { code }));
+        reject(Object.assign(Error(code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요.' : (e?.message || '결제를 완료하지 못했어요.')), { code }));
       }
     });
   }).finally(async () => { try { await win.destroy(); } catch {} if (openWin === win) openWin = null; }).catch(async (e) => { if (mobile) { try { await draftTake(orderId); } catch {} } throw e; });
   if (mobile) return new Promise(() => {}); // 모바일: 결제 페이지로 이동 중
-  if (Number(result?.amount?.value ?? result?.amount) !== AMOUNT) throw Error('결제 금액이 맞지 않아 등록하지 않았어요. 사진과 입력은 유지됩니다.');
+  if (Number(result?.amount?.value ?? result?.amount) !== AMOUNT) throw Error('결제 금액이 맞지 않아 등록하지 않았어요.');
   const card = await client.save(item); // PC: 테스트 결제 완료 → 바로 자리 저장
   toast('결제가 완료되어 자리 등록이 끝났어요. (테스트 결제 · 실제 청구 없음)');
   return card;
