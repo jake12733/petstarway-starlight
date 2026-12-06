@@ -10,6 +10,7 @@
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
+import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js';
 
 
 const MODEL_URL = 'assets/theme2/lighthouse-v21.glb';
@@ -396,6 +397,7 @@ function helixStrip(T, { rIn, rOut, y0, y1, a0, a1, segs, vertical = false, h = 
 }
 
 export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () => {}, getPlazaBoards = () => null, openGuide = () => {}, openWorkshop = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155 }) {
+  installExtraI18n(); // 언어를 바꾸면 2층·엘리베이터·결제 등 나중에 추가된 화면 글자도 함께 번역
   let built = false;
   let active = false;
   let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, seaU = null, seaMat = null, modelReady = false, sunShadow = null;
@@ -464,7 +466,33 @@ if (uHoleOn > 0.5) {
   let lobbyStaff = null, deskStaff = null, shopStaff = null, staffWelcomed2 = false;
   const STAFF_HEIGHT = 1.65 * 0.9; // 1층 안내 직원과 같은 키
   function guide() { lobbyStaff?.nod?.(); deskStaff?.nod?.(); openGuide(); }
-  const readNickname = () => { try { return localStorage.getItem('petstarway_player_nickname_v1') || '별빛 보호자'; } catch { return '별빛 보호자'; } };
+  // Blender 글자 메시(안내데스크·추억 공방·나가기)는 언어가 안 바뀌므로, 같은 자리에 언어별로 다시 그리는 판을 놓음
+  const SIGN_FONT = '"Pretendard","Noto Sans KR","Noto Sans JP","Noto Sans SC","Noto Sans TC","Microsoft YaHei",system-ui,sans-serif';
+  function makeTextSign(o, ko, color = '#f3d495') {
+    o.geometry.computeBoundingBox();
+    const bb = o.geometry.boundingBox, size = bb.getSize(new T.Vector3()), c = bb.getCenter(new T.Vector3());
+    const w = Math.max(size.x, 0.3) * 1.25, h = Math.max(size.z, 0.12) * 1.45;
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.max(96, Math.min(512, Math.round(1024 * h / w)));
+    const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+    const geo = new T.PlaneGeometry(w, h); geo.rotateX(-Math.PI / 2);
+    const mesh = new T.Mesh(geo, new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
+    mesh.matrixAutoUpdate = false;
+    mesh.matrix.copy(o.matrixWorld).multiply(new T.Matrix4().makeTranslation(c.x, bb.max.y + 0.008, c.z));
+    mesh.renderOrder = 4; mesh.name = 'TextSign:' + ko;
+    const draw = () => {
+      const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+      const text = trX(ko); let fs = Math.round(cv.height * 0.72);
+      do { g.font = '800 ' + fs + 'px ' + SIGN_FONT; fs -= 4; } while (g.measureText(text).width > cv.width * 0.94 && fs > 18);
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = Math.max(4, fs * 0.09); g.strokeStyle = 'rgba(40,24,12,.85)'; g.strokeText(text, cv.width / 2, cv.height / 2 + fs * 0.04);
+      const gr = g.createLinearGradient(0, 0, 0, cv.height); gr.addColorStop(0, '#fff1c8'); gr.addColorStop(0.55, color); gr.addColorStop(1, '#b8873f');
+      g.fillStyle = gr; g.fillText(text, cv.width / 2, cv.height / 2 + fs * 0.04);
+      tex.needsUpdate = true;
+    };
+    onLangRedraw(draw);
+    return mesh;
+  }
+  const readNickname = () => { try { return localStorage.getItem('petstarway_player_nickname_v1') || trX('별빛 보호자'); } catch { return trX('별빛 보호자'); } };
   const npcs = [];
 
   // ---------- 걸을 수 있는 면 · 벽 충돌 ----------
@@ -857,8 +885,10 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       const singles = [];
       const wheelParts = [], gondParts = []; let rideCabinParts = null;
       const fwTag = (o) => { for (let p = o; p; p = p.parent) { if (/^FWWheel/.test(p.name)) return { t: 'wheel' }; const m = /^FWGondola(\d+)$/.exec(p.name); if (m) return { t: 'gond', i: Number(m[1]), node: p }; } return null; };
+      const signQueue = [];
       root.traverse((o) => {
         if (!o.isMesh) return;
+        { let sg = null; for (let p = o; p; p = p.parent) { const mm = /^Bld_(desk|shop)_sign/.exec(p.name || ''); if (mm) { sg = mm[1]; break; } } if (sg) { signQueue.push({ o, ko: sg === 'desk' ? '안내데스크' : '추억 공방' }); return; } }
         fixMat(o.material);
         { let cabNode = null; for (let p = o; p; p = p.parent) if (/^FWRideCabin/.test(p.name) && !p.isMesh) { cabNode = p; break; } if (!cabNode && /^FWRideCabin/.test(o.name)) cabNode = o;
           if (cabNode) { (rideCabinParts ||= []).push({ o, node: cabNode }); return; } }
@@ -902,6 +932,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         draws++;
       }
       scene.add(out);
+      for (const s of signQueue) { try { scene.add(makeTextSign(s.o, s.ko)); } catch (e) { console.warn('[theme2] sign', e); } }
       // 대관람차: 바퀴는 허브 축(로컬 X)으로 회전, 곤돌라 12개는 테를 따라 돌되 늘 아래로 매달림
       const hub = root.getObjectByName('FWHub');
       if (hub && wheelParts.length) {
@@ -995,6 +1026,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       return sp;
     };
     playerTag = nameSprite(readNickname());
+    onLangRedraw(() => playerTag?.userData.setText(readNickname()));
     makeNameTag = nameSprite;
 
     // 석재 게시판 앞면: 1층 나무 게시판과 같은 글·기일 데이터를 석판 디자인으로 표시
@@ -1662,12 +1694,12 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     hit(2.4, 3.2, 0.6, 25, ROOM_Y + 1.6, 7.6, 'exit');
     const st = measuredCharacter(STAFF_HEIGHT, '#b4a181');
     scene.add(st.g); st.g.rotation.y = 0; st.place(-25, ROOM_Y + 0.53, -4.05); st.update(0, 0, 0, 0); st.anchorFeet?.(ROOM_Y + 0.53);
-    if (makeNameTag) { const tg = makeNameTag('안내 직원'); tg.position.y = 1.86 / st.dimensions.scale * 0 + 2.02; st.g.add(tg); }
+    if (makeNameTag) { const tg = makeNameTag(trX('안내 직원')); tg.position.y = 1.86 / st.dimensions.scale * 0 + 2.02; st.g.add(tg); onLangRedraw(() => tg.userData.setText?.(trX('안내 직원'))); }
     lobbyStaff = st;
     // 추억 공방 주문 카운터 뒤 직원 (원형 받침 위, 방 안쪽을 바라봄)
     const ws = measuredCharacter(STAFF_HEIGHT, '#9fb3c8');
     scene.add(ws.g); ws.g.rotation.y = -Math.PI / 2; ws.place(31.85, ROOM_Y + 0.53, -1.6); ws.update(0, 0, 0, 0); ws.anchorFeet?.(ROOM_Y + 0.53);
-    if (makeNameTag) ws.g.add(makeNameTag('공방 직원'));
+    if (makeNameTag) { const tw = makeNameTag(trX('공방 직원')); ws.g.add(tw); onLangRedraw(() => tw.userData.setText?.(trX('공방 직원'))); }
     shopStaff = ws;
     const lamp = (x, y, z, i, d) => { const l = new T.PointLight(0xffc888, i, d, 2); l.position.set(x, y, z); scene.add(l); };
     lamp(-25, ROOM_Y + 4.3, 0, 60, 16); lamp(-25, ROOM_Y + 2.4, -5, 18, 8);
@@ -1679,8 +1711,11 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     interiorLoading = true;
     notify('🏛️ 실내를 준비하고 있어요…');
     new GLTFLoader().load(INTERIOR_URL, (gltf) => {
+      gltf.scene.updateMatrixWorld(true);
+      const inSigns = [];
       gltf.scene.traverse((o) => {
         if (!o.isMesh) return;
+        { const mm = /^Int_(Lobby|Shop)_(sign|exit)/.exec(o.name || '') || /^Int_(Lobby|Shop)_(sign|exit)/.exec(o.parent?.name || ''); if (mm) { o.visible = false; inSigns.push({ o, ko: mm[2] === 'exit' ? '나가기' : (mm[1] === 'Lobby' ? '안내데스크' : '추억 공방') }); return; } }
         o.castShadow = true; o.receiveShadow = true;
         if (/VitrineGlass/.test(o.material?.name || '')) { // 유리 진열장 유리: 투명
           o.material = new T.MeshPhysicalMaterial({ color: 0xeef6f8, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false, side: T.DoubleSide });
@@ -1688,6 +1723,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         }
       });
       scene.add(gltf.scene);
+      for (const s of inSigns) { try { scene.add(makeTextSign(s.o, s.ko)); } catch (e) { console.warn('[theme2] sign', e); } }
       buildInteriorExtras();
       try { renderer.compile(scene, camera); } catch {}
       interiorLoaded = true; interiorLoading = false;

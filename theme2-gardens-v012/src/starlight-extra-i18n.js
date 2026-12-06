@@ -1,0 +1,241 @@
+/**
+ * PetStarway · 테마2(등대 별빛 서고) · 테마 엘리베이터 · 등록 자리 · 결제 · 3D 간판 등
+ * 나중에 추가된 화면 문구 번역 (2026-12-06)
+ * 순서: [en, ja, zh-CN, zh-TW, es, fr, de, vi]
+ * - 화면에 나타나는 글자를 자동으로 바꿈 (언어를 바꾸거나 새 창·알림이 뜰 때)
+ * - 숫자가 들어가는 문장은 RULES 패턴으로 처리
+ */
+import { getLang } from './starlight-i18n.js?v=20261130bd';
+
+export const EXTRA_KO_MAP = {
+  // ── 장소 · 간판 ──
+  '안내데스크': ['Guide Desk', '案内デスク', '服务台', '服務台', 'Recepción', "Accueil", 'Infoschalter', 'Quầy hướng dẫn'],
+  '추억 공방': ['Memory Workshop', '思い出工房', '回忆工坊', '回憶工坊', 'Taller de recuerdos', 'Atelier des souvenirs', 'Erinnerungswerkstatt', 'Xưởng kỷ niệm'],
+  '나가기': ['Exit', '出口', '出口', '出口', 'Salida', 'Sortie', 'Ausgang', 'Lối ra'],
+  '등대 별빛 서고': ['Starlight Lighthouse Library', '灯台の星明かり書庫', '灯塔星光书库', '燈塔星光書庫', 'Biblioteca del Faro Estelar', 'Bibliothèque du Phare étoilé', 'Sternenlicht-Leuchtturmbibliothek', 'Thư viện Hải đăng Ánh sao'],
+  '2층 · 등대 별빛 서고': ['2F · Starlight Lighthouse Library', '2階 · 灯台の星明かり書庫', '2层 · 灯塔星光书库', '2樓 · 燈塔星光書庫', 'P2 · Biblioteca del Faro Estelar', '2e · Bibliothèque du Phare étoilé', '2. OG · Leuchtturmbibliothek', 'Tầng 2 · Thư viện Hải đăng'],
+  '2층 · 안내데스크 (실내)': ['2F · Guide Desk (Indoors)', '2階 · 案内デスク(屋内)', '2层 · 服务台(室内)', '2樓 · 服務台(室內)', 'P2 · Recepción (interior)', "2e · Accueil (intérieur)", '2. OG · Infoschalter (innen)', 'Tầng 2 · Quầy hướng dẫn (trong nhà)'],
+  '2층 · 추억 공방 (실내)': ['2F · Memory Workshop (Indoors)', '2階 · 思い出工房(屋内)', '2层 · 回忆工坊(室内)', '2樓 · 回憶工坊(室內)', 'P2 · Taller de recuerdos (interior)', '2e · Atelier des souvenirs (intérieur)', '2. OG · Erinnerungswerkstatt (innen)', 'Tầng 2 · Xưởng kỷ niệm (trong nhà)'],
+  '2층 · 안내데스크': ['2F · Guide Desk', '2階 · 案内デスク', '2层 · 服务台', '2樓 · 服務台', 'P2 · Recepción', '2e · Accueil', '2. OG · Infoschalter', 'Tầng 2 · Quầy hướng dẫn'],
+  '2층 · 추억 공방': ['2F · Memory Workshop', '2階 · 思い出工房', '2层 · 回忆工坊', '2樓 · 回憶工坊', 'P2 · Taller de recuerdos', '2e · Atelier des souvenirs', '2. OG · Erinnerungswerkstatt', 'Tầng 2 · Xưởng kỷ niệm'],
+  '2층 · 등대 1층': ['2F · Lighthouse Ground Floor', '2階 · 灯台1階', '2层 · 灯塔一层', '2樓 · 燈塔一樓', 'P2 · Planta baja del faro', '2e · Rez-de-chaussée du phare', '2. OG · Leuchtturm-Erdgeschoss', 'Tầng 2 · Tầng trệt hải đăng'],
+  '2층 · 등대 광장': ['2F · Lighthouse Plaza', '2階 · 灯台広場', '2层 · 灯塔广场', '2樓 · 燈塔廣場', 'P2 · Plaza del faro', '2e · Place du phare', '2. OG · Leuchtturmplatz', 'Tầng 2 · Quảng trường hải đăng'],
+  '2층 · 입구': ['2F · Entrance', '2階 · 入口', '2层 · 入口', '2樓 · 入口', 'P2 · Entrada', '2e · Entrée', '2. OG · Eingang', 'Tầng 2 · Lối vào'],
+  '안내 직원': ['Guide', '案内スタッフ', '服务人员', '服務人員', 'Guía', 'Guide', 'Empfang', 'Nhân viên hướng dẫn'],
+  '공방 직원': ['Workshop Staff', '工房スタッフ', '工坊店员', '工坊店員', 'Personal del taller', "Personnel de l'atelier", 'Werkstatt-Team', 'Nhân viên xưởng'],
+  '별빛 보호자': ['Starlight Guardian', '星明かりの保護者', '星光守护者', '星光守護者', 'Guardián estelar', 'Gardien étoilé', 'Sternenlicht-Hüter', 'Người giám hộ ánh sao'],
+  '우리 아이': ['Our little one', 'うちの子', '我家宝贝', '我家寶貝', 'Nuestro peque', 'Notre petit', 'Unser Liebling', 'Bé nhà mình'],
+  // ── 건물 들어가기 · 실내 ──
+  '🏛️ 안내데스크 들어가기': ['🏛️ Enter Guide Desk', '🏛️ 案内デスクに入る', '🏛️ 进入服务台', '🏛️ 進入服務台', '🏛️ Entrar a Recepción', "🏛️ Entrer à l'accueil", '🏛️ Infoschalter betreten', '🏛️ Vào quầy hướng dẫn'],
+  '🧸 추억 공방 들어가기': ['🧸 Enter Memory Workshop', '🧸 思い出工房に入る', '🧸 进入回忆工坊', '🧸 進入回憶工坊', '🧸 Entrar al Taller', "🧸 Entrer dans l'atelier", '🧸 Werkstatt betreten', '🧸 Vào xưởng kỷ niệm'],
+  '🚪 밖으로 나가기': ['🚪 Go outside', '🚪 外に出る', '🚪 出去', '🚪 出去', '🚪 Salir', '🚪 Sortir', '🚪 Hinausgehen', '🚪 Ra ngoài'],
+  '💁 안내 받기': ['💁 Get help', '💁 案内を受ける', '💁 获取帮助', '💁 取得協助', '💁 Pedir ayuda', "💁 Obtenir de l'aide", '💁 Hilfe erhalten', '💁 Nhận hướng dẫn'],
+  '💁 안내 직원에게 물어보기': ['💁 Ask the guide', '💁 案内スタッフに聞く', '💁 询问服务人员', '💁 詢問服務人員', '💁 Preguntar al guía', '💁 Demander au guide', '💁 Empfang fragen', '💁 Hỏi nhân viên'],
+  '🧸 장난감 만들기': ['🧸 Make a toy', '🧸 おもちゃを作る', '🧸 制作玩具', '🧸 製作玩具', '🧸 Crear un juguete', '🧸 Créer un jouet', '🧸 Spielzeug machen', '🧸 Làm đồ chơi'],
+  '🏛️ 실내를 준비하고 있어요…': ['🏛️ Preparing the interior…', '🏛️ 室内を準備しています…', '🏛️ 正在准备室内…', '🏛️ 正在準備室內…', '🏛️ Preparando el interior…', "🏛️ Préparation de l'intérieur…", '🏛️ Innenraum wird vorbereitet…', '🏛️ Đang chuẩn bị bên trong…'],
+  '실내를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.': ["Couldn't load the interior. Please try again shortly.", '室内を読み込めませんでした。しばらくしてからもう一度お試しください。', '无法加载室内，请稍后再试。', '無法載入室內，請稍後再試。', 'No se pudo cargar el interior. Inténtalo de nuevo.', "Impossible de charger l'intérieur. Réessayez plus tard.", 'Innenraum konnte nicht geladen werden. Bitte später erneut versuchen.', 'Không tải được bên trong. Vui lòng thử lại sau.'],
+  '🏛️ 안내데스크에 들어왔어요. 직원이나 카운터를 누르면 안내를 받을 수 있어요.': ['🏛️ You entered the Guide Desk. Tap the staff or counter for help.', '🏛️ 案内デスクに入りました。スタッフかカウンターを押すと案内を受けられます。', '🏛️ 已进入服务台。点击工作人员或柜台即可获取帮助。', '🏛️ 已進入服務台。點擊工作人員或櫃台即可取得協助。', '🏛️ Entraste a Recepción. Toca al personal o el mostrador para recibir ayuda.', "🏛️ Vous êtes à l'accueil. Touchez le personnel ou le comptoir pour de l'aide.", '🏛️ Du bist am Infoschalter. Tippe auf das Team oder die Theke für Hilfe.', '🏛️ Bạn đã vào quầy hướng dẫn. Nhấn nhân viên hoặc quầy để được hướng dẫn.'],
+  '🧸 추억 공방에 들어왔어요. 작업대나 진열장을 누르면 장난감을 만들 수 있어요.': ['🧸 You entered the Memory Workshop. Tap the workbench or a display case to make a toy.', '🧸 思い出工房に入りました。作業台か陳列棚を押すとおもちゃを作れます。', '🧸 已进入回忆工坊。点击工作台或展示柜即可制作玩具。', '🧸 已進入回憶工坊。點擊工作台或展示櫃即可製作玩具。', '🧸 Entraste al Taller. Toca la mesa o una vitrina para crear un juguete.', "🧸 Vous êtes dans l'atelier. Touchez l'établi ou une vitrine pour créer un jouet.", '🧸 Du bist in der Werkstatt. Tippe auf die Werkbank oder eine Vitrine, um Spielzeug zu machen.', '🧸 Bạn đã vào xưởng. Nhấn bàn làm việc hoặc tủ trưng bày để làm đồ chơi.'],
+  '🧸 공방에서 장난감을 만들면 유리 진열장에 전시돼요.': ['🧸 Toys you make here are shown in the glass display cases.', '🧸 工房で作ったおもちゃはガラスの陳列ケースに飾られます。', '🧸 在工坊制作的玩具会陈列在玻璃展柜中。', '🧸 在工坊製作的玩具會陳列在玻璃展櫃中。', '🧸 Los juguetes que crees aquí se exhiben en las vitrinas.', '🧸 Les jouets créés ici sont exposés dans les vitrines.', '🧸 Hier gemachte Spielzeuge werden in den Glasvitrinen ausgestellt.', '🧸 Đồ chơi bạn làm sẽ được trưng bày trong tủ kính.'],
+  // ── 이동 · 알림 ──
+  '🗼 2층 등대 모델을 불러오고 있어요…': ['🗼 Loading the lighthouse…', '🗼 灯台モデルを読み込んでいます…', '🗼 正在加载灯塔…', '🗼 正在載入燈塔…', '🗼 Cargando el faro…', '🗼 Chargement du phare…', '🗼 Leuchtturm wird geladen…', '🗼 Đang tải hải đăng…'],
+  '2층 모델을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.': ["Couldn't load floor 2. Please refresh and try again.", '2階を読み込めませんでした。再読み込みしてください。', '无法加载二层，请刷新后重试。', '無法載入二樓，請重新整理後再試。', 'No se pudo cargar la planta 2. Recarga e inténtalo de nuevo.', "Impossible de charger l'étage 2. Actualisez et réessayez.", '2. OG konnte nicht geladen werden. Bitte neu laden.', 'Không tải được tầng 2. Vui lòng tải lại trang.'],
+  '🗼 2층 · 등대 별빛 서고(1,000칸)로 이동했어요.': ['🗼 Moved to 2F · Starlight Lighthouse Library (1,000 spots).', '🗼 2階・灯台の星明かり書庫(1,000区画)に移動しました。', '🗼 已前往二层 · 灯塔星光书库(1,000个位置)。', '🗼 已前往二樓 · 燈塔星光書庫(1,000個位置)。', '🗼 Has ido a la P2 · Biblioteca del Faro (1.000 lugares).', '🗼 Direction 2e · Bibliothèque du Phare (1 000 places).', '🗼 Zum 2. OG · Leuchtturmbibliothek (1.000 Plätze).', '🗼 Đã đến tầng 2 · Thư viện Hải đăng (1.000 chỗ).'],
+  '🗼 2층 · 등대 별빛 서고(1,000칸)에 오신 걸 환영해요.': ['🗼 Welcome to 2F · Starlight Lighthouse Library (1,000 spots).', '🗼 2階・灯台の星明かり書庫(1,000区画)へようこそ。', '🗼 欢迎来到二层 · 灯塔星光书库(1,000个位置)。', '🗼 歡迎來到二樓 · 燈塔星光書庫(1,000個位置)。', '🗼 Bienvenido a la P2 · Biblioteca del Faro (1.000 lugares).', '🗼 Bienvenue au 2e · Bibliothèque du Phare (1 000 places).', '🗼 Willkommen im 2. OG · Leuchtturmbibliothek (1.000 Plätze).', '🗼 Chào mừng đến tầng 2 · Thư viện Hải đăng (1.000 chỗ).'],
+  '🌸 1층 · 별빛 벚꽃 정원으로 돌아왔어요.': ['🌸 Back to 1F · Starlight Cherry Garden.', '🌸 1階・星明かりの桜庭園に戻りました。', '🌸 已回到一层 · 星光樱花庭院。', '🌸 已回到一樓 · 星光櫻花庭院。', '🌸 De vuelta a la P1 · Jardín de cerezos.', '🌸 Retour au 1er · Jardin des cerisiers.', '🌸 Zurück im 1. OG · Kirschblütengarten.', '🌸 Đã về tầng 1 · Vườn hoa anh đào.'],
+  '🗼 2층에 등록된 아이가 아직 없어요.': ['🗼 No little ones registered on 2F yet.', '🗼 2階に登録された子はまだいません。', '🗼 二层还没有登记的宝贝。', '🗼 二樓還沒有登記的寶貝。', '🗼 Aún no hay peques registrados en la P2.', "🗼 Aucun petit n'est encore inscrit au 2e.", '🗼 Im 2. OG ist noch niemand eingetragen.', '🗼 Tầng 2 chưa có bé nào được đăng ký.'],
+  // ── 앉기 · 관람차 ──
+  '🪑 앉기': ['🪑 Sit', '🪑 座る', '🪑 坐下', '🪑 坐下', '🪑 Sentarse', "🪑 S'asseoir", '🪑 Hinsetzen', '🪑 Ngồi'],
+  '🪑 정자에 앉기': ['🪑 Sit in the pavilion', '🪑 東屋に座る', '🪑 坐在凉亭', '🪑 坐在涼亭', '🪑 Sentarse en el pabellón', "🪑 S'asseoir au kiosque", '🪑 Im Pavillon sitzen', '🪑 Ngồi ở đình'],
+  '🚶 일어나기': ['🚶 Stand up', '🚶 立ち上がる', '🚶 起身', '🚶 起身', '🚶 Levantarse', '🚶 Se lever', '🚶 Aufstehen', '🚶 Đứng dậy'],
+  '🎡 관람차 타기': ['🎡 Ride the Ferris wheel', '🎡 観覧車に乗る', '🎡 乘坐摩天轮', '🎡 乘坐摩天輪', '🎡 Subir a la noria', '🎡 Monter dans la grande roue', '🎡 Riesenrad fahren', '🎡 Đi vòng đu quay'],
+  '🎡 관람차 탑승 중': ['🎡 Riding the Ferris wheel', '🎡 観覧車に乗車中', '🎡 正在乘坐摩天轮', '🎡 正在乘坐摩天輪', '🎡 En la noria', '🎡 Dans la grande roue', '🎡 Im Riesenrad', '🎡 Đang đi đu quay'],
+  '내리기': ['Get off', '降りる', '下车', '下車', 'Bajar', 'Descendre', 'Aussteigen', 'Xuống'],
+  '🎡 천천히 올라가는 중…': ['🎡 Slowly rising…', '🎡 ゆっくり上昇中…', '🎡 正在缓缓上升…', '🎡 正在緩緩上升…', '🎡 Subiendo despacio…', '🎡 Montée lente…', '🎡 Langsam aufwärts…', '🎡 Đang từ từ đi lên…'],
+  '🌅 꼭대기 · 노을 바다가 한눈에': ['🌅 Top · The sunset sea at a glance', '🌅 頂上・夕焼けの海を一望', '🌅 顶端 · 晚霞海景一览无余', '🌅 頂端 · 晚霞海景一覽無遺', '🌅 Cima · El mar al atardecer', '🌅 Sommet · La mer au couchant', '🌅 Gipfel · Das Abendmeer im Blick', '🌅 Đỉnh · Toàn cảnh biển hoàng hôn'],
+  '🎡 내려가는 중…': ['🎡 Going down…', '🎡 下降中…', '🎡 正在下降…', '🎡 正在下降…', '🎡 Bajando…', '🎡 Descente…', '🎡 Abwärts…', '🎡 Đang đi xuống…'],
+  '🎡 관람차에 탔어요. 마우스로 둘러볼 수 있고, 내리기를 누를 때까지 계속 돌아요.': ['🎡 You boarded the Ferris wheel. Look around with the mouse; it keeps turning until you press Get off.', '🎡 観覧車に乗りました。マウスで見回せます。「降りる」を押すまで回り続けます。', '🎡 已登上摩天轮。可用鼠标环顾四周，按“下车”前会一直转动。', '🎡 已登上摩天輪。可用滑鼠環顧四周，按「下車」前會一直轉動。', '🎡 Subiste a la noria. Mira con el ratón; gira hasta que pulses Bajar.', '🎡 Vous êtes dans la grande roue. Regardez avec la souris ; elle tourne jusqu’à ce que vous appuyiez sur Descendre.', '🎡 Du fährst Riesenrad. Schau dich mit der Maus um; es dreht sich, bis du Aussteigen drückst.', '🎡 Bạn đã lên đu quay. Dùng chuột để ngắm, đu quay sẽ quay cho đến khi bạn nhấn Xuống.'],
+  '🎡 관람차에서 내렸어요.': ['🎡 You got off the Ferris wheel.', '🎡 観覧車から降りました。', '🎡 已走下摩天轮。', '🎡 已走下摩天輪。', '🎡 Bajaste de la noria.', '🎡 Vous êtes descendu de la grande roue.', '🎡 Du bist ausgestiegen.', '🎡 Bạn đã xuống đu quay.'],
+  '🪑 정자에 앉았어요. 이동 키를 누르면 일어나요.': ['🪑 You sat in the pavilion. Press a move key to stand up.', '🪑 東屋に座りました。移動キーで立ち上がります。', '🪑 已坐在凉亭。按移动键即可起身。', '🪑 已坐在涼亭。按移動鍵即可起身。', '🪑 Te sentaste en el pabellón. Pulsa una tecla de movimiento para levantarte.', '🪑 Vous êtes assis au kiosque. Appuyez sur une touche de déplacement pour vous lever.', '🪑 Du sitzt im Pavillon. Drücke eine Bewegungstaste zum Aufstehen.', '🪑 Bạn đã ngồi ở đình. Nhấn phím di chuyển để đứng dậy.'],
+  '🌸 꽃나무 아래 벤치에 앉았어요. 이동 키를 누르면 일어나요.': ['🌸 You sat on a bench under the blossom tree. Press a move key to stand up.', '🌸 花の木の下のベンチに座りました。移動キーで立ち上がります。', '🌸 已坐在花树下的长椅上。按移动键即可起身。', '🌸 已坐在花樹下的長椅上。按移動鍵即可起身。', '🌸 Te sentaste en un banco bajo el árbol en flor. Pulsa una tecla para levantarte.', '🌸 Vous êtes assis sous l’arbre en fleurs. Appuyez sur une touche pour vous lever.', '🌸 Du sitzt auf einer Bank unter dem Blütenbaum. Drücke eine Taste zum Aufstehen.', '🌸 Bạn đã ngồi ghế dưới cây hoa. Nhấn phím di chuyển để đứng dậy.'],
+  '🪑 벤치에 앉았어요. 이동 키를 누르면 일어나요.': ['🪑 You sat on a bench. Press a move key to stand up.', '🪑 ベンチに座りました。移動キーで立ち上がります。', '🪑 已坐在长椅上。按移动键即可起身。', '🪑 已坐在長椅上。按移動鍵即可起身。', '🪑 Te sentaste en un banco. Pulsa una tecla para levantarte.', '🪑 Vous êtes assis sur un banc. Appuyez sur une touche pour vous lever.', '🪑 Du sitzt auf einer Bank. Drücke eine Taste zum Aufstehen.', '🪑 Bạn đã ngồi ghế. Nhấn phím di chuyển để đứng dậy.'],
+  // ── 자리 카드 · 자리 선택 ──
+  '예시로 등록된 자리예요': ['This is a sample spot', 'サンプルとして登録された区画です', '这是示例位置', '這是示例位置', 'Este es un lugar de ejemplo', "C'est une place d'exemple", 'Dies ist ein Beispielplatz', 'Đây là chỗ mẫu'],
+  '노을 바다가 보이는 서가 자리예요': ['A shelf spot overlooking the sunset sea', '夕焼けの海が見える書架の区画です', '可以看到晚霞海景的书架位置', '可以看到晚霞海景的書架位置', 'Un lugar con vista al mar al atardecer', 'Une place avec vue sur la mer au couchant', 'Ein Regalplatz mit Blick aufs Abendmeer', 'Chỗ trên kệ nhìn ra biển hoàng hôn'],
+  '이 자리 등록하기': ['Register this spot', 'この区画を登録', '登记这个位置', '登記這個位置', 'Registrar este lugar', 'Réserver cette place', 'Diesen Platz eintragen', 'Đăng ký chỗ này'],
+  '닫기': ['Close', '閉じる', '关闭', '關閉', 'Cerrar', 'Fermer', 'Schließen', 'Đóng'],
+  '자리 찾기': ['Find a spot', '区画を探す', '查找位置', '查找位置', 'Buscar lugar', 'Trouver une place', 'Platz suchen', 'Tìm chỗ'],
+  '자리 선택 · 등록 여부 확인': ['Choose a spot · Check availability', '区画を選ぶ・登録状況の確認', '选择位置 · 查看是否已登记', '選擇位置 · 查看是否已登記', 'Elegir lugar · Ver disponibilidad', 'Choisir une place · Disponibilité', 'Platz wählen · Verfügbarkeit', 'Chọn chỗ · Kiểm tra tình trạng'],
+  '🗼 등대 전체 보기': ['🗼 View whole lighthouse', '🗼 灯台全体を見る', '🗼 查看整座灯塔', '🗼 查看整座燈塔', '🗼 Ver todo el faro', '🗼 Voir tout le phare', '🗼 Ganzen Leuchtturm zeigen', '🗼 Xem toàn bộ hải đăng'],
+  '🔍 선택 서가 확대': ['🔍 Zoom to shelf', '🔍 選んだ書架を拡大', '🔍 放大所选书架', '🔍 放大所選書架', '🔍 Acercar estante', "🔍 Zoomer sur l'étagère", '🔍 Regal vergrößern', '🔍 Phóng to kệ'],
+  '서가 (층)': ['Shelf (floor)', '書架(階)', '书架(层)', '書架(層)', 'Estante (planta)', 'Étagère (étage)', 'Regal (Etage)', 'Kệ (tầng)'],
+  '★ 선택한 자리 / ● 등록 자리 / ○ 빈자리': ['★ Selected / ● Taken / ○ Available', '★ 選択中 / ● 登録済み / ○ 空き', '★ 已选 / ● 已登记 / ○ 空位', '★ 已選 / ● 已登記 / ○ 空位', '★ Elegido / ● Ocupado / ○ Libre', '★ Choisie / ● Prise / ○ Libre', '★ Gewählt / ● Belegt / ○ Frei', '★ Đã chọn / ● Đã có / ○ Còn trống'],
+  // ── 결제 ──
+  '← 자리로 돌아가기': ['← Back to the spot', '← 区画に戻る', '← 返回位置', '← 返回位置', '← Volver al lugar', '← Retour à la place', '← Zurück zum Platz', '← Quay lại chỗ'],
+  '주문 결제': ['Checkout', 'ご注文・お支払い', '订单结算', '訂單結帳', 'Pago del pedido', 'Paiement de la commande', 'Bestellung bezahlen', 'Thanh toán đơn hàng'],
+  '주문 상품': ['Order item', '注文商品', '订购商品', '訂購商品', 'Producto', 'Article commandé', 'Bestellartikel', 'Sản phẩm'],
+  '추모 자리 1개월 이용권': ['Memorial spot · 1-month pass', '追悼区画 1か月利用券', '纪念位置 1个月使用券', '紀念位置 1個月使用券', 'Lugar conmemorativo · Pase de 1 mes', "Place commémorative · Pass d'un mois", 'Gedenkplatz · 1-Monats-Pass', 'Chỗ tưởng niệm · Vé 1 tháng'],
+  '자리에 새길 아이 이름': ["Little one's name for the spot", '区画に刻む子の名前', '刻在位置上的宝贝名字', '刻在位置上的寶貝名字', 'Nombre del peque para el lugar', 'Nom du petit à graver', 'Name für den Platz', 'Tên bé khắc trên chỗ'],
+  '상품 금액': ['Price', '商品金額', '商品金额', '商品金額', 'Precio', 'Prix', 'Preis', 'Giá'],
+  '할인': ['Discount', '割引', '折扣', '折扣', 'Descuento', 'Remise', 'Rabatt', 'Giảm giá'],
+  '최종 결제 금액': ['Total', 'お支払い金額', '最终支付金额', '最終支付金額', 'Total', 'Total', 'Gesamt', 'Tổng thanh toán'],
+  '2,900원 결제하기': ['Pay ₩2,900', '2,900ウォンを支払う', '支付2,900韩元', '支付2,900韓元', 'Pagar ₩2.900', 'Payer 2 900 ₩', '₩2.900 bezahlen', 'Thanh toán ₩2.900'],
+  '결제창 여는 중…': ['Opening payment…', '決済画面を開いています…', '正在打开支付窗口…', '正在開啟付款視窗…', 'Abriendo el pago…', 'Ouverture du paiement…', 'Zahlung wird geöffnet…', 'Đang mở thanh toán…'],
+  '토스페이먼츠 결제창에서 결제를 진행해 주세요': ['Please complete payment in the Toss Payments window', 'Toss Paymentsの決済画面でお支払いください', '请在Toss Payments支付窗口中完成付款', '請在Toss Payments付款視窗中完成付款', 'Completa el pago en la ventana de Toss Payments', 'Finalisez le paiement dans la fenêtre Toss Payments', 'Bitte im Toss-Payments-Fenster bezahlen', 'Vui lòng thanh toán trong cửa sổ Toss Payments'],
+  '결제를 취소했어요. 다시 결제하려면 결제하기를 눌러 주세요.': ['Payment canceled. Press Pay to try again.', '決済をキャンセルしました。再度お支払いの場合は「支払う」を押してください。', '已取消付款。如需重新付款，请点击支付。', '已取消付款。如需重新付款，請點擊付款。', 'Pago cancelado. Pulsa Pagar para intentarlo de nuevo.', 'Paiement annulé. Appuyez sur Payer pour réessayer.', 'Zahlung abgebrochen. Zum erneuten Bezahlen auf Bezahlen tippen.', 'Đã hủy thanh toán. Nhấn Thanh toán để thử lại.'],
+  '결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.': ["Couldn't open payment. Please try again shortly.", '決済画面を開けませんでした。しばらくしてからお試しください。', '无法打开支付窗口，请稍后再试。', '無法開啟付款視窗，請稍後再試。', 'No se pudo abrir el pago. Inténtalo más tarde.', "Impossible d'ouvrir le paiement. Réessayez plus tard.", 'Zahlung konnte nicht geöffnet werden. Bitte später erneut.', 'Không mở được thanh toán. Vui lòng thử lại sau.'],
+  '결제 연결을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.': ["Couldn't connect to payment. Please refresh and try again.", '決済に接続できませんでした。再読み込みしてください。', '无法连接支付，请刷新后重试。', '無法連接付款，請重新整理後再試。', 'No se pudo conectar el pago. Recarga e inténtalo.', 'Connexion au paiement impossible. Actualisez et réessayez.', 'Zahlungsverbindung fehlgeschlagen. Bitte neu laden.', 'Không kết nối được thanh toán. Vui lòng tải lại trang.'],
+  '결제하기를 누르면 토스페이먼츠 결제창이 열려요. 추모 자리는 2,900원에 1개월 단건 이용권이며 자동결제 없이 직접 재결제합니다.': ['Press Pay to open the Toss Payments window. A memorial spot is a one-time ₩2,900 pass for 1 month, with no auto-renewal.', '「支払う」を押すとToss Paymentsの決済画面が開きます。追悼区画は2,900ウォンの1か月単発利用券で、自動決済はありません。', '点击支付后将打开Toss Payments支付窗口。纪念位置为2,900韩元的1个月单次使用券，不会自动续费。', '點擊付款後將開啟Toss Payments付款視窗。紀念位置為2,900韓元的1個月單次使用券，不會自動續費。', 'Pulsa Pagar para abrir Toss Payments. El lugar es un pase único de ₩2.900 por 1 mes, sin renovación automática.', 'Appuyez sur Payer pour ouvrir Toss Payments. La place est un pass unique de 2 900 ₩ pour 1 mois, sans renouvellement automatique.', 'Tippe auf Bezahlen, um Toss Payments zu öffnen. Der Gedenkplatz ist ein einmaliger 1-Monats-Pass für ₩2.900 ohne automatische Verlängerung.', 'Nhấn Thanh toán để mở Toss Payments. Chỗ tưởng niệm là vé 1 tháng ₩2.900 trả một lần, không tự động gia hạn.'],
+  '토스페이먼츠 결제창에서 결제수단을 선택해 주세요. 추모 자리는 2,900원에 1개월 단건 이용권이며 자동결제 없이 직접 재결제합니다.': ['Choose a payment method in the Toss Payments window. A memorial spot is a one-time ₩2,900 pass for 1 month, with no auto-renewal.', 'Toss Paymentsの決済画面でお支払い方法を選んでください。追悼区画は2,900ウォンの1か月単発利用券で、自動決済はありません。', '请在Toss Payments支付窗口中选择支付方式。纪念位置为2,900韩元的1个月单次使用券，不会自动续费。', '請在Toss Payments付款視窗中選擇付款方式。紀念位置為2,900韓元的1個月單次使用券，不會自動續費。', 'Elige un método en Toss Payments. El lugar es un pase único de ₩2.900 por 1 mes, sin renovación automática.', 'Choisissez un moyen de paiement dans Toss Payments. Pass unique de 2 900 ₩ pour 1 mois, sans renouvellement.', 'Wähle im Toss-Payments-Fenster eine Zahlungsart. Einmaliger 1-Monats-Pass für ₩2.900 ohne Verlängerung.', 'Chọn phương thức trong Toss Payments. Vé 1 tháng ₩2.900 trả một lần, không tự động gia hạn.'],
+  '💳 결제 정보를 확인하지 못해 자리를 등록하지 않았어요. 다시 시도해 주세요.': ["💳 We couldn't verify the payment, so the spot wasn't registered. Please try again.", '💳 決済情報を確認できなかったため、区画は登録されませんでした。もう一度お試しください。', '💳 无法确认支付信息，未登记位置。请重试。', '💳 無法確認付款資訊，未登記位置。請重試。', '💳 No pudimos verificar el pago; el lugar no se registró. Inténtalo de nuevo.', "💳 Paiement non vérifié : la place n'a pas été réservée. Réessayez.", '💳 Zahlung nicht bestätigt, Platz nicht eingetragen. Bitte erneut versuchen.', '💳 Không xác minh được thanh toán nên chưa đăng ký chỗ. Vui lòng thử lại.'],
+  '결제가 완료되어 자리 등록이 끝났어요. (테스트 결제 · 실제 청구 없음)': ['Payment complete — your spot is registered. (Test payment · no real charge)', '決済が完了し、区画の登録が終わりました。(テスト決済・実際の請求なし)', '支付完成，位置已登记。(测试支付 · 不会实际扣款)', '付款完成，位置已登記。(測試付款 · 不會實際扣款)', 'Pago completado: tu lugar está registrado. (Pago de prueba · sin cargo real)', 'Paiement effectué : votre place est réservée. (Paiement test · aucun débit)', 'Zahlung abgeschlossen — Platz eingetragen. (Testzahlung · keine Belastung)', 'Thanh toán xong — chỗ đã được đăng ký. (Thanh toán thử · không bị trừ tiền)'],
+  '결제를 취소했어요.': ['Payment canceled.', '決済をキャンセルしました。', '已取消付款。', '已取消付款。', 'Pago cancelado.', 'Paiement annulé.', 'Zahlung abgebrochen.', 'Đã hủy thanh toán.'],
+  '결제 금액이 맞지 않아 등록하지 않았어요.': ["The amount didn't match, so it wasn't registered.", '金額が一致しないため登録しませんでした。', '金额不符，未登记。', '金額不符，未登記。', 'El importe no coincide; no se registró.', "Le montant ne correspond pas : non enregistré.", 'Betrag stimmt nicht, nicht eingetragen.', 'Số tiền không khớp nên chưa đăng ký.'],
+  '결제는 확인했지만 등록할 입력을 찾지 못했어요. 다시 등록해 주세요.': ["Payment confirmed, but we couldn't find your entry. Please register again.", '決済は確認できましたが、登録内容が見つかりませんでした。もう一度登録してください。', '已确认付款，但找不到登记内容，请重新登记。', '已確認付款，但找不到登記內容，請重新登記。', 'Pago confirmado, pero no encontramos tus datos. Regístrate de nuevo.', 'Paiement confirmé, mais vos informations sont introuvables. Réessayez.', 'Zahlung bestätigt, aber Eingabe nicht gefunden. Bitte erneut eintragen.', 'Đã xác nhận thanh toán nhưng không tìm thấy thông tin. Vui lòng đăng ký lại.'],
+  '결제한 계정과 지금 로그인한 계정이 달라요.': ['The paying account differs from the signed-in account.', '決済したアカウントと現在のアカウントが異なります。', '付款账号与当前登录账号不同。', '付款帳號與目前登入帳號不同。', 'La cuenta que pagó es distinta de la actual.', 'Le compte payeur diffère du compte connecté.', 'Zahlendes Konto weicht vom angemeldeten ab.', 'Tài khoản thanh toán khác tài khoản đang đăng nhập.'],
+  // ── 테마 엘리베이터 ──
+  '🛗 테마 엘리베이터': ['🛗 Theme Elevator', '🛗 テーマエレベーター', '🛗 主题电梯', '🛗 主題電梯', '🛗 Ascensor de temas', '🛗 Ascenseur des thèmes', '🛗 Themenaufzug', '🛗 Thang máy chủ đề'],
+  '테마 엘리베이터': ['Theme Elevator', 'テーマエレベーター', '主题电梯', '主題電梯', 'Ascensor de temas', 'Ascenseur des thèmes', 'Themenaufzug', 'Thang máy chủ đề'],
+  '가고 싶은 테마를 누르면 엘리베이터로 바로 이동해요.': ['Tap a theme to go there by elevator.', '行きたいテーマを押すとエレベーターですぐ移動します。', '点击想去的主题，即可乘电梯前往。', '點擊想去的主題，即可搭電梯前往。', 'Toca un tema para ir en ascensor.', "Touchez un thème pour y aller en ascenseur.", 'Tippe auf ein Thema, um mit dem Aufzug hinzufahren.', 'Nhấn chủ đề để đi thang máy đến đó.'],
+  '지금 여기': ['You are here', '現在地', '当前位置', '目前位置', 'Estás aquí', 'Vous êtes ici', 'Du bist hier', 'Bạn đang ở đây'],
+  '1F · 테마1': ['1F · Theme 1', '1F · テーマ1', '1F · 主题1', '1F · 主題1', '1F · Tema 1', '1F · Thème 1', '1F · Thema 1', '1F · Chủ đề 1'],
+  '2F · 테마2': ['2F · Theme 2', '2F · テーマ2', '2F · 主题2', '2F · 主題2', '2F · Tema 2', '2F · Thème 2', '2F · Thema 2', '2F · Chủ đề 2'],
+  '🌸 테마1 · 별빛 벚꽃 정원': ['🌸 Theme 1 · Starlight Cherry Garden', '🌸 テーマ1・星明かりの桜庭園', '🌸 主题1 · 星光樱花庭院', '🌸 主題1 · 星光櫻花庭院', '🌸 Tema 1 · Jardín de cerezos estelar', '🌸 Thème 1 · Jardin des cerisiers étoilé', '🌸 Thema 1 · Sternenlicht-Kirschgarten', '🌸 Chủ đề 1 · Vườn anh đào ánh sao'],
+  '🗼 테마2 · 등대 별빛 서고': ['🗼 Theme 2 · Starlight Lighthouse Library', '🗼 テーマ2・灯台の星明かり書庫', '🗼 主题2 · 灯塔星光书库', '🗼 主題2 · 燈塔星光書庫', '🗼 Tema 2 · Biblioteca del Faro Estelar', '🗼 Thème 2 · Bibliothèque du Phare étoilé', '🗼 Thema 2 · Leuchtturmbibliothek', '🗼 Chủ đề 2 · Thư viện Hải đăng'],
+  '밤하늘 아래 커다란 벚꽃나무와 원형 산책로를 따라 정원 10곳에 추모 자리가 있어요. 안내데스크·추억 공방·노을 언덕도 함께 둘러볼 수 있어요.': ['Under the night sky, memorial spots line 10 gardens along a great cherry tree and a circular path. Visit the Guide Desk, Memory Workshop and Sunset Hill too.', '夜空の下、大きな桜の木と円形の散歩道に沿って10の庭園に追悼区画があります。案内デスク・思い出工房・夕焼けの丘も巡れます。', '夜空下，沿着大樱花树和环形步道的10座庭院中设有纪念位置。还可以参观服务台、回忆工坊和晚霞山丘。', '夜空下，沿著大櫻花樹和環形步道的10座庭院中設有紀念位置。還可以參觀服務台、回憶工坊和晚霞山丘。', 'Bajo el cielo nocturno, 10 jardines con lugares conmemorativos rodean un gran cerezo. Visita también Recepción, el Taller y la Colina del atardecer.', "Sous le ciel nocturne, 10 jardins de places commémoratives entourent un grand cerisier. Visitez aussi l'accueil, l'atelier et la colline du couchant.", 'Unter dem Nachthimmel liegen Gedenkplätze in 10 Gärten rund um einen großen Kirschbaum. Besuche auch Infoschalter, Werkstatt und Abendhügel.', 'Dưới bầu trời đêm, 10 khu vườn tưởng niệm bao quanh cây anh đào lớn. Hãy ghé quầy hướng dẫn, xưởng kỷ niệm và đồi hoàng hôn.'],
+  '노을빛 바다 언덕 위 하얀 등대 안, 10층 서가 1,000칸에 추모 자리가 있어요. 해변 산책로와 정원, 대관람차도 함께 즐길 수 있어요.': ['Inside a white lighthouse on a sunset seaside hill, 1,000 memorial spots fill 10 floors of shelves. Enjoy the beach walk, gardens and Ferris wheel too.', '夕焼けの海辺の丘に立つ白い灯台の中、10階の書架に1,000の追悼区画があります。浜辺の散歩道や庭園、観覧車も楽しめます。', '在晚霞海边山丘上的白色灯塔内，10层书架共有1,000个纪念位置。还可以享受海滨步道、庭院和摩天轮。', '在晚霞海邊山丘上的白色燈塔內，10層書架共有1,000個紀念位置。還可以享受海濱步道、庭院和摩天輪。', 'Dentro de un faro blanco junto al mar, 1.000 lugares conmemorativos llenan 10 plantas de estantes. Disfruta del paseo, los jardines y la noria.', "Dans un phare blanc au bord de la mer, 1 000 places commémoratives sur 10 étages d'étagères. Profitez aussi de la plage, des jardins et de la grande roue.", 'In einem weißen Leuchtturm am Abendmeer liegen 1.000 Gedenkplätze auf 10 Regaletagen. Genieße auch Strandweg, Gärten und Riesenrad.', 'Trong ngọn hải đăng trắng bên biển hoàng hôn, 1.000 chỗ tưởng niệm trên 10 tầng kệ. Bạn cũng có thể dạo biển, ngắm vườn và đi đu quay.'],
+  '테마1로 이동 →': ['Go to Theme 1 →', 'テーマ1へ移動 →', '前往主题1 →', '前往主題1 →', 'Ir al Tema 1 →', 'Aller au thème 1 →', 'Zu Thema 1 →', 'Đến chủ đề 1 →'],
+  '테마2로 이동 →': ['Go to Theme 2 →', 'テーマ2へ移動 →', '前往主题2 →', '前往主題2 →', 'Ir al Tema 2 →', 'Aller au thème 2 →', 'Zu Thema 2 →', 'Đến chủ đề 2 →'],
+  '지금 이 테마에 있어요': ["You're in this theme", '現在このテーマにいます', '你正在这个主题', '你正在這個主題', 'Estás en este tema', 'Vous êtes dans ce thème', 'Du bist in diesem Thema', 'Bạn đang ở chủ đề này'],
+  '🗼 지금 테마2 · 등대 별빛 서고에 있어요.': ["🗼 You're already in Theme 2 · Lighthouse Library.", '🗼 現在テーマ2・灯台書庫にいます。', '🗼 你正在主题2 · 灯塔书库。', '🗼 你正在主題2 · 燈塔書庫。', '🗼 Ya estás en el Tema 2 · Biblioteca del Faro.', '🗼 Vous êtes déjà dans le thème 2 · Bibliothèque du Phare.', '🗼 Du bist schon in Thema 2 · Leuchtturmbibliothek.', '🗼 Bạn đang ở chủ đề 2 · Thư viện Hải đăng.'],
+  '🌸 지금 테마1 · 별빛 벚꽃 정원에 있어요.': ["🌸 You're already in Theme 1 · Cherry Garden.", '🌸 現在テーマ1・桜庭園にいます。', '🌸 你正在主题1 · 樱花庭院。', '🌸 你正在主題1 · 櫻花庭院。', '🌸 Ya estás en el Tema 1 · Jardín de cerezos.', '🌸 Vous êtes déjà dans le thème 1 · Jardin des cerisiers.', '🌸 Du bist schon in Thema 1 · Kirschgarten.', '🌸 Bạn đang ở chủ đề 1 · Vườn anh đào.'],
+  // ── 로딩 화면 ──
+  '노을빛 등대를 준비하고 있어요…': ['Preparing the sunset lighthouse…', '夕焼けの灯台を準備しています…', '正在准备晚霞灯塔…', '正在準備晚霞燈塔…', 'Preparando el faro al atardecer…', 'Préparation du phare au couchant…', 'Abendleuchtturm wird vorbereitet…', 'Đang chuẩn bị hải đăng hoàng hôn…'],
+  '노을 바다 위 등대에 소중한 기억의 불을 밝히고 있어요': ['Lighting precious memories in the lighthouse above the sunset sea', '夕焼けの海に立つ灯台に大切な記憶の灯をともしています', '正在为晚霞海上的灯塔点亮珍贵回忆之光', '正在為晚霞海上的燈塔點亮珍貴回憶之光', 'Encendiendo recuerdos queridos en el faro sobre el mar', 'Nous allumons de précieux souvenirs dans le phare au-dessus de la mer', 'Wir entzünden liebe Erinnerungen im Leuchtturm über dem Abendmeer', 'Đang thắp sáng những ký ức quý giá trên ngọn hải đăng'],
+  '그래픽을 다듬고 있어요…': ['Polishing the graphics…', 'グラフィックを整えています…', '正在优化画面…', '正在優化畫面…', 'Puliendo los gráficos…', 'Finition des graphismes…', 'Grafik wird verfeinert…', 'Đang hoàn thiện đồ họa…'],
+  '거의 다 됐어요…': ['Almost there…', 'もうすぐです…', '马上就好…', '馬上就好…', 'Casi listo…', 'Presque prêt…', 'Fast fertig…', 'Sắp xong rồi…'],
+  '준비 완료! 등대로 들어갑니다': ['Ready! Entering the lighthouse', '準備完了！灯台に入ります', '准备完成！进入灯塔', '準備完成！進入燈塔', '¡Listo! Entrando al faro', 'Prêt ! Entrée dans le phare', 'Fertig! Hinein in den Leuchtturm', 'Sẵn sàng! Vào hải đăng'],
+  '불러오지 못했어요. 새로고침 후 다시 시도해 주세요.': ["Couldn't load. Please refresh and try again.", '読み込めませんでした。再読み込みしてください。', '加载失败，请刷新后重试。', '載入失敗，請重新整理後再試。', 'No se pudo cargar. Recarga e inténtalo.', 'Échec du chargement. Actualisez et réessayez.', 'Laden fehlgeschlagen. Bitte neu laden.', 'Không tải được. Vui lòng tải lại.'],
+  // ── 게시판 ──
+  '🏛️ 별빛 서고 석재 게시판': ['🏛️ Library Stone Board', '🏛️ 星明かり書庫の石の掲示板', '🏛️ 星光书库石制留言板', '🏛️ 星光書庫石製留言板', '🏛️ Tablón de piedra de la biblioteca', '🏛️ Tableau de pierre de la bibliothèque', '🏛️ Steintafel der Bibliothek', '🏛️ Bảng đá thư viện'],
+  '등대 별빛 서고를 찾은 보호자님들이 따뜻한 안부와 추억을 나누는 석재 게시판입니다.': ['A stone board where guardians visiting the lighthouse library share warm greetings and memories.', '灯台書庫を訪れた保護者の皆さまが温かい挨拶と思い出を分かち合う石の掲示板です。', '这是到访灯塔书库的守护者们分享温暖问候与回忆的石制留言板。', '這是到訪燈塔書庫的守護者們分享溫暖問候與回憶的石製留言板。', 'Un tablón de piedra donde los guardianes comparten saludos y recuerdos.', 'Un tableau de pierre où les gardiens partagent mots chaleureux et souvenirs.', 'Eine Steintafel, auf der Hüter herzliche Grüße und Erinnerungen teilen.', 'Bảng đá nơi những người giám hộ chia sẻ lời hỏi thăm và kỷ niệm.'],
+  // ── 등록 자리 확인 (별빛 기능) ──
+  '📍 등록 자리 확인': ['📍 My registered spots', '📍 登録区画の確認', '📍 查看已登记位置', '📍 查看已登記位置', '📍 Mis lugares', '📍 Mes places', '📍 Meine Plätze', '📍 Chỗ đã đăng ký'],
+  '불러오는 중…': ['Loading…', '読み込み中…', '加载中…', '載入中…', 'Cargando…', 'Chargement…', 'Wird geladen…', 'Đang tải…'],
+  '내가 등록한 자리를 한눈에 보고 바로 찾아갈 수 있어요.': ['See all your registered spots and jump right to them.', '登録した区画を一目で確認し、すぐに向かえます。', '一眼查看你登记的位置并直接前往。', '一眼查看你登記的位置並直接前往。', 'Mira todos tus lugares y ve directamente a ellos.', 'Voyez toutes vos places et allez-y directement.', 'Sieh alle deine Plätze und geh direkt hin.', 'Xem các chỗ bạn đã đăng ký và đến ngay.'],
+  '🌸 1층 벚꽃 정원': ['🌸 1F Cherry Garden', '🌸 1階 桜庭園', '🌸 一层 樱花庭院', '🌸 一樓 櫻花庭院', '🌸 P1 Jardín de cerezos', '🌸 1er Jardin des cerisiers', '🌸 1. OG Kirschgarten', '🌸 Tầng 1 Vườn anh đào'],
+  '🗼 2층 등대 별빛 서고': ['🗼 2F Lighthouse Library', '🗼 2階 灯台書庫', '🗼 二层 灯塔书库', '🗼 二樓 燈塔書庫', '🗼 P2 Biblioteca del Faro', '🗼 2e Bibliothèque du Phare', '🗼 2. OG Leuchtturmbibliothek', '🗼 Tầng 2 Thư viện Hải đăng'],
+  '아직 등록한 자리가 없어요.': ["You haven't registered a spot yet.", 'まだ登録した区画がありません。', '你还没有登记位置。', '你還沒有登記位置。', 'Aún no has registrado ningún lugar.', "Vous n'avez encore aucune place.", 'Du hast noch keinen Platz.', 'Bạn chưa đăng ký chỗ nào.'],
+  '자리 등록하기': ['Register a spot', '区画を登録する', '登记位置', '登記位置', 'Registrar un lugar', 'Réserver une place', 'Platz eintragen', 'Đăng ký chỗ'],
+  '로그인하면 내가 등록한 자리를 모두 볼 수 있어요.': ['Sign in to see all your registered spots.', 'ログインすると登録した区画をすべて確認できます。', '登录后即可查看你登记的所有位置。', '登入後即可查看你登記的所有位置。', 'Inicia sesión para ver todos tus lugares.', 'Connectez-vous pour voir toutes vos places.', 'Melde dich an, um alle deine Plätze zu sehen.', 'Đăng nhập để xem tất cả chỗ của bạn.'],
+  '로그인': ['Sign in', 'ログイン', '登录', '登入', 'Iniciar sesión', 'Se connecter', 'Anmelden', 'Đăng nhập'],
+  '자리 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.': ["Couldn't load your spots. Please try again shortly.", '区画一覧を読み込めませんでした。しばらくしてからお試しください。', '无法加载位置列表，请稍后再试。', '無法載入位置列表，請稍後再試。', 'No se pudieron cargar tus lugares. Inténtalo más tarde.', 'Impossible de charger vos places. Réessayez plus tard.', 'Plätze konnten nicht geladen werden. Bitte später erneut.', 'Không tải được danh sách chỗ. Vui lòng thử lại sau.'],
+  '순간이동': ['Teleport', '瞬間移動', '瞬间移动', '瞬間移動', 'Teletransportar', 'Téléporter', 'Teleportieren', 'Dịch chuyển'],
+  '테마2로 이동': ['Go to Theme 2', 'テーマ2へ移動', '前往主题2', '前往主題2', 'Ir al Tema 2', 'Aller au thème 2', 'Zu Thema 2', 'Đến chủ đề 2'],
+  // ── 정원 안내 지도 (1층) ──
+  '벚나무': ['Cherry tree', '桜の木', '樱花树', '櫻花樹', 'Cerezo', 'Cerisier', 'Kirschbaum', 'Cây anh đào'],
+  '기억상점 (공방)': ['Memory Shop (Workshop)', '思い出ショップ(工房)', '回忆商店(工坊)', '回憶商店(工坊)', 'Tienda de recuerdos (taller)', 'Boutique des souvenirs (atelier)', 'Erinnerungsladen (Werkstatt)', 'Cửa hàng kỷ niệm (xưởng)'],
+  '🌅 노을 언덕 ↑': ['🌅 Sunset Hill ↑', '🌅 夕焼けの丘 ↑', '🌅 晚霞山丘 ↑', '🌅 晚霞山丘 ↑', '🌅 Colina del atardecer ↑', '🌅 Colline du couchant ↑', '🌅 Abendhügel ↑', '🌅 Đồi hoàng hôn ↑'],
+  '↑ 입구': ['↑ Entrance', '↑ 入口', '↑ 入口', '↑ 入口', '↑ Entrada', '↑ Entrée', '↑ Eingang', '↑ Lối vào'],
+  // ── 사전 운영 (정식 출시 전 접속 제한) ──
+  'PetStarway · 사전 운영': ['PetStarway · Pre-launch', 'PetStarway · プレオープン', 'PetStarway · 预运营', 'PetStarway · 預營運', 'PetStarway · Prelanzamiento', 'PetStarway · Pré-lancement', 'PetStarway · Vorabbetrieb', 'PetStarway · Vận hành thử'],
+  '현재 일반 공개 전입니다. 승인된 운영자·팀원·PG 심사자 계정으로 로그인해주세요.': ['Not yet open to the public. Please sign in with an approved operator, team or reviewer account.', '現在一般公開前です。承認された運営者・チーム・審査担当のアカウントでログインしてください。', '目前尚未公开。请使用已批准的运营者、团队或审核账号登录。', '目前尚未公開。請使用已核准的營運者、團隊或審核帳號登入。', 'Aún no está abierto al público. Inicia sesión con una cuenta aprobada.', "Pas encore ouvert au public. Connectez-vous avec un compte approuvé.", 'Noch nicht öffentlich. Bitte mit einem freigegebenen Konto anmelden.', 'Chưa mở công khai. Vui lòng đăng nhập bằng tài khoản đã được duyệt.'],
+  '로그인된 계정은 접근 승인이 필요합니다. 승인된 운영자·팀원·PG 심사자만 이용할 수 있습니다.': ['This account needs access approval. Only approved operators, team members and reviewers can enter.', 'ログイン中のアカウントにはアクセス承認が必要です。承認された運営者・チーム・審査担当のみ利用できます。', '当前账号需要访问授权。仅限已批准的运营者、团队成员和审核人员使用。', '目前帳號需要存取授權。僅限已核准的營運者、團隊成員和審核人員使用。', 'Esta cuenta necesita aprobación. Solo cuentas aprobadas pueden entrar.', "Ce compte nécessite une approbation. Seuls les comptes approuvés peuvent entrer.", 'Dieses Konto braucht eine Freigabe. Nur freigegebene Konten haben Zugang.', 'Tài khoản này cần được duyệt. Chỉ tài khoản đã duyệt mới vào được.'],
+  '접근 상태를 확인하지 못했습니다. 잠시 후 다시 확인해주세요.': ["Couldn't check access. Please try again shortly.", 'アクセス状態を確認できませんでした。しばらくしてからご確認ください。', '无法确认访问状态，请稍后再试。', '無法確認存取狀態，請稍後再試。', 'No se pudo comprobar el acceso. Inténtalo más tarde.', "Impossible de vérifier l'accès. Réessayez plus tard.", 'Zugang konnte nicht geprüft werden. Bitte später erneut.', 'Không kiểm tra được quyền truy cập. Vui lòng thử lại sau.'],
+  '카카오 로그인': ['Sign in with Kakao', 'カカオでログイン', 'Kakao登录', 'Kakao登入', 'Iniciar con Kakao', 'Connexion Kakao', 'Mit Kakao anmelden', 'Đăng nhập Kakao'],
+  'Google 로그인': ['Sign in with Google', 'Googleでログイン', 'Google登录', 'Google登入', 'Iniciar con Google', 'Connexion Google', 'Mit Google anmelden', 'Đăng nhập Google'],
+  'Apple 로그인': ['Sign in with Apple', 'Appleでログイン', 'Apple登录', 'Apple登入', 'Iniciar con Apple', 'Connexion Apple', 'Mit Apple anmelden', 'Đăng nhập Apple'],
+  '기존 이메일 로그인': ['Sign in with email', 'メールでログイン', '邮箱登录', '電子郵件登入', 'Iniciar con correo', 'Connexion par e-mail', 'Mit E-Mail anmelden', 'Đăng nhập bằng email'],
+  '접근 상태 다시 확인': ['Check access again', 'アクセス状態を再確認', '重新检查访问状态', '重新檢查存取狀態', 'Volver a comprobar', "Revérifier l'accès", 'Zugang erneut prüfen', 'Kiểm tra lại'],
+  '이용약관': ['Terms', '利用規約', '使用条款', '使用條款', 'Términos', 'Conditions', 'Nutzungsbedingungen', 'Điều khoản'],
+  '개인정보처리방침': ['Privacy', 'プライバシーポリシー', '隐私政策', '隱私權政策', 'Privacidad', 'Confidentialité', 'Datenschutz', 'Quyền riêng tư'],
+  '환불정책': ['Refunds', '返金ポリシー', '退款政策', '退款政策', 'Reembolsos', 'Remboursements', 'Rückerstattung', 'Hoàn tiền'],
+};
+
+// 숫자·이름이 들어가는 문장: [정규식, (m, lang) => 번역]
+const RULES = [
+  [/^서가 (\d+) · (\d+)번 칸$/, (m, i) => [`Shelf ${m[1]} · Spot ${m[2]}`, `書架${m[1]}・${m[2]}番`, `书架${m[1]} · ${m[2]}号位`, `書架${m[1]} · ${m[2]}號位`, `Estante ${m[1]} · Lugar ${m[2]}`, `Étagère ${m[1]} · Place ${m[2]}`, `Regal ${m[1]} · Platz ${m[2]}`, `Kệ ${m[1]} · Chỗ ${m[2]}`][i]],
+  [/^빈자리 · 서가 (\d+) · (\d+)번 칸$/, (m, i) => [`Available · Shelf ${m[1]} · Spot ${m[2]}`, `空き・書架${m[1]}・${m[2]}番`, `空位 · 书架${m[1]} · ${m[2]}号位`, `空位 · 書架${m[1]} · ${m[2]}號位`, `Libre · Estante ${m[1]} · Lugar ${m[2]}`, `Libre · Étagère ${m[1]} · Place ${m[2]}`, `Frei · Regal ${m[1]} · Platz ${m[2]}`, `Trống · Kệ ${m[1]} · Chỗ ${m[2]}`][i]],
+  [/^2층 등대 별빛 서고 · 서가 (\d+) · (\d+)번 칸(.*)$/, (m, i) => [`2F Lighthouse Library · Shelf ${m[1]} · Spot ${m[2]}`, `2階 灯台書庫・書架${m[1]}・${m[2]}番`, `二层 灯塔书库 · 书架${m[1]} · ${m[2]}号位`, `二樓 燈塔書庫 · 書架${m[1]} · ${m[2]}號位`, `P2 Biblioteca del Faro · Estante ${m[1]} · Lugar ${m[2]}`, `2e Bibliothèque du Phare · Étagère ${m[1]} · Place ${m[2]}`, `2. OG Leuchtturmbibliothek · Regal ${m[1]} · Platz ${m[2]}`, `Tầng 2 Thư viện Hải đăng · Kệ ${m[1]} · Chỗ ${m[2]}`][i] + m[3]],
+  [/^등대 별빛 서고 · (LH-\d+-\d+)$/, (m, i) => `${EXTRA_KO_MAP['등대 별빛 서고'][i]} · ${m[1]}`],
+  [/^([○●★]) (\d+)단 (\d+)열$/, (m, i) => `${m[1]} ` + [`Row ${m[2]} · Col ${m[3]}`, `${m[2]}段${m[3]}列`, `第${m[2]}层第${m[3]}列`, `第${m[2]}層第${m[3]}列`, `Fila ${m[2]} · Col ${m[3]}`, `Rang ${m[2]} · Col ${m[3]}`, `Reihe ${m[2]} · Sp ${m[3]}`, `Hàng ${m[2]} · Cột ${m[3]}`][i]],
+  [/^서가 (\d+)$/, (m, i) => [`Shelf ${m[1]}`, `書架${m[1]}`, `书架${m[1]}`, `書架${m[1]}`, `Estante ${m[1]}`, `Étagère ${m[1]}`, `Regal ${m[1]}`, `Kệ ${m[1]}`][i]],
+  [/^벽 (\d+)$/, (m, i) => [`Wall ${m[1]}`, `壁${m[1]}`, `墙${m[1]}`, `牆${m[1]}`, `Pared ${m[1]}`, `Mur ${m[1]}`, `Wand ${m[1]}`, `Tường ${m[1]}`][i]],
+  [/^2층 · 서가 (\d+)$/, (m, i) => [`2F · Shelf ${m[1]}`, `2階 · 書架${m[1]}`, `2层 · 书架${m[1]}`, `2樓 · 書架${m[1]}`, `P2 · Estante ${m[1]}`, `2e · Étagère ${m[1]}`, `2. OG · Regal ${m[1]}`, `Tầng 2 · Kệ ${m[1]}`][i]],
+  [/^등대 별빛 서고 · 서가 (\d+) · 빈자리 ([\d,]+)칸 · 원하는 칸을 고르세요\.$/, (m, i) => [`Lighthouse Library · Shelf ${m[1]} · ${m[2]} available · Pick a spot.`, `灯台書庫・書架${m[1]}・空き${m[2]}区画・区画を選んでください。`, `灯塔书库 · 书架${m[1]} · 空位${m[2]}个 · 请选择位置。`, `燈塔書庫 · 書架${m[1]} · 空位${m[2]}個 · 請選擇位置。`, `Biblioteca del Faro · Estante ${m[1]} · ${m[2]} libres · Elige un lugar.`, `Bibliothèque du Phare · Étagère ${m[1]} · ${m[2]} libres · Choisissez une place.`, `Leuchtturmbibliothek · Regal ${m[1]} · ${m[2]} frei · Wähle einen Platz.`, `Thư viện Hải đăng · Kệ ${m[1]} · ${m[2]} chỗ trống · Hãy chọn chỗ.`][i]],
+  [/^서가 10층 · 1,000칸 · 빈자리 ([\d,]+)칸$/, (m, i) => [`10 floors · 1,000 spots · ${m[1]} available`, `書架10階・1,000区画・空き${m[1]}`, `书架10层 · 1,000个位置 · 空位${m[1]}`, `書架10層 · 1,000個位置 · 空位${m[1]}`, `10 plantas · 1.000 lugares · ${m[1]} libres`, `10 étages · 1 000 places · ${m[1]} libres`, `10 Etagen · 1.000 Plätze · ${m[1]} frei`, `10 tầng · 1.000 chỗ · ${m[1]} trống`][i]],
+  [/^등대와 바다를 불러오고 있어요… (\d+)%$/, (m, i) => [`Loading the lighthouse and sea… ${m[1]}%`, `灯台と海を読み込んでいます… ${m[1]}%`, `正在加载灯塔和大海… ${m[1]}%`, `正在載入燈塔和大海… ${m[1]}%`, `Cargando el faro y el mar… ${m[1]}%`, `Chargement du phare et de la mer… ${m[1]}%`, `Leuchtturm und Meer werden geladen… ${m[1]}%`, `Đang tải hải đăng và biển… ${m[1]}%`][i]],
+  [/^💳 (LH-\d+-\d+) 자리 등록이 완료됐어요\. \(테스트 결제 · 실제 출금 없음\) 별빛 기능 › 등록 자리 확인에서 볼 수 있어요\.$/, (m, i) => [`💳 Spot ${m[1]} is registered. (Test payment · no real charge) See it in Starlight menu › My registered spots.`, `💳 区画${m[1]}の登録が完了しました。(テスト決済・実際の出金なし) 星明かり機能 › 登録区画の確認で見られます。`, `💳 位置${m[1]}已登记。(测试支付 · 无实际扣款) 可在星光功能 › 查看已登记位置中查看。`, `💳 位置${m[1]}已登記。(測試付款 · 無實際扣款) 可在星光功能 › 查看已登記位置中查看。`, `💳 Lugar ${m[1]} registrado. (Pago de prueba · sin cargo) Míralo en Menú › Mis lugares.`, `💳 Place ${m[1]} réservée. (Paiement test · aucun débit) Voir dans Menu › Mes places.`, `💳 Platz ${m[1]} eingetragen. (Testzahlung · keine Belastung) Siehe Menü › Meine Plätze.`, `💳 Đã đăng ký chỗ ${m[1]}. (Thanh toán thử · không trừ tiền) Xem tại Menu › Chỗ đã đăng ký.`][i]],
+  [/^💳 결제가 완료되지 않았어요(.*)\. 다시 시도해 주세요\.$/, (m, i) => [`💳 Payment wasn't completed${m[1]}. Please try again.`, `💳 決済が完了しませんでした${m[1]}。もう一度お試しください。`, `💳 支付未完成${m[1]}。请重试。`, `💳 付款未完成${m[1]}。請重試。`, `💳 El pago no se completó${m[1]}. Inténtalo de nuevo.`, `💳 Le paiement n'a pas abouti${m[1]}. Réessayez.`, `💳 Zahlung nicht abgeschlossen${m[1]}. Bitte erneut versuchen.`, `💳 Thanh toán chưa hoàn tất${m[1]}. Vui lòng thử lại.`][i]],
+  [/^내가 등록한 자리 (\d+)개 · 누르면 그 자리로 순간이동해요\.$/, (m, i) => [`${m[1]} registered spot(s) · Tap to teleport there.`, `登録した区画 ${m[1]}件・押すとその区画へ瞬間移動します。`, `已登记位置${m[1]}个 · 点击即可瞬间移动。`, `已登記位置${m[1]}個 · 點擊即可瞬間移動。`, `${m[1]} lugar(es) · Toca para teletransportarte.`, `${m[1]} place(s) · Touchez pour vous téléporter.`, `${m[1]} Platz/Plätze · Tippen zum Teleportieren.`, `${m[1]} chỗ đã đăng ký · Nhấn để dịch chuyển.`][i]],
+  [/^1층 · 정원 (\d+) · 벽 (\d+) · (\d+)단 (\d+)열$/, (m, i) => [`1F · Garden ${m[1]} · Wall ${m[2]} · Row ${m[3]} Col ${m[4]}`, `1階・庭園${m[1]}・壁${m[2]}・${m[3]}段${m[4]}列`, `一层 · 庭院${m[1]} · 墙${m[2]} · 第${m[3]}层第${m[4]}列`, `一樓 · 庭院${m[1]} · 牆${m[2]} · 第${m[3]}層第${m[4]}列`, `P1 · Jardín ${m[1]} · Pared ${m[2]} · Fila ${m[3]} Col ${m[4]}`, `1er · Jardin ${m[1]} · Mur ${m[2]} · Rang ${m[3]} Col ${m[4]}`, `1. OG · Garten ${m[1]} · Wand ${m[2]} · Reihe ${m[3]} Sp ${m[4]}`, `Tầng 1 · Vườn ${m[1]} · Tường ${m[2]} · Hàng ${m[3]} Cột ${m[4]}`][i]],
+  [/^2층 · 서가 (\d+) · (\d+)번 칸 \(테스트 결제\)$/, (m, i) => [`2F · Shelf ${m[1]} · Spot ${m[2]} (test payment)`, `2階・書架${m[1]}・${m[2]}番(テスト決済)`, `二层 · 书架${m[1]} · ${m[2]}号位(测试支付)`, `二樓 · 書架${m[1]} · ${m[2]}號位(測試付款)`, `P2 · Estante ${m[1]} · Lugar ${m[2]} (pago de prueba)`, `2e · Étagère ${m[1]} · Place ${m[2]} (paiement test)`, `2. OG · Regal ${m[1]} · Platz ${m[2]} (Testzahlung)`, `Tầng 2 · Kệ ${m[1]} · Chỗ ${m[2]} (thanh toán thử)`][i]],
+  [/^결제는 됐지만 자리 저장에 실패했어요: (.*)$/, (m, i) => [`Payment went through, but saving the spot failed: ${m[1]}`, `決済は完了しましたが、区画の保存に失敗しました: ${m[1]}`, `已付款，但保存位置失败：${m[1]}`, `已付款，但儲存位置失敗：${m[1]}`, `El pago se realizó, pero no se pudo guardar: ${m[1]}`, `Paiement effectué, mais enregistrement échoué : ${m[1]}`, `Bezahlt, aber Speichern fehlgeschlagen: ${m[1]}`, `Đã thanh toán nhưng lưu chỗ thất bại: ${m[1]}`][i]],
+];
+const LANG_IDX = { en: 0, ja: 1, 'zh-CN': 2, 'zh-TW': 3, es: 4, fr: 5, de: 6, vi: 7 };
+
+/** 한국어 문장 하나를 현재 언어로 (없으면 그대로) */
+export function tx(ko) {
+  const s = String(ko ?? '');
+  const i = LANG_IDX[getLang()];
+  if (i === undefined || !s) return s;
+  if (EXTRA_KO_MAP[s]) return EXTRA_KO_MAP[s][i] ?? s;
+  for (const [re, fn] of RULES) { const m = s.match(re); if (m) { try { return fn(m, i) ?? s; } catch { return s; } } }
+  return s;
+}
+
+// 화면 글자 자동 번역 (정확히 같은 문장 + 숫자 패턴). 원문 한국어는 노드에 기억해 두고, 내가 바꾼 값과 바깥에서 바꾼 값을 구분함
+const ATTRS = ['aria-label', 'title', 'placeholder', 'alt'];
+const known = (t) => !!EXTRA_KO_MAP[t] || RULES.some(([re]) => re.test(t));
+function translateText(node) {
+  const p = node.parentElement;
+  if (!p || p.closest('script,style,textarea,[contenteditable=true]')) return;
+  if (node._xKo === undefined) {
+    const raw = node.nodeValue || ''; const t = raw.trim();
+    if (!t || !/[가-힣]/.test(t) || !known(t)) return;
+    const at = raw.indexOf(t);
+    node._xKo = t; node._xPad = [raw.slice(0, at), raw.slice(at + t.length)];
+  }
+  const v = node._xPad[0] + tx(node._xKo) + node._xPad[1];
+  node._xLast = v;
+  if (node.nodeValue !== v) node.nodeValue = v;
+}
+function translateAttrs(el) {
+  for (const a of ATTRS) {
+    if (!el.hasAttribute?.(a)) continue;
+    const key = '_xA_' + a; const cur = el.getAttribute(a);
+    if (!el[key] || (el[key].last !== cur)) { const t = (cur || '').trim(); if (!t || !/[가-힣]/.test(t) || !known(t)) continue; el[key] = { ko: t }; }
+    const v = tx(el[key].ko); el[key].last = v; if (cur !== v) el.setAttribute(a, v);
+  }
+}
+function translateNode(root) {
+  if (!root) return;
+  if (root.nodeType === 3) { translateText(root); return; }
+  if (root.nodeType !== 1 || root.closest?.('script,style,textarea,[contenteditable=true],.ace_editor')) return;
+  translateAttrs(root);
+  for (const el of root.querySelectorAll?.('[aria-label],[title],[placeholder],[alt]') || []) translateAttrs(el);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let n; while ((n = walker.nextNode())) translateText(n);
+}
+
+let installed = false;
+const redrawers = new Set();
+/** 3D 간판 등 캔버스 글자: 언어가 바뀌면 다시 그리기 */
+export function onLangRedraw(fn) { redrawers.add(fn); try { fn(); } catch {} return () => redrawers.delete(fn); }
+
+export function installExtraI18n() {
+  if (installed || typeof document === 'undefined') return;
+  installed = true;
+  const all = () => { translateNode(document.body); for (const f of redrawers) { try { f(); } catch {} } };
+  window.addEventListener('petstarway-lang-change', () => requestAnimationFrame(all));
+  let queued = new Set(), timer = 0;
+  const mo = new MutationObserver((list) => {
+    for (const r of list) {
+      if (r.type === 'characterData') { const n = r.target; if (n._xLast !== undefined && n.nodeValue === n._xLast) continue; n._xKo = undefined; n._xLast = undefined; queued.add(n); }
+      else for (const n of r.addedNodes) queued.add(n);
+    }
+    if (!timer) timer = requestAnimationFrame(() => { timer = 0; const q = queued; queued = new Set(); if (getLang() === 'ko') return; for (const n of q) if (n.isConnected) translateNode(n); });
+  });
+  mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+  if (getLang() !== 'ko') all();
+}
