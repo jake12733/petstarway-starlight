@@ -7,6 +7,7 @@
 export const NAME_TOKENS = [
   ['반려동물', ['your pet', 'あなたのペット', '你的宠物', '你的寵物', 'tu mascota', 'votre compagnon', 'dein Haustier', 'thú cưng của bạn']],
   ['소망이', ['Somang', 'ソマン', 'Somang', 'Somang', 'Somang', 'Somang', 'Somang', 'Somang']],
+  ['보리', ['Bori', 'ボリ', 'Bori', 'Bori', 'Bori', 'Bori', 'Bori', 'Bori']],
 ];
 
 export const MORE_KO_MAP = {
