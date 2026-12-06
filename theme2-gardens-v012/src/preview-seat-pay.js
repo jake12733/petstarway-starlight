@@ -3,6 +3,10 @@
 // PC: 결제창 팝업 → 결과를 바로 받아 이어서 저장 / 모바일: 결제 후 이 페이지로 돌아와서 저장
 const TEST_CLIENT_KEY = 'test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm'; // 토스 공식 문서용 테스트 키 (결제창형)
 const AMOUNT = 2900, ORDER_NAME = '추모 자리 1개월 이용권';
+// 펫스타웨이 토스 테스트 클라이언트 키(test_ck_…)가 preview-pay-config.json에 있으면 본섭과 같은 카드 결제창(결제창 구버전)을 씀
+let cfgP = null;
+const loadCfg = () => cfgP ||= fetch('preview-pay-config.json?r=' + Date.now()).then((r) => r.ok ? r.json() : {}).catch(() => ({}));
+const ownTestKey = async () => { const c = await loadCfg(); return /^test_ck_[A-Za-z0-9]+$/.test(c?.clientKey || '') ? c.clientKey : null; };
 const DB_NAME = 'petstarway-preview-pay', STORE = 'drafts';
 
 function idb() {
@@ -45,6 +49,26 @@ export async function previewSeatPay(client, item) {
   // 자리 등록 화면이 열려 있으면 다른 화면 요소를 숨기는 규칙이 있어, 토스 결제창만 예외로 보이게 함
   if (!document.getElementById('pswTossVisible')) { const st = document.createElement('style'); st.id = 'pswTossVisible'; st.textContent = 'body > [id^="__tosspayments"]:not(#_psw_a):not(#_psw_b):not(#_psw_c){visibility:visible!important}'; document.head.append(st); }
   const Toss = await sdk();
+  const ck = await ownTestKey();
+  if (ck) { // 본섭과 같은 카드 결제창
+    const payment = Toss(ck).payment({ customerKey: customerKeyFor(client.sub) });
+    const back = location.origin + location.pathname;
+    let res;
+    try {
+      const req = { method: 'CARD', amount: { currency: 'KRW', value: AMOUNT }, orderId, orderName: ORDER_NAME };
+      if (mobile) Object.assign(req, { windowTarget: 'self', successUrl: back + '?previewPay=success', failUrl: back + '?previewPay=fail' });
+      res = await payment.requestPayment(req);
+    } catch (e) {
+      if (mobile) { try { await draftTake(orderId); } catch {} }
+      const code = e?.code || '';
+      throw Object.assign(Error(code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요.' : (e?.message || '결제를 완료하지 못했어요.')), { code });
+    }
+    if (mobile) return new Promise(() => {});
+    if (Number(res?.amount?.value ?? res?.amount) !== AMOUNT) throw Error('결제 금액이 맞지 않아 등록하지 않았어요.');
+    const card0 = await client.save(item);
+    toast('결제가 완료되어 자리 등록이 끝났어요. (테스트 결제 · 실제 청구 없음)');
+    return card0;
+  }
   const widgets = Toss(TEST_CLIENT_KEY).widgets({ customerKey: customerKeyFor(client.sub) });
   await widgets.setAmount({ currency: 'KRW', value: AMOUNT });
   const win = await widgets.renderPaymentWindow({ orderName: ORDER_NAME, variantKey: { paymentMethod: 'DEFAULT', agreement: 'AGREEMENT' } });
