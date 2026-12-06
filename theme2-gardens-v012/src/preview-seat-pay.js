@@ -1,6 +1,7 @@
 // GitHub 프리뷰 전용: 테마1 자리 등록 전 토스페이먼츠 결제창(테스트)을 띄우고, 결제가 끝나면 자리를 저장합니다.
 // 본섭(cognito 모드)에서는 쓰이지 않습니다. 실제 돈은 나가지 않는 토스 공식 문서 테스트 키입니다.
-const TEST_CLIENT_KEY = 'test_ck_D5GePWvyJnrK0W0k6q8gLzN97Eoq';
+// PC: 결제창 팝업 → 결과를 바로 받아 이어서 저장 / 모바일: 결제 후 이 페이지로 돌아와서 저장
+const TEST_CLIENT_KEY = 'test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm'; // 토스 공식 문서용 테스트 키 (결제창형)
 const AMOUNT = 2900, ORDER_NAME = '추모 자리 1개월 이용권';
 const DB_NAME = 'petstarway-preview-pay', STORE = 'drafts';
 
@@ -26,30 +27,45 @@ function sdk() {
 }
 const rand = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
 
+const isMobile = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+function customerKeyFor(sub) {
+  const k = 'petstarway.previewCustomerKey.' + sub;
+  let v = ''; try { v = localStorage.getItem(k) || ''; } catch {}
+  if (!/^[A-Za-z0-9\-_=.@]{22,}$/.test(v)) { v = 'psw-' + crypto.randomUUID(); try { localStorage.setItem(k, v); } catch {} }
+  return v;
+}
+let openWin = null;
+
 export async function previewSeatPay(client, item) {
   if (!client.sub) throw Error('로그인 후 등록해주세요.');
+  if (openWin) { try { await openWin.destroy(); } catch {} openWin = null; }
   const orderId = 'psw_preview_' + Date.now().toString(36) + '_' + rand(10);
-  await draftPut(orderId, { owner: client.sub, item: { id: item.id, name: item.name, age: item.age, description: item.description || '', scope: item.scope, photo: item.photo || null }, at: Date.now() });
+  const mobile = isMobile();
+  if (mobile) await draftPut(orderId, { owner: client.sub, item: { id: item.id, name: item.name, age: item.age, description: item.description || '', scope: item.scope, photo: item.photo || null }, at: Date.now() });
   const Toss = await sdk();
+  const widgets = Toss(TEST_CLIENT_KEY).widgets({ customerKey: customerKeyFor(client.sub) });
+  await widgets.setAmount({ currency: 'KRW', value: AMOUNT });
+  const win = await widgets.renderPaymentWindow({ orderName: ORDER_NAME, variantKey: { paymentMethod: 'DEFAULT', agreement: 'AGREEMENT' } });
+  openWin = win;
   const back = location.origin + location.pathname;
-  const customerKey = ('psw-' + String(client.sub).replace(/[^A-Za-z0-9\-_=.@]/g, '')).slice(0, 50);
-  window.__pswPreviewPay = { orderId, at: Date.now() };
-  try {
-    await Toss(TEST_CLIENT_KEY).payment({ customerKey }).requestPayment({
-      method: 'CARD',
-      amount: { currency: 'KRW', value: AMOUNT },
-      orderId, orderName: ORDER_NAME,
-      successUrl: back + '?previewPay=success',
-      failUrl: back + '?previewPay=fail',
-      card: { useEscrow: false, flowMode: 'DEFAULT', useCardPoint: false, useAppCardOnly: false },
+  const result = await new Promise((resolve, reject) => {
+    win.on('cancel', () => reject(Object.assign(Error('결제를 취소했어요. 사진과 입력은 유지됩니다. 다시 결제하려면 버튼을 눌러 주세요.'), { code: 'USER_CANCEL' })));
+    win.on('paymentRequest', async () => {
+      try {
+        const req = { orderId, orderName: ORDER_NAME };
+        if (mobile) Object.assign(req, { successUrl: back + '?previewPay=success', failUrl: back + '?previewPay=fail' });
+        resolve(await widgets.requestPayment(req));
+      } catch (e) {
+        const code = e?.code || '';
+        reject(Object.assign(Error(code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요. 사진과 입력은 유지됩니다. 다시 결제하려면 버튼을 눌러 주세요.' : (e?.message || '결제를 완료하지 못했어요.') + ' 사진과 입력은 유지됩니다.'), { code }));
+      }
     });
-  } catch (e) {
-    try { await draftTake(orderId); } catch {}
-    const code = e?.code || '';
-    if (code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED') throw Error('결제를 취소했어요. 사진과 입력은 유지됩니다. 다시 결제하려면 버튼을 눌러 주세요.');
-    throw Error((e?.message || '결제창을 열지 못했어요.') + ' 사진과 입력은 유지됩니다.');
-  }
-  return new Promise(() => {}); // 결제 완료 페이지로 이동 중
+  }).finally(async () => { try { await win.destroy(); } catch {} if (openWin === win) openWin = null; }).catch(async (e) => { if (mobile) { try { await draftTake(orderId); } catch {} } throw e; });
+  if (mobile) return new Promise(() => {}); // 모바일: 결제 페이지로 이동 중
+  if (Number(result?.amount?.value ?? result?.amount) !== AMOUNT) throw Error('결제 금액이 맞지 않아 등록하지 않았어요. 사진과 입력은 유지됩니다.');
+  const card = await client.save(item); // PC: 테스트 결제 완료 → 바로 자리 저장
+  toast('결제가 완료되어 자리 등록이 끝났어요. (테스트 결제 · 실제 청구 없음)');
+  return card;
 }
 
 function toast(msg, ok = true) {
