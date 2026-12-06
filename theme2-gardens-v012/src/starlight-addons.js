@@ -11,9 +11,9 @@
  */
 
 import { mountStarlightSocial } from './starlight-social.js?v=20261206npc1';
-import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261206pay1';
+import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261206ld1';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261206th1';
-import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261205stone1';
+import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261206ld1';
 import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261202camera';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
@@ -2297,16 +2297,20 @@ export function mountStarlightAddons({
     reclaimGardenFocus();
   }
 
+  // 매 0.5초 음악 표시 갱신: 바뀐 것만 다시 씀 (화면 잔렉 줄이기, 2026-12-06)
+  const __setT = (el, v) => { if (el && el.__raw !== v) { el.__raw = v; el.textContent = v; } };
+  const __setH = (el, v) => { if (el && el.__rawH !== v) { el.__rawH = v; el.innerHTML = v; } };
+  const __hid = (el, v) => { if (el && el.hidden !== v) el.hidden = v; };
   function syncAudioUI(evt = null) {
     const on = audio.isPlaying();
     const isCustom = audio.hasCustomMp3();
     const cur = audio.getCurrentTrack();
     bgmBtn.classList.toggle('is-active', on || popOpen);
     const shortTitle = cur.title.length > 14 ? 'Hundred Ways' : cur.title;
-    bgmBtn.querySelector('span').textContent = on
+    __setT(bgmBtn.querySelector('span'), on
       ? `🎵 ${cur.num}/2 ${shortTitle}`
-      : '🎵 BGM (2곡 반복)';
-    playToggleBtn.textContent = on ? '⏸ 끄기' : '▶ 켜기';
+      : '🎵 BGM (2곡 반복)');
+    __setT(playToggleBtn, on ? '⏸ 끄기' : '▶ 켜기');
 
     trackBtns.forEach((b) => {
       const idx = Number(b.dataset.trackIdx);
@@ -2314,20 +2318,20 @@ export function mountStarlightAddons({
     });
 
     const shownElapsed = Math.min(cur.durationSec, audio.getElapsedSec());
-    timerTextEl.textContent = `${fmtSec(shownElapsed)} / ${cur.durationLabel}`;
+    __setT(timerTextEl, `${fmtSec(shownElapsed)} / ${cur.durationLabel}`);
 
-    sunoWrap.hidden = isCustom;
-    playlistTabsEl.hidden = isCustom;
-    playlistStatusEl.hidden = isCustom;
-    nextTrackBtn.hidden = isCustom;
-    customVolRow.hidden = !isCustom;
-    resetSunoBtn.hidden = !isCustom;
-    audioHeadTitle.textContent = isCustom
+    __hid(sunoWrap, isCustom);
+    __hid(playlistTabsEl, isCustom);
+    __hid(playlistStatusEl, isCustom);
+    __hid(nextTrackBtn, isCustom);
+    __hid(customVolRow, !isCustom);
+    __hid(resetSunoBtn, !isCustom);
+    __setT(audioHeadTitle, isCustom
       ? `🎵 ${audio.getTrackTitle()} (무한반복)`
-      : `🎵 ${cur.num}/2 · ${cur.title}`;
-    audioSubnote.innerHTML = isCustom
+      : `🎵 ${cur.num}/2 · ${cur.title}`);
+    __setH(audioSubnote, isCustom
       ? '등록하신 음원이 <strong>자동 무한반복</strong>으로 재생 중입니다.'
-      : '한 곡이 끝나면 자동으로 다음 곡으로 넘어가며 <strong>1. Quiet Things ↔ 2. A Hundred Little Ways</strong> 2곡이 무한 반복됩니다.';
+      : '한 곡이 끝나면 자동으로 다음 곡으로 넘어가며 <strong>1. Quiet Things ↔ 2. A Hundred Little Ways</strong> 2곡이 무한 반복됩니다.');
 
     if (evt?.switchedTrack && evt.autoTriggered) {
       notify(`🎵 다음 배경음악 '${evt.switchedTrack.title}'(${evt.switchedTrack.num}/2) 곡으로 자동 전환되었어요.`);
