@@ -606,7 +606,7 @@ function createStarlightAudio(onChange = () => {}) {
       wasPlayingBeforeGlobalMute = playing;
       if (playing) stop({ persistMute: false });
       else if (ctx && masterAmbient) masterAmbient.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05);
-    } else if (wasPlayingBeforeGlobalMute && !isUserMuted()) {
+    } else if ((wasPlayingBeforeGlobalMute || !playing) && !isUserMuted()) { // 음소거로 새로고침한 뒤 해제해도 음악이 다시 나오게
       wasPlayingBeforeGlobalMute = false;
       void start({ reloadIframe: true });
     }
@@ -1883,12 +1883,13 @@ export function mountStarlightAddons({
     seatsPanel.innerHTML = `<div class="ms-head"><h2>📍 등록 자리 확인</h2><button type="button" class="ms-close" data-ms="close">닫기</button></div>
       <p class="ms-sub">${n ? `내가 등록한 자리 ${n}개 · 누르면 그 자리로 순간이동해요.` : '내가 등록한 자리를 한눈에 보고 바로 찾아갈 수 있어요.'}</p>
       <h3>🌸 1층 벚꽃 정원</h3>${h1}
-      <h3>🗼 2층 등대 별빛 서고</h3><p class="ms-empty">아직 등록한 자리가 없어요. 2층 자리 등록은 결제 연동과 함께 열려요.</p>`;
+      <h3>🗼 2층 등대 별빛 서고</h3>${(() => { const lh = window.petstarwayLhSeats?.mine?.() || []; return lh.length ? lh.map((r) => { const m = /LH-(\d{2})-(\d{3})/.exec(r.seat); return `<button type="button" class="ms-seat" data-lh="1"><span><strong>${String(r.name || '우리 아이').replace(/</g, '&lt;')}</strong><small>2층 · 서가 ${m ? m[1] : ''} · ${m ? Number(m[2]) : ''}번 칸 (테스트 결제)</small></span><span class="ms-go">테마2로 이동</span></button>`; }).join('') : '<p class="ms-empty">아직 등록한 자리가 없어요.</p>'; })()}`;
   }
   seatsPanel.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const api = window.petstarwaySeats;
     if (b.dataset.ms === 'close') return closeSeats();
+    if (b.dataset.lh) { closeSeats(); window.petstarwayLhSeats?.goTheme2?.(); return; }
     if (b.dataset.ms === 'login') { closeSeats(); api?.login(); return; }
     if (b.dataset.ms === 'register') { closeSeats(); api?.register(); return; }
     if (b.dataset.id) { closeSeats(); api?.visit(b.dataset.id); }

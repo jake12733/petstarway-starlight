@@ -35,6 +35,10 @@ const STONE_BOARDS = [
 ];
 const SKY_URL = 'assets/theme2/sunset-sky-v2.jpg';
 const SEATS_URL = 'assets/theme2/lighthouse-seats-v3.json';
+// GitHub 프리뷰: 2층 테스트 결제가 끝난 자리 (결제 서버가 없어서 이 브라우저에만 저장)
+const LH_PAID_KEY = 'petstarway.lh.paidSeats.v1';
+const readPaidSeats = () => { try { const a = JSON.parse(localStorage.getItem(LH_PAID_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => x && /^LH-\d{2}-\d{3}$/.test(x.seat)) : []; } catch { return []; } };
+const addPaidSeat = (rec) => { try { const a = readPaidSeats().filter((x) => x.seat !== rec.seat); a.push(rec); localStorage.setItem(LH_PAID_KEY, JSON.stringify(a)); } catch {} };
 const COLLISION_URL = 'assets/theme2/collision-v5.json'; // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
 const LEVELS = 10;
 const ROWS = 4;
@@ -826,6 +830,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
           s.name = DEMO_NAMES[(k >= 0 ? k : idx) % DEMO_NAMES.length];
           s.photo = `assets/thumbs/${key}.webp`;
         }
+        for (const p of readPaidSeats()) { const s = seatMap.find((x) => x && x.id === p.seat); if (s) { s.occupied = true; s.mine = true; s.name = p.name || '우리 아이'; } } // 테스트 결제한 내 자리
         const empty = seatMap.filter((s) => !s.occupied).length;
         const cnt = document.getElementById('lhCount');
         if (cnt) cnt.textContent = `서가 10층 · 1,000칸 · 빈자리 ${empty.toLocaleString()}칸`;
@@ -1280,8 +1285,11 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     if (r) {
       let info = null; try { info = JSON.parse(sessionStorage.getItem('petstarway.lh.testpay')); } catch {}
       const seat = info?.seat || '';
-      setTimeout(() => notify(r === 'success'
-        ? `💳 ${seat} 결제 인증이 완료됐어요. (테스트 결제 · 실제 출금 없음 — 자리 확정은 결제 서버 연동 후 진행돼요)`
+      const okPay = r === 'success' && q.get('amount') === '2900' && /^LH-\d{2}-\d{3}$/.test(seat) && (!info?.orderId || info.orderId === q.get('orderId'));
+      if (okPay) { addPaidSeat({ seat, name: info?.name || '', at: Date.now() }); try { sessionStorage.removeItem('petstarway.lh.testpay'); } catch {} }
+      setTimeout(() => notify(okPay
+        ? `💳 ${seat} 자리 등록이 완료됐어요. (테스트 결제 · 실제 출금 없음) 별빛 기능 › 등록 자리 확인에서 볼 수 있어요.`
+        : r === 'success' ? '💳 결제 정보를 확인하지 못해 자리를 등록하지 않았어요. 다시 시도해 주세요.'
         : `💳 결제가 완료되지 않았어요${q.get('message') ? ' · ' + q.get('message') : ''}. 다시 시도해 주세요.`), 2500);
       ['lhpay', 'paymentKey', 'orderId', 'amount', 'paymentType', 'code', 'message'].forEach((k) => q.delete(k));
       history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
@@ -1357,6 +1365,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   evDoors.id = 'lhEvDoors';
   evDoors.innerHTML = '<div class="d l"></div><div class="d r"></div><div class="ind">1F</div>';
   document.body.append(evDoors);
+  // 1층 '등록 자리 확인' 창에서 2층 자리도 보이게
+  window.petstarwayLhSeats = { mine: () => readPaidSeats(), goTheme2: () => rideElevator(true) };
   function openElevator() {
     elev.querySelector('[data-ev="ind"]').textContent = active ? '2F' : '1F';
     elev.querySelector('[data-ev="t1"]').classList.toggle('is-here', !active);
