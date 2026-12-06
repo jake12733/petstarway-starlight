@@ -454,6 +454,7 @@ if (uHoleOn > 0.5) {
   let mode = 'walk';
   const SPAWN = { x: 0, y: 0, z: 42 };
   const player = { ...SPAWN };
+  if (/[?&]lhdev=1\b/.test(location.search)) window.__lhDev = { pos: () => ({ x: +player.x.toFixed(2), y: +player.y.toFixed(3), z: +player.z.toFixed(2) }), tp: (x, z) => { player.x = x; player.z = z; }, h: (x, z) => hmAt(x, z) }; // 테스트 전용 (주소에 ?lhdev=1일 때만)
   const walk = { yaw: 0, pitch: 0, dist: 3.7 };
   let camInit = false;
   const camPos = new T.Vector3();
