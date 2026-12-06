@@ -25,10 +25,10 @@ export async function openDemo(){
  const timer=setInterval(()=>{if(!document.hidden)poller.refresh();},5000);window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){poller.refresh();revalidateAccount();}});window.addEventListener('focus',()=>revalidateAccount());
  const savedSess=deployment.mode==="cognito"?readSession(sessionStorage):null;if(deployment.mode==="cognito"&&!savedSess)return localRecords;if(savedSess?.profile?.sub){client.identity(savedSess.profile.sub);client.verified=true;}
- try{await client.session();}catch(e){window.__openDemoSessionErr=String(e?.message||e);return localRecords;}try{await client.refresh();}catch(e){console.warn("openDemo refresh:",e);}return localRecords;
+ try{await client.session();}catch(e){window.__openDemoSessionErr=String(e?.message||e);return localRecords;}try{await client.refresh();}catch(e){console.warn("openDemo refresh:",e);}if(deployment.mode==='local-db'&&new URLSearchParams(location.search).has('previewPay'))import('./preview-seat-pay.js').then((m)=>m.finishPreviewPay(client)).catch(()=>{});return localRecords;
 }
 export async function hydratePhoto(id){return client.photo(id);}
-export async function saveDemo(item){if(!client.records.get(item.id)?.owner){const p=await readLaunchAccess(client);if(p.seatCheckout===true){if(!p.canRegister)throw Error('SEAT_CHECKOUT_DISABLED');return startSeatPayment(client,item);}if(p.canRegister!==true||p.automaticBilling!==false)throw Error('출시 일정을 확인해주세요. 사진과 입력은 유지됩니다.');}return client.save(item);}
+export async function saveDemo(item){if(!client.records.get(item.id)?.owner){const p=await readLaunchAccess(client);if(p.seatCheckout===true){if(!p.canRegister)throw Error('SEAT_CHECKOUT_DISABLED');return startSeatPayment(client,item);}if(p.canRegister!==true||p.automaticBilling!==false)throw Error('출시 일정을 확인해주세요. 사진과 입력은 유지됩니다.');if(deployment.mode==='local-db'){const {previewSeatPay}=await import('./preview-seat-pay.js');return previewSeatPay(client,item);}}return client.save(item);}
 export async function login(account,{provider=null,returnTo=ENTRY+'?mine=1',shouldContinue=()=>true}={}){
  if(deployment.mode==='local-fixture'){
   if(!development)throw Error('검수 계정은 개발 모드에서만 사용할 수 있습니다.');
