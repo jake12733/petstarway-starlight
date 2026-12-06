@@ -987,7 +987,7 @@ export function createSunsetHillTheme({
   const origPreParts = [...preGateAvenueGroup.children];
   // ===== Blender로 만든 고급 노을 언덕 (가지 벚나무·조약돌 길·연석·풀·들꽃·꽃잎, 2026-12-06 시안 1-1) =====
   try {
-    new GLTFLoader().load('assets/sunset/sunset-hill-v1.glb', (g) => {
+    new GLTFLoader().load('assets/sunset/sunset-hill-v2.glb', (g) => {
       const pick = (n) => g.scene.getObjectByName(n);
       const av = pick('SH_Avenue'), pg = pick('SH_PreGate'), deco = pick('SH_Deco');
       for (const [grp, parent, olds] of [[av, avenueGroup, origAvenueParts], [pg, preGateAvenueGroup, origPreParts], [deco, root, []]]) {
