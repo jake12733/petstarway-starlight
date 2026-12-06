@@ -13,7 +13,7 @@ import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v25.glb'; // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
+const MODEL_URL = 'assets/theme2/lighthouse-v26.glb'; // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
 const INTERIOR_URL = 'assets/theme2/interiors-v4.glb';
 const SHOP_DISPLAY_URL = 'assets/theme2/workshop-display-v1.json'; // 추억 공방 유리 진열장·선반 자리 (Blender s33_workshop.py)
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
@@ -40,7 +40,7 @@ const SEATS_URL = 'assets/theme2/lighthouse-seats-v3.json';
 const LH_PAID_KEY = 'petstarway.lh.paidSeats.v1';
 const readPaidSeats = () => { try { const a = JSON.parse(localStorage.getItem(LH_PAID_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => x && /^LH-\d{2}-\d{3}$/.test(x.seat)) : []; } catch { return []; } };
 const addPaidSeat = (rec) => { try { const a = readPaidSeats().filter((x) => x.seat !== rec.seat); a.push(rec); localStorage.setItem(LH_PAID_KEY, JSON.stringify(a)); } catch {} };
-const COLLISION_URL = 'assets/theme2/collision-v10.json';
+const COLLISION_URL = 'assets/theme2/collision-v11.json';
 const HEIGHTMAP_URL = 'assets/theme2/heightmap-v1.json'; // 바깥 정원의 올라설 수 있는 면 높이 (정자 바닥·계단·받침 등, Blender s35b_heightmap.py) // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
 const LEVELS = 10;
 const ROWS = 4;
@@ -94,8 +94,9 @@ function landingY(x, z, curY) {
     const ys = [];
     if (l >= 1) ys.push([floorY(l), flightDc(l, -tm + OCT_TS) - OCT_SW / 2 - 0.14, octA(l) - OCT_D + 0.03, -octHalf(l), -tm + OCT_TS + 0.05]);
     for (const [y, d0, d1, t0, t1] of ys) if (d >= d0 && d <= d1 && t >= t0 && t <= t1 && y <= curY + 0.8 && y > best) best = y;
-    // 계단 옆 틈 메운 바닥 (입구 넓힘, Blender bg_entry2.py XS): 계단 시작 ~ +XS, 계단 바깥 측판 ~ 발코니 안쪽
-    if (l >= 1) { const tb = -tm + OCT_TS, y = floorY(l); if (t >= tb - 0.05 && t <= tb + OCT_XS && d >= flightDc(l, t) + OCT_SW / 2 + 0.12 && d <= octA(l) - OCT_D + 0.03 && y <= curY + 0.8 && y > best) best = y; }
+    // 계단 옆 틈을 계단 따라 끝까지 메운 바닥 (Blender bg_merge.py Stage 39): tj 전은 계단 바로 옆까지, 뒤는 아래층 계단 바깥까지
+    if (l >= 1) { const tb = -tm + OCT_TS, tmp = flightTm(l - 1), ttp = tmp + OCT_TS, tj = Math.min(ttp - 0.3, Math.max(tb + 0.3, -tmp + OCT_TS + 2 * tmp * (1 - 1.32 / LEVEL_H))), y = floorY(l);
+      if (t >= tb - 0.05 && t <= ttp + 0.05 && d <= octA(l) - OCT_D + 0.03 && y <= curY + 0.8 && y > best) { const e = t < tj ? flightDc(l, t) + OCT_SW / 2 + 0.12 : flightDc(l - 1, t) + OCT_SW / 2 + 0.13; if (d >= e) best = y; } }
   }
   return best;
 }
@@ -616,7 +617,7 @@ if (uHoleOn > 0.5) {
     if (blocked(nx, nz, player.y + 0.2)) return false;
     if (player.y > -30 && Math.hypot(nx, nz) > 13.2 && hmAt(nx, nz) > player.y + 0.45) return false; // 너무 높은 턱(화단·받침)은 벽처럼 — 계단으로 올라가야 함
     const sy = surfaceAt(nx, nz, player.y);
-    if (sy < player.y - 1.0) return false; // 난간·계단 밖으로 떨어지지 않게
+    if (sy < player.y - 0.5) return false; // 난간·계단 밖으로 떨어지지 않게 (계단 한 단 0.16m, 0.5m 넘게 낮은 곳으로는 못 내려감)
     player.x = nx; player.z = nz;
     return true;
   }
