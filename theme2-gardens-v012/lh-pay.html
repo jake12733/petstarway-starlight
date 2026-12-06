@@ -68,6 +68,18 @@
     try {
       if (typeof window.TossPayments !== 'function') throw Error('토스 결제 모듈을 불러오지 못했어요. 네트워크를 확인해 주세요.');
       const TP = window.TossPayments;
+      const orderId0 = ('LH' + seat.replace(/-/g, '') + '-' + Date.now()).slice(0, 64);
+      // 펫스타웨이 토스 테스트 클라이언트 키가 있으면 본섭과 같은 카드 결제창(결제창 구버전)
+      let ownKey = null;
+      try { const c = await (await fetch('preview-pay-config.json?r=' + Date.now())).json(); if (/^test_ck_[A-Za-z0-9]+$/.test(c?.clientKey || '')) ownKey = c.clientKey; } catch {}
+      if (ownKey) {
+        try { sessionStorage.setItem('petstarway.lh.testpay', JSON.stringify({ seat, name: pet, orderId: orderId0, at: Date.now() })); } catch {}
+        go.textContent = '토스페이먼츠 결제창에서 결제를 진행해 주세요';
+        try {
+          await TP(ownKey).payment({ customerKey: TP.ANONYMOUS }).requestPayment({ method: 'CARD', amount: { currency: 'KRW', value: 2900 }, orderId: orderId0, orderName: '추모 자리 1개월 이용권', customerName: pet || undefined, successUrl: base + '?lhpay=success', failUrl: base + '?lhpay=fail' });
+        } catch (e) { const code = e?.code || ''; done(code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요. 다시 결제하려면 결제하기를 눌러 주세요.' : (e?.message || '결제를 완료하지 못했어요.')); }
+        return;
+      }
       // GitHub 프리뷰: 토스페이먼츠 공식 문서 테스트 키 (실제 출금 없음). 본섭은 서버가 내려주는 상점 키로 결제합니다.
       const widgets = TP('test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm').widgets({ customerKey: TP.ANONYMOUS });
       await widgets.setAmount({ currency: 'KRW', value: 2900 });
