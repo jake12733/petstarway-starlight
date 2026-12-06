@@ -13,7 +13,7 @@ import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v30.glb'; // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
+const MODEL_URL = 'assets/theme2/lighthouse-v31.glb'; // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
 const INTERIOR_URL = 'assets/theme2/interiors-v4.glb';
 const SHOP_DISPLAY_URL = 'assets/theme2/workshop-display-v1.json'; // 추억 공방 유리 진열장·선반 자리 (Blender s33_workshop.py)
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
@@ -40,7 +40,7 @@ const SEATS_URL = 'assets/theme2/lighthouse-seats-v3.json';
 const LH_PAID_KEY = 'petstarway.lh.paidSeats.v1';
 const readPaidSeats = () => { try { const a = JSON.parse(localStorage.getItem(LH_PAID_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => x && /^LH-\d{2}-\d{3}$/.test(x.seat)) : []; } catch { return []; } };
 const addPaidSeat = (rec) => { try { const a = readPaidSeats().filter((x) => x.seat !== rec.seat); a.push(rec); localStorage.setItem(LH_PAID_KEY, JSON.stringify(a)); } catch {} };
-const COLLISION_URL = 'assets/theme2/collision-v15.json';
+const COLLISION_URL = 'assets/theme2/collision-v16.json';
 const HEIGHTMAP_URL = 'assets/theme2/heightmap-v1.json'; // 바깥 정원의 올라설 수 있는 면 높이 (정자 바닥·계단·받침 등, Blender s35b_heightmap.py) // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
 const LEVELS = 10;
 const ROWS = 4;
@@ -77,30 +77,37 @@ const flightTm = (l) => octHalf(l + 1) - OCT_LD - flightPB(l) / 2;
 const flightTS = (l) => 0.8 + flightPB(l) / 2;
 const landT0 = (l) => Math.max(-octHalf(l), -flightTm(l) + flightTS(l) - 1.2); // 계단 앞 바닥은 1.2m만 (튀어나온 부분 잘라냄, Blender bg_trimland.py LT0)
 const flightDc = (l, t) => { const tm = flightTm(l), tc = Math.max(-tm, Math.min(tm, t - flightTS(l))); return octA(l) - OCT_D - OCT_SW / 2 - OCT_SHIFT - OCT_BULGE * (1 - (tc / tm) ** 2); };
+// 계단은 층마다 좌우로 번갈아 놓임 (짝수 층 오른쪽 0번 벽, 홀수 층 왼쪽 4번 벽 = x 좌우 대칭) — Blender bg_alt.py MIR (2026-12-06)
+const flightSide = (l) => (l % 2 === 0 ? 1 : -1);
 function flightY(l, x, z) {
   const A = octA(l), tm = flightTm(l);
-  const [d, t0] = octProj(x, z, 0), t = t0 - flightTS(l);
+  const [d, t0] = octProj(flightSide(l) * x, z, 0), t = t0 - flightTS(l);
   if (t < -tm - 0.05 || t > tm + 0.05) return null;
   const tc = Math.max(-tm, Math.min(tm, t));
   const dc = flightDc(l, tc + flightTS(l));
   if (Math.abs(d - dc) > OCT_SW / 2 + 0.02) return null;
   return floorY(l) + ((tc + tm) / (2 * tm)) * LEVEL_H + 0.06;
 }
-// 계단참: 계단 위·아래와 발코니를 잇는 판 (Blender s22_landings.py와 같은 식)
+// 계단참·계단 옆 바닥 (Blender bg_alt.py와 같은 식)
 function landingY(x, z, curY) {
-  const [d, t] = octProj(x, z, 0);
   let best = -1e9;
+  const ok = (y) => y <= curY + 0.8 && y > best;
   for (let l = 0; l < LEVELS - 1; l++) {
-    const tm = flightTm(l);
-    // 위 계단참: 계단 끝 ~ 1번 벽 발코니 모서리까지 넓게 채운 판 (d ≥ 안쪽, t ≥ tm, 1번 벽 안쪽선 이내)
-    { const dIn = flightDc(l, tm + flightTS(l)) - OCT_SW / 2 - 0.14, ri1 = octA(l + 1) - OCT_D, y = floorY(l + 1);
-      if (d >= dIn && d <= ri1 + 0.03 && t >= tm + flightTS(l) - 0.05 && (d + t) * Math.SQRT1_2 <= ri1 + 0.03 && y <= curY + 0.8 && y > best) best = y; }
-    const ys = [];
-    if (l >= 1) ys.push([floorY(l), flightDc(l, -tm + flightTS(l)) - OCT_SW / 2 - 0.14, octA(l) - OCT_D + 0.03, landT0(l), -tm + flightTS(l) + 0.05]);
-    for (const [y, d0, d1, t0, t1] of ys) if (d >= d0 && d <= d1 && t >= t0 && t <= t1 && y <= curY + 0.8 && y > best) best = y;
-    // 계단 옆 틈을 계단 따라 끝까지 메운 바닥 (Blender bg_merge.py Stage 39): tj 전은 계단 바로 옆까지, 뒤는 아래층 계단 바깥까지
-    if (l >= 1) { const tb = -tm + flightTS(l), tmp = flightTm(l - 1), ttp = tmp + flightTS(l - 1), tj = Math.min(ttp - 0.3, Math.max(tb + 0.3, -tmp + flightTS(l - 1) + 2 * tmp * (1 - 1.32 / LEVEL_H))), y = floorY(l);
-      if (t >= tb - 0.05 && t <= ttp + 0.05 && d <= octA(l) - OCT_D + 0.03 && y <= curY + 0.8 && y > best) { const e = t < tj ? flightDc(l, t) + OCT_SW / 2 + 0.12 : flightDc(l - 1, t) + OCT_SW / 2 + 0.13; if (d >= e) best = y; } }
+    const tm = flightTm(l), tb = -tm + flightTS(l), tt = tm + flightTS(l);
+    const [d, t] = octProj(flightSide(l) * x, z, 0);
+    // 위 계단참 (l+1층): 계단 끝 ~ 모서리
+    { const dIn = flightDc(l, tt) - OCT_SW / 2 - 0.14, ri1 = octA(l + 1) - OCT_D, y = floorY(l + 1);
+      if (ok(y) && d >= dIn && d <= ri1 + 0.03 && t >= tt - 0.05 && (d + t) * Math.SQRT1_2 <= ri1 + 0.03) best = y; }
+    // 올라온 쪽 계단 윗부분 옆 바닥 (l+1층)
+    { const riA = octA(l + 1) - OCT_D, tjA = tb + (tt - tb) * (1 - 0.98 / LEVEL_H), y = floorY(l + 1);
+      if (ok(y) && t >= tjA - 0.03 && t <= tt + 0.05 && d <= riA + 0.03 && d >= flightDc(l, t) + OCT_SW / 2 + 0.13) best = y; }
+    if (l >= 1) {
+      const y = floorY(l), ri = octA(l) - OCT_D;
+      // 아래 계단참 (계단 앞 1.2m)
+      if (ok(y) && d >= flightDc(l, tb) - OCT_SW / 2 - 0.14 && d <= ri + 0.03 && t >= landT0(l) && t <= tb + 0.05) best = y;
+      // 계단 옆 ~ 모서리까지 넓은 바닥
+      if (ok(y) && t >= tb - 0.05 && d <= ri + 0.03 && (d + t) * Math.SQRT1_2 <= ri + 0.03 && d >= flightDc(l, t) + OCT_SW / 2 + 0.12) best = y;
+    }
   }
   return best;
 }
