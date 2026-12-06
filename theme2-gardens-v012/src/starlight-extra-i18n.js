@@ -6,6 +6,11 @@
  * - 숫자가 들어가는 문장은 RULES 패턴으로 처리
  */
 import { getLang } from './starlight-i18n.js?v=20261130bd';
+import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
+import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
+import { SOCIAL_KO_MAP } from './starlight-social-i18n.js?v=20261130bd';
+import { THEME_KO_MAP } from './starlight-themes-i18n.js?v=20261130bd';
+import { MORE_KO_MAP, NAME_TOKENS } from './starlight-more-i18n.js';
 
 export const EXTRA_KO_MAP = {
   // ── 장소 · 간판 ──
@@ -197,19 +202,46 @@ const RULES = [
 ];
 const LANG_IDX = { en: 0, ja: 1, 'zh-CN': 2, 'zh-TW': 3, es: 4, fr: 5, de: 6, vi: 7 };
 
+const HANGUL = /[가-힣]/;
+// 모든 번역표를 한 번에 찾음 (2026-12-06: 사이트 전체 어디서든 같은 문장이면 같은 번역)
+const MAPS = [EXTRA_KO_MAP, MORE_KO_MAP, CORE_KO_MAP, MODALS_KO_MAP, SOCIAL_KO_MAP, THEME_KO_MAP];
+const lookup = (s) => { for (const m of MAPS) { const e = m[s]; if (e) return e; } return null; };
+const SEP = /( · | ｜ | \| | — | – |\n|: )/;
+function txi(s, i, depth = 0) {
+  if (depth > 4) return null;
+  const e = lookup(s); if (e) return e[i] ?? e[0] ?? null;
+  const t = s.trim(); if (t !== s && t) { const r = txi(t, i, depth + 1); return r == null ? null : s.replace(t, r); }
+  for (const [re, fn] of RULES) { const m = s.match(re); if (m) { try { const r = fn(m, i); if (r != null) return r; } catch {} } }
+  // 앞뒤 기호·이모지 떼고 다시
+  const mm = s.match(/^([^가-힣A-Za-z0-9]*)([\s\S]*?)([^가-힣A-Za-z0-9]*)$/);
+  if (mm && (mm[1] || mm[3]) && mm[2]) { const r = txi(mm[2], i, depth + 1); if (r != null) return mm[1] + r + mm[3]; }
+  // 기본 이름(소망이·반려동물 등) 바꾸기
+  let n = s; for (const [k, v] of NAME_TOKENS) if (n.includes(k)) n = n.split(k).join(v[i] ?? v[0]);
+  if (n !== s) { if (!HANGUL.test(n)) return n; const r = txi(n, i, depth + 1); if (r != null) return r; }
+  // 구분자(·, 줄바꿈 등)로 나눠 조각마다
+  const parts = s.split(SEP);
+  if (parts.length > 1) { let ok = true; const out = parts.map((p, k) => { if (k % 2 || !HANGUL.test(p)) return p; const r = txi(p, i, depth + 1); if (r == null) ok = false; return r ?? p; }); if (ok) return out.join(''); }
+  return null;
+}
 /** 한국어 문장 하나를 현재 언어로 (없으면 그대로) */
 export function tx(ko) {
   const s = String(ko ?? '');
   const i = LANG_IDX[getLang()];
-  if (i === undefined || !s) return s;
-  if (EXTRA_KO_MAP[s]) return EXTRA_KO_MAP[s][i] ?? s;
-  for (const [re, fn] of RULES) { const m = s.match(re); if (m) { try { return fn(m, i) ?? s; } catch { return s; } } }
-  return s;
+  if (i === undefined || !s || !HANGUL.test(s)) return s;
+  return txi(s, i) ?? s;
+}
+// 캔버스(3D 간판·전광판·이름표 등)에 그리는 한국어도 그릴 때 바로 번역
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.__pswTx) {
+  const CP = CanvasRenderingContext2D.prototype; CP.__pswTx = 1;
+  for (const nm of ['fillText', 'strokeText', 'measureText']) {
+    const orig = CP[nm];
+    CP[nm] = function (text, ...rest) { if (typeof text === 'string' && HANGUL.test(text) && getLang() !== 'ko') text = tx(text); return orig.call(this, text, ...rest); };
+  }
 }
 
 // 화면 글자 자동 번역 (정확히 같은 문장 + 숫자 패턴). 원문 한국어는 노드에 기억해 두고, 내가 바꾼 값과 바깥에서 바꾼 값을 구분함
 const ATTRS = ['aria-label', 'title', 'placeholder', 'alt'];
-const known = (t) => !!EXTRA_KO_MAP[t] || RULES.some(([re]) => re.test(t));
+const known = (t) => txi(t, 0) != null;
 function translateText(node) {
   const p = node.parentElement;
   if (!p || p.closest('script,style,textarea,[contenteditable=true]')) return;
@@ -249,17 +281,22 @@ export function onLangRedraw(fn) { redrawers.add(fn); try { fn(); } catch {} ret
 export function installExtraI18n() {
   if (installed || typeof document === 'undefined') return;
   installed = true;
-  const all = () => { translateNode(document.body); for (const f of redrawers) { try { f(); } catch {} } };
+  const title0 = document.title;
+  const all = () => { translateNode(document.body); document.title = tx(title0); for (const f of redrawers) { try { f(); } catch {} } };
   window.addEventListener('petstarway-lang-change', () => setTimeout(all, 0));
   let queued = new Set();
   const mo = new MutationObserver((list) => {
     for (const r of list) {
+      if (r.type === 'attributes') { if (getLang() !== 'ko') translateAttrs(r.target); continue; }
       if (r.type === 'characterData') { const n = r.target; if (n._xLast !== undefined && n.nodeValue === n._xLast) continue; n._xKo = undefined; n._xLast = undefined; queued.add(n); }
       else for (const n of r.addedNodes) queued.add(n);
     }
     // 바로 번역 (배경 탭에서도 동작하도록 animation frame을 기다리지 않음)
     const q = queued; queued = new Set(); if (getLang() === 'ko') return; for (const n of q) if (n.isConnected) translateNode(n);
   });
-  mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+  mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   if (getLang() !== 'ko') all();
 }
+
+// 모듈이 읽히자마자 설치 (테마1에서도 처음부터 동작)
+if (typeof document !== 'undefined') { if (document.body) installExtraI18n(); else document.addEventListener('DOMContentLoaded', () => installExtraI18n(), { once: true }); }
