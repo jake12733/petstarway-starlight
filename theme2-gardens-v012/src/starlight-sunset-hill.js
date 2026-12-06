@@ -993,7 +993,8 @@ export function createSunsetHillTheme({
       for (const [grp, parent, olds] of [[av, avenueGroup, origAvenueParts], [pg, preGateAvenueGroup, origPreParts], [deco, root, []]]) {
         if (!grp) continue;
         grp.position.set(HILL_CENTER.x, 0, HILL_CENTER.z);
-        grp.traverse((o) => { if (o.isMesh) { o.frustumCulled = true; if (o.material) o.material.fog = true; } });
+        const GLOW = [['SH_Blossom', 0.42], ['SH_Petal', 0.4], ['SH_F', 0.35], ['SH_Stone', 0.14], ['SH_Curb', 0.12]]; // 게임 조명(주황 하늘빛+초록 땅빛)에 분홍이 보랏빛으로 바래지 않게 자기 색으로 은은히 빛남
+        grp.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = true; const m = o.material; if (!m) return; m.fog = true; const g = GLOW.find(([p]) => (m.name || '').startsWith(p)); if (g && m.emissive) { m.emissive.copy(m.color); m.emissiveIntensity = g[1]; } m.needsUpdate = true; });
         parent.add(grp);
         for (const o of olds) o.visible = false;
       }
