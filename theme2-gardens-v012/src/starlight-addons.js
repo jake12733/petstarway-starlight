@@ -20,6 +20,7 @@ import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, app
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { SOMANG_PROFILE } from './starlight-pet-albums.js';
+import { tx as trX } from './starlight-extra-i18n.js';
 
 const STORAGE_KEY = 'petstarway_starlight_addons_v1';
 const ONLINE_THRESHOLD = 15;
@@ -2065,11 +2066,12 @@ export function mountStarlightAddons({
     ctx.font = '600 21px "Pretendard", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(playerNickname, 128, 33);
+    ctx.fillText(playerNickname === '별빛 보호자' ? trX('별빛 보호자') : playerNickname, 128, 33); // 기본 닉네임은 언어에 맞게
     playerNameTex.needsUpdate = true;
     playerNameBtn.querySelector('#slPlayerNameText').textContent = t('playerNameSet');
   }
   syncPlayerNameTag();
+  window.addEventListener('petstarway-lang-change', () => syncPlayerNameTag());
 
   playerNameBtn.addEventListener('click', () => {
     nickDialog.querySelector('#slNickInput').value = playerNickname;
