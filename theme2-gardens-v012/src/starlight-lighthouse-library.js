@@ -690,12 +690,37 @@ if (uHoleOn > 0.5) {
   function drive(f, s, speed, yaw, pitch) { input.f = f; input.s = s; input.speed = speed; input.yaw = yaw; input.pitch = pitch; }
 
   // ---------- 씬 구성 ----------
+  // ---------- 테마1의 하늘 전광판을 테마2 등대 양옆에도 (같은 화면을 공유, 2026-12-06) ----------
+  const skyBoards = [], skyBoardHits = []; let skyBoardTex = null;
+  function buildSkyBoards() {
+    const src = window.__pswBillboard; if (!src?.canvas) return;
+    skyBoardTex = new T.CanvasTexture(src.canvas); skyBoardTex.colorSpace = T.SRGBColorSpace; skyBoardTex.minFilter = T.LinearFilter; skyBoardTex.generateMipmaps = false;
+    const W = 15, H = 7.5;
+    const scrMat = new T.MeshBasicMaterial({ map: skyBoardTex, transparent: true, opacity: 0.95, depthWrite: false, fog: false, toneMapped: false, side: T.FrontSide });
+    const gc = document.createElement('canvas'); gc.width = 256; gc.height = 128; const gx = gc.getContext('2d');
+    const gg = gx.createRadialGradient(128, 64, 18, 128, 64, 124); gg.addColorStop(0, 'rgba(255,236,200,0.55)'); gg.addColorStop(0.55, 'rgba(255,190,150,0.18)'); gg.addColorStop(1, 'rgba(255,170,150,0)');
+    gx.fillStyle = gg; gx.fillRect(0, 0, 256, 128);
+    const glowT = new T.CanvasTexture(gc); glowT.colorSpace = T.SRGBColorSpace;
+    const auraMat = new T.MeshBasicMaterial({ map: glowT, transparent: true, opacity: 0.45, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide });
+    const frameMat = new T.MeshBasicMaterial({ color: 0xffe2b8, transparent: true, opacity: 0.55, depthWrite: false, fog: false });
+    const scrGeo = new T.PlaneGeometry(W, H), auraGeo = new T.PlaneGeometry(W * 1.16, H * 1.22);
+    for (const sx of [-1, 1]) {
+      const g = new T.Group(); g.position.set(sx * 21, 21, 2); g.lookAt(sx * 4, 17, 46);
+      const aura = new T.Mesh(auraGeo, auraMat); aura.position.z = -0.2; aura.renderOrder = 2; g.add(aura);
+      for (const [fw, fh, fx, fy] of [[W + 0.24, 0.08, 0, H / 2 + 0.08], [W + 0.24, 0.08, 0, -H / 2 - 0.08], [0.08, H + 0.24, W / 2 + 0.08, 0], [0.08, H + 0.24, -W / 2 - 0.08, 0]]) { const f = new T.Mesh(new T.PlaneGeometry(fw, fh), frameMat); f.position.set(fx, fy, 0.01); f.renderOrder = 3; g.add(f); }
+      const front = new T.Mesh(scrGeo, scrMat); front.renderOrder = 3; g.add(front);
+      const back = new T.Mesh(scrGeo, scrMat); back.rotation.y = Math.PI; back.position.z = -0.04; back.renderOrder = 3; g.add(back);
+      scene.add(g); skyBoards.push({ g, baseY: 21, ph: sx > 0 ? 1.4 : 0, aura: auraMat }); skyBoardHits.push(front, back);
+    }
+  }
+
   function build() {
     built = true;
     scene = new T.Scene();
     scene.background = new T.Color(0xf2a98e);
     scene.fog = new T.Fog(0xf0ae9c, 140, 560);
     camera = new T.PerspectiveCamera(61, 1, 0.1, 1400);
+    try { buildSkyBoards(); } catch (e) { console.warn('[theme2] sky boards', e); }
     const tex = (c, rx = 1, ry = 1) => {
       const t = new T.CanvasTexture(c);
       t.colorSpace = T.SRGBColorSpace;
@@ -1186,6 +1211,12 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       }
       return;
     }
+    if (skyBoardHits.length) {
+      const rs = cv.getBoundingClientRect();
+      ndc.set(((cx - rs.left) / rs.width) * 2 - 1, -((cy - rs.top) / rs.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      if (raycaster.intersectObjects(skyBoardHits, false)[0]) { clearSelection(); return window.__pswBillboard?.open?.(); }
+    }
     if (boardFaces.length) {
       const rect0 = cv.getBoundingClientRect();
       ndc.set(((cx - rect0.left) / rect0.width) * 2 - 1, -((cy - rect0.top) / rect0.height) * 2 + 1);
@@ -1434,12 +1465,21 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     if (toTheme2 === active) { notify(active ? '🗼 지금 테마2 · 등대 별빛 서고에 있어요.' : '🌸 지금 테마1 · 별빛 벚꽃 정원에 있어요.'); return; }
     if (evBusy) return;
     evBusy = true;
-    evDoors.querySelector('.ind').textContent = toTheme2 ? '1F ▲ 2F' : '2F ▼ 1F';
-    evDoors.classList.add('shut');
-    setTimeout(() => {
-      try { setActive(toTheme2); } catch (e) { console.warn('[theme2] elevator', e); }
-      setTimeout(() => { evDoors.classList.remove('shut'); evBusy = false; }, 380);
-    }, 450);
+    // 엘리베이터 문 효과 없이 각 테마 로딩창으로 바로 전환 (2026-12-06 태현님 요청)
+    if (toTheme2) {
+      loaderShow();
+      setTimeout(() => {
+        try { setActive(true); } catch (e) { console.warn('[theme2] elevator', e); }
+        if (modelReady) { loaderSet(0.5, '등대 별빛 서고로 이동하고 있어요…'); setTimeout(() => loaderFinish(), 650); }
+        evBusy = false;
+      }, 140);
+    } else {
+      t1LoaderShow();
+      setTimeout(() => {
+        try { setActive(false); } catch (e) { console.warn('[theme2] elevator', e); }
+        setTimeout(() => { t1LoaderHide(); evBusy = false; }, 1150);
+      }, 140);
+    }
   }
   elev.addEventListener('click', (e) => {
     if (e.target === elev) return closeElevator();
@@ -1450,6 +1490,34 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     else if (b.dataset.ev === 't2') rideElevator(true);
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && elev.classList.contains('is-on')) closeElevator(); });
+
+  // ---------- 테마1로 돌아갈 때 로딩창 (처음 들어올 때와 같은 별빛 벚꽃 정원 그림) ----------
+  const t1Style = document.createElement('style');
+  t1Style.textContent = `#lhT1Loader{position:fixed;inset:0;z-index:2700;display:none;place-items:end center;padding:0 18px max(7vh,env(safe-area-inset-bottom));background:#05060f;overflow:hidden;opacity:0;transition:opacity .45s ease}
+#lhT1Loader.is-on{display:grid}#lhT1Loader.is-vis{opacity:1}
+#lhT1Loader::before{content:"";position:absolute;inset:-4%;background:url(assets/loading/loading-theme1-wide.webp?v=1) center 42%/cover no-repeat;animation:slLoadKen 16s cubic-bezier(.2,.6,.3,1) forwards}
+#lhT1Loader::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 120% 80% at 50% 32%,transparent 42%,rgba(4,5,16,.6) 100%),linear-gradient(180deg,rgba(5,6,18,.12) 0%,rgba(5,6,18,0) 45%,rgba(5,6,18,.55) 78%,rgba(4,5,14,.9) 100%);pointer-events:none}
+@media (max-aspect-ratio:1/1){#lhT1Loader::before{background-image:url(assets/loading/loading-theme1-tall.webp?v=1);background-position:center 40%}}
+#lhT1Loader .sl-load-card{position:relative;z-index:2;width:min(90vw,420px);background:linear-gradient(180deg,rgba(18,16,40,.5),rgba(10,10,28,.66));border:1px solid rgba(255,214,170,.34);box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.1);backdrop-filter:blur(14px) saturate(1.2)}
+#lhT1Loader .sl-load-title{text-shadow:0 2px 18px rgba(255,170,210,.35)}#lhT1Loader .sl-load-brand{letter-spacing:.32em;color:#f3cf9a}
+#lhT1Loader .sl-load-fill{transition:width 1s cubic-bezier(.22,1,.36,1)}`;
+  document.head.append(t1Style);
+  const t1Loader = document.createElement('div');
+  t1Loader.id = 'lhT1Loader'; t1Loader.setAttribute('role', 'status'); t1Loader.setAttribute('aria-live', 'polite');
+  t1Loader.innerHTML = '<div class="sl-load-card"><div class="sl-load-emblem" aria-hidden="true"><span class="sl-load-ring"></span><svg viewBox="0 0 48 48"><path d="M24 4l4.8 13.8L43 22l-14.2 4.2L24 40l-4.8-13.8L5 22l14.2-4.2z"/></svg></div><p class="sl-load-brand">PetStarway</p><h2 class="sl-load-title">별빛 숲 추모 정원</h2><p class="sl-load-stage">별빛 숲을 불러오는 중입니다…</p><div class="sl-load-track" aria-hidden="true"><div class="sl-load-fill"></div></div><p class="sl-load-caption">소중한 기억이 머무는 밤하늘을 열고 있습니다</p></div>';
+  document.body.append(t1Loader);
+  let t1Timer = 0;
+  function t1LoaderShow() {
+    clearTimeout(t1Timer);
+    const fill = t1Loader.querySelector('.sl-load-fill'); fill.style.transition = 'none'; fill.style.width = '8%';
+    t1Loader.classList.add('is-on');
+    requestAnimationFrame(() => { t1Loader.classList.add('is-vis'); fill.style.transition = ''; setTimeout(() => { fill.style.width = '100%'; }, 60); });
+    setTimeout(() => { if (t1Loader.classList.contains('is-vis')) t1Loader.classList.add('is-vis'); }, 0);
+  }
+  function t1LoaderHide() {
+    t1Loader.classList.remove('is-vis');
+    t1Timer = setTimeout(() => t1Loader.classList.remove('is-on'), 480);
+  }
 
   // ---------- 테마2 첫 입장 로딩 화면 (모델·그래픽 준비가 끝날 때까지 깨진 화면 대신 표시) ----------
   const llStyle = document.createElement('style');
@@ -1572,11 +1640,11 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   }
 
   cv.addEventListener('pointermove', (e) => {
-    if (!active || !(boardFaces.length || buildingHits.length) || !camera || e.buttons) return;
+    if (!active || !(boardFaces.length || buildingHits.length || skyBoardHits.length) || !camera || e.buttons) return;
     const rect = cv.getBoundingClientRect();
     ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    const over = raycaster.intersectObjects([...boardFaces, ...buildingHits], false).length > 0;
+    const over = raycaster.intersectObjects([...boardFaces, ...buildingHits, ...skyBoardHits], false).length > 0;
     if (over) cv.style.cursor = 'pointer';
     else if (cv.style.cursor === 'pointer') cv.style.cursor = '';
   });
@@ -1945,6 +2013,10 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     if (Math.abs(camera.aspect - w / h) > 1e-3) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
     const k = 1 - Math.exp(-dt * 4.5);
     const t = now * 0.001;
+    if (skyBoards.length && !inside) {
+      try { if (window.__pswBillboard?.tick(dt, now)) skyBoardTex.needsUpdate = true; } catch {}
+      for (const b of skyBoards) b.g.position.y = b.baseY + Math.sin(t * 0.75 + b.ph) * 0.28;
+    }
     // 내 캐릭터 이동: 1층과 같은 입력값(WASD·방향키·발바닥 조이스틱·Shift/W 두 번 달리기)과 같은 속도
     {
       const yaw = input.yaw;

@@ -850,5 +850,24 @@ export function createSkyPurposeBillboard({
     }
   }
 
+  // 테마2(등대)에서도 같은 전광판 화면을 쓰도록: 캔버스 공유 + 테마2에서 시간 진행·다시 그리기 (2026-12-06)
+  let t2LastAt = -999, t2LastSec = -1;
+  window.__pswBillboard = {
+    canvas: cv,
+    open: () => openDetailModal(),
+    tick(dt, now) {
+      if (!dialog.open && !isPaused) {
+        if (bgVideo.readyState >= 2 && !bgVideo.paused) playbackElapsed = bgVideo.currentTime % TOTAL_DURATION;
+        else { playbackElapsed = (playbackElapsed + dt) % TOTAL_DURATION; if (bgVideo.paused && bgVideo.readyState >= 2) bgVideo.play().catch(() => {}); }
+      }
+      if (document.hidden || dialog.open) return false;
+      const sec = Math.floor(playbackElapsed);
+      const iv = (bgVideo.readyState >= 2 && !bgVideo.paused) ? 83 : 1000;
+      if (sec === t2LastSec && now - t2LastAt < iv) return false;
+      t2LastSec = sec; t2LastAt = now; lastDrawSecond = -1;
+      drawBillboardToContext(ctx, playbackElapsed, now, { isHovered: false, isExpanded: false });
+      return true;
+    },
+  };
   return { group: rootGroup, billboards, update, openDetailModal };
 }
