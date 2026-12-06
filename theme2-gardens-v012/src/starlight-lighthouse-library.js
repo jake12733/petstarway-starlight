@@ -695,7 +695,7 @@ if (uHoleOn > 0.5) {
   function buildSkyBoards() {
     const src = window.__pswBillboard; if (!src?.canvas) return;
     skyBoardTex = new T.CanvasTexture(src.canvas); skyBoardTex.colorSpace = T.SRGBColorSpace; skyBoardTex.minFilter = T.LinearFilter; skyBoardTex.generateMipmaps = false;
-    const W = 15, H = 7.5;
+    const W = 12.4, H = 6.2;
     const scrMat = new T.MeshBasicMaterial({ map: skyBoardTex, transparent: true, opacity: 0.95, depthWrite: false, fog: false, toneMapped: false, side: T.FrontSide });
     const gc = document.createElement('canvas'); gc.width = 256; gc.height = 128; const gx = gc.getContext('2d');
     const gg = gx.createRadialGradient(128, 64, 18, 128, 64, 124); gg.addColorStop(0, 'rgba(255,236,200,0.55)'); gg.addColorStop(0.55, 'rgba(255,190,150,0.18)'); gg.addColorStop(1, 'rgba(255,170,150,0)');
@@ -705,12 +705,12 @@ if (uHoleOn > 0.5) {
     const frameMat = new T.MeshBasicMaterial({ color: 0xffe2b8, transparent: true, opacity: 0.55, depthWrite: false, fog: false });
     const scrGeo = new T.PlaneGeometry(W, H), auraGeo = new T.PlaneGeometry(W * 1.16, H * 1.22);
     for (const sx of [-1, 1]) {
-      const g = new T.Group(); g.position.set(sx * 21, 21, 2); g.lookAt(sx * 4, 17, 46);
+      const g = new T.Group(); g.position.set(sx * 16.8, 18.2, 5); g.lookAt(sx * 3, 13, 46);
       const aura = new T.Mesh(auraGeo, auraMat); aura.position.z = -0.2; aura.renderOrder = 2; g.add(aura);
       for (const [fw, fh, fx, fy] of [[W + 0.24, 0.08, 0, H / 2 + 0.08], [W + 0.24, 0.08, 0, -H / 2 - 0.08], [0.08, H + 0.24, W / 2 + 0.08, 0], [0.08, H + 0.24, -W / 2 - 0.08, 0]]) { const f = new T.Mesh(new T.PlaneGeometry(fw, fh), frameMat); f.position.set(fx, fy, 0.01); f.renderOrder = 3; g.add(f); }
       const front = new T.Mesh(scrGeo, scrMat); front.renderOrder = 3; g.add(front);
       const back = new T.Mesh(scrGeo, scrMat); back.rotation.y = Math.PI; back.position.z = -0.04; back.renderOrder = 3; g.add(back);
-      scene.add(g); skyBoards.push({ g, baseY: 21, ph: sx > 0 ? 1.4 : 0, aura: auraMat }); skyBoardHits.push(front, back);
+      scene.add(g); skyBoards.push({ g, baseY: 18.2, ph: sx > 0 ? 1.4 : 0, aura: auraMat }); skyBoardHits.push(front, back);
     }
   }
 
