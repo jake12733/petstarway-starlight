@@ -823,10 +823,10 @@ export function createSkyPurposeBillboard({
       updateBillboardPillPosition();
     }
 
-    if (document.hidden || dialog.open) return;
+    if (document.hidden || dialog.open || document.body.classList.contains('lh-theme2-on')) return;
     const curSecond = Math.floor(playbackElapsed);
     const isFocused = Boolean(hoveredBillboard || pinnedBillboard);
-    const frameInterval = (bgVideo.readyState >= 2 && !bgVideo.paused) ? 50 : 1000;
+    const frameInterval = (bgVideo.readyState >= 2 && !bgVideo.paused) ? 83 : 1000; // 12fps면 충분 (예전 20fps, 1024×512 텍스처 업로드 부담)
     if (curSecond !== lastDrawSecond || isFocused !== lastDrawHovered || now - lastDrawAt >= frameInterval) {
       let anyVisible = !renderCamera;
       if (renderCamera) {

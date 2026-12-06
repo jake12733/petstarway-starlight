@@ -1390,19 +1390,19 @@ export function createPlazaWoodenBoards({
   function updatePillPosition() {
     const target = hoveredBoard;
     if (!target || isOverlayBlocking()) {
-      if (!pillHovered || isOverlayBlocking()) pillWrap.hidden = true;
+      if ((!pillHovered || isOverlayBlocking()) && !pillWrap.hidden) pillWrap.hidden = true;
       return;
     }
 
-    pillTitle.textContent = target.title;
-    pillHint.textContent = target.hintText;
-    pillSub.textContent = target.subText;
+    if (pillTitle.__raw !== target.title) { pillTitle.__raw = target.title; pillTitle.textContent = target.title; }
+    if (pillHint.__raw !== target.hintText) { pillHint.__raw = target.hintText; pillHint.textContent = target.hintText; }
+    if (pillSub.__raw !== target.subText) { pillSub.__raw = target.subText; pillSub.textContent = target.subText; }
 
     projVec.set(target.group.position.x, target.group.position.y + target.anchorY, target.group.position.z);
     projVec.project(renderCamera);
 
     if (projVec.z > 1) {
-      pillWrap.hidden = true;
+      if (!pillWrap.hidden) pillWrap.hidden = true;
       return;
     }
 
