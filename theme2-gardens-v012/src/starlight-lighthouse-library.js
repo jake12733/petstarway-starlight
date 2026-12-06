@@ -13,7 +13,7 @@ import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v23.glb'; // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
+const MODEL_URL = 'assets/theme2/lighthouse-v24.glb'; // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
 const INTERIOR_URL = 'assets/theme2/interiors-v4.glb';
 const SHOP_DISPLAY_URL = 'assets/theme2/workshop-display-v1.json'; // 추억 공방 유리 진열장·선반 자리 (Blender s33_workshop.py)
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
@@ -40,7 +40,7 @@ const SEATS_URL = 'assets/theme2/lighthouse-seats-v3.json';
 const LH_PAID_KEY = 'petstarway.lh.paidSeats.v1';
 const readPaidSeats = () => { try { const a = JSON.parse(localStorage.getItem(LH_PAID_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => x && /^LH-\d{2}-\d{3}$/.test(x.seat)) : []; } catch { return []; } };
 const addPaidSeat = (rec) => { try { const a = readPaidSeats().filter((x) => x.seat !== rec.seat); a.push(rec); localStorage.setItem(LH_PAID_KEY, JSON.stringify(a)); } catch {} };
-const COLLISION_URL = 'assets/theme2/collision-v7.json';
+const COLLISION_URL = 'assets/theme2/collision-v9.json';
 const HEIGHTMAP_URL = 'assets/theme2/heightmap-v1.json'; // 바깥 정원의 올라설 수 있는 면 높이 (정자 바닥·계단·받침 등, Blender s35b_heightmap.py) // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
 const LEVELS = 10;
 const ROWS = 4;
@@ -63,7 +63,7 @@ const radiusAt = (y) => R_BOTTOM + (R_TOP - R_BOTTOM) * Math.max(0, Math.min(1, 
 const floorY = (level) => BASE_Y + level * LEVEL_H;
 // 팔각 홀 서가 (Blender s20_octagon.py와 같은 식): 뒤쪽 5면 벽 × (5열 × 4단) = 층당 100칸
 const OCT_H = Math.PI / 8, OCT_TAN = Math.tan(OCT_H), OCT_COS = Math.cos(OCT_H);
-const OCT_D = 2.2, OCT_SW = 2.8, OCT_PIL = 0.32, OCT_BULGE = 0.35, OCT_SHIFT = 0.6, OCT_LD = 0.8;
+const OCT_D = 2.2, OCT_SW = 2.8, OCT_PIL = 0.32, OCT_BULGE = 0.35, OCT_SHIFT = 0.6, OCT_LD = 0.8, OCT_TS = 0.5; // OCT_TS: 계단을 위쪽으로 0.5 밀어 아래 계단참 입구를 넓힘 (Blender bg_entry.py TS)
 const OCT_C = [0, 1, 2, 3, 4].map((k) => Math.PI / 2 + k * Math.PI / 4);
 const WALL_A0 = Math.PI / 2 - OCT_H, WALL_A1 = Math.PI / 2 + Math.PI + OCT_H;
 const octA = (l) => radiusAt(floorY(l) + LEVEL_H) * OCT_COS - 0.05;
@@ -72,13 +72,13 @@ const octProj = (x, z, k) => { const c = OCT_C[k]; return [x * Math.sin(c) + z *
 const flightWall = () => 0; // 계단은 모두 오른쪽(0번 벽)에 층층이 쌓인 곡선 계단
 const octHalf = (l) => (octA(l) - OCT_D) * OCT_TAN;
 const flightTm = (l) => octHalf(l + 1) - OCT_LD;
-const flightDc = (l, t) => { const tm = flightTm(l), tc = Math.max(-tm, Math.min(tm, t)); return octA(l) - OCT_D - OCT_SW / 2 - OCT_SHIFT - OCT_BULGE * (1 - (tc / tm) ** 2); };
+const flightDc = (l, t) => { const tm = flightTm(l), tc = Math.max(-tm, Math.min(tm, t - OCT_TS)); return octA(l) - OCT_D - OCT_SW / 2 - OCT_SHIFT - OCT_BULGE * (1 - (tc / tm) ** 2); };
 function flightY(l, x, z) {
   const A = octA(l), tm = flightTm(l);
-  const [d, t] = octProj(x, z, 0);
+  const [d, t0] = octProj(x, z, 0), t = t0 - OCT_TS;
   if (t < -tm - 0.05 || t > tm + 0.05) return null;
   const tc = Math.max(-tm, Math.min(tm, t));
-  const dc = flightDc(l, tc);
+  const dc = flightDc(l, tc + OCT_TS);
   if (Math.abs(d - dc) > OCT_SW / 2 + 0.02) return null;
   return floorY(l) + ((tc + tm) / (2 * tm)) * LEVEL_H + 0.06;
 }
@@ -89,10 +89,10 @@ function landingY(x, z, curY) {
   for (let l = 0; l < LEVELS - 1; l++) {
     const tm = flightTm(l);
     // 위 계단참: 계단 끝 ~ 1번 벽 발코니 모서리까지 넓게 채운 판 (d ≥ 안쪽, t ≥ tm, 1번 벽 안쪽선 이내)
-    { const dIn = flightDc(l, tm) - OCT_SW / 2 - 0.14, ri1 = octA(l + 1) - OCT_D, y = floorY(l + 1);
-      if (d >= dIn && d <= ri1 + 0.03 && t >= tm - 0.05 && (d + t) * Math.SQRT1_2 <= ri1 + 0.03 && y <= curY + 0.8 && y > best) best = y; }
+    { const dIn = flightDc(l, tm + OCT_TS) - OCT_SW / 2 - 0.14, ri1 = octA(l + 1) - OCT_D, y = floorY(l + 1);
+      if (d >= dIn && d <= ri1 + 0.03 && t >= tm + OCT_TS - 0.05 && (d + t) * Math.SQRT1_2 <= ri1 + 0.03 && y <= curY + 0.8 && y > best) best = y; }
     const ys = [];
-    if (l >= 1) ys.push([floorY(l), flightDc(l, -tm) - OCT_SW / 2 - 0.14, octA(l) - OCT_D + 0.03, -octHalf(l), -tm + 0.05]);
+    if (l >= 1) ys.push([floorY(l), flightDc(l, -tm + OCT_TS) - OCT_SW / 2 - 0.14, octA(l) - OCT_D + 0.03, -octHalf(l), -tm + OCT_TS + 0.05]);
     for (const [y, d0, d1, t0, t1] of ys) if (d >= d0 && d <= d1 && t >= t0 && t <= t1 && y <= curY + 0.8 && y > best) best = y;
   }
   return best;
