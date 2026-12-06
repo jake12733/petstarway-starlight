@@ -13,7 +13,7 @@ import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v26.glb'; // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
+const MODEL_URL = 'assets/theme2/lighthouse-v27.glb'; // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
 const INTERIOR_URL = 'assets/theme2/interiors-v4.glb';
 const SHOP_DISPLAY_URL = 'assets/theme2/workshop-display-v1.json'; // 추억 공방 유리 진열장·선반 자리 (Blender s33_workshop.py)
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
@@ -40,7 +40,7 @@ const SEATS_URL = 'assets/theme2/lighthouse-seats-v3.json';
 const LH_PAID_KEY = 'petstarway.lh.paidSeats.v1';
 const readPaidSeats = () => { try { const a = JSON.parse(localStorage.getItem(LH_PAID_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => x && /^LH-\d{2}-\d{3}$/.test(x.seat)) : []; } catch { return []; } };
 const addPaidSeat = (rec) => { try { const a = readPaidSeats().filter((x) => x.seat !== rec.seat); a.push(rec); localStorage.setItem(LH_PAID_KEY, JSON.stringify(a)); } catch {} };
-const COLLISION_URL = 'assets/theme2/collision-v11.json';
+const COLLISION_URL = 'assets/theme2/collision-v12.json';
 const HEIGHTMAP_URL = 'assets/theme2/heightmap-v1.json'; // 바깥 정원의 올라설 수 있는 면 높이 (정자 바닥·계단·받침 등, Blender s35b_heightmap.py) // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
 const LEVELS = 10;
 const ROWS = 4;
@@ -1492,6 +1492,19 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     <div class="ll-card" role="status" aria-live="polite"><div class="ll-icon"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M13 6h6l1.6 22H11.4z" fill="#fff4e6"/><rect x="12.2" y="13" width="7.6" height="2.2" fill="#e8a0a8"/><rect x="12" y="3" width="8" height="3.4" rx="1" fill="#ffd27f"/><path d="M11 3l5-2.4L21 3z" fill="#ffc58a"/><path d="M20 4.6l9-2.6v5.2zM12 4.6L3 2v5.2z" fill="#ffe2a8" opacity=".55"/></svg></div>
       <p class="ll-k">PETSTARWAY</p><h2>등대 별빛 서고</h2><p class="ll-msg" data-ll="msg">노을빛 등대를 준비하고 있어요…</p><div class="ll-bar"><i data-ll="bar"></i></div><p class="ll-sub">노을 바다 위 등대에 소중한 기억의 불을 밝히고 있어요</p></div>`;
   document.body.append(lhLoader);
+  // 테마2 로딩창: Blender로 렌더한 노을 등대 그림 (2026-12-06 · assets/loading/loading-theme2-*.webp)
+  const llPhoto = document.createElement('style');
+  llPhoto.textContent = `#lhLoader{background:#120c22!important}
+#lhLoader>.ll-stars,#lhLoader>.ll-sun,#lhLoader>.ll-glow,#lhLoader>.ll-sea,#lhLoader>.ll-path,#lhLoader>.ll-hill,#lhLoader>.ll-lh{display:none!important}
+#lhLoader::before{content:"";position:absolute;inset:-4%;background:url(assets/loading/loading-theme2-wide.webp?v=1) center 38%/cover no-repeat;transform:scale(1.06);animation:llKen 16s cubic-bezier(.2,.6,.3,1) forwards}
+#lhLoader::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 120% 80% at 50% 30%,transparent 40%,rgba(14,8,28,.55) 100%),linear-gradient(180deg,rgba(18,10,36,.10) 0%,rgba(18,10,36,0) 45%,rgba(18,10,36,.55) 78%,rgba(14,8,28,.88) 100%);pointer-events:none}
+@media (max-aspect-ratio:1/1){#lhLoader::before{background-image:url(assets/loading/loading-theme2-tall.webp?v=1);background-position:center 30%}}
+@keyframes llKen{from{transform:scale(1.12) translateY(1.2%)}to{transform:scale(1.02) translateY(0)}}
+#lhLoader{align-items:flex-end!important;padding:0 18px max(7vh,env(safe-area-inset-bottom))!important}
+#lhLoader .ll-card{z-index:2;width:min(90vw,420px)!important;background:linear-gradient(180deg,rgba(34,22,52,.52),rgba(22,14,38,.66))!important;border:1px solid rgba(255,214,160,.38)!important;box-shadow:0 30px 80px rgba(10,6,24,.55),inset 0 1px 0 rgba(255,240,220,.16)!important;backdrop-filter:blur(14px) saturate(1.2)}
+#lhLoader .ll-card h2{letter-spacing:.04em;text-shadow:0 2px 18px rgba(255,190,140,.35)}
+#lhLoader .ll-k{letter-spacing:.32em!important;color:#f6d39b!important}`;
+  document.head.append(llPhoto);
   const llState = { on: false, p: 0, timer: 0 };
   const loaderSet = (p, msg) => {
     llState.p = Math.max(llState.p, Math.min(1, p));
@@ -1691,11 +1704,11 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const w = window.innerWidth, h = window.innerHeight;
     for (const b of BUILDINGS) {
       const el = enterPills[b.id];
-      if (!show) { el.classList.remove('is-on'); continue; }
+      if (!show) { if (el.classList.contains('is-on')) el.classList.remove('is-on'); continue; }
       projV.set(b.x, b.id === 'desk' ? 8.6 : 7.6, b.z).project(camera);
       const on = projV.z < 1 && Math.abs(projV.x) < 1.05 && projV.y < 1.1 && projV.y > -1.0;
       el.classList.toggle('is-on', on);
-      if (on) { el.style.left = ((projV.x * 0.5 + 0.5) * w).toFixed(1) + 'px'; el.style.top = ((-projV.y * 0.5 + 0.5) * h).toFixed(1) + 'px'; }
+      if (on) { const lx = ((projV.x * 0.5 + 0.5) * w).toFixed(0) + 'px', ty = ((-projV.y * 0.5 + 0.5) * h).toFixed(0) + 'px'; if (el.__l !== lx) { el.__l = lx; el.style.left = lx; } if (el.__t !== ty) { el.__t = ty; el.style.top = ty; } }
     }
   }
   function buildInteriorExtras() {

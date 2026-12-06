@@ -228,8 +228,12 @@ export function tx(ko) {
   const s = String(ko ?? '');
   const i = LANG_IDX[getLang()];
   if (i === undefined || !s || !HANGUL.test(s)) return s;
-  return txi(s, i) ?? s;
+  const lang = getLang(); if (TXL !== lang) { TXC.clear(); TXL = lang; }
+  let r = TXC.get(s); if (r === undefined) { r = txi(s, i) ?? s; if (TXC.size > 6000) TXC.clear(); TXC.set(s, r); }
+  return r;
 }
+// 번역 결과 기억 (캔버스 글자를 매 프레임 다시 찾지 않도록)
+const TXC = new Map(); let TXL = ''; const KNC = new Map();
 // 캔버스(3D 간판·전광판·이름표 등)에 그리는 한국어도 그릴 때 바로 번역
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.__pswTx) {
   const CP = CanvasRenderingContext2D.prototype; CP.__pswTx = 1;
@@ -241,7 +245,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
 
 // 화면 글자 자동 번역 (정확히 같은 문장 + 숫자 패턴). 원문 한국어는 노드에 기억해 두고, 내가 바꾼 값과 바깥에서 바꾼 값을 구분함
 const ATTRS = ['aria-label', 'title', 'placeholder', 'alt'];
-const known = (t) => txi(t, 0) != null;
+const known = (t) => { let k = KNC.get(t); if (k === undefined) { k = txi(t, 0) != null; if (KNC.size > 6000) KNC.clear(); KNC.set(t, k); } return k; };
 function translateText(node) {
   const p = node.parentElement;
   if (!p || p.closest('script,style,textarea,[contenteditable=true]')) return;
