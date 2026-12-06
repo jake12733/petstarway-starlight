@@ -13,7 +13,7 @@ import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v22.glb'; // v22: 발코니 2.2m · 계단 2.8m로 넓힘
+const MODEL_URL = 'assets/theme2/lighthouse-v23.glb'; // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
 const INTERIOR_URL = 'assets/theme2/interiors-v4.glb';
 const SHOP_DISPLAY_URL = 'assets/theme2/workshop-display-v1.json'; // 추억 공방 유리 진열장·선반 자리 (Blender s33_workshop.py)
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
