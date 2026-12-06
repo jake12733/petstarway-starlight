@@ -1674,7 +1674,10 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         visitor.setSitting?.(true);
         visitor.g.visible = true;
         visitor.g.rotation.y = sitting.yaw;
-        visitor.place(sp.p[0], sp.p[1] + 0.03 + visitor.dimensions.minY - 0.68 * sc, sp.p[2]);
+        // 엉덩이는 좌판 앞쪽 끝에, 허벅지 두께만큼 위로 → 다리가 좌판을 뚫지 않게 (좌판 앞끝까지 거리: 공원 벤치 0.28 · 정자 0.30 · 홀 0.20)
+        const frontEdge = sp.k === 'hall' ? 0.2 : sp.k === 'gazebo' ? 0.3 : 0.28;
+        const fwd = Math.max(0, frontEdge - 0.06 * sc);
+        visitor.place(sp.p[0] + sp.f[0] * fwd, sp.p[1] + 0.14 * sc + visitor.dimensions.minY - 0.68 * sc, sp.p[2] + sp.f[2] * fwd);
         visitor.update(dt, 0, 0, t);
       } else visitor.updatePose(player, input.yaw, dt, t, player.y, false);
     }
