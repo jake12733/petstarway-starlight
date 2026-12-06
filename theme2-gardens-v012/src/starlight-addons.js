@@ -14,7 +14,7 @@ import { mountStarlightSocial } from './starlight-social.js?v=20261206npc1';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261206bb1';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261206th1';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261206ld1';
-import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261202camera';
+import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261206lang1';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
@@ -1947,9 +1947,7 @@ export function mountStarlightAddons({
   }
   langSelectEl?.addEventListener('click', (e) => e.stopPropagation());
   langSelectEl?.addEventListener('change', () => {
-    setLang(langSelectEl.value);
-    // 3D 간판·전광판 등 처음에 한 번 그리는 글자까지 모두 새 언어로 보이도록 다시 불러옴 (2026-12-06)
-    setTimeout(() => { try { location.reload(); } catch {} }, 120);
+    setLang(langSelectEl.value); // 새로고침 없이 바로 적용 (화면 글자·3D 간판은 각 모듈이 언어 변경 때 다시 그림, 2026-12-06)
   });
   window.addEventListener('petstarway-lang-change', applyDockTranslations);
   setLang(getLang());

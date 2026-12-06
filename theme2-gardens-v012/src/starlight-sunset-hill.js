@@ -760,6 +760,7 @@ export function createSunsetHillTheme({
   drawSunsetPromoHologram(0, '소망이');
   const promoHoloTex = new T.CanvasTexture(promoHoloCv);
   promoHoloTex.colorSpace = T.SRGBColorSpace;
+  window.addEventListener('petstarway-lang-change', () => { drawSunsetPromoHologram(0, '소망이'); promoHoloTex.needsUpdate = true; }); // 언어 바꾸면 새로고침 없이 다시 그림
   const promoHoloMat = new T.MeshBasicMaterial({
     map: promoHoloTex,
     transparent: true,
