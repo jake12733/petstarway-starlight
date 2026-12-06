@@ -403,7 +403,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   fetch('assets/theme2/ferris-ride-v1.json').then((r) => r.json()).then((j) => { ridePath = j; }).catch(() => {});
   const FERRIS_C = { x: 36, z: -30 }, RIDE_TIME = 48;
   // 등대 안에서 카메라와 내 캐릭터 사이를 가리는 계단·발코니는 캐릭터 둘레만 비쳐 보이게 (가림 구멍)
-  const holeU = { uHoleOn: { value: 0 }, uHolePC: { value: new T.Vector2(0.5, 0.5) }, uHolePD: { value: 4 }, uHoleR: { value: 0.27 }, uHoleY: { value: 99 }, uHoleRes: { value: new T.Vector2(1, 1) } };
+  const holeU = { uHoleOn: { value: 0 }, uHolePC: { value: new T.Vector2(0.5, 0.5) }, uHolePD: { value: 4 }, uHoleR: { value: 0.27 }, uHoleY: { value: 99 }, uHoleRes: { value: new T.Vector2(1, 1) }, uCab: { value: new T.Vector4(0, -1e9, 0, 0) } };
   const patchHole = (m) => {
     if (!m || m.userData.lhHole || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) return;
     m.userData.lhHole = true;
@@ -415,8 +415,9 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
         .replace('#include <common>', '#include <common>\nvarying vec3 vLhW;')
         .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 lw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n lw = instanceMatrix * lw;\n#endif\n lw = modelMatrix * lw; vLhW = lw.xyz; }');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uHoleOn, uHolePD, uHoleR, uHoleY;\nuniform vec2 uHolePC, uHoleRes;\nvarying vec3 vLhW;')
+        .replace('#include <common>', '#include <common>\nuniform float uHoleOn, uHolePD, uHoleR, uHoleY;\nuniform vec2 uHolePC, uHoleRes;\nuniform vec4 uCab;\nvarying vec3 vLhW;')
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if (uCab.w > 0.5 && length(vLhW.xz - uCab.xz) < 1.22 && vLhW.y > uCab.y - 2.6 && vLhW.y < uCab.y + 0.05) discard;   // 관람차 탑승 객실 안으로 들어온 바퀴 테두리·살은 그리지 않음
 if (uHoleOn > 0.5) {
   float vd = vViewPosition.z;
   vec2 sp = gl_FragCoord.xy / uHoleRes;
@@ -429,7 +430,7 @@ if (uHoleOn > 0.5) {
   if (ign < cut * 0.86) discard;
 }`);
     };
-    m.customProgramCacheKey = () => 'lhHole2';
+    m.customProgramCacheKey = () => 'lhHole3';
     m.needsUpdate = true;
   };
   const holeTmp = new T.Vector3(), holeRes = new T.Vector2();
@@ -937,7 +938,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
           const cq = new T.Quaternion(); cn.matrixWorld.decompose(new T.Vector3(), cq, new T.Vector3());
           const grp = new T.Group(); grp.quaternion.copy(cq); grp.visible = false;
           for (const { o } of rideCabinParts) { if (/^(Wood|FWCushion)/.test(o.material?.name || '')) continue; // 탑승 객실의 의자는 시야를 가려서 뺌
-            const m = new T.Mesh(o.geometry, o.material); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(cnInv, o.matrixWorld); m.material.side = T.FrontSide; grp.add(m); }
+            const cm = o.material.clone(); cm.userData = { ...cm.userData, lhHole: true }; cm.side = T.FrontSide; // 복제 재질: 객실 자체는 비침·잘림 없음
+            const m = new T.Mesh(o.geometry, cm); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(cnInv, o.matrixWorld); grp.add(m); }
           scene.add(grp); rideCabin = grp;
           spin.traverse((o) => { if (o.material) patchHole(o.material); });
         }
@@ -1437,6 +1439,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const b = ride.back; ride = null;
     rideBar.classList.remove('is-on');
     if (rideCabin) rideCabin.visible = false;
+    holeU.uCab.value.w = 0;
     player.x = b.x; player.z = b.z; player.y = b.y;
     camInit = false;
     notify('🎡 관람차에서 내렸어요.');
@@ -1724,6 +1727,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       const off = lerp3(ridePath.off), dir = lerp3(ridePath.dir);
       const hang = ferris.hangAt(ride.k, ferrisAng, new T.Vector3());
       if (rideCabin) { rideCabin.position.copy(hang); rideCabin.visible = true; }
+      holeU.uCab.value.set(hang.x, hang.y, hang.z, 1);
       // 마우스로 둘러보기: 탑승 중 드래그한 만큼 시선을 더 돌림
       const yawOff = input.yaw - ride.yaw0, pitchOff = T.MathUtils.clamp(input.pitch - ride.pitch0, -0.5, 0.6);
       const d = new T.Vector3(dir[0], dir[1], dir[2]).applyAxisAngle(new T.Vector3(0, 1, 0), yawOff);
