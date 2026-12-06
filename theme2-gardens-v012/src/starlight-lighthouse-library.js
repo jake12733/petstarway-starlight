@@ -936,8 +936,10 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
           const cn = rideCabinParts[0].node; const cnInv = cn.matrixWorld.clone().invert();
           const cq = new T.Quaternion(); cn.matrixWorld.decompose(new T.Vector3(), cq, new T.Vector3());
           const grp = new T.Group(); grp.quaternion.copy(cq); grp.visible = false;
-          for (const { o } of rideCabinParts) { const m = new T.Mesh(o.geometry, o.material); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(cnInv, o.matrixWorld); m.material.side = T.FrontSide; grp.add(m); }
+          for (const { o } of rideCabinParts) { if (/^(Wood|FWCushion)/.test(o.material?.name || '')) continue; // 탑승 객실의 의자는 시야를 가려서 뺌
+            const m = new T.Mesh(o.geometry, o.material); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(cnInv, o.matrixWorld); m.material.side = T.FrontSide; grp.add(m); }
           scene.add(grp); rideCabin = grp;
+          spin.traverse((o) => { if (o.material) patchHole(o.material); });
         }
       }
       out.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(patchHole); });
@@ -1428,7 +1430,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     ride = { k, t0: performance.now(), yaw0: input.yaw, pitch0: input.pitch, back: { x: player.x, z: player.z, y: player.y } };
     clearSelection();
     rideBar.classList.add('is-on');
-    notify('🎡 관람차에 탔어요. 한 바퀴 도는 동안 마우스로 둘러볼 수 있어요.');
+    notify('🎡 관람차에 탔어요. 마우스로 둘러볼 수 있고, 내리기를 누를 때까지 계속 돌아요.');
   }
   function endRide() {
     if (!ride) return;
@@ -1716,7 +1718,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     }
     if (pick2.open) pickerCamera(dt);
     if (ride && ferris && ridePath) {
-      const u = Math.min(1, (performance.now() - ride.t0) / 1000 / RIDE_TIME);
+      const u = (((performance.now() - ride.t0) / 1000 / RIDE_TIME) % 1 + 1) % 1; // 계속 돌며 탑승 유지
       const fi = u * ridePath.n, i0 = Math.floor(fi), i1 = Math.min(ridePath.n, i0 + 1), w = fi - i0;
       const lerp3 = (A) => [0, 1, 2].map((c) => A[i0][c] * (1 - w) + A[i1][c] * w);
       const off = lerp3(ridePath.off), dir = lerp3(ridePath.dir);
@@ -1730,11 +1732,11 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       camera.lookAt(camera.position.x + d.x * 40, camera.position.y + d.y * 40, camera.position.z + d.z * 40);
       if (Math.abs(camera.fov - 70) > 0.01) { camera.fov = 70; camera.updateProjectionMatrix(); }
       rideBar.querySelector('.rb-t').textContent = u < 0.42 ? '🎡 천천히 올라가는 중…' : u < 0.58 ? '🌅 꼭대기 · 노을 바다가 한눈에' : '🎡 내려가는 중…';
-      if (u >= 1) endRide();
     }
     {
-      const inTower = !inside && !pick2.open && Math.hypot(player.x, player.z) < radiusAt(player.y) + 0.6;
-      holeU.uHoleOn.value = inTower ? 1 : 0;
+      const inTower = !inside && !pick2.open && !ride && Math.hypot(player.x, player.z) < radiusAt(player.y) + 0.6;
+      holeU.uHoleOn.value = (inTower || ride) ? 1 : 0;
+      if (ride) { holeU.uHolePD.value = -10; holeU.uHoleY.value = 1e9; } // 탑승 중: 코앞 면만 비침 (캐릭터 둘레·머리 위 구멍 없음)
       if (inTower) {
         camera.updateMatrixWorld();
         holeTmp.set(player.x, player.y + 0.95, player.z).applyMatrix4(camera.matrixWorldInverse);
