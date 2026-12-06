@@ -150,6 +150,27 @@ export const EXTRA_KO_MAP = {
   '이용약관': ['Terms', '利用規約', '使用条款', '使用條款', 'Términos', 'Conditions', 'Nutzungsbedingungen', 'Điều khoản'],
   '개인정보처리방침': ['Privacy', 'プライバシーポリシー', '隐私政策', '隱私權政策', 'Privacidad', 'Confidentialité', 'Datenschutz', 'Quyền riêng tư'],
   '환불정책': ['Refunds', '返金ポリシー', '退款政策', '退款政策', 'Reembolsos', 'Remboursements', 'Rückerstattung', 'Hoàn tiền'],
+  // ── 1층 실시간 알림 · 상태 ──
+  "🌸 누군가 정원 04 '코코'에게 분홍 벚꽃을 놓았어요": ["🌸 Someone left pink blossoms for 'Coco' in Garden 04", "🌸 誰かが庭園04の「ココ」にピンクの桜を供えました", "🌸 有人在庭院04为“可可”献上了粉色樱花", "🌸 有人在庭院04為「可可」獻上了粉色櫻花", "🌸 Alguien dejó flores de cerezo para 'Coco' en el Jardín 04", "🌸 Quelqu'un a déposé des fleurs de cerisier pour « Coco » au jardin 04", "🌸 Jemand hat 'Coco' in Garten 04 rosa Blüten gebracht", "🌸 Ai đó đã đặt hoa anh đào hồng cho 'Coco' ở vườn 04"],
+  '🤗 정원 산책로에서 따뜻한 포옹의 빛이 나누어졌어요': ['🤗 A warm hug of light was shared on the garden path', '🤗 庭園の散歩道で温かいハグの光が分かち合われました', '🤗 庭院步道上传递了温暖拥抱之光', '🤗 庭院步道上傳遞了溫暖擁抱之光', '🤗 Se compartió un cálido abrazo de luz en el sendero', '🤗 Un câlin lumineux a été partagé sur le sentier du jardin', '🤗 Auf dem Gartenweg wurde eine warme Umarmung geteilt', '🤗 Một cái ôm ấm áp đã được chia sẻ trên lối dạo vườn'],
+  '🏮 중앙 벚꽃나무 광장에서 소원등이 밤하늘로 떠올랐어요': ['🏮 A wish lantern rose into the night sky from the cherry tree plaza', '🏮 中央の桜の広場から願いの灯籠が夜空に昇りました', '🏮 中央樱花树广场的许愿灯升上了夜空', '🏮 中央櫻花樹廣場的許願燈升上了夜空', '🏮 Un farol de deseos subió al cielo desde la plaza del cerezo', '🏮 Une lanterne à vœux s’est envolée depuis la place du cerisier', '🏮 Eine Wunschlaterne stieg vom Kirschbaumplatz in den Nachthimmel', '🏮 Một chiếc đèn ước bay lên trời đêm từ quảng trường anh đào'],
+  "🌼 누군가 정원 06 '마루'에게 흰 국화를 헌화했어요": ["🌼 Someone offered white chrysanthemums to 'Maru' in Garden 06", "🌼 誰かが庭園06の「マル」に白い菊を献花しました", "🌼 有人在庭院06为“小麦”献上了白菊花", "🌼 有人在庭院06為「小麥」獻上了白菊花", "🌼 Alguien ofreció crisantemos blancos a 'Maru' en el Jardín 06", "🌼 Quelqu'un a offert des chrysanthèmes blancs à « Maru » au jardin 06", "🌼 Jemand hat 'Maru' in Garten 06 weiße Chrysanthemen gebracht", "🌼 Ai đó đã dâng hoa cúc trắng cho 'Maru' ở vườn 06"],
+  '계정 자료를 새로 불러왔습니다.': ['Account data refreshed.', 'アカウント情報を再読み込みしました。', '已重新加载账号资料。', '已重新載入帳號資料。', 'Datos de la cuenta actualizados.', 'Données du compte actualisées.', 'Kontodaten aktualisiert.', 'Đã tải lại dữ liệu tài khoản.'],
+  // ── 화면 읽기 도구용 이름 (aria-label · title) ──
+  '별빛 숲 원형 산책로와 석재 추모 정원 실제 3D': ['Starlight Forest 3D: circular path and stone memorial gardens', '星明かりの森 3D: 円形の散歩道と石の追悼庭園', '星光森林3D：环形步道与石砌纪念庭院', '星光森林3D：環形步道與石砌紀念庭院', 'Bosque Estelar 3D: sendero circular y jardines de piedra', 'Forêt étoilée 3D : sentier circulaire et jardins de pierre', 'Sternenwald 3D: Rundweg und steinerne Gedenkgärten', 'Rừng ánh sao 3D: lối dạo tròn và vườn tưởng niệm bằng đá'],
+  '강아지 발바닥 이동 조이스틱': ['Paw joystick for moving', '肉球の移動ジョイスティック', '狗爪移动摇杆', '狗爪移動搖桿', 'Joystick de patita para moverse', 'Joystick patte pour se déplacer', 'Pfoten-Joystick zum Bewegen', 'Cần điều khiển bàn chân để di chuyển'],
+  '화면 확대·축소': ['Zoom in · out', '拡大・縮小', '放大 · 缩小', '放大 · 縮小', 'Acercar · alejar', 'Zoom avant · arrière', 'Vergrößern · Verkleinern', 'Phóng to · thu nhỏ'],
+  '화면 확대': ['Zoom in', '拡大', '放大', '放大', 'Acercar', 'Zoom avant', 'Vergrößern', 'Phóng to'],
+  '화면 축소': ['Zoom out', '縮小', '缩小', '縮小', 'Alejar', 'Zoom arrière', 'Verkleinern', 'Thu nhỏ'],
+  '확대 (마우스 휠 위로 / +)': ['Zoom in (mouse wheel up / +)', '拡大(ホイール上 / +)', '放大(滚轮向上 / +)', '放大(滾輪向上 / +)', 'Acercar (rueda arriba / +)', 'Zoom avant (molette haut / +)', 'Vergrößern (Mausrad hoch / +)', 'Phóng to (cuộn lên / +)'],
+  '축소 (마우스 휠 아래로 / -)': ['Zoom out (mouse wheel down / -)', '縮小(ホイール下 / -)', '缩小(滚轮向下 / -)', '縮小(滾輪向下 / -)', 'Alejar (rueda abajo / -)', 'Zoom arrière (molette bas / -)', 'Verkleinern (Mausrad runter / -)', 'Thu nhỏ (cuộn xuống / -)'],
+  '클릭하여 기본 배율(1.0×)로 복귀': ['Click to reset zoom (1.0×)', 'クリックで標準倍率(1.0×)に戻す', '点击恢复默认倍率(1.0×)', '點擊恢復預設倍率(1.0×)', 'Haz clic para volver a 1.0×', 'Cliquez pour revenir à 1,0×', 'Klicken für 1,0× zurück', 'Nhấn để về tỉ lệ mặc định (1.0×)'],
+  '클릭하여 초반(촛불 모드) / 동시접속자 수 모드 미리보기 전환': ['Click to switch preview: candle mode / live visitors mode', 'クリックでプレビュー切替: キャンドルモード / 同時接続数モード', '点击切换预览：烛光模式 / 在线人数模式', '點擊切換預覽：燭光模式 / 線上人數模式', 'Haz clic para cambiar: modo velas / modo visitantes', 'Cliquez pour basculer : mode bougies / mode visiteurs', 'Klicken zum Wechseln: Kerzenmodus / Besuchermodus', 'Nhấn để chuyển: chế độ nến / chế độ người truy cập'],
+  '별빛 숲 추모 기능': ['Starlight Forest memorial tools', '星明かりの森の追悼機能', '星光森林纪念功能', '星光森林紀念功能', 'Herramientas de homenaje', 'Outils de recueillement', 'Gedenkfunktionen', 'Tính năng tưởng niệm'],
+  '전체 음소거': ['Mute all', 'すべてミュート', '全部静音', '全部靜音', 'Silenciar todo', 'Tout couper', 'Alles stumm', 'Tắt tiếng tất cả'],
+  '별빛 기능 접기/펼치기': ['Collapse/expand tools', '機能を折りたたむ/開く', '收起/展开功能', '收合/展開功能', 'Plegar/desplegar', 'Replier/déplier', 'Ein-/ausklappen', 'Thu gọn/mở rộng'],
+  '언어 선택': ['Choose language', '言語を選択', '选择语言', '選擇語言', 'Elegir idioma', 'Choisir la langue', 'Sprache wählen', 'Chọn ngôn ngữ'],
+  'UI 테마 및 방향키 설정': ['UI theme & arrow key settings', 'UIテーマと方向キーの設定', '界面主题与方向键设置', '介面主題與方向鍵設定', 'Tema y teclas de dirección', 'Thème et touches fléchées', 'Design & Pfeiltasten', 'Chủ đề giao diện & phím mũi tên'],
 };
 
 // 숫자·이름이 들어가는 문장: [정규식, (m, lang) => 번역]
@@ -227,14 +248,15 @@ export function installExtraI18n() {
   if (installed || typeof document === 'undefined') return;
   installed = true;
   const all = () => { translateNode(document.body); for (const f of redrawers) { try { f(); } catch {} } };
-  window.addEventListener('petstarway-lang-change', () => requestAnimationFrame(all));
-  let queued = new Set(), timer = 0;
+  window.addEventListener('petstarway-lang-change', () => setTimeout(all, 0));
+  let queued = new Set();
   const mo = new MutationObserver((list) => {
     for (const r of list) {
       if (r.type === 'characterData') { const n = r.target; if (n._xLast !== undefined && n.nodeValue === n._xLast) continue; n._xKo = undefined; n._xLast = undefined; queued.add(n); }
       else for (const n of r.addedNodes) queued.add(n);
     }
-    if (!timer) timer = requestAnimationFrame(() => { timer = 0; const q = queued; queued = new Set(); if (getLang() === 'ko') return; for (const n of q) if (n.isConnected) translateNode(n); });
+    // 바로 번역 (배경 탭에서도 동작하도록 animation frame을 기다리지 않음)
+    const q = queued; queued = new Set(); if (getLang() === 'ko') return; for (const n of q) if (n.isConnected) translateNode(n);
   });
   mo.observe(document.body, { childList: true, subtree: true, characterData: true });
   if (getLang() !== 'ko') all();
