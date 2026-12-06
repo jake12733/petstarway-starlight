@@ -961,11 +961,13 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         scene.add(sun); sunParts.push(sun);
       });
       modelReady = true;
+      loaderFinish();
       console.info('[theme2] lighthouse model', { draws, instanced: inst });
       if (active) notify('🗼 2층 · 등대 별빛 서고(1,000칸)에 오신 걸 환영해요.');
-    }, undefined, (err) => {
+    }, (xhr) => { if (xhr && xhr.total) loaderSet(0.05 + 0.8 * (xhr.loaded / xhr.total), `등대와 바다를 불러오고 있어요… ${Math.round(100 * xhr.loaded / xhr.total)}%`); }, (err) => {
       console.warn('[theme2] model load failed', err);
       notify('2층 모델을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.');
+      loaderSet(1, '불러오지 못했어요. 새로고침 후 다시 시도해 주세요.'); setTimeout(loaderHide, 3500);
     });
 
     // 1층과 같은 3D 이름표 (내 닉네임 · 이웃 보호자)
@@ -1291,9 +1293,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   switchBtn.type = 'button';
   switchBtn.id = 'slTheme2LighthouseBtn';
   switchBtn.className = 'sl-dock-btn';
-  const syncBtn = () => { switchBtn.innerHTML = active ? '<span>🌸 1층 벚꽃 정원</span>' : '<span>🗼 2층 등대 별빛 서고</span>'; };
+  const syncBtn = () => { switchBtn.innerHTML = '<span>🛗 테마 엘리베이터</span>'; };
   syncBtn();
-  switchBtn.addEventListener('click', () => setActive(!active));
+  switchBtn.addEventListener('click', () => openElevator()); // 테마 엘리베이터: 테마1·테마2 선택 창
   const mountBtn = () => {
     const grid = document.querySelector('.sl-dock-grid');
     if (grid && !switchBtn.isConnected) grid.append(switchBtn);
@@ -1304,9 +1306,167 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     setTimeout(() => clearInterval(iv), 30000);
   }
 
+
+  // ---------- 테마 엘리베이터 (테마1 ↔ 테마2 선택 창 + 엘리베이터 문 전환) ----------
+  const evStyle = document.createElement('style');
+  evStyle.textContent = `
+  #lhElevator{position:fixed;inset:0;z-index:2300;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(9,11,28,.58);backdrop-filter:blur(4px);font-family:"Pretendard",system-ui,sans-serif}
+  #lhElevator.is-on{display:flex;animation:evFade .22s ease}
+  @keyframes evFade{from{opacity:0}to{opacity:1}}
+  #lhElevator .ev-box{width:min(860px,100%);max-height:calc(100vh - 36px);overflow:auto;border-radius:24px;padding:22px 22px 20px;background:linear-gradient(180deg,rgba(28,32,58,.98),rgba(18,21,40,.98));border:1px solid rgba(232,196,140,.45);box-shadow:0 30px 80px rgba(5,6,20,.55),inset 0 1px 0 rgba(255,255,255,.06);color:#f7efe3}
+  #lhElevator .ev-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+  #lhElevator .ev-floor{flex:none;width:58px;height:58px;border-radius:14px;display:grid;place-items:center;background:#0b0d18;border:2px solid #c9a46a;box-shadow:inset 0 0 12px rgba(255,170,80,.25);font:800 22px/1 "Pretendard",monospace;color:#ffb35c;text-shadow:0 0 10px rgba(255,160,70,.8);letter-spacing:1px}
+  #lhElevator .ev-k{margin:0;font-size:11px;letter-spacing:.24em;font-weight:700;color:#e2bd84}
+  #lhElevator h2{margin:3px 0 2px;font-size:22px;font-weight:800;color:#fff6ea}
+  #lhElevator .ev-sub{margin:0;font-size:13px;color:#c9c3d6}
+  #lhElevator .ev-x{margin-left:auto;align-self:flex-start;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:15px;cursor:pointer}
+  #lhElevator .ev-list{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:720px){#lhElevator .ev-list{grid-template-columns:1fr}#lhElevator .ev-box{padding:18px 16px 16px}#lhElevator h2{font-size:19px}}
+  #lhElevator .ev-card{all:unset;box-sizing:border-box;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;cursor:pointer;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+  #lhElevator .ev-card:hover,#lhElevator .ev-card:focus-visible{transform:translateY(-3px);border-color:#e2bd84;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+  #lhElevator .ev-img{position:relative;aspect-ratio:16/9;background-size:cover;background-position:center}
+  #lhElevator .ev-img::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(10,12,26,.55))}
+  #lhElevator .ev-no{position:absolute;left:12px;bottom:10px;z-index:1;padding:4px 10px;border-radius:8px;background:rgba(11,13,24,.82);border:1px solid #c9a46a;color:#ffb35c;font:800 13px/1.2 "Pretendard",monospace}
+  #lhElevator .ev-badge{position:absolute;right:10px;top:10px;z-index:1;display:none;padding:5px 10px;border-radius:999px;background:#f2c47f;color:#2a1d0c;font-size:12px;font-weight:800}
+  #lhElevator .ev-card.is-here .ev-badge{display:block}
+  #lhElevator .ev-body{padding:13px 15px 15px;display:flex;flex-direction:column;gap:6px;flex:1}
+  #lhElevator .ev-t{margin:0;font-size:16px;font-weight:800;color:#fff4e4}
+  #lhElevator .ev-d{margin:0;font-size:13px;line-height:1.55;color:#cfc8da}
+  #lhElevator .ev-go{margin-top:auto;padding-top:6px;font-size:13px;font-weight:800;color:#f2c47f}
+  #lhElevator .ev-card.is-here .ev-go{color:#9b95ab}
+  #lhEvDoors{position:fixed;inset:0;z-index:2600;pointer-events:none;display:flex}
+  #lhEvDoors .d{flex:1;background:linear-gradient(90deg,#8d8a92,#d9d6dc 45%,#a6a3ab 55%,#7e7b84);transform:translateX(-101%);transition:transform .42s cubic-bezier(.6,0,.3,1)}
+  #lhEvDoors .d.r{transform:translateX(101%);background:linear-gradient(90deg,#7e7b84,#a6a3ab 45%,#d9d6dc 55%,#8d8a92)}
+  #lhEvDoors.shut .d{transform:none}
+  #lhEvDoors .ind{position:absolute;left:50%;top:14%;transform:translateX(-50%);padding:8px 16px;border-radius:10px;background:#0b0d18;border:2px solid #c9a46a;color:#ffb35c;font:800 26px/1 "Pretendard",monospace;text-shadow:0 0 10px rgba(255,160,70,.8);opacity:0;transition:opacity .2s}
+  #lhEvDoors.shut .ind{opacity:1}
+  `;
+  document.head.append(evStyle);
+  const elev = document.createElement('div');
+  elev.id = 'lhElevator';
+  elev.innerHTML = `<div class="ev-box" role="dialog" aria-modal="true" aria-label="테마 엘리베이터">
+    <div class="ev-head"><div class="ev-floor" data-ev="ind">1F</div><div><p class="ev-k">THEME ELEVATOR</p><h2>테마 엘리베이터</h2><p class="ev-sub">가고 싶은 테마를 누르면 엘리베이터로 바로 이동해요.</p></div><button type="button" class="ev-x" data-ev="close" aria-label="닫기">✕</button></div>
+    <div class="ev-list">
+      <button type="button" class="ev-card" data-ev="t1"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme1.jpg')"><span class="ev-badge">지금 여기</span><span class="ev-no">1F · 테마1</span></div>
+        <div class="ev-body"><p class="ev-t">🌸 테마1 · 별빛 벚꽃 정원</p><p class="ev-d">밤하늘 아래 커다란 벚꽃나무와 원형 산책로를 따라 정원 10곳에 추모 자리가 있어요. 안내데스크·추억 공방·노을 언덕도 함께 둘러볼 수 있어요.</p><span class="ev-go">테마1로 이동 →</span></div></button>
+      <button type="button" class="ev-card" data-ev="t2"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme2.jpg')"><span class="ev-badge">지금 여기</span><span class="ev-no">2F · 테마2</span></div>
+        <div class="ev-body"><p class="ev-t">🗼 테마2 · 등대 별빛 서고</p><p class="ev-d">노을빛 바다 언덕 위 하얀 등대 안, 10층 서가 1,000칸에 추모 자리가 있어요. 해변 산책로와 정원, 대관람차도 함께 즐길 수 있어요.</p><span class="ev-go">테마2로 이동 →</span></div></button>
+    </div></div>`;
+  document.body.append(elev);
+  const evDoors = document.createElement('div');
+  evDoors.id = 'lhEvDoors';
+  evDoors.innerHTML = '<div class="d l"></div><div class="d r"></div><div class="ind">1F</div>';
+  document.body.append(evDoors);
+  function openElevator() {
+    elev.querySelector('[data-ev="ind"]').textContent = active ? '2F' : '1F';
+    elev.querySelector('[data-ev="t1"]').classList.toggle('is-here', !active);
+    elev.querySelector('[data-ev="t2"]').classList.toggle('is-here', active);
+    elev.querySelector('[data-ev="t1"] .ev-go').textContent = active ? '테마1로 이동 →' : '지금 이 테마에 있어요';
+    elev.querySelector('[data-ev="t2"] .ev-go').textContent = active ? '지금 이 테마에 있어요' : '테마2로 이동 →';
+    elev.classList.add('is-on');
+  }
+  const closeElevator = () => elev.classList.remove('is-on');
+  let evBusy = false;
+  function rideElevator(toTheme2) {
+    closeElevator();
+    if (toTheme2 === active) { notify(active ? '🗼 지금 테마2 · 등대 별빛 서고에 있어요.' : '🌸 지금 테마1 · 별빛 벚꽃 정원에 있어요.'); return; }
+    if (evBusy) return;
+    evBusy = true;
+    evDoors.querySelector('.ind').textContent = toTheme2 ? '1F ▲ 2F' : '2F ▼ 1F';
+    evDoors.classList.add('shut');
+    setTimeout(() => {
+      try { setActive(toTheme2); } catch (e) { console.warn('[theme2] elevator', e); }
+      setTimeout(() => { evDoors.classList.remove('shut'); evBusy = false; }, 380);
+    }, 450);
+  }
+  elev.addEventListener('click', (e) => {
+    if (e.target === elev) return closeElevator();
+    const b = e.target.closest('[data-ev]');
+    if (!b) return;
+    if (b.dataset.ev === 'close') closeElevator();
+    else if (b.dataset.ev === 't1') rideElevator(false);
+    else if (b.dataset.ev === 't2') rideElevator(true);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && elev.classList.contains('is-on')) closeElevator(); });
+
+  // ---------- 테마2 첫 입장 로딩 화면 (모델·그래픽 준비가 끝날 때까지 깨진 화면 대신 표시) ----------
+  const llStyle = document.createElement('style');
+  llStyle.textContent = `
+  #lhLoader{position:fixed;inset:0;z-index:2700;display:none;align-items:center;justify-content:center;overflow:hidden;font-family:"Pretendard",system-ui,sans-serif;background:linear-gradient(180deg,#242452 0%,#4a3a78 22%,#9a5a8e 42%,#e48a8c 56%,#f7b07c 63%,#f6c48e 65.5%,#36477f 65.6%,#253463 82%,#1a2348 100%);transition:opacity .6s ease}
+  #lhLoader.is-on{display:flex}
+  #lhLoader.is-out{opacity:0}
+  #lhLoader .ll-stars{position:absolute;inset:0 0 50% 0;background-image:radial-gradient(1.4px 1.4px at 12% 18%,#fff8,transparent),radial-gradient(1.2px 1.2px at 32% 9%,#fff7,transparent),radial-gradient(1.6px 1.6px at 58% 15%,#fff9,transparent),radial-gradient(1.2px 1.2px at 76% 7%,#fff6,transparent),radial-gradient(1.4px 1.4px at 88% 24%,#fff7,transparent),radial-gradient(1.1px 1.1px at 44% 27%,#fff5,transparent);animation:llTw 3.2s ease-in-out infinite alternate}
+  @keyframes llTw{from{opacity:.45}to{opacity:1}}
+  #lhLoader .ll-sun{position:absolute;left:24%;top:calc(65.5% - 68px);width:136px;height:136px;border-radius:50%;background:radial-gradient(circle,#fff3cf 0%,#ffd28f 38%,rgba(255,170,110,.55) 58%,rgba(255,150,120,0) 72%);filter:blur(.3px)}
+  #lhLoader .ll-glow{position:absolute;left:0;right:0;top:calc(65.5% - 2px);height:4px;background:linear-gradient(90deg,transparent,rgba(255,220,170,.9) 24%,rgba(255,220,170,.5) 50%,transparent)}
+  #lhLoader .ll-sea{position:absolute;left:0;right:0;top:65.6%;bottom:0;background:repeating-linear-gradient(180deg,rgba(255,206,160,.0) 0 9px,rgba(255,206,160,.16) 9px 10px);mask-image:linear-gradient(180deg,#000,transparent 85%);animation:llSea 4s linear infinite}
+  @keyframes llSea{from{background-position:0 0}to{background-position:0 40px}}
+  #lhLoader .ll-path{position:absolute;left:calc(24% + 30px);top:65.6%;width:76px;height:34%;background:linear-gradient(180deg,rgba(255,214,160,.55),transparent);clip-path:polygon(35% 0,65% 0,100% 100%,0 100%);filter:blur(2px)}
+  #lhLoader .ll-hill{position:absolute;right:-6%;bottom:22%;width:46%;height:20%;background:#2c2648;border-radius:60% 40% 0 0/100% 100% 0 0;opacity:.92}
+  #lhLoader .ll-lh{position:absolute;right:16%;bottom:calc(22% + 17%);width:56px;height:150px}
+  #lhLoader .ll-tower{position:absolute;left:8px;right:8px;bottom:0;height:116px;background:linear-gradient(90deg,#efe2d0,#fff8ee 45%,#d8c6b2);clip-path:polygon(16% 0,84% 0,100% 100%,0 100%)}
+  #lhLoader .ll-tower::after{content:"";position:absolute;left:0;right:0;top:38%;height:10px;background:#c9a2a8}
+  #lhLoader .ll-room{position:absolute;left:14px;right:14px;bottom:116px;height:20px;background:#ffe7a8;box-shadow:0 0 18px 6px rgba(255,214,140,.75);border-radius:3px}
+  #lhLoader .ll-roof{position:absolute;left:12px;right:12px;bottom:136px;height:14px;background:#5a3c4c;clip-path:polygon(50% 0,100% 100%,0 100%)}
+  #lhLoader .ll-beam{position:absolute;left:50%;bottom:126px;width:520px;height:90px;margin-left:-260px;margin-bottom:-45px;background:conic-gradient(from 90deg at 50% 50%,rgba(255,236,190,.0) 0deg,rgba(255,236,190,.38) 8deg,rgba(255,236,190,0) 20deg,rgba(255,236,190,0) 180deg,rgba(255,236,190,.38) 188deg,rgba(255,236,190,0) 200deg);border-radius:50%;animation:llBeam 3.6s linear infinite;transform-origin:50% 50%}
+  @keyframes llBeam{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+  #lhLoader .ll-card{position:relative;width:min(88vw,380px);padding:26px 26px 22px;border-radius:24px;text-align:center;color:#fff4e6;background:linear-gradient(180deg,rgba(43,34,72,.62),rgba(30,28,60,.72));border:1px solid rgba(255,214,170,.42);box-shadow:0 24px 60px rgba(20,12,40,.45),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(10px)}
+  #lhLoader .ll-icon{position:relative;width:62px;height:62px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,214,170,.35)}
+  #lhLoader .ll-icon::before{content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid transparent;border-top-color:#ffc58a;border-right-color:rgba(255,160,150,.7);animation:llSpin 1.1s linear infinite}
+  @keyframes llSpin{to{transform:rotate(360deg)}}
+  #lhLoader .ll-k{margin:0;font-size:11px;letter-spacing:.28em;font-weight:800;color:#ffc98e}
+  #lhLoader h2{margin:8px 0 8px;font-size:22px;font-weight:800;color:#fff6ea;letter-spacing:-.01em}
+  #lhLoader .ll-msg{margin:0 0 14px;font-size:13.5px;color:#f1dfd6;min-height:20px}
+  #lhLoader .ll-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+  #lhLoader .ll-bar i{display:block;height:100%;width:4%;border-radius:99px;background:linear-gradient(90deg,#ffb36e,#ff8f9e 55%,#c7a1ff);box-shadow:0 0 12px rgba(255,170,140,.7);transition:width .35s ease}
+  #lhLoader .ll-sub{margin:12px 0 0;font-size:12px;color:#d6c3c8}
+  @media (max-width:640px){#lhLoader .ll-lh{right:8%;transform:scale(.8);transform-origin:bottom center}#lhLoader .ll-sun{left:12%;width:100px;height:100px;top:calc(65.5% - 50px)}}
+  `;
+  document.head.append(llStyle);
+  const lhLoader = document.createElement('div');
+  lhLoader.id = 'lhLoader';
+  lhLoader.innerHTML = `<div class="ll-stars"></div><div class="ll-sun"></div><div class="ll-glow"></div><div class="ll-sea"></div><div class="ll-path"></div><div class="ll-hill"></div>
+    <div class="ll-lh"><div class="ll-beam"></div><div class="ll-roof"></div><div class="ll-room"></div><div class="ll-tower"></div></div>
+    <div class="ll-card" role="status" aria-live="polite"><div class="ll-icon"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M13 6h6l1.6 22H11.4z" fill="#fff4e6"/><rect x="12.2" y="13" width="7.6" height="2.2" fill="#e8a0a8"/><rect x="12" y="3" width="8" height="3.4" rx="1" fill="#ffd27f"/><path d="M11 3l5-2.4L21 3z" fill="#ffc58a"/><path d="M20 4.6l9-2.6v5.2zM12 4.6L3 2v5.2z" fill="#ffe2a8" opacity=".55"/></svg></div>
+      <p class="ll-k">PETSTARWAY</p><h2>등대 별빛 서고</h2><p class="ll-msg" data-ll="msg">노을빛 등대를 준비하고 있어요…</p><div class="ll-bar"><i data-ll="bar"></i></div><p class="ll-sub">노을 바다 위 등대에 소중한 기억의 불을 밝히고 있어요</p></div>`;
+  document.body.append(lhLoader);
+  const llState = { on: false, p: 0, timer: 0 };
+  const loaderSet = (p, msg) => {
+    llState.p = Math.max(llState.p, Math.min(1, p));
+    lhLoader.querySelector('[data-ll="bar"]').style.width = Math.round(4 + llState.p * 96) + '%';
+    if (msg) lhLoader.querySelector('[data-ll="msg"]').textContent = msg;
+  };
+  function loaderShow() {
+    if (llState.on) return;
+    llState.on = true; llState.p = 0;
+    lhLoader.classList.remove('is-out'); lhLoader.classList.add('is-on');
+    loaderSet(0.02, '노을빛 등대를 준비하고 있어요…');
+    clearTimeout(llState.timer);
+    llState.timer = setTimeout(() => loaderHide(), 90000); // 안전장치: 오래 걸리면 그냥 닫기
+  }
+  function loaderHide() {
+    if (!llState.on) return;
+    llState.on = false; clearTimeout(llState.timer);
+    lhLoader.classList.add('is-out');
+    setTimeout(() => { if (!llState.on) lhLoader.classList.remove('is-on', 'is-out'); }, 650);
+  }
+  // 모델이 다 들어온 뒤: 셰이더 미리 컴파일 → 몇 프레임 그려서 안정되면 닫기
+  function loaderFinish() {
+    if (!llState.on) return;
+    loaderSet(0.9, '그래픽을 다듬고 있어요…');
+    setTimeout(() => {
+      try { if (scene && camera) renderer.compile(scene, camera); } catch {}
+      loaderSet(0.96, '거의 다 됐어요…');
+      let n = 0;
+      const tick = () => { if (++n < 12) requestAnimationFrame(tick); else { loaderSet(1, '준비 완료! 등대로 들어갑니다'); setTimeout(loaderHide, 450); } };
+      requestAnimationFrame(tick);
+    }, 60);
+  }
+
   function setActive(on) {
-    if (!on) { closePicker2(); closeCheckout(); if (ride) endRide(); if (sitting) standUp(); }
+    if (!on) { closePicker2(); closeCheckout(); if (ride) endRide(); if (sitting) standUp(); loaderHide(); }
     if (on && !built) build();
+    if (on && !active && !modelReady) loaderShow(); // 첫 입장: 그래픽 준비될 때까지 로딩 화면
     if (on && !active) {
       saved1F = getLook();
       Object.assign(player, SPAWN);
