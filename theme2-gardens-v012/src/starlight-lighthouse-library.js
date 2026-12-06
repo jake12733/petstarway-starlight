@@ -13,7 +13,7 @@ import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js';
 
 
-const MODEL_URL = 'assets/theme2/lighthouse-v21.glb';
+const MODEL_URL = 'assets/theme2/lighthouse-v22.glb'; // v22: 발코니 2.2m · 계단 2.8m로 넓힘
 const INTERIOR_URL = 'assets/theme2/interiors-v4.glb';
 const SHOP_DISPLAY_URL = 'assets/theme2/workshop-display-v1.json'; // 추억 공방 유리 진열장·선반 자리 (Blender s33_workshop.py)
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
@@ -40,7 +40,7 @@ const SEATS_URL = 'assets/theme2/lighthouse-seats-v3.json';
 const LH_PAID_KEY = 'petstarway.lh.paidSeats.v1';
 const readPaidSeats = () => { try { const a = JSON.parse(localStorage.getItem(LH_PAID_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => x && /^LH-\d{2}-\d{3}$/.test(x.seat)) : []; } catch { return []; } };
 const addPaidSeat = (rec) => { try { const a = readPaidSeats().filter((x) => x.seat !== rec.seat); a.push(rec); localStorage.setItem(LH_PAID_KEY, JSON.stringify(a)); } catch {} };
-const COLLISION_URL = 'assets/theme2/collision-v5.json'; // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
+const COLLISION_URL = 'assets/theme2/collision-v7.json'; // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
 const LEVELS = 10;
 const ROWS = 4;
 const COLS = 25;
@@ -62,7 +62,7 @@ const radiusAt = (y) => R_BOTTOM + (R_TOP - R_BOTTOM) * Math.max(0, Math.min(1, 
 const floorY = (level) => BASE_Y + level * LEVEL_H;
 // 팔각 홀 서가 (Blender s20_octagon.py와 같은 식): 뒤쪽 5면 벽 × (5열 × 4단) = 층당 100칸
 const OCT_H = Math.PI / 8, OCT_TAN = Math.tan(OCT_H), OCT_COS = Math.cos(OCT_H);
-const OCT_D = 1.8, OCT_SW = 2.2, OCT_PIL = 0.32, OCT_BULGE = 0.35, OCT_SHIFT = 0.6, OCT_LD = 0.8;
+const OCT_D = 2.2, OCT_SW = 2.8, OCT_PIL = 0.32, OCT_BULGE = 0.35, OCT_SHIFT = 0.6, OCT_LD = 0.8;
 const OCT_C = [0, 1, 2, 3, 4].map((k) => Math.PI / 2 + k * Math.PI / 4);
 const WALL_A0 = Math.PI / 2 - OCT_H, WALL_A1 = Math.PI / 2 + Math.PI + OCT_H;
 const octA = (l) => radiusAt(floorY(l) + LEVEL_H) * OCT_COS - 0.05;
