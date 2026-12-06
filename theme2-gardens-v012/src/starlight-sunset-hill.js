@@ -10,6 +10,7 @@
 import { t, drawFittedCanvasText, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
+import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 
 const HILL_CENTER = Object.freeze({ x: 0, y: 0, z: -240 });
 const PLANET_POS = Object.freeze({ x: 0, y: 22, z: -316 });
@@ -960,6 +961,7 @@ export function createSunsetHillTheme({
     }
   }
 
+  const origAvenueParts = [...avenueGroup.children]; // Blender 모델이 들어오면 숨길 기존 길·연석·나무
   // 무지개 문 통과 전 (스폰 위치 ~ 무지개 문) 회색 돌길 + 양옆 벚꽃나무 가로수
   const preGateAvenueGroup = new T.Group();
   preGateAvenueGroup.visible = true;
@@ -982,6 +984,21 @@ export function createSunsetHillTheme({
     }
   }
   root.add(preGateAvenueGroup);
+  const origPreParts = [...preGateAvenueGroup.children];
+  // ===== Blender로 만든 고급 노을 언덕 (가지 벚나무·조약돌 길·연석·풀·들꽃·꽃잎, 2026-12-06 시안 1-1) =====
+  try {
+    new GLTFLoader().load('assets/sunset/sunset-hill-v1.glb', (g) => {
+      const pick = (n) => g.scene.getObjectByName(n);
+      const av = pick('SH_Avenue'), pg = pick('SH_PreGate'), deco = pick('SH_Deco');
+      for (const [grp, parent, olds] of [[av, avenueGroup, origAvenueParts], [pg, preGateAvenueGroup, origPreParts], [deco, root, []]]) {
+        if (!grp) continue;
+        grp.position.set(HILL_CENTER.x, 0, HILL_CENTER.z);
+        grp.traverse((o) => { if (o.isMesh) { o.frustumCulled = true; if (o.material) o.material.fog = true; } });
+        parent.add(grp);
+        for (const o of olds) o.visible = false;
+      }
+    }, undefined, (e) => console.warn('[sunset] hill model load failed', e));
+  } catch (e) { console.warn('[sunset] hill model', e); }
 
   // 추억 사진 구간 시작 전 시스템 상태창 안내판
   const photoZoneSignCv = document.createElement('canvas');
