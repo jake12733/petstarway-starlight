@@ -40,7 +40,8 @@ const SEATS_URL = 'assets/theme2/lighthouse-seats-v3.json';
 const LH_PAID_KEY = 'petstarway.lh.paidSeats.v1';
 const readPaidSeats = () => { try { const a = JSON.parse(localStorage.getItem(LH_PAID_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => x && /^LH-\d{2}-\d{3}$/.test(x.seat)) : []; } catch { return []; } };
 const addPaidSeat = (rec) => { try { const a = readPaidSeats().filter((x) => x.seat !== rec.seat); a.push(rec); localStorage.setItem(LH_PAID_KEY, JSON.stringify(a)); } catch {} };
-const COLLISION_URL = 'assets/theme2/collision-v7.json'; // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
+const COLLISION_URL = 'assets/theme2/collision-v7.json';
+const HEIGHTMAP_URL = 'assets/theme2/heightmap-v1.json'; // 바깥 정원의 올라설 수 있는 면 높이 (정자 바닥·계단·받침 등, Blender s35b_heightmap.py) // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
 const LEVELS = 10;
 const ROWS = 4;
 const COLS = 25;
@@ -516,6 +517,7 @@ if (uHoleOn > 0.5) {
       if (fy !== null && fy <= curY + 0.8 && fy > best) best = fy;
     }
     best = Math.max(best, landingY(x, z, curY));
+    if (r > 13.2) { const h = hmAt(x, z); if (h > best && h <= curY + 0.5) best = h; } // 정자 바닥·계단 위
     return best;
   }
   // 유리 진열장 8개 중심 (방 중심 기준 x, z) — Blender s33_workshop.py VITS와 같음
@@ -547,6 +549,19 @@ if (uHoleOn > 0.5) {
     }
     return false;
   }
+  // ---------- 올라설 수 있는 면 높이 지도: 정자 위로 올라서고, 계단은 한 단씩 오르는 느낌 ----------
+  let hmap = null;
+  fetch(HEIGHTMAP_URL).then((r) => r.json()).then((j) => {
+    const n = j.n, a = new Uint8Array(n * n);
+    for (const [row, runs] of Object.entries(j.rows)) { const jj = Number(row); for (const [i0, arr] of runs) for (let k = 0; k < arr.length; k++) a[jj * n + i0 + k] = Math.min(255, arr[k]); }
+    hmap = { a, n, o: j.o, c: j.cell };
+  }).catch(() => {});
+  const hmAt = (x, z) => {
+    if (!hmap) return 0;
+    const i = Math.floor((x - hmap.o) / hmap.c), j = Math.floor((z - hmap.o) / hmap.c);
+    if (i < 0 || j < 0 || i >= hmap.n || j >= hmap.n) return 0;
+    return hmap.a[j * hmap.n + i] / 100;
+  };
   // ---------- 오브젝트 충돌 지도 (Blender s25_collision.py) ----------
   let coll = null;
   fetch(COLLISION_URL).then((r) => r.json()).then((j) => {
@@ -596,6 +611,7 @@ if (uHoleOn > 0.5) {
   }
   function tryMove(nx, nz) {
     if (blocked(nx, nz, player.y + 0.2)) return false;
+    if (player.y > -30 && Math.hypot(nx, nz) > 13.2 && hmAt(nx, nz) > player.y + 0.45) return false; // 너무 높은 턱(화단·받침)은 벽처럼 — 계단으로 올라가야 함
     const sy = surfaceAt(nx, nz, player.y);
     if (sy < player.y - 1.0) return false; // 난간·계단 밖으로 떨어지지 않게
     player.x = nx; player.z = nz;
