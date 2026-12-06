@@ -13,7 +13,8 @@ import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 
 
 const MODEL_URL = 'assets/theme2/lighthouse-v21.glb';
-const INTERIOR_URL = 'assets/theme2/interiors-v3.glb';
+const INTERIOR_URL = 'assets/theme2/interiors-v4.glb';
+const SHOP_DISPLAY_URL = 'assets/theme2/workshop-display-v1.json'; // 추억 공방 유리 진열장·선반 자리 (Blender s33_workshop.py)
 // 건물 실내 (Blender에서 만든 방을 섬 아래 y = -60에 배치 → 들어가면 그 방으로 순간이동)
 const ROOM_Y = -60;
 const ROOMS = {
@@ -485,6 +486,8 @@ if (uHoleOn > 0.5) {
     best = Math.max(best, landingY(x, z, curY));
     return best;
   }
+  // 유리 진열장 8개 중심 (방 중심 기준 x, z) — Blender s33_workshop.py VITS와 같음
+  const SHOP_VITRINES = [[-8.4, -3.4], [-5.0, -3.4], [-8.4, -0.2], [-5.0, -0.2], [-8.4, 3.0], [-5.0, 3.0], [4.6, 4.6], [8.4, 4.6]];
   function roomBlocked(x, z) {
     if (inside === 'desk') {
       const dx = x - ROOMS.desk.cx, dz = z - ROOMS.desk.cz, rr = Math.hypot(dx, dz);
@@ -500,10 +503,11 @@ if (uHoleOn > 0.5) {
     }
     if (inside === 'shop') {
       const dx = x - ROOMS.shop.cx, dz = z - ROOMS.shop.cz;
-      if (Math.abs(dx) > 7.55) return true;
-      if (dz < -4.45) return true;                                                // 진열장
-      if (dz > 5.1 && !(Math.abs(dx) < 1.0)) return true;
-      if (dz > 6.0) return true;
+      if (Math.abs(dx) > 10.55) return true;
+      if (dz < -6.45) return true;                                                // 뒷벽 진열장
+      if (dz > 7.1 && !(Math.abs(dx) < 1.0)) return true;
+      if (dz > 8.0) return true;
+      for (const v of SHOP_VITRINES) if (Math.abs(dx - v[0]) < 1.25 && Math.abs(dz - v[1]) < 0.8) return true; // 유리 진열장
       if (Math.abs(dx) < 1.95 && Math.abs(dz - 0.6) < 1.05) return true;          // 작업대
       if (dx > 4.85 && dx < 6.4 && dz > -3.7 && dz < 0.5) return true;            // 주문 카운터
       if (Math.hypot(dx - 6.85, dz + 1.6) < 0.8) return true;                     // 공방 직원 받침
@@ -1480,11 +1484,12 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     hit(5.0, 2.4, 2.6, -25, ROOM_Y + 1.2, -3.2, 'guide');           // 안내 카운터 + 직원
     hit(5.0, 3.6, 0.6, -25, ROOM_Y + 2.6, -6.8, 'guide');
     hit(2.4, 3.2, 0.6, -25, ROOM_Y + 1.6, 8.0, 'exit');
-    hit(3.8, 2.2, 2.0, 25, ROOM_Y + 1.1, 0.6, 'workshop');          // 작업대 · 3D 제작기
-    hit(14.0, 4.0, 0.8, 25, ROOM_Y + 2.0, -5.1, 'workshop');        // 장난감 진열장
+    hit(3.8, 2.2, 2.0, 25, ROOM_Y + 1.1, 0.6, 'workshop');          // 작업대
+    hit(19.0, 4.0, 0.8, 25, ROOM_Y + 2.0, -7.1, 'workshop');        // 뒷벽 장난감 진열장
+    for (const v of SHOP_VITRINES) hit(1.95, 1.7, 1.05, 25 + v[0], ROOM_Y + 0.8, v[1], 'workshop'); // 유리 진열장
     hit(1.4, 1.4, 4.0, 30.6, ROOM_Y + 0.7, -1.6, 'workshop');       // 주문 카운터
     hit(1.2, 2.2, 1.2, 31.85, ROOM_Y + 1.6, -1.6, 'workshop');      // 공방 직원
-    hit(2.4, 3.2, 0.6, 25, ROOM_Y + 1.6, 5.6, 'exit');
+    hit(2.4, 3.2, 0.6, 25, ROOM_Y + 1.6, 7.6, 'exit');
     const st = measuredCharacter(STAFF_HEIGHT, '#b4a181');
     scene.add(st.g); st.g.rotation.y = 0; st.place(-25, ROOM_Y + 0.53, -4.05); st.update(0, 0, 0, 0); st.anchorFeet?.(ROOM_Y + 0.53);
     if (makeNameTag) { const tg = makeNameTag('안내 직원'); tg.position.y = 1.86 / st.dimensions.scale * 0 + 2.02; st.g.add(tg); }
@@ -1496,7 +1501,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     shopStaff = ws;
     const lamp = (x, y, z, i, d) => { const l = new T.PointLight(0xffc888, i, d, 2); l.position.set(x, y, z); scene.add(l); };
     lamp(-25, ROOM_Y + 4.3, 0, 60, 16); lamp(-25, ROOM_Y + 2.4, -5, 18, 8);
-    lamp(25, ROOM_Y + 3.8, 0, 55, 16); lamp(21, ROOM_Y + 3.8, -2, 18, 9); lamp(29, ROOM_Y + 3.8, -2, 18, 9);
+    lamp(25, ROOM_Y + 4.0, 0, 60, 19); lamp(18.2, ROOM_Y + 3.4, -0.2, 34, 10); lamp(31.5, ROOM_Y + 3.4, 3.4, 22, 9); lamp(25, ROOM_Y + 3.6, -5.6, 22, 10);
   }
   function loadInteriors(done) {
     if (interiorLoaded) return done();
@@ -1504,7 +1509,14 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     interiorLoading = true;
     notify('🏛️ 실내를 준비하고 있어요…');
     new GLTFLoader().load(INTERIOR_URL, (gltf) => {
-      gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      gltf.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = true; o.receiveShadow = true;
+        if (/VitrineGlass/.test(o.material?.name || '')) { // 유리 진열장 유리: 투명
+          o.material = new T.MeshPhysicalMaterial({ color: 0xeef6f8, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false, side: T.DoubleSide });
+          o.castShadow = false; o.receiveShadow = false; o.renderOrder = 3;
+        }
+      });
       scene.add(gltf.scene);
       buildInteriorExtras();
       try { renderer.compile(scene, camera); } catch {}
@@ -1512,6 +1524,48 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       done();
     }, undefined, (err) => { interiorLoading = false; console.warn('[theme2] interior load failed', err); notify('실내를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); });
   }
+  // ---------- 추억 공방: 고객이 직접 만든 장난감만 유리 진열장 → 뒷벽 선반 순서로 전시 (예시 장난감 없음) ----------
+  let shopDisplay = null, shopToyRoot = null, shopToyKey = null, shopToyBusy = false, shopToyLast = 0;
+  function placeShopToy(model, slot) {
+    model.updateMatrixWorld(true);
+    const b = new T.Box3().setFromObject(model), size = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3());
+    const big = Math.max(size.x, size.y, size.z);
+    if (!(big > 0) || !Number.isFinite(big)) return null;
+    model.position.sub(new T.Vector3(c.x, b.min.y, c.z));
+    const inner = new T.Group(); inner.add(model); inner.scale.setScalar(slot.max / big);
+    const g = new T.Group(); g.add(inner); g.position.set(slot.x, slot.y + 0.002, slot.z);
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    return g;
+  }
+  async function refreshShopToys(force) {
+    if (shopToyBusy || !scene) return null;
+    const now = performance.now();
+    if (!force && now - shopToyLast < 15000) return null;
+    shopToyLast = now; shopToyBusy = true;
+    try {
+      if (!shopDisplay) shopDisplay = await (await fetch(SHOP_DISPLAY_URL)).json();
+      const [{ client }, { loadToyModel }] = await Promise.all([import('./local-demo.js'), import('./toy-model.js')]);
+      let toys = [];
+      if (client.sub) { try { const j = await (await client.api('/api/shop/mine', { timeoutMs: 15000 })).json(); toys = Array.isArray(j?.toys) ? j.toys : []; } catch {} }
+      const list = toys.slice(0, Math.min(40, shopDisplay.slots.length));
+      const key = (client.sub || '') + ':' + list.map((t) => t.id).join(',');
+      if (key === shopToyKey) return list.length;
+      shopToyKey = key;
+      if (shopToyRoot) scene.remove(shopToyRoot);
+      shopToyRoot = new T.Group(); shopToyRoot.name = 'ShopCustomerToys'; scene.add(shopToyRoot);
+      const root = shopToyRoot, api = { api: (p, o) => client.api(p, { timeoutMs: 15000, ...o }) };
+      for (let i = 0; i < list.length; i++) {
+        try { const m = await loadToyModel(api, list[i]); if (root !== shopToyRoot) break; const g = placeShopToy(m, shopDisplay.slots[i]); if (g) { g.userData.toyName = list[i].name; root.add(g); } }
+        catch (e) { console.warn('[theme2] toy load failed', list[i]?.id, e?.message || e); }
+      }
+      return list.length;
+    } catch (e) { console.warn('[theme2] shop toys', e?.message || e); return null; }
+    finally { shopToyBusy = false; }
+  }
+  setInterval(() => { if (active && inside === 'shop' && !document.hidden) refreshShopToys(false); }, 15000);
+  window.addEventListener('petstarway-account-ready', () => { shopToyKey = null; if (active && inside === 'shop') refreshShopToys(true); });
+  window.addEventListener('petstarway-account-clear', () => { shopToyKey = null; if (shopToyRoot) { scene?.remove(shopToyRoot); shopToyRoot = null; } });
+
   function enterBuilding(id) {
     if (!active || inside || ride) return;
     if (sitting) standUp();
@@ -1525,6 +1579,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       roomBar.querySelector('[data-act="main"]').textContent = id === 'desk' ? '💁 안내 받기' : '🧸 장난감 만들기';
       roomBar.classList.add('is-on');
       notify(id === 'desk' ? '🏛️ 안내데스크에 들어왔어요. 직원이나 카운터를 누르면 안내를 받을 수 있어요.' : '🧸 추억 공방에 들어왔어요. 작업대나 진열장을 누르면 장난감을 만들 수 있어요.');
+      if (id === 'shop') refreshShopToys(true).then((n) => { if (n === 0 && inside === 'shop') notify('🧸 공방에서 장난감을 만들면 유리 진열장에 전시돼요.'); });
     });
   }
   function exitBuilding() {
@@ -1670,7 +1725,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     if (inside) {
       const r = ROOMS[inside];
       const dz = player.z - r.cz, dx = player.x - r.cx;
-      if ((inside === 'desk' && dz > 7.7 && Math.abs(dx) < 1.2) || (inside === 'shop' && dz > 5.35 && Math.abs(dx) < 1.1)) exitBuilding();
+      if ((inside === 'desk' && dz > 7.7 && Math.abs(dx) < 1.2) || (inside === 'shop' && dz > 7.35 && Math.abs(dx) < 1.1)) exitBuilding();
     }
     if (visitor) {
       if (ride) { visitor.updatePose(player, input.yaw, dt, t, player.y, true); }
