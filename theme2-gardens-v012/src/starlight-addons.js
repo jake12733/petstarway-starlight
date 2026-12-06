@@ -67,10 +67,8 @@ const DEFAULT_NOTIFICATIONS = [
 ];
 
 const AMBIENT_TOASTS = [
-  '🌸 누군가 정원 04 \'코코\'에게 분홍 벚꽃을 놓았어요',
   '🤗 정원 산책로에서 따뜻한 포옹의 빛이 나누어졌어요',
   '🏮 중앙 벚꽃나무 광장에서 소원등이 밤하늘로 떠올랐어요',
-  '🌼 누군가 정원 06 \'마루\'에게 흰 국화를 헌화했어요',
 ];
 
 function loadState() {
@@ -85,22 +83,16 @@ function loadState() {
     selectedFlower: 'chrysanthemum',
     placedTributes: [],
     presenceDemoHigh: false, // false: 초반 촛불 모드(<15), true: 동접자 모드(>=15)
-    waitingPets: DEFAULT_WAITING_PETS,
-    notifications: DEFAULT_NOTIFICATIONS,
-    lanternHistory: [
-      { id: 'lh-1', text: '별빛 숲에서 아프지 말고 신나게 뛰어놀아', color: 'gold', time: '오늘', prayers: 4 },
-      { id: 'lh-2', text: '우리 다음에 다시 만나면 꼭 안아줄게', color: 'blossom', time: '오늘', prayers: 2 },
-    ],
-    anniversaries: [
-      { id: 'a-1', petName: '코코', label: '무지개다리 기일', month: todayMonth, day: todayDay },
-      { id: 'a-2', petName: '마루', label: '생일', month: ((todayMonth + 2 - 1) % 12) + 1, day: Math.min(28, todayDay + 5) },
-    ],
+    waitingPets: [],
+    // 예시 알림·소원등·기념일은 넣지 않음 (2026-12-06 태현님 요청: 보리·코코 같은 예시 제거) — 보호자가 직접 등록한 것만 표시
+    notifications: [],
+    lanternHistory: [],
+    anniversaries: [],
     privacyScope: 'family',
     familyMembers: [
       { id: 'f-1', name: '나 (대표 보호자)', role: '소유자' },
-      { id: 'f-2', name: '엄마', role: '공동 관리자 · 편지/사진 편집' },
     ],
-    sharePetName: '코코',
+    sharePetName: '',
     shareQuote: '별빛 숲에서 오늘도 너를 기억해',
   };
   try {
@@ -110,7 +102,11 @@ function loadState() {
     if (Array.isArray(merged.waitingPets)) merged.waitingPets = merged.waitingPets.filter((p) => p?.id !== 'w-bori' && p?.name !== '보리');
     if (Array.isArray(merged.notifications)) merged.notifications = merged.notifications.filter((n) => n?.id !== 'n-1' && n?.petName !== '보리');
     if (Array.isArray(merged.anniversaries)) merged.anniversaries = merged.anniversaries.filter((a) => a?.petName !== '보리');
-    if (merged.sharePetName === '보리') merged.sharePetName = '코코';
+    if (merged.sharePetName === '보리' || merged.sharePetName === '코코') merged.sharePetName = '';
+    // 예전 버전이 넣어 둔 예시 데이터 제거
+    const SAMPLE_IDS = new Set(['a-1', 'a-2', 'n-1', 'n-2', 'n-3', 'lh-1', 'lh-2', 'f-2', 'w-coco', 'w-maru', 'w-dubu', 'w-somang', 'w-bori']);
+    for (const k of ['anniversaries', 'notifications', 'lanternHistory', 'familyMembers', 'waitingPets']) if (Array.isArray(merged[k])) merged[k] = merged[k].filter((x) => !SAMPLE_IDS.has(x?.id));
+    merged.somangSeeded = true;
     if (!merged.somangSeeded) {
       merged.somangSeeded = true;
       if (Array.isArray(merged.waitingPets) && !merged.waitingPets.some((p) => p.id === 'w-somang')) {
