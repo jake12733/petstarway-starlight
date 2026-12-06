@@ -33,9 +33,31 @@ function loadDb() {
 }
 
 function saveDb(db) {
+  // 저장 기록(requests)에는 사진을 두 번 넣지 않음 — 브라우저 저장 공간(약 5MB) 초과로 저장이 조용히 실패하던 원인
+  for (const r of Object.values(db.requests || {})) if (r?.memorial?.photoDataUrl) r.memorial = { ...r.memorial, photoDataUrl: '' };
   try {
     localStorage.setItem(GH_STORE_KEY, JSON.stringify(db));
-  } catch {}
+    return true;
+  } catch {
+    try { db.requests = {}; localStorage.setItem(GH_STORE_KEY, JSON.stringify(db)); return true; } catch { return false; }
+  }
+}
+
+// 사진을 최대 1280px로 줄여 저장 (큰 PNG 원본은 브라우저 저장 공간을 넘김)
+async function shrinkPhoto(blob) {
+  try {
+    const bmp = await createImageBitmap(blob);
+    const s = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(bmp.width * s)); c.height = Math.max(1, Math.round(bmp.height * s));
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close?.();
+    let url = c.toDataURL('image/webp', 0.88);
+    if (!url.startsWith('data:image/webp')) url = c.toDataURL('image/png');
+    return url;
+  } catch {
+    return fileToDataUrl(blob);
+  }
 }
 
 /**
@@ -1147,7 +1169,7 @@ window.fetch = async function patchedGhFetch(input, init = {}) {
     const description = String(fd?.get('description') || '');
     const visibility = String(fd?.get('visibility') || 'public');
     const photoFile = fd?.get('photo');
-    const photoDataUrl = photoFile instanceof Blob ? await fileToDataUrl(photoFile) : '';
+    const photoDataUrl = photoFile instanceof Blob ? await shrinkPhoto(photoFile) : '';
     const nowIso = new Date().toISOString();
     const mem = {
       id: 'mem-' + seatId,
@@ -1168,7 +1190,7 @@ window.fetch = async function patchedGhFetch(input, init = {}) {
     };
     db.memorials = [...db.memorials.filter((x) => x.seatId !== seatId), mem];
     db.requests[reqId] = { state: 'COMMITTED', memorial: { ...mem, mine: true } };
-    saveDb(db);
+    if (!saveDb(db)) return jsonResp(507, { error: '브라우저 저장 공간이 부족해요. 더 작은 사진으로 다시 시도해 주세요. 사진과 입력은 유지됩니다.' });
     return jsonResp(200, { memorial: { ...mem, mine: true } });
   }
   if (route.startsWith('/api/memorials/') && (method === 'PATCH' || method === 'DELETE')) {
@@ -1188,7 +1210,7 @@ window.fetch = async function patchedGhFetch(input, init = {}) {
     if (fd?.get('description') !== null) cur.description = String(fd.get('description'));
     const pf = fd?.get('photo');
     if (pf instanceof Blob) {
-      cur.photoDataUrl = await fileToDataUrl(pf);
+      cur.photoDataUrl = await shrinkPhoto(pf);
       cur.photoUrl = '/api/spaces/' + cur.id + '/photo?variant=photo';
     }
     cur.updatedAt = new Date().toISOString();
