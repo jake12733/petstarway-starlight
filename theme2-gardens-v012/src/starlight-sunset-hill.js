@@ -550,17 +550,31 @@ export function createSunsetHillTheme({
   root.add(sunHalo);
   // 새 해 (시안 9: 지평선 너머로 지는 해 + 금빛 반사 줄, Blender 렌더 텍스처 assets/sunset/sunset-sun-v1.png) — 2026-12-07
   // 텍스처: 해 반지름 = 폭의 1/6, 지평선 = 아래에서 40% 지점
-  const SUN_SCALE = 92, SUN_HORIZON_Y = -5.6; // 지평선(먼 언덕 끝)에 해 아랫부분이 걸리도록
+  const SUN_SCALE = 92, SUN_HORIZON_Y = -8.6; // 해 아랫부분을 언덕 능선 살짝 아래에 두어, 언덕이 해를 정확히 가리며 '언덕에 딱 맞게' 지는 모양
   const sunSprite = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthWrite: false, fog: false, opacity: 0 }));
   sunSprite.scale.set(SUN_SCALE, SUN_SCALE, 1);
   sunSprite.position.set(sunDisc.position.x + 4, SUN_HORIZON_Y + SUN_SCALE * 0.1, sunDisc.position.z);
   sunSprite.renderOrder = -5;
   root.add(sunSprite);
-  new T.TextureLoader().load('assets/sunset/sunset-sun-v1.png', (tx) => {
+  new T.TextureLoader().load('assets/sunset/sunset-sun-v2.png', (tx) => {
     tx.colorSpace = T.SRGBColorSpace;
     sunSprite.material.map = tx; sunSprite.material.opacity = 1; sunSprite.material.needsUpdate = true;
     sunDisc.visible = false; sunHalo.visible = false;
   });
+  // 해가 언덕에 비치는 빛 (해 방향으로 언덕 끝에서 앞으로 길게 번지는 금빛 줄, Blender 렌더 텍스처 assets/sunset/sunset-glint-v1.png)
+  {
+    const viewZ = HILL_CENTER.z + 13.5; // 입장 위치에서 해를 바라보는 방향
+    const dx = sunSprite.position.x - HILL_CENTER.x, dz = sunSprite.position.z - viewZ, dl = Math.hypot(dx, dz);
+    const ux = dx / dl, uz = dz / dl, tMid = 33;
+    const glintMat = new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    const glint = new T.Mesh(new T.PlaneGeometry(8, 16), glintMat);
+    glint.rotation.order = 'YXZ';
+    glint.rotation.set(-Math.PI / 2, Math.atan2(-ux, -uz), 0);
+    glint.position.set(HILL_CENTER.x + ux * tMid, 0.03, viewZ + uz * tMid);
+    glint.renderOrder = 2;
+    root.add(glint);
+    new T.TextureLoader().load('assets/sunset/sunset-glint-v1.png', (tx) => { tx.colorSpace = T.SRGBColorSpace; glintMat.map = tx; glintMat.opacity = 0.95; glintMat.needsUpdate = true; });
+  }
 
   // 노을 전용 따뜻한 조명 (root.visible=false일 땐 숨겨 성능/기존 씬 무영향)
   const sunsetHemi = new T.HemisphereLight(0xffcb9e, 0x2d6b52, 1.35);
