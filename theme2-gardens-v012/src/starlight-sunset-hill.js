@@ -1291,6 +1291,33 @@ export function createSunsetHillTheme({
   const galleryGroup = new T.Group();
   root.add(galleryGroup);
   let galleryFrames = [];
+  // 고급 추억 액자 (시안 6-10: 남색 벨벳 여백 + 금 액자 + 모서리 벚꽃, Blender 모델 assets/sunset/memory-frame-v1.glb) — 2026-12-07
+  let MEMORY_FRAME_TPL = null;
+  function dressMemoryFrame(gf) {
+    if (!MEMORY_FRAME_TPL || gf.dressed) return;
+    if (gf.backing) gf.inner.remove(gf.backing);
+    if (gf.trim) gf.inner.remove(gf.trim);
+    const fm = MEMORY_FRAME_TPL.clone(true);
+    fm.scale.setScalar(0.86);
+    gf.inner.add(fm);
+    if (gf.photoPlane) { gf.photoPlane.scale.setScalar(0.86); gf.photoPlane.position.z = 0.012; }
+    gf.dressed = true;
+  }
+  try {
+    new GLTFLoader().load('assets/sunset/memory-frame-v1.glb', (g) => {
+      const tpl = g.scene.getObjectByName('MFRAME') || g.scene;
+      tpl.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const m = o.material, n = m.name || '';
+        if (n.startsWith('Gold')) { m.metalness = 0.55; m.roughness = 0.28; if (m.emissive) { m.emissive.setHex(0x7a5418); m.emissiveIntensity = 0.45; } }  // 환경 반사 없이도 금빛이 살도록
+        else if (n.startsWith('NavyV')) { if (m.emissive) { m.emissive.setHex(0x0b1236); m.emissiveIntensity = 0.5; } }
+        else if (n.startsWith('Blossom')) { if (m.emissive) { m.emissive.setHex(0xff8fb1); m.emissiveIntensity = 0.35; } }
+        o.castShadow = false;
+      });
+      MEMORY_FRAME_TPL = tpl;
+      for (const gf of galleryFrames) dressMemoryFrame(gf);
+    }, undefined, (e) => console.warn('[sunset] frame model load failed', e));
+  } catch (e) { console.warn('[sunset] frame model', e); }
   // 액자 등장 때 번지는 둥근 빛 (가장자리로 갈수록 투명)
   const haloTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
     const g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(255,240,205,1)'); g.addColorStop(0.45, 'rgba(255,214,150,0.55)'); g.addColorStop(1, 'rgba(255,200,130,0)');
@@ -1327,10 +1354,13 @@ export function createSunsetHillTheme({
       inner.add(backing);
       const trim = new T.Mesh(new T.BoxGeometry(1.68, 1.24, 0.09), frameGlowMat);
       inner.add(trim);
+      const fakeGf = { inner, backing, trim, photoPlane: null };
       const photoMat = new T.MeshBasicMaterial({ color: 0xffffff });
       const photoPlane = new T.Mesh(new T.PlaneGeometry(1.56, 1.14), photoMat);
       photoPlane.position.z = 0.052;
       inner.add(photoPlane);
+      fakeGf.photoPlane = photoPlane;
+      dressMemoryFrame(fakeGf);
 
       texLoader.load(list[i], (tex) => {
         tex.colorSpace = T.SRGBColorSpace;
@@ -1340,7 +1370,7 @@ export function createSunsetHillTheme({
 
       fGrp.visible = false;
       galleryGroup.add(fGrp);
-      galleryFrames.push({ grp: fGrp, inner, halo, mat: photoMat, baseY: py, side, stepIdx, t: 1 - ratio * 0.8, appearT: -1 });
+      galleryFrames.push({ grp: fGrp, inner, halo, backing, trim, photoPlane, dressed: fakeGf.dressed, mat: photoMat, baseY: py, side, stepIdx, t: 1 - ratio * 0.8, appearT: -1 });
     }
   }
   rebuildGalleryFrames(DEFAULT_MEMORY_PHOTOS);
