@@ -1402,7 +1402,7 @@ export function createSunsetHillTheme({
   planetGroup.add(planetHalo);
   root.add(planetGroup);
   // ===== 새 반려동물 행성 (태현님 참고 이미지의 행성: 하늘색 털실 대륙 + 큰 발자국, 앞쪽을 흐르는 무지개 길, 초록 언덕·눈 덮인 산·구름·작은 무지개, 강아지·고양이·사람, PetStarWay 표지판) — Tripo H3.5로 3D 변환, 2026-12-07 =====
-  // 겉에는 참고 이미지처럼 하늘색·금색·분홍빛 오라(빛 고리 3겹 + 은은한 후광 + 반짝이)를 코드로 두름
+  // 겉에는 무지개색 링(목성·토성 고리처럼 납작한 원반)을 두름
   let petPlanetSpin = null, petPlanetOrbit = null, petPlanetFloat = null; // (예전 v3 애니메이션 훅: 이제 안 씀)
   let tripoPlanet = null, planetAuraUpdate = null;
   const PLANET_DIAMETER = 17;
@@ -1424,67 +1424,46 @@ export function createSunsetHillTheme({
     }, undefined, (e) => console.warn('[sunset] tripo planet load failed', e));
   } catch (e) { console.warn('[sunset] tripo planet', e); }
 
-  // ----- 오라: 빛 고리 3겹 (머리는 밝고 꼬리는 사라지는 빛줄기가 고리를 따라 흐름) -----
+  // ----- 무지개 링: 목성·토성처럼 행성을 두르는 납작한 고리 (빨·주·노·초·파·남·보 띠 + 가는 틈·결) — 2026-12-07 -----
   try {
-    const auraGroup = new T.Group(); planetGroup.add(auraGroup);
-    const AURA_COLORS = [[60, 210, 255], [255, 196, 70], [255, 90, 190], [150, 100, 255], [60, 210, 255]]; // 하늘색 → 금색 → 분홍 → 보라
-    const makeAuraTex = (streaks, phase) => {
-      const c = document.createElement('canvas'); c.width = 1024; c.height = 4; const x = c.getContext('2d');
-      for (let px = 0; px < 1024; px++) {
-        const u = px / 1024;
-        let a = 0;
-        for (let k = 0; k < streaks; k++) { const f = (u - k / streaks - phase + 2) % (1 / streaks) * streaks; a = Math.max(a, Math.pow(f, 2.2)); } // 꼬리→머리로 밝아지는 빛줄기
-        a = 0.06 + 0.94 * a;
-        const cu = (u * AURA_COLORS.length * 0.999) % (AURA_COLORS.length - 1), i0 = Math.floor(cu), fr = cu - i0;
-        const col = AURA_COLORS[i0].map((v, j) => Math.round(v + (AURA_COLORS[i0 + 1][j] - v) * fr));
-        x.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${a.toFixed(3)})`; x.fillRect(px, 0, 1, 4);
-      }
-      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; return t;
-    };
     const R = PLANET_DIAMETER / 2;
-    const RINGS = [
-      { r: R * 1.32, rot: [1.18, 0.0, 0.32], speed: 0.10, tube: 0.075, streaks: 3, phase: 0.0 },
-      { r: R * 1.46, rot: [1.38, 0.0, -0.42], speed: -0.07, tube: 0.055, streaks: 2, phase: 0.33 },
-      { r: R * 1.22, rot: [1.62, 0.0, 0.08], speed: 0.13, tube: 0.05, streaks: 4, phase: 0.6 },
-    ];
-    const ringMats = [];
-    for (const rg of RINGS) {
-      const holder = new T.Group(); holder.rotation.set(rg.rot[0], rg.rot[1], rg.rot[2]); auraGroup.add(holder);
-      const tex = makeAuraTex(rg.streaks, rg.phase);
-      for (const [tube, op] of [[rg.tube, 1.0], [rg.tube * 4, 0.28], [rg.tube * 10, 0.07]]) { // 선명한 심 + 번지는 빛 2겹
-        const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide });
-        const ring = new T.Mesh(new T.TorusGeometry(rg.r, tube, 8, 320), mat);
-        ring.scale.z = 0.35; // 고리 단면을 납작하게 → 빛 띠처럼
-        holder.add(ring);
+    const RING_IN = R * 1.28, RING_OUT = R * 2.05;
+    const ringGeo = new T.RingGeometry(RING_IN, RING_OUT, 256, 4);
+    { // UV.x = 반지름 방향 위치(0 안쪽 → 1 바깥쪽) 로 다시 매김
+      const pos = ringGeo.attributes.position, uv = ringGeo.attributes.uv;
+      for (let i = 0; i < pos.count; i++) { const r = Math.hypot(pos.getX(i), pos.getY(i)); uv.setXY(i, (r - RING_IN) / (RING_OUT - RING_IN), 0.5); }
+      uv.needsUpdate = true;
+    }
+    const ringTexture = (() => {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 4; const x = c.getContext('2d');
+      const RB = [[255, 70, 70], [255, 150, 50], [255, 225, 70], [90, 210, 110], [70, 170, 255], [95, 100, 230], [175, 90, 230]];
+      let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      for (let px = 0; px < 1024; px++) {
+        const u = px / 1023;
+        const cu = u * (RB.length - 1), i0 = Math.min(RB.length - 2, Math.floor(cu)), fr = cu - i0;
+        const col = RB[i0].map((v, j) => v + (RB[i0 + 1][j] - v) * fr);
+        const fine = 0.82 + 0.18 * Math.sin(u * 260.0 + Math.sin(u * 47.0) * 2.0) * (0.6 + rnd() * 0.4); // 고리 결
+        const shade = fine * (0.92 + rnd() * 0.08);
+        let a = 0.92;
+        a *= Math.min(1, u / 0.04) * Math.min(1, (1 - u) / 0.05); // 안·바깥 가장자리는 부드럽게
+        if (Math.abs(u - 0.58) < 0.018) a *= 0.12; // 토성의 카시니 틈처럼 가는 빈 줄
+        if (Math.abs(u - 0.83) < 0.008) a *= 0.35;
+        x.fillStyle = `rgba(${Math.round(col[0] * shade)},${Math.round(col[1] * shade)},${Math.round(col[2] * shade)},${a.toFixed(3)})`; x.fillRect(px, 0, 1, 4);
       }
-      ringMats.push({ tex, speed: rg.speed });
-    }
-    // 은은한 후광 (하늘색 → 보라 → 분홍, 행성 뒤)
-    const hc = document.createElement('canvas'); hc.width = hc.height = 256; const hx = hc.getContext('2d');
-    const hg = hx.createRadialGradient(128, 128, 30, 128, 128, 128);
-    hg.addColorStop(0, 'rgba(110,210,255,0.7)'); hg.addColorStop(0.4, 'rgba(150,110,255,0.32)'); hg.addColorStop(0.72, 'rgba(255,110,200,0.12)'); hg.addColorStop(1, 'rgba(255,110,200,0)');
-    hx.fillStyle = hg; hx.fillRect(0, 0, 256, 256);
-    const htx = new T.CanvasTexture(hc); htx.colorSpace = T.SRGBColorSpace;
-    const halo = new T.Sprite(new T.SpriteMaterial({ map: htx, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending, opacity: 0.55 }));
-    halo.scale.set(PLANET_DIAMETER * 2.1, PLANET_DIAMETER * 2.3, 1); halo.position.set(0, 0, -R * 1.1); halo.renderOrder = -2;
-    auraGroup.add(halo);
-    // 반짝이 (행성 주위를 떠다니는 작은 빛 알갱이)
-    const SPARK = 180, sp = new Float32Array(SPARK * 3), sc = new Float32Array(SPARK * 3);
-    for (let i = 0; i < SPARK; i++) {
-      const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1), rr = R * (1.15 + Math.random() * 0.75);
-      sp[i * 3] = rr * Math.sin(ph) * Math.cos(th); sp[i * 3 + 1] = rr * Math.cos(ph); sp[i * 3 + 2] = rr * Math.sin(ph) * Math.sin(th);
-      const col = AURA_COLORS[i % 5]; sc[i * 3] = col[0] / 255; sc[i * 3 + 1] = col[1] / 255; sc[i * 3 + 2] = col[2] / 255;
-    }
-    const spg = new T.BufferGeometry(); spg.setAttribute('position', new T.BufferAttribute(sp, 3)); spg.setAttribute('color', new T.BufferAttribute(sc, 3));
-    const spm = new T.PointsMaterial({ size: 0.32, vertexColors: true, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false, fog: false, sizeAttenuation: true });
-    const sparks = new T.Points(spg, spm); auraGroup.add(sparks);
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+    })();
+    const ringMat = new T.MeshBasicMaterial({ map: ringTexture, transparent: true, side: T.DoubleSide, depthWrite: false, fog: false });
+    const rainbowRing = new T.Mesh(ringGeo, ringMat);
+    const ringHolder = new T.Group();
+    ringHolder.rotation.set(-Math.PI / 2 + 0.62, 0, 0.2); // 앞쪽으로 살짝 기울여 링 윗면이 보이게 + 옆으로 조금 기울임
+    ringHolder.add(rainbowRing);
+    planetGroup.add(ringHolder);
     planetAuraUpdate = (t) => {
-      for (const rm of ringMats) rm.tex.offset.x = (t * rm.speed) % 1; // 빛줄기가 고리를 따라 흐름
-      sparks.rotation.y = t * 0.03; spm.opacity = 0.7 + 0.25 * Math.sin(t * 1.7);
-      halo.material.opacity = 0.5 + 0.08 * Math.sin(t * 0.9);
-      if (tripoPlanet) { tripoPlanet.rotation.y = Math.sin(t * 0.12) * 0.22; tripoPlanet.position.y = Math.sin(t * 0.8) * 0.25; } // 표지판이 앞을 보도록 살짝만 흔들림 + 둥실
+      const fy = Math.sin(t * 0.8) * 0.25;
+      if (tripoPlanet) { tripoPlanet.rotation.y = Math.sin(t * 0.12) * 0.22; tripoPlanet.position.y = fy; } // 표지판이 앞을 보도록 살짝만 흔들림 + 둥실
+      ringHolder.position.y = fy; // 링도 행성과 함께 둥실
     };
-  } catch (e) { console.warn('[sunset] planet aura', e); }
+  } catch (e) { console.warn('[sunset] planet rainbow ring', e); }
 
   // 무지개다리 28개 세그먼트 (행성 -> 언덕으로 순차 출현)
   const bridgeGroup = new T.Group();
@@ -2572,7 +2551,7 @@ export function createSunsetHillTheme({
     if (petPlanetSpin) petPlanetSpin.rotation.y = Math.sin(t * 0.12) * 0.16; // 참고 이미지 구도(앞쪽 뼈다귀·털실 섬)가 유지되도록 아주 살짝만 흔들림
     if (petPlanetOrbit) petPlanetOrbit.rotation.y = t * 0.06; // 장난감 고리가 천천히 돎
     if (petPlanetFloat) petPlanetFloat.position.y = Math.sin(t * 0.8) * 0.25;
-    if (planetAuraUpdate) planetAuraUpdate(t); // 새 행성 둥실 + 오라 빛줄기 흐름
+    if (planetAuraUpdate) planetAuraUpdate(t); // 새 행성 + 무지개 링 둥실
     planetClouds.rotation.y += dt * 0.035;
     planetRing.rotation.z = Math.sin(t * 0.35) * 0.06;
     if (!gateEntered && now - lastGateHoloDrawAt >= 66) {
