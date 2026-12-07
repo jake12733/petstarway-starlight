@@ -14,6 +14,7 @@ import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 
 const HILL_CENTER = Object.freeze({ x: 0, y: 0, z: -240 });
 const PLANET_POS = Object.freeze({ x: 0, y: 22, z: -316 });
+const BRIDGE_INTRO_SEC = 7.5; // 무지개다리가 내려오고 아이가 달려오는 연출 시간 (2026-12-07: 5.5 → 7.5초)
 const BRIDGE_START = Object.freeze({ x: 0, y: 18.8, z: -306 }); // 반려동물 행성 쪽 출발점
 const BRIDGE_END = Object.freeze({ x: 0, y: 0.22, z: -253 }); // 노을 언덕 도착점
 const BRIDGE_SEGMENTS = 28;
@@ -2263,7 +2264,7 @@ export function createSunsetHillTheme({
       }
 
       elapsedSec = Math.min(durationSec, elapsedSec + dt);
-      const bridgePct = gateEntered ? Math.min(1, bridgeElapsedSec / 5.5) : 0;
+      const bridgePct = gateEntered ? Math.min(1, bridgeElapsedSec / BRIDGE_INTRO_SEC) : 0;
       const rem = Math.max(0, Math.ceil(durationSec - elapsedSec));
       const mm = String(Math.floor(rem / 60)).padStart(2, '0');
       const ss = String(rem % 60).padStart(2, '0');
@@ -2413,10 +2414,10 @@ export function createSunsetHillTheme({
       if (introCamW > 0.002) {
         const cx = visitor?.g?.position?.x ?? HILL_CENTER.x;
         const cz = visitor?.g?.position?.z ?? HILL_CENTER.z + 2;
-        const edge = bridgePointAt(T, Math.min(1, bridgeElapsedSec / 5.5));
+        const edge = bridgePointAt(T, Math.min(1, bridgeElapsedSec / BRIDGE_INTRO_SEC));
         introLook.copy(edge).lerp(myPet.grp.position, 0.45); introLook.y += 0.8;
         introFwd.set(0, 0, -1).applyQuaternion(renderCamera.quaternion).multiplyScalar(12).add(renderCamera.position);
-        introCamPos.set(cx + 0.9, 2.3, cz + 5.2);
+        introCamPos.set(cx + 0.6, 3.0, cz + 5.0);
         const w = introCamW * introCamW * (3 - 2 * introCamW);
         renderCamera.position.lerp(introCamPos, w);
         introFwd.lerp(introLook, w);
@@ -2424,7 +2425,7 @@ export function createSunsetHillTheme({
         // 망원 느낌으로 살짝 당겨서 먼 하늘의 다리와 아이가 크게 보이게
         if (renderCamera.isPerspectiveCamera) {
           if (!introBaseFov) introBaseFov = renderCamera.fov;
-          renderCamera.fov = introBaseFov * (1 - 0.5 * w);
+          renderCamera.fov = introBaseFov * (1 - 0.62 * w);
           renderCamera.updateProjectionMatrix();
         }
       } else if (introBaseFov) {
@@ -2501,8 +2502,8 @@ export function createSunsetHillTheme({
       // 문 통과 후 5.5초간: 내 반려동물이 무지개다리를 타고 언덕의 보호자에게 신나게 뛰어 내려옴!
       myPet.grp.visible = true;
       // 행성 위에서 잠깐 꼬리 흔들며 기다렸다가 → 펼쳐지는 다리 끝을 바로 뒤따라 달려 내려옴
-      const rk = Math.max(0, Math.min(1, (bridgeElapsedSec - 0.7) / 4.8));
-      const runU = Math.min(Math.max(0, Math.min(1, bridgeElapsedSec / 5.5) - 0.03), 0.5 - 0.5 * Math.cos(rk * Math.PI));
+      const rk = Math.max(0, Math.min(1, (bridgeElapsedSec - 0.9) / (BRIDGE_INTRO_SEC - 0.9)));
+      const runU = Math.min(Math.max(0, Math.min(1, bridgeElapsedSec / BRIDGE_INTRO_SEC) - 0.03), 0.5 - 0.5 * Math.cos(rk * Math.PI));
       const pos = bridgePointAt(T, Math.max(0, runU));
       const hop = Math.abs(Math.sin(t * 13)) * 0.24;
       myPet.grp.position.set(pos.x, pos.y + 0.12 + hop, pos.z);
