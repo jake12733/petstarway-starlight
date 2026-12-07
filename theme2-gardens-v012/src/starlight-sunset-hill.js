@@ -1070,8 +1070,43 @@ export function createSunsetHillTheme({
         parent.add(grp);
         for (const o of olds) o.visible = false;
       }
+      hillGlbGroups = [av, pg].filter(Boolean);
+      applyNewPath();
     }, undefined, (e) => console.warn('[sunset] hill model load failed', e));
   } catch (e) { console.warn('[sunset] hill model', e); }
+
+  // ===== 새 산책로 (시안 9-3: 크림 대리석 + 네이비 카펫 + 금테 + 잔디 띠 + 대리석 연석 + 황동 가로등, Blender 모델) — 2026-12-07 =====
+  let hillGlbGroups = null, newPathReady = false;
+  function applyNewPath() {
+    if (!newPathReady || !hillGlbGroups) return;
+    for (const grp of hillGlbGroups) grp.traverse((o) => { if (o.isMesh && /_(Stones\d|Grout|Curbs)$/.test(o.name)) o.visible = false; }); // 기존 돌길·연석 숨김
+  }
+  try {
+    new GLTFLoader().load('assets/sunset/sunset-path-v1.glb', (g) => {
+      const GLOWP = { SP_Marble: 0.16, SP_Curb: 0.14, SP_Gold: 0.5, SP_Grass: 0.2, SP_GrassTuft: 0.2, SP_PetalW: 0.35, SP_PetalP: 0.4, SP_Brass: 0.35 };
+      g.scene.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const m = o.material, n = (m.name || '').replace(/\.\d+$/, '');
+        o.frustumCulled = true; o.receiveShadow = true;
+        if (n === 'SP_Carpet' && m.emissive) { m.emissive.setHex(0x0a1233); m.emissiveIntensity = 0.6; m.roughness = 0.85; }
+        else if (n === 'SP_LampGlow' && m.emissive) { m.emissive.setHex(0xffd9a0); m.emissiveIntensity = 1.6; }
+        else if (GLOWP[n] != null && m.emissive) {
+          if (m.map) { m.emissiveMap = m.map; m.emissive.setHex(0xffffff); } else m.emissive.copy(m.color);
+          m.emissiveIntensity = GLOWP[n];
+          if (n === 'SP_Gold' || n === 'SP_Brass') { m.metalness = 0.35; m.roughness = 0.3; }
+        }
+        m.needsUpdate = true;
+      });
+      for (const [nm, parent] of [['SP_Avenue', avenueGroup], ['SP_PreGate', preGateAvenueGroup]]) {
+        const grp = g.scene.getObjectByName(nm);
+        if (!grp) continue;
+        grp.position.set(HILL_CENTER.x, 0, HILL_CENTER.z);
+        parent.add(grp);
+      }
+      newPathReady = true;
+      applyNewPath();
+    }, undefined, (e) => console.warn('[sunset] path model load failed', e));
+  } catch (e) { console.warn('[sunset] path model', e); }
 
   // 추억 사진 구간 시작 전 시스템 상태창 안내판
   const photoZoneSignCv = document.createElement('canvas');
