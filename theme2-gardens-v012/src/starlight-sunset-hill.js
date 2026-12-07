@@ -1309,9 +1309,9 @@ export function createSunsetHillTheme({
       tpl.traverse((o) => {
         if (!o.isMesh || !o.material) return;
         const m = o.material, n = m.name || '';
-        if (n.startsWith('Gold')) { m.metalness = 0.55; m.roughness = 0.28; if (m.emissive) { m.emissive.setHex(0x7a5418); m.emissiveIntensity = 0.45; } }  // 환경 반사 없이도 금빛이 살도록
+        if (n.startsWith('Gold')) { m.color.setHex(0xe0a83e); m.metalness = 0.3; m.roughness = 0.32; if (m.emissive) { m.emissive.setHex(0x9a6412); m.emissiveIntensity = 0.65; } }  // 환경 반사 없이도 금빛이 살도록
         else if (n.startsWith('NavyV')) { if (m.emissive) { m.emissive.setHex(0x0b1236); m.emissiveIntensity = 0.5; } }
-        else if (n.startsWith('Blossom')) { if (m.emissive) { m.emissive.setHex(0xff8fb1); m.emissiveIntensity = 0.35; } }
+        else if (n.startsWith('Blossom')) { m.color.setHex(0xf48fb1); if (m.emissive) { m.emissive.setHex(0xe86d98); m.emissiveIntensity = 0.45; } }
         o.castShadow = false;
       });
       MEMORY_FRAME_TPL = tpl;
