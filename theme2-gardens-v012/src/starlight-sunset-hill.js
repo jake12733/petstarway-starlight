@@ -1126,30 +1126,27 @@ export function createSunsetHillTheme({
     }, undefined, (e) => console.warn('[sunset] animal trees load failed', e));
   } catch (e) { console.warn('[sunset] animal trees', e); }
 
-  // ===== 대형 조형물 v2: 크림 니트·청바지 보호자가 무릎 꿇고 골든리트리버를 볼 맞대 껴안음 + 크림 팔각 받침대·금 명판 '언제나, 네 곁에' (태현님 선택 시안, Blender) — 2026-12-07 =====
-  // 산책로 왼쪽 잔디 한가운데, 길과 걸어오는 쪽을 바라보도록 배치 (높이 약 7.5m)
+  // ===== 대형 조형물: 크림 니트 보호자가 골든리트리버를 껴안은 모습 — 태현님이 고른 시안 그림체 그대로 (3D Blender 버전 hug-statue-v2.glb는 보관만) — 2026-12-07 =====
+  // 산책로 왼쪽 잔디
   try {
     const hugHolder = new T.Group();
     hugHolder.position.set(HILL_CENTER.x - 17.5, 0, HILL_CENTER.z - 1.0);
-    hugHolder.scale.setScalar(0.82); // 산책로에서 한눈에 들어오도록 (받침대 포함 약 7.3m)
+    // 높이 약 9.5m (받침대 포함)
     hugHolder.rotation.y = Math.atan2(17.5, 14.5); // 정면(명판)이 산책로·입구 쪽을 바라봄
     root.add(hugHolder);
-    new GLTFLoader().load('assets/sunset/hug-statue-v2.glb', (g) => {
-      const st = g.scene.getObjectByName('HUG2') || g.scene;
-      const furMats = [];
-      st.traverse((o) => {
-        if (!o.isMesh || !o.material) return;
-        const m = o.material; o.frustumCulled = true;
-        const n = m.name || '';
-        if (/HS2_Fur/.test(n)) { m.vertexColors = false; if (!furMats.includes(m)) furMats.push(m); }
-        if (/HS2_LampGlow/.test(n) && m.emissive) { m.emissive.setHex(0xffd9a0); m.emissiveIntensity = 2.0; }
-        else if (m.emissive && !/Nose|Lash|Ink/.test(n)) { m.emissive.copy(m.color); m.emissiveIntensity = /HS2_(Stone|Plaque|Gold)/.test(n) ? 0.1 : 0.14; }
-        m.needsUpdate = true;
-      });
-      // 골든리트리버 긴 털 (겹겹 털 셰이더, 반려견과 같은 방식)
-      try { addDogFurShells(T, st, furMats, { furLen: 0.04, grav: 0.025, dens: 240 }, 10); } catch (e) { console.warn('[sunset] statue fur', e); }
-      hugHolder.add(st);
-    }, undefined, (e) => console.warn('[sunset] hug statue load failed', e));
+    // 태현님이 고른 시안 그림 그대로 (배경만 지운 투명 이미지): 어느 방향에서 봐도 시안과 똑같은 그림체로 보이도록 항상 보는 사람을 향하는 판으로 세움 — 2026-12-07
+    new T.TextureLoader().load('assets/sunset/hug-statue-art-v1.png', (tx) => {
+      tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8;
+      const H_ = 9.5, W_ = H_ * (tx.image.width / tx.image.height);
+      const art = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, alphaTest: 0.35, depthWrite: true }));
+      art.center.set(0.5, 0.0); art.scale.set(W_, H_, 1); art.position.set(0, 0.02, 0);
+      hugHolder.add(art);
+      // 받침대 아래 은은한 그림자
+      const sc_ = document.createElement('canvas'); sc_.width = sc_.height = 128; const sx_ = sc_.getContext('2d');
+      const gg = sx_.createRadialGradient(64, 64, 8, 64, 64, 64); gg.addColorStop(0, 'rgba(90,40,60,0.45)'); gg.addColorStop(1, 'rgba(90,40,60,0)'); sx_.fillStyle = gg; sx_.fillRect(0, 0, 128, 128);
+      const sh_ = new T.Mesh(new T.PlaneGeometry(W_ * 1.25, W_ * 0.6), new T.MeshBasicMaterial({ map: new T.CanvasTexture(sc_), transparent: true, depthWrite: false }));
+      sh_.rotation.x = -Math.PI / 2; sh_.position.y = 0.03; hugHolder.add(sh_);
+    }, undefined, (e) => console.warn('[sunset] hug statue art load failed', e));
   } catch (e) { console.warn('[sunset] hug statue', e); }
 
   // ===== 새 산책로 (시안 9-2: 크림 대리석 + 로즈 핑크 카펫 + 금테 + 대리석 연석 + 황동 가로등, Blender 모델) — 2026-12-07 =====
