@@ -1358,7 +1358,7 @@ export function createSunsetHillTheme({
   let borderFarewellTriggered = false;
   let emotionalUntil = 0;
   let spawnedPhotoCount = 0;
-  let introCamW = 0; // 무지개다리 연출 카메라 비중 (0=평소, 1=다리 올려다보기)
+  let introCamW = 0; let introBaseFov = 0; // 무지개다리 연출 카메라 비중 (0=평소, 1=다리 올려다보기)
   const introLook = new T.Vector3(), introFwd = new T.Vector3(), introCamPos = new T.Vector3();
   let lastPhotoSpawnZ = HILL_CENTER.z + 3.2;
   let farewellZoneNotified = false;
@@ -2416,11 +2416,19 @@ export function createSunsetHillTheme({
         const edge = bridgePointAt(T, Math.min(1, bridgeElapsedSec / 5.5));
         introLook.copy(edge).lerp(myPet.grp.position, 0.45); introLook.y += 0.8;
         introFwd.set(0, 0, -1).applyQuaternion(renderCamera.quaternion).multiplyScalar(12).add(renderCamera.position);
-        introCamPos.set(cx + 0.9, 1.7, cz + 5.2);
+        introCamPos.set(cx + 0.9, 2.3, cz + 5.2);
         const w = introCamW * introCamW * (3 - 2 * introCamW);
         renderCamera.position.lerp(introCamPos, w);
         introFwd.lerp(introLook, w);
         renderCamera.lookAt(introFwd);
+        // 망원 느낌으로 살짝 당겨서 먼 하늘의 다리와 아이가 크게 보이게
+        if (renderCamera.isPerspectiveCamera) {
+          if (!introBaseFov) introBaseFov = renderCamera.fov;
+          renderCamera.fov = introBaseFov * (1 - 0.5 * w);
+          renderCamera.updateProjectionMatrix();
+        }
+      } else if (introBaseFov) {
+        renderCamera.fov = introBaseFov; renderCamera.updateProjectionMatrix(); introBaseFov = 0;
       }
     }
 
