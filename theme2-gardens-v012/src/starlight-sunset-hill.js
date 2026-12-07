@@ -550,10 +550,10 @@ export function createSunsetHillTheme({
   root.add(sunHalo);
   // 새 해 (시안 9: 지평선 너머로 지는 해 + 금빛 반사 줄, Blender 렌더 텍스처 assets/sunset/sunset-sun-v1.png) — 2026-12-07
   // 텍스처: 해 반지름 = 폭의 1/6, 지평선 = 아래에서 40% 지점
-  const SUN_SCALE = 72, SUN_HORIZON_Y = 2.6;
+  const SUN_SCALE = 92, SUN_HORIZON_Y = -5.6; // 지평선(먼 언덕 끝)에 해 아랫부분이 걸리도록
   const sunSprite = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthWrite: false, fog: false, opacity: 0 }));
   sunSprite.scale.set(SUN_SCALE, SUN_SCALE, 1);
-  sunSprite.position.set(sunDisc.position.x, SUN_HORIZON_Y + SUN_SCALE * 0.1, sunDisc.position.z);
+  sunSprite.position.set(sunDisc.position.x + 4, SUN_HORIZON_Y + SUN_SCALE * 0.1, sunDisc.position.z);
   sunSprite.renderOrder = -5;
   root.add(sunSprite);
   new T.TextureLoader().load('assets/sunset/sunset-sun-v1.png', (tx) => {
