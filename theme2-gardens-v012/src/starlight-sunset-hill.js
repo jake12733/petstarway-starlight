@@ -11,7 +11,7 @@ import { t, drawFittedCanvasText, applyKoMapToTree, getLang, I18N_FONT_STACK } f
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
-import { analyzePetPhoto, resolvePetPlan, buildCustomPet, describePlan, CUSTOM_PET_SPECIES } from './starlight-custom-pet.js?v=20261207cp1';
+import { analyzePetPhoto, resolvePetPlan, buildCustomPet, describePlan, CUSTOM_PET_SPECIES } from './starlight-custom-pet.js?v=20261207cp2';
 
 const HILL_CENTER = Object.freeze({ x: 0, y: 0, z: -240 });
 const PLANET_POS = Object.freeze({ x: 0, y: 22, z: -316 });
@@ -31,7 +31,7 @@ const PET_SPECIES_PRESETS = Object.freeze({
 
 // Blender로 만든 고퀄리티 강아지 모델 (assets/sunset/pet-dog-v1.glb) — 견종별 귀·꼬리·털 다발 선택, 다리·꼬리·귀는 따로 움직임 (2026-12-07)
 let DOG_TPL = null;
-let CUSTOM_PET_TPL = null; // 사진 맞춤 제작용 견본 (assets/sunset/pet-custom-v1.glb, Blender API로 생성)
+let CUSTOM_PET_TPL = null; // 사진 맞춤 제작용 견본 (assets/sunset/pet-custom-v2.glb, Blender API로 생성 — 면 4배 + 형태 변형 12종)
 const DOG_SPECIES = {
   maltese: { ear: 'EarFlop', tail: 'TailCurl', furLen: 0.045, grav: 0.022, dens: 150 },
   retriever: { ear: 'EarFlop', tail: 'TailLong', furLen: 0.026, grav: 0.008, dens: 210 },
@@ -1454,10 +1454,10 @@ export function createSunsetHillTheme({
       }
       const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
     })();
-    const ringMat = new T.MeshBasicMaterial({ map: ringTexture, transparent: true, side: T.DoubleSide, depthWrite: false, fog: false });
+    const ringMat = new T.MeshBasicMaterial({ map: ringTexture, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false, fog: false }); // 반투명
     const rainbowRing = new T.Mesh(ringGeo, ringMat);
     const ringHolder = new T.Group();
-    ringHolder.rotation.set(-Math.PI / 2 + 0.62, 0, 0.2); // 앞쪽으로 살짝 기울여 링 윗면이 보이게 + 옆으로 조금 기울임
+    ringHolder.rotation.set(-Math.PI / 2, -0.541, 0); // 대각선(오른쪽 위로 약 30°)으로 기울여 무지개다리와 겹치지 않게 — 다리가 지나는 아래쪽은 행성 뒤로 숨음 (2026-12-07)
     ringHolder.add(rainbowRing);
     planetGroup.add(ringHolder);
     planetAuraUpdate = (t) => {
@@ -1717,7 +1717,7 @@ export function createSunsetHillTheme({
 
   // Blender 강아지 모델 불러오기 → 친구 강아지·내 반려견을 고퀄리티 모델로 바꿈
   try {
-    new GLTFLoader().load('assets/sunset/pet-custom-v1.glb', (g) => { CUSTOM_PET_TPL = g.scene.getObjectByName('PET') || g.scene; if (pendingCustomPlan) applyCustomPet(pendingCustomPlan); }, undefined, (e) => console.warn('[sunset] custom pet template load failed', e));
+    new GLTFLoader().load('assets/sunset/pet-custom-v2.glb', (g) => { CUSTOM_PET_TPL = g.scene.getObjectByName('PET') || g.scene; if (pendingCustomPlan) applyCustomPet(pendingCustomPlan); }, undefined, (e) => console.warn('[sunset] custom pet template load failed', e));
     new GLTFLoader().load('assets/sunset/pet-dog-v2.glb', (g) => {
       DOG_TPL = g.scene.getObjectByName('DOG') || g.scene;
       for (const fr of friendActors) {

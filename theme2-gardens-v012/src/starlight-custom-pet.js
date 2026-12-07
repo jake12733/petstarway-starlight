@@ -5,7 +5,7 @@
  *    배경색을 테두리에서 추정해 걸러내고, 반려동물 부분의 털색을 3가지(주색·밝은 색·무늬 색)로 묶은 뒤
  *    색이 놓인 위치·잘게 나뉜 정도로 무늬(단색·바이컬러·안장·얼룩·점박이·마스크·태비)를 판별
  * 2) resolvePetPlan(analysis, { species, text }) — 견종 키워드(약 30종) + 기본 종으로 귀·꼬리·체형·털 길이 결정
- * 3) buildCustomPet(T, template, plan) — Blender API로 만든 견본(assets/sunset/pet-custom-v1.glb: 기존 pet-dog-v2 강아지에 형태 변형 7종·귀 6종·꼬리 5종·털색 영역 마스크를 추가)을
+ * 3) buildCustomPet(T, template, plan) — Blender API로 만든 견본(assets/sunset/pet-custom-v2.glb: 기존 pet-dog-v2 강아지를 한 단계 더 매끈하게 나누고 형태 변형 12종·귀 6종·꼬리 5종·털색 영역 마스크를 추가)을
  *    분석 결과대로 조립: 귀 6종·꼬리 5종 선택, 형태 변형(주둥이·머리·체형·허리·고양이 얼굴), 다리 길이,
  *    털색 영역(배·가슴·주둥이 / 등 / 발) + 무늬를 셰이더로 칠하고, 실사풍 털 셸을 입힘
  *    반환값은 기존 createPetMesh와 같은 형태라 노을 언덕의 걷기·꼬리·눈 애니메이션이 그대로 동작
@@ -76,6 +76,26 @@ export async function analyzePetPhoto(url) {
   }
   const petIdx = []; for (let i = 0; i < N * N; i++) if (isPet[i]) petIdx.push(i);
   const coverage = petIdx.length / (N * N);
+  // 실루엣: 반려동물 영역의 가로세로 비율 · 다리 길이 비율 · 부위별(등/배) 색
+  let shape = null, zones = null;
+  {
+    const rowFill = new Array(N).fill(0), colFill = new Array(N).fill(0);
+    for (const i of petIdx) { rowFill[(i / N) | 0]++; colFill[i % N]++; }
+    const rowThr = Math.max(2, Math.max(...rowFill) * 0.08), colThr = Math.max(2, Math.max(...colFill) * 0.08);
+    let y0 = rowFill.findIndex((v) => v >= rowThr), y1 = N - 1 - [...rowFill].reverse().findIndex((v) => v >= rowThr);
+    let x0 = colFill.findIndex((v) => v >= colThr), x1 = N - 1 - [...colFill].reverse().findIndex((v) => v >= colThr);
+    if (y0 >= 0 && x0 >= 0 && y1 > y0 + 8 && x1 > x0 + 8) {
+      const h = y1 - y0 + 1, w = x1 - x0 + 1, maxRow = Math.max(...rowFill.slice(y0, y1 + 1));
+      let legRows = 0; for (let y = y1; y > y0 + h * 0.4; y--) { if (rowFill[y] < maxRow * 0.55) legRows++; else break; }
+      const aspect = w / h;
+      shape = { aspect, legRatio: legRows / h, side: aspect > 1.15 && coverage > 0.08 };
+      if (shape.side) {
+        const avg = (ya, yb, xa, xb) => { let r = 0, g = 0, b = 0, n = 0; for (let y = Math.round(y0 + h * ya); y <= Math.round(y0 + h * yb); y++) for (let x = Math.round(x0 + w * xa); x <= Math.round(x0 + w * xb); x++) { const i = y * N + x; if (!isPet[i]) continue; r += rgb[i][0]; g += rgb[i][1]; b += rgb[i][2]; n++; } return n > 12 ? toHex([r / n, g / n, b / n]) : null; };
+        const torsoBottom = 1 - shape.legRatio;
+        zones = { back: avg(0.02, 0.22, 0.3, 0.7), belly: avg(Math.max(0.3, torsoBottom - 0.16), torsoBottom - 0.02, 0.32, 0.68) };
+      }
+    }
+  }
   const pk = kmeans(petIdx.map((i) => lab[i]), 4, 10);
   const PK = pk.centers.length;
   const share = new Array(PK).fill(0), rgbSum = Array.from({ length: PK }, () => [0, 0, 0]), ys = Array.from({ length: PK }, () => []), cen = new Array(PK).fill(0);
@@ -122,10 +142,11 @@ export async function analyzePetPhoto(url) {
     else if (light && light.share > 0.15) pattern = 'bicolor';
     else pattern = 'patches';
   }
+  if (base.lab[0] < 30 && light && light.lab[2] > 18 && light.lab[1] > 4 && light.share < 0.32) pattern = 'tanpoints'; // 검은 바탕 + 황갈색 포인트
   const conf = Math.max(0.15, Math.min(1, (coverage - 0.05) * 3.5)) * (smax > 0.15 ? 1 : 0.6);
   const colors = { base: toHex(base.rgb), light: light ? toHex(light.rgb) : null, secondary: secondary ? toHex(secondary.rgb) : null };
   return {
-    colors, pattern, coverage, confidence: conf,
+    colors, pattern, coverage, confidence: conf, shape, zones,
     shares: { base: base.share, light: light?.share || 0, secondary: secondary?.share || 0 },
     css: { base: hexCss(colors.base), light: colors.light != null ? hexCss(colors.light) : null, secondary: colors.secondary != null ? hexCss(colors.secondary) : null },
   };
@@ -158,37 +179,39 @@ function kmeans(pts, k, iters) {
 // ---------- 견종 → 몸 설계 ----------
 // keys: 형태 변형 가중치, leg: 다리 길이 배율, fur: [길이, 처짐, 밀도], size: 전체 크기
 const BREEDS = [
-  { re: /말티즈|maltese/i, kind: 'dog', ear: 'Flop', tail: 'Plume', keys: { SnoutShort: 0.4, HeadBig: 0.35 }, leg: 0.85, fur: [0.05, 0.024, 150], size: 0.85, pattern: 'solid' },
-  { re: /비숑|bichon/i, kind: 'dog', ear: 'Flop', tail: 'Curl', keys: { SnoutShort: 0.35, HeadBig: 0.55, Chubby: 0.3 }, leg: 0.9, fur: [0.06, 0.006, 120], size: 0.85 },
-  { re: /푸들|poodle/i, kind: 'dog', ear: 'Long', tail: 'Curl', keys: { SnoutLong: 0.2, Slim: 0.2 }, leg: 1.05, fur: [0.045, 0.004, 110], size: 0.9 },
-  { re: /포메|pomeranian/i, kind: 'dog', ear: 'Point', tail: 'Plume', keys: { SnoutShort: 0.5, HeadBig: 0.4, Chubby: 0.4 }, leg: 0.75, fur: [0.065, 0.01, 140], size: 0.75 },
-  { re: /시츄|shih/i, kind: 'dog', ear: 'Long', tail: 'Plume', keys: { SnoutShort: 0.85, HeadBig: 0.4 }, leg: 0.75, fur: [0.06, 0.03, 140], size: 0.8 },
-  { re: /요크|yorkshire|yorkie/i, kind: 'dog', ear: 'Point', tail: 'Short', keys: { SnoutShort: 0.2, Slim: 0.3 }, leg: 0.85, fur: [0.05, 0.03, 160], size: 0.75, pattern: 'saddle' },
-  { re: /치와와|chihuahua/i, kind: 'dog', ear: 'Point', tail: 'Long', keys: { SnoutShort: 0.55, HeadBig: 0.7, Slim: 0.35 }, leg: 0.9, fur: [0.012, 0, 260], size: 0.7 },
-  { re: /닥스|dachs/i, kind: 'dog', ear: 'Long', tail: 'Long', keys: { BodyLong: 1, SnoutLong: 0.6 }, leg: 0.58, fur: [0.012, 0, 260], size: 0.95 },
-  { re: /코기|corgi/i, kind: 'dog', ear: 'Point', tail: 'Short', keys: { BodyLong: 0.8, Chubby: 0.4, SnoutLong: 0.2 }, leg: 0.58, fur: [0.02, 0.004, 220], size: 0.95, pattern: 'bicolor' },
-  { re: /비글|beagle/i, kind: 'dog', ear: 'Long', tail: 'Long', keys: { SnoutLong: 0.3 }, leg: 0.95, fur: [0.012, 0, 260], size: 0.95, pattern: 'saddle' },
-  { re: /진돗|진도|jindo/i, kind: 'dog', ear: 'Point', tail: 'Curl', keys: { SnoutLong: 0.35 }, leg: 1.05, fur: [0.022, 0.004, 230], size: 1.05 },
-  { re: /시바|shiba/i, kind: 'dog', ear: 'Point', tail: 'Curl', keys: { Chubby: 0.2 }, leg: 0.95, fur: [0.02, 0.0, 250], size: 0.95, pattern: 'bicolor' },
-  { re: /골든|리트리버|retriever/i, kind: 'dog', ear: 'Flop', tail: 'Plume', keys: { SnoutLong: 0.45 }, leg: 1.1, fur: [0.03, 0.01, 200], size: 1.15 },
-  { re: /래브라도|라브라도|labrador/i, kind: 'dog', ear: 'Flop', tail: 'Long', keys: { SnoutLong: 0.4, Chubby: 0.25 }, leg: 1.1, fur: [0.012, 0, 260], size: 1.15 },
-  { re: /보더|콜리|collie/i, kind: 'dog', ear: 'Rose', tail: 'Plume', keys: { SnoutLong: 0.55, Slim: 0.2 }, leg: 1.1, fur: [0.035, 0.012, 180], size: 1.05, pattern: 'bicolor' },
-  { re: /허스키|husky|말라뮤트|malamute/i, kind: 'dog', ear: 'Point', tail: 'Plume', keys: { SnoutLong: 0.4 }, leg: 1.12, fur: [0.03, 0.006, 200], size: 1.15, pattern: 'bicolor' },
-  { re: /사모예드|samoyed/i, kind: 'dog', ear: 'Point', tail: 'Curl', keys: { Chubby: 0.35 }, leg: 1.05, fur: [0.065, 0.012, 130], size: 1.1 },
-  { re: /셰퍼드|shepherd/i, kind: 'dog', ear: 'Point', tail: 'Plume', keys: { SnoutLong: 0.7, BodyLong: 0.3 }, leg: 1.15, fur: [0.022, 0.004, 230], size: 1.2, pattern: 'saddle' },
-  { re: /퍼그|pug/i, kind: 'dog', ear: 'Rose', tail: 'Curl', keys: { SnoutShort: 1, HeadBig: 0.4, Chubby: 0.5 }, leg: 0.8, fur: [0.01, 0, 260], size: 0.85, pattern: 'mask' },
-  { re: /프렌치|불독|bulldog/i, kind: 'dog', ear: 'Point', tail: 'Short', keys: { SnoutShort: 0.95, HeadBig: 0.5, Chubby: 0.7 }, leg: 0.75, fur: [0.01, 0, 260], size: 0.9 },
-  { re: /슈나우저|schnauzer/i, kind: 'dog', ear: 'Fold', tail: 'Short', keys: { SnoutLong: 0.4 }, leg: 1.0, fur: [0.03, 0.02, 180], size: 0.95 },
-  { re: /스피츠|spitz/i, kind: 'dog', ear: 'Point', tail: 'Curl', keys: { SnoutShort: 0.15 }, leg: 0.95, fur: [0.06, 0.008, 140], size: 0.9 },
-  { re: /달마|dalmatian/i, kind: 'dog', ear: 'Flop', tail: 'Long', keys: { SnoutLong: 0.4, Slim: 0.2 }, leg: 1.15, fur: [0.01, 0, 260], size: 1.15, pattern: 'spots' },
+  { re: /말티즈|maltese/i, kind: 'dog', ear: 'Flop', tail: 'Plume', keys: { SnoutShort: 0.4, HeadBig: 0.35, Cheeks: 0.4 }, eye: 1.12, leg: 0.85, fur: [0.05, 0.024, 150], size: 0.85, pattern: 'solid' },
+  { re: /비숑|bichon/i, kind: 'dog', ear: 'Flop', tail: 'Curl', keys: { SnoutShort: 0.35, HeadBig: 0.55, Chubby: 0.3, Cheeks: 0.6, Ruff: 0.4 }, eye: 1.08, leg: 0.9, fur: [0.06, 0.006, 120], size: 0.85 },
+  { re: /푸들|poodle/i, kind: 'dog', ear: 'Long', tail: 'Curl', keys: { SnoutLong: 0.2, Slim: 0.2, NeckLong: 0.5 }, earS: 1.1, leg: 1.05, fur: [0.045, 0.004, 110], size: 0.9 },
+  { re: /포메|pomeranian/i, kind: 'dog', ear: 'Point', tail: 'Plume', keys: { SnoutShort: 0.5, HeadBig: 0.4, Chubby: 0.4, Ruff: 1, Cheeks: 0.4 }, earS: 0.8, eye: 1.1, leg: 0.75, fur: [0.065, 0.01, 140], size: 0.75 },
+  { re: /시츄|shih/i, kind: 'dog', ear: 'Long', tail: 'Plume', keys: { SnoutShort: 0.85, HeadBig: 0.4, MuzzleWide: 0.4, Cheeks: 0.5 }, eye: 1.15, leg: 0.75, fur: [0.06, 0.03, 140], size: 0.8 },
+  { re: /요크|yorkshire|yorkie/i, kind: 'dog', ear: 'Point', tail: 'Short', keys: { SnoutShort: 0.2, Slim: 0.3 }, earS: 0.9, eye: 1.08, leg: 0.85, fur: [0.05, 0.03, 160], size: 0.75, pattern: 'tanpoints' },
+  { re: /치와와|chihuahua/i, kind: 'dog', ear: 'Point', tail: 'Long', keys: { SnoutShort: 0.55, HeadBig: 0.7, Slim: 0.35 }, earS: 1.45, eye: 1.25, legT: 0.8, leg: 0.9, fur: [0.012, 0, 260], size: 0.7 },
+  { re: /닥스|dachs/i, kind: 'dog', ear: 'Long', tail: 'Long', keys: { BodyLong: 1, SnoutLong: 0.6, DeepChest: 0.6 }, earS: 1.1, leg: 0.58, fur: [0.012, 0, 260], size: 0.95 },
+  { re: /코기|corgi/i, kind: 'dog', ear: 'Point', tail: 'Short', keys: { BodyLong: 0.8, Chubby: 0.4, SnoutLong: 0.2, DeepChest: 0.3 }, earS: 1.35, legT: 1.15, leg: 0.58, fur: [0.02, 0.004, 220], size: 0.95, pattern: 'bicolor' },
+  { re: /비글|beagle/i, kind: 'dog', ear: 'Long', tail: 'Long', keys: { SnoutLong: 0.3, MuzzleWide: 0.2 }, earS: 1.05, leg: 0.95, fur: [0.012, 0, 260], size: 0.95, pattern: 'saddle' },
+  { re: /진돗|진도|jindo/i, kind: 'dog', ear: 'Point', tail: 'Curl', keys: { SnoutLong: 0.35, Ruff: 0.25, MuzzleWide: 0.15 }, leg: 1.05, fur: [0.022, 0.004, 230], size: 1.05 },
+  { re: /시바|shiba/i, kind: 'dog', ear: 'Point', tail: 'Curl', keys: { Chubby: 0.2, Ruff: 0.3, Cheeks: 0.35, MuzzleWide: 0.2 }, earS: 0.9, leg: 0.95, fur: [0.02, 0.0, 250], size: 0.95, pattern: 'bicolor' },
+  { re: /골든|리트리버|retriever/i, kind: 'dog', ear: 'Flop', tail: 'Plume', keys: { SnoutLong: 0.45, MuzzleWide: 0.35, DeepChest: 0.5, Ruff: 0.2 }, legT: 1.15, leg: 1.1, fur: [0.03, 0.01, 200], size: 1.15 },
+  { re: /래브라도|라브라도|labrador/i, kind: 'dog', ear: 'Flop', tail: 'Long', keys: { SnoutLong: 0.4, Chubby: 0.25, MuzzleWide: 0.45, DeepChest: 0.4 }, legT: 1.2, leg: 1.1, fur: [0.012, 0, 260], size: 1.15 },
+  { re: /보더|콜리|collie/i, kind: 'dog', ear: 'Rose', tail: 'Plume', keys: { SnoutLong: 0.55, Slim: 0.2, Ruff: 0.6 }, leg: 1.1, fur: [0.035, 0.012, 180], size: 1.05, pattern: 'bicolor' },
+  { re: /허스키|husky|말라뮤트|malamute/i, kind: 'dog', ear: 'Point', tail: 'Plume', keys: { SnoutLong: 0.4, Ruff: 0.5, DeepChest: 0.3 }, earS: 0.95, leg: 1.12, fur: [0.03, 0.006, 200], size: 1.15, pattern: 'bicolor' },
+  { re: /사모예드|samoyed/i, kind: 'dog', ear: 'Point', tail: 'Curl', keys: { Chubby: 0.35, Ruff: 1, Cheeks: 0.3 }, earS: 0.85, leg: 1.05, fur: [0.065, 0.012, 130], size: 1.1 },
+  { re: /셰퍼드|shepherd/i, kind: 'dog', ear: 'Point', tail: 'Plume', keys: { SnoutLong: 0.7, BodyLong: 0.3, DeepChest: 0.8, NeckLong: 0.3 }, earS: 1.35, legT: 1.15, leg: 1.15, fur: [0.022, 0.004, 230], size: 1.2, pattern: 'saddle' },
+  { re: /퍼그|pug/i, kind: 'dog', ear: 'Rose', tail: 'Curl', keys: { SnoutShort: 1, HeadBig: 0.4, Chubby: 0.5, MuzzleWide: 0.5, Cheeks: 0.5 }, eye: 1.25, legT: 1.1, leg: 0.8, fur: [0.01, 0, 260], size: 0.85, pattern: 'mask' },
+  { re: /프렌치|불독|bulldog/i, kind: 'dog', ear: 'Point', tail: 'Short', keys: { SnoutShort: 0.95, HeadBig: 0.5, Chubby: 0.7, MuzzleWide: 0.6 }, earS: 1.3, eye: 1.15, legT: 1.3, leg: 0.75, fur: [0.01, 0, 260], size: 0.9 },
+  { re: /슈나우저|schnauzer/i, kind: 'dog', ear: 'Fold', tail: 'Short', keys: { SnoutLong: 0.4, MuzzleWide: 0.3 }, leg: 1.0, fur: [0.03, 0.02, 180], size: 0.95 },
+  { re: /스피츠|spitz/i, kind: 'dog', ear: 'Point', tail: 'Curl', keys: { SnoutShort: 0.15, Ruff: 0.9, Cheeks: 0.3 }, earS: 0.85, leg: 0.95, fur: [0.06, 0.008, 140], size: 0.9 },
+  { re: /도베르만|doberman|로트와일러|rottweiler/i, kind: 'dog', ear: 'Point', tail: 'Short', keys: { SnoutLong: 0.6, DeepChest: 0.7, NeckLong: 0.4 }, earS: 1.2, leg: 1.15, fur: [0.008, 0, 260], size: 1.2, pattern: 'tanpoints' },
+  { re: /믹스|mix|잡종/i, kind: 'dog', ear: 'Rose', tail: 'Long', keys: { SnoutLong: 0.2 }, leg: 1.0, fur: [0.022, 0.004, 230], size: 0.95 },
+  { re: /달마|dalmatian/i, kind: 'dog', ear: 'Flop', tail: 'Long', keys: { SnoutLong: 0.4, Slim: 0.2, NeckLong: 0.3, DeepChest: 0.4 }, leg: 1.15, fur: [0.01, 0, 260], size: 1.15, pattern: 'spots' },
   // 고양이
-  { re: /스코티시|폴드|fold/i, kind: 'cat', ear: 'Fold', tail: 'Cat', keys: { CatHead: 1, HeadBig: 0.3, Chubby: 0.3 }, leg: 0.88, fur: [0.03, 0.004, 200], size: 0.85 },
-  { re: /페르시안|persian|히말라얀/i, kind: 'cat', ear: 'Cat', tail: 'Plume', keys: { CatHead: 1, SnoutShort: 0.6, Chubby: 0.4 }, leg: 0.8, fur: [0.07, 0.014, 130], size: 0.85 },
-  { re: /먼치킨|munchkin/i, kind: 'cat', ear: 'Cat', tail: 'Cat', keys: { CatHead: 1 }, leg: 0.55, fur: [0.025, 0.004, 220], size: 0.8 },
-  { re: /샴|siamese/i, kind: 'cat', ear: 'Cat', tail: 'Cat', keys: { CatHead: 0.85, Slim: 0.4 }, leg: 0.95, fur: [0.012, 0, 260], size: 0.8, pattern: 'mask' },
-  { re: /러시안|russian/i, kind: 'cat', ear: 'Cat', tail: 'Cat', keys: { CatHead: 1, Slim: 0.25 }, leg: 0.92, fur: [0.02, 0, 240], size: 0.8 },
-  { re: /치즈|태비|tabby|코숏|고등어|삼색|턱시도/i, kind: 'cat', ear: 'Cat', tail: 'Cat', keys: { CatHead: 1, Slim: 0.15 }, leg: 0.9, fur: [0.022, 0, 230], size: 0.8 },
-  { re: /고양이|냥이|cat|kitty/i, kind: 'cat', ear: 'Cat', tail: 'Cat', keys: { CatHead: 1, Slim: 0.15 }, leg: 0.9, fur: [0.025, 0.002, 220], size: 0.8 },
+  { re: /스코티시|폴드|fold/i, kind: 'cat', ear: 'Fold', tail: 'Cat', keys: { CatHead: 1, HeadBig: 0.3, Chubby: 0.3, Cheeks: 0.8 }, eye: 1.2, leg: 0.88, fur: [0.03, 0.004, 200], size: 0.85 },
+  { re: /페르시안|persian|히말라얀/i, kind: 'cat', ear: 'Cat', tail: 'Plume', keys: { CatHead: 1, SnoutShort: 0.6, Chubby: 0.4, Cheeks: 0.9, Ruff: 0.6 }, earS: 0.8, eye: 1.2, leg: 0.8, fur: [0.07, 0.014, 130], size: 0.85 },
+  { re: /먼치킨|munchkin/i, kind: 'cat', ear: 'Cat', tail: 'Cat', keys: { CatHead: 1, Cheeks: 0.4 }, eye: 1.15, leg: 0.55, fur: [0.025, 0.004, 220], size: 0.8 },
+  { re: /샴|siamese/i, kind: 'cat', ear: 'Cat', tail: 'Cat', keys: { CatHead: 0.85, Slim: 0.4, NeckLong: 0.3 }, earS: 1.25, leg: 0.95, fur: [0.012, 0, 260], size: 0.8, pattern: 'mask' },
+  { re: /러시안|russian/i, kind: 'cat', ear: 'Cat', tail: 'Cat', keys: { CatHead: 1, Slim: 0.25 }, earS: 1.1, eye: 1.1, leg: 0.92, fur: [0.02, 0, 240], size: 0.8 },
+  { re: /치즈|태비|tabby|코숏|고등어|삼색|턱시도/i, kind: 'cat', ear: 'Cat', tail: 'Cat', keys: { CatHead: 1, Slim: 0.15, Cheeks: 0.4 }, eye: 1.1, leg: 0.9, fur: [0.022, 0, 230], size: 0.8 },
+  { re: /고양이|냥이|cat|kitty/i, kind: 'cat', ear: 'Cat', tail: 'Cat', keys: { CatHead: 1, Slim: 0.15, Cheeks: 0.35 }, eye: 1.1, leg: 0.9, fur: [0.025, 0.002, 220], size: 0.8 },
 ];
 const SPECIES_DEFAULT = {
   maltese: BREEDS[0],
@@ -207,11 +230,25 @@ export function resolvePetPlan(analysis, { species = 'maltese', text = '' } = {}
   if (breed.kind === 'cat' && pattern === 'spots') pattern = 'tabby';
   if (breed.kind === 'dog' && pattern === 'tabby') pattern = breed.pattern && breed.pattern !== 'bicolor' ? breed.pattern : 'saddle'; // 강아지 줄무늬는 드물어 등 무늬로 해석
   const base = a.colors.base;
-  const light = a.colors.light ?? lighten(base, 0.35);
-  const secondary = a.colors.secondary ?? darken(base, 0.45);
+  if (pattern === 'tanpoints' && !(luminance(base) < 0.3)) pattern = 'saddle'; // 블랙탄은 바탕이 어두울 때만
+  let light = a.colors.light ?? lighten(base, 0.35);
+  let secondary = a.colors.secondary ?? darken(base, 0.45);
+  // 옆모습 전신 사진이면 실루엣에서 다리 길이·몸통 길이를 읽어 견종 기본값과 반반 섞음
+  const keys = { ...breed.keys };
+  let leg = breed.leg;
+  const sh = a.shape;
+  if (sh && sh.side && a.confidence >= 0.4) {
+    const estLeg = Math.max(0.55, Math.min(1.25, 0.55 + (sh.legRatio - 0.12) * 2.4));
+    leg = breed.leg * 0.5 + estLeg * 0.5;
+    if (sh.aspect > 1.85) keys.BodyLong = Math.max(keys.BodyLong || 0, Math.min(1, (sh.aspect - 1.85) * 1.6));
+    if (sh.aspect < 1.3) keys.Chubby = Math.max(keys.Chubby || 0, 0.25);
+    // 부위별 색: 등이 더 진하면 안장 무늬 색으로, 배가 더 밝으면 밝은 색으로
+    if (a.zones?.back != null && pattern === 'saddle' && luminance(a.zones.back) < luminance(base) - 0.12) secondary = a.zones.back; // 등이 확실히 더 진할 때만
+    if (a.zones?.belly != null && (pattern === 'bicolor' || pattern === 'saddle') && luminance(a.zones.belly) > luminance(base) + 0.08) light = a.zones.belly;
+  }
   return {
-    kind: breed.kind, breedKey: breed.re.source.split('|')[0], ear: breed.ear, tail: breed.tail, keys: { ...breed.keys },
-    leg: breed.leg, size: breed.size, fur: breed.fur, pattern,
+    kind: breed.kind, breedKey: breed.re.source.split('|')[0], ear: breed.ear, tail: breed.tail, keys,
+    leg, size: breed.size, fur: breed.fur, pattern, earScale: breed.earS || 1, eyeScale: breed.eye || 1, legThick: breed.legT || 1,
     colors: { base, light, secondary, ear: pattern === 'mask' || pattern === 'saddle' ? secondary : darken(base, 0.12), nose: breed.kind === 'cat' && luminance(base) > 0.6 ? 0xe58a96 : 0x2a1f20 },
     analysis: a,
   };
@@ -221,7 +258,7 @@ const lighten = (h, t) => toHex([0, 8, 16].map((sh) => { const c = (h >> (16 - s
 const darken = (h, t) => toHex([0, 8, 16].map((sh) => ((h >> (16 - sh)) & 255) * (1 - t)));
 
 // ---------- 털색·무늬 셰이더 ----------
-const PATTERN_ID = { solid: 0, bicolor: 1, saddle: 2, patches: 3, spots: 4, mask: 5, tabby: 6 };
+const PATTERN_ID = { solid: 0, bicolor: 1, saddle: 2, patches: 3, spots: 4, mask: 5, tabby: 6, tanpoints: 7 };
 const NOISE_GLSL = `
 float cpHash(vec3 p){ p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float cpNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -230,7 +267,10 @@ float cpNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 *
 float cpFbm(vec3 p){ return cpNoise(p) * 0.6 + cpNoise(p * 2.1 + 3.7) * 0.3 + cpNoise(p * 4.3 + 7.1) * 0.1; }
 vec3 cpCoat(vec3 base, vec3 lightC, vec3 sec, vec4 mk, vec3 P, int pat, float seed){
   vec3 c = base;
-  float lightW = clamp(mk.g * 1.3 - 0.15, 0.0, 1.0);
+  float edgeN = cpFbm(P * 34.0 + seed * 1.7) - 0.5; // 경계를 털처럼 자연스럽게 흐트러뜨림
+  float lightW = smoothstep(0.3, 0.62, mk.g + edgeN * 0.28);
+  mk.b = smoothstep(0.2, 0.7, mk.b + edgeN * 0.25);
+  mk.a = smoothstep(0.25, 0.75, mk.a + edgeN * 0.3);
   if (pat == 1) { c = mix(c, lightC, max(lightW, mk.a)); }
   else if (pat == 2) { c = mix(c, sec, smoothstep(0.3, 0.62, mk.b)); c = mix(c, lightC, max(lightW * 0.9, mk.a)); }
   else if (pat == 3) { float n = cpFbm(P * 7.0 + seed); c = mix(c, sec, smoothstep(0.56, 0.6, n)); c = mix(c, lightC, lightW * 0.85); }
@@ -239,6 +279,13 @@ vec3 cpCoat(vec3 base, vec3 lightC, vec3 sec, vec4 mk, vec3 P, int pat, float se
     c = mix(c, sec, f * (1.0 - lightW * 0.5)); c = mix(c, lightC, lightW * 0.6 * (1.0 - f)); }
   else if (pat == 6) { float n = cpFbm(P * 9.0 + seed); float st = smoothstep(0.55, 0.75, sin(P.z * 62.0 + n * 7.0) * 0.5 + 0.5) * (0.35 + 0.65 * mk.b + 0.3 * (1.0 - mk.g));
     c = mix(c, sec, clamp(st, 0.0, 1.0) * 0.85); c = mix(c, lightC, lightW * 0.7); }
+  else if (pat == 7) { // 블랙탄: 주둥이·가슴·발·눈썹 위 황갈색
+    float brow = 0.0; for (int s = -1; s <= 1; s += 2) brow = max(brow, 1.0 - smoothstep(0.012, 0.024, distance(P, vec3(float(s) * 0.042, 0.54, 0.355))));
+    c = mix(c, lightC, clamp(max(max(lightW * 0.95, mk.a), brow), 0.0, 1.0)); }
+  // 실사 느낌: 털 결 따라 미세한 밝기·색 흔들림 + 등은 살짝 진하게
+  float grain = cpNoise(P * 46.0 + seed) * 0.6 + cpNoise(P * 110.0) * 0.4;
+  c *= 0.9 + 0.2 * grain;
+  if (pat != 2) c *= mix(1.0, 0.88, clamp(mk.b * 0.8, 0.0, 1.0));
   return c;
 }`;
 
@@ -264,6 +311,7 @@ function coatMaterial(T, srcMat, plan, partMatrix, shell) {
           if (rnd < uFurH * 0.9 || length(fc) > 0.62 * (1.0 - uFurH * 0.65)) discard;` : ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
           vec3 cpC = cpCoat(uBase, uLight, uSec, vec4(vMk.rgb, smoothstep(0.12, 0.05, vP.y)), vP, uPat, uSeed) * ${shell ? 'mix(0.72, 1.1, uFurH)' : '0.95'};
+          ${shell ? 'cpC = mix(cpC, min(cpC * 1.18 + 0.03, vec3(1.0)), uFurH * uFurH * 0.6); // 털끝은 살짝 밝게' : ''}
           diffuseColor.rgb *= cpC;`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           totalEmissiveRadiance += cpC * 0.2; // 노을빛 아래서도 털색이 탁해지지 않게`);
@@ -304,7 +352,8 @@ export function buildCustomPet(T, template, plan, { scale = 1, furLayers = 14, e
   };
   ['PET_Eye_L', 'PET_Eye_R'].forEach((n) => moveFace(m.getObjectByName(n), false));
   ['PET_Nose', 'PET_Tongue'].forEach((n) => moveFace(m.getObjectByName(n), true));
-  for (const e of EARS) for (const s of ['_L', '_R']) moveFace(m.getObjectByName('PET_Ear' + e + s), false);
+  for (const e of EARS) for (const s of ['_L', '_R']) { const eo = m.getObjectByName('PET_Ear' + e + s); moveFace(eo, false); if (eo) eo.scale.multiplyScalar(plan.earScale || 1); }
+  for (const n of ['PET_Eye_L', 'PET_Eye_R']) { const eo = m.getObjectByName(n); if (eo) eo.scale.multiplyScalar(plan.eyeScale || 1); }
   const collar = m.getObjectByName('PET_Collar'), tag = m.getObjectByName('PET_Tag');
   for (const o of [collar, tag]) if (o) o.position.z += headFwd * 0.8;
   for (const tl of TAILS) { const o = m.getObjectByName('PET_Tail' + tl); if (o) o.position.z -= rearBack; }
@@ -312,7 +361,7 @@ export function buildCustomPet(T, template, plan, { scale = 1, furLayers = 14, e
   const legNames = ['PET_Leg_FL', 'PET_Leg_FR', 'PET_Leg_BL', 'PET_Leg_BR'];
   const legs = legNames.map((n) => m.getObjectByName(n)).filter(Boolean);
   const drop = (1 - plan.leg) * 0.3; // 다리 윗부분(엉덩이·어깨) 높이 0.3
-  for (const lg of legs) { lg.scale.y = plan.leg; if (/F[LR]$/.test(lg.name)) lg.position.z += headFwd; else lg.position.z -= rearBack; }
+  for (const lg of legs) { lg.scale.set(plan.legThick || 1, plan.leg, plan.legThick || 1); if (/F[LR]$/.test(lg.name)) lg.position.z += headFwd; else lg.position.z -= rearBack; }
   for (const ch of m.children) if (!legNames.includes(ch.name)) ch.position.y -= drop;
   for (const lg of legs) lg.position.y -= drop;
   if (kw('Chubby') > 0) for (const lg of legs) lg.position.x *= 1 + 0.25 * kw('Chubby');
@@ -355,7 +404,47 @@ export function buildCustomPet(T, template, plan, { scale = 1, furLayers = 14, e
 
 /** 분석 결과 요약 문구 (토스트용) */
 export function describePlan(plan) {
-  const P = { solid: '단색', bicolor: '투톤', saddle: '안장 무늬', patches: '얼룩', spots: '점박이', mask: '얼굴 마스크', tabby: '줄무늬' };
+  const P = { solid: '단색', bicolor: '투톤', saddle: '안장 무늬', patches: '얼룩', spots: '점박이', mask: '얼굴 마스크', tabby: '줄무늬', tanpoints: '블랙탄' };
   const E = { Flop: '늘어진 귀', Point: '쫑긋 선 귀', Rose: '반접힌 귀', Long: '긴 귀', Fold: '접힌 귀', Cat: '고양이 귀' };
   return { pattern: P[plan.pattern] || plan.pattern, ear: E[plan.ear] || plan.ear };
+}
+
+
+// ---------- 사진과 똑같은 3D 아이 (AI 사진→3D 변환 결과 GLB) ----------
+/**
+ * Tripo 등 AI 사진→3D로 만든(가능하면 리깅·걷기 애니메이션 포함) GLB를 노을 언덕의 반려동물로 사용.
+ * - 크기: 키(어깨 높이 기준)를 targetHeight로 맞추고, 발이 땅(y=0)에 닿게, 얼굴이 +Z(앞)를 보게 정렬
+ * - 애니메이션이 있으면 걷기/뛰기 클립을 찾아 재생 (update(dt, speed)로 갱신), 없으면 몸을 살짝 통통 튀게
+ * 반환값은 createPetMesh와 같은 형태 + update 함수
+ */
+export function buildPhotoPet(T, gltf, { targetHeight = 0.62, yaw = 0, scale = 1, emotionalFace = null, tears = [] } = {}) {
+  const grp = new T.Group();
+  const model = gltf.scene;
+  model.traverse((o) => {
+    if (!o.isMesh) return; o.castShadow = false; o.frustumCulled = false;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) { if (!m) continue; m.fog = true; if (m.map && m.emissive) { m.emissiveMap = m.map; m.emissive.setHex(0xffffff); m.emissiveIntensity = 0.22; } m.needsUpdate = true; } // 노을빛에서도 사진 색 그대로
+  });
+  const holder = new T.Group(); holder.add(model); holder.rotation.y = yaw;
+  const box = new T.Box3().setFromObject(holder); const size = box.getSize(new T.Vector3());
+  const s = targetHeight / Math.max(1e-6, size.y);
+  holder.scale.setScalar(s);
+  const box2 = new T.Box3().setFromObject(holder); const c = box2.getCenter(new T.Vector3());
+  holder.position.set(-c.x, -box2.min.y, -c.z);
+  grp.add(holder);
+  let mixer = null, action = null;
+  if (gltf.animations && gltf.animations.length) {
+    mixer = new T.AnimationMixer(model);
+    const pick = gltf.animations.find((a) => /walk|run|trot|move/i.test(a.name)) || gltf.animations[0];
+    action = mixer.clipAction(pick); action.play();
+  }
+  if (emotionalFace) { emotionalFace.visible = false; } // 실사 얼굴에는 만화 표정 파츠를 겹치지 않음
+  const tailPivot = new T.Group(), legs = [], normalEyes = [], ears = [];
+  let bob = 0;
+  const update = (dt, speed = 1) => {
+    if (mixer) { action.timeScale = Math.max(0.15, speed); mixer.update(dt); }
+    else { bob += dt * 9 * speed; holder.position.y = -box2.min.y + Math.abs(Math.sin(bob)) * 0.025 * Math.min(1, speed); }
+  };
+  grp.scale.setScalar(scale);
+  return { grp, tailPivot, legs, head: holder, bodyMat: null, earMat: null, portraitBadge: null, normalEyes, emotionalFace, tears, petNameCanvas: null, petNameTex: null, ears, photoModel: true, update, hasAnimation: !!mixer };
 }
