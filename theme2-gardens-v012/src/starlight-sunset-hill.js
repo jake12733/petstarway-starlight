@@ -11,7 +11,7 @@ import { t, drawFittedCanvasText, applyKoMapToTree, getLang, I18N_FONT_STACK } f
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
-import { analyzePetPhoto, resolvePetPlan, buildCustomPet, describePlan, CUSTOM_PET_SPECIES } from './starlight-custom-pet.js?v=20261207cp2';
+import { analyzePetPhoto, resolvePetPlan, buildCustomPet, describePlan, CUSTOM_PET_SPECIES, buildPhotoPet } from './starlight-custom-pet.js?v=20261207cp3';
 
 const HILL_CENTER = Object.freeze({ x: 0, y: 0, z: -240 });
 const PLANET_POS = Object.freeze({ x: 0, y: 22, z: -316 });
@@ -1727,7 +1727,7 @@ export function createSunsetHillTheme({
         const np = createPetMesh(T, fr.species, 0.88);
         Object.assign(fr, np); np.grp.visible = vis; np.grp.position.copy(pos); np.grp.quaternion.copy(rot); root.add(np.grp);
       }
-      if (DOG_SPECIES[lastPetArgs[0]] && !myPet.customPlan) { // 사진 맞춤 제작된 아이는 그대로 둠
+      if (DOG_SPECIES[lastPetArgs[0]] && !myPet.customPlan && !myPet.photoModel) { // 사진 맞춤 제작된 아이는 그대로 둠
         const vis = myPet.grp.visible, pos = myPet.grp.position.clone(), rot = myPet.grp.quaternion.clone();
         rebuildMyPet(...lastPetArgs);
         myPet.grp.visible = vis; myPet.grp.position.copy(pos); myPet.grp.quaternion.copy(rot);
@@ -2106,6 +2106,21 @@ export function createSunsetHillTheme({
   let petPhotoUrl = '';
   let petPhotoAnalysis = null;
   let pendingCustomPlan = null;
+  const lastPetPosForAnim = new T.Vector3();
+  // ===== 사진과 똑같은 3D 아이 (AI 사진→3D 변환 + 자동 뼈대·걷기 동작, 2026-12-07) =====
+  // 이용자별로 만들어진 GLB 주소가 있으면 그 아이로 등장. 지금은 ?photoPet=주소 (또는 sample-beagle) 로 미리보기 가능
+  const PHOTO_PET_SAMPLES = { 'sample-beagle': 'assets/sunset/photo-pet-sample-beagle-v1.glb' };
+  let photoPetUrl = (() => { try { const q = new URLSearchParams(location.search).get('photoPet'); if (!q) return ''; if (PHOTO_PET_SAMPLES[q]) return PHOTO_PET_SAMPLES[q]; return /^(assets\/|https:\/\/[\w.-]+\.(amazonaws\.com|cloudfront\.net)\/)[\w\/.%-]+\.glb$/i.test(q) ? q : ''; } catch { return ''; } })();
+  function applyPhotoPet(url) {
+    new GLTFLoader().load(url, (g) => {
+      const vis = myPet.grp.visible, pos = myPet.grp.position.clone(), rot = myPet.grp.quaternion.clone();
+      root.remove(myPet.grp);
+      myPet = buildPhotoPet(T, g, { targetHeight: 0.62, emotionalFace: myPet.emotionalFace, tears: myPet.tears || [] });
+      myPet.grp.visible = vis; myPet.grp.position.copy(pos); myPet.grp.quaternion.copy(rot);
+      lastPetPosForAnim.copy(pos);
+      root.add(myPet.grp);
+    }, undefined, (e) => console.warn('[sunset] photo pet load failed', e));
+  }
   const petPhotoPreview = setupDialog.querySelector('#slSunsetPetPhotoPreview');
   setupDialog.querySelector('#slSunsetPetPhotoInput').addEventListener('change', async (e) => {
     const f = e.target.files && e.target.files[0];
@@ -2221,17 +2236,18 @@ export function createSunsetHillTheme({
     });
     void extractPhotoPalette(heroPhotoUrl, spec.body, spec.ear).then((pal) => {
       if (!parsedPrompt.customColors) {
-        if (!myPet.customPlan) { // 사진 맞춤 제작된 아이는 자체 털색 셰이더를 쓰므로 건드리지 않음
+        if (!myPet.customPlan && !myPet.photoModel) { // 사진 맞춤 제작된 아이는 자체 털색 셰이더를 쓰므로 건드리지 않음
           if (myPet.bodyMat) myPet.bodyMat.color.setHex(pal.body);
           if (myPet.earMat) myPet.earMat.color.setHex(pal.ear);
         }
       }
       applyPhotoThemeToChatDialog(heroPhotoUrl, pal);
     });
-    // 우리 아이 사진이 있으면(강아지·고양이) 분석 결과대로 맞춤 제작한 아이로 바꿈
+    // 사진과 똑같이 만든 3D 아이가 있으면 그 아이로, 없으면 사진 분석으로 맞춤 조립한 아이로
     pendingCustomPlan = null;
     const custSrc = petPhotoUrl || '';
-    if (custSrc && petSpecies !== 'rabbit') {
+    if (photoPetUrl) applyPhotoPet(photoPetUrl);
+    else if (custSrc && petSpecies !== 'rabbit') {
       const species = CUSTOM_PET_SPECIES.includes(petSpecies) ? petSpecies : 'maltese';
       const go = (an) => {
         const plan = resolvePetPlan(an, { species, text: petPromptText });
@@ -3032,6 +3048,13 @@ export function createSunsetHillTheme({
           lg.rotation.x = Math.sin(t * 10 + li * Math.PI * 0.5) * walkAmp;
         });
       }
+    }
+
+    // 사진과 똑같이 만든 3D 아이(뼈대·걷기 애니메이션 포함)는 실제 이동 속도에 맞춰 걷기 동작 재생
+    if (myPet.update) {
+      const mv = myPet.grp.position.distanceTo(lastPetPosForAnim) / Math.max(dt, 1e-3);
+      lastPetPosForAnim.copy(myPet.grp.position);
+      myPet.update(dt, Math.max(0.12, Math.min(2.2, mv / 1.4)));
     }
 
     // 4) 하트 파티클 업데이트
