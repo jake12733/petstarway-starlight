@@ -1101,11 +1101,38 @@ export function createSunsetHillTheme({
       }
       hillGlbGroups = [av, pg].filter(Boolean); hillDeco = deco || null;
       applyNewPath();
+      applyAnimalTrees();
     }, undefined, (e) => console.warn('[sunset] hill model load failed', e));
   } catch (e) { console.warn('[sunset] hill model', e); }
 
+  // ===== 산책로 동물 머리 토피어리 나무 (매끈한 버전, 나무마다 다른 동물·표정 — 말티즈·고양이·코기·토끼·푸들·페르시안·시바·햄스터·비글·곰·여우·강아지, Blender 모델) — 2026-12-07 =====
+  try {
+    new GLTFLoader().load('assets/sunset/sunset-animal-trees-v1.glb', (g) => {
+      g.scene.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const m = o.material, n = (m.name || '').replace(/\.\d+$/, '');
+        o.frustumCulled = true;
+        if (m.emissive && !/AT_(Eye|Nose|Bark)/.test(n)) { m.emissive.copy(m.color); m.emissiveIntensity = /AT_Shine/.test(n) ? 0.6 : 0.3; } // 노을빛에 분홍이 탁해지지 않게
+        m.needsUpdate = true;
+      });
+      for (const [nm, parent] of [['AT_Avenue', avenueGroup], ['AT_PreGate', preGateAvenueGroup]]) {
+        const grp = g.scene.getObjectByName(nm);
+        if (!grp) continue;
+        grp.position.set(HILL_CENTER.x, 0, HILL_CENTER.z);
+        parent.add(grp);
+      }
+      animalTreesReady = true;
+      applyAnimalTrees();
+    }, undefined, (e) => console.warn('[sunset] animal trees load failed', e));
+  } catch (e) { console.warn('[sunset] animal trees', e); }
+
   // ===== 새 산책로 (시안 9-2: 크림 대리석 + 로즈 핑크 카펫 + 금테 + 대리석 연석 + 황동 가로등, Blender 모델) — 2026-12-07 =====
-  let hillGlbGroups = null, hillDeco = null, newPathReady = false;
+  let hillGlbGroups = null, hillDeco = null, newPathReady = false, animalTreesReady = false;
+  // 동물 머리 토피어리 나무가 들어오면 기존 벚꽃 덩어리·줄기는 숨김 (2026-12-07)
+  function applyAnimalTrees() {
+    if (!animalTreesReady || !hillGlbGroups) return;
+    for (const grp of hillGlbGroups) grp.traverse((o) => { if (o.isMesh && /_(BA|BB|BC|Trunks)$/.test(o.name)) o.visible = false; });
+  }
   // 길 위에 올라온 들꽃·풀은 지움 (카펫 위에 꽃이 서 있지 않게): 연석 안쪽(|x|<2.05) 길 구간의 삼각형만 제거
   function clearDecoOnPath(grpDeco) {
     grpDeco.traverse((o) => {
