@@ -1130,14 +1130,14 @@ export function createSunsetHillTheme({
   // 산책로 왼쪽 잔디
   try {
     const hugHolder = new T.Group();
-    hugHolder.position.set(HILL_CENTER.x - 17.5, 0, HILL_CENTER.z - 1.0);
-    // 높이 약 9.5m (받침대 포함)
+    hugHolder.position.set(HILL_CENTER.x - 13.5, 0, HILL_CENTER.z + 2.0); // 2026-12-07: 산책로 쪽으로 앞당김
+    // 높이 약 24m (받침대 포함) — 나무 위로 우뚝 솟아 길 어디서나 보이도록
     hugHolder.rotation.y = Math.atan2(17.5, 14.5); // 정면(명판)이 산책로·입구 쪽을 바라봄
     root.add(hugHolder);
     // 태현님이 고른 시안 그림 그대로 (배경만 지운 투명 이미지): 어느 방향에서 봐도 시안과 똑같은 그림체로 보이도록 항상 보는 사람을 향하는 판으로 세움 — 2026-12-07
     new T.TextureLoader().load('assets/sunset/hug-statue-art-v1.png', (tx) => {
       tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8;
-      const H_ = 9.5, W_ = H_ * (tx.image.width / tx.image.height);
+      const H_ = 24, W_ = H_ * (tx.image.width / tx.image.height);
       const art = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, alphaTest: 0.35, depthWrite: true }));
       art.center.set(0.5, 0.0); art.scale.set(W_, H_, 1); art.position.set(0, 0.02, 0);
       hugHolder.add(art);
