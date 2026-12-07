@@ -1318,6 +1318,31 @@ export function createSunsetHillTheme({
   );
   planetGroup.add(planetHalo);
   root.add(planetGroup);
+  // ===== 새 반려동물 행성 (태현님 참고 이미지: 뼈다귀 대륙·털실 공과 캣타워·쿠션 섬·떠 있는 밥그릇 섬·관람차·장난감 고리, Blender 모델) — 2026-12-07 =====
+  // 투명한 대기·안개 없이 또렷하게 보이도록 불투명 재질 + 자기 색으로 은은히 빛남
+  let petPlanetSpin = null, petPlanetOrbit = null, petPlanetFloat = null;
+  const PET_RING_AXIS = new T.Vector3(-0.1736, 0.2714, 0.9467).normalize();
+  try {
+    new GLTFLoader().load('assets/sunset/pet-planet-v2.glb', (g) => {
+      const pl = g.scene.getObjectByName('PLANET') || g.scene;
+      pl.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const m = o.material; m.fog = false; m.transparent = false; m.opacity = 1; m.depthWrite = true;
+        o.frustumCulled = false;
+        if (o.geometry?.attributes?.color) {
+          m.vertexColors = true;
+          m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance += vColor.rgb * 0.3;\n#endif'); };
+          m.customProgramCacheKey = () => 'petPlanetVCol';
+        } else if (m.emissive && (m.emissiveIntensity || 0) < 0.5 && !(m.name || '').startsWith('PL_Ring')) {
+          m.emissive.copy(m.color); m.emissiveIntensity = 0.28;
+        }
+        m.needsUpdate = true;
+      });
+      petPlanetSpin = pl.getObjectByName('PLANET_Spin'); petPlanetOrbit = pl.getObjectByName('PLANET_Orbit'); petPlanetFloat = pl.getObjectByName('PLANET_Float');
+      planetGroup.add(pl);
+      planetBody.visible = false; planetRing.visible = false; planetHalo.visible = false;
+    }, undefined, (e) => console.warn('[sunset] pet planet load failed', e));
+  } catch (e) { console.warn('[sunset] pet planet', e); }
 
   // 무지개다리 28개 세그먼트 (행성 -> 언덕으로 순차 출현)
   const bridgeGroup = new T.Group();
@@ -2402,6 +2427,9 @@ export function createSunsetHillTheme({
 
     // 1) 반려동물 행성 및 로비 천국의 문 스타일 무지개빛 포탈 베일 애니메이션 (15fps 쓰로틀로 GPU 업로드 75% 절감)
     planetBody.rotation.y += dt * 0.14;
+    if (petPlanetSpin) petPlanetSpin.rotation.y = Math.sin(t * 0.12) * 0.45; // 앞쪽 뼈다귀·털실 섬이 늘 보이도록 좌우로 천천히
+    if (petPlanetOrbit) petPlanetOrbit.quaternion.setFromAxisAngle(PET_RING_AXIS, t * 0.06); // 장난감 고리가 천천히 돎
+    if (petPlanetFloat) petPlanetFloat.position.y = Math.sin(t * 0.8) * 0.25;
     planetClouds.rotation.y += dt * 0.035;
     planetRing.rotation.z = Math.sin(t * 0.35) * 0.06;
     if (!gateEntered && now - lastGateHoloDrawAt >= 66) {
