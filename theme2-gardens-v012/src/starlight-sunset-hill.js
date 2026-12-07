@@ -577,7 +577,7 @@ export function createSunsetHillTheme({
   // 언덕 위 들꽃 & 잔디 군락 (경량 반복 배치)
   const flowerColors = [0xffb4d0, 0xffe28a, 0xd1b3ff, 0xfff5e8];
   const stemMat = new T.MeshStandardMaterial({ color: 0x3b8558, roughness: 0.9 });
-  for (let i = 0; i < 44; i++) {
+  for (let i = 0; i < 0; i++) { // 2026-12-07 태현님 요청: 주변 들꽃 제거 (원래 44송이)
     const ang = (i / 44) * Math.PI * 2 + (i % 3) * 0.22;
     const rad = 4.8 + (i % 7) * 1.9;
     const fx = HILL_CENTER.x + Math.cos(ang) * rad;
@@ -1063,6 +1063,7 @@ export function createSunsetHillTheme({
     new GLTFLoader().load('assets/sunset/sunset-hill-v2.glb', (g) => {
       const pick = (n) => g.scene.getObjectByName(n);
       const av = pick('SH_Avenue'), pg = pick('SH_PreGate'), deco = pick('SH_Deco');
+      if (deco) deco.visible = false; // 2026-12-07 태현님 요청: 주변에 지저분하게 자란 풀·들꽃(SH_Deco) 제거
       for (const [grp, parent, olds] of [[av, avenueGroup, origAvenueParts], [pg, preGateAvenueGroup, origPreParts], [deco, root, []]]) {
         if (!grp) continue;
         grp.position.set(HILL_CENTER.x, 0, HILL_CENTER.z);
