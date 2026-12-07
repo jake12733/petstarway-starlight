@@ -1189,15 +1189,15 @@ export function createSunsetHillTheme({
   planetGroup.add(planetBody);
   planetTexLoader.load('assets/sunset/planet-color.jpg', (tx) => {
     tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4;
-    planetMat.map = tx; planetMat.emissiveMap = tx; planetMat.emissive.setHex(0xffffff); planetMat.emissiveIntensity = 0.5; planetMat.needsUpdate = true;
+    planetMat.map = tx; planetMat.emissiveMap = tx; planetMat.emissive.setHex(0xffffff); planetMat.emissiveIntensity = 0.32; planetMat.needsUpdate = true;
   });
   planetTexLoader.load('assets/sunset/planet-height.jpg', (tx) => { planetMat.bumpMap = tx; planetMat.bumpScale = 2.2; planetMat.needsUpdate = true; });
 
   // 구름 (지표보다 살짝 빠르게 흐름)
-  const planetCloudMat = new T.MeshStandardMaterial({ color: 0xfff6f4, transparent: true, opacity: 0, depthWrite: false, roughness: 1, emissive: 0xffe6ee, emissiveIntensity: 0.35, fog: false });
+  const planetCloudMat = new T.MeshStandardMaterial({ color: 0xfff6f4, transparent: true, opacity: 0, depthWrite: false, roughness: 1, emissive: 0xffe6ee, emissiveIntensity: 0.2, fog: false });
   const planetClouds = new T.Mesh(new T.SphereGeometry(7.38, 72, 48), planetCloudMat);
   planetBody.add(planetClouds);
-  planetTexLoader.load('assets/sunset/planet-clouds.jpg', (tx) => { planetCloudMat.alphaMap = tx; planetCloudMat.opacity = 0.92; planetCloudMat.needsUpdate = true; });
+  planetTexLoader.load('assets/sunset/planet-clouds.jpg', (tx) => { planetCloudMat.alphaMap = tx; planetCloudMat.opacity = 0.75; planetCloudMat.needsUpdate = true; });
 
   // 먼지·얼음 알갱이 고리 (가는 줄무늬가 겹친 반투명 띠)
   const ringInner = 9.6, ringOuter = 14.2;
@@ -1229,7 +1229,7 @@ export function createSunsetHillTheme({
       transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.BackSide, fog: false,
       uniforms: { uColor: { value: new T.Color(0xffb8d0) } },
       vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform vec3 uColor; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(clamp(1.0 - abs(dot(vN, vV)), 0.0, 1.0), 1.6); float a = smoothstep(0.0, 0.55, f) * (1.0 - smoothstep(0.75, 1.0, f)); gl_FragColor = vec4(uColor * a * 1.4, a); }',
+      fragmentShader: 'uniform vec3 uColor; varying vec3 vN; varying vec3 vV; void main(){ float d = clamp(-dot(vN, vV), 0.0, 1.0); float a = pow(smoothstep(0.0, 0.42, d), 1.8) * 0.55; gl_FragColor = vec4(uColor * a, a); }',
     })
   );
   planetGroup.add(planetHalo);
