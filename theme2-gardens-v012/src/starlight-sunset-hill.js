@@ -1329,6 +1329,7 @@ export function createSunsetHillTheme({
         if (!o.isMesh || !o.material) return;
         const m = o.material; m.fog = false; m.transparent = false; m.opacity = 1; m.depthWrite = true;
         o.frustumCulled = false;
+        if (o.geometry?.attributes?.color_1) o.geometry.setAttribute('color', o.geometry.attributes.color_1); // Blender가 흰색 COLOR_0 + 실제 색 COLOR_1 로 내보냄
         if (o.geometry?.attributes?.color) {
           m.vertexColors = true;
           m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance += vColor.rgb * 0.3;\n#endif'); };
