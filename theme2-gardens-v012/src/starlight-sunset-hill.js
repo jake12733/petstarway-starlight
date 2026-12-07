@@ -1135,18 +1135,23 @@ export function createSunsetHillTheme({
     hugHolder.rotation.y = Math.atan2(17.5, 14.5); // 정면(명판)이 산책로·입구 쪽을 바라봄
     root.add(hugHolder);
     // 태현님이 고른 시안 그림 그대로 (배경만 지운 투명 이미지): 어느 방향에서 봐도 시안과 똑같은 그림체로 보이도록 항상 보는 사람을 향하는 판으로 세움 — 2026-12-07
-    new T.TextureLoader().load('assets/sunset/hug-statue-art-v1.png', (tx) => {
-      tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8;
-      const H_ = 24, W_ = H_ * (tx.image.width / tx.image.height);
-      const art = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, alphaTest: 0.35, depthWrite: true }));
-      art.center.set(0.5, 0.0); art.scale.set(W_, H_, 1); art.position.set(0, 0.02, 0);
-      hugHolder.add(art);
-      // 받침대 아래 은은한 그림자
+    // 시안 그림체 그대로 입체로: 고르신 시안 이미지를 AI(TRELLIS, MIT)로 3D 모델로 변환 → Blender에서 정리·명판 한글 다시 붙임 (assets/sunset/hug-statue-3d-v1.glb, 높이 1 기준) — 2026-12-07
+    new GLTFLoader().load('assets/sunset/hug-statue-3d-v1.glb', (g) => {
+      const st = g.scene.getObjectByName('STATUE') || g.scene;
+      const H_ = 24; st.scale.setScalar(H_);
+      st.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const m = o.material; o.frustumCulled = true; m.fog = true;
+        if (m.map && m.emissive) { m.emissiveMap = m.map; m.emissive.setHex(0xffffff); m.emissiveIntensity = 0.28; } // 노을빛 아래서도 시안 색감이 탁해지지 않게
+        else if (m.emissive && /Plaque/.test(m.name || '')) { m.emissive.copy(m.color); m.emissiveIntensity = 0.2; }
+        m.needsUpdate = true;
+      });
+      hugHolder.add(st);
       const sc_ = document.createElement('canvas'); sc_.width = sc_.height = 128; const sx_ = sc_.getContext('2d');
       const gg = sx_.createRadialGradient(64, 64, 8, 64, 64, 64); gg.addColorStop(0, 'rgba(90,40,60,0.45)'); gg.addColorStop(1, 'rgba(90,40,60,0)'); sx_.fillStyle = gg; sx_.fillRect(0, 0, 128, 128);
-      const sh_ = new T.Mesh(new T.PlaneGeometry(W_ * 1.25, W_ * 0.6), new T.MeshBasicMaterial({ map: new T.CanvasTexture(sc_), transparent: true, depthWrite: false }));
+      const sh_ = new T.Mesh(new T.PlaneGeometry(H_ * 1.1, H_ * 0.9), new T.MeshBasicMaterial({ map: new T.CanvasTexture(sc_), transparent: true, depthWrite: false }));
       sh_.rotation.x = -Math.PI / 2; sh_.position.y = 0.03; hugHolder.add(sh_);
-    }, undefined, (e) => console.warn('[sunset] hug statue art load failed', e));
+    }, undefined, (e) => console.warn('[sunset] hug statue 3d load failed', e));
   } catch (e) { console.warn('[sunset] hug statue', e); }
 
   // ===== 새 산책로 (시안 9-2: 크림 대리석 + 로즈 핑크 카펫 + 금테 + 대리석 연석 + 황동 가로등, Blender 모델) — 2026-12-07 =====
