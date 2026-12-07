@@ -1083,17 +1083,19 @@ export function createSunsetHillTheme({
   }
   try {
     new GLTFLoader().load('assets/sunset/sunset-path-v1.glb', (g) => {
-      const GLOWP = { SP_Marble: 0.16, SP_Curb: 0.14, SP_Gold: 0.5, SP_Grass: 0.2, SP_GrassTuft: 0.2, SP_PetalW: 0.35, SP_PetalP: 0.4, SP_Brass: 0.35 };
+      const GLOWP = { SP_Marble: 0.12, SP_Curb: 0.1, SP_PetalW: 0.3, SP_PetalP: 0.4 };
       g.scene.traverse((o) => {
         if (!o.isMesh || !o.material) return;
         const m = o.material, n = (m.name || '').replace(/\.\d+$/, '');
         o.frustumCulled = true; o.receiveShadow = true;
-        if (n === 'SP_Carpet' && m.emissive) { m.emissive.setHex(0x0a1233); m.emissiveIntensity = 0.6; m.roughness = 0.85; }
+        if (n === 'SP_Carpet') { m.color.setHex(0x0b1230); if (m.emissive) { m.emissive.setHex(0x060b24); m.emissiveIntensity = 0.5; } m.roughness = 0.9; m.metalness = 0; }
+        else if (n === 'SP_Gold' || n === 'SP_Brass') { m.color.setHex(0xe0a83e); m.metalness = 0.3; m.roughness = 0.32; if (m.emissive) { m.emissive.setHex(0x9a6412); m.emissiveIntensity = 0.6; } } // 액자 금색과 같게
+        else if (n === 'SP_Grass') { m.color.setHex(0x2f8a6c); if (m.emissive) { m.emissive.setHex(0x123d30); m.emissiveIntensity = 0.4; } }
+        else if (n === 'SP_GrassTuft') { m.color.setHex(0x247a5c); if (m.emissive) { m.emissive.setHex(0x0e3326); m.emissiveIntensity = 0.4; } }
         else if (n === 'SP_LampGlow' && m.emissive) { m.emissive.setHex(0xffd9a0); m.emissiveIntensity = 1.6; }
         else if (GLOWP[n] != null && m.emissive) {
           if (m.map) { m.emissiveMap = m.map; m.emissive.setHex(0xffffff); } else m.emissive.copy(m.color);
           m.emissiveIntensity = GLOWP[n];
-          if (n === 'SP_Gold' || n === 'SP_Brass') { m.metalness = 0.35; m.roughness = 0.3; }
         }
         m.needsUpdate = true;
       });
