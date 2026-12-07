@@ -11,6 +11,7 @@ import { t, drawFittedCanvasText, applyKoMapToTree, getLang, I18N_FONT_STACK } f
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
+import { analyzePetPhoto, resolvePetPlan, buildCustomPet, describePlan, CUSTOM_PET_SPECIES } from './starlight-custom-pet.js?v=20261207cp1';
 
 const HILL_CENTER = Object.freeze({ x: 0, y: 0, z: -240 });
 const PLANET_POS = Object.freeze({ x: 0, y: 22, z: -316 });
@@ -30,6 +31,7 @@ const PET_SPECIES_PRESETS = Object.freeze({
 
 // Blender로 만든 고퀄리티 강아지 모델 (assets/sunset/pet-dog-v1.glb) — 견종별 귀·꼬리·털 다발 선택, 다리·꼬리·귀는 따로 움직임 (2026-12-07)
 let DOG_TPL = null;
+let CUSTOM_PET_TPL = null; // 사진 맞춤 제작용 견본 (assets/sunset/pet-custom-v1.glb, Blender API로 생성)
 const DOG_SPECIES = {
   maltese: { ear: 'EarFlop', tail: 'TailCurl', furLen: 0.045, grav: 0.022, dens: 150 },
   retriever: { ear: 'EarFlop', tail: 'TailLong', furLen: 0.026, grav: 0.008, dens: 210 },
@@ -1715,6 +1717,7 @@ export function createSunsetHillTheme({
 
   // Blender 강아지 모델 불러오기 → 친구 강아지·내 반려견을 고퀄리티 모델로 바꿈
   try {
+    new GLTFLoader().load('assets/sunset/pet-custom-v1.glb', (g) => { CUSTOM_PET_TPL = g.scene.getObjectByName('PET') || g.scene; if (pendingCustomPlan) applyCustomPet(pendingCustomPlan); }, undefined, (e) => console.warn('[sunset] custom pet template load failed', e));
     new GLTFLoader().load('assets/sunset/pet-dog-v2.glb', (g) => {
       DOG_TPL = g.scene.getObjectByName('DOG') || g.scene;
       for (const fr of friendActors) {
@@ -1724,7 +1727,7 @@ export function createSunsetHillTheme({
         const np = createPetMesh(T, fr.species, 0.88);
         Object.assign(fr, np); np.grp.visible = vis; np.grp.position.copy(pos); np.grp.quaternion.copy(rot); root.add(np.grp);
       }
-      if (DOG_SPECIES[lastPetArgs[0]]) {
+      if (DOG_SPECIES[lastPetArgs[0]] && !myPet.customPlan) { // 사진 맞춤 제작된 아이는 그대로 둠
         const vis = myPet.grp.visible, pos = myPet.grp.position.clone(), rot = myPet.grp.quaternion.clone();
         rebuildMyPet(...lastPetArgs);
         myPet.grp.visible = vis; myPet.grp.position.copy(pos); myPet.grp.quaternion.copy(rot);
@@ -1887,6 +1890,11 @@ export function createSunsetHillTheme({
           <button type="button" class="sl-custom-chip" data-sec="600">10분</button>
           <button type="button" class="sl-custom-chip" data-sec="20">⚡ 20초 빠른 체험</button>
         </div>
+      </div>
+      <div class="sl-sunset-field">
+        <span class="sl-sunset-label-text">🐾 우리 아이 사진 1장 — 올려주시면 사진을 분석해 털색·무늬·귀·꼬리·체형을 우리 아이와 비슷하게 맞춤 제작해요 (사진은 기기 안에서만 분석되고 서버로 보내지 않아요)</span>
+        <input type="file" id="slSunsetPetPhotoInput" accept="image/jpeg,image/png,image/webp">
+        <div id="slSunsetPetPhotoPreview" style="display:none;align-items:center;gap:10px;margin-top:6px;font-size:13px;opacity:.92"><img alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover"><span></span></div>
       </div>
       <div class="sl-sunset-field">
         <span class="sl-sunset-label-text">📸 마지막 길 양옆에 띄울 추억 사진 (미선택 시 기본 사진 적용)</span>
@@ -2093,6 +2101,44 @@ export function createSunsetHillTheme({
     rebuildGalleryFrames(customPhotoUrls);
   });
 
+  // ===== 사진으로 우리 아이 맞춤 제작 (2026-12-07) =====
+  // 사진을 올리는 즉시 기기 안에서 분석해 미리 보여주고, 노을 언덕에 들어가면 그 결과로 아이를 조립
+  let petPhotoUrl = '';
+  let petPhotoAnalysis = null;
+  let pendingCustomPlan = null;
+  const petPhotoPreview = setupDialog.querySelector('#slSunsetPetPhotoPreview');
+  setupDialog.querySelector('#slSunsetPetPhotoInput').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    if (petPhotoUrl) URL.revokeObjectURL(petPhotoUrl);
+    petPhotoUrl = URL.createObjectURL(f);
+    petPhotoAnalysis = null;
+    petPhotoPreview.style.display = 'flex';
+    petPhotoPreview.querySelector('img').src = petPhotoUrl;
+    petPhotoPreview.querySelector('span').textContent = '🔎 사진을 분석하고 있어요…';
+    try {
+      petPhotoAnalysis = await analyzePetPhoto(petPhotoUrl);
+      const pt = setupDialog.querySelector('#slSunsetPetPrompt')?.value || '';
+      const plan = resolvePetPlan(petPhotoAnalysis, { species: CUSTOM_PET_SPECIES.includes(selectedSpecies) ? selectedSpecies : 'maltese', text: pt });
+      const d = describePlan(plan);
+      const sw = [petPhotoAnalysis.css.base, petPhotoAnalysis.css.light, petPhotoAnalysis.css.secondary].filter(Boolean).map((c) => '<i style="display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:2px;vertical-align:-1px;background:' + c + '"></i>').join('');
+      petPhotoPreview.querySelector('span').innerHTML = '✅ 분석 완료 ' + sw + ' · ' + d.pattern + ' · ' + d.ear;
+    } catch (err) {
+      console.warn('[sunset] pet photo analysis failed', err);
+      petPhotoPreview.querySelector('span').textContent = '사진을 분석하지 못했어요. 선택한 아이 모습으로 만들게요.';
+    }
+  });
+  function applyCustomPet(plan) {
+    if (!CUSTOM_PET_TPL) { pendingCustomPlan = plan; return; }
+    pendingCustomPlan = null;
+    const vis = myPet.grp.visible, pos = myPet.grp.position.clone(), rot = myPet.grp.quaternion.clone();
+    const emo = myPet.emotionalFace, tears = myPet.tears || [];
+    root.remove(myPet.grp);
+    myPet = buildCustomPet(T, CUSTOM_PET_TPL, plan, { scale: 1.0, furLayers: 14, emotionalFace: emo, tears });
+    myPet.grp.visible = vis; myPet.grp.position.copy(pos); myPet.grp.quaternion.copy(rot);
+    root.add(myPet.grp);
+  }
+
   function rebuildMyPet(speciesId, customColors = null, photoUrl = '') {
     lastPetArgs = [speciesId, customColors, photoUrl];
     root.remove(myPet.grp);
@@ -2175,11 +2221,26 @@ export function createSunsetHillTheme({
     });
     void extractPhotoPalette(heroPhotoUrl, spec.body, spec.ear).then((pal) => {
       if (!parsedPrompt.customColors) {
-        if (myPet.bodyMat) myPet.bodyMat.color.setHex(pal.body);
-        if (myPet.earMat) myPet.earMat.color.setHex(pal.ear);
+        if (!myPet.customPlan) { // 사진 맞춤 제작된 아이는 자체 털색 셰이더를 쓰므로 건드리지 않음
+          if (myPet.bodyMat) myPet.bodyMat.color.setHex(pal.body);
+          if (myPet.earMat) myPet.earMat.color.setHex(pal.ear);
+        }
       }
       applyPhotoThemeToChatDialog(heroPhotoUrl, pal);
     });
+    // 우리 아이 사진이 있으면(강아지·고양이) 분석 결과대로 맞춤 제작한 아이로 바꿈
+    pendingCustomPlan = null;
+    const custSrc = petPhotoUrl || '';
+    if (custSrc && petSpecies !== 'rabbit') {
+      const species = CUSTOM_PET_SPECIES.includes(petSpecies) ? petSpecies : 'maltese';
+      const go = (an) => {
+        const plan = resolvePetPlan(an, { species, text: petPromptText });
+        applyCustomPet(plan);
+        const d = describePlan(plan);
+        notify?.(`🐾 사진을 분석해 ${petName}의 모습(${d.pattern} · ${d.ear})으로 맞춤 제작했어요`);
+      };
+      if (petPhotoAnalysis) go(petPhotoAnalysis); else analyzePetPhoto(custSrc).then(go).catch((err) => console.warn('[sunset] custom pet', err));
+    }
     // 노을 언덕 입장 시 로비 기존 BGM은 꺼지고 Suno 지정곡(The Place Beyond the Blue)이 Suno Embed로 자동 재생됨
     if (stopPianoSong) { stopPianoSong(); stopPianoSong = null; }
     void prefetchFarewellSong('');
