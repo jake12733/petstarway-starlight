@@ -1130,7 +1130,7 @@ export function createSunsetHillTheme({
   // 산책로 왼쪽 잔디
   try {
     const hugHolder = new T.Group();
-    hugHolder.position.set(HILL_CENTER.x - 13.5, 0, HILL_CENTER.z + 2.0); // 2026-12-07: 산책로 쪽으로 앞당김
+    hugHolder.position.set(HILL_CENTER.x - 17.5, 0, HILL_CENTER.z - 1.0);
     // 높이 약 24m (받침대 포함) — 나무 위로 우뚝 솟아 길 어디서나 보이도록
     hugHolder.rotation.y = Math.atan2(17.5, 14.5); // 정면(명판)이 산책로·입구 쪽을 바라봄
     root.add(hugHolder);
