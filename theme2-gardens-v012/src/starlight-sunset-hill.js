@@ -1430,7 +1430,7 @@ export function createSunsetHillTheme({
         if (!o.isMesh || !o.material) return;
         const m = o.material, n = m.name || '';
         if (n.startsWith('Gold')) { m.color.setHex(0xe0a83e); m.metalness = 0.3; m.roughness = 0.32; if (m.emissive) { m.emissive.setHex(0x9a6412); m.emissiveIntensity = 0.65; } }  // 환경 반사 없이도 금빛이 살도록
-        else if (n.startsWith('NavyV')) { if (m.emissive) { m.emissive.setHex(0x0b1236); m.emissiveIntensity = 0.5; } }
+        else if (n.startsWith('NavyV')) { m.color.setHex(0xf7d4de); if (m.emissive) { m.emissive.setHex(0xf2c2cf); m.emissiveIntensity = 0.32; } } // 2026-12-07: 남색 여백 → 옅은 분홍
         else if (n.startsWith('Blossom')) { m.color.setHex(0xf48fb1); if (m.emissive) { m.emissive.setHex(0xe86d98); m.emissiveIntensity = 0.45; } }
         o.castShadow = false;
       });
@@ -1458,12 +1458,12 @@ export function createSunsetHillTheme({
       const ratio = totalSteps <= 1 ? 0.5 : stepIdx / (totalSteps - 1);
       const pz = zStart + (zEnd - zStart) * ratio;
       const side = (i % 2 === 0) ? -1 : 1;
-      const px = HILL_CENTER.x + side * 3.15;
-      const py = 1.48;
+      const px = HILL_CENTER.x + side * 1.35; // 2026-12-07: 산책로 안쪽(연석 안 대리석 위)에 고정
+      const py = 1.2;
 
       const fGrp = new T.Group();
       fGrp.position.set(px, py, pz);
-      fGrp.lookAt(HILL_CENTER.x, py - 0.05, pz + 4.5);
+      fGrp.lookAt(HILL_CENTER.x, py, pz + 0.63); // 길 가운데를 향하되 걸어오는 쪽으로 25° 기울여 잘 보이게
 
       const inner = new T.Group(); // 등장 모션(빛 → 펼쳐짐)용 내부 축
       fGrp.add(inner);
@@ -2542,26 +2542,17 @@ export function createSunsetHillTheme({
       const photoRows = Math.max(1, Math.ceil(totalPhotos / batchCount));
       const photoStepGap = Math.min(3.0, Math.max(1.15, 11.4 / photoRows));
       const photoZoneEntryZ = HILL_CENTER.z + 9.0;
-      if (
-        bridgeIntroDone &&
-        playerZ <= photoZoneEntryZ &&
-        playerZ > HILL_CENTER.z - 3.2 &&
-        spawnedPhotoCount < totalPhotos &&
-        (spawnedPhotoCount === 0 || playerZ <= lastPhotoSpawnZ - photoStepGap)
-      ) {
-        for (let b = 0; b < batchCount && spawnedPhotoCount < totalPhotos; b++) {
+      // 액자는 보호자 위치를 따라오지 않고 산책로 양쪽 제자리에 고정 — 가까이 다가오면 그 자리에서 순서대로 펼쳐짐 (2026-12-07)
+      if (bridgeIntroDone && playerZ <= photoZoneEntryZ) {
+        while (spawnedPhotoCount < totalPhotos) {
           const gf = galleryFrames[spawnedPhotoCount];
-          const side = batchCount === 2 ? (b === 0 ? -1 : 1) : (spawnedPhotoCount % 2 === 0 ? -1 : 1);
-          gf.baseY = 1.18;
-          gf.grp.position.set(playerX + side * 1.95, gf.baseY, playerZ - 0.85);
-          gf.grp.lookAt(playerX, 1.15, playerZ + 2.6);
+          if (!gf || playerZ > gf.grp.position.z + 6.5) break;
           gf.grp.visible = true;
-          gf.appearT = t + b * 0.18; // 좌·우 동시 등장 시 살짝 시차
+          gf.appearT = t + (spawnedPhotoCount % 2) * 0.15;
           gf.burstDone = false;
-          gf.inner.scale.setScalar(0.001);
+          gf.inner?.scale.setScalar(0.001);
           spawnedPhotoCount++;
         }
-        lastPhotoSpawnZ = playerZ;
       }
       if (bridgeIntroDone && playerZ <= HILL_CENTER.z - 3.5 && !farewellZoneNotified) {
         farewellZoneNotified = true;
