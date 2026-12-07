@@ -1465,6 +1465,58 @@ export function createSunsetHillTheme({
     };
   } catch (e) { console.warn('[sunset] planet rainbow ring', e); }
 
+  // ===== 노을 언덕 하늘 전광판 (테마1 전광판 18.6×9.3의 2배 = 37.2×18.6) — "죽은 반려동물 만나는 공간" 소개 영상 (태현님 승인, 2026-12-07) =====
+  // 행성·무지개 링 바로 위 하늘에 세우고 언덕(입구) 쪽을 바라보게 함. 영상은 노을 언덕에 처음 들어올 때 불러와 반복 재생 (소리 없음)
+  let sunsetBillboardUpdate = null;
+  try {
+    const BB_W = 37.2, BB_H = 18.6;
+    const bbGroup = new T.Group();
+    bbGroup.position.set(PLANET_POS.x, PLANET_POS.y + 28, PLANET_POS.z - 16); // 행성 꼭대기(구름) 위로 여유를 두고 띄움
+    bbGroup.lookAt(HILL_CENTER.x, 10, HILL_CENTER.z - 5);
+    root.add(bbGroup);
+    // 테두리: 짙은 자두색 베젤 + 분홍·금빛 테두리 빛
+    const fc = document.createElement('canvas'); fc.width = 1024; fc.height = 544; const fx = fc.getContext('2d');
+    fx.clearRect(0, 0, 1024, 544);
+    fx.fillStyle = 'rgba(38,16,44,0.96)'; fx.beginPath(); fx.roundRect(8, 8, 1008, 528, 34); fx.fill();
+    const fg = fx.createLinearGradient(0, 0, 1024, 544); fg.addColorStop(0, '#ffc9a0'); fg.addColorStop(0.5, '#ff9fd0'); fg.addColorStop(1, '#c9a8ff');
+    fx.strokeStyle = fg; fx.lineWidth = 7; fx.beginPath(); fx.roundRect(12, 12, 1000, 520, 31); fx.stroke();
+    const frameTex = new T.CanvasTexture(fc); frameTex.colorSpace = T.SRGBColorSpace;
+    const frameMat = new T.MeshBasicMaterial({ map: frameTex, transparent: true, fog: false, toneMapped: false, side: T.DoubleSide });
+    const frame = new T.Mesh(new T.PlaneGeometry(BB_W * 1.045, BB_H * 1.085), frameMat);
+    frame.position.z = -0.06; bbGroup.add(frame);
+    // 뒤로 번지는 은은한 빛
+    const gc2 = document.createElement('canvas'); gc2.width = 256; gc2.height = 128; const gx2 = gc2.getContext('2d');
+    const gg2 = gx2.createRadialGradient(128, 64, 20, 128, 64, 126); gg2.addColorStop(0, 'rgba(255,190,200,0.5)'); gg2.addColorStop(0.6, 'rgba(255,170,140,0.18)'); gg2.addColorStop(1, 'rgba(200,160,255,0)');
+    gx2.fillStyle = gg2; gx2.fillRect(0, 0, 256, 128);
+    const glowTex2 = new T.CanvasTexture(gc2); glowTex2.colorSpace = T.SRGBColorSpace;
+    const bbGlow = new T.Mesh(new T.PlaneGeometry(BB_W * 1.35, BB_H * 1.5), new T.MeshBasicMaterial({ map: glowTex2, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.6 }));
+    bbGlow.position.z = -0.3; bbGroup.add(bbGlow);
+    // 화면: 영상이 준비되기 전에는 노을빛 단색, 준비되면 영상
+    const screenMat = new T.MeshBasicMaterial({ color: 0x5a2a4a, fog: false, toneMapped: false });
+    const screen = new T.Mesh(new T.PlaneGeometry(BB_W, BB_H), screenMat);
+    screen.position.z = 0.02; bbGroup.add(screen);
+    let bbVideo = null;
+    const startVideo = () => {
+      if (bbVideo) { if (bbVideo.paused) bbVideo.play().catch(() => {}); return; }
+      bbVideo = document.createElement('video');
+      bbVideo.src = 'assets/sunset/sunset-billboard-v1.mp4?v=20261207bb1';
+      bbVideo.muted = true; bbVideo.loop = true; bbVideo.playsInline = true; bbVideo.preload = 'auto'; bbVideo.crossOrigin = 'anonymous';
+      bbVideo.setAttribute('muted', ''); bbVideo.setAttribute('playsinline', '');
+      bbVideo.addEventListener('loadeddata', () => {
+        const vt = new T.VideoTexture(bbVideo); vt.colorSpace = T.SRGBColorSpace; vt.minFilter = T.LinearFilter; vt.magFilter = T.LinearFilter; vt.generateMipmaps = false;
+        screenMat.map = vt; screenMat.color.setHex(0xffffff); screenMat.needsUpdate = true;
+      }, { once: true });
+      bbVideo.play().catch(() => { window.addEventListener('pointerdown', () => bbVideo.play().catch(() => {}), { once: true }); }); // 자동재생이 막히면 첫 터치·클릭 때 재생
+    };
+    let lastBbTick = 0;
+    sunsetBillboardUpdate = (t) => {
+      if (t - lastBbTick > 1.0) { lastBbTick = t; startVideo(); } // 노을 언덕에 있는 동안만 불러오고 재생 유지
+      bbGlow.material.opacity = 0.5 + 0.12 * Math.sin(t * 1.1);
+    };
+    // 노을 언덕을 떠나면(업데이트가 멈추면) 영상도 일시정지
+    setInterval(() => { if (bbVideo && !bbVideo.paused && performance.now() * 0.001 - lastBbTick > 2.5) bbVideo.pause(); }, 1500);
+  } catch (e) { console.warn('[sunset] sky billboard', e); }
+
   // 무지개다리 28개 세그먼트 (행성 -> 언덕으로 순차 출현)
   const bridgeGroup = new T.Group();
   root.add(bridgeGroup);
@@ -2552,6 +2604,7 @@ export function createSunsetHillTheme({
     if (petPlanetOrbit) petPlanetOrbit.rotation.y = t * 0.06; // 장난감 고리가 천천히 돎
     if (petPlanetFloat) petPlanetFloat.position.y = Math.sin(t * 0.8) * 0.25;
     if (planetAuraUpdate) planetAuraUpdate(t); // 새 행성 + 무지개 링 둥실
+    if (sunsetBillboardUpdate) sunsetBillboardUpdate(t); // 하늘 전광판 영상 재생 유지
     planetClouds.rotation.y += dt * 0.035;
     planetRing.rotation.z = Math.sin(t * 0.35) * 0.06;
     if (!gateEntered && now - lastGateHoloDrawAt >= 66) {
