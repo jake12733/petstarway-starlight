@@ -583,6 +583,7 @@ export function createSunsetHillTheme({
     const fx = HILL_CENTER.x + Math.cos(ang) * rad;
     const fz = HILL_CENTER.z + Math.sin(ang) * rad;
     if (fz < HILL_CENTER.z - 11.5 && Math.abs(fx) < 3.4) continue; // 다리 입구 비워두기
+    if (Math.abs(fx - HILL_CENTER.x) < 2.6 && fz > HILL_CENTER.z - 11.8 && fz < HILL_CENTER.z + 15.2) continue; // 산책로·가로등 자리 위에는 꽃 안 놓기 (2026-12-07)
     const fMat = new T.MeshStandardMaterial({
       color: flowerColors[i % flowerColors.length],
       emissive: flowerColors[i % flowerColors.length],
@@ -1070,15 +1071,33 @@ export function createSunsetHillTheme({
         parent.add(grp);
         for (const o of olds) o.visible = false;
       }
-      hillGlbGroups = [av, pg].filter(Boolean);
+      hillGlbGroups = [av, pg].filter(Boolean); hillDeco = deco || null;
       applyNewPath();
     }, undefined, (e) => console.warn('[sunset] hill model load failed', e));
   } catch (e) { console.warn('[sunset] hill model', e); }
 
   // ===== 새 산책로 (시안 9-2: 크림 대리석 + 로즈 핑크 카펫 + 금테 + 대리석 연석 + 황동 가로등, Blender 모델) — 2026-12-07 =====
-  let hillGlbGroups = null, newPathReady = false;
+  let hillGlbGroups = null, hillDeco = null, newPathReady = false;
+  // 길 위에 올라온 들꽃·풀은 지움 (카펫 위에 꽃이 서 있지 않게): 연석 안쪽(|x|<2.05) 길 구간의 삼각형만 제거
+  function clearDecoOnPath(grpDeco) {
+    grpDeco.traverse((o) => {
+      if (!o.isMesh || !o.geometry || o.userData.pathCleared) return;
+      const gm = o.geometry, pos = gm.attributes.position; if (!pos) return;
+      const idx = gm.index ? gm.index.array : null, triCount = idx ? idx.length / 3 : pos.count / 3;
+      const keep = [], v = new T.Vector3();
+      for (let t = 0; t < triCount; t++) {
+        let cx = 0, cz = 0;
+        for (let k = 0; k < 3; k++) { const vi = idx ? idx[t * 3 + k] : t * 3 + k; v.fromBufferAttribute(pos, vi).applyMatrix4(o.matrix); cx += v.x; cz += v.z; }
+        cx /= 3; cz /= 3;
+        if (Math.abs(cx) < 2.05 && cz > -11.6 && cz < 15.1) continue;
+        for (let k = 0; k < 3; k++) keep.push(idx ? idx[t * 3 + k] : t * 3 + k);
+      }
+      gm.setIndex(keep); gm.computeBoundingSphere(); o.userData.pathCleared = true;
+    });
+  }
   function applyNewPath() {
     if (!newPathReady || !hillGlbGroups) return;
+    if (hillDeco) clearDecoOnPath(hillDeco);
     for (const grp of hillGlbGroups) grp.traverse((o) => { if (o.isMesh && /_(Stones\d|Grout|Curbs)$/.test(o.name)) o.visible = false; }); // 기존 돌길·연석 숨김
   }
   try {
