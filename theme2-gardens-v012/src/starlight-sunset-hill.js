@@ -1126,6 +1126,26 @@ export function createSunsetHillTheme({
     }, undefined, (e) => console.warn('[sunset] animal trees load failed', e));
   } catch (e) { console.warn('[sunset] animal trees', e); }
 
+  // ===== 대형 조형물: 무릎 꿇고 큰 강아지를 껴안은 보호자 (시안 1 · 자연스러운 실제 색, Blender — 사람 모델은 Blender Studio CC0 기본 메시를 포즈) — 2026-12-07 =====
+  // 산책로 왼쪽 잔디 한가운데, 길과 걸어오는 쪽을 바라보도록 배치 (높이 약 7.5m)
+  try {
+    const hugHolder = new T.Group();
+    hugHolder.position.set(HILL_CENTER.x - 14.5, 0, HILL_CENTER.z + 0.5);
+    hugHolder.rotation.y = Math.atan2(0.894, 0.447);
+    root.add(hugHolder);
+    new GLTFLoader().load('assets/sunset/hug-statue-v1.glb', (g) => {
+      const st = g.scene.getObjectByName('HUG') || g.scene;
+      st.position.set(3.0, 0, -0.3); // 받침대 중심이 holder 중심에 오도록
+      st.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const m = o.material; o.frustumCulled = true;
+        if (m.emissive && !/Eye|Pupil|Nose|Iris/.test(m.name || '')) { m.emissive.copy(m.color); m.emissiveIntensity = 0.12; }
+        m.needsUpdate = true;
+      });
+      hugHolder.add(st);
+    }, undefined, (e) => console.warn('[sunset] hug statue load failed', e));
+  } catch (e) { console.warn('[sunset] hug statue', e); }
+
   // ===== 새 산책로 (시안 9-2: 크림 대리석 + 로즈 핑크 카펫 + 금테 + 대리석 연석 + 황동 가로등, Blender 모델) — 2026-12-07 =====
   let hillGlbGroups = null, hillDeco = null, newPathReady = false, animalTreesReady = false;
   // 동물 머리 토피어리 나무가 들어오면 기존 벚꽃 덩어리·줄기는 숨김 (2026-12-07)
