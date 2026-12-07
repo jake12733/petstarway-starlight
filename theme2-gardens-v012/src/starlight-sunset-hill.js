@@ -1075,20 +1075,20 @@ export function createSunsetHillTheme({
     }, undefined, (e) => console.warn('[sunset] hill model load failed', e));
   } catch (e) { console.warn('[sunset] hill model', e); }
 
-  // ===== 새 산책로 (시안 9-3: 크림 대리석 + 네이비 카펫 + 금테 + 잔디 띠 + 대리석 연석 + 황동 가로등, Blender 모델) — 2026-12-07 =====
+  // ===== 새 산책로 (시안 9-2: 크림 대리석 + 로즈 핑크 카펫 + 금테 + 대리석 연석 + 황동 가로등, Blender 모델) — 2026-12-07 =====
   let hillGlbGroups = null, newPathReady = false;
   function applyNewPath() {
     if (!newPathReady || !hillGlbGroups) return;
     for (const grp of hillGlbGroups) grp.traverse((o) => { if (o.isMesh && /_(Stones\d|Grout|Curbs)$/.test(o.name)) o.visible = false; }); // 기존 돌길·연석 숨김
   }
   try {
-    new GLTFLoader().load('assets/sunset/sunset-path-v1.glb', (g) => {
+    new GLTFLoader().load('assets/sunset/sunset-path-v2.glb', (g) => {
       const GLOWP = { SP_Marble: 0.12, SP_Curb: 0.1, SP_PetalW: 0.3, SP_PetalP: 0.4 };
       g.scene.traverse((o) => {
         if (!o.isMesh || !o.material) return;
         const m = o.material, n = (m.name || '').replace(/\.\d+$/, '');
         o.frustumCulled = true; o.receiveShadow = true;
-        if (n === 'SP_Carpet') { m.color.setHex(0x0b1230); if (m.emissive) { m.emissive.setHex(0x060b24); m.emissiveIntensity = 0.5; } m.roughness = 0.9; m.metalness = 0; }
+        if (n === 'SP_Carpet') { m.color.setHex(0xe89aac); if (m.emissive) { m.emissive.setHex(0xd97f95); m.emissiveIntensity = 0.28; } m.roughness = 0.9; m.metalness = 0; } // 노을빛에서 보랏빛으로 바래지 않게 자기 색으로 살짝 빛남
         else if (n === 'SP_Gold' || n === 'SP_Brass') { m.color.setHex(0xe0a83e); m.metalness = 0.3; m.roughness = 0.32; if (m.emissive) { m.emissive.setHex(0x9a6412); m.emissiveIntensity = 0.6; } } // 액자 금색과 같게
         else if (n === 'SP_Grass') { m.color.setHex(0x2f8a6c); if (m.emissive) { m.emissive.setHex(0x123d30); m.emissiveIntensity = 0.4; } }
         else if (n === 'SP_GrassTuft') { m.color.setHex(0x247a5c); if (m.emissive) { m.emissive.setHex(0x0e3326); m.emissiveIntensity = 0.4; } }
