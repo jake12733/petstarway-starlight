@@ -27,6 +27,14 @@ const PET_SPECIES_PRESETS = Object.freeze({
   rabbit: { label: '토끼', photo: 'assets/hd/rabbit.webp', body: 0xfff3f8, ear: 0xffbfd6, tailType: 'puff', earType: 'long' },
 });
 
+// Blender로 만든 고퀄리티 강아지 모델 (assets/sunset/pet-dog-v1.glb) — 견종별 귀·꼬리·털 다발 선택, 다리·꼬리·귀는 따로 움직임 (2026-12-07)
+let DOG_TPL = null;
+const DOG_SPECIES = {
+  maltese: { ear: 'EarFlop', tail: 'TailCurl', fluff: true },
+  retriever: { ear: 'EarFlop', tail: 'TailLong', fluff: false },
+  shiba: { ear: 'EarPoint', tail: 'TailCurl', fluff: false },
+};
+
 const FRIEND_SPECS = [
   { name: '해피', species: 'retriever', lane: -0.95, phase: 0.0 },
   { name: '나비', species: 'cat', lane: 0.95, phase: 1.3 },
@@ -175,8 +183,8 @@ function createPetMesh(T, speciesId = 'maltese', scale = 1.0, customColors = nul
   const grp = new T.Group();
   const bodyHex = customColors?.body ?? spec.body;
   const earHex = customColors?.ear ?? spec.ear;
-  const bodyMat = new T.MeshStandardMaterial({ color: bodyHex, roughness: 0.78 });
-  const earMat = new T.MeshStandardMaterial({ color: earHex, roughness: 0.8 });
+  let bodyMat = new T.MeshStandardMaterial({ color: bodyHex, roughness: 0.78 });
+  let earMat = new T.MeshStandardMaterial({ color: earHex, roughness: 0.8 });
   const eyeMat = new T.MeshStandardMaterial({ color: 0x241f22, roughness: 0.4 });
   const noseMat = new T.MeshStandardMaterial({ color: 0x352a2d, roughness: 0.4 });
   const collarMat = new T.MeshStandardMaterial({ color: 0xff85a6, roughness: 0.5 });
@@ -194,7 +202,7 @@ function createPetMesh(T, speciesId = 'maltese', scale = 1.0, customColors = nul
   grp.add(collar);
 
   // 머리
-  const head = new T.Mesh(new T.SphereGeometry(0.19, 16, 12), bodyMat);
+  let head = new T.Mesh(new T.SphereGeometry(0.19, 16, 12), bodyMat);
   head.position.set(0, 0.46, 0.25);
   grp.add(head);
 
@@ -275,7 +283,7 @@ function createPetMesh(T, speciesId = 'maltese', scale = 1.0, customColors = nul
   }
 
   // 꼬리
-  const tailPivot = new T.Group();
+  let tailPivot = new T.Group();
   tailPivot.position.set(0, 0.34, -0.25);
   const tailGeo =
     spec.tailType === 'puff'
@@ -288,6 +296,36 @@ function createPetMesh(T, speciesId = 'maltese', scale = 1.0, customColors = nul
   }
   tailPivot.add(tailMesh);
   grp.add(tailPivot);
+
+  // 강아지: Blender 모델로 교체 (불러와져 있을 때)
+  let ears = [];
+  const dogCfg = DOG_TPL && DOG_SPECIES[speciesId];
+  if (dogCfg) {
+    for (const ch of [...grp.children]) if (ch !== emotionalFace) grp.remove(ch);
+    const m = DOG_TPL.clone(true);
+    let furSrc = null, earSrc = null;
+    m.traverse((o) => { if (o.isMesh && o.material) { if (o.material.name === 'DOG_Fur') furSrc = o.material; if (o.material.name === 'DOG_Ear') earSrc = o.material; } });
+    bodyMat = furSrc ? furSrc.clone() : bodyMat; earMat = earSrc ? earSrc.clone() : earMat;
+    bodyMat.color.setHex(bodyHex); earMat.color.setHex(earHex);
+    for (const mm of [bodyMat, earMat]) { if (mm.emissive) { mm.emissive.copy(mm.color); mm.emissiveIntensity = 0.2; } } // 노을빛 조명에서 털색이 회색으로 바래지 않게
+    m.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      if (o.material.name === 'DOG_Fur') o.material = bodyMat; else if (o.material.name === 'DOG_Ear') o.material = earMat;
+    });
+    const hideIf = (n) => { const o = m.getObjectByName(n); if (o) o.visible = false; };
+    for (const n of ['EarFlop', 'EarPoint']) if (n !== dogCfg.ear) { hideIf('DOG_' + n + '_L'); hideIf('DOG_' + n + '_R'); }
+    for (const n of ['TailCurl', 'TailLong']) if (n !== dogCfg.tail) hideIf('DOG_' + n);
+    if (!dogCfg.fluff) m.traverse((o) => { if (o.name.startsWith('DOG_Fluff_')) o.visible = false; });
+    legs.length = 0;
+    for (const n of ['FL', 'FR', 'BL', 'BR']) { const lg = m.getObjectByName('DOG_Leg_' + n); if (lg) legs.push(lg); }
+    tailPivot = m.getObjectByName('DOG_' + dogCfg.tail) || tailPivot;
+    normalEyes.length = 0;
+    for (const n of ['DOG_Eye_L', 'DOG_Eye_R']) { const e = m.getObjectByName(n); if (e) normalEyes.push(e); }
+    head = m.getObjectByName('DOG_Body') || head;
+    ears = ['_L', '_R'].map((s) => m.getObjectByName('DOG_' + dogCfg.ear + s)).filter(Boolean);
+    emotionalFace.position.set(0, 0.002, -0.02); emotionalFace.scale.set(0.77, 1, 1);
+    grp.add(m);
+  }
 
   // 원본 사진 그대로를 보여주는 원형 3D 초상화 배지 (펫 머리 위쪽에 은은하게 동반)
   let portraitBadge = null;
@@ -322,7 +360,7 @@ function createPetMesh(T, speciesId = 'maltese', scale = 1.0, customColors = nul
   grp.add(petNameSprite);
 
   grp.scale.setScalar(scale);
-  return { grp, tailPivot, legs, head, bodyMat, earMat, portraitBadge, normalEyes, emotionalFace, tears, petNameCanvas, petNameTex };
+  return { grp, tailPivot, legs, head, bodyMat, earMat, portraitBadge, normalEyes, emotionalFace, tears, petNameCanvas, petNameTex, ears };
 }
 
 function extractPhotoPalette(photoUrl, fallbackBody, fallbackEar) {
@@ -1170,7 +1208,9 @@ export function createSunsetHillTheme({
 
     segGrp.visible = false;
     bridgeGroup.add(segGrp);
-    bridgeSegs.push({ grp: segGrp, threshold: t0 });
+    const segMats = [];
+    segGrp.traverse((o) => { if (o.material) segMats.push({ m: o.material, op: o.material.opacity }); });
+    bridgeSegs.push({ grp: segGrp, threshold: t0, basePos: mid.clone(), mats: segMats, showT: -1 });
   }
 
   // 언덕 산책로 양옆 3D 추억 사진 회랑 (스폰 z=-236.8 -> 무지개다리 입구 z=-251.5 구간 눈높이 배치)
@@ -1207,14 +1247,19 @@ export function createSunsetHillTheme({
       fGrp.position.set(px, py, pz);
       fGrp.lookAt(HILL_CENTER.x, py - 0.05, pz + 4.5);
 
+      const inner = new T.Group(); // 등장 모션(빛 → 펼쳐짐)용 내부 축
+      fGrp.add(inner);
+      const halo = new T.Mesh(new T.PlaneGeometry(2.6, 2.1), new T.MeshBasicMaterial({ color: 0xffe0a8, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
+      halo.position.z = -0.08; halo.visible = false;
+      fGrp.add(halo);
       const backing = new T.Mesh(new T.BoxGeometry(1.78, 1.34, 0.08), frameWoodMat);
-      fGrp.add(backing);
+      inner.add(backing);
       const trim = new T.Mesh(new T.BoxGeometry(1.68, 1.24, 0.09), frameGlowMat);
-      fGrp.add(trim);
+      inner.add(trim);
       const photoMat = new T.MeshBasicMaterial({ color: 0xffffff });
       const photoPlane = new T.Mesh(new T.PlaneGeometry(1.56, 1.14), photoMat);
       photoPlane.position.z = 0.052;
-      fGrp.add(photoPlane);
+      inner.add(photoPlane);
 
       texLoader.load(list[i], (tex) => {
         tex.colorSpace = T.SRGBColorSpace;
@@ -1224,7 +1269,7 @@ export function createSunsetHillTheme({
 
       fGrp.visible = false;
       galleryGroup.add(fGrp);
-      galleryFrames.push({ grp: fGrp, mat: photoMat, baseY: py, side, stepIdx, t: 1 - ratio * 0.8 });
+      galleryFrames.push({ grp: fGrp, inner, halo, mat: photoMat, baseY: py, side, stepIdx, t: 1 - ratio * 0.8, appearT: -1 });
     }
   }
   rebuildGalleryFrames(DEFAULT_MEMORY_PHOTOS);
@@ -1239,8 +1284,28 @@ export function createSunsetHillTheme({
 
   // 내 반려동물 (언덕 위에서 함께 뛰어놀고 쓰다듬기 교감)
   let myPet = createPetMesh(T, 'maltese', 1.0);
+  let lastPetArgs = ['maltese', null, ''];
   myPet.grp.position.set(HILL_CENTER.x + 1.35, 0, HILL_CENTER.z - 1.5);
   root.add(myPet.grp);
+
+  // Blender 강아지 모델 불러오기 → 친구 강아지·내 반려견을 고퀄리티 모델로 바꿈
+  try {
+    new GLTFLoader().load('assets/sunset/pet-dog-v1.glb', (g) => {
+      DOG_TPL = g.scene.getObjectByName('DOG') || g.scene;
+      for (const fr of friendActors) {
+        if (!DOG_SPECIES[fr.species]) continue;
+        const vis = fr.grp.visible, pos = fr.grp.position.clone(), rot = fr.grp.quaternion.clone();
+        root.remove(fr.grp);
+        const np = createPetMesh(T, fr.species, 0.88);
+        Object.assign(fr, np); np.grp.visible = vis; np.grp.position.copy(pos); np.grp.quaternion.copy(rot); root.add(np.grp);
+      }
+      if (DOG_SPECIES[lastPetArgs[0]]) {
+        const vis = myPet.grp.visible, pos = myPet.grp.position.clone(), rot = myPet.grp.quaternion.clone();
+        rebuildMyPet(...lastPetArgs);
+        myPet.grp.visible = vis; myPet.grp.position.copy(pos); myPet.grp.quaternion.copy(rot);
+      }
+    }, undefined, (e) => console.warn('[sunset] dog model load failed', e));
+  } catch (e) { console.warn('[sunset] dog model', e); }
 
   // 하트/반짝이 파티클 풀
   const heartParticles = [];
@@ -1602,6 +1667,7 @@ export function createSunsetHillTheme({
   });
 
   function rebuildMyPet(speciesId, customColors = null, photoUrl = '') {
+    lastPetArgs = [speciesId, customColors, photoUrl];
     root.remove(myPet.grp);
     myPet = createPetMesh(T, speciesId, 1.0, customColors, photoUrl);
     myPet.grp.position.set(HILL_CENTER.x + 1.35, 0, HILL_CENTER.z - 1.5);
@@ -1671,9 +1737,9 @@ export function createSunsetHillTheme({
     myPet.grp.visible = true;
     // 입장 직후: 반려동물이 저 멀리 무지개다리 위에서 보호자를 향해 뛰어 내려올 준비
     myPet.grp.position.set(BRIDGE_START.x, BRIDGE_START.y + 0.2, BRIDGE_START.z);
-    for (const seg of bridgeSegs) seg.grp.visible = false;
+    for (const seg of bridgeSegs) { seg.grp.visible = false; seg.showT = -1; }
     for (const fr of friendActors) fr.grp.visible = false;
-    for (const gf of galleryFrames) gf.grp.visible = false;
+    for (const gf of galleryFrames) { gf.grp.visible = false; gf.appearT = -1; gf.inner?.scale.setScalar(1); gf.inner?.rotation.set(0, 0, 0); gf.inner?.position.set(0, 0, 0); if (gf.halo) gf.halo.visible = false; }
     applyPhotoThemeToChatDialog(heroPhotoUrl, {
       bgCss: '#281b32',
       accentCss: '#f3a683',
@@ -2203,11 +2269,24 @@ export function createSunsetHillTheme({
           ? shText('bridgeDone')
           : shText('bridgeProgress', Math.round(bridgePct * 100));
 
+      // 무지개다리: 행성 쪽부터 한 칸씩 하늘에서 사뿐히 내려앉으며 펼쳐짐 (2026-12-07)
       for (const seg of bridgeSegs) {
-        seg.grp.visible = bridgePct >= seg.threshold;
+        const on = bridgePct >= seg.threshold;
+        if (on && seg.showT < 0) seg.showT = t;
+        if (!on) seg.showT = -1;
+        seg.grp.visible = on;
+        if (!on) continue;
+        const k = Math.min(1, (t - seg.showT) / 0.75);
+        const e = 1 - Math.pow(1 - k, 3);
+        const drop = (1 - e) * 2.6;
+        seg.grp.position.set(seg.basePos.x, seg.basePos.y + drop, seg.basePos.z);
+        seg.grp.scale.set(0.25 + 0.75 * e, 1, 0.6 + 0.4 * e);
+        for (const it of seg.mats) it.m.opacity = it.op * Math.min(1, k * 1.6);
+        if (k < 1 && seg.sparkled !== seg.showT && Math.random() < 0.35) { seg.sparkled = seg.showT; spawnHeartBurst(seg.basePos, 2); }
       }
       if (gateEntered && bridgePct >= 1 && !bridgeIntroDone) {
         bridgeIntroDone = true;
+        spawnHeartBurst(myPet.grp.position, 12); // 다리 끝에 도착 → 보호자에게 반가움의 하트
         const walkInvite = shText('walkInvite');
         showPetBubble(walkInvite, 7000);
         appendChatLogRow('pet', walkInvite);
@@ -2249,6 +2328,9 @@ export function createSunsetHillTheme({
           gf.grp.position.set(playerX + side * 1.95, gf.baseY, playerZ - 0.85);
           gf.grp.lookAt(playerX, 1.15, playerZ + 2.6);
           gf.grp.visible = true;
+          gf.appearT = t + b * 0.18; // 좌·우 동시 등장 시 살짝 시차
+          gf.burstDone = false;
+          gf.inner.scale.setScalar(0.001);
           spawnedPhotoCount++;
         }
         lastPhotoSpawnZ = playerZ;
@@ -2295,6 +2377,26 @@ export function createSunsetHillTheme({
         choiceDialog.querySelector('#slSunsetFarewellStage').hidden = true;
         choiceDialog.showModal();
       }
+    }
+
+    // 추억 액자 등장 모션: 빛이 먼저 번지고 → 액자가 빙그르 펼쳐지며 떠오름 (2026-12-07)
+    for (const gf of galleryFrames) {
+      if (!gf.inner || gf.appearT < 0) continue;
+      const k = Math.max(0, Math.min(1, (t - gf.appearT) / 1.1));
+      if (k >= 1) { gf.inner.scale.setScalar(1); gf.inner.rotation.set(0, 0, 0); gf.inner.position.set(0, 0, 0); if (gf.halo) gf.halo.visible = false; gf.appearT = -1; continue; }
+      const c1 = 1.70158, c3 = c1 + 1;
+      const back = 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); // easeOutBack
+      const sc = Math.max(0.001, back);
+      gf.inner.scale.set(sc, sc, 1);
+      gf.inner.rotation.y = (1 - Math.min(1, k * 1.25)) * Math.PI * 0.55 * -gf.side;
+      gf.inner.position.y = (1 - (1 - Math.pow(1 - k, 3))) * -0.55;
+      if (gf.halo) {
+        gf.halo.visible = true;
+        const hk = Math.min(1, k * 2.2);
+        gf.halo.scale.setScalar(0.4 + hk * 0.9);
+        gf.halo.material.opacity = Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.65;
+      }
+      if (k > 0 && !gf.burstDone) { gf.burstDone = true; spawnHeartBurst(gf.grp.position, 5); }
     }
 
     // 3) 내 반려동물 행동 (일반 대기/따라오기 vs 같이 뛰어놀기/쓰다듬기 vs 마지막 배웅 컷신)
@@ -2365,8 +2467,10 @@ export function createSunsetHillTheme({
     } else if (!bridgeIntroDone) {
       // 문 통과 후 5.5초간: 내 반려동물이 무지개다리를 타고 언덕의 보호자에게 신나게 뛰어 내려옴!
       myPet.grp.visible = true;
-      const runU = Math.min(1, bridgeElapsedSec / 5.5);
-      const pos = bridgePointAt(T, runU);
+      // 행성 위에서 잠깐 꼬리 흔들며 기다렸다가 → 펼쳐지는 다리 끝을 바로 뒤따라 달려 내려옴
+      const rk = Math.max(0, Math.min(1, (bridgeElapsedSec - 0.7) / 4.8));
+      const runU = Math.min(Math.max(0, Math.min(1, bridgeElapsedSec / 5.5) - 0.03), 0.5 - 0.5 * Math.cos(rk * Math.PI));
+      const pos = bridgePointAt(T, Math.max(0, runU));
       const hop = Math.abs(Math.sin(t * 13)) * 0.24;
       myPet.grp.position.set(pos.x, pos.y + 0.12 + hop, pos.z);
       const px = visitor?.g?.position?.x ?? HILL_CENTER.x;
