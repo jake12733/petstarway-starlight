@@ -1164,7 +1164,8 @@ export function createSunsetHillTheme({
     walkHolder.rotation.y = Math.atan2(-17.5, 14.5); // 정면이 산책로·입구 쪽을 바라봄 (껴안은 조형과 좌우 대칭)
     root.add(walkHolder);
     // 시안을 Tripo H3.5로 3D 변환 → 조명 제거 텍스처 → Blender에서 면 12만 개로 줄임 (assets/sunset/walk-statue-3d-v1.glb, 서 있는 사람 키 = 1 기준)
-    new GLTFLoader().load('assets/sunset/walk-statue-3d-v1.glb', (g) => {
+    // v2 (2026-12-07): 얼굴 표정 보정 — Tripo 8K 텍스처로 다시 입히고, 머리 부분은 면을 더 촘촘히(5만) + 전용 고해상도 텍스처, 눈·입은 플레이어 시점에서 다시 그려 얼굴에 투영 (웃는 초승달 눈)
+    new GLTFLoader().load('assets/sunset/walk-statue-3d-v2.glb', (g) => {
       const st = g.scene.getObjectByName('STATUE') || g.scene;
       const H_ = 21; st.scale.setScalar(H_); // 껴안은 조형(무릎 꿇은 사람 약 15.5m)과 같은 배율로 서 있는 사람 약 21m
       st.traverse((o) => {
