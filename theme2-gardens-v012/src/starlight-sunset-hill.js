@@ -1107,7 +1107,7 @@ export function createSunsetHillTheme({
 
   // ===== 산책로 동물 머리 토피어리 나무 (매끈한 버전, 나무마다 다른 동물·표정 — 말티즈·고양이·코기·토끼·푸들·페르시안·시바·햄스터·비글·곰·여우·강아지, Blender 모델) — 2026-12-07 =====
   try {
-    new GLTFLoader().load('assets/sunset/sunset-animal-trees-v2.glb', (g) => {
+    new GLTFLoader().load('assets/sunset/sunset-animal-trees-v3.glb', (g) => {
       g.scene.traverse((o) => {
         if (!o.isMesh || !o.material) return;
         const m = o.material, n = (m.name || '').replace(/\.\d+$/, '');
