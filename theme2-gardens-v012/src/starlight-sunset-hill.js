@@ -1224,6 +1224,10 @@ export function createSunsetHillTheme({
   const galleryGroup = new T.Group();
   root.add(galleryGroup);
   let galleryFrames = [];
+  // 액자 등장 때 번지는 둥근 빛 (가장자리로 갈수록 투명)
+  const haloTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+    const g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(255,240,205,1)'); g.addColorStop(0.45, 'rgba(255,214,150,0.55)'); g.addColorStop(1, 'rgba(255,200,130,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; return tx; })();
   let customPhotoUrls = [];
 
   function rebuildGalleryFrames(urls) {
@@ -1249,7 +1253,7 @@ export function createSunsetHillTheme({
 
       const inner = new T.Group(); // 등장 모션(빛 → 펼쳐짐)용 내부 축
       fGrp.add(inner);
-      const halo = new T.Mesh(new T.PlaneGeometry(2.6, 2.1), new T.MeshBasicMaterial({ color: 0xffe0a8, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
+      const halo = new T.Mesh(new T.PlaneGeometry(3.4, 2.8), new T.MeshBasicMaterial({ map: haloTex, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
       halo.position.z = -0.08; halo.visible = false;
       fGrp.add(halo);
       const backing = new T.Mesh(new T.BoxGeometry(1.78, 1.34, 0.08), frameWoodMat);
@@ -1354,6 +1358,8 @@ export function createSunsetHillTheme({
   let borderFarewellTriggered = false;
   let emotionalUntil = 0;
   let spawnedPhotoCount = 0;
+  let introCamW = 0; // 무지개다리 연출 카메라 비중 (0=평소, 1=다리 올려다보기)
+  const introLook = new T.Vector3(), introFwd = new T.Vector3(), introCamPos = new T.Vector3();
   let lastPhotoSpawnZ = HILL_CENTER.z + 3.2;
   let farewellZoneNotified = false;
   let activeSongData = {
@@ -1738,6 +1744,7 @@ export function createSunsetHillTheme({
     // 입장 직후: 반려동물이 저 멀리 무지개다리 위에서 보호자를 향해 뛰어 내려올 준비
     myPet.grp.position.set(BRIDGE_START.x, BRIDGE_START.y + 0.2, BRIDGE_START.z);
     for (const seg of bridgeSegs) { seg.grp.visible = false; seg.showT = -1; }
+    introCamW = 0;
     for (const fr of friendActors) fr.grp.visible = false;
     for (const gf of galleryFrames) { gf.grp.visible = false; gf.appearT = -1; gf.inner?.scale.setScalar(1); gf.inner?.rotation.set(0, 0, 0); gf.inner?.position.set(0, 0, 0); if (gf.halo) gf.halo.visible = false; }
     applyPhotoThemeToChatDialog(heroPhotoUrl, {
@@ -2394,9 +2401,27 @@ export function createSunsetHillTheme({
         gf.halo.visible = true;
         const hk = Math.min(1, k * 2.2);
         gf.halo.scale.setScalar(0.4 + hk * 0.9);
-        gf.halo.material.opacity = Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.65;
+        gf.halo.material.opacity = Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.8;
       }
       if (k > 0 && !gf.burstDone) { gf.burstDone = true; spawnHeartBurst(gf.grp.position, 5); }
+    }
+
+    // 무지개다리 연출 카메라: 다리가 내려오는 동안 살짝 낮게 물러나 하늘의 다리와 달려오는 아이를 함께 올려다봄 → 끝나면 부드럽게 원래 시점 (2026-12-07)
+    if (renderCamera && !farewellCutscene) {
+      const want = gateEntered && !bridgeIntroDone ? 1 : 0;
+      introCamW += (want - introCamW) * (1 - Math.exp(-dt * (want ? 3.2 : 1.6)));
+      if (introCamW > 0.002) {
+        const cx = visitor?.g?.position?.x ?? HILL_CENTER.x;
+        const cz = visitor?.g?.position?.z ?? HILL_CENTER.z + 2;
+        const edge = bridgePointAt(T, Math.min(1, bridgeElapsedSec / 5.5));
+        introLook.copy(edge).lerp(myPet.grp.position, 0.45); introLook.y += 0.8;
+        introFwd.set(0, 0, -1).applyQuaternion(renderCamera.quaternion).multiplyScalar(12).add(renderCamera.position);
+        introCamPos.set(cx + 0.9, 1.7, cz + 5.2);
+        const w = introCamW * introCamW * (3 - 2 * introCamW);
+        renderCamera.position.lerp(introCamPos, w);
+        introFwd.lerp(introLook, w);
+        renderCamera.lookAt(introFwd);
+      }
     }
 
     // 3) 내 반려동물 행동 (일반 대기/따라오기 vs 같이 뛰어놀기/쓰다듬기 vs 마지막 배웅 컷신)
