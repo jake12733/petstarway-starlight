@@ -1401,42 +1401,90 @@ export function createSunsetHillTheme({
   );
   planetGroup.add(planetHalo);
   root.add(planetGroup);
-  // ===== 새 반려동물 행성 v3 (태현님 참고 이미지의 구도·색감·오브젝트 위치를 그대로 옮긴 Blender 모델: 뼈다귀 대륙 놀이터, 털실 공+캣타워+나무다리, 라벤더 쿠션 침대, 떠 있는 밥그릇·관람차 섬, 빛나는 장난감 고리, 로켓·UFO·발자국 초승달) — 2026-12-07 =====
-  // 투명한 대기·안개 없이 또렷하게 보이도록 불투명 재질 + 자기 색으로 은은히 빛남
-  let petPlanetSpin = null, petPlanetOrbit = null, petPlanetFloat = null;
-  const PET_RING_AXIS = new T.Vector3(-0.1736, 0.2714, 0.9467).normalize();
+  // ===== 새 반려동물 행성 (태현님 참고 이미지의 행성: 하늘색 털실 대륙 + 큰 발자국, 앞쪽을 흐르는 무지개 길, 초록 언덕·눈 덮인 산·구름·작은 무지개, 강아지·고양이·사람, PetStarWay 표지판) — Tripo H3.5로 3D 변환, 2026-12-07 =====
+  // 겉에는 참고 이미지처럼 하늘색·금색·분홍빛 오라(빛 고리 3겹 + 은은한 후광 + 반짝이)를 코드로 두름
+  let petPlanetSpin = null, petPlanetOrbit = null, petPlanetFloat = null; // (예전 v3 애니메이션 훅: 이제 안 씀)
+  let tripoPlanet = null, planetAuraUpdate = null;
+  const PLANET_DIAMETER = 17;
   try {
-    new GLTFLoader().load('assets/sunset/pet-planet-v3.glb', (g) => {
-      const pl = g.scene.getObjectByName('PLANET') || g.scene;
-      pl.traverse((o) => {
+    new GLTFLoader().load('assets/sunset/pet-planet-tripo-v1.glb', (g) => {
+      const st = g.scene.getObjectByName('STATUE') || g.scene;
+      st.scale.setScalar(PLANET_DIAMETER);
+      st.traverse((o) => {
         if (!o.isMesh || !o.material) return;
-        const m = o.material; m.fog = false; m.transparent = false; m.opacity = 1; m.depthWrite = true;
-        o.frustumCulled = false;
-        if (o.geometry?.attributes?.color_1) o.geometry.setAttribute('color', o.geometry.attributes.color_1); // Blender가 흰색 COLOR_0 + 실제 색 COLOR_1 로 내보냄
-        if (o.geometry?.attributes?.color) {
-          m.vertexColors = true;
-          m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance += vColor.rgb * 0.38;\n#endif'); };
-          m.customProgramCacheKey = () => 'petPlanetVCol';
-        } else if (m.emissive && (m.emissiveIntensity || 0) < 0.5) {
-          m.emissive.copy(m.color); m.emissiveIntensity = 0.34;
-        }
-        if ((m.name || '').startsWith('PL_C_9eedff')) { m.emissiveIntensity = 1.2; } // 빛나는 하늘색 고리
+        const m = o.material; m.fog = false; o.frustumCulled = false;
+        if (m.map && m.emissive) { m.emissiveMap = m.map; m.emissive.setHex(0xffffff); m.emissiveIntensity = 0.42; } // 노을빛 아래서도 참고 이미지처럼 밝고 선명하게
         m.needsUpdate = true;
       });
-      petPlanetSpin = pl.getObjectByName('PLANET_Spin'); petPlanetOrbit = pl.getObjectByName('PLANET_Orbit'); petPlanetFloat = pl.getObjectByName('PLANET_Float');
-      planetGroup.add(pl);
+      const box = new T.Box3().setFromObject(st); const ctr = box.getCenter(new T.Vector3());
+      st.position.sub(ctr); // 행성 중심을 planetGroup 원점에 맞춤
+      tripoPlanet = new T.Group(); tripoPlanet.add(st);
+      planetGroup.add(tripoPlanet);
       planetBody.visible = false; planetRing.visible = false; planetHalo.visible = false;
-      // 참고 이미지처럼 행성 뒤로 번지는 따뜻한 금빛 후광 (행성 자체는 불투명하게 또렷이)
-      const gc = document.createElement('canvas'); gc.width = gc.height = 256; const gx = gc.getContext('2d');
-      const gg = gx.createRadialGradient(128, 128, 40, 128, 128, 128);
-      gg.addColorStop(0, 'rgba(255,214,140,0.95)'); gg.addColorStop(0.45, 'rgba(255,170,110,0.55)'); gg.addColorStop(1, 'rgba(255,140,120,0)');
-      gx.fillStyle = gg; gx.fillRect(0, 0, 256, 256);
-      const gtx = new T.CanvasTexture(gc); gtx.colorSpace = T.SRGBColorSpace;
-      const glow = new T.Sprite(new T.SpriteMaterial({ map: gtx, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending, opacity: 0.85 }));
-      glow.scale.set(30, 30, 1); glow.position.set(0, 0.5, -6); glow.renderOrder = -2;
-      planetGroup.add(glow);
-    }, undefined, (e) => console.warn('[sunset] pet planet load failed', e));
-  } catch (e) { console.warn('[sunset] pet planet', e); }
+    }, undefined, (e) => console.warn('[sunset] tripo planet load failed', e));
+  } catch (e) { console.warn('[sunset] tripo planet', e); }
+
+  // ----- 오라: 빛 고리 3겹 (머리는 밝고 꼬리는 사라지는 빛줄기가 고리를 따라 흐름) -----
+  try {
+    const auraGroup = new T.Group(); planetGroup.add(auraGroup);
+    const AURA_COLORS = [[60, 210, 255], [255, 196, 70], [255, 90, 190], [150, 100, 255], [60, 210, 255]]; // 하늘색 → 금색 → 분홍 → 보라
+    const makeAuraTex = (streaks, phase) => {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 4; const x = c.getContext('2d');
+      for (let px = 0; px < 1024; px++) {
+        const u = px / 1024;
+        let a = 0;
+        for (let k = 0; k < streaks; k++) { const f = (u - k / streaks - phase + 2) % (1 / streaks) * streaks; a = Math.max(a, Math.pow(f, 2.2)); } // 꼬리→머리로 밝아지는 빛줄기
+        a = 0.06 + 0.94 * a;
+        const cu = (u * AURA_COLORS.length * 0.999) % (AURA_COLORS.length - 1), i0 = Math.floor(cu), fr = cu - i0;
+        const col = AURA_COLORS[i0].map((v, j) => Math.round(v + (AURA_COLORS[i0 + 1][j] - v) * fr));
+        x.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${a.toFixed(3)})`; x.fillRect(px, 0, 1, 4);
+      }
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; return t;
+    };
+    const R = PLANET_DIAMETER / 2;
+    const RINGS = [
+      { r: R * 1.32, rot: [1.18, 0.0, 0.32], speed: 0.10, tube: 0.075, streaks: 3, phase: 0.0 },
+      { r: R * 1.46, rot: [1.38, 0.0, -0.42], speed: -0.07, tube: 0.055, streaks: 2, phase: 0.33 },
+      { r: R * 1.22, rot: [1.62, 0.0, 0.08], speed: 0.13, tube: 0.05, streaks: 4, phase: 0.6 },
+    ];
+    const ringMats = [];
+    for (const rg of RINGS) {
+      const holder = new T.Group(); holder.rotation.set(rg.rot[0], rg.rot[1], rg.rot[2]); auraGroup.add(holder);
+      const tex = makeAuraTex(rg.streaks, rg.phase);
+      for (const [tube, op] of [[rg.tube, 1.0], [rg.tube * 4, 0.28], [rg.tube * 10, 0.07]]) { // 선명한 심 + 번지는 빛 2겹
+        const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide });
+        const ring = new T.Mesh(new T.TorusGeometry(rg.r, tube, 8, 320), mat);
+        ring.scale.z = 0.35; // 고리 단면을 납작하게 → 빛 띠처럼
+        holder.add(ring);
+      }
+      ringMats.push({ tex, speed: rg.speed });
+    }
+    // 은은한 후광 (하늘색 → 보라 → 분홍, 행성 뒤)
+    const hc = document.createElement('canvas'); hc.width = hc.height = 256; const hx = hc.getContext('2d');
+    const hg = hx.createRadialGradient(128, 128, 30, 128, 128, 128);
+    hg.addColorStop(0, 'rgba(110,210,255,0.7)'); hg.addColorStop(0.4, 'rgba(150,110,255,0.32)'); hg.addColorStop(0.72, 'rgba(255,110,200,0.12)'); hg.addColorStop(1, 'rgba(255,110,200,0)');
+    hx.fillStyle = hg; hx.fillRect(0, 0, 256, 256);
+    const htx = new T.CanvasTexture(hc); htx.colorSpace = T.SRGBColorSpace;
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: htx, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending, opacity: 0.55 }));
+    halo.scale.set(PLANET_DIAMETER * 2.1, PLANET_DIAMETER * 2.3, 1); halo.position.set(0, 0, -R * 1.1); halo.renderOrder = -2;
+    auraGroup.add(halo);
+    // 반짝이 (행성 주위를 떠다니는 작은 빛 알갱이)
+    const SPARK = 180, sp = new Float32Array(SPARK * 3), sc = new Float32Array(SPARK * 3);
+    for (let i = 0; i < SPARK; i++) {
+      const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1), rr = R * (1.15 + Math.random() * 0.75);
+      sp[i * 3] = rr * Math.sin(ph) * Math.cos(th); sp[i * 3 + 1] = rr * Math.cos(ph); sp[i * 3 + 2] = rr * Math.sin(ph) * Math.sin(th);
+      const col = AURA_COLORS[i % 5]; sc[i * 3] = col[0] / 255; sc[i * 3 + 1] = col[1] / 255; sc[i * 3 + 2] = col[2] / 255;
+    }
+    const spg = new T.BufferGeometry(); spg.setAttribute('position', new T.BufferAttribute(sp, 3)); spg.setAttribute('color', new T.BufferAttribute(sc, 3));
+    const spm = new T.PointsMaterial({ size: 0.32, vertexColors: true, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false, fog: false, sizeAttenuation: true });
+    const sparks = new T.Points(spg, spm); auraGroup.add(sparks);
+    planetAuraUpdate = (t) => {
+      for (const rm of ringMats) rm.tex.offset.x = (t * rm.speed) % 1; // 빛줄기가 고리를 따라 흐름
+      sparks.rotation.y = t * 0.03; spm.opacity = 0.7 + 0.25 * Math.sin(t * 1.7);
+      halo.material.opacity = 0.5 + 0.08 * Math.sin(t * 0.9);
+      if (tripoPlanet) { tripoPlanet.rotation.y = Math.sin(t * 0.12) * 0.22; tripoPlanet.position.y = Math.sin(t * 0.8) * 0.25; } // 표지판이 앞을 보도록 살짝만 흔들림 + 둥실
+    };
+  } catch (e) { console.warn('[sunset] planet aura', e); }
 
   // 무지개다리 28개 세그먼트 (행성 -> 언덕으로 순차 출현)
   const bridgeGroup = new T.Group();
@@ -2524,6 +2572,7 @@ export function createSunsetHillTheme({
     if (petPlanetSpin) petPlanetSpin.rotation.y = Math.sin(t * 0.12) * 0.16; // 참고 이미지 구도(앞쪽 뼈다귀·털실 섬)가 유지되도록 아주 살짝만 흔들림
     if (petPlanetOrbit) petPlanetOrbit.rotation.y = t * 0.06; // 장난감 고리가 천천히 돎
     if (petPlanetFloat) petPlanetFloat.position.y = Math.sin(t * 0.8) * 0.25;
+    if (planetAuraUpdate) planetAuraUpdate(t); // 새 행성 둥실 + 오라 빛줄기 흐름
     planetClouds.rotation.y += dt * 0.035;
     planetRing.rotation.z = Math.sin(t * 0.35) * 0.06;
     if (!gateEntered && now - lastGateHoloDrawAt >= 66) {
