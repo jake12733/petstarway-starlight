@@ -1156,6 +1156,31 @@ export function createSunsetHillTheme({
     }, undefined, (e) => console.warn('[sunset] hug statue 3d load failed', e));
   } catch (e) { console.warn('[sunset] hug statue', e); }
 
+  // ===== 대형 조형물 2: 청년이 골든리트리버 목줄을 잡고 웃으며 함께 산책 (산책 시안 4번, 받침대 없음) — 2026-12-07 =====
+  // 산책로 오른쪽 잔디: 껴안은 조형과 길을 사이에 두고 마주 보는 자리
+  try {
+    const walkHolder = new T.Group();
+    walkHolder.position.set(HILL_CENTER.x + 17.5, 0, HILL_CENTER.z - 1.0);
+    walkHolder.rotation.y = Math.atan2(-17.5, 14.5); // 정면이 산책로·입구 쪽을 바라봄 (껴안은 조형과 좌우 대칭)
+    root.add(walkHolder);
+    // 시안을 Tripo H3.5로 3D 변환 → 조명 제거 텍스처 → Blender에서 면 12만 개로 줄임 (assets/sunset/walk-statue-3d-v1.glb, 서 있는 사람 키 = 1 기준)
+    new GLTFLoader().load('assets/sunset/walk-statue-3d-v1.glb', (g) => {
+      const st = g.scene.getObjectByName('STATUE') || g.scene;
+      const H_ = 21; st.scale.setScalar(H_); // 껴안은 조형(무릎 꿇은 사람 약 15.5m)과 같은 배율로 서 있는 사람 약 21m
+      st.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const m = o.material; o.frustumCulled = true; m.fog = true;
+        if (m.map && m.emissive) { m.emissiveMap = m.map; m.emissive.setHex(0xffffff); m.emissiveIntensity = 0.28; }
+        m.needsUpdate = true;
+      });
+      walkHolder.add(st);
+      const wc_ = document.createElement('canvas'); wc_.width = wc_.height = 128; const wx_ = wc_.getContext('2d');
+      const wg = wx_.createRadialGradient(64, 64, 8, 64, 64, 64); wg.addColorStop(0, 'rgba(90,40,60,0.45)'); wg.addColorStop(1, 'rgba(90,40,60,0)'); wx_.fillStyle = wg; wx_.fillRect(0, 0, 128, 128);
+      const ws_ = new T.Mesh(new T.PlaneGeometry(H_ * 0.8, H_ * 0.45), new T.MeshBasicMaterial({ map: new T.CanvasTexture(wc_), transparent: true, depthWrite: false }));
+      ws_.rotation.x = -Math.PI / 2; ws_.position.y = 0.03; walkHolder.add(ws_);
+    }, undefined, (e) => console.warn('[sunset] walk statue load failed', e));
+  } catch (e) { console.warn('[sunset] walk statue', e); }
+
   // ===== 새 산책로 (시안 9-2: 크림 대리석 + 로즈 핑크 카펫 + 금테 + 대리석 연석 + 황동 가로등, Blender 모델) — 2026-12-07 =====
   let hillGlbGroups = null, hillDeco = null, newPathReady = false, animalTreesReady = false;
   // 동물 머리 토피어리 나무가 들어오면 기존 벚꽃 덩어리·줄기는 숨김 (2026-12-07)
