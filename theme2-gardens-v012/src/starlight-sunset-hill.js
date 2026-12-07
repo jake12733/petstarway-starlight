@@ -588,7 +588,7 @@ export function createSunsetHillTheme({
   // 푸른 언덕 마당 지형 (문 너머 넓은 마당·왼쪽 카페·오른쪽 전시관을 품도록 28m 반경으로 확장)
   const hillPlateau = new T.Mesh(
     new T.CylinderGeometry(28, 44, 3.2, 48),
-    new T.MeshStandardMaterial({ color: 0xf7d6de, emissive: 0xf2c4d0, emissiveIntensity: 0.22, roughness: 0.92 }) // 2026-12-07 태현님 요청: 언덕 전체 옅은 핑크 (원래 0x3f8f66 초록)
+    new T.MeshStandardMaterial({ color: 0xf0b9c8, emissive: 0xe9a2b6, emissiveIntensity: 0.2, roughness: 0.92 }) // 2026-12-07 태현님 요청: 언덕 전체 옅은 핑크 (원래 0x3f8f66 초록)
   );
   hillPlateau.position.set(HILL_CENTER.x, -1.62, HILL_CENTER.z);
   hillPlateau.receiveShadow = true;
@@ -596,7 +596,7 @@ export function createSunsetHillTheme({
 
   const hillOuter = new T.Mesh(
     new T.CylinderGeometry(42, 72, 7.5, 48),
-    new T.MeshStandardMaterial({ color: 0xefc5d0, emissive: 0xe8b4c2, emissiveIntensity: 0.18, roughness: 0.95 }) // 옅은 핑크 (원래 0x2d6e54)
+    new T.MeshStandardMaterial({ color: 0xe8adbe, emissive: 0xdf96ab, emissiveIntensity: 0.18, roughness: 0.95 }) // 옅은 핑크 (원래 0x2d6e54)
   );
   hillOuter.position.set(HILL_CENTER.x, -6.9, HILL_CENTER.z);
   root.add(hillOuter);
