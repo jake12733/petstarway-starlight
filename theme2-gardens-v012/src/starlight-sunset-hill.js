@@ -1136,7 +1136,8 @@ export function createSunsetHillTheme({
     root.add(hugHolder);
     // 태현님이 고른 시안 그림 그대로 (배경만 지운 투명 이미지): 어느 방향에서 봐도 시안과 똑같은 그림체로 보이도록 항상 보는 사람을 향하는 판으로 세움 — 2026-12-07
     // 시안 그림체 그대로 입체로: 시안을 AI(TRELLIS, MIT)로 3D 변환 → 앞·뒤·옆 4방향 그림을 함께 넣는 여러 장 변환으로 사방이 같은 품질 → Blender에서 팔각 받침대 명판 면이 정면을 보게 돌리고, 덧칠 없이 사방 같은 색으로 굽고, 명판 한글을 붙임 (assets/sunset/hug-statue-3d-v10.glb, 높이 1 기준) — 2026-12-07
-    new GLTFLoader().load('assets/sunset/hug-statue-3d-v10.glb', (g) => {
+    // v11 (2026-12-07): 시안 8번 '실사 채색'(크림 니트·청바지·골든 털·핑크 대리석)을 Tripo H3.5로 3D 변환 → 조명 제거 텍스처 → Blender에서 면 12만 개로 줄이고, 명판은 시안 원본에서 잘라낸 선명한 판으로 덮음 (v10은 보관)
+    new GLTFLoader().load('assets/sunset/hug-statue-3d-v11.glb', (g) => {
       const st = g.scene.getObjectByName('STATUE') || g.scene;
       const H_ = 24; st.scale.setScalar(H_);
       st.traverse((o) => {
