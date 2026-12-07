@@ -1126,22 +1126,27 @@ export function createSunsetHillTheme({
     }, undefined, (e) => console.warn('[sunset] animal trees load failed', e));
   } catch (e) { console.warn('[sunset] animal trees', e); }
 
-  // ===== 대형 조형물: 무릎 꿇고 큰 강아지를 껴안은 보호자 (시안 1 · 자연스러운 실제 색, Blender — 사람 모델은 Blender Studio CC0 기본 메시를 포즈) — 2026-12-07 =====
+  // ===== 대형 조형물 v2: 크림 니트·청바지 보호자가 무릎 꿇고 골든리트리버를 볼 맞대 껴안음 + 크림 팔각 받침대·금 명판 '언제나, 네 곁에' (태현님 선택 시안, Blender) — 2026-12-07 =====
   // 산책로 왼쪽 잔디 한가운데, 길과 걸어오는 쪽을 바라보도록 배치 (높이 약 7.5m)
   try {
     const hugHolder = new T.Group();
     hugHolder.position.set(HILL_CENTER.x - 14.5, 0, HILL_CENTER.z + 0.5);
-    hugHolder.rotation.y = Math.atan2(0.894, 0.447);
+    hugHolder.rotation.y = Math.atan2(14.5, 12.5); // 정면(명판)이 산책로·입구 쪽을 바라봄
     root.add(hugHolder);
-    new GLTFLoader().load('assets/sunset/hug-statue-v1.glb', (g) => {
-      const st = g.scene.getObjectByName('HUG') || g.scene;
-      st.position.set(3.0, 0, -0.3); // 받침대 중심이 holder 중심에 오도록
+    new GLTFLoader().load('assets/sunset/hug-statue-v2.glb', (g) => {
+      const st = g.scene.getObjectByName('HUG2') || g.scene;
+      const furMats = [];
       st.traverse((o) => {
         if (!o.isMesh || !o.material) return;
         const m = o.material; o.frustumCulled = true;
-        if (m.emissive && !/Eye|Pupil|Nose|Iris/.test(m.name || '')) { m.emissive.copy(m.color); m.emissiveIntensity = 0.12; }
+        const n = m.name || '';
+        if (/HS2_Fur/.test(n)) { m.vertexColors = false; if (!furMats.includes(m)) furMats.push(m); }
+        if (/HS2_LampGlow/.test(n) && m.emissive) { m.emissive.setHex(0xffd9a0); m.emissiveIntensity = 2.0; }
+        else if (m.emissive && !/Nose|Lash|Ink/.test(n)) { m.emissive.copy(m.color); m.emissiveIntensity = /HS2_(Stone|Plaque|Gold)/.test(n) ? 0.1 : 0.14; }
         m.needsUpdate = true;
       });
+      // 골든리트리버 긴 털 (겹겹 털 셰이더, 반려견과 같은 방식)
+      try { addDogFurShells(T, st, furMats, { furLen: 0.04, grav: 0.025, dens: 240 }, 10); } catch (e) { console.warn('[sunset] statue fur', e); }
       hugHolder.add(st);
     }, undefined, (e) => console.warn('[sunset] hug statue load failed', e));
   } catch (e) { console.warn('[sunset] hug statue', e); }
