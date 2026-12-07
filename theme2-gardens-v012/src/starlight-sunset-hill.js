@@ -565,15 +565,15 @@ export function createSunsetHillTheme({
   {
     const viewZ = HILL_CENTER.z + 13.5; // 입장 위치에서 해를 바라보는 방향
     const dx = sunSprite.position.x - HILL_CENTER.x, dz = sunSprite.position.z - viewZ, dl = Math.hypot(dx, dz);
-    const ux = dx / dl, uz = dz / dl, tMid = 33;
+    const ux = dx / dl, uz = dz / dl, tMid = 30;
     const glintMat = new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    const glint = new T.Mesh(new T.PlaneGeometry(8, 16), glintMat);
+    const glint = new T.Mesh(new T.PlaneGeometry(13, 24), glintMat);
     glint.rotation.order = 'YXZ';
     glint.rotation.set(-Math.PI / 2, Math.atan2(-ux, -uz), 0);
     glint.position.set(HILL_CENTER.x + ux * tMid, 0.03, viewZ + uz * tMid);
     glint.renderOrder = 2;
     root.add(glint);
-    new T.TextureLoader().load('assets/sunset/sunset-glint-v1.png', (tx) => { tx.colorSpace = T.SRGBColorSpace; glintMat.map = tx; glintMat.opacity = 0.95; glintMat.needsUpdate = true; });
+    new T.TextureLoader().load('assets/sunset/sunset-glint-v1.png', (tx) => { tx.colorSpace = T.SRGBColorSpace; glintMat.map = tx; glintMat.opacity = 1; glintMat.color.setRGB(1.6, 1.35, 1.1); glintMat.needsUpdate = true; }); // 비스듬히 보여 옅어지는 만큼 밝게
   }
 
   // 노을 전용 따뜻한 조명 (root.visible=false일 땐 숨겨 성능/기존 씬 무영향)
