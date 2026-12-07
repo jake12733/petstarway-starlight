@@ -1135,8 +1135,8 @@ export function createSunsetHillTheme({
     hugHolder.rotation.y = Math.atan2(17.5, 14.5); // 정면(명판)이 산책로·입구 쪽을 바라봄
     root.add(hugHolder);
     // 태현님이 고른 시안 그림 그대로 (배경만 지운 투명 이미지): 어느 방향에서 봐도 시안과 똑같은 그림체로 보이도록 항상 보는 사람을 향하는 판으로 세움 — 2026-12-07
-    // 시안 그림체 그대로 입체로: 시안을 AI(TRELLIS, MIT)로 3D 변환 → Blender에서 앞·뒤는 시안 그림을 선명하게, 양옆은 앞뒤 색을 부드럽게 이어 붙이고 털결·니트결 질감을 더해 굽고, 앞뒤 명판 한글을 붙임 (assets/sunset/hug-statue-3d-v6.glb, 높이 1 기준) — 2026-12-07
-    new GLTFLoader().load('assets/sunset/hug-statue-3d-v6.glb', (g) => {
+    // 시안 그림체 그대로 입체로: 시안을 AI(TRELLIS, MIT)로 3D 변환 → Blender에서 앞·뒤는 시안 그림을 선명하게, 양옆은 부위(머리카락·니트·청바지·강아지 털)를 나눠 시안 색의 깨끗한 재질과 결(머리결·털결·니트결·데님결)로 새로 칠해 굽고, 앞뒤 명판 한글을 붙임 (assets/sunset/hug-statue-3d-v7.glb, 높이 1 기준) — 2026-12-07
+    new GLTFLoader().load('assets/sunset/hug-statue-3d-v7.glb', (g) => {
       const st = g.scene.getObjectByName('STATUE') || g.scene;
       const H_ = 24; st.scale.setScalar(H_);
       st.traverse((o) => {
