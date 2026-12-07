@@ -1137,7 +1137,8 @@ export function createSunsetHillTheme({
     // 태현님이 고른 시안 그림 그대로 (배경만 지운 투명 이미지): 어느 방향에서 봐도 시안과 똑같은 그림체로 보이도록 항상 보는 사람을 향하는 판으로 세움 — 2026-12-07
     // 시안 그림체 그대로 입체로: 시안을 AI(TRELLIS, MIT)로 3D 변환 → 앞·뒤·옆 4방향 그림을 함께 넣는 여러 장 변환으로 사방이 같은 품질 → Blender에서 팔각 받침대 명판 면이 정면을 보게 돌리고, 덧칠 없이 사방 같은 색으로 굽고, 명판 한글을 붙임 (assets/sunset/hug-statue-3d-v10.glb, 높이 1 기준) — 2026-12-07
     // v11 (2026-12-07): 시안 8번 '실사 채색'(크림 니트·청바지·골든 털·핑크 대리석)을 Tripo H3.5로 3D 변환 → 조명 제거 텍스처 → Blender에서 면 12만 개로 줄이고, 명판은 시안 원본에서 잘라낸 선명한 판으로 덮음 (v10은 보관)
-    new GLTFLoader().load('assets/sunset/hug-statue-3d-v11.glb', (g) => {
+    // v12 (2026-12-07): 받침대·명판 제거, 사람과 강아지 조형만 (v11에서 받침대 윗면 아래를 잘라내고 바닥 높이 0에 앉힘, 높이는 v11과 같은 배율 → 약 15.4m)
+    new GLTFLoader().load('assets/sunset/hug-statue-3d-v12.glb', (g) => {
       const st = g.scene.getObjectByName('STATUE') || g.scene;
       const H_ = 24; st.scale.setScalar(H_);
       st.traverse((o) => {
@@ -1150,7 +1151,7 @@ export function createSunsetHillTheme({
       hugHolder.add(st);
       const sc_ = document.createElement('canvas'); sc_.width = sc_.height = 128; const sx_ = sc_.getContext('2d');
       const gg = sx_.createRadialGradient(64, 64, 8, 64, 64, 64); gg.addColorStop(0, 'rgba(90,40,60,0.45)'); gg.addColorStop(1, 'rgba(90,40,60,0)'); sx_.fillStyle = gg; sx_.fillRect(0, 0, 128, 128);
-      const sh_ = new T.Mesh(new T.PlaneGeometry(H_ * 1.1, H_ * 0.9), new T.MeshBasicMaterial({ map: new T.CanvasTexture(sc_), transparent: true, depthWrite: false }));
+      const sh_ = new T.Mesh(new T.PlaneGeometry(H_ * 0.75, H_ * 0.5), new T.MeshBasicMaterial({ map: new T.CanvasTexture(sc_), transparent: true, depthWrite: false }));
       sh_.rotation.x = -Math.PI / 2; sh_.position.y = 0.03; hugHolder.add(sh_);
     }, undefined, (e) => console.warn('[sunset] hug statue 3d load failed', e));
   } catch (e) { console.warn('[sunset] hug statue', e); }
