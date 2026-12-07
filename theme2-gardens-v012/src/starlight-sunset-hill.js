@@ -1130,8 +1130,9 @@ export function createSunsetHillTheme({
   // 산책로 왼쪽 잔디 한가운데, 길과 걸어오는 쪽을 바라보도록 배치 (높이 약 7.5m)
   try {
     const hugHolder = new T.Group();
-    hugHolder.position.set(HILL_CENTER.x - 14.5, 0, HILL_CENTER.z + 0.5);
-    hugHolder.rotation.y = Math.atan2(14.5, 12.5); // 정면(명판)이 산책로·입구 쪽을 바라봄
+    hugHolder.position.set(HILL_CENTER.x - 17.5, 0, HILL_CENTER.z - 1.0);
+    hugHolder.scale.setScalar(0.82); // 산책로에서 한눈에 들어오도록 (받침대 포함 약 7.3m)
+    hugHolder.rotation.y = Math.atan2(17.5, 14.5); // 정면(명판)이 산책로·입구 쪽을 바라봄
     root.add(hugHolder);
     new GLTFLoader().load('assets/sunset/hug-statue-v2.glb', (g) => {
       const st = g.scene.getObjectByName('HUG2') || g.scene;
