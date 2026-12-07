@@ -31,10 +31,42 @@ const PET_SPECIES_PRESETS = Object.freeze({
 // Blender로 만든 고퀄리티 강아지 모델 (assets/sunset/pet-dog-v1.glb) — 견종별 귀·꼬리·털 다발 선택, 다리·꼬리·귀는 따로 움직임 (2026-12-07)
 let DOG_TPL = null;
 const DOG_SPECIES = {
-  maltese: { ear: 'EarFlop', tail: 'TailCurl', fluff: true },
-  retriever: { ear: 'EarFlop', tail: 'TailLong', fluff: false },
-  shiba: { ear: 'EarPoint', tail: 'TailCurl', fluff: false },
+  maltese: { ear: 'EarFlop', tail: 'TailCurl', furLen: 0.045, grav: 0.022, dens: 150 },
+  retriever: { ear: 'EarFlop', tail: 'TailLong', furLen: 0.026, grav: 0.008, dens: 210 },
+  shiba: { ear: 'EarPoint', tail: 'TailCurl', furLen: 0.018, grav: 0.0, dens: 260 },
 };
+
+// 실사풍 털: 몸 표면을 여러 겹(셸)으로 살짝씩 부풀리고 겹마다 가는 털 가닥만 남김 — 뿌리는 어둡고 끝은 밝게, 긴 털은 아래로 처짐 (2026-12-07)
+// 털 길이는 Blender에서 칠한 마스크(정점 색 R)를 따름 → 눈·코 주변은 털 없음, 주둥이는 짧게
+function addDogFurShells(T, rootObj, mats, cfg, layers) {
+  const targets = [];
+  rootObj.traverse((o) => { if (o.isMesh && mats.includes(o.material) && o.geometry?.attributes?.color) targets.push(o); });
+  for (const mesh of targets) {
+    for (let i = 1; i <= layers; i++) {
+      const h = i / layers;
+      const m = mesh.material.clone();
+      m.vertexColors = false;
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uFurH = { value: h }; sh.uniforms.uFurLen = { value: cfg.furLen }; sh.uniforms.uFurGrav = { value: cfg.grav }; sh.uniforms.uFurDens = { value: cfg.dens };
+        sh.vertexShader = 'attribute vec3 color;\nuniform float uFurH; uniform float uFurLen; uniform float uFurGrav; uniform float uFurDens;\nvarying vec3 vFurP; varying float vFurMask;\n' +
+          sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+            vFurP = position * uFurDens; vFurMask = color.r;
+            transformed += normalize(objectNormal) * (uFurH * uFurLen * color.r) + vec3(0.0, -1.0, 0.0) * (uFurH * uFurH * uFurGrav * color.r);`);
+        sh.fragmentShader = 'uniform float uFurH;\nvarying vec3 vFurP; varying float vFurMask;\nfloat furHash(vec3 p){ p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\n' +
+          sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+            if (vFurMask < 0.08) discard;
+            vec3 fc = fract(vFurP) - 0.5;
+            float rnd = furHash(floor(vFurP));
+            if (rnd < uFurH * 0.9 || length(fc) > 0.62 * (1.0 - uFurH * 0.65)) discard;`).replace('#include <map_fragment>', `#include <map_fragment>
+            diffuseColor.rgb *= mix(0.68, 1.12, uFurH);`);
+      };
+      m.customProgramCacheKey = () => 'dogFurShell1';
+      const shell = new T.Mesh(mesh.geometry, m);
+      shell.name = 'DOG_FurShell'; shell.castShadow = false; shell.receiveShadow = false;
+      mesh.add(shell);
+    }
+  }
+}
 
 const FRIEND_SPECS = [
   { name: '해피', species: 'retriever', lane: -0.95, phase: 0.0 },
@@ -308,6 +340,7 @@ function createPetMesh(T, speciesId = 'maltese', scale = 1.0, customColors = nul
     m.traverse((o) => { if (o.isMesh && o.material) { if (o.material.name === 'DOG_Fur') furSrc = o.material; if (o.material.name === 'DOG_Ear') earSrc = o.material; } });
     bodyMat = furSrc ? furSrc.clone() : bodyMat; earMat = earSrc ? earSrc.clone() : earMat;
     bodyMat.color.setHex(bodyHex); earMat.color.setHex(earHex);
+    bodyMat.vertexColors = false; earMat.vertexColors = false; // 정점 색은 털 길이 마스크 용도
     for (const mm of [bodyMat, earMat]) { if (mm.emissive) { mm.emissive.copy(mm.color); mm.emissiveIntensity = 0.2; } } // 노을빛 조명에서 털색이 회색으로 바래지 않게
     m.traverse((o) => {
       if (!o.isMesh || !o.material) return;
@@ -316,7 +349,7 @@ function createPetMesh(T, speciesId = 'maltese', scale = 1.0, customColors = nul
     const hideIf = (n) => { const o = m.getObjectByName(n); if (o) o.visible = false; };
     for (const n of ['EarFlop', 'EarPoint']) if (n !== dogCfg.ear) { hideIf('DOG_' + n + '_L'); hideIf('DOG_' + n + '_R'); }
     for (const n of ['TailCurl', 'TailLong']) if (n !== dogCfg.tail) hideIf('DOG_' + n);
-    if (!dogCfg.fluff) m.traverse((o) => { if (o.name.startsWith('DOG_Fluff_')) o.visible = false; });
+    addDogFurShells(T, m, [bodyMat, earMat], dogCfg, scale >= 1 ? 14 : 8);
     legs.length = 0;
     for (const n of ['FL', 'FR', 'BL', 'BR']) { const lg = m.getObjectByName('DOG_Leg_' + n); if (lg) legs.push(lg); }
     tailPivot = m.getObjectByName('DOG_' + dogCfg.tail) || tailPivot;
@@ -1143,28 +1176,61 @@ export function createSunsetHillTheme({
   // 멀리 떠 있는 '반려동물 행성 (Pet Planet)'
   const planetGroup = new T.Group();
   planetGroup.position.set(PLANET_POS.x, PLANET_POS.y, PLANET_POS.z);
-  const planetBody = new T.Mesh(
-    new T.SphereGeometry(7.2, 32, 24),
-    new T.MeshStandardMaterial({
-      map: makePlanetTexture(T),
-      emissive: 0xffc8d8,
-      emissiveIntensity: 0.42,
-      roughness: 0.55,
-    })
-  );
+  // 실사풍 행성 (2026-12-07): Blender에서 구운 지표·높이·구름 텍스처 + 가장자리 대기 빛 + 먼지 고리
+  const planetTexLoader = new T.TextureLoader();
+  const planetMat = new T.MeshStandardMaterial({
+    map: makePlanetTexture(T),
+    emissive: 0xffc8d8,
+    emissiveIntensity: 0.42,
+    roughness: 0.9,
+    fog: false,
+  });
+  const planetBody = new T.Mesh(new T.SphereGeometry(7.2, 96, 64), planetMat);
   planetGroup.add(planetBody);
+  planetTexLoader.load('assets/sunset/planet-color.jpg', (tx) => {
+    tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4;
+    planetMat.map = tx; planetMat.emissiveMap = tx; planetMat.emissive.setHex(0xffffff); planetMat.emissiveIntensity = 0.5; planetMat.needsUpdate = true;
+  });
+  planetTexLoader.load('assets/sunset/planet-height.jpg', (tx) => { planetMat.bumpMap = tx; planetMat.bumpScale = 2.2; planetMat.needsUpdate = true; });
 
-  const planetRing = new T.Mesh(
-    new T.TorusGeometry(11.4, 0.58, 12, 48),
-    new T.MeshBasicMaterial({ color: 0xffe4a8, transparent: true, opacity: 0.78, fog: false })
-  );
+  // 구름 (지표보다 살짝 빠르게 흐름)
+  const planetCloudMat = new T.MeshStandardMaterial({ color: 0xfff6f4, transparent: true, opacity: 0, depthWrite: false, roughness: 1, emissive: 0xffe6ee, emissiveIntensity: 0.35, fog: false });
+  const planetClouds = new T.Mesh(new T.SphereGeometry(7.38, 72, 48), planetCloudMat);
+  planetBody.add(planetClouds);
+  planetTexLoader.load('assets/sunset/planet-clouds.jpg', (tx) => { planetCloudMat.alphaMap = tx; planetCloudMat.opacity = 0.92; planetCloudMat.needsUpdate = true; });
+
+  // 먼지·얼음 알갱이 고리 (가는 줄무늬가 겹친 반투명 띠)
+  const ringInner = 9.6, ringOuter = 14.2;
+  const ringGeo = new T.RingGeometry(ringInner, ringOuter, 160, 1);
+  { const pos = ringGeo.attributes.position, uv = ringGeo.attributes.uv;
+    for (let k = 0; k < pos.count; k++) { const r = Math.hypot(pos.getX(k), pos.getY(k)); uv.setXY(k, (r - ringInner) / (ringOuter - ringInner), 0.5); } }
+  const ringTex = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 4; const x = c.getContext('2d');
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let px = 0; px < 1024; px++) {
+      const u = px / 1023;
+      const edge = Math.min(1, u / 0.06) * Math.min(1, (1 - u) / 0.12);
+      const gap = Math.abs(u - 0.62) < 0.025 ? 0.12 : 1; // 카시니 틈 같은 빈 줄
+      const band = 0.45 + 0.55 * Math.abs(Math.sin(u * 37.0 + Math.sin(u * 91.0) * 0.8)) * (0.7 + rnd() * 0.3);
+      const a = Math.max(0, Math.min(1, edge * gap * band)) * 0.85;
+      const warm = 0.5 + 0.5 * Math.sin(u * 9.0);
+      x.fillStyle = `rgba(${Math.round(255)},${Math.round(214 + warm * 22)},${Math.round(176 + warm * 40)},${a.toFixed(3)})`;
+      x.fillRect(px, 0, 1, 4);
+    }
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
+  const planetRing = new T.Mesh(ringGeo, new T.MeshBasicMaterial({ map: ringTex, transparent: true, side: T.DoubleSide, depthWrite: false, fog: false }));
   planetRing.rotation.x = Math.PI * 0.36;
   planetRing.rotation.y = 0.22;
   planetGroup.add(planetRing);
 
+  // 대기: 가장자리로 갈수록 분홍빛이 진해지는 얇은 공기층
   const planetHalo = new T.Mesh(
-    new T.SphereGeometry(9.2, 24, 18),
-    new T.MeshBasicMaterial({ color: 0xffd1e8, transparent: true, opacity: 0.22, fog: false, depthWrite: false })
+    new T.SphereGeometry(7.2 * 1.1, 64, 40),
+    new T.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.BackSide, fog: false,
+      uniforms: { uColor: { value: new T.Color(0xffb8d0) } },
+      vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform vec3 uColor; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(clamp(1.0 - abs(dot(vN, vV)), 0.0, 1.0), 1.6); float a = smoothstep(0.0, 0.55, f) * (1.0 - smoothstep(0.75, 1.0, f)); gl_FragColor = vec4(uColor * a * 1.4, a); }',
+    })
   );
   planetGroup.add(planetHalo);
   root.add(planetGroup);
@@ -1295,7 +1361,7 @@ export function createSunsetHillTheme({
 
   // Blender 강아지 모델 불러오기 → 친구 강아지·내 반려견을 고퀄리티 모델로 바꿈
   try {
-    new GLTFLoader().load('assets/sunset/pet-dog-v1.glb', (g) => {
+    new GLTFLoader().load('assets/sunset/pet-dog-v2.glb', (g) => {
       DOG_TPL = g.scene.getObjectByName('DOG') || g.scene;
       for (const fr of friendActors) {
         if (!DOG_SPECIES[fr.species]) continue;
@@ -2222,6 +2288,7 @@ export function createSunsetHillTheme({
 
     // 1) 반려동물 행성 및 로비 천국의 문 스타일 무지개빛 포탈 베일 애니메이션 (15fps 쓰로틀로 GPU 업로드 75% 절감)
     planetBody.rotation.y += dt * 0.14;
+    planetClouds.rotation.y += dt * 0.035;
     planetRing.rotation.z = Math.sin(t * 0.35) * 0.06;
     if (!gateEntered && now - lastGateHoloDrawAt >= 66) {
       lastGateHoloDrawAt = now;
