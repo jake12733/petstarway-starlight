@@ -363,7 +363,7 @@ function createPetMesh(T, speciesId = 'maltese', scale = 1.0, customColors = nul
 
   // 원본 사진 그대로를 보여주는 원형 3D 초상화 배지 (펫 머리 위쪽에 은은하게 동반)
   let portraitBadge = null;
-  if (photoUrl) {
+  if (false && photoUrl) { // 2026-12-07 태현님 요청: 반려견 머리 위 원형 사진 제거
     const ringMat = new T.MeshBasicMaterial({ color: 0xffdf9e });
     const badgeGrp = new T.Group();
     badgeGrp.position.set(0, 0.96, 0.04);
@@ -391,7 +391,7 @@ function createPetMesh(T, speciesId = 'maltese', scale = 1.0, customColors = nul
   petNameSprite.scale.set(1.45, 0.36, 1);
   petNameSprite.position.set(0, portraitBadge ? 1.44 : 0.94, 0);
   petNameSprite.renderOrder = 15;
-  grp.add(petNameSprite);
+  // grp.add(petNameSprite); // 2026-12-07 태현님 요청: 반려견 머리 위 이름표 제거
 
   grp.scale.setScalar(scale);
   return { grp, tailPivot, legs, head, bodyMat, earMat, portraitBadge, normalEyes, emotionalFace, tears, petNameCanvas, petNameTex, ears };
