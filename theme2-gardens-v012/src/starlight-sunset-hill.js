@@ -7,7 +7,7 @@
  * - 다리가 이어지면 '오늘은 돌아갈게요' 또는 '마지막 인사하기(텍스트 입력 → 친구들과 반려동물 행성으로 배웅 컷신)' 선택
  */
 
-import { t, drawFittedCanvasText, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
+import { t, drawFittedCanvasText, applyKoMapToTree, getLang, I18N_FONT_STACK } from './starlight-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
@@ -1465,7 +1465,7 @@ export function createSunsetHillTheme({
     };
   } catch (e) { console.warn('[sunset] planet rainbow ring', e); }
 
-  // ===== 노을 언덕 하늘 전광판 (테마1 전광판 18.6×9.3의 2배 = 37.2×18.6) — "죽은 반려동물 만나는 공간" 소개 영상 (태현님 승인, 2026-12-07) =====
+  // ===== 노을 언덕 하늘 전광판 (테마1 전광판 18.6×9.3의 2배 = 37.2×18.6) — "죽은 반려동물 만나는 공간" 소개 영상 (태현님 승인, 2026-12-07) — 타이틀·자막은 9개 언어로 번역되어 영상 위에 그려짐 =====
   // 행성·무지개 링 바로 위 하늘에 세우고 언덕(입구) 쪽을 바라보게 함. 영상은 노을 언덕에 처음 들어올 때 불러와 반복 재생 (소리 없음)
   let sunsetBillboardUpdate = null;
   try {
@@ -1491,26 +1491,68 @@ export function createSunsetHillTheme({
     const glowTex2 = new T.CanvasTexture(gc2); glowTex2.colorSpace = T.SRGBColorSpace;
     const bbGlow = new T.Mesh(new T.PlaneGeometry(BB_W * 1.35, BB_H * 1.5), new T.MeshBasicMaterial({ map: glowTex2, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.6 }));
     bbGlow.position.z = -0.3; bbGroup.add(bbGlow);
-    // 화면: 영상이 준비되기 전에는 노을빛 단색, 준비되면 영상
-    const screenMat = new T.MeshBasicMaterial({ color: 0x5a2a4a, fog: false, toneMapped: false });
+    // 화면: 글자 없는 영상(sunset-billboard-v2-notext.mp4) 위에 타이틀·자막을 현재 언어로 그려 넣음 (번역 버튼을 누르면 바로 바뀜)
+    const BB_TEXT = {"label":{"ko":"PetStarWay  ·  노을 언덕","en":"PetStarWay  ·  Sunset Hill","ja":"PetStarWay  ·  夕焼けの丘","zh-CN":"PetStarWay  ·  落日山丘","zh-TW":"PetStarWay  ·  落日山丘","es":"PetStarWay  ·  Colina del Atardecer","fr":"PetStarWay  ·  Colline du Crépuscule","de":"PetStarWay  ·  Sonnenuntergangshügel","vi":"PetStarWay  ·  Đồi Hoàng Hôn"},"title":{"ko":"죽은 반려동물 만나는 공간","en":"A Place to Meet Your Departed Pet","ja":"亡くなったペットに会える場所","zh-CN":"与离世的宠物相见的地方","zh-TW":"與離世的寵物相見的地方","es":"Un lugar para reencontrarte con tu mascota fallecida","fr":"Un lieu pour retrouver votre animal disparu","de":"Ein Ort, um dein verstorbenes Haustier wiederzusehen","vi":"Nơi gặp lại thú cưng đã mất"},"titleSub":{"ko":"무지개다리 너머, 그리운 아이를 다시 만나는 곳","en":"Beyond the Rainbow Bridge, where you meet your beloved pet again","ja":"虹の橋の向こうで、恋しいあの子にもう一度会える場所","zh-CN":"在彩虹桥的彼端，与思念的它再次相逢","zh-TW":"在彩虹橋的彼端，與思念的牠再次相逢","es":"Más allá del Puente Arcoíris, donde vuelves a ver a quien extrañas","fr":"Au-delà du Pont Arc-en-ciel, là où l’on retrouve celui qui nous manque","de":"Jenseits der Regenbogenbrücke, wo du deinen Liebling wiedersiehst","vi":"Bên kia Cầu Vồng, nơi gặp lại bé yêu bạn hằng nhớ"},"s1":{"ko":"무지개다리를 건넌 아이가 기다리는 노을 언덕","en":"Sunset Hill, where your pet who crossed the Rainbow Bridge waits","ja":"虹の橋を渡ったあの子が待つ夕焼けの丘","zh-CN":"跨过彩虹桥的它正在等你的落日山丘","zh-TW":"跨過彩虹橋的牠正在等你的落日山丘","es":"La Colina del Atardecer, donde te espera quien cruzó el Puente Arcoíris","fr":"La Colline du Crépuscule, où vous attend celui qui a franchi le Pont Arc-en-ciel","de":"Der Sonnenuntergangshügel, wo dein Liebling hinter der Regenbogenbrücke wartet","vi":"Đồi Hoàng Hôn, nơi bé đã qua Cầu Vồng đang chờ bạn"},"s2":{"ko":"보고 싶던 그 모습 그대로, 다시 달려와요","en":"Just as you remember, running back to you","ja":"会いたかったあの姿のまま、また駆け寄ってきます","zh-CN":"还是你思念的模样，再次向你奔来","zh-TW":"還是你思念的模樣，再次向你奔來","es":"Tal como lo recuerdas, vuelve corriendo hacia ti","fr":"Tel que dans vos souvenirs, il revient vers vous en courant","de":"Genau so, wie du ihn vermisst, kommt er wieder angerannt","vi":"Vẫn dáng hình bạn nhớ mong, bé lại chạy về bên bạn"},"s3":{"ko":"못다 한 인사, 이제는 꼭 안아주세요","en":"Say the goodbye you never could, and hold them close","ja":"伝えきれなかった想いを、今度こそ抱きしめて","zh-CN":"没说完的告别，这次请紧紧拥抱它","zh-TW":"沒說完的告別，這次請緊緊擁抱牠","es":"Di el adiós que quedó pendiente y abrázalo fuerte","fr":"Dites l’au revoir resté en suspens, et serrez-le fort","de":"Sag, was ungesagt blieb, und nimm ihn fest in den Arm","vi":"Lời chào còn dang dở, giờ hãy ôm bé thật chặt"},"s4":{"ko":"함께 걷던 산책길을 한 번 더","en":"One more walk down the path you shared","ja":"一緒に歩いた散歩道を、もう一度","zh-CN":"再一起走一次熟悉的散步小路","zh-TW":"再一起走一次熟悉的散步小路","es":"Un paseo más por el camino que compartían","fr":"Une promenade de plus sur votre chemin d’autrefois","de":"Noch einmal den gemeinsamen Spazierweg entlang","vi":"Thêm một lần dạo bước trên con đường quen"},"s5":{"ko":"강아지도, 고양이도, 모든 아이들이 기다려요","en":"Dogs, cats, every beloved pet is waiting","ja":"犬も猫も、すべての子が待っています","zh-CN":"狗狗、猫咪，所有的宝贝都在等你","zh-TW":"狗狗、貓咪，所有的寶貝都在等你","es":"Perros, gatos… todos te están esperando","fr":"Chiens, chats… tous vous attendent","de":"Hunde, Katzen – alle Lieblinge warten auf dich","vi":"Cún, mèo, tất cả các bé đều đang chờ"},"s6":{"ko":"PetStarWay 노을 언덕에서 다시 만나요","en":"See you again on PetStarWay Sunset Hill","ja":"PetStarWay 夕焼けの丘で、また会いましょう","zh-CN":"在 PetStarWay 落日山丘再相见","zh-TW":"在 PetStarWay 落日山丘再相見","es":"Nos vemos de nuevo en la Colina del Atardecer de PetStarWay","fr":"À bientôt sur la Colline du Crépuscule de PetStarWay","de":"Auf Wiedersehen am PetStarWay-Sonnenuntergangshügel","vi":"Hẹn gặp lại tại Đồi Hoàng Hôn PetStarWay"}};
+    const bbTr = (k) => { const m = BB_TEXT[k]; return ((m && (m[getLang()] || m.en || m.ko)) || '').normalize('NFC'); };
+    const BB_SUBS = [ // [시작초, 끝초, 키] — 영상 타임라인과 같은 순서·타이밍
+      [6.0, 10.5, 's1'], [10.8, 15.5, 's2'], [15.8, 20.5, 's3'], [20.8, 25.5, 's4'], [25.8, 30.5, 's5'], [30.6, 37.5, 's6'],
+    ];
+    const BB_LEN = 38.0, CW = 1280, CH = 640;
+    const bbCanvas = document.createElement('canvas'); bbCanvas.width = CW; bbCanvas.height = CH; const bx = bbCanvas.getContext('2d');
+    const bbTex = new T.CanvasTexture(bbCanvas); bbTex.colorSpace = T.SRGBColorSpace; bbTex.minFilter = T.LinearFilter; bbTex.magFilter = T.LinearFilter; bbTex.generateMipmaps = false;
+    const screenMat = new T.MeshBasicMaterial({ map: bbTex, fog: false, toneMapped: false });
     const screen = new T.Mesh(new T.PlaneGeometry(BB_W, BB_H), screenMat);
     screen.position.z = 0.02; bbGroup.add(screen);
-    let bbVideo = null;
+    const ease = (v) => (v < 0 ? 0 : v > 1 ? 1 : v * v * (3 - 2 * v));
+    const fitFont = (text, weight, size, minSize, maxW) => { let s = size; do { bx.font = `${weight} ${s}px ${I18N_FONT_STACK}`; if (bx.measureText(text).width <= maxW) break; s -= 2; } while (s > minSize); return s; };
+    const drawOverlay = (t) => {
+      bx.textAlign = 'center'; bx.textBaseline = 'middle';
+      if (t < 6.2) { // 타이틀 카드
+        const a = ease(t / 1.0) * (1 - ease((t - 5.2) / 1.0));
+        bx.save(); bx.globalAlpha = a;
+        fitFont(bbTr('label'), 500, 26, 16, 1100); bx.fillStyle = '#ffd9a8'; bx.fillText(bbTr('label'), CW / 2, CH / 2 - 118);
+        const sc = 0.94 + 0.06 * ease(t / 2.2); bx.translate(CW / 2, CH / 2 - 20); bx.scale(sc, sc);
+        fitFont(bbTr('title'), 800, 74, 34, 1180); bx.shadowColor = 'rgba(255,170,120,0.85)'; bx.shadowBlur = 28; bx.fillStyle = '#ffffff'; bx.fillText(bbTr('title'), 0, 0);
+        bx.shadowBlur = 0; bx.scale(1 / sc, 1 / sc);
+        fitFont(bbTr('titleSub'), 400, 30, 18, 1160); bx.fillStyle = '#ffe9f2'; bx.fillText(bbTr('titleSub'), 0, 86);
+        bx.restore();
+      }
+      for (const [s0, s1, k] of BB_SUBS) { // 자막
+        if (t < s0 || t > s1) continue;
+        const a = ease((t - s0) / 0.6) * (1 - ease((t - (s1 - 0.6)) / 0.6)); if (a <= 0) continue;
+        const text = bbTr(k);
+        bx.save(); bx.globalAlpha = a;
+        fitFont(text, 600, 38, 20, 1120); const tw = bx.measureText(text).width;
+        const bw = tw + 72, bh = 66, bxx = (CW - bw) / 2, byy = CH - 108;
+        bx.fillStyle = 'rgba(28,14,36,0.55)'; bx.beginPath(); bx.roundRect(bxx, byy, bw, bh, 33); bx.fill();
+        bx.fillStyle = '#fff'; bx.shadowColor = 'rgba(0,0,0,0.45)'; bx.shadowBlur = 6; bx.fillText(text, CW / 2, byy + bh / 2 + 1);
+        bx.restore();
+      }
+      if (t > BB_LEN - 5.2) { // 끝 타이틀
+        const a = ease((t - (BB_LEN - 5.2)) / 1.0);
+        bx.save(); bx.globalAlpha = a; fitFont(bbTr('title'), 800, 52, 28, 1180); bx.shadowColor = 'rgba(255,170,120,0.8)'; bx.shadowBlur = 22; bx.fillStyle = '#fff'; bx.fillText(bbTr('title'), CW / 2, 120); bx.restore();
+      }
+    };
+    let bbVideo = null, bbVideoReady = false, lastDraw = -1;
     const startVideo = () => {
       if (bbVideo) { if (bbVideo.paused) bbVideo.play().catch(() => {}); return; }
       bbVideo = document.createElement('video');
-      bbVideo.src = 'assets/sunset/sunset-billboard-v1.mp4?v=20261207bb1';
+      bbVideo.src = 'assets/sunset/sunset-billboard-v2-notext.mp4?v=20261207bb2';
       bbVideo.muted = true; bbVideo.loop = true; bbVideo.playsInline = true; bbVideo.preload = 'auto'; bbVideo.crossOrigin = 'anonymous';
       bbVideo.setAttribute('muted', ''); bbVideo.setAttribute('playsinline', '');
-      bbVideo.addEventListener('loadeddata', () => {
-        const vt = new T.VideoTexture(bbVideo); vt.colorSpace = T.SRGBColorSpace; vt.minFilter = T.LinearFilter; vt.magFilter = T.LinearFilter; vt.generateMipmaps = false;
-        screenMat.map = vt; screenMat.color.setHex(0xffffff); screenMat.needsUpdate = true;
-      }, { once: true });
+      bbVideo.addEventListener('loadeddata', () => { bbVideoReady = true; }, { once: true });
       bbVideo.play().catch(() => { window.addEventListener('pointerdown', () => bbVideo.play().catch(() => {}), { once: true }); }); // 자동재생이 막히면 첫 터치·클릭 때 재생
     };
+    const drawScreen = (t) => {
+      if (bbVideoReady && bbVideo.readyState >= 2) { bx.drawImage(bbVideo, 0, 0, CW, CH); drawOverlay(bbVideo.currentTime % BB_LEN); }
+      else { bx.fillStyle = '#5a2a4a'; bx.fillRect(0, 0, CW, CH); drawOverlay(1.5); } // 영상 준비 전: 노을빛 바탕 + 타이틀
+      bbTex.needsUpdate = true;
+    };
+    window.addEventListener('petstarway-lang-change', () => { lastDraw = -1; }); // 언어가 바뀌면 다음 프레임에 바로 다시 그림
     let lastBbTick = 0;
     sunsetBillboardUpdate = (t) => {
       if (t - lastBbTick > 1.0) { lastBbTick = t; startVideo(); } // 노을 언덕에 있는 동안만 불러오고 재생 유지
+      if (lastDraw < 0 || t - lastDraw >= 1 / 30) { lastDraw = t; drawScreen(t); } // 화면은 초당 30번까지만 갱신
       bbGlow.material.opacity = 0.5 + 0.12 * Math.sin(t * 1.1);
     };
     // 노을 언덕을 떠나면(업데이트가 멈추면) 영상도 일시정지
