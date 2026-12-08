@@ -62,8 +62,12 @@
   const say = (t) => { msg.textContent = t; msg.classList.add('on'); };
   const base = location.href.replace(/lh-pay\.html.*$/, 'index.html');
   let tried = false;
+  let liveP = null;
+  const liveSite = () => liveP ||= (async () => { if (/(^|\.)petstarway\.com$/i.test(location.hostname)) return true; try { const c = await (await fetch('account-config.json', { cache: 'no-store' })).json(); return c?.mode === 'cognito'; } catch { return !/github\.io$|^localhost$|^127\./.test(location.hostname); } })();
   async function open() {
     if (tried) { location.reload(); return; }            // 결제창을 닫은 뒤 다시 열 때는 새로 불러와 깨끗한 상태로
+    // 본섭에서는 이 테스트 결제 페이지를 쓰지 않음: 서버 주문(토스 상점 키) 결제는 자리 등록 화면에서만 진행
+    if (await liveSite()) { go.disabled = true; go.textContent = '자리 등록 화면에서 결제해 주세요'; say('이 페이지는 미리보기용 테스트 결제 페이지예요. 자리로 돌아가 자리 등록에서 결제해 주세요.'); return; }
     tried = true; go.disabled = true; go.textContent = '결제창 여는 중…'; msg.classList.remove('on');
     try {
       if (typeof window.TossPayments !== 'function') throw Error('토스 결제 모듈을 불러오지 못했어요. 네트워크를 확인해 주세요.');
