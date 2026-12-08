@@ -36,6 +36,11 @@ export const PALACE_MODELS = {
   lotus: { fit: { x: 3 }, rot: 0, shadow: false, tint: [[0.3, '#4f8a3c'], [1, '#e7a3b8']] },
   rocks: { fit: { x: 3.4 }, rot: 0, tint: [[0.25, '#7d7a70'], [1, '#9a978d']] },
   persimmon: { fit: { y: 6.5 }, rot: 0 },
+  // ── 둘레 산 (Tripo로 깎은 산 4종, 자리는 Blender가 정함) ──
+  mtnGranite: { fit: { x: 120 }, rot: 0, shadow: false, sink: 10, tint: [[0.55, '#3f6b34'], [1, '#c9b3a6']] },
+  mtnRidge: { fit: { x: 150 }, rot: Math.PI / 2, shadow: false, sink: 22, tint: [[0.7, '#3d6a32'], [1, '#8f8a7e']] },
+  mtnCliff: { fit: { x: 85 }, rot: 0, shadow: false, sink: 14, tint: [[0.4, '#3f6b34'], [1, '#9a948a']] },
+  mtnHill: { fit: { x: 110 }, rot: 0, shadow: false, sink: 9, tint: [[1, '#46773a']] },
 };
 
 // ---------- 배치표 (나중에 3D 모델을 만들 때도 이 숫자를 기준으로) ----------
@@ -61,7 +66,7 @@ export const PALACE = {
   isle: { x: -90, z: -6, r: 5.5, y: 0.3 },                  // 정자 섬
   bridge: { z: -6, x0: -74.5, x1: -84.5, w: 1.5, top: 1.3 }, // 동쪽 기슭(둘레길 쪽) → 섬 (x 방향)
   entrance: { z: 103 },                                     // 남쪽 고개 마을 입구
-  map: 'map-v2.glb',                                        // Blender 지형 v2: 능선·계곡·화강암 봉우리를 깎은 산 (tmp/scripts/t3_map.py)
+  map: 'map-v3.glb',                                        // Blender 지형 v3: 낮은 숲 산자락 + 큰 산 자리표 (큰 산 모양은 Tripo 모델) (tmp/scripts/t3_map.py base)
 };
 
 const smooth01 = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
@@ -656,6 +661,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
         const pts = JSON.parse(g.scene.userData?.t3_points || '{}'), mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
         (pts.trees || []).forEach(([x, y, z, s], i) => { if (!mob || i % 2 === 0) pine(x, z, s, y, true); });
         (pts.rocks || []).forEach(([x, y, z, s]) => place('rocks', { x, y: y - 0.9 * s, z, s, ry: rnd() * 6 }));
+        (pts.mtns || []).forEach(([k, x, y, z, ry, s]) => { if (PALACE_MODELS[k]) place(k, { x, y: y - (PALACE_MODELS[k].sink ?? 10) * s, z, s, ry }); }); // 산 모델 밑동(평평한 바닥)이 안 보이게 묻음
       } catch (e) { console.warn('[theme3] map points', e); }
       loadModels();
       renderer.shadowMap.needsUpdate = true;
