@@ -61,20 +61,10 @@ export const PALACE = {
   isle: { x: -90, z: -6, r: 5.5, y: 0.3 },                  // 정자 섬
   bridge: { z: -6, x0: -74.5, x1: -84.5, w: 1.5, top: 1.3 }, // 동쪽 기슭(둘레길 쪽) → 섬 (x 방향)
   entrance: { z: 103 },                                     // 남쪽 고개 마을 입구
-  map: 'map-v1.glb',                                        // Blender 지형 (tmp/scripts/t3_map.py)
+  map: 'map-v2.glb',                                        // Blender 지형 v2: 능선·계곡·화강암 봉우리를 깎은 산 (tmp/scripts/t3_map.py)
 };
 
 const smooth01 = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
-export function mountH(x, z) {
-  const r = Math.hypot(x, z), FOOT = PALACE.ring.footR; if (r <= FOOT) return 0;
-  const th = Math.atan2(x, z);
-  let H = 46 + 18 * Math.sin(3 * th + 0.7) + 12 * Math.sin(5 * th + 2.1) + 7 * Math.sin(9 * th + 0.3);
-  H *= 1 - 0.55 * Math.exp(-((th / 0.38) ** 2));
-  const s = smooth01((r - FOOT) / 62);
-  const det = (2.6 * Math.sin(x * 0.11 + 1.3) * Math.sin(z * 0.13 + 0.4) + 1.4 * Math.sin(x * 0.27 - z * 0.21)) * s;
-  const far = Math.max(0, r - 175) * 0.12 * (1 + 0.4 * Math.sin(4 * th + 1.0));
-  return H * s + det * (0.4 + s) + far;
-}
 
 export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '궁궐 마당', nickname = null, samplePhotos = true, useModels = true }) {
   const P = PALACE;
@@ -476,7 +466,6 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       picks.forEach((n, i) => { q.setFromAxisAngle(new T.Vector3(0, 1, 0), n.nx > 0 ? Math.PI / 2 : -Math.PI / 2); m4.compose(new T.Vector3(n.x + n.nx * 0.04, n.y, n.z), q, new T.Vector3(1, 1, 1)); im.setMatrixAt(i, m4); n.sample = name; });
       P_().add(im);
     }));
-    loadModels();
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     if (nickname) { playerTag = nameSprite(nickname()); visitor.g.add(playerTag); }
@@ -637,13 +626,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     { const [x, z] = polar(92, 99); obj('jangdok', x, z, faceCenter(x, z), 1, [4.6, 4.6]); }
     { const [x, z] = polar(84, 100); obj('persimmon', x, z, 1, 1, [1, 1]); }
     for (let i = 0, m = 0; i < 200 && m < (lowEnd ? 22 : 44); i++) {
-      const deg = 98 + rnd() * 38, r = 88 + rnd() * 30, [x, z] = polar(deg, r); const y = mountH(x, z); if (y > 6) continue;
+      const deg = 98 + rnd() * 38, r = 86 + rnd() * 22, [x, z] = polar(deg, r), y = 0;
       obj('bamboo', x, z, rnd() * 6, 0.85 + rnd() * 0.35, r < P.ring.walkR ? [1.4, 1.4] : null, y); m++;
-    }
-    // 산자락 숲 (Blender 산 위, 걸을 수 있는 범위 밖)
-    for (let i = 0, m = 0; i < 900 && m < (lowEnd ? 70 : 150); i++) {
-      const t = rnd() * Math.PI * 2, r = 112 + rnd() * 60, x = Math.sin(t) * r, z = Math.cos(t) * r, y = mountH(x, z);
-      if (y > 30) continue; pine(x, z, 1.5 + rnd() * 1.1, y - 0.2, true); m++;
     }
   }
 
@@ -667,8 +651,15 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       });
       scene.add(g.scene);
       if (outerPlane) outerPlane.visible = false;
+      // Blender가 고른 산 위 소나무·바위 자리 (완만한 숲 띠 · 가파른 바위 면)
+      try {
+        const pts = JSON.parse(g.scene.userData?.t3_points || '{}'), mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+        (pts.trees || []).forEach(([x, y, z, s], i) => { if (!mob || i % 2 === 0) pine(x, z, s, y, true); });
+        (pts.rocks || []).forEach(([x, y, z, s]) => place('rocks', { x, y: y - 0.9 * s, z, s, ry: rnd() * 6 }));
+      } catch (e) { console.warn('[theme3] map points', e); }
+      loadModels();
       renderer.shadowMap.needsUpdate = true;
-    }, undefined, (e) => { console.warn('[theme3] map', e); mountains(); });
+    }, undefined, (e) => { console.warn('[theme3] map', e); mountains(); loadModels(); });
   }
 
   // ---------- 위치 이름 ----------
