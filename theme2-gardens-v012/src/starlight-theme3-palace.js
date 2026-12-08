@@ -615,7 +615,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     }
   }
   function cutBridgeCurls() { // 다리 양 끝에서 안쪽으로 말려 들어온 난간 끝을 지워 드나드는 폭을 넓힘 (두 다리는 같은 모델을 180° 돌린 것이라 남쪽 다리 기준으로 한 번만)
-    const I = P.isle, Pd = P.pond, B = P.bridge, zP = I.z + 2.4, zQ = I.z + Pd.r + 1.2, mI = new T.Matrix4(), mW = new T.Matrix4(), v = new T.Vector3(), c = new T.Vector3();
+    const I = P.isle, Pd = P.pond, B = P.bridge, zP = I.z + 2.4, zQ = I.z + Pd.r + 2.0, mI = new T.Matrix4(), mW = new T.Matrix4(), v = new T.Vector3(), c = new T.Vector3();
     scene.traverse((m) => {
       if (!m.isInstancedMesh || m.name !== 'model-bridge') return;
       m.getMatrixAt(0, mI); mW.multiplyMatrices(m.matrixWorld, mI);
@@ -629,8 +629,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       const inv = new T.Matrix4().copy(mW).invert(), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
       for (let i = 0; i < pos.count; i++) {
         v.fromBufferAttribute(pos, i); if (v.x === 0 && v.y === 0 && v.z === 0) continue; v.applyMatrix4(mW);
-        const k = sm(zQ - 1.4, zQ - 0.3, v.z); if (k <= 0) continue;
-        if (v.z > zQ - 1.2 && v.y < 0.1) v.y = Math.min(v.y, -0.1); else continue; // 밑면만 바닥 속으로 (높이는 그대로 = 연못 테두리 0.42와 같음)
+        const k = sm(zQ - 1.3, zQ - 0.05, v.z); if (k <= 0) continue;
+        v.y -= 0.39 * k; // 다리 끝이 바닥으로 자연스럽게 내려앉음 (끝 윗면 0.42 → 약 0.03, 밑부분은 박석 아래로 묻힘) — 따로 계단·디딤돌 없이 다리 돌 그대로
         v.applyMatrix4(inv); pos.setXYZ(i, v.x, v.y, v.z); cut++;
       }
       if (cut) { pos.needsUpdate = true; g.computeBoundingSphere(); g.computeBoundingBox(); m.geometry = g; }
@@ -794,14 +794,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const PV = P.pavilion; place('pavilion', { x: I.x, y: PV.floor - 0.63 / 0.6 * PV.s, z: I.z, s: PV.s, ry: PV.ry });
     // 다리: 마당 쪽이 낮은 끝(0.42m) · 정자 쪽이 높은 끝(약 1m = 정자 바닥) → 같은 돌다리가 정자 받침 위까지 그대로 올라가 난간 터진 곳으로 이어짐
     //   (따로 디딤판·계단 없이 다리 하나로 연결해 색·재질이 이어지게, 정자 모델의 모서리 계단은 지움 — 2026-12-08 태현님 요청)
-    const pvEdge = 2.4, zPlaza = Pd.r + 1.2, brLen = zPlaza - pvEdge, brD = brLen / 0.6 - 0.2;
-    { // 기슭 쪽 다리 끝 앞 돌계단 2단 — 다리 끝(0.42m)이 바닥 위에 떠 보이지 않게 연못 테두리와 같은 돌로 받쳐 내려옴 (2026-12-08 태현님 요청)
-      const SW = 2.6, pm = M.paving.map ? M.paving.map.clone() : null; if (pm) { pm.needsUpdate = true; pm.repeat.set(1.3, 0.25); } const mats = new T.MeshStandardMaterial({ color: 0xb4b5b0, roughness: 0.92, map: pm }); // 다리 끝 돌(회색) 톤 + 박석 무늬
-      for (const sgn of [1, -1]) for (const [h, d0, d1] of [[0.3, 0, 0.36], [0.15, 0.36, 0.72]]) {
-        const st = new T.Mesh(new T.BoxGeometry(SW, h, d1 - d0 + 0.02), mats);
-        st.position.set(B.x, h / 2, I.z + sgn * (zPlaza + (d0 + d1) / 2 - 0.01)); st.castShadow = st.receiveShadow = true; scene.add(st); walkExtra.push(st);
-      }
-    }
+    const pvEdge = 2.4, zPlaza = Pd.r + 2.0, brLen = zPlaza - pvEdge, brD = brLen / 0.6 - 0.2;
     place('bridge', { x: B.x, y: 0, z: I.z + (pvEdge + zPlaza) / 2, s: 0.6, ry: 0, d: brD });         // 남쪽 기슭(대문 쪽) → 정자
     place('bridge', { x: B.x, y: 0, z: I.z - (pvEdge + zPlaza) / 2, s: 0.6, ry: Math.PI, d: brD });   // 정자 → 북쪽 기슭(정전 쪽)
     scheduleBake();
