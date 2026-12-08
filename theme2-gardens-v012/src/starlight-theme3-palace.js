@@ -692,8 +692,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
         if (op.lamp !== false) { const [a, b] = L(0.17, 0.25); B(cx - OW * 0.3, cx + OW * 0.3, a, b, fY + OH / 2 + 0.06, fY + OH / 2 + 0.12, brass); B(cx - OW * 0.28, cx + OW * 0.28, a, b, fY + OH / 2 + 0.05, fY + OH / 2 + 0.06, lampM); }
       };
       { const ar = 672 / 1584, PW = 3.6, OH = PW * ar + 2 * (0.07 + 0.12); portrait('hanbok-walk.jpg', 0, F1 + 1.52 + OH / 2, lB - 0.12, 0, PW, { ar, mat: 0.07, mold: 0.12, lamp: false }); }
-      for (const [k, x] of [[3, 1.6], [4, 4.9], [5, 8.2]]) portrait(k, x, F2 + 1.78, W2[2] + 0.02, Math.PI, 0.86);
-      portrait(6, 4.8, F3 + 1.55, -2.63, Math.PI, 0.62); portrait(2, 1.2, F3 + 1.55, -2.63, Math.PI, 0.62); portrait(7, 0, F3 + 1.55, 2.63, 0, 0.62); portrait(8, -4.8, F3 + 1.55, 2.63, 0, 0.62); portrait(1, 4.8, F3 + 1.55, 2.63, 0, 0.62); }
+      for (const [k, x] of [[3, 0.85], [4, 4.8], [5, 8.75]]) portrait(k, x, F2 + 1.7, W2[2] + 0.02, Math.PI, 1.3);
+      portrait(6, 4.8, F3 + 1.45, -2.63, Math.PI, 0.85); portrait(2, 1.15, F3 + 1.45, -2.63, Math.PI, 0.85); portrait(7, 0, F3 + 1.45, 2.63, 0, 0.85); portrait(8, -4.8, F3 + 1.45, 2.63, 0, 0.85); portrait(1, 4.8, F3 + 1.45, 2.63, 0, 0.85); }
     B(-1.5, 1.5, lB - 1.3, lB - 0.5, F1, F1 + 0.12, walnut); B(-1.3, 1.3, lB - 1.2, lB - 0.6, F1 + 0.12, F1 + 0.95, oak); B(-1.32, 1.32, lB - 1.22, lB - 0.58, F1 + 0.95, F1 + 0.99, brass);
     const top = F1 + 0.99, za = lB - 0.9;
     const star = new T.Mesh(new T.OctahedronGeometry(0.26, 0), new T.MeshStandardMaterial({ color: 0xfff1c0, emissive: 0xffd77a, emissiveIntensity: 1.6, roughness: 0.3 })); star.position.set(0, top + 0.24, Z(za)); star.scale.set(0.6, 0.8, 0.6); P0.add(star);
@@ -724,7 +724,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     for (const x of [1.9, 3.0, 4.1]) for (const l of [-0.95, 0.95]) { B(x - 0.22, x + 0.22, l - 0.2, l + 0.2, F3 + 0.42, F3 + 0.48, oak); B(x - 0.05, x + 0.05, l - 0.05, l + 0.05, F3, F3 + 0.42, walnut); }
     CB(1.2, 4.8, -1.2, 1.2, F3 - 0.3, F3 + 1.2);
     B(-5.8, 0.4, 1.95, 2.45, F3 + 0.4, F3 + 0.48, oak); for (const x of [-5.6, -2.7, 0.1]) B(x, x + 0.1, 2.0, 2.4, F3, F3 + 0.4, walnut); CB(-5.8, 0.4, 1.9, 2.5, F3 - 0.3, F3 + 0.7);
-    { B(5.2, 5.6, -2.1, -1.7, F3, F3 + 1.0, walnut); const bk = new T.Mesh(new T.BoxGeometry(0.5, 0.04, 0.36), M.frame); bk.position.set(5.4, F3 + 1.04, Z(-1.9)); bk.rotation.x = -0.25; P0.add(bk); CB(5.15, 5.65, -2.15, -1.65, F3 - 0.3, F3 + 1.3); }
+    { B(6.2, 6.6, -2.1, -1.7, F3, F3 + 1.0, walnut); const bk = new T.Mesh(new T.BoxGeometry(0.5, 0.04, 0.36), M.frame); bk.position.set(6.4, F3 + 1.04, Z(-1.9)); bk.rotation.x = -0.25; P0.add(bk); CB(6.15, 6.65, -2.15, -1.65, F3 - 0.3, F3 + 1.3); }
     pendant(2.2, 0, C3, 0.9); pendant(3.8, 0, C3, 0.9);
     // ---------- 바깥 2층 현판 ----------
     { const sg = canvasTex(320, 128, (g, w, h) => { g.fillStyle = '#1f2f4a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c56a'; g.lineWidth = 9; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#f5e2a8'; g.font = 'bold 64px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('별빛전', w / 2, h / 2 + 3); });
