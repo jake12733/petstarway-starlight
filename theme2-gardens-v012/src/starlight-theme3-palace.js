@@ -776,8 +776,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     // 층별 안내 · 전시 (입구 서쪽)
     { const t = panelTex('별빛전 층별 안내', ['3F  별빛 가족실 · 프리미엄 ' + cnt[2] + '자리', '2F  봉안실 · ' + cnt[1] + '자리', '1F  추모홀 · ' + cnt[0] + '자리', '계단은 입구 동쪽에 있어요']);
       B(-3.75, -3.65, -3.65, -3.55, F1, F1 + 1.0, walnut); box(1.3, 1.0, 0.06, walnut, -3.7, F1 + 1.55, Z(-3.6), P0, false); vPlane(t, 1.2, 0.9, -3.7, F1 + 1.55, -3.64, 0); CB(-4.4, -3.0, -3.7, -3.5, -Infinity, F1 + 2); }
-    wallPanel('별빛전 이야기', ['궁궐 정전을 본뜬 3층 집이에요.', '1층 추모홀에서 인사하고,', '2층 봉안실 · 3층 가족실에서', '아이를 만나요.'], -8.6, F1 + 1.9, ys[0] + 0.07, Math.PI, 1.7);
-    wallPanel('봉안 안내', ['칸을 누르면 자리 번호가 보여요.', '번호로 자리를 찾아오세요.', '꽃 · 편지는 추모단 앞에.'], -5.2, F1 + 1.9, ys[0] + 0.07, Math.PI, 1.7);
+    wallPanel('별빛전 이야기', ['궁궐 정전을 본뜬 3층 집이에요.', '1층 추모홀에서 인사하고,', '2층 봉안실 · 3층 가족실에서', '아이를 만나요.'], -8.12, F1 + 1.9, ys[0] + 0.07, Math.PI, 1.58);
+    wallPanel('봉안 안내', ['칸을 누르면 자리 번호가 보여요.', '번호로 자리를 찾아오세요.', '꽃 · 편지는 추모단 앞에.'], -9.88, F1 + 1.9, ys[0] + 0.07, Math.PI, 1.58);
     { B(-7.4, -6.2, -4.3, -3.5, F1, F1 + 0.95, oak); B(-7.35, -6.25, -4.25, -3.55, F1 + 0.95, F1 + 1.6, glass); const fig = hanbokFigure(); fig.scale.setScalar(0.5); fig.position.set(-6.8, F1 + 0.955, Z(-3.9)); fig.rotation.y = Math.PI; fig.name = 'hanbok-figure'; P0.add(fig);
       { // Tripo 피규어 (한복 소녀 + 말티즈) · 로드되면 임시 피규어를 대신함
         const fu = (globalThis.__glbMap || {})['hanbok-figure-v1.glb'] || assetBase + 'theme3/models/hanbok-figure-v1.glb';
@@ -1038,7 +1038,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     }
     uv.needsUpdate = true;
     const url = (globalThis.__glbMap || {})['lattice-hunmin.jpg'] || assetBase + 'theme3/tex/lattice-hunmin.jpg';
-    const go = (n) => new T.TextureLoader().load(url, (tx) => { tx.flipY = false; tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping; im.geometry = g; im.computeBoundingSphere(); mat.map = tx; if (mat.emissive) { mat.emissive.set(0xfff2dc); mat.emissiveMap = tx; mat.emissiveIntensity = 0.13; } mat.needsUpdate = true; renderer.shadowMap.needsUpdate = true; }, undefined, () => { if (n < 3) setTimeout(() => go(n + 1), 1500 * (n + 1)); });
+    const go = (n) => new T.TextureLoader().load(url, (tx) => { tx.flipY = false; tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping; im.geometry = g; im.computeBoundingSphere(); muralSplit(im, g); mat.map = tx; if (mat.emissive) { mat.emissive.set(0xfff2dc); mat.emissiveMap = tx; mat.emissiveIntensity = 0.13; } mat.needsUpdate = true; renderer.shadowMap.needsUpdate = true; }, undefined, () => { if (n < 3) setTimeout(() => go(n + 1), 1500 * (n + 1)); });
     go(0);
   }
 
@@ -1099,6 +1099,31 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     // 버선코 (치마 밑으로 살짝)
     for (const sx of [-1, 1]) add(sph(1, 14, 10), white, sx * 0.07, 0.07, 0.29, 0.035, 0.022, 0.05, 0, sx * -0.2, 0);
     return G;
+  }
+
+  // 1층 앞벽(남쪽) 창살 안쪽 면 → 천상열차분야지도 벽지 (서쪽 · 동쪽 반쪽 벽 하나씩, 판넬을 가로질러 한 장으로 펼침)
+  function muralSplit(im, g) {
+    const pos = g.getAttribute('position'), nor = g.getAttribute('normal'), M = new T.Matrix4(); im.getMatrixAt(0, M); M.premultiply(im.matrixWorld);
+    const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), n = new T.Vector3(), e = new T.Vector3();
+    const zW = PALACE.hall.zC - PALACE.hall.ys[0], halves = { w: { x0: -10.7, x1: -2.9, p: [], n: [], u: [] }, e: { x0: 2.9, x1: 10.7, p: [], n: [], u: [] } };
+    for (let t = 0; t < pos.count; t += 3) {
+      a.fromBufferAttribute(pos, t).applyMatrix4(M); b.fromBufferAttribute(pos, t + 1).applyMatrix4(M); c.fromBufferAttribute(pos, t + 2).applyMatrix4(M);
+      n.subVectors(b, a).cross(e.subVectors(c, a)).normalize();
+      const cx = (a.x + b.x + c.x) / 3, cy = (a.y + b.y + c.y) / 3, cz = (a.z + b.z + c.z) / 3;
+      if (n.z > -0.9 || Math.abs(cz - zW) > 0.25 || cy > 7.5 || cy < 3.0 || Math.abs(cx) < 2.6) continue;
+      const H = cx < 0 ? halves.w : halves.e;
+      for (const [q, v] of [[0, a], [1, b], [2, c]]) { H.p.push(pos.getX(t + q), pos.getY(t + q), pos.getZ(t + q)); if (nor) H.n.push(nor.getX(t + q), nor.getY(t + q), nor.getZ(t + q)); H.u.push(cx < 0 ? (-2.9 - v.x) / 7.8 : (10.7 - v.x) / 7.8, (7.15 - v.y) / 3.75); pos.setXYZ(t + q, 0, 0, 0); }
+    }
+    pos.needsUpdate = true;
+    for (const [k, H] of Object.entries(halves)) {
+      if (!H.p.length) continue;
+      const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(H.p, 3)); if (H.n.length) gg.setAttribute('normal', new T.Float32BufferAttribute(H.n, 3)); else gg.computeVertexNormals(); gg.setAttribute('uv', new T.Float32BufferAttribute(H.u, 2));
+      const mm = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.1 });
+      const m = new T.Mesh(gg, mm); m.matrixAutoUpdate = false; m.matrix.copy(M); m.receiveShadow = true; m.name = 'mural-' + k; scene.add(m);
+      const url = (globalThis.__glbMap || {})['mural-cheonsang-' + k + '.jpg'] || assetBase + 'theme3/tex/mural-cheonsang-' + k + '.jpg';
+      const go = (nn) => new T.TextureLoader().load(url, (tx) => { tx.flipY = false; tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; mm.map = tx; mm.emissiveMap = tx; mm.needsUpdate = true; }, undefined, () => { if (nn < 3) setTimeout(() => go(nn + 1), 1500 * (nn + 1)); });
+      go(0);
+    }
   }
 
   // 텍스처가 안 만들어진 모델용: 모델 높이(0~1) 구간별 색 + 약간의 얼룩 (tint: [[까지높이, 색], ...])
