@@ -1024,7 +1024,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     }
     uv.needsUpdate = true;
     const url = (globalThis.__glbMap || {})['lattice-hunmin.jpg'] || assetBase + 'theme3/tex/lattice-hunmin.jpg';
-    const go = (n) => new T.TextureLoader().load(url, (tx) => { tx.flipY = false; tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping; im.geometry = g; im.computeBoundingSphere(); mat.map = tx; mat.needsUpdate = true; renderer.shadowMap.needsUpdate = true; }, undefined, () => { if (n < 3) setTimeout(() => go(n + 1), 1500 * (n + 1)); });
+    const go = (n) => new T.TextureLoader().load(url, (tx) => { tx.flipY = false; tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping; im.geometry = g; im.computeBoundingSphere(); mat.map = tx; if (mat.emissive) { mat.emissive.set(0xfff2dc); mat.emissiveMap = tx; mat.emissiveIntensity = 0.13; } mat.needsUpdate = true; renderer.shadowMap.needsUpdate = true; }, undefined, () => { if (n < 3) setTimeout(() => go(n + 1), 1500 * (n + 1)); });
     go(0);
   }
 
