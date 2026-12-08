@@ -778,7 +778,21 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       B(-3.75, -3.65, -3.65, -3.55, F1, F1 + 1.0, walnut); box(1.3, 1.0, 0.06, walnut, -3.7, F1 + 1.55, Z(-3.6), P0, false); vPlane(t, 1.2, 0.9, -3.7, F1 + 1.55, -3.64, 0); CB(-4.4, -3.0, -3.7, -3.5, -Infinity, F1 + 2); }
     wallPanel('별빛전 이야기', ['궁궐 정전을 본뜬 3층 집이에요.', '1층 추모홀에서 인사하고,', '2층 봉안실 · 3층 가족실에서', '아이를 만나요.'], -8.6, F1 + 1.9, ys[0] + 0.07, Math.PI, 1.7);
     wallPanel('봉안 안내', ['칸을 누르면 자리 번호가 보여요.', '번호로 자리를 찾아오세요.', '꽃 · 편지는 추모단 앞에.'], -5.2, F1 + 1.9, ys[0] + 0.07, Math.PI, 1.7);
-    { B(-7.4, -6.2, -4.3, -3.5, F1, F1 + 0.95, oak); B(-7.35, -6.25, -4.25, -3.55, F1 + 0.95, F1 + 1.6, glass); const s = new T.Mesh(new T.OctahedronGeometry(0.14, 0), brass); s.position.set(-6.8, F1 + 1.15, Z(-3.9)); P0.add(s); CB(-7.45, -6.15, -4.35, -3.45, -Infinity, F1 + 2); }
+    { B(-7.4, -6.2, -4.3, -3.5, F1, F1 + 0.95, oak); B(-7.35, -6.25, -4.25, -3.55, F1 + 0.95, F1 + 1.6, glass); const fig = hanbokFigure(); fig.scale.setScalar(0.5); fig.position.set(-6.8, F1 + 0.955, Z(-3.9)); fig.rotation.y = Math.PI; fig.name = 'hanbok-figure'; P0.add(fig);
+      { // Tripo 피규어 (한복 소녀 + 말티즈) · 로드되면 임시 피규어를 대신함
+        const fu = (globalThis.__glbMap || {})['hanbok-figure-v1.glb'] || assetBase + 'theme3/models/hanbok-figure-v1.glb';
+        const goF = (n) => new GLTFLoader().load(fu, (g) => {
+          const root = g.scene, bb = new T.Box3().setFromObject(root), sz = bb.getSize(new T.Vector3()), s = 0.52 / sz.y;
+          root.traverse((m) => { if (!m.isMesh) return; m.castShadow = true; for (const mt of [].concat(m.material)) { if ('metalness' in mt) { mt.metalness = 0; mt.roughness = 0.5; } if (mt.map) mt.map.anisotropy = 4; mt.needsUpdate = true; } });
+          const ctr = bb.getCenter(new T.Vector3()); root.position.set(-ctr.x, -bb.min.y, -ctr.z);
+          const hold = new T.Group(); hold.add(root); hold.scale.setScalar(s); hold.rotation.y = FIG_RY; hold.position.set(-6.8, F1 + 0.955 + 0.032, Z(-3.9)); hold.name = 'hanbok-figure-glb'; P0.add(hold);
+          const base = new T.Group(); base.position.set(-6.8, F1 + 0.955, Z(-3.9)); P0.add(base);
+          const bw = new T.Mesh(new T.CylinderGeometry(0.2, 0.21, 0.032, 48), new T.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.45 })); bw.position.y = 0.016; bw.castShadow = true; base.add(bw);
+          const br = new T.Mesh(new T.TorusGeometry(0.202, 0.004, 8, 64), brass); br.rotation.x = Math.PI / 2; br.position.y = 0.032; base.add(br);
+          fig.visible = false; renderer.shadowMap.needsUpdate = true;
+        }, undefined, () => { if (n < 3) setTimeout(() => goF(n + 1), 2000 * (n + 1)); });
+        goF(0);
+      } CB(-7.45, -6.15, -4.35, -3.45, -Infinity, F1 + 2); }
     // ---------- 2층 봉안실: 전시 벽 · 벤치 ----------
     wallPanel('한옥의 짜임', ['기둥 · 보 · 공포가 서로 물려', '못 없이 지붕을 받쳐요.', '이 집의 높은 기둥 8개가', '2층과 3층을 지나요.'], -8.2, F2 + 1.75, W2[2] + 0.04, Math.PI, 1.6);
     wallPanel('단청의 빛', ['처마 밑 단청은 나무를 지키고', '집을 밝혀 주는 색이에요.', '초록 · 주홍 · 노랑 · 남색'], -4.9, F2 + 1.75, W2[2] + 0.04, Math.PI, 1.6);
@@ -1026,6 +1040,65 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const url = (globalThis.__glbMap || {})['lattice-hunmin.jpg'] || assetBase + 'theme3/tex/lattice-hunmin.jpg';
     const go = (n) => new T.TextureLoader().load(url, (tx) => { tx.flipY = false; tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping; im.geometry = g; im.computeBoundingSphere(); mat.map = tx; if (mat.emissive) { mat.emissive.set(0xfff2dc); mat.emissiveMap = tx; mat.emissiveIntensity = 0.13; } mat.needsUpdate = true; renderer.shadowMap.needsUpdate = true; }, undefined, () => { if (n < 3) setTimeout(() => go(n + 1), 1500 * (n + 1)); });
     go(0);
+  }
+
+  // 진열장 피규어: 한복(노랑 저고리 · 다홍 치마) 입은 아이가 하얀 강아지를 꼭 안은 모습 (높이 1 기준으로 만들고 배치 때 축소)
+  const FIG_RY = Math.PI; // Tripo 피규어 바라보는 방향 (보는 사람 쪽 = -z)
+  function hanbokFigure() {
+    const G = new T.Group();
+    const M = (c, r = 0.5, ex = {}) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: 0, ...ex });
+    const skin = M(0xf8dcc8, 0.55), hair = M(0x1c1310, 0.32), jeo = M(0xf7e3a0, 0.5), chima = M(0xc8325a, 0.42), gold = M(0xdcb55e, 0.28, { metalness: 0.65 }), navy = M(0x3b2b6e, 0.5), white = M(0xfbf8f0, 0.5), red = M(0xb5212f, 0.42), dogM = M(0xfbf5ea, 0.75), dogEar = M(0xead3b2, 0.75), black = M(0x141012, 0.25), pink = M(0xf4a2ab, 0.6, { transparent: true, opacity: 0.75 }), tongue = M(0xe8707e, 0.5), wood = M(0x3a2315, 0.45), green = M(0x2f7a5c, 0.45);
+    const add = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx, ry, rz); m.castShadow = true; G.add(m); return m; };
+    const sph = (r, a = 28, b = 20) => new T.SphereGeometry(r, a, b);
+    const limb = (a, b, r0, r1, mat) => { const A = new T.Vector3(...a), Bv = new T.Vector3(...b), d = Bv.clone().sub(A), m = new T.Mesh(new T.CylinderGeometry(r1, r0, d.length(), 18), mat); m.position.copy(A).add(Bv).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); m.castShadow = true; G.add(m); return m; };
+    // 받침
+    add(new T.CylinderGeometry(0.33, 0.35, 0.06, 48), wood, 0, 0.03, 0);
+    add(new T.TorusGeometry(0.336, 0.008, 8, 64), gold, 0, 0.06, 0, 1, 1, 1, Math.PI / 2);
+    // 치마 (종 모양 · 아래쪽 금박 스란단)
+    const rAt = (t) => 0.125 + 0.19 * Math.pow(1 - t, 1.7) + 0.018 * Math.sin(t * Math.PI);
+    const prof = [new T.Vector2(0, 0.06)]; for (let i = 0; i <= 18; i++) { const t = i / 18; prof.push(new T.Vector2(rAt(t), 0.06 + t * 0.53)); } prof.push(new T.Vector2(0, 0.59));
+    add(new T.LatheGeometry(prof, 56), chima, 0, 0, 0);
+    for (const [t0, t1] of [[0.07, 0.15], [0.19, 0.215]]) { const y0 = 0.06 + t0 * 0.53, y1 = 0.06 + t1 * 0.53; add(new T.CylinderGeometry(rAt(t1) + 0.004, rAt(t0) + 0.004, y1 - y0, 56, 1, true), gold, 0, (y0 + y1) / 2, 0); }
+    // 저고리
+    add(sph(1), jeo, 0, 0.665, 0, 0.145, 0.115, 0.125);
+    add(new T.BoxGeometry(0.024, 0.13, 0.012), navy, 0.032, 0.69, 0.112, 1, 1, 1, -0.25, 0, -0.62); // 깃
+    add(new T.BoxGeometry(0.024, 0.13, 0.012), navy, -0.032, 0.69, 0.112, 1, 1, 1, -0.25, 0, 0.62);
+    add(new T.BoxGeometry(0.009, 0.12, 0.013), white, 0.045, 0.705, 0.11, 1, 1, 1, -0.25, 0, -0.62); // 동정
+    add(new T.BoxGeometry(0.009, 0.12, 0.013), white, -0.045, 0.705, 0.11, 1, 1, 1, -0.25, 0, 0.62);
+    add(new T.BoxGeometry(0.035, 0.16, 0.008), red, -0.12, 0.57, 0.07, 1, 1, 1, 0.2, 0.5, 0.12); // 옷고름 (옆으로 늘어뜨림)
+    add(new T.BoxGeometry(0.03, 0.12, 0.008), red, -0.1, 0.59, 0.085, 1, 1, 1, 0.2, 0.5, -0.1);
+    // 목 · 머리
+    limb([0, 0.74, 0], [0, 0.8, 0], 0.042, 0.04, skin);
+    const HY = 0.93, HR = 0.17;
+    add(sph(HR, 36, 28), skin, 0, HY, 0, 1, 0.97, 0.96);
+    add(new T.SphereGeometry(HR * 1.06, 36, 24, 0, Math.PI * 2, 0, Math.PI * 0.56), hair, 0, HY + 0.004, -0.008, 1, 1, 1, -0.42, 0, 0);
+    add(sph(1), hair, 0, HY + 0.1, 0.07, 0.15, 0.06, 0.09, 0.5); // 앞머리 (가르마 볼륨)
+    add(sph(0.075), hair, 0, HY - 0.07, -0.17); // 쪽머리
+    limb([-0.13, HY - 0.07, -0.2], [0.13, HY - 0.07, -0.2], 0.009, 0.009, gold); // 비녀
+    add(sph(0.016), gold, 0.135, HY - 0.07, -0.2); add(sph(0.016), green, -0.135, HY - 0.07, -0.2);
+    add(new T.BoxGeometry(0.045, 0.16, 0.006), red, 0, HY - 0.19, -0.2, 1, 1, 1, 0.15); // 댕기
+    // 얼굴: 웃으며 감은 눈 · 볼터치 · 입
+    for (const sx of [-1, 1]) { add(new T.TorusGeometry(0.024, 0.0055, 6, 18, Math.PI), black, sx * 0.058, HY - 0.005, 0.158, 1, 1, 1, -0.05, sx * 0.36, 0); add(sph(1, 16, 12), pink, sx * 0.095, HY - 0.045, 0.13, 0.03, 0.017, 0.012, 0, sx * 0.6, 0); }
+    add(new T.TorusGeometry(0.014, 0.0045, 6, 14, Math.PI), red, 0, HY - 0.07, 0.159, 1, 1, 1, -0.2, 0, Math.PI);
+    // 강아지 (말티즈풍 하얀 강아지)
+    add(sph(1), dogM, 0.005, 0.61, 0.16, 0.13, 0.1, 0.11);
+    const DX = 0.075, DY = 0.745, DZ = 0.2;
+    add(sph(0.088), dogM, DX, DY, DZ);
+    add(sph(1), dogM, DX + 0.01, DY - 0.02, DZ + 0.07, 0.045, 0.035, 0.04); // 주둥이
+    add(sph(0.014), black, DX + 0.012, DY - 0.008, DZ + 0.11);
+    add(sph(1, 12, 8), tongue, DX + 0.012, DY - 0.05, DZ + 0.095, 0.012, 0.014, 0.006);
+    for (const sx of [-1, 1]) { add(sph(0.012), black, DX + sx * 0.035, DY + 0.02, DZ + 0.075); add(sph(1), dogEar, DX + sx * 0.078, DY - 0.01, DZ - 0.01, 0.028, 0.065, 0.032, 0, 0, sx * 0.25); }
+    add(new T.TorusGeometry(0.06, 0.008, 8, 24), red, DX, DY - 0.07, DZ - 0.01, 1, 1, 1, Math.PI / 2 + 0.25); // 빨간 목줄
+    add(sph(0.012), gold, DX, DY - 0.085, DZ + 0.05);
+    add(sph(1), dogM, -0.11, 0.6, 0.12, 0.03, 0.045, 0.03, 0, 0, 0.6); // 꼬리
+    for (const px of [0.0, 0.07]) add(sph(1), dogM, px, 0.665, 0.275, 0.028, 0.022, 0.03); // 앞발 (팔 위로)
+    // 팔: 한 팔은 강아지 엉덩이를 받치고, 한 팔은 등을 감쌈 · 소매 끝 빨간 끝동
+    const arm = (sh, el, hd) => { limb(sh, el, 0.05, 0.045, jeo); limb(el, hd, 0.045, 0.042, jeo); const d = new T.Vector3(...hd).sub(new T.Vector3(...el)).normalize(), c0 = new T.Vector3(...hd).addScaledVector(d, -0.03); limb(c0.toArray(), hd, 0.046, 0.046, red); add(sph(0.032), skin, ...new T.Vector3(...hd).addScaledVector(d, 0.022).toArray()); };
+    arm([-0.135, 0.71, 0], [-0.17, 0.6, 0.12], [0.06, 0.545, 0.25]);
+    arm([0.135, 0.71, 0], [0.16, 0.64, 0.14], [-0.06, 0.645, 0.27]);
+    // 버선코 (치마 밑으로 살짝)
+    for (const sx of [-1, 1]) add(sph(1, 14, 10), white, sx * 0.07, 0.07, 0.29, 0.035, 0.022, 0.05, 0, sx * -0.2, 0);
+    return G;
   }
 
   // 텍스처가 안 만들어진 모델용: 모델 높이(0~1) 구간별 색 + 약간의 얼룩 (tint: [[까지높이, 색], ...])
