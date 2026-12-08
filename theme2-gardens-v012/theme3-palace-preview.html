@@ -19,14 +19,14 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="badge">테마 3 · 궁궐 마당 · 맵 구조 1차 (블록아웃)</div>
+<div id="badge">테마 3 · 궁궐 마당 · Tripo 3D 모델 적용</div>
 <div id="where">궁궐 마당</div>
 <canvas id="map" width="400" height="580"></canvas>
 <div id="help">WASD/방향키 이동 · Shift 달리기 · 마우스 끌기 둘러보기 · 휠 확대<br>행각 벽 칸 클릭 = 추모 자리 번호 확인 · T 위에서 보기</div>
 <div id="toast"></div>
 <script type="module">
 import * as T from './vendor/three.module.js';
-import { createPalaceCourtyard, PALACE } from './src/starlight-theme3-palace.js?v=20261208t3a';
+import { createPalaceCourtyard, PALACE } from './src/starlight-theme3-palace.js?v=20261208t3c';
 const cv = document.getElementById('c');
 const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
