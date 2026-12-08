@@ -6,7 +6,7 @@
  * 표 형식: "한국어 => en|ja|zh-CN|zh-TW|es|fr|de|vi" (칸이 3개면 zh-TW=zh-CN, 나머지는 en)
  * 규칙 형식: {0} = 번역해서 넣음, {@0} = 이름(그대로, 기본 이름만 바꿈), {#0} = 숫자
  */
-import { NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4m3';
+import { NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4m4';
 
 function parseTable(src) {
   const out = {};
@@ -73,6 +73,9 @@ const rowCol = (r, c, i) => [`Row ${r}, Col ${c}`, `${r}段${c}列`, `第${r}层
 const HALL = ['Starlight Hall', '星明かり殿', '星光殿', '星光殿', 'Salón Estelar', 'Pavillon étoilé', 'Sternenlichthalle', 'Điện Ánh sao'];
 
 export const PALACE_KO_MAP = parseTable(String.raw`
+로그인 후 결제할 수 있어요. => Please sign in to pay.|ログイン後にお支払いいただけます。|登录后即可付款。|登入後即可付款。|Inicia sesión para pagar.|Connectez-vous pour payer.|Bitte melde dich zum Bezahlen an.|Vui lòng đăng nhập để thanh toán.
+지금은 자리 결제를 이용할 수 없어요. 잠시 후 다시 시도해 주세요. => Spot payment is unavailable right now. Please try again shortly.|現在、場所の決済はご利用いただけません。しばらくしてからもう一度お試しください。|目前无法使用位置付款，请稍后再试。|目前無法使用位置付款，請稍後再試。|El pago del lugar no está disponible ahora. Inténtalo de nuevo en breve.|Le paiement de l’emplacement est indisponible pour le moment. Réessayez bientôt.|Die Platzzahlung ist gerade nicht verfügbar. Bitte versuche es gleich noch einmal.|Hiện chưa thể thanh toán vị trí. Vui lòng thử lại sau.
+등대 서고 자리는 결제 오픈 준비 중이에요. 정원 자리 등록(사진·이름·나이 입력)에서 바로 결제할 수 있어요. => Lighthouse library spots are not open for payment yet. You can pay right away from garden spot registration (photo, name, age).|灯台書庫の場所は決済受付の準備中です。庭の場所登録（写真・名前・年齢入力）からすぐにお支払いいただけます。|灯塔书库的位置正在准备开放付款。可在花园位置登记（照片·名字·年龄）中直接付款。|燈塔書庫的位置正在準備開放付款。可在花園位置登記（照片·名字·年齡）中直接付款。|Los lugares de la biblioteca del faro aún no admiten pago. Puedes pagar ya desde el registro de lugar en el jardín (foto, nombre, edad).|Les emplacements de la bibliothèque du phare ne sont pas encore ouverts au paiement. Vous pouvez payer dès maintenant via l’enregistrement d’un emplacement au jardin (photo, nom, âge).|Plätze in der Leuchtturm-Bibliothek sind noch nicht zur Zahlung freigegeben. Über die Gartenplatz-Registrierung (Foto, Name, Alter) kannst du sofort bezahlen.|Vị trí ở thư viện hải đăng chưa mở thanh toán. Bạn có thể thanh toán ngay khi đăng ký vị trí trong vườn (ảnh, tên, tuổi).
 텔레포트 => Teleport|テレポート|传送|傳送|Teletransporte|Téléportation|Teleport|Dịch chuyển
 가고 싶은 곳을 누르면 바로 순간이동해요. 다른 층이면 그 층으로 먼저 옮겨 드려요. => Tap a place to teleport there instantly. If it's on another floor, we'll take you to that floor first.|行きたい場所を押すとすぐに瞬間移動します。別の階なら先にその階へお連れします。|点击想去的地方即可瞬间移动。如果在其他楼层，会先带您到该楼层。|點擊想去的地方即可瞬間移動。如果在其他樓層，會先帶您到該樓層。|Toca un lugar para teletransportarte al instante. Si está en otra planta, primero te llevaremos allí.|Touchez un lieu pour vous y téléporter. S'il est à un autre étage, nous vous y emmenons d'abord.|Tippe auf einen Ort, um sofort dorthin zu teleportieren. Liegt er auf einer anderen Etage, bringen wir dich zuerst dorthin.|Chạm vào nơi muốn đến để dịch chuyển ngay. Nếu ở tầng khác, chúng tôi sẽ đưa bạn lên tầng đó trước.
 텔레포트를 준비하고 있어요. 잠시 후 다시 눌러 주세요. => Getting teleport ready. Please tap again in a moment.|テレポートを準備しています。少ししてからもう一度押してください。|正在准备传送，请稍后再点一次。|正在準備傳送，請稍後再點一次。|Preparando el teletransporte. Vuelve a tocar en un momento.|Téléportation en préparation. Réessayez dans un instant.|Teleport wird vorbereitet. Bitte gleich noch einmal tippen.|Đang chuẩn bị dịch chuyển. Vui lòng chạm lại sau giây lát.

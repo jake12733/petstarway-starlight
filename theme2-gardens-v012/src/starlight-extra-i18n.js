@@ -10,8 +10,8 @@ import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { SOCIAL_KO_MAP } from './starlight-social-i18n.js?v=20261130bd';
 import { THEME_KO_MAP } from './starlight-themes-i18n.js?v=20261130bd';
-import { MORE_KO_MAP, NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4m3';
-import { PALACE_KO_MAP, PALACE_RULES, nameTokens } from './starlight-palace-i18n.js?v=20261209t4m3';
+import { MORE_KO_MAP, NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4m4';
+import { PALACE_KO_MAP, PALACE_RULES, nameTokens } from './starlight-palace-i18n.js?v=20261209t4m4';
 
 export const EXTRA_KO_MAP = {
   // ── 장소 · 간판 ──
