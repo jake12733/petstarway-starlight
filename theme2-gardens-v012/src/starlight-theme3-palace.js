@@ -574,34 +574,66 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     CB(3.0, 8.95, -3.86, -3.72); CB(2.9, 3.0, ys[0], -3.72, F2 - 0.3); CB(8.95, 9.05, ys[0], -3.72, -Infinity, F1 + 1.5);
     CB(-6.5, -0.25, -0.99, -0.87, F2 - 0.3); CB(-6.5, -0.25, -2.48, -2.36, F2 - 0.3); CB(-6.95, -6.5, -2.4, -0.92, F3 - 0.3); CB(-0.29, -0.19, -2.4, -0.95, F2 - 0.3, F2 + 1.5);
     // ---------- 봉안함 ----------
-    const groups = {};
-    const faceTex = (prem) => canvasTex(256, 112, (g, w, h) => { // 테마2 등대 칸과 같은 느낌: 크림 벽 테 · 안쪽 불빛 · 선반 · 놋쇠 테
-      g.fillStyle = prem ? '#5a3a24' : '#efdcc0'; g.fillRect(0, 0, w, h);
-      const ix = 16, iy = 20, iw = w - 32, ih = h - 40;
-      const gr = g.createLinearGradient(0, iy, 0, iy + ih); gr.addColorStop(0, '#ffe2b4'); gr.addColorStop(1, '#f0b170'); g.fillStyle = gr; g.fillRect(ix, iy, iw, ih);
-      g.fillStyle = 'rgba(120,70,30,.35)'; g.fillRect(ix, iy + ih - 9, iw, 9);                      // 선반
-      g.strokeStyle = '#c9a04a'; g.lineWidth = 4; g.strokeRect(ix - 2, iy - 2, iw + 4, ih + 4);   // 놋쇠 테
-      g.fillStyle = '#c9a04a'; g.fillRect(w / 2 - 24, h - 14, 48, 7);                              // 이름패
-      if (prem) { g.fillStyle = '#fff3c8'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 4 : 10; g.lineTo(w / 2 + Math.cos(a) * r, iy + 16 + Math.sin(a) * r); } g.fill(); } });
+    // 봉안 칸 = 안으로 파인 벽감 (테마2 등대 칸처럼: 크림색 테 · 안쪽 벽 · 선반 · 따뜻한 불빛 뒷판 · 놋쇠 이름패)
+    const nicheMat = (prem) => [
+      new T.MeshStandardMaterial({ color: prem ? 0x6b4630 : 0xf1dcc0, roughness: 0.8, metalness: 0 }),                        // 0 앞 테
+      new T.MeshStandardMaterial({ color: prem ? 0x9a7452 : 0xc9a47a, roughness: 0.9, metalness: 0, emissive: 0x7a4a22, emissiveIntensity: 0.45 }), // 1 안쪽 벽
+      new T.MeshStandardMaterial({ color: 0xffd6a8, emissive: 0xffb070, emissiveIntensity: 0.95, roughness: 0.7, metalness: 0 }), // 2 불빛 뒷판
+      brass, // 3 이름패
+      new T.MeshStandardMaterial({ color: prem ? 0x8a6040 : 0xd2b48c, roughness: 0.7, metalness: 0 }),                         // 4 선반
+    ];
+    const NM = [nicheMat(false), nicheMat(true)];
+    function cellGeo(cw, ch, d) { // 앞면 z=0, 안쪽은 -z 로 d 만큼 파임. 가운데 (0,0)
+      const pos = [], nor = [], uv = [], groups = [];
+      let cur = -1, start = 0, cnt = 0;
+      const quad = (a, b, c, e, n, g) => { { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; if ((u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2] < 0) { const t = b; b = e; e = t; } } if (g !== cur) { if (cur >= 0) groups.push([start, cnt - start, cur]); cur = g; start = cnt; } for (const p of [a, b, c, a, c, e]) { pos.push(...p); nor.push(...n); } uv.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1); cnt += 6; };
+      const bs = 0.07, bt = 0.07, bb = 0.11, W = cw / 2, H = ch / 2, ox = W - bs, oyT = H - bt, oyB = -H + bb, sh = 0.03;
+      // 앞 테 (네 조각)
+      quad([-W, oyT, 0], [W, oyT, 0], [W, H, 0], [-W, H, 0], [0, 0, 1], 0);
+      quad([-W, -H, 0], [W, -H, 0], [W, oyB, 0], [-W, oyB, 0], [0, 0, 1], 0);
+      quad([-W, oyB, 0], [-ox, oyB, 0], [-ox, oyT, 0], [-W, oyT, 0], [0, 0, 1], 0);
+      quad([ox, oyB, 0], [W, oyB, 0], [W, oyT, 0], [ox, oyT, 0], [0, 0, 1], 0);
+      // 안쪽 벽: 왼 · 오 · 천장
+      quad([-ox, oyB, -d], [-ox, oyB, 0], [-ox, oyT, 0], [-ox, oyT, -d], [1, 0, 0], 1);
+      quad([ox, oyB, 0], [ox, oyB, -d], [ox, oyT, -d], [ox, oyT, 0], [-1, 0, 0], 1);
+      quad([-ox, oyT, 0], [ox, oyT, 0], [ox, oyT, -d], [-ox, oyT, -d], [0, -1, 0], 1);
+      // 뒷판 (불빛)
+      quad([ox, oyB, -d], [-ox, oyB, -d], [-ox, oyT, -d], [ox, oyT, -d], [0, 0, 1], 2);
+      // 놋쇠 이름패 (아래 테 위)
+      const pw = Math.min(0.32, cw * 0.25), py = (-H + oyB) / 2;
+      quad([-pw / 2, py - 0.025, 0.004], [pw / 2, py - 0.025, 0.004], [pw / 2, py + 0.025, 0.004], [-pw / 2, py + 0.025, 0.004], [0, 0, 1], 3);
+      // 선반 (바닥 + 앞 턱)
+      quad([-ox, oyB, 0], [ox, oyB, 0], [ox, oyB, -d], [-ox, oyB, -d], [0, 1, 0], 4);
+      quad([-ox, oyB, 0.0], [ox, oyB, 0.0], [ox, oyB + sh, 0.0], [-ox, oyB + sh, 0.0], [0, 0, 1], 4);
+      groups.push([start, cnt - start, cur]);
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      for (const [s, c, m] of groups) g.addGroup(s, c, m);
+      return g;
+    }
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), UP = new T.Vector3(0, 1, 0), one = new T.Vector3(1, 1, 1), pv = new T.Vector3();
     function cabinet(o) { // o: cx, cly, len, nx, nly(벽에서 나오는 방향, 평면 y), rows, cw, ch, fy, y0, dep, floorNo, floorName, wall, tag, bay, bot, top, prem
-      const cz = Z(o.cly), nz = -o.nly, nx = o.nx, tx = -nz, tz = nx, alongX = Math.abs(nz) > 0, dep = o.dep;
-      const shelfH = o.rows * o.ch + 0.16, yb = o.fy + o.y0 - 0.08;
-      const bx = (w, h, d, mat, off, y) => box(alongX ? o.len + w : d, h, alongX ? d : o.len + w, mat, o.cx + nx * off, y, cz + nz * off, P0, false);
-      bx(0, shelfH, dep, o.prem ? walnut : oak, dep / 2, yb + shelfH / 2);                       // 몸체
-      bx(-0.04, o.y0 - 0.08, dep - 0.08, walnut, (dep - 0.08) / 2, o.fy + (o.y0 - 0.08) / 2);   // 받침 (안으로 들임)
-      bx(0, 0.03, 0.03, led, dep + 0.01, yb + shelfH + 0.02);                                     // 위 LED 줄
-      bx(0.02, 0.03, dep + 0.02, brass, (dep + 0.02) / 2, yb + shelfH - 0.015);
-      const cols = Math.max(1, Math.round((o.len - 0.1) / o.cw)), cw = (o.len - 0.1) / cols, key = o.prem ? 'P' : 'S';
-      const gp = groups[key] || (groups[key] = { prem: !!o.prem, items: [] });
-      const rot = Math.atan2(nx, nz) - Math.PI / 2;
+      const cz = Z(o.cly), nz = -o.nly, nx = o.nx, tx = -nz, tz = nx, alongX = Math.abs(nz) > 0, dep = o.dep, d = Math.min(0.3, dep - 0.08);
+      const shelfH = o.rows * o.ch + 0.16, yb = o.fy + o.y0 - 0.08, body = o.prem ? walnut : oak;
+      const bx = (w, h, dd, mat, off, y, t = 0) => box(alongX ? w : dd, h, alongX ? dd : w, mat, o.cx + nx * off + tx * t, y, cz + nz * off + tz * t, P0, false);
+      bx(o.len, shelfH, dep - d - 0.02, body, (dep - d - 0.02) / 2, yb + shelfH / 2);                          // 몸체 (칸 뒤)
+      bx(o.len, 0.08, d, body, dep - d / 2, yb + 0.04); bx(o.len, 0.08, d, body, dep - d / 2, yb + shelfH - 0.04); // 위 · 아래 테
+      for (const s of [-1, 1]) bx(0.05, shelfH, d, body, dep - d / 2, yb + shelfH / 2, s * (o.len / 2 - 0.025)); // 양 끝 테
+      bx(o.len - 0.04, o.y0 - 0.08, dep - 0.08, walnut, (dep - 0.08) / 2, o.fy + (o.y0 - 0.08) / 2);   // 받침 (안으로 들임)
+      bx(o.len, 0.03, 0.03, led, dep + 0.01, yb + shelfH + 0.02);                                       // 위 LED 줄
+      bx(o.len + 0.02, 0.03, dep + 0.02, brass, (dep + 0.02) / 2, yb + shelfH - 0.015);
+      const cols = Math.max(1, Math.round((o.len - 0.1) / o.cw)), cw = (o.len - 0.1) / cols;
+      const im = new T.InstancedMesh(cellGeo(cw, o.ch, d), NM[o.prem ? 1 : 0], cols * o.rows);
+      q.setFromAxisAngle(UP, Math.atan2(nx, nz)); let k = 0;
       for (let r = 0; r < o.rows; r++) for (let c = 0; c < cols; c++) {
-        const t = (c - (cols - 1) / 2) * cw, y = o.fy + o.y0 + r * o.ch + o.ch / 2, x = o.cx + tx * t + nx * (dep + 0.012), z = cz + tz * t + nz * (dep + 0.012);
-        const n = { id: 'T3-H' + o.floorNo + o.tag + o.bay + '-' + (r + 1) + '-' + (c + 1), side: o.wall, bay: o.bay, row: r + 1, col: c + 1, x, y, z, nx, nz, w: cw, h: o.ch, floor: o.floorNo, label: '별빛전 ' + o.floorName + ' ' + o.wall + ' ' + o.bay + '칸 · ' + (r + 1) + '단 ' + (c + 1) + '번 자리' };
-        gp.items.push([n, rot]); NICHES.push(n);
+        const t = (c - (cols - 1) / 2) * cw, y = o.fy + o.y0 + r * o.ch + o.ch / 2, x = o.cx + tx * t + nx * dep, z = cz + tz * t + nz * dep;
+        m4.compose(pv.set(x, y, z), q, one); im.setMatrixAt(k, m4);
+        NICHES.push({ id: 'T3-H' + o.floorNo + o.tag + o.bay + '-' + (r + 1) + '-' + (c + 1), side: o.wall, bay: o.bay, row: r + 1, col: c + 1, x, y, z, nx, nz, w: cw, h: o.ch, back: d, floor: o.floorNo, inst: k, mesh: im, label: '별빛전 ' + o.floorName + ' ' + o.wall + ' ' + o.bay + '칸 · ' + (r + 1) + '단 ' + (c + 1) + '번 자리' });
+        k++;
       }
-      const d = dep + 0.08;
-      if (alongX) addBox(o.cx - o.len / 2, o.cx + o.len / 2, Math.min(cz, cz + nz * d), Math.max(cz, cz + nz * d), o.top ?? Infinity, o.bot ?? -Infinity);
-      else addBox(Math.min(o.cx, o.cx + nx * d), Math.max(o.cx, o.cx + nx * d), cz - o.len / 2, cz + o.len / 2, o.top ?? Infinity, o.bot ?? -Infinity);
+      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = false; P0.add(im); nicheMeshes.push(im);
+      const dd = dep + 0.08;
+      if (alongX) addBox(o.cx - o.len / 2, o.cx + o.len / 2, Math.min(cz, cz + nz * dd), Math.max(cz, cz + nz * dd), o.top ?? Infinity, o.bot ?? -Infinity);
+      else addBox(Math.min(o.cx, o.cx + nx * dd), Math.max(o.cx, o.cx + nx * dd), cz - o.len / 2, cz + o.len / 2, o.top ?? Infinity, o.bot ?? -Infinity);
       return cols * o.rows;
     }
     const S1 = { rows: 6, cw: 1.3, ch: 0.59, y0: 0.3, dep: 0.36, floorNo: 1, floorName: '1층 추모홀', fy: F1, top: F2 - 0.3 };
@@ -609,8 +641,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const S3 = { rows: 3, cw: 1.5, ch: 0.7, y0: 0.4, dep: 0.42, floorNo: 3, floorName: '3층 별빛 가족실', fy: F3, bot: F3 - 0.3, prem: true };
     const cnt = [0, 0, 0];
     // 1층: 북쪽 벽 양옆(가운데 = 추모단) · 동서 벽 — 기둥 앞을 덮는 긴 장
-    for (const sx of [-1, 1]) cnt[0] += cabinet({ ...S1, dep: 0.5, cx: sx * 6.68, cly: ys[3] - 0.06, len: 7.45, nx: 0, nly: -1, wall: '북쪽 벽', tag: 'N', bay: sx < 0 ? 1 : 2 });
-    for (const sx of [-1, 1]) cnt[0] += cabinet({ ...S1, dep: 0.5, cx: sx * (xs[5] - 0.06), cly: 0, len: 10.1, nx: -sx, nly: 0, wall: sx < 0 ? '서쪽 벽' : '동쪽 벽', tag: sx < 0 ? 'W' : 'E', bay: 1 });
+    for (const sx of [-1, 1]) cnt[0] += cabinet({ ...S1, dep: 0.64, cx: sx * 6.68, cly: ys[3] - 0.06, len: 7.45, nx: 0, nly: -1, wall: '북쪽 벽', tag: 'N', bay: sx < 0 ? 1 : 2 });
+    for (const sx of [-1, 1]) cnt[0] += cabinet({ ...S1, dep: 0.64, cx: sx * (xs[5] - 0.06), cly: 0, len: 10.1, nx: -sx, nly: 0, wall: sx < 0 ? '서쪽 벽' : '동쪽 벽', tag: sx < 0 ? 'W' : 'E', bay: 1 });
     // 2층: 북쪽 벽 (두 장) · 동서 벽 · 가운데 양면 봉안장
     for (const sx of [-1, 1]) cnt[1] += cabinet({ ...S2, dep: 0.45, cx: sx * 5.12, cly: W2[3], len: 10.1, nx: 0, nly: -1, wall: '북쪽 벽', tag: 'N', bay: sx < 0 ? 1 : 2 });
     for (const sx of [-1, 1]) cnt[1] += cabinet({ ...S2, dep: 0.45, cx: sx * W2[1], cly: -0.2, len: 9.8, nx: -sx, nly: 0, wall: sx < 0 ? '서쪽 벽' : '동쪽 벽', tag: sx < 0 ? 'W' : 'E', bay: 1 });
@@ -620,13 +652,6 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     // 3층: 동쪽 벽 · 서쪽 벽(계단 구멍 옆은 비움) — 큰 프리미엄 칸
     cnt[2] += cabinet({ ...S3, cx: 6.84, cly: 0, len: 4.6, nx: -1, nly: 0, wall: '동쪽 벽', tag: 'E', bay: 1 });
     cnt[2] += cabinet({ ...S3, cx: -6.84, cly: 0.8, len: 3.2, nx: 1, nly: 0, wall: '서쪽 벽', tag: 'W', bay: 1 });
-    const m4 = new T.Matrix4(), q = new T.Quaternion(), UP = new T.Vector3(0, 1, 0), sc3 = new T.Vector3(), pv = new T.Vector3();
-    for (const gp of Object.values(groups)) {
-      const ft = faceTex(gp.prem), fm = new T.MeshStandardMaterial({ map: ft, roughness: 0.55, metalness: 0, emissive: 0xffffff, emissiveMap: ft, emissiveIntensity: 0.32 }), side = gp.prem ? walnut : oak;
-      const im = new T.InstancedMesh(new T.BoxGeometry(0.05, 1, 1), [fm, side, side, side, side, side], gp.items.length);
-      gp.items.forEach(([n, rot], k) => { q.setFromAxisAngle(UP, rot); m4.compose(pv.set(n.x, n.y, n.z), q, sc3.set(1, n.h - 0.05, n.w - 0.05)); im.setMatrixAt(k, m4); n.inst = k; n.mesh = im; });
-      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; P0.add(im); nicheMeshes.push(im);
-    }
     // ---------- 1층 추모홀: 추모단 ----------
     const lB = ys[3] - 0.07;
     B(-2.3, 2.3, lB - 0.12, lB, F1, C1, tm(slatTex, 4.6 / 1.2, 1));                                  // 오크 루버 벽
@@ -778,7 +803,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       const picks = NICHES.filter((n, i) => (i * 7 + si * 13) % 29 === 0).slice(0, 12);
       const im = new T.InstancedMesh(new T.PlaneGeometry(P.niche.w - 0.2, P.niche.h - 0.18), new T.MeshStandardMaterial({ map: tx, roughness: 0.7, emissive: 0x332211, emissiveIntensity: 0.2 }), picks.length);
       const m4 = new T.Matrix4(), q = new T.Quaternion();
-      picks.forEach((n, i) => { q.setFromAxisAngle(new T.Vector3(0, 1, 0), Math.atan2(n.nx, n.nz || 0)); m4.compose(new T.Vector3(n.x + n.nx * 0.04, n.y, n.z + (n.nz || 0) * 0.04), q, new T.Vector3((n.w || P.niche.w) / P.niche.w, (n.h || P.niche.h) / P.niche.h, 1)); im.setMatrixAt(i, m4); n.sample = name; });
+      picks.forEach((n, i) => { q.setFromAxisAngle(new T.Vector3(0, 1, 0), Math.atan2(n.nx, n.nz || 0)); { const o = n.back ? -n.back + 0.03 : 0.04, s = n.back ? n.h * 0.6 / (P.niche.h - 0.18) : 1; m4.compose(new T.Vector3(n.x + n.nx * o, n.y + (n.back ? 0.02 : 0), n.z + (n.nz || 0) * o), q, n.back ? new T.Vector3(s, s, 1) : new T.Vector3((n.w || P.niche.w) / P.niche.w, (n.h || P.niche.h) / P.niche.h, 1)); } im.setMatrixAt(i, m4); n.sample = name; });
       P_().add(im);
     }));
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
@@ -1250,7 +1275,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const n = NICHES.find((v) => v.mesh === hit.object && v.inst === hit.instanceId);
     if (!n) return false;
     selected = NICHES.indexOf(n);
-    selMarker.position.set(n.x + n.nx * 0.05, n.y, n.z + (n.nz || 0) * 0.05); selMarker.rotation.y = Math.atan2(n.nx, n.nz || 0) - Math.PI / 2; selMarker.scale.set(1, (n.h || P.niche.h) / P.niche.h, (n.w || P.niche.w) / P.niche.w); selMarker.visible = true;
+    { const o = n.back ? -n.back + 0.02 : 0.05; selMarker.position.set(n.x + n.nx * o, n.y, n.z + (n.nz || 0) * o); } selMarker.rotation.y = Math.atan2(n.nx, n.nz || 0) - Math.PI / 2; selMarker.scale.set(1, (n.h || P.niche.h) / P.niche.h, (n.w || P.niche.w) / P.niche.w); selMarker.visible = true;
     notify(`🏮 ${n.label || `${n.side} 행각 ${n.bay}칸 · ${n.row}단 ${n.col}번 자리`} (${n.id})${n.sample ? ' · 예시 사진' : ' · 빈 자리'}`);
     return true;
   }
