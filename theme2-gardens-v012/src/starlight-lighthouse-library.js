@@ -1408,14 +1408,17 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   #lhElevator{position:fixed;inset:0;z-index:2300;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(9,11,28,.58);backdrop-filter:blur(4px);font-family:"Pretendard",system-ui,sans-serif}
   #lhElevator.is-on{display:flex;animation:evFade .22s ease}
   @keyframes evFade{from{opacity:0}to{opacity:1}}
-  #lhElevator .ev-box{width:min(860px,100%);max-height:calc(100vh - 36px);overflow:auto;border-radius:24px;padding:22px 22px 20px;background:linear-gradient(180deg,rgba(28,32,58,.98),rgba(18,21,40,.98));border:1px solid rgba(232,196,140,.45);box-shadow:0 30px 80px rgba(5,6,20,.55),inset 0 1px 0 rgba(255,255,255,.06);color:#f7efe3}
+  #lhElevator .ev-box{width:min(1120px,100%);max-height:calc(100vh - 36px);overflow:auto;border-radius:24px;padding:22px 22px 20px;background:linear-gradient(180deg,rgba(28,32,58,.98),rgba(18,21,40,.98));border:1px solid rgba(232,196,140,.45);box-shadow:0 30px 80px rgba(5,6,20,.55),inset 0 1px 0 rgba(255,255,255,.06);color:#f7efe3}
   #lhElevator .ev-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
   #lhElevator .ev-floor{flex:none;width:58px;height:58px;border-radius:14px;display:grid;place-items:center;background:#0b0d18;border:2px solid #c9a46a;box-shadow:inset 0 0 12px rgba(255,170,80,.25);font:800 22px/1 "Pretendard",monospace;color:#ffb35c;text-shadow:0 0 10px rgba(255,160,70,.8);letter-spacing:1px}
   #lhElevator .ev-k{margin:0;font-size:11px;letter-spacing:.24em;font-weight:700;color:#e2bd84}
   #lhElevator h2{margin:3px 0 2px;font-size:22px;font-weight:800;color:#fff6ea}
   #lhElevator .ev-sub{margin:0;font-size:13px;color:#c9c3d6}
   #lhElevator .ev-x{margin-left:auto;align-self:flex-start;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:15px;cursor:pointer}
-  #lhElevator .ev-list{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  #lhElevator .ev-list{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:960px) and (min-width:721px){#lhElevator .ev-list{grid-template-columns:1fr 1fr}#lhElevator .ev-card[data-ev="t3"]{grid-column:1/-1}#lhElevator .ev-card[data-ev="t3"] .ev-img{aspect-ratio:21/8}}
+  #lhElevator .ev-tag{position:absolute;left:12px;top:10px;z-index:1;padding:4px 9px;border-radius:999px;background:rgba(255,140,90,.92);color:#2a1206;font-size:11px;font-weight:800;letter-spacing:.02em}
+  #lhElevator .ev-card[data-ev="t3"] .ev-no{color:#ffc58f;border-color:#ff9a6a}
   @media (max-width:720px){#lhElevator .ev-list{grid-template-columns:1fr}#lhElevator .ev-box{padding:18px 16px 16px}#lhElevator h2{font-size:19px}}
   #lhElevator .ev-card{all:unset;box-sizing:border-box;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;cursor:pointer;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
   #lhElevator .ev-card:hover,#lhElevator .ev-card:focus-visible{transform:translateY(-3px);border-color:#e2bd84;box-shadow:0 14px 34px rgba(0,0,0,.35)}
@@ -1446,6 +1449,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         <div class="ev-body"><p class="ev-t">🌸 테마1 · 별빛 벚꽃 정원</p><p class="ev-d">밤하늘 아래 커다란 벚꽃나무와 원형 산책로를 따라 정원 10곳에 추모 자리가 있어요. 안내데스크·추억 공방·노을 언덕도 함께 둘러볼 수 있어요.</p><span class="ev-go">테마1로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t2"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme2.jpg')"><span class="ev-badge">지금 여기</span><span class="ev-no">2F · 테마2</span></div>
         <div class="ev-body"><p class="ev-t">🗼 테마2 · 등대 별빛 서고</p><p class="ev-d">노을빛 바다 언덕 위 하얀 등대 안, 10층 서가 1,000칸에 추모 자리가 있어요. 해변 산책로와 정원, 대관람차도 함께 즐길 수 있어요.</p><span class="ev-go">테마2로 이동 →</span></div></button>
+      <button type="button" class="ev-card" data-ev="t3"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme3.jpg?v=20261208ev3')"><span class="ev-tag">개인 맞춤</span><span class="ev-badge">지금 여기</span><span class="ev-no">3F · 노을 언덕</span></div>
+        <div class="ev-body"><p class="ev-t">🌅 노을 언덕 · 나만의 배웅 공간</p><p class="ev-d">우리 아이 이름과 사진으로 꾸미는 나만의 배웅 공간이에요. 노을 지는 언덕과 무지개다리를 아이와 함께 걸으며 마지막 인사를 나눠요.</p><span class="ev-go">노을 언덕으로 이동 →</span></div></button>
     </div></div>`;
   document.body.append(elev);
   const evDoors = document.createElement('div');
@@ -1454,18 +1459,29 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   document.body.append(evDoors);
   // 1층 '등록 자리 확인' 창에서 2층 자리도 보이게
   window.petstarwayLhSeats = { mine: () => readPaidSeats(), goTheme2: () => rideElevator(true) };
+  // 노을 언덕(3F)은 테마1 지도 안의 개인 공간 → starlight-addons.js 가 window.__slSunsetHill 로 열기/상태/나가기를 알려줌 (2026-12-08 김민찬 대표님 제안)
+  const inSunsetHill = () => { try { return !!window.__slSunsetHill?.isActive?.(); } catch (e) { return false; } };
   function openElevator() {
-    elev.querySelector('[data-ev="ind"]').textContent = active ? '2F' : '1F';
-    elev.querySelector('[data-ev="t1"]').classList.toggle('is-here', !active);
-    elev.querySelector('[data-ev="t2"]').classList.toggle('is-here', active);
-    elev.querySelector('[data-ev="t1"] .ev-go').textContent = active ? '테마1로 이동 →' : '지금 이 테마에 있어요';
-    elev.querySelector('[data-ev="t2"] .ev-go').textContent = active ? '지금 이 테마에 있어요' : '테마2로 이동 →';
+    const hill = inSunsetHill();
+    const here1 = !active && !hill, here2 = active && !hill;
+    elev.querySelector('[data-ev="ind"]').textContent = hill ? '3F' : active ? '2F' : '1F';
+    elev.querySelector('[data-ev="t1"]').classList.toggle('is-here', here1);
+    elev.querySelector('[data-ev="t2"]').classList.toggle('is-here', here2);
+    elev.querySelector('[data-ev="t3"]').classList.toggle('is-here', hill);
+    elev.querySelector('[data-ev="t1"] .ev-go').textContent = here1 ? '지금 이 테마에 있어요' : '테마1로 이동 →';
+    elev.querySelector('[data-ev="t2"] .ev-go').textContent = here2 ? '지금 이 테마에 있어요' : '테마2로 이동 →';
+    elev.querySelector('[data-ev="t3"] .ev-go').textContent = hill ? '지금 이 테마에 있어요' : '노을 언덕으로 이동 →';
     elev.classList.add('is-on');
   }
   const closeElevator = () => elev.classList.remove('is-on');
   let evBusy = false;
   function rideElevator(toTheme2) {
     closeElevator();
+    if (inSunsetHill()) {
+      // 노을 언덕에서 테마1로: 언덕에서 나와 별빛 숲으로 / 테마2로: 언덕에서 나온 뒤 등대로 이동
+      try { window.__slSunsetHill.exit(); } catch (e) { console.warn('[theme2] sunset exit', e); }
+      if (!toTheme2) return;
+    }
     if (toTheme2 === active) { notify(active ? '🗼 지금 테마2 · 등대 별빛 서고에 있어요.' : '🌸 지금 테마1 · 별빛 벚꽃 정원에 있어요.'); return; }
     if (evBusy) return;
     evBusy = true;
@@ -1485,6 +1501,11 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       }, 140);
     }
   }
+  function rideSunsetHill() {
+    closeElevator();
+    if (inSunsetHill()) { notify('🌅 지금 노을 언덕에 있어요.'); return; }
+    if (typeof window.__slSunsetHill?.open === 'function') window.__slSunsetHill.open();
+  }
   window.__lhRideElevator = rideElevator; // 다른 기능(노을 언덕 등)에서 테마 전환을 부를 수 있게
   elev.addEventListener('click', (e) => {
     if (e.target === elev) return closeElevator();
@@ -1493,6 +1514,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     if (b.dataset.ev === 'close') closeElevator();
     else if (b.dataset.ev === 't1') rideElevator(false);
     else if (b.dataset.ev === 't2') rideElevator(true);
+    else if (b.dataset.ev === 't3') rideSunsetHill();
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && elev.classList.contains('is-on')) closeElevator(); });
 
