@@ -63,22 +63,50 @@ export const PALACE = {
   stairs: { w: 3, s1: [-20, -23], s2: [-26, -29] },        // 가운데 계단 (각 6단)
   hall: { w: 22, d: 8, zC: -35, h1: 4.0 },                 // 정전
   annex: [{ x: -22, z: -34, w: 8, d: 7 }, { x: 22, z: -34, w: 8, d: 7 }], // 부속 전각
-  spawn: { x: 0, z: 62, yaw: 0 },
+  spawn: { x: 0, z: 31, yaw: 0 },                          // 대문 안쪽 (대문은 닫힘, 2026-12-08)
   // ── 원형 한옥마을 (테마2 섬처럼 둥근 맵, 바다 대신 산): 가운데 궁궐(납골당 행각), 둘레길, 바깥 마을 띠, 그 밖은 Blender 산 ──
   ring: { walkR: 106, footR: 110, road0: 67, road1: 73 },  // 걸을 수 있는 반지름 · 산자락 · 둘레길
-  world: { x0: -112, x1: 112, z0: -112, z1: 112 },          // 미리보기 지도 범위
+  world: { x0: -36, x1: 36, z0: -56, z1: 44 },              // 미리보기 지도 범위 (담장 안)
   plaza: { x: 16, z0: 39, z1: 58 },
   street: { w: 4, z0: 58, z1: 104 },
-  pond: { x: -90, z: -6, r: 15 },                           // 서쪽 연꽃 연못 (원형)
-  isle: { x: -90, z: -6, r: 5.5, y: 0.3 },                  // 정자 섬
-  bridge: { z: -6, x0: -74.5, x1: -84.5, w: 1.5, top: 1.3 }, // 동쪽 기슭(둘레길 쪽) → 섬 (x 방향)
+  pond: { x: 0, z: 6, r: 9 },                               // 마당 가운데 연꽃 연못 (2026-12-08: 담장 안으로 옮김)
+  isle: { x: 0, z: 6, r: 3.3, y: 0.3 },                     // 정자 섬
+  bridge: { x: 0, z0: 15.5, z1: 9.3, w: 0.9, top: 0.8 },    // 남쪽 기슭(대문 쪽) z0 → 섬 z1 (z 방향 돌다리, 반폭 w)
+  boards: [{ id: 'left', x: -10, z: 28, ry: 1.107 }, { id: 'right', x: 10, z: 28, ry: -1.107 }], // 대문 안 양옆 게시판 (앞면이 대문 쪽 길을 봄)
   entrance: { z: 103 },                                     // 남쪽 고개 마을 입구
   map: 'map-v3.glb',                                        // Blender 지형 v3: 낮은 숲 산자락 + 큰 산 자리표 (큰 산 모양은 Tripo 모델) (tmp/scripts/t3_map.py base)
 };
 
+// 별빛 기능 '🌀 텔레포트' 목적지 (원래 설계 좌표 · look = 바라볼 곳). goSpot()이 축소 지도(cmap)로 옮겨서 이동 (2026-12-08)
+export const PALACE_SPOTS = [
+  { id: 'gate', label: '🏯 대문 안 (처음 자리)', x: 0, z: 31, look: [0, 0] },
+  { id: 'pond', label: '🪷 연꽃 연못 정자', x: 0, z: 19, look: [0, 6] },
+  { id: 'board-left', label: '📌 보호자 게시판', x: -6.9, z: 29.6, look: [-10, 28] },
+  { id: 'board-right', label: '📅 이달의 기일 게시판', x: 6.9, z: 29.6, look: [10, 28] },
+  { id: 'desk', label: '💁 안내데스크', x: -22, z: -25.5, look: [-22, -34] },
+  { id: 'shop', label: '🧸 추억 공방', x: 22, z: -25.5, look: [22, -34] },
+  { id: 'west', label: '🕯️ 서쪽 행각 · 추모 벽감', x: -17, z: 5, look: [-25, 5] },
+  { id: 'east', label: '🕯️ 동쪽 행각 · 추모 벽감', x: 17, z: 5, look: [25, 5] },
+  { id: 'hall', label: '🏛️ 정전 앞', x: 0, z: -15, look: [0, -35] },
+];
+
 const smooth01 = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 
-export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '궁궐 마당', nickname = null, samplePhotos = true, useModels = true }) {
+// ── 테마3 = 궁궐 담장 안만 쓰는 공간 (2026-12-08 태현님 요청) ──
+//    담장 밖 마을·길·연못·별당은 없애고, Blender 지형(산·숲)을 담장 바로 뒤까지 당겨서 사방이 산으로 둘러싸이게 함.
+//    궁궐 가운데(0, -6)에서 바깥으로 나가는 방향마다: 담장+3m까지는 그대로, 원래 평지(~112m)는 담장+10m 안으로 접고, 산은 그만큼 평행이동.
+const CMP = { cz: -6, hx: 30, hz: 44, m0: 3, m1: 10, flat: 112 };
+function cmap(x, z) {
+  const dz = z - CMP.cz, r = Math.hypot(x, dz); if (r < 1e-6) return { x, z, s: 1, band: false };
+  const sx = Math.abs(x) / r, sz = Math.abs(dz) / r;
+  const R = Math.min(sx > 1e-6 ? CMP.hx / sx : 1e9, sz > 1e-6 ? CMP.hz / sz : 1e9); // 이 방향의 담장까지 거리
+  const A = R + CMP.m0; if (r <= A) return { x, z, s: 1, band: false };
+  const Bn = R + CMP.m1, Bo = Math.max(CMP.flat, Bn + 1);
+  const r2 = r <= Bo ? A + (r - A) * (Bn - A) / (Bo - A) : r - (Bo - Bn), k = r2 / r;
+  return { x: x * k, z: CMP.cz + dz * k, s: 1, band: r <= Bo }; // band: 접힌 옛 평지(마을 자리)
+}
+
+export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '궁궐 마당', nickname = null, samplePhotos = true, useModels = true, getBoardFaces = () => null, onBoard = () => {}, onFacility = () => {} }) {
   const P = PALACE;
   let built = false, active = false, scene, camera, visitor = null, sun = null, prevShadow = null, saved = null;
   const player = { x: P.spawn.x, y: 0, z: P.spawn.z };
@@ -94,7 +122,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   const procG = {}, placements = {};
   const cat = (k) => procG[k] || (procG[k] = (() => { const g = new T.Group(); g.name = 'proc-' + k; scene.add(g); return g; })());
   const inCat = (k, fn) => { const prev = target; target = cat(k); try { return fn(); } finally { target = prev; } };
-  const place = (k, p) => (placements[k] || (placements[k] = [])).push(p);
+  const place = (k, p) => { if (p.raw) { (placements[k] || (placements[k] = [])).push(p); return; } const m = cmap(p.x, p.z); if (m.band) return; /* 옛 평지(마을 자리)에 있던 나무·소품은 없앰 — 담장 밖 숲띠(forestRing)로 대신 */ (placements[k] || (placements[k] = [])).push(m.s === 1 && m.x === p.x && m.z === p.z ? p : { ...p, x: m.x, z: m.z, s: (p.s ?? 1) * m.s }); }; // 배치 좌표는 축소 지도(cmap)로
   let selMarker = null, selected = -1, playerTag = null;
   const raycaster = new T.Raycaster(), ndc = new T.Vector2();
 
@@ -104,8 +132,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     return y0 + (y1 - y0) * Math.min(1, Math.ceil(u * 6) / 6);
   };
   function surfaceAt(x, z) {
-    const B = P.bridge, I = P.isle;
-    if (Math.abs(z - B.z) <= B.w + 0.2 && x <= B.x0 + 1.2 && x >= B.x1 - 0.2) { const u = Math.min(1, Math.max(0, (B.x0 + 1.2 - x) / (B.x0 + 1.2 - B.x1 + 0.2))); return Math.max(u > 0.5 ? I.y : 0, B.top * Math.min(1, u / 0.18, (1 - u) / 0.18)); }
+    const B = P.bridge, I = P.isle; // 연못 돌다리(남쪽 기슭 z0 → 섬 z1)
+    if (Math.abs(x - B.x) <= B.w + 0.2 && z <= B.z0 + 1.2 && z >= B.z1 - 0.2) { const u = Math.min(1, Math.max(0, (B.z0 + 1.2 - z) / (B.z0 + 1.2 - B.z1 + 0.2))); return Math.max(u > 0.5 ? I.y : 0, B.top * Math.min(1, u / 0.18, (1 - u) / 0.18)); }
     if (Math.hypot(x - I.x, z - I.z) <= I.r) return I.y;
     const ax = Math.abs(x), S = P.stairs;
     if (ax <= P.terrace2.x && z <= P.terrace2.zS && z >= P.terrace2.zN) return P.terrace2.y;
@@ -116,19 +144,19 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     if (ax >= C.xIn - 0.35 && ax <= C.xWall && z <= C.zS && z >= C.zN) return C.floorY;
     return 0;
   }
-  const addBox = (x0, x1, z0, z1, top = Infinity) => boxes.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), top });
+  const addBox = (x0, x1, z0, z1, top = Infinity) => { const m = cmap((x0 + x1) / 2, (z0 + z1) / 2), hx = Math.abs(x1 - x0) / 2 * m.s, hz = Math.abs(z1 - z0) / 2 * m.s; boxes.push({ x0: m.x - hx, x1: m.x + hx, z0: m.z - hz, z1: m.z + hz, top }); }; // 충돌 상자도 축소 지도로
   const R = 0.28; // 캐릭터 몸 반지름
   function blocked(x, z, y, forCam = false) {
     const rr = forCam ? 0 : R;
-    if (Math.hypot(x, z) > P.ring.walkR - rr) return true;
+    const Wl = P.wall; if (Math.abs(x) > Wl.x - 0.6 - rr || z > Wl.zS - 0.6 - rr || z < Wl.zN + 0.6 + rr) return true; // 담장 안만 다님 (대문 닫힘)
     if (!forCam) { // 연못 물·테두리 돌: 다리와 섬만 걸을 수 있음
       const Pd = P.pond, B = P.bridge, I = P.isle;
       if (Math.hypot(x - Pd.x, z - Pd.z) < Pd.r + 0.7) {
-        const onBridge = Math.abs(z - B.z) <= B.w && x <= B.x0 + 1.3 && x >= B.x1 - 0.6;
+        const onBridge = Math.abs(x - B.x) <= B.w && z <= B.z0 + 1.3 && z >= B.z1 - 0.6;
         const onIsle = Math.hypot(x - I.x, z - I.z) <= I.r - 0.3;
         if (!onBridge && !onIsle) return true;
       }
-      if (Math.abs(z - B.z) > B.w - 0.1 && Math.abs(z - B.z) < B.w + 0.5 && x < B.x0 - 0.4 && x > B.x1 + 0.4) return true; // 다리 난간
+      if (Math.abs(x - B.x) > B.w - 0.1 && Math.abs(x - B.x) < B.w + 0.5 && z < B.z0 - 0.4 && z > B.z1 + 0.4) return true; // 다리 난간
     }
     for (const b of boxes) {
       if (y >= b.top - 0.05) continue;
@@ -238,7 +266,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     box(0.5 * s, 0.5 * s, 0.5 * s, M.lamp, x, y + 1.27 * s, z, P_(), false);
     const cap = new T.Mesh(new T.ConeGeometry(0.62 * s, 0.38 * s, 4), M.woodDark); cap.rotation.y = Math.PI / 4; cap.position.set(x, y + 1.71 * s, z); cap.castShadow = true; P_().add(cap);
     });
-    const sp = new T.Sprite(M.glow); sp.position.set(x, y + 1.32 * s, z); sp.scale.setScalar(2.2 * s); scene.add(sp);
+    const sp = new T.Sprite(M.glow); { const m = cmap(x, z); sp.position.set(m.x, y + 1.32 * s, m.z); } sp.scale.setScalar(2.2 * s); scene.add(sp);
     addBox(x - 0.36 * s, x + 0.36 * s, z - 0.36 * s, z + 0.36 * s);
   }
   function pine(x, z, s = 1, y = 0, far = false) {
@@ -300,7 +328,18 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   }
 
   // ---------- 건물 ----------
-  function gate() { place('gate', { x: 0, y: 0, z: P.gate.z, s: 1, ry: 0 }); inCat('gate', gateBody); }
+  function gate() { place('gate', { x: 0, y: 0, z: P.gate.z, s: 1, ry: 0 }); inCat('gate', gateBody); closedDoors(); }
+  function closedDoors() { // 대문은 닫아 둠 (테마3 = 담장 안 공간, 2026-12-08) — 3D 모델이 와도 보이게 장면에 바로 붙임
+    const G = P.gate;
+    for (const sx of [-1, 1]) {
+      const leaf = new T.Group(); leaf.position.set(sx * G.open / 4, 0.35, G.z); scene.add(leaf);
+      const lb = box(G.open / 2 - 0.03, 3.3, 0.16, M.wood, 0, 1.65, 0, leaf); lb.castShadow = true;
+      box(G.open / 2 - 0.25, 0.12, 0.2, M.woodDark, 0, 0.55, 0, leaf, false); box(G.open / 2 - 0.25, 0.12, 0.2, M.woodDark, 0, 2.75, 0, leaf, false);
+      for (let i = 0; i < 15; i++) for (const fz of [-0.1, 0.1]) box(0.09, 0.09, 0.04, M.woodDark, ((i % 3) - 1) * 0.55, 0.95 + Math.floor(i / 3) * 0.42, fz, leaf, false); // 문못
+      for (const fz of [-0.11, 0.11]) { const ring = new T.Mesh(new T.TorusGeometry(0.12, 0.025, 6, 16), M.lamp); ring.position.set(-sx * (G.open / 4 - 0.25), 1.55, fz); leaf.add(ring); }
+    }
+    addBox(-G.open / 2 - 0.1, G.open / 2 + 0.1, G.z - 0.5, G.z + 0.5);
+  }
   function gateBody() {
     const G = P.gate, z = G.z;
     box(G.w + 0.6, 0.35, G.d + 0.6, M.stone, 0, 0.17, z);                       // 기단
@@ -309,11 +348,6 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     for (const sx of [-1, 1]) {                                                  // 양옆 벽
       box(G.w / 2 - G.open / 2 - 0.4, 3.2, 0.3, M.wallPlaster, sx * (G.open / 2 + (G.w / 2 - G.open / 2) / 2), 1.95, z, P_());
       addBox(sx * (G.open / 2 + 0.05), sx * (G.w / 2 + 0.3), z - G.d / 2, z + G.d / 2);
-      const leaf = new T.Group(); leaf.position.set(sx * G.open / 2, 0.35, z - G.d / 2 + 0.35); leaf.rotation.y = sx * -1.35; // 문짝: 안쪽으로 활짝
-      const lb = box(G.open / 2 - 0.05, 3.0, 0.12, M.wood, -sx * (G.open / 4), 1.5, 0, leaf);
-      for (let i = 0; i < 12; i++) box(0.09, 0.09, 0.05, M.woodDark, -sx * (0.35 + (i % 3) * 0.55), 0.7 + Math.floor(i / 3) * 0.6, 0.09, leaf, false);
-      P_().add(leaf); lb.castShadow = true;
-      addBox(sx * (G.open / 2 - 0.6), sx * (G.open / 2 + 0.3), z - G.d / 2 - 2.2, z - G.d / 2 + 0.4); // 열린 문짝 자리
     }
     box(G.w, 0.5, G.d, M.dancheong, 0, 4.2, z, P_());
     hipRoof(G.w, G.d, 1.8, 1.4, 0.7, 0, 4.45, z);
@@ -461,10 +495,10 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const pav = new T.Mesh(new T.PlaneGeometry(P.wall.x * 2, P.wall.zS - P.wall.zN + 6), M.paving); pav.rotation.x = -Math.PI / 2; pav.position.set(0, 0.001, (P.wall.zS + P.wall.zN) / 2 + 3); pav.receiveShadow = true; realT.court.push(pav);
     M.paving.map.repeat.set(P.wall.x * 2 / 6, (P.wall.zS - P.wall.zN + 6) / 6); P_().add(pav);
     walls(); gate(); corridor(-1); corridor(1); terraces(); hall(); for (const a of P.annex) annex(a);
-    village();
-    sideCourts();
-    island(); memorialBeds();
-    for (const z of [28, 20, -2, -12]) { lantern(-4.6, z); lantern(4.6, z); }
+    // 테마3은 담장 안만 씀: 마을(village) · 담장 밖 별당·사당(sideCourts) · 소나무 화단(island)은 빼고, 연못 · 게시판 · 안내데스크 · 추억 공방을 마당 안에 (2026-12-08)
+    { const Wl = P.wall; addBox(-Wl.x - 0.45, -Wl.x + 0.45, Wl.zN, Wl.zS); addBox(Wl.x - 0.45, Wl.x + 0.45, Wl.zN, Wl.zS); addBox(-Wl.x, Wl.x, Wl.zN - 0.45, Wl.zN + 0.45); } // 담장 옆·뒤
+    memorialBeds(); courtPond(); courtBoards(); facilitySigns(); forestRing();
+    for (const z of [28, 20, -12]) { lantern(-4.6, z); lantern(4.6, z); }
     for (const [x, z] of [[-18, -21], [18, -21], [-26, -44], [26, -44], [-16, -45], [16, -45]]) cherry(x, z, 1.1);
     for (const [x, z, s] of [[-27, 35], [27, 35], [-8, -46], [8, -46], [-36, -42], [38, -30], [-36, 46], [36, 44], [0, -58], [-24, -57], [24, -57]]) { pine(x, z, s ?? 1.3); addBox(x - 0.5, x + 0.5, z - 0.5, z + 0.5); }
     // 고른 자리 표시
@@ -594,7 +628,74 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     for (const [x, z, s] of [[57, -4, 1.2], [-56, 4, 1.0], [-56, -16, 1.2], [58, -24, 1.0], [-52, 20, 1.0], [56, 20, 1.1]]) { cherry(x, z, s); addBox(x - 0.5, x + 0.5, z - 0.5, z + 0.5); }
     for (const [x, z, s] of [[-54, -42, 1.4], [55, -44, 1.4], [-38, -34, 1.2]]) { pine(x, z, s); addBox(x - 0.5, x + 0.5, z - 0.5, z + 0.5); }
     for (const [x, z, r] of [[-37, 10, 0.3], [-49, 18, 1.2], [37, -8, 2.1]]) obj('rocks', x, z, r, 0.8);
-  }  function village() {
+  }
+  // ---------- 담장 안 시설 (2026-12-08 태현님 요청: 게시판 · 안내데스크 · 추억 공방 · 연못을 궁궐 마당 안으로) ----------
+  const boardFaces = [], facilityHits = [];
+  // 뒤쪽 양옆 부속 전각을 안내데스크(서) · 추억 공방(동)으로 씀
+  const FACILITIES = [{ id: 'desk', name: '안내데스크', label: '💁 안내데스크 · 눌러서 안내 받기', ...PALACE.annex[0] }, { id: 'shop', name: '추억 공방', label: '🧸 추억 공방 · 눌러서 들어가기', ...PALACE.annex[1] }];
+  function signSprite(text, w = 3.4) {
+    const c = document.createElement('canvas'); c.width = 640; c.height = 96; const g = c.getContext('2d');
+    g.fillStyle = 'rgba(18, 25, 48, 0.84)'; g.beginPath(); g.roundRect ? g.roundRect(8, 8, 624, 80, 40) : g.rect(8, 8, 624, 80); g.fill();
+    g.strokeStyle = 'rgba(255, 232, 194, 0.7)'; g.lineWidth = 3; g.stroke();
+    g.fillStyle = '#fff6e6'; g.font = '600 34px "Pretendard", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 320, 50);
+    const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })); sp.scale.set(w, w * 0.15, 1); sp.renderOrder = 14; return sp;
+  }
+  function plaque(text, wPx = 320) { return canvasTex(wPx, 112, (g, w, h) => { g.fillStyle = '#1f2f4a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c56a'; g.lineWidth = 7; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#f5e2a8'; g.font = 'bold 50px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); }); }
+  function facilitySigns() {
+    for (const f of FACILITIES) {
+      const s = new T.Mesh(new T.PlaneGeometry(2.7, 0.95), new T.MeshStandardMaterial({ map: plaque(f.name, f.name.length > 4 ? 380 : 320), roughness: 0.6 }));
+      s.position.set(f.x, 3.3, f.z + f.d / 2 + 0.55); scene.add(s);
+      const tag = signSprite(f.label); tag.position.set(f.x, 6.3, f.z + f.d / 2); scene.add(tag);
+      const hb = new T.Mesh(new T.BoxGeometry(f.w + 0.8, 5.2, f.d + 0.8), new T.MeshBasicMaterial({ visible: false })); hb.position.set(f.x, 2.6, f.z); hb.userData.facility = f.id; scene.add(hb); facilityHits.push(hb);
+    }
+  }
+  function courtBoards() { // 대문 안 양옆 게시판: 1층·2층 게시판과 같은 글 · 이달의 기일
+    let faces = null; try { faces = getBoardFaces?.() || null; } catch (e) { console.warn('[theme3] board faces', e); }
+    for (const b of P.boards) {
+      const g = new T.Group(); g.position.set(b.x, 0, b.z); g.rotation.y = b.ry; scene.add(g);
+      box(4.2, 0.36, 1.0, M.stone, 0, 0.18, 0, g);                                   // 받침돌
+      for (const sx of [-1, 1]) { const c = new T.Mesh(new T.CylinderGeometry(0.15, 0.17, 3.5, 12), M.column); c.position.set(sx * 1.9, 0.36 + 1.75, 0); c.castShadow = true; g.add(c); }
+      box(3.5, 2.3, 0.14, M.woodDark, 0, 1.95, -0.03, g);                            // 판 뒤판
+      box(3.7, 0.16, 0.22, M.wood, 0, 3.17, 0, g); box(3.7, 0.16, 0.22, M.wood, 0, 0.74, 0, g);
+      box(4.4, 0.26, 0.5, M.dancheong, 0, 3.72, 0, g);                               // 단청 도리
+      const roof = new T.Mesh(new T.CylinderGeometry(0.7, 0.7, 4.9, 3, 1), M.tile); roof.rotation.z = Math.PI / 2; roof.rotation.x = Math.PI / 2; roof.scale.set(1, 1, 0.42); roof.position.y = 4.08; roof.castShadow = true; g.add(roof);
+      if (faces) {
+        const tex = b.id === 'left' ? faces.left : faces.right;
+        const m = new T.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: new T.Color(0xffffff), emissiveIntensity: 0.42, roughness: 0.75, metalness: 0.02 });
+        const plane = new T.Mesh(new T.PlaneGeometry(3.12, 1.88), m); plane.position.set(0, 1.95, 0.06); plane.userData.boardId = b.id; g.add(plane); boardFaces.push(plane);
+      }
+      const tag = signSprite(b.id === 'left' ? '📌 보호자 게시판' : '📅 이달의 기일', 2.9); tag.position.set(b.x, 4.95, b.z); scene.add(tag);
+      const c = Math.abs(Math.cos(b.ry)), sn = Math.abs(Math.sin(b.ry)), hw = (4.2 * c + 1.0 * sn) / 2, hd = (4.2 * sn + 1.0 * c) / 2;
+      addBox(b.x - hw * 0.8, b.x + hw * 0.8, b.z - hd * 0.8, b.z + hd * 0.8);
+    }
+  }
+  function courtPond() { // 마당 가운데 연꽃 연못 + 정자 섬 + 돌다리 (대문 쪽 남쪽 기슭에서 섬으로 건너감)
+    const Pd = P.pond, I = P.isle, B = P.bridge;
+    waterNormal = rippleTex(); waterNormal.repeat.set(Pd.r / 4, Pd.r / 4);
+    waterMat = new T.MeshStandardMaterial({ color: 0x4f8c86, roughness: 0.12, metalness: 0.35, normalMap: waterNormal, normalScale: new T.Vector2(0.35, 0.35), transparent: true, opacity: 0.9 });
+    const water = new T.Mesh(new T.CircleGeometry(Pd.r, 72), waterMat); water.rotation.x = -Math.PI / 2; water.position.set(Pd.x, 0.06, Pd.z); water.receiveShadow = true; scene.add(water);
+    const rimO = new T.Mesh(new T.CylinderGeometry(Pd.r + 0.55, Pd.r + 0.6, 0.42, 72, 1, true), M.stone); rimO.position.set(Pd.x, 0.21, Pd.z); rimO.receiveShadow = rimO.castShadow = true; scene.add(rimO);
+    const rimI = new T.Mesh(new T.CylinderGeometry(Pd.r, Pd.r, 0.42, 72, 1, true), M.stone.clone()); rimI.material.side = T.BackSide; rimI.position.set(Pd.x, 0.21, Pd.z); scene.add(rimI);
+    const rimT = new T.Mesh(new T.RingGeometry(Pd.r, Pd.r + 0.55, 72), M.stonePlain); rimT.rotation.x = -Math.PI / 2; rimT.position.set(Pd.x, 0.42, Pd.z); rimT.receiveShadow = true; scene.add(rimT);
+    const isle = new T.Mesh(new T.CylinderGeometry(I.r, I.r + 0.3, I.y + 1, 40), M.stone); isle.position.set(I.x, (I.y - 1) / 2, I.z); isle.receiveShadow = true; scene.add(isle);
+    const isleTop = new T.Mesh(new T.CircleGeometry(I.r - 0.3, 40), M.grass); isleTop.rotation.x = -Math.PI / 2; isleTop.position.set(I.x, I.y + 0.01, I.z); isleTop.receiveShadow = true; scene.add(isleTop); realT.isle.push(isleTop);
+    obj('pavilion', I.x, I.z, 0, 0.6, [3.2, 3.2], I.y);
+    obj('bridge', B.x, (B.z0 + B.z1) / 2, 0, 0.6);
+    for (const deg of [40, 75, 115, 150, -150, -115, -75, -40]) { const t = deg * Math.PI / 180, rr = Pd.r + 1.2; obj('rocks', Pd.x + Math.sin(t) * rr, Pd.z + Math.cos(t) * rr, rnd() * 6, 0.45 + rnd() * 0.25, [1.1, 1.1]); }
+    for (let i = 0, m = 0; i < 60 && m < 9; i++) { const t = rnd() * Math.PI * 2, rr = I.r + 1.2 + rnd() * (Pd.r - I.r - 2); const x = Pd.x + Math.sin(t) * rr, z = Pd.z + Math.cos(t) * rr; if (Math.abs(x - B.x) < 1.8 && z > Pd.z) continue; obj('lotus', x, z, rnd() * 6, 0.55 + rnd() * 0.35, null, 0.07); m++; }
+    for (const sx of [-1, 1]) obj('willow', Pd.x + sx * 8.2, Pd.z - 8.2, rnd() * 6, 0.85, [1.1, 1.1]);
+  }
+  function forestRing() { // 담장 바로 밖 숲띠 (그 뒤로 바로 산자락) — 최종 좌표로 배치(raw)
+    const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, n = mob ? 60 : 120;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rnd() * 0.04, dx = Math.sin(a), dz = Math.cos(a);
+      const R = Math.min(Math.abs(dx) > 1e-6 ? CMP.hx / Math.abs(dx) : 1e9, Math.abs(dz) > 1e-6 ? CMP.hz / Math.abs(dz) : 1e9);
+      const r = R + 3.8 + rnd() * 5, x = dx * r, z = CMP.cz + dz * r, north = z < P.wall.zN - 1 && Math.abs(x) < 24; // 정전 뒤는 낮게 → 산이 보이게
+      place(rnd() < 0.5 ? 'pine' : 'pineFar', { x, y: 0, z, s: north ? 0.55 + rnd() * 0.25 : 0.9 + rnd() * 0.5, ry: rnd() * 6, raw: true });
+    }
+  }
+  function village() {
     const Rg = P.ring, Pd = P.pond, I = P.isle, B = P.bridge, ez = P.entrance.z;
     const lowEnd = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     // 궁궐 담장(옆·뒤)도 막힘으로 (이제 마을에서 담장 바깥을 걸을 수 있음)
@@ -645,9 +746,9 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     // 서쪽 연꽃 연못 + 섬 정자 + 무지개다리 (연못 테두리 돌은 Blender 지형에 포함)
     waterNormal = rippleTex(); waterNormal.repeat.set(Pd.r / 4, Pd.r / 4);
     waterMat = new T.MeshStandardMaterial({ color: 0x4f8c86, roughness: 0.12, metalness: 0.35, normalMap: waterNormal, normalScale: new T.Vector2(0.35, 0.35), transparent: true, opacity: 0.9 });
-    const water = new T.Mesh(new T.CircleGeometry(Pd.r - 0.2, 72), waterMat); water.rotation.x = -Math.PI / 2; water.position.set(Pd.x, 0.05, Pd.z); water.receiveShadow = true; scene.add(water);
-    const isle = new T.Mesh(new T.CylinderGeometry(I.r, I.r + 0.4, I.y + 1, 40), M.stone); isle.position.set(I.x, (I.y - 1) / 2, I.z); isle.receiveShadow = true; scene.add(isle);
-    const isleTop = new T.Mesh(new T.CircleGeometry(I.r - 0.35, 40), M.grass); isleTop.rotation.x = -Math.PI / 2; isleTop.position.set(I.x, I.y + 0.01, I.z); isleTop.receiveShadow = true; scene.add(isleTop); realT.isle.push(isleTop);
+    const water = new T.Mesh(new T.CircleGeometry(Pd.r - 0.2, 72), waterMat); water.rotation.x = -Math.PI / 2; { const m = cmap(Pd.x, Pd.z); water.position.set(m.x, 0.05, m.z); water.scale.set(m.s, m.s, 1); } water.receiveShadow = true; scene.add(water);
+    const isle = new T.Mesh(new T.CylinderGeometry(I.r, I.r + 0.4, I.y + 1, 40), M.stone); { const m = cmap(I.x, I.z); isle.position.set(m.x, (I.y - 1) / 2, m.z); isle.scale.set(m.s, 1, m.s); } isle.receiveShadow = true; scene.add(isle);
+    const isleTop = new T.Mesh(new T.CircleGeometry(I.r - 0.35, 40), M.grass); isleTop.rotation.x = -Math.PI / 2; { const m = cmap(I.x, I.z); isleTop.position.set(m.x, I.y + 0.01, m.z); isleTop.scale.set(m.s, m.s, 1); } isleTop.receiveShadow = true; scene.add(isleTop); realT.isle.push(isleTop);
     obj('pavilion', I.x, I.z, Math.PI / 2, 1, [5.4, 5.4], I.y);
     obj('bridge', (B.x0 + B.x1) / 2, B.z, Math.PI / 2, 1);
     for (const deg of [20, 50, 140, 175, -150, -110, -60, -20]) { const t = deg * Math.PI / 180, rr = Pd.r + 1.8; obj('rocks', Pd.x + Math.sin(t) * rr, Pd.z + Math.cos(t) * rr, rnd() * 6, 0.7 + rnd() * 0.4, [1.8, 1.8]); }
@@ -720,7 +821,14 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
         const g2 = o.geometry; if (g2.attributes.color_1) { g2.setAttribute('color', g2.attributes.color_1); g2.deleteAttribute('color_1'); } // Blender 정점 색은 두 번째 색 채널에 들어옴
         o.receiveShadow = key !== 't3_mountains'; o.castShadow = key === 't3_pondrim';
         if (key === 't3_road' || key === 't3_plaza') { o.material.polygonOffset = true; o.material.polygonOffsetFactor = -1; }
+        if (key === 't3_road' || key === 't3_plaza' || key === 't3_pondrim') o.visible = false; // 담장 밖 길·광장·옛 연못 테두리는 없앰 (2026-12-08)
       });
+      { // 지형(땅·길·연못 테두리·산)도 같은 축소 지도로 정점 이동
+        g.scene.updateMatrixWorld(true); const v = new T.Vector3(), inv = new T.Matrix4(), done = new Set();
+        g.scene.traverse((o) => { if (!o.isMesh || done.has(o.geometry)) return; done.add(o.geometry); const pos = o.geometry.attributes.position; inv.copy(o.matrixWorld).invert(); let moved = false;
+          for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); const m = cmap(v.x, v.z); if (m.x === v.x && m.z === v.z) continue; v.x = m.x; v.z = m.z; v.applyMatrix4(inv); pos.setXYZ(i, v.x, v.y, v.z); moved = true; }
+          if (moved) { pos.needsUpdate = true; o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); } });
+      }
       scene.add(g.scene);
       if (outerPlane) outerPlane.visible = false;
       // Blender가 고른 산 위 소나무·바위 자리 (완만한 숲 띠 · 가파른 바위 면)
@@ -728,7 +836,10 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
         const pts = JSON.parse(g.scene.userData?.t3_points || '{}'), mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
         (pts.trees || []).forEach(([x, y, z, s], i) => { if (!mob || i % 2 === 0) pine(x, z, s, y, true); });
         (pts.rocks || []).forEach(([x, y, z, s]) => place('rocks', { x, y: y - 0.9 * s, z, s, ry: rnd() * 6 }));
-        (pts.mtns || []).forEach(([k, x, y, z, ry, s]) => { if (PALACE_MODELS[k]) place(k, { x, y: y - (PALACE_MODELS[k].sink ?? 10) * s, z, s, ry }); }); // 산 모델 밑동(평평한 바닥)이 안 보이게 묻음
+        (pts.mtns || []).forEach(([k, x, y, z, ry, s]) => { if (!PALACE_MODELS[k]) return; // 산은 담장 쪽으로 당기되, 산 밑자락(모델 반폭)이 담장·정전을 덮지 않게 바깥으로 밀어 둠 (2026-12-08)
+          const m = cmap(x, z), dx = m.x, dz = m.z - CMP.cz, r = Math.hypot(dx, dz) || 1, ux = Math.abs(dx) / r, uz = Math.abs(dz) / r;
+          const R = Math.min(ux > 1e-6 ? CMP.hx / ux : 1e9, uz > 1e-6 ? CMP.hz / uz : 1e9), need = R + 0.4 * (PALACE_MODELS[k].fit?.x ?? 100) * s + 6, k2 = Math.max(1, need / r);
+          place(k, { x: dx * k2, y: y - (PALACE_MODELS[k].sink ?? 10) * s, z: CMP.cz + dz * k2, s, ry, raw: true }); }); // 산 모델 밑동(평평한 바닥)이 안 보이게 묻음
       } catch (e) { console.warn('[theme3] map points', e); }
       loadModels();
       applyReal(); renderer.shadowMap.needsUpdate = true;
@@ -737,25 +848,15 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
 
   // ---------- 위치 이름 ----------
   function whereName() {
-    const ax = Math.abs(player.x), z = player.z, C = P.corridor, W = wherePrefix;
-    const x = player.x, Pd = P.pond, Wl = P.wall, Rg = P.ring;
-    const inPalace = ax < Wl.x && z < Wl.zS && z > Wl.zN;
-    if (!inPalace) {
-      const r = Math.hypot(x, z), th = Math.atan2(x, z) * 180 / Math.PI;
-      if (Math.hypot(x - Pd.x, z - Pd.z) < Pd.r + 6) return (Math.hypot(x - P.isle.x, z - P.isle.z) < P.isle.r + 0.5 || (Math.abs(z - P.bridge.z) < 2.5 && x < P.bridge.x0 + 1)) ? `${W} · 연못 정자` : `${W} · 연꽃 연못`;
-      if (z > P.entrance.z - 8 && ax < 14) return `${W} · 마을 입구`;
-      if (ax < 18 && z >= 38 && z < 62) return `${W} · 마을 광장`;
-      if (r >= Rg.road0 - 1 && r <= Rg.road1 + 1) return `${W} · 마을 둘레길`;
-      if (ax < 20 && z >= 62) return `${W} · 한옥마을 거리`;
-      if (th > 94 && th < 140 && r > 84) return `${W} · 대숲 길`;
-      if (th > 58 && th <= 94 && r > 76) return r > 90 ? `${W} · 장독대 마당` : `${W} · 한옥 찻집`;
-      return `${W} · 한옥마을`;
-    }
-    if (z > P.gate.z - P.gate.d / 2 - 0.5) return `${W} · 별빛문`;
-    if (ax >= C.xIn - 0.3 && z <= C.zS && z >= C.zN) { const bay = Math.min(C.bays, Math.max(1, Math.ceil((C.zS - z) / ((C.zS - C.zN) / C.bays)))); return `${W} · ${player.x < 0 ? '서' : '동'}행각 ${bay}칸`; }
+    const x = player.x, z = player.z, ax = Math.abs(x), C = P.corridor, W = wherePrefix, Pd = P.pond, B = P.bridge;
+    if (z > P.gate.z - P.gate.d / 2 - 2.5) return `${W} · 별빛문`;
+    if (ax >= C.xIn - 0.3 && z <= C.zS && z >= C.zN) { const bay = Math.min(C.bays, Math.max(1, Math.ceil((C.zS - z) / ((C.zS - C.zN) / C.bays)))); return `${W} · ${x < 0 ? '서' : '동'}행각 ${bay}칸`; }
     if (player.y > P.terrace2.y - 0.1) return `${W} · 별빛전 상월대`;
     if (player.y > P.terrace1.y - 0.1) return `${W} · 하월대`;
-    if (Math.hypot(player.x - P.island.x, z - P.island.z) < 9) return `${W} · 소나무 화단`;
+    if (Math.hypot(x - P.isle.x, z - P.isle.z) < P.isle.r + 0.5 || (Math.abs(x - B.x) < 1.6 && z < B.z0 + 1 && z > B.z1 - 0.5)) return `${W} · 연못 정자`;
+    if (Math.hypot(x - Pd.x, z - Pd.z) < Pd.r + 3) return `${W} · 연꽃 연못`;
+    for (const f of FACILITIES) if (Math.abs(x - f.x) < f.w / 2 + 3 && z > f.z - f.d / 2 - 1 && z < f.z + f.d / 2 + 6) return `${W} · ${f.name}`;
+    for (const b of P.boards) if (Math.hypot(x - b.x, z - b.z) < 4.5) return `${W} · 게시판`;
     return `${W} · 박석 마당`;
   }
 
@@ -766,6 +867,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     const hit = raycaster.intersectObjects(nicheMeshes, false)[0];
+    const fx = (boardFaces.length || facilityHits.length) ? raycaster.intersectObjects([...boardFaces, ...facilityHits], false)[0] : null; // 게시판 · 안내데스크 · 추억 공방
+    if (fx && fx.distance < 45 && (!hit || fx.distance < hit.distance)) { if (fx.object.userData.boardId) onBoard(fx.object.userData.boardId); else onFacility(fx.object.userData.facility); return true; }
     if (!hit || hit.distance > 18) return false;
     const n = NICHES.find((v) => v.mesh === hit.object && v.inst === hit.instanceId);
     if (!n) return false;
@@ -842,8 +945,18 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     renderer.render(scene, camera);
   }
 
+  // 텔레포트: PALACE_SPOTS 의 한 곳으로 순간이동 (테마3이 켜져 있을 때 부름)
+  function goSpot(id) {
+    const s = PALACE_SPOTS.find((q) => q.id === id); if (!s) return false;
+    if (!built) build();
+    const m = cmap(s.x, s.z), t = cmap(s.look[0], s.look[1]);
+    player.x = m.x; player.z = m.z; player.y = surfaceAt(m.x, m.z); camInit = false;
+    setLook(Math.atan2(-(t.x - m.x), -(t.z - m.z)), 0);
+    return true;
+  }
+
   // 위에서 내려다보기 (배치 확인용)
   function topView(on) { if (!built) return; if (on) { camera.position.set(0, 120, -6); camera.up.set(0, 0, -1); camera.lookAt(0, 0, -6); } else camera.up.set(0, 1, 0); }
 
-  return { get active() { return active; }, setActive, render, drive, pickAt: pick, NICHES, layout: PALACE, boxes, surfaceAt, get player() { return player; }, get camera() { return camera; }, get scene() { return scene; }, topView, renderOnly: () => renderer.render(scene, camera), get models() { return { ...modelState }; } };
+  return { get active() { return active; }, setActive, spots: PALACE_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: PALACE, boxes, surfaceAt, get player() { return player; }, get camera() { return camera; }, get scene() { return scene; }, topView, renderOnly: () => renderer.render(scene, camera), get models() { return { ...modelState }; } };
 }
