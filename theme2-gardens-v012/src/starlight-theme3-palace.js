@@ -1511,9 +1511,9 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   function ridgeCredit() { // CC BY 4.0 출처 표기 (화면 가까이, 링크 포함)
     if (ridgeCreditEl) return;
     const el = document.createElement('div'); el.id = 't3MapCredit'; el.hidden = !active;
-    el.style.cssText = 'position:fixed;right:96px;bottom:6px;z-index:40;max-width:min(70vw,620px);font:500 10px/1.35 system-ui,sans-serif;color:rgba(255,255,255,.82);text-shadow:0 1px 2px rgba(0,0,0,.6);text-align:right;pointer-events:auto';
+    el.style.cssText = 'position:fixed;right:84px;bottom:6px;z-index:40;max-width:min(30vw,400px);font:500 9px/1.3 system-ui,sans-serif;color:rgba(255,255,255,.82);text-shadow:0 1px 2px rgba(0,0,0,.6);text-align:right;pointer-events:auto';
     el.innerHTML = 'Mountains: <a href="https://s2maps.eu" target="_blank" rel="noopener" style="color:inherit">Sentinel-2 cloudless - s2maps.eu</a> by <a href="https://eox.at" target="_blank" rel="noopener" style="color:inherit">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> · Elevation: Terrain Tiles (AWS Open Data)';
-    el.setAttribute('translate', 'no'); document.body.append(el); ridgeCreditEl = el;
+    el.setAttribute('translate', 'no'); if (innerWidth < 980) { el.style.bottom = '72px'; el.style.maxWidth = '62vw'; } document.body.append(el); ridgeCreditEl = el;
   }
   function farRidgesV1() {
     const url = (globalThis.__glbMap || {})['real-ridge-v1.bin'] || `${assetBase}theme3/real-ridge-v1.bin`;
