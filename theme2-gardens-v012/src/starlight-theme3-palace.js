@@ -1120,7 +1120,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(H.p, 3)); if (H.n.length) gg.setAttribute('normal', new T.Float32BufferAttribute(H.n, 3)); else gg.computeVertexNormals(); gg.setAttribute('uv', new T.Float32BufferAttribute(H.u, 2));
       const mm = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.1 });
       const m = new T.Mesh(gg, mm); m.matrixAutoUpdate = false; m.matrix.copy(M); m.receiveShadow = true; m.name = 'mural-' + k; scene.add(m);
-      const url = (globalThis.__glbMap || {})['mural-cheonsang-' + k + '.jpg'] || assetBase + 'theme3/tex/mural-cheonsang-' + k + '.jpg';
+      const url = (globalThis.__glbMap || {})['mural-cheonsang-' + k + '.jpg'] || assetBase + 'theme3/tex/mural-cheonsang-' + k + '.jpg?v=2';
       const go = (nn) => new T.TextureLoader().load(url, (tx) => { tx.flipY = false; tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; mm.map = tx; mm.emissiveMap = tx; mm.needsUpdate = true; }, undefined, () => { if (nn < 3) setTimeout(() => go(nn + 1), 1500 * (nn + 1)); });
       go(0);
     }
