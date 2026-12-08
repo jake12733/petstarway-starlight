@@ -10,7 +10,8 @@ import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { SOCIAL_KO_MAP } from './starlight-social-i18n.js?v=20261130bd';
 import { THEME_KO_MAP } from './starlight-themes-i18n.js?v=20261130bd';
-import { MORE_KO_MAP, NAME_TOKENS } from './starlight-more-i18n.js';
+import { MORE_KO_MAP, NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4m';
+import { PALACE_KO_MAP, PALACE_RULES, nameTokens } from './starlight-palace-i18n.js?v=20261209t4m';
 
 export const EXTRA_KO_MAP = {
   // ── 장소 · 간판 ──
@@ -233,18 +234,28 @@ const RULES = [
   [/^2층 · 서가 (\d+) · (\d+)번 칸 \(테스트 결제\)$/, (m, i) => [`2F · Shelf ${m[1]} · Spot ${m[2]} (test payment)`, `2階・書架${m[1]}・${m[2]}番(テスト決済)`, `二层 · 书架${m[1]} · ${m[2]}号位(测试支付)`, `二樓 · 書架${m[1]} · ${m[2]}號位(測試付款)`, `P2 · Estante ${m[1]} · Lugar ${m[2]} (pago de prueba)`, `2e · Étagère ${m[1]} · Place ${m[2]} (paiement test)`, `2. OG · Regal ${m[1]} · Platz ${m[2]} (Testzahlung)`, `Tầng 2 · Kệ ${m[1]} · Chỗ ${m[2]} (thanh toán thử)`][i]],
   [/^결제는 됐지만 자리 저장에 실패했어요: (.*)$/, (m, i) => [`Payment went through, but saving the spot failed: ${m[1]}`, `決済は完了しましたが、区画の保存に失敗しました: ${m[1]}`, `已付款，但保存位置失败：${m[1]}`, `已付款，但儲存位置失敗：${m[1]}`, `El pago se realizó, pero no se pudo guardar: ${m[1]}`, `Paiement effectué, mais enregistrement échoué : ${m[1]}`, `Bezahlt, aber Speichern fehlgeschlagen: ${m[1]}`, `Đã thanh toán nhưng lưu chỗ thất bại: ${m[1]}`][i]],
 ];
+// 2026-12-09: 테마3·텔레포트·노을 언덕·알림 문장 규칙을 먼저 찾음
+const ALL_RULES = [...PALACE_RULES, ...RULES];
 const LANG_IDX = { en: 0, ja: 1, 'zh-CN': 2, 'zh-TW': 3, es: 4, fr: 5, de: 6, vi: 7 };
 
 const HANGUL = /[가-힣]/;
 // 모든 번역표를 한 번에 찾음 (2026-12-06: 사이트 전체 어디서든 같은 문장이면 같은 번역)
-const MAPS = [EXTRA_KO_MAP, MORE_KO_MAP, CORE_KO_MAP, MODALS_KO_MAP, SOCIAL_KO_MAP, THEME_KO_MAP];
+const MAPS = [PALACE_KO_MAP, EXTRA_KO_MAP, MORE_KO_MAP, CORE_KO_MAP, MODALS_KO_MAP, SOCIAL_KO_MAP, THEME_KO_MAP];
 const lookup = (s) => { for (const m of MAPS) { const e = m[s]; if (e) return e; } return null; };
 const SEP = /( · | ｜ | \| | — | – |\n|: )/;
+// 같은 조각을 여러 번 찾지 않도록 기억 (깊이 제한으로 실패한 값은 기억하지 않음)
+const TXM = new Map(); let TXCUT = 0;
 function txi(s, i, depth = 0) {
-  if (depth > 4) return null;
+  if (depth > 7) { TXCUT++; return null; }
+  const mk = i + '\u0001' + s; if (TXM.has(mk)) return TXM.get(mk);
+  const cut0 = TXCUT; const r = txi0(s, i, depth);
+  if (r != null || TXCUT === cut0) { if (TXM.size > 20000) TXM.clear(); TXM.set(mk, r); }
+  return r;
+}
+function txi0(s, i, depth) {
   const e = lookup(s); if (e) return e[i] ?? e[0] ?? null;
   const t = s.trim(); if (t !== s && t) { const r = txi(t, i, depth + 1); return r == null ? null : s.replace(t, r); }
-  for (const [re, fn] of RULES) { const m = s.match(re); if (m) { try { const r = fn(m, i); if (r != null) return r; } catch {} } }
+  for (const [re, fn] of ALL_RULES) { const m = s.match(re); if (m) { try { const r = fn(m, i, (x) => txi(x, i, depth + 1)); if (r != null) return nameTokens(r, i); } catch {} } }
   // 앞뒤 기호·이모지 떼고 다시
   const mm = s.match(/^([^가-힣A-Za-z0-9]*)([\s\S]*?)([^가-힣A-Za-z0-9]*)$/);
   if (mm && (mm[1] || mm[3]) && mm[2]) { const r = txi(mm[2], i, depth + 1); if (r != null) return mm[1] + r + mm[3]; }
@@ -268,8 +279,8 @@ export function tx(ko) {
 // 번역 결과 기억 (캔버스 글자를 매 프레임 다시 찾지 않도록)
 const TXC = new Map(); let TXL = ''; const KNC = new Map();
 // 캔버스(3D 간판·전광판·이름표 등)에 그리는 한국어도 그릴 때 바로 번역
-if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.__pswTx) {
-  const CP = CanvasRenderingContext2D.prototype; CP.__pswTx = 1;
+if (typeof CanvasRenderingContext2D !== 'undefined' && CanvasRenderingContext2D.prototype.__pswTx !== 2) {
+  const CP = CanvasRenderingContext2D.prototype; CP.__pswTx = 2;
   for (const nm of ['fillText', 'strokeText', 'measureText']) {
     const orig = CP[nm];
     CP[nm] = function (text, ...rest) { if (typeof text === 'string' && HANGUL.test(text) && getLang() !== 'ko') text = tx(text); return orig.call(this, text, ...rest); };
