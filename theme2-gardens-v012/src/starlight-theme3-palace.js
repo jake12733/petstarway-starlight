@@ -550,7 +550,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     hP(-7, 7, -2.7, 2.7, C2c - 0.003, tm(slatTex, 14 / 1.2, 1), true);
     // 3층: 별빛 천장
     const starTex = canvasTex(1024, 400, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0d1533'); gr.addColorStop(1, '#23275a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); let sd = 11; const rn = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 520; i++) { const r = rn() < 0.06 ? 2.6 : rn() * 1.4 + 0.5; g.fillStyle = 'rgba(255,' + (226 + rn() * 29 | 0) + ',' + (180 + rn() * 70 | 0) + ',' + (0.55 + rn() * 0.45) + ')'; g.beginPath(); g.arc(rn() * w, rn() * h, r, 0, 7); g.fill(); } });
-    hP(CZ[0], CZ[1], CZ[2], CZ[3], C3, new T.MeshBasicMaterial({ map: starTex }), true);
+    const ceilM = new T.MeshBasicMaterial({ map: starTex, color: 0xffffff }); hP(CZ[0], CZ[1], CZ[2], CZ[3], C3, ceilM, true); // 3층: 훈민정음 해례본 천장 (로드 전엔 별빛)
+    { const cu = (globalThis.__glbMap || {})['ceiling-hunmin.jpg'] || assetBase + 'theme3/tex/ceiling-hunmin.jpg'; const goC = (n) => new T.TextureLoader().load(cu, (tx) => { tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; ceilM.map = tx; ceilM.color.set(0xe6d6b8); ceilM.needsUpdate = true; }, undefined, () => { if (n < 3) setTimeout(() => goC(n + 1), 1500 * (n + 1)); }); goC(0); }
     for (const [x0, x1, l0, l1] of [[-6.84, 6.84, -2.54, -2.5], [-6.84, 6.84, 2.5, 2.54], [-6.84, -6.8, -2.54, 2.54], [6.8, 6.84, -2.54, 2.54]]) B(x0, x1, l0, l1, y0 + 11.9, C3, walnut); // 3층 벽 위 호두나무 띠 (들보 안쪽 가림)
     // 천장 LED 줄조명
     for (const [y, l] of [[C1 - 0.02, -1.6], [C1 - 0.02, 1.6]]) B(-9.5, 9.5, l - 0.04, l + 0.04, y - 0.03, y, led);
@@ -992,6 +993,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
         m.needsUpdate = true;
       }
       const im = new T.InstancedMesh(mesh.geometry, mesh.material, list.length);
+      if (k === 'hall') { const lm = mats.find((x) => x.name === 'hk_latP'); if (lm) latticeHunmin(mesh, lm, im); }
       mats4.forEach((M4, i) => im.setMatrixAt(i, M4.clone().multiply(mesh.matrixWorld)));
       im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
       im.castShadow = cfg.shadow !== false; im.receiveShadow = true; im.name = 'model-' + k;
@@ -999,6 +1001,31 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     }
     if (procG[k]) procG[k].visible = false;
     renderer.shadowMap.needsUpdate = true;
+  }
+
+  // 창살 벽지 → 훈민정음 글자 아틀라스 (패널 종횡비별로 4구역 중 하나에 맞춰 UV 재배치 · 글자 늘어짐/뒤집힘 방지)
+  function latticeHunmin(mesh, mat, im) {
+    const R = [[0, 0, 512, 2048], [512, 0, 640, 2048], [1152, 0, 896, 896], [1152, 896, 896, 512]];
+    const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(), pos = g.getAttribute('position'), uv = g.getAttribute('uv');
+    if (!uv) return; mesh.updateMatrixWorld(true);
+    const p = [new T.Vector3(), new T.Vector3(), new T.Vector3()], e1 = new T.Vector3(), e2 = new T.Vector3(), N = new T.Vector3(), Tg = new T.Vector3(), Bg = new T.Vector3(), Rt = new T.Vector3(), Y = new T.Vector3(0, 1, 0);
+    for (let t = 0; t < pos.count; t += 3) {
+      for (let q = 0; q < 3; q++) p[q].fromBufferAttribute(pos, t + q).applyMatrix4(mesh.matrixWorld);
+      const ys = p.map((v) => v.y), h = Math.max(...ys) - Math.min(...ys);
+      const hz = Math.hypot(Math.max(...p.map((v) => v.x)) - Math.min(...p.map((v) => v.x)), Math.max(...p.map((v) => v.z)) - Math.min(...p.map((v) => v.z)));
+      const a = h / Math.max(1e-4, hz), r = R[a >= 3.6 ? 0 : a >= 1.8 ? 1 : a >= 0.68 ? 2 : 3];
+      e1.subVectors(p[1], p[0]); e2.subVectors(p[2], p[0]);
+      const du1 = uv.getX(t + 1) - uv.getX(t), dv1 = uv.getY(t + 1) - uv.getY(t), du2 = uv.getX(t + 2) - uv.getX(t), dv2 = uv.getY(t + 2) - uv.getY(t), det = du1 * dv2 - du2 * dv1 || 1e-6;
+      Tg.copy(e1).multiplyScalar(dv2).addScaledVector(e2, -dv1).multiplyScalar(1 / det);
+      Bg.copy(e2).multiplyScalar(du1).addScaledVector(e1, -du2).multiplyScalar(1 / det);
+      N.crossVectors(e1, e2).normalize(); Rt.copy(N).negate().cross(Y);
+      const fu = Tg.dot(Rt) < 0, fv = Bg.y > 0; // flipY=false → v=0 이 그림 위쪽
+      for (let q = 0; q < 3; q++) { let u = uv.getX(t + q), v = uv.getY(t + q); if (fu) u = 1 - u; if (fv) v = 1 - v; u = Math.min(1, Math.max(0, u)); v = Math.min(1, Math.max(0, v)); uv.setXY(t + q, (r[0] + u * r[2]) / 2048, (r[1] + v * r[3]) / 2048); }
+    }
+    uv.needsUpdate = true;
+    const url = (globalThis.__glbMap || {})['lattice-hunmin.jpg'] || assetBase + 'theme3/tex/lattice-hunmin.jpg';
+    const go = (n) => new T.TextureLoader().load(url, (tx) => { tx.flipY = false; tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping; im.geometry = g; im.computeBoundingSphere(); mat.map = tx; mat.needsUpdate = true; renderer.shadowMap.needsUpdate = true; }, undefined, () => { if (n < 3) setTimeout(() => go(n + 1), 1500 * (n + 1)); });
+    go(0);
   }
 
   // 텍스처가 안 만들어진 모델용: 모델 높이(0~1) 구간별 색 + 약간의 얼룩 (tint: [[까지높이, 색], ...])
