@@ -4,6 +4,7 @@
 // 좌표: 남(+z)=대문, 북(-z)=정전, 단위 m. 캐릭터 이동·카메라는 테마2(등대)와 같은 방식.
 import { makeVisitor } from './actors.js';
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
+import { Water } from '../vendor/jsm/objects/Water.js';
 
 // Tripo AI로 만든 3D 모델 (assets/theme3/models/<이름>-v1.glb). fit = 자리에 맞출 크기(m), rot = 모델 앞면 보정(라디안)
 export const PALACE_MODELS = {
@@ -1141,6 +1142,20 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
 
   // ---------- 한옥마을 (궁궐 밖) ----------
   const obj = (k, x, z, ry = 0, s = 1, coll = null, y = 0) => { place(k, { x, y, z, s, ry }); if (coll) { const [w, d] = Math.abs(Math.sin(ry)) > 0.7 ? [coll[1], coll[0]] : coll; addBox(x - w / 2, x + w / 2, z - d / 2, z + d / 2); } };
+  let pondWaters = [];
+  // 실사풍 연못 물: 평면 반사(하늘·정자·나무가 실제로 비침) + 두 겹 물결 노멀 + 햇빛 반짝임 + 프레넬
+  function pondWater(geo) {
+    const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, res = mob ? 320 : 640;
+    const nu = (globalThis.__glbMap || {})['waternormals.jpg'] || assetBase + 'theme3/tex/waternormals.jpg';
+    const wn = new T.TextureLoader().load(nu, (t) => { t.needsUpdate = true; }); wn.wrapS = wn.wrapT = T.RepeatWrapping;
+    const sd = sun ? sun.position.clone().sub(sun.target.position).normalize() : new T.Vector3(-0.5, 0.7, 0.4);
+    const w = new Water(geo, { textureWidth: res, textureHeight: res, waterNormals: wn, sunDirection: sd, sunColor: 0xfff1d6, waterColor: 0x0d4a48, distortionScale: 0.22, fog: !!scene.fog, alpha: 1.0 });
+    w.material.uniforms.size.value = 2.2; w.rotation.x = -Math.PI / 2; w.name = 'pond-water';
+    // 고요한 궁궐 연못: 정면에선 깊은 청록, 비스듬히 볼수록 거울처럼 (반사 회색끼 줄이고 살짝 물빛 틴트)
+    w.material.fragmentShader = w.material.fragmentShader.replace('float rf0 = 0.3;', 'float rf0 = 0.14;').replace('( vec3( 0.1 ) + reflectionSample * 0.9 + reflectionSample * specularLight )', '( vec3( 0.015 ) + reflectionSample * vec3( 0.84, 0.94, 0.92 ) + reflectionSample * specularLight )').replace('( sunColor * diffuseLight * 0.3 + scatter )', '( sunColor * diffuseLight * 0.12 + scatter )');
+    if (mob) { const ob = w.onBeforeRender; let f = 0; w.onBeforeRender = function (...a) { if ((f++ & 1) === 0) ob.apply(this, a); }; } // 폰: 반사 2프레임에 1번
+    pondWaters.push(w); return w;
+  }
   let waterMat = null, waterNormal = null;
   function rippleTex() {
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const img = g.createImageData(256, 256);
@@ -1221,7 +1236,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const Pd = P.pond, I = P.isle, B = P.bridge;
     waterNormal = rippleTex(); waterNormal.repeat.set(Pd.r / 4, Pd.r / 4);
     waterMat = new T.MeshStandardMaterial({ color: 0x4f8c86, roughness: 0.12, metalness: 0.35, normalMap: waterNormal, normalScale: new T.Vector2(0.35, 0.35), transparent: true, opacity: 0.9 });
-    const water = new T.Mesh(new T.CircleGeometry(Pd.r, 72), waterMat); water.rotation.x = -Math.PI / 2; water.position.set(Pd.x, 0.06, Pd.z); water.receiveShadow = true; scene.add(water);
+    const water = pondWater(new T.CircleGeometry(Pd.r, 96)); water.position.set(Pd.x, 0.06, Pd.z); scene.add(water);
     const rimO = new T.Mesh(new T.CylinderGeometry(Pd.r + 0.55, Pd.r + 0.6, 0.42, 72, 1, true), M.stone); rimO.position.set(Pd.x, 0.21, Pd.z); rimO.receiveShadow = rimO.castShadow = true; scene.add(rimO);
     const rimI = new T.Mesh(new T.CylinderGeometry(Pd.r, Pd.r, 0.42, 72, 1, true), M.stone.clone()); rimI.material.side = T.BackSide; rimI.position.set(Pd.x, 0.21, Pd.z); scene.add(rimI);
     const rimT = new T.Mesh(new T.RingGeometry(Pd.r, Pd.r + 0.55, 72), M.stonePlain); rimT.rotation.x = -Math.PI / 2; rimT.position.set(Pd.x, 0.42, Pd.z); rimT.receiveShadow = true; scene.add(rimT);
@@ -1359,7 +1374,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     // 서쪽 연꽃 연못 + 섬 정자 + 무지개다리 (연못 테두리 돌은 Blender 지형에 포함)
     waterNormal = rippleTex(); waterNormal.repeat.set(Pd.r / 4, Pd.r / 4);
     waterMat = new T.MeshStandardMaterial({ color: 0x4f8c86, roughness: 0.12, metalness: 0.35, normalMap: waterNormal, normalScale: new T.Vector2(0.35, 0.35), transparent: true, opacity: 0.9 });
-    const water = new T.Mesh(new T.CircleGeometry(Pd.r - 0.2, 72), waterMat); water.rotation.x = -Math.PI / 2; { const m = cmap(Pd.x, Pd.z); water.position.set(m.x, 0.05, m.z); water.scale.set(m.s, m.s, 1); } water.receiveShadow = true; scene.add(water);
+    const water = pondWater(new T.CircleGeometry(Pd.r - 0.2, 96)); { const m = cmap(Pd.x, Pd.z); water.position.set(m.x, 0.05, m.z); water.scale.set(m.s, m.s, 1); } water.receiveShadow = true; scene.add(water);
     const isle = new T.Mesh(new T.CylinderGeometry(I.r, I.r + 0.4, I.y + 1, 40), M.stone); { const m = cmap(I.x, I.z); isle.position.set(m.x, (I.y - 1) / 2, m.z); isle.scale.set(m.s, 1, m.s); } isle.receiveShadow = true; scene.add(isle);
     const isleTop = new T.Mesh(new T.CircleGeometry(I.r - 0.35, 40), M.grass); isleTop.rotation.x = -Math.PI / 2; { const m = cmap(I.x, I.z); isleTop.position.set(m.x, I.y + 0.01, m.z); isleTop.scale.set(m.s, m.s, 1); } isleTop.receiveShadow = true; scene.add(isleTop); realT.isle.push(isleTop);
     obj('pavilion', I.x, I.z, Math.PI / 2, 1, [5.4, 5.4], I.y);
@@ -1555,7 +1570,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       const sx = Math.round(player.x / 4) * 4, sz = Math.round(player.z / 4) * 4;
       if (sun.target.position.x !== sx || sun.target.position.z !== sz) { sun.target.position.set(sx, 0, sz); sun.position.set(sx - 40, 60, sz + 34); sun.target.updateMatrixWorld(); }
     }
-    if (waterNormal) { waterNormal.offset.x = t * 0.012; waterNormal.offset.y = t * 0.007; }
+    if (waterNormal) { waterNormal.offset.x = t * 0.012; waterNormal.offset.y = t * 0.007; } for (const w of pondWaters) { w.material.uniforms.time.value = t * 0.32; if (sun) w.material.uniforms.sunDirection.value.copy(sun.position).sub(sun.target.position).normalize(); }
     if ((shadowTick++ % 3) === 0) renderer.shadowMap.needsUpdate = true;   // 캐릭터 그림자만 움직이므로 3프레임에 한 번
     renderer.render(scene, camera);
   }
