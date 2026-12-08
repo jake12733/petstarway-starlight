@@ -8,41 +8,41 @@ import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 // Tripo AI로 만든 3D 모델 (assets/theme3/models/<이름>-v1.glb). fit = 자리에 맞출 크기(m), rot = 모델 앞면 보정(라디안)
 export const PALACE_MODELS = {
   ver: 'v1',
-  hall: { v: 'v2', fit: { x: 25.4 }, rot: 0 },
-  gate: { v: 'v2', fit: { x: 11.2 }, rot: 0 },
-  annex: { v: 'v2', fit: { x: 9.2 }, rot: 0 },
-  corridor: { v: 'v2', fit: { x: 12.7, z: 5.0 }, free: true, rot: 0 },
+  hall: { v: 'v3', fit: { x: 26.5 }, rot: 0 },   // Blender 절차 생성 (2026-12-08)
+  gate: { v: 'v3', fit: { x: 13 }, rot: 0 },
+  annex: { v: 'v3', fit: { x: 10.5 }, rot: 0 },
+  corridor: { v: 'v3', fit: { x: 12.7, z: 5.6 }, free: true, rot: 0 },
   lantern: { fit: { y: 1.9 }, rot: 0, glow: 0.12 },
-  pine: { v: 'v2', fit: { y: 5.2 }, rot: 0 },
-  pineFar: { file: 'pine-far', v: 'v2', fit: { y: 5.2 }, rot: 0, shadow: false },
-  cherry: { v: 'v2', fit: { y: 5.4 }, rot: 0 },
+  pine: { v: 'v4', fit: { y: 8 }, rot: 0 },   // Poly Haven 스캔 소나무 → Blender 경량화
+  pineFar: { file: 'pine-far', v: 'v4', fit: { y: 7 }, rot: 0, shadow: false },
+  cherry: { v: 'v4', fit: { y: 5.6 }, rot: 0 },   // 스캔 줄기 + 벚꽃 송이 카드
   island: { fit: { x: 10.4, z: 6.4 }, free: true, rot: 0 },
   bed: { fit: { x: 6.2, z: 2.8 }, free: true, rot: 0 },
   planter: { fit: { x: 1.5 }, rot: 0 },
   // ── 한옥마을 (2026-12-08) ──
-  hanok1: { v: 'v2', fit: { x: 13 }, rot: 0 },
-  hanok2: { v: 'v2', fit: { x: 14 }, rot: 0 },
-  choga: { v: 'v2', fit: { x: 9 }, rot: 0 },
-  pavilion: { v: 'v2', fit: { x: 7 }, rot: 0 },
+  hanok1: { v: 'v3', fit: { x: 13 }, rot: 0 },
+  hanok2: { v: 'v3', fit: { x: 14.5 }, rot: 0 },
+  choga: { v: 'v3', fit: { x: 9 }, rot: 0 },
+  pavilion: { v: 'v3', fit: { x: 7.4 }, rot: 0 },
   bridge: { v: 'v2', fit: { x: 4.6, y: 2.4, z: 12.5 }, free: true, rot: 0 },
   jangdok: { fit: { x: 4.6, y: 1.6, z: 3.2 }, free: true, rot: 0, tint: [[0.3, '#8f8a80'], [1, '#4a2f22']] },
   wall: { fit: { x: 1.1, y: 1.9, z: 6.2 }, free: true, rot: 0, tint: [[0.8, '#9b9182'], [1, '#4a4c52']] },
-  villgate: { v: 'v2', fit: { x: 9.5 }, rot: 0 },
+  villgate: { v: 'v3', fit: { x: 10.5 }, rot: 0 },
   jangseung: { fit: { y: 3.2 }, rot: 0 },
-  zelkova: { fit: { y: 13 }, rot: 0, tint: [[0.33, '#5d4632'], [1, '#4f7a3a']] },
-  willow: { v: 'v2', fit: { y: 8.5 }, rot: 0 },
-  bamboo: { fit: { y: 9 }, rot: 0 },
+  zelkova: { v: 'v4', fit: { y: 12 }, rot: 0 },   // 스캔 노거수
+  willow: { v: 'v3', fit: { y: 8.5 }, rot: 0 },
+  bamboo: { v: 'v3', fit: { y: 9 }, rot: 0 },
   well: { fit: { x: 5 }, rot: 0 },
   lotus: { fit: { x: 3 }, rot: 0, shadow: false, tint: [[0.3, '#4f8a3c'], [1, '#e7a3b8']] },
   rocks: { fit: { x: 3.4 }, rot: 0, tint: [[0.25, '#7d7a70'], [1, '#9a978d']] },
-  persimmon: { v: 'v2', fit: { y: 6.5 }, rot: 0 },
-  // ── 궁궐 좌우 마당 건물 (Tripo, 2026-12-08) ──
-  manor: { fit: { x: 21 }, rot: 0 },
-  nugak: { fit: { x: 11.5 }, rot: 0 },
+  persimmon: { v: 'v4', fit: { y: 5.5 }, rot: 0 },
+  // ── 궁궐 좌우 마당 건물 (Blender 절차 생성 v3, 석탑은 Tripo 유지) ──
+  manor: { v: 'v3', fit: { x: 21 }, rot: 0 },
+  nugak: { v: 'v3', fit: { x: 12 }, rot: 0 },
   pagoda: { fit: { y: 10 }, rot: 0, tint: [[1, '#a7a399']] },
-  shrine: { fit: { x: 14 }, rot: 0 },
-  storehouse: { fit: { x: 9 }, rot: 0 },
-  bellPav: { fit: { x: 9.5 }, rot: 0 },
+  shrine: { v: 'v3', fit: { x: 13 }, rot: 0 },
+  storehouse: { v: 'v3', fit: { x: 8 }, rot: 0 },
+  bellPav: { v: 'v3', fit: { x: 11 }, rot: 0 },
   // ── 둘레 산 (Tripo로 깎은 산 4종, 자리는 Blender가 정함) ──
   mtnGranite: { v: 'v2', fit: { x: 120 }, rot: 0, shadow: false, sink: 10 },
   mtnRidge: { v: 'v2', fit: { x: 150 }, rot: Math.PI / 2, shadow: false, sink: 22 },
@@ -530,6 +530,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       for (const m of mats) {
         if ('metalness' in m) { m.metalness = 0; m.roughness = Math.max(0.55, m.roughness ?? 1); }
+        if (m.map && (m.alphaTest > 0 || m.transparent)) { m.alphaTest = 0.35; m.alphaToCoverage = true; m.transparent = false; m.depthWrite = true; m.side = T.DoubleSide; } // 잎·꽃 카드
         if (cfg.glow && m.map) { m.emissive = new T.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = cfg.glow; }
         if (!m.map && cfg.tint) tintByHeight(mesh.geometry, cfg.tint, m); // 텍스처 없이 온 모델: 높이별 색
         m.needsUpdate = true;
