@@ -169,7 +169,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   const walkH = new Float32Array(GNX * GNZ).fill(NaN), solid = new Uint8Array(GNX * GNZ);
   let baked = false, bakeTimer = 0; const walkExtra = [], solidExtra = []; // 코드로 만든 디딤판 · 코드로 만든 물건(게시판 등)도 충돌 굽기에 넣음
   const gIdx = (x, z) => { const i = Math.floor((x - GX0) / GC), j = Math.floor((z - GZ0) / GC); return i < 0 || j < 0 || i >= GNX || j >= GNZ ? -1 : j * GNX + i; };
-  const WALK_KEYS = ['bridge', 'pavilion'], SOLID_KEYS = ['bridge', 'pavilion', 'rocks', 'lantern', 'planter', 'bed', 'willow', 'cherry', 'pine'];
+  const WALK_KEYS = ['bridge', 'pavilion', 'gate', 'annex'], SOLID_KEYS = ['bridge', 'pavilion', 'rocks', 'lantern', 'planter', 'bed', 'willow', 'cherry', 'pine'];
   const TREE_KEYS = new Set(['willow', 'cherry', 'pine']); // 나무는 줄기만 (늘어진 가지·잎은 지나감)
   function scheduleBake() { clearTimeout(bakeTimer); bakeTimer = setTimeout(() => { try { bakeCollision(); } catch (e) { console.warn('[theme3] collision bake', e); } }, 350); }
   function bakeCollision() {
@@ -179,12 +179,12 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     // (1) 걸을 수 있는 면: 다리 상판 · 정자 섬 계단과 바닥
     const rc = new T.Raycaster(), down = new T.Vector3(0, -1, 0), o3 = new T.Vector3(), walkMeshes = [...ims(WALK_KEYS), ...walkExtra];
     if (walkMeshes.length) {
-      const bb = new T.Box3(); for (const m of walkMeshes) bb.union(new T.Box3().setFromObject(m));
-      for (let z = Math.max(bb.min.z, Wl.zN); z <= Math.min(bb.max.z, Wl.zS); z += GC) for (let x = Math.max(bb.min.x, -Wl.x); x <= Math.min(bb.max.x, Wl.x); x += GC) {
+      const bbs = []; for (const m of walkMeshes) { if (m.isInstancedMesh) { const mI = new T.Matrix4(), lb = (m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox)); for (let ii = 0; ii < m.count; ii++) { m.getMatrixAt(ii, mI); bbs.push(lb.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(m.matrixWorld, mI))); } } else bbs.push(new T.Box3().setFromObject(m)); } // 물건마다 따로 (대문·건물이 멀리 떨어져 있어 전체를 다 쏘지 않게)
+      for (const bb of bbs) for (let z = Math.max(bb.min.z, Wl.zN); z <= Math.min(bb.max.z, Wl.zS); z += GC) for (let x = Math.max(bb.min.x, -Wl.x); x <= Math.min(bb.max.x, Wl.x); x += GC) {
         const cx = Math.floor((x - GX0) / GC) * GC + GX0 + GC / 2, cz = Math.floor((z - GZ0) / GC) * GC + GZ0 + GC / 2, base = baseSurface(cx, cz);
         o3.set(cx, base + 1.7, cz); rc.set(o3, down); rc.far = 2.6; // 정자 들보·지붕 아래에서 쏨
         const hits = rc.intersectObjects(walkMeshes, false);
-        for (const h of hits) { const n = h.face?.normal; if (!n) continue; const ny = n.clone().transformDirection(h.object.matrixWorld).y; if (Math.abs(ny) < 0.6) continue; if (h.point.y > base + 1.5) continue; const k = gIdx(cx, cz); if (k >= 0 && h.point.y > base + 0.02) walkH[k] = h.point.y; break; }
+        for (const h of hits) { const n = h.face?.normal; if (!n) continue; const ny = n.clone().transformDirection(h.object.matrixWorld).y; if (Math.abs(ny) < 0.6) continue; if (h.point.y > base + 1.5) continue; if (h.point.y > base + 0.7 && /gate|annex/.test(h.object.name)) continue; /* 대문·건물: 문짝 띠·문고리 윗면은 밟는 면 아님 */ const k = gIdx(cx, cz); if (k >= 0 && h.point.y > base + 0.02) walkH[k] = h.point.y; break; }
       }
     }
     // 다리 상판 이음매 구멍(아래 아치에 맞은 칸) 메우기: 앞뒤·좌우 이웃보다 0.15m 넘게 낮으면 이웃 평균으로
@@ -234,8 +234,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     if (!forCam) { // 연못 물·테두리 돌: 다리와 섬만 걸을 수 있음
       const Pd = P.pond, B = P.bridge, I = P.isle;
       if (Math.hypot(x - Pd.x, z - Pd.z) < Pd.r + 0.7) {
-        const onBridge = baked ? [[0, 0], [rr, 0], [-rr, 0], [0, rr], [0, -rr]].every(([dx, dz]) => !Number.isNaN(walkAt(x + dx, z + dz)) || Math.hypot(x + dx - I.x, z + dz - I.z) <= I.r) : Math.abs(x - B.x) <= B.w && z <= B.z0 + 1.3 && z >= B.z1 - 0.6;
-        const onIsle = Math.hypot(x - I.x, z - I.z) <= I.r - 0.3;
+        const onBridge = baked ? [[0, 0], [rr, 0], [-rr, 0], [0, rr], [0, -rr]].every(([dx, dz]) => !Number.isNaN(walkAt(x + dx, z + dz))) : Math.abs(x - B.x) <= B.w && z <= B.z0 + 1.3 && z >= B.z1 - 0.6;
+        const onIsle = !baked && Math.hypot(x - I.x, z - I.z) <= I.r - 0.3; // 굽기 뒤에는 섬 잔디로 내려가지 못함 (2026-12-09)
         if (!onBridge && !onIsle) return true;
       }
       if (!baked && Math.abs(x - B.x) > B.w - 0.1 && Math.abs(x - B.x) < B.w + 0.5 && z < B.z0 - 0.4 && z > B.z1 + 0.4) return true; // 다리 난간 (굽기 전)
