@@ -11,6 +11,7 @@ import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js';
+import { createPalaceCourtyard } from './starlight-theme3-palace.js?v=20261208t3b';
 
 
 const MODEL_URL = 'assets/theme2/lighthouse-v34.glb'; // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
@@ -468,6 +469,7 @@ if (uHoleOn > 0.5) {
   const walkGoal = { ...walk };
   const keysDown = new Set();
   let shift = false, visitor = null, playerTag = null;
+  let palace = null, palaceOn = false; // 테마3 궁궐 마당 (엘리베이터 3F)
   const boardFaces = [];
   const buildingHits = [];
   const interiorHits = [];
@@ -1415,9 +1417,10 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   #lhElevator h2{margin:3px 0 2px;font-size:22px;font-weight:800;color:#fff6ea}
   #lhElevator .ev-sub{margin:0;font-size:13px;color:#c9c3d6}
   #lhElevator .ev-x{margin-left:auto;align-self:flex-start;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:15px;cursor:pointer}
-  #lhElevator .ev-list{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  #lhElevator .ev-list{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  @media (max-width:1100px) and (min-width:721px){#lhElevator .ev-list{grid-template-columns:1fr 1fr}}
+  #lhElevator .ev-card[data-ev="t3p"] .ev-no{color:#ffe2a0;border-color:#d9a85a}
   .sl-dock-grid > #slTheme2LighthouseBtn:nth-child(odd):last-child{grid-column:1/-1}
-  @media (max-width:960px) and (min-width:721px){#lhElevator .ev-list{grid-template-columns:1fr 1fr}#lhElevator .ev-card[data-ev="t3"]{grid-column:1/-1}#lhElevator .ev-card[data-ev="t3"] .ev-img{aspect-ratio:21/8}}
   #lhElevator .ev-tag{position:absolute;left:12px;top:10px;z-index:1;padding:4px 9px;border-radius:999px;background:rgba(255,140,90,.92);color:#2a1206;font-size:11px;font-weight:800;letter-spacing:.02em}
   #lhElevator .ev-card[data-ev="t3"] .ev-no{color:#ffc58f;border-color:#ff9a6a}
   @media (max-width:720px){#lhElevator .ev-list{grid-template-columns:1fr}#lhElevator .ev-box{padding:18px 16px 16px}#lhElevator h2{font-size:19px}}
@@ -1450,7 +1453,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         <div class="ev-body"><p class="ev-t">🌸 테마1 · 별빛 벚꽃 정원</p><p class="ev-d">밤하늘 아래 커다란 벚꽃나무와 원형 산책로를 따라 정원 10곳에 추모 자리가 있어요. 안내데스크·추억 공방·노을 언덕도 함께 둘러볼 수 있어요.</p><span class="ev-go">테마1로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t2"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme2.jpg')"><span class="ev-badge">지금 여기</span><span class="ev-no">2F · 테마2</span></div>
         <div class="ev-body"><p class="ev-t">🗼 테마2 · 등대 별빛 서고</p><p class="ev-d">노을빛 바다 언덕 위 하얀 등대 안, 10층 서가 1,000칸에 추모 자리가 있어요. 해변 산책로와 정원, 대관람차도 함께 즐길 수 있어요.</p><span class="ev-go">테마2로 이동 →</span></div></button>
-      <button type="button" class="ev-card" data-ev="t3"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme3.jpg?v=20261208ev3')"><span class="ev-tag">개인 맞춤</span><span class="ev-badge">지금 여기</span><span class="ev-no">3F · 노을 언덕</span></div>
+      <button type="button" class="ev-card" data-ev="t3p"><div class="ev-img" style="background-image:url('assets/theme3/elevator-palace.jpg?v=20261208t3b')"><span class="ev-badge">지금 여기</span><span class="ev-no">3F · 테마3</span></div>
+        <div class="ev-body"><p class="ev-t">🏯 테마3 · 별빛 궁궐 마당</p><p class="ev-d">산자락 아래 한옥 궁궐, 박석 마당 양옆 행각 480칸에 추모 자리가 있어요. 석등 길을 따라 월대와 별빛전까지 걸어 보세요.</p><span class="ev-go">테마3으로 이동 →</span></div></button>
+      <button type="button" class="ev-card" data-ev="t3"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme3.jpg?v=20261208ev3')"><span class="ev-tag">개인 맞춤</span><span class="ev-badge">지금 여기</span><span class="ev-no">4F · 노을 언덕</span></div>
         <div class="ev-body"><p class="ev-t">🌅 노을 언덕 · 나만의 배웅 공간</p><p class="ev-d">우리 아이 이름과 사진으로 꾸미는 나만의 배웅 공간이에요. 노을 지는 언덕과 무지개다리를 아이와 함께 걸으며 마지막 인사를 나눠요.</p><span class="ev-go">노을 언덕으로 이동 →</span></div></button>
     </div></div>`;
   document.body.append(elev);
@@ -1462,12 +1467,23 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   window.petstarwayLhSeats = { mine: () => readPaidSeats(), goTheme2: () => rideElevator(true) };
   // 노을 언덕(3F)은 테마1 지도 안의 개인 공간 → starlight-addons.js 가 window.__slSunsetHill 로 열기/상태/나가기를 알려줌 (2026-12-08 김민찬 대표님 제안)
   const inSunsetHill = () => { try { return !!window.__slSunsetHill?.isActive?.(); } catch (e) { return false; } };
+  // 테마3(궁궐 마당, 3F): 별도 장면. 이동·카메라·조이스틱은 테마2와 같은 통로(app.js → lighthouse2)로 들어옴 (2026-12-08)
+  const getPalace = () => palace || (palace = createPalaceCourtyard({ T, renderer, canvas: cv, notify, getZoom, getLook, setLook, setWhere, avatarHeight, wherePrefix: '3층', nickname: readNickname }));
+  function leavePalace() {
+    if (!palaceOn) return;
+    try { palace.setActive(false); } catch (e) { console.warn('[theme3] leave', e); }
+    palaceOn = false;
+    document.body.classList.remove('lh-theme3-on');
+    document.body.classList.toggle('lh-theme2-on', active);
+  }
   function openElevator() {
-    const hill = inSunsetHill();
-    const here1 = !active && !hill, here2 = active && !hill;
-    elev.querySelector('[data-ev="ind"]').textContent = hill ? '3F' : active ? '2F' : '1F';
+    const hill = inSunsetHill(), pal = palaceOn && !hill;
+    const here1 = !active && !hill && !pal, here2 = active && !hill && !pal;
+    elev.querySelector('[data-ev="ind"]').textContent = hill ? '4F' : pal ? '3F' : active ? '2F' : '1F';
     elev.querySelector('[data-ev="t1"]').classList.toggle('is-here', here1);
     elev.querySelector('[data-ev="t2"]').classList.toggle('is-here', here2);
+    elev.querySelector('[data-ev="t3p"]').classList.toggle('is-here', pal);
+    elev.querySelector('[data-ev="t3p"] .ev-go').textContent = pal ? '지금 이 테마에 있어요' : '테마3으로 이동 →';
     elev.querySelector('[data-ev="t3"]').classList.toggle('is-here', hill);
     elev.querySelector('[data-ev="t1"] .ev-go').textContent = here1 ? '지금 이 테마에 있어요' : '테마1로 이동 →';
     elev.querySelector('[data-ev="t2"] .ev-go').textContent = here2 ? '지금 이 테마에 있어요' : '테마2로 이동 →';
@@ -1482,6 +1498,28 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       // 노을 언덕에서 테마1로: 언덕에서 나와 별빛 숲으로 / 테마2로: 언덕에서 나온 뒤 등대로 이동
       try { window.__slSunsetHill.exit(); } catch (e) { console.warn('[theme2] sunset exit', e); }
       if (!toTheme2) return;
+    }
+    if (palaceOn) {
+      // 테마3에서 테마1/테마2로
+      if (evBusy) return;
+      evBusy = true;
+      if (toTheme2) {
+        loaderShow();
+        setTimeout(() => {
+          leavePalace();
+          try { setActive(true); } catch (e) { console.warn('[theme2] elevator', e); }
+          if (modelReady) { loaderSet(0.5, '등대 별빛 서고로 이동하고 있어요…'); setTimeout(() => loaderFinish(), 650); }
+          evBusy = false;
+        }, 140);
+      } else {
+        t1LoaderShow();
+        setTimeout(() => {
+          leavePalace();
+          notify('🌸 1층 · 별빛 벚꽃 정원으로 돌아왔어요.');
+          setTimeout(() => { t1LoaderHide(); evBusy = false; }, 1150);
+        }, 140);
+      }
+      return;
     }
     if (toTheme2 === active) { notify(active ? '🗼 지금 테마2 · 등대 별빛 서고에 있어요.' : '🌸 지금 테마1 · 별빛 벚꽃 정원에 있어요.'); return; }
     if (evBusy) return;
@@ -1507,7 +1545,26 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     if (inSunsetHill()) { notify('🌅 지금 노을 언덕에 있어요.'); return; }
     if (typeof window.__slSunsetHill?.open === 'function') window.__slSunsetHill.open();
   }
+  function ridePalace() {
+    closeElevator();
+    if (palaceOn && !inSunsetHill()) { notify('🏯 지금 테마3 · 별빛 궁궐 마당에 있어요.'); return; }
+    if (evBusy) return;
+    evBusy = true;
+    if (inSunsetHill()) { try { window.__slSunsetHill.exit(); } catch (e) { console.warn('[theme3] sunset exit', e); } }
+    t3LoaderShow();
+    setTimeout(() => {
+      try {
+        if (active) setActive(false, true);                 // 테마2에서 오면 조용히 나오기
+        getPalace().setActive(true);
+        palaceOn = true;
+        document.body.classList.add('lh-theme2-on', 'lh-theme3-on'); // 1층 전용 화면(전광판 말풍선 등)은 테마2처럼 숨김
+        notify('🏯 3층 · 별빛 궁궐 마당으로 이동했어요.');
+      } catch (e) { console.warn('[theme3] elevator', e); }
+      setTimeout(() => { t3LoaderHide(); evBusy = false; }, 1300);
+    }, 160);
+  }
   window.__lhRideElevator = rideElevator; // 다른 기능(노을 언덕 등)에서 테마 전환을 부를 수 있게
+  window.__lhRidePalace = ridePalace;
   elev.addEventListener('click', (e) => {
     if (e.target === elev) return closeElevator();
     const b = e.target.closest('[data-ev]');
@@ -1515,6 +1572,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     if (b.dataset.ev === 'close') closeElevator();
     else if (b.dataset.ev === 't1') rideElevator(false);
     else if (b.dataset.ev === 't2') rideElevator(true);
+    else if (b.dataset.ev === 't3p') ridePalace();
     else if (b.dataset.ev === 't3') rideSunsetHill();
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && elev.classList.contains('is-on')) closeElevator(); });
@@ -1534,6 +1592,24 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   t1Loader.id = 'lhT1Loader'; t1Loader.setAttribute('role', 'status'); t1Loader.setAttribute('aria-live', 'polite');
   t1Loader.innerHTML = '<div class="sl-load-card"><div class="sl-load-emblem" aria-hidden="true"><span class="sl-load-ring"></span><svg viewBox="0 0 48 48"><path d="M24 4l4.8 13.8L43 22l-14.2 4.2L24 40l-4.8-13.8L5 22l14.2-4.2z"/></svg></div><p class="sl-load-brand">PetStarway</p><h2 class="sl-load-title">별빛 숲 추모 정원</h2><p class="sl-load-stage">별빛 숲을 불러오는 중입니다…</p><div class="sl-load-track" aria-hidden="true"><div class="sl-load-fill"></div></div><p class="sl-load-caption">소중한 기억이 머무는 밤하늘을 열고 있습니다</p></div>';
   document.body.append(t1Loader);
+  // 테마3(궁궐 마당) 로딩창: 테마1 로딩창과 같은 모양, 그림만 궁궐 시안 (2026-12-08)
+  const t3Style = document.createElement('style');
+  t3Style.textContent = t1Style.textContent.replaceAll('#lhT1Loader', '#lhT3Loader').replace('assets/loading/loading-theme1-wide.webp?v=1', 'assets/theme3/loading-theme3.jpg?v=1').replace('assets/loading/loading-theme1-tall.webp?v=1', 'assets/theme3/loading-theme3.jpg?v=1');
+  document.head.append(t3Style);
+  const t3Loader = t1Loader.cloneNode(true);
+  t3Loader.id = 'lhT3Loader';
+  t3Loader.querySelector('.sl-load-title').textContent = '별빛 궁궐 마당';
+  t3Loader.querySelector('.sl-load-stage').textContent = '궁궐 마당을 불러오는 중입니다…';
+  t3Loader.querySelector('.sl-load-caption').textContent = '행각마다 소중한 기억의 등불을 밝히고 있습니다';
+  document.body.append(t3Loader);
+  let t3Timer = 0;
+  function t3LoaderShow() {
+    clearTimeout(t3Timer);
+    const fill = t3Loader.querySelector('.sl-load-fill'); fill.style.transition = 'none'; fill.style.width = '8%';
+    t3Loader.classList.add('is-on');
+    requestAnimationFrame(() => { t3Loader.classList.add('is-vis'); fill.style.transition = ''; setTimeout(() => { fill.style.width = '100%'; }, 60); });
+  }
+  function t3LoaderHide() { t3Loader.classList.remove('is-vis'); t3Timer = setTimeout(() => t3Loader.classList.remove('is-on'), 480); }
   let t1Timer = 0;
   function t1LoaderShow() {
     clearTimeout(t1Timer);
@@ -1634,7 +1710,11 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     }, 60);
   }
 
-  function setActive(on) {
+  function setActive(on, quiet = false) {
+    if (palaceOn) {                                          // 테마3에 있을 때 밖에서 부르면(1층 내 자리로 순간이동 등) 먼저 테마3에서 나옴
+      leavePalace();
+      if (!on && !active) { notify('🌸 1층 · 별빛 벚꽃 정원으로 돌아왔어요.'); return; }
+    }
     if (!on) { closePicker2(); closeCheckout(); if (ride) endRide(); if (sitting) standUp(); loaderHide(); }
     if (on && !built) build();
     if (on && !active && !modelReady) loaderShow(); // 첫 입장: 그래픽 준비될 때까지 로딩 화면
@@ -1664,7 +1744,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     if (!active) updateEnterPills();
     if (!active) clearSelection();
     syncBtn();
-    notify(active ? '🗼 2층 · 등대 별빛 서고(1,000칸)로 이동했어요.' : '🌸 1층 · 별빛 벚꽃 정원으로 돌아왔어요.');
+    if (!quiet) notify(active ? '🗼 2층 · 등대 별빛 서고(1,000칸)로 이동했어요.' : '🌸 1층 · 별빛 벚꽃 정원으로 돌아왔어요.');
   }
 
   cv.addEventListener('pointermove', (e) => {
@@ -2183,5 +2263,14 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     renderer.render(scene, camera);
   }
 
-  return { get active() { return active; }, setActive, render, drive, pickAt: pick, TOTAL };
+  return {
+    get active() { return active || palaceOn; },
+    get theme() { return palaceOn ? 3 : active ? 2 : 1; },
+    setActive,
+    render: (dt, now) => (palaceOn ? palace.render(dt, now) : render(dt, now)),
+    drive: (f, s, speed, yaw, pitch) => (palaceOn ? palace.drive(f, s, speed, yaw, pitch) : drive(f, s, speed, yaw, pitch)),
+    pickAt: (x, y) => (palaceOn ? palace.pickAt(x, y) : pick(x, y)),
+    ridePalace,
+    TOTAL,
+  };
 }

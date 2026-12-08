@@ -20,7 +20,7 @@ export const PALACE = {
   spawn: { x: 0, z: 31, yaw: 0 },
 };
 
-export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/' }) {
+export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '궁궐 마당', nickname = null, samplePhotos = true }) {
   const P = PALACE;
   let built = false, active = false, scene, camera, visitor = null, sun = null, prevShadow = null, saved = null;
   const player = { x: P.spawn.x, y: 0, z: P.spawn.z };
@@ -29,7 +29,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   const boxes = [];      // 막힌 곳 {x0,x1,z0,z1,top}  top: 이 높이보다 위면 올라설 수 있음(없으면 벽)
   const nicheMeshes = []; const NICHES = [];
   const glowMats = [];
-  let selMarker = null, selected = -1;
+  let selMarker = null, selected = -1, playerTag = null;
   const raycaster = new T.Raycaster(), ndc = new T.Vector2();
 
   // ---------- 높이 · 충돌 ----------
@@ -371,7 +371,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     // 고른 자리 표시
     selMarker = new T.Mesh(new T.BoxGeometry(0.08, P.niche.h - 0.02, P.niche.w - 0.02), new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.55, depthWrite: false })); selMarker.visible = false; scene.add(selMarker);
     // 예시 사진 몇 칸 (자리 데이터 연결 전 화면 확인용)
-    const samples = ['dog', 'cat', 'shiba', 'pom', 'rabbit', 'ragdoll', 'hamster', 'bird'];
+    const samples = samplePhotos ? ['dog', 'cat', 'shiba', 'pom', 'rabbit', 'ragdoll', 'hamster', 'bird'] : [];
     const loader = new T.TextureLoader();
     samples.forEach((name, si) => loader.load(`${assetBase}hd/${name}.webp`, (tx) => {
       tx.colorSpace = T.SRGBColorSpace;
@@ -383,17 +383,33 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     }));
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    if (nickname) { playerTag = nameSprite(nickname()); visitor.g.add(playerTag); }
+  }
+  // 내 이름표 (테마2와 같은 모양)
+  function nameSprite(text) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthTest: false }));
+    sp.scale.set(1.45, 0.36, 1); sp.position.set(0, 2.02, 0); sp.renderOrder = 15;
+    sp.userData.setText = (t) => {
+      const ctx = c.getContext('2d'); ctx.clearRect(0, 0, 256, 64);
+      ctx.fillStyle = 'rgba(18, 25, 48, 0.82)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(14, 10, 228, 44, 22) : ctx.rect(14, 10, 228, 44); ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 232, 194, 0.65)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#fff6e6'; ctx.font = '600 21px "Pretendard", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 128, 33);
+      tx.needsUpdate = true;
+    };
+    sp.userData.setText(text); return sp;
   }
 
   // ---------- 위치 이름 ----------
   function whereName() {
-    const ax = Math.abs(player.x), z = player.z, C = P.corridor;
-    if (z > P.gate.z - P.gate.d / 2 - 0.5) return '궁궐 마당 · 별빛문';
-    if (ax >= C.xIn - 0.3 && z <= C.zS && z >= C.zN) { const bay = Math.min(C.bays, Math.max(1, Math.ceil((C.zS - z) / ((C.zS - C.zN) / C.bays)))); return `궁궐 마당 · ${player.x < 0 ? '서' : '동'}행각 ${bay}칸`; }
-    if (player.y > P.terrace2.y - 0.1) return '궁궐 마당 · 별빛전 상월대';
-    if (player.y > P.terrace1.y - 0.1) return '궁궐 마당 · 하월대';
-    if (Math.hypot(player.x - P.island.x, z - P.island.z) < 9) return '궁궐 마당 · 소나무 화단';
-    return '궁궐 마당 · 박석 마당';
+    const ax = Math.abs(player.x), z = player.z, C = P.corridor, W = wherePrefix;
+    if (z > P.gate.z - P.gate.d / 2 - 0.5) return `${W} · 별빛문`;
+    if (ax >= C.xIn - 0.3 && z <= C.zS && z >= C.zN) { const bay = Math.min(C.bays, Math.max(1, Math.ceil((C.zS - z) / ((C.zS - C.zN) / C.bays)))); return `${W} · ${player.x < 0 ? '서' : '동'}행각 ${bay}칸`; }
+    if (player.y > P.terrace2.y - 0.1) return `${W} · 별빛전 상월대`;
+    if (player.y > P.terrace1.y - 0.1) return `${W} · 하월대`;
+    if (Math.hypot(player.x - P.island.x, z - P.island.z) < 9) return `${W} · 소나무 화단`;
+    return `${W} · 박석 마당`;
   }
 
   // ---------- 고르기 ----------
@@ -416,6 +432,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     if (on && !built) build();
     if (on && !active) {
       saved = getLook(); Object.assign(player, { x: P.spawn.x, y: 0, z: P.spawn.z }); camInit = false; setLook(P.spawn.yaw, 0);
+      if (playerTag && nickname) playerTag.userData.setText(nickname());
       prevShadow = { enabled: renderer.shadowMap.enabled, type: renderer.shadowMap.type };
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     } else if (!on && active) {
@@ -451,6 +468,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       const h0 = 1.965 + T.MathUtils.clamp(-pitch * 0.8, -0.2, 0.35);
       let back = 3.725, side = 0.65;
       { const full = back; let ok = 0.6; for (let d = 0.6; d <= full + 1e-6; d += 0.1) { const q = d / full; const x = player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, z = player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q; if (blocked(x, z, player.y + 0.6, true)) break; ok = d; } ok = Math.max(0.6, ok - 0.15); side *= ok / full; back = ok; }
+      if (playerTag) playerTag.visible = back > 1.5;
       const lift = Math.max(0, (2.2 - back) * 0.35);
       const want = new T.Vector3(player.x + Math.sin(yaw) * back + Math.cos(yaw) * side, player.y + h0 + lift, player.z + Math.cos(yaw) * back - Math.sin(yaw) * side);
       if (!camInit) { camPos.copy(want); camInit = true; }
