@@ -897,7 +897,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     walls(); gate(); corridor(-1); corridor(1); terraces(); hall(); for (const a of P.annex) annex(a);
     // 테마3은 담장 안만 씀: 마을(village) · 담장 밖 별당·사당(sideCourts) · 소나무 화단(island)은 빼고, 연못 · 게시판 · 안내데스크 · 추억 공방을 마당 안에 (2026-12-08)
     { const Wl = P.wall; addBox(-Wl.x - 0.45, -Wl.x + 0.45, Wl.zN, Wl.zS); addBox(Wl.x - 0.45, Wl.x + 0.45, Wl.zN, Wl.zS); addBox(-Wl.x, Wl.x, Wl.zN - 0.45, Wl.zN + 0.45); } // 담장 옆·뒤
-    memorialBeds(); courtPond(); courtBoards(); facilitySigns(); forestRing(); farRidges();
+    memorialBeds(); courtPond(); courtBoards(); jangdokdae().catch((e) => console.warn('[theme3] jangdokdae', e)); facilitySigns(); forestRing(); farRidges();
     for (const z of [28, 20, -12]) { lantern(-4.6, z); lantern(4.6, z); }
     for (const [x, z] of [[-26, -44], [26, -44], [-16, -47.5], [16, -47.5]]) { cherry(x, z, 1.1); addBox(x - 0.4, x + 0.4, z - 0.4, z + 0.4); }
     for (const [x, z, s] of [[-27, 35], [27, 35], [-8, -46], [8, -46], [-36, -42], [38, -30], [-36, 46], [36, 44], [0, -58], [-24, -57], [24, -57]]) { pine(x, z, s ?? 1.3); addBox(x - 0.5, x + 0.5, z - 0.5, z + 0.5); }
@@ -1215,6 +1215,50 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       const tag = signSprite(f.label); tag.position.set(f.x, 6.3, f.z + f.d / 2); scene.add(tag);
       const hb = new T.Mesh(new T.BoxGeometry(f.w + 0.8, 5.2, f.d + 0.8), new T.MeshBasicMaterial({ visible: false })); hb.position.set(f.x, 2.6, f.z); hb.userData.facility = f.id; scene.add(hb); facilityHits.push(hb);
     }
+  }
+  // 장독대: 마당 양쪽 화단 앞 (실사풍 옹기 항아리 · 돌 받침대). 항아리는 회전체 + 유약 텍스처(손가락 수화문 · 물레 자국 · 흘러내린 유약 · 맨흙 굽), 받침대는 실사 돌담·판석 텍스처(Poly Haven CC0)
+  async function jangdokdae() {
+  let sd = 5; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const load = (n, srgb, rep = [1, 1], clampT) => new Promise((res) => new T.TextureLoader().load((globalThis.__glbMap || {})[n + '.jpg'] || assetBase + 'theme3/tex/' + n + '.jpg?v=1', (t) => { t.wrapS = T.RepeatWrapping; t.wrapT = clampT ? T.ClampToEdgeWrapping : T.RepeatWrapping; t.repeat.set(...rep); t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; res(t); }, undefined, () => res(null)));
+  const [cm, rm, nm, wc, wn, wr, tc, tn, tr] = await Promise.all([load('onggi-color', true, [2, 1], 1), load('onggi-rough', false, [2, 1], 1), load('onggi-normal', false, [2, 1], 1), load('jd-wall-color', true), load('jd-wall-normal'), load('jd-wall-rough'), load('jd-top-color', true), load('jd-top-normal'), load('jd-top-rough')]);
+  const glaze = (tint) => new T.MeshPhysicalMaterial({ map: cm, roughnessMap: rm, normalMap: nm, normalScale: new T.Vector2(0.55, 0.55), roughness: 1, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.2, color: tint, envMapIntensity: 0.7, vertexColors: true });
+  const mats = [glaze(0xffe2c2), glaze(0xf4d4b4), glaze(0xffeacc)];
+  const wallM = new T.MeshStandardMaterial({ map: wc, normalMap: wn, roughnessMap: wr, roughness: 1, color: 0xfff6ea, normalScale: new T.Vector2(1.3, 1.3) });
+  const topM = new T.MeshStandardMaterial({ map: tc, normalMap: tn, roughnessMap: tr, roughness: 1, color: 0xcfc8bb });
+  const cs = document.createElement('canvas'); cs.width = cs.height = 128; { const g = cs.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,0.8)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
+  const csT = new T.CanvasTexture(cs);
+  const blob = (G, x, y, z, sx, sz, o = 1) => { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: csT, transparent: true, depthWrite: false, opacity: o, polygonOffset: true, polygonOffsetFactor: -2 })); m.rotation.x = -Math.PI / 2; m.position.set(x, y + 0.004, z); m.scale.set(sx, sz, 1); m.renderOrder = 2; G.add(m); };
+  const plane = (G, w, h, mat, texM, pos, rot) => { const g = new T.PlaneGeometry(w, h); const uv = g.attributes.uv; const ou = R(); for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / texM + ou, uv.getY(i) * h / texM); const m = new T.Mesh(g, mat); m.position.set(...pos); m.rotation.set(...rot); m.receiveShadow = true; m.castShadow = true; G.add(m); return m; };
+  const jarGeo = (Hh, Rm, sS, Rn, Rb) => { const pts = [], vs = []; const add = (r, y, v) => { pts.push(new T.Vector2(Math.max(0.0005, r), y)); vs.push(v); };
+    add(0.0005, 0.012, 0.0); add(Rb * 0.6, 0.012, 0.012); add(Rb - 0.012, 0.006, 0.026); add(Rb, 0.0, 0.035);
+    const Hb = Hh * 0.92, NB = 54;
+    for (let k = 1; k <= NB; k++) { const s = k / NB; let r; if (s < sS) r = Rb + (Rm - Rb) * Math.pow(Math.sin(Math.PI / 2 * s / sS), 0.75); else r = Rn + (Rm - Rn) * Math.pow(Math.cos(Math.PI / 2 * (s - sS) / (1 - sS)), 1.15); add(r, s * Hb, 0.035 + s * 0.82); }
+    const lipR = Hh * 0.028, cy = Hb + lipR * 0.6;
+    for (let k = 0; k <= 9; k++) { const a = -Math.PI * 0.5 + k / 9 * Math.PI * 1.35; add(Rn + lipR * 0.9 + Math.cos(a) * lipR * 0.9, cy + Math.sin(a) * lipR, 0.86 + k / 9 * 0.07); }
+    const rin = Rn - lipR * 0.2; add(rin, cy - lipR * 0.4, 0.94); add(rin * 0.99, Hb - Hh * 0.12, 0.97); add(rin * 0.95, Hb - Hh * 0.25, 1.0);
+    const g = new T.LatheGeometry(pts, 72), uv = g.attributes.uv, pos = g.attributes.position, Pn = pts.length, col = new Float32Array(pos.count * 3);
+    for (let i = 0; i < uv.count; i++) { const j = i % Pn; uv.setY(i, vs[j]); const y = pos.getY(i); let ao = Math.pow(0.5 + 0.5 * Math.min(1, Math.max(0, y / (Hh * 0.22))), 0.8); if (vs[j] >= 0.94) ao = 0.45; col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = ao; }
+    g.setAttribute('color', new T.BufferAttribute(col, 3)); return { g, top: cy + lipR, Rn, Rm }; };
+  const lidGeo = (Rn, Hh) => { const pts = [], vs = []; const R = Rn + Hh * 0.05, add = (r, y, v) => { pts.push(new T.Vector2(Math.max(0.0005, r), y)); vs.push(v); };
+    add(R * 0.86, -0.012, 0.13); add(R, 0.0, 0.14); add(R * 1.01, 0.012, 0.145);
+    for (let k = 1; k <= 14; k++) { const s = k / 14; add(R * Math.cos(s * Math.PI / 2 * 0.92), 0.012 + Math.sin(s * Math.PI / 2) * R * 0.3, 0.15 + s * 0.08); }
+    const kr = R * 0.15, ky = 0.012 + R * 0.3; add(kr, ky + 0.005, 0.24); add(kr * 1.15, ky + kr * 0.6, 0.25); add(kr * 0.9, ky + kr * 0.95, 0.26); add(0.0005, ky + kr, 0.27);
+    const g = new T.LatheGeometry(pts, 64), uv = g.attributes.uv, Pn = pts.length, col = new Float32Array(uv.count * 3).fill(1); for (let i = 0; i < uv.count; i++) { uv.setY(i, vs[i % Pn]); if (i % Pn < 1) col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 0.5; } g.setAttribute('color', new T.BufferAttribute(col, 3)); return g; };
+  const types = { big: [1.0, 0.43, 0.6, 0.25, 0.25], mid: [0.72, 0.33, 0.58, 0.2, 0.2], sm: [0.46, 0.22, 0.55, 0.13, 0.14], tall: [0.86, 0.3, 0.68, 0.19, 0.19] }, cache = {};
+  const build = (cx, cz, flip) => {
+    const G = new T.Group(); G.name = 'jangdokdae'; G.position.set(cx, 0, cz);
+    const PW = 5.2, PD = 3.0, PH = 0.45, TM = 1.4;
+    plane(G, PW, PH, wallM, TM, [0, PH / 2, PD / 2], [0, 0, 0]); plane(G, PW, PH, wallM, TM, [0, PH / 2, -PD / 2], [0, Math.PI, 0]);
+    plane(G, PD, PH, wallM, TM, [PW / 2, PH / 2, 0], [0, Math.PI / 2, 0]); plane(G, PD, PH, wallM, TM, [-PW / 2, PH / 2, 0], [0, -Math.PI / 2, 0]);
+    plane(G, PW, PD, topM, 1.6, [0, PH, 0], [-Math.PI / 2, 0, 0]);
+    blob(G, 0, 0, 0, PW + 0.8, PD + 0.8, 0.5);
+    const jar = (t, x, z, rr, lid, mi) => { const c = cache[t] || (cache[t] = jarGeo(...types[t])); const m = new T.Mesh(c.g, mats[mi % 3]); m.position.set(x, PH, z); m.rotation.y = rr; m.castShadow = m.receiveShadow = true; G.add(m); blob(G, x, PH, z, c.Rm * 2.6, c.Rm * 2.6);
+      if (lid) { const l = new T.Mesh(lidGeo(c.Rn, types[t][0]), mats[(mi + 1) % 3]); l.position.set(x, PH + c.top - 0.004, z); l.rotation.set((R() - 0.5) * 0.03, rr * 2, (R() - 0.5) * 0.03); l.castShadow = l.receiveShadow = true; G.add(l); } };
+    const lay = [['big', -1.75, -0.8], ['big', -0.6, -0.88], ['tall', 0.55, -0.82], ['big', 1.72, -0.76], ['mid', -1.2, 0.18], ['mid', -0.05, 0.1], ['mid', 1.12, 0.22], ['sm', -1.85, 0.98], ['sm', -0.75, 1.0], ['sm', 0.45, 1.02], ['sm', 1.6, 0.96]];
+    lay.forEach(([t, x, z], i) => jar(t, (flip ? -x : x) + (R() - 0.5) * 0.08, z + (R() - 0.5) * 0.06, R() * 6.28, i % 5 !== 2, i));
+    addBox(cx - PW / 2, cx + PW / 2, cz - PD / 2, cz + PD / 2); scene.add(G); return G; };
+  build(-13.5, -10.7, false); build(13.5, -10.7, true);
+  try { renderer.shadowMap.needsUpdate = true; } catch (e) {}
   }
   function courtBoards() { // 대문 안 양옆 게시판: 1층·2층 게시판과 같은 글 · 이달의 기일
     let faces = null; try { faces = getBoardFaces?.() || null; } catch (e) { console.warn('[theme3] board faces', e); }
