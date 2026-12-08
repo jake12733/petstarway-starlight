@@ -19,6 +19,23 @@ export const PALACE_MODELS = {
   island: { fit: { x: 10.4, z: 6.4 }, free: true, rot: 0 },
   bed: { fit: { x: 6.2, z: 2.8 }, free: true, rot: 0 },
   planter: { fit: { x: 1.5 }, rot: 0 },
+  // ── 한옥마을 (2026-12-08) ──
+  hanok1: { fit: { x: 13 }, rot: 0 },
+  hanok2: { fit: { x: 14 }, rot: 0 },
+  choga: { fit: { x: 9 }, rot: 0 },
+  pavilion: { fit: { x: 7 }, rot: 0 },
+  bridge: { fit: { x: 4.6, y: 2.4, z: 12.5 }, free: true, rot: 0 },
+  jangdok: { fit: { x: 4.6, y: 1.6, z: 3.2 }, free: true, rot: 0, tint: [[0.3, '#8f8a80'], [1, '#4a2f22']] },
+  wall: { fit: { x: 1.1, y: 1.9, z: 6.2 }, free: true, rot: 0, tint: [[0.8, '#9b9182'], [1, '#4a4c52']] },
+  villgate: { fit: { x: 9.5 }, rot: 0 },
+  jangseung: { fit: { y: 3.2 }, rot: 0 },
+  zelkova: { fit: { y: 13 }, rot: 0, tint: [[0.33, '#5d4632'], [1, '#4f7a3a']] },
+  willow: { fit: { y: 8.5 }, rot: 0 },
+  bamboo: { fit: { y: 9 }, rot: 0 },
+  well: { fit: { x: 2.2 }, rot: 0 },
+  lotus: { fit: { x: 3 }, rot: 0, shadow: false, tint: [[0.3, '#4f8a3c'], [1, '#e7a3b8']] },
+  rocks: { fit: { x: 3.4 }, rot: 0, tint: [[0.25, '#7d7a70'], [1, '#9a978d']] },
+  persimmon: { fit: { y: 6.5 }, rot: 0 },
 };
 
 // ---------- 배치표 (나중에 3D 모델을 만들 때도 이 숫자를 기준으로) ----------
@@ -34,8 +51,30 @@ export const PALACE = {
   stairs: { w: 3, s1: [-20, -23], s2: [-26, -29] },        // 가운데 계단 (각 6단)
   hall: { w: 22, d: 8, zC: -35, h1: 4.0 },                 // 정전
   annex: [{ x: -22, z: -34, w: 8, d: 7 }, { x: 22, z: -34, w: 8, d: 7 }], // 부속 전각
-  spawn: { x: 0, z: 31, yaw: 0 },
+  spawn: { x: 0, z: 62, yaw: 0 },
+  // ── 원형 한옥마을 (테마2 섬처럼 둥근 맵, 바다 대신 산): 가운데 궁궐(납골당 행각), 둘레길, 바깥 마을 띠, 그 밖은 Blender 산 ──
+  ring: { walkR: 106, footR: 110, road0: 67, road1: 73 },  // 걸을 수 있는 반지름 · 산자락 · 둘레길
+  world: { x0: -112, x1: 112, z0: -112, z1: 112 },          // 미리보기 지도 범위
+  plaza: { x: 16, z0: 39, z1: 58 },
+  street: { w: 4, z0: 58, z1: 104 },
+  pond: { x: -90, z: -6, r: 15 },                           // 서쪽 연꽃 연못 (원형)
+  isle: { x: -90, z: -6, r: 5.5, y: 0.3 },                  // 정자 섬
+  bridge: { z: -6, x0: -74.5, x1: -84.5, w: 1.5, top: 1.3 }, // 동쪽 기슭(둘레길 쪽) → 섬 (x 방향)
+  entrance: { z: 103 },                                     // 남쪽 고개 마을 입구
+  map: 'map-v1.glb',                                        // Blender 지형 (tmp/scripts/t3_map.py)
 };
+
+const smooth01 = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+export function mountH(x, z) {
+  const r = Math.hypot(x, z), FOOT = PALACE.ring.footR; if (r <= FOOT) return 0;
+  const th = Math.atan2(x, z);
+  let H = 46 + 18 * Math.sin(3 * th + 0.7) + 12 * Math.sin(5 * th + 2.1) + 7 * Math.sin(9 * th + 0.3);
+  H *= 1 - 0.55 * Math.exp(-((th / 0.38) ** 2));
+  const s = smooth01((r - FOOT) / 62);
+  const det = (2.6 * Math.sin(x * 0.11 + 1.3) * Math.sin(z * 0.13 + 0.4) + 1.4 * Math.sin(x * 0.27 - z * 0.21)) * s;
+  const far = Math.max(0, r - 175) * 0.12 * (1 + 0.4 * Math.sin(4 * th + 1.0));
+  return H * s + det * (0.4 + s) + far;
+}
 
 export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '궁궐 마당', nickname = null, samplePhotos = true, useModels = true }) {
   const P = PALACE;
@@ -46,6 +85,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   const boxes = [];      // 막힌 곳 {x0,x1,z0,z1,top}  top: 이 높이보다 위면 올라설 수 있음(없으면 벽)
   const nicheMeshes = []; const NICHES = [];
   const glowMats = [];
+  const mountainMeshes = [];
   // 코드 모형(블록아웃)을 종류별 그룹에 담아 두고, Tripo 3D 모델이 도착하면 그 그룹만 숨김
   let target = null;
   const P_ = () => target || scene;
@@ -62,6 +102,9 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     return y0 + (y1 - y0) * Math.min(1, Math.ceil(u * 6) / 6);
   };
   function surfaceAt(x, z) {
+    const B = P.bridge, I = P.isle;
+    if (Math.abs(z - B.z) <= B.w + 0.2 && x <= B.x0 + 1.2 && x >= B.x1 - 0.2) { const u = Math.min(1, Math.max(0, (B.x0 + 1.2 - x) / (B.x0 + 1.2 - B.x1 + 0.2))); return Math.max(u > 0.5 ? I.y : 0, B.top * Math.min(1, u / 0.18, (1 - u) / 0.18)); }
+    if (Math.hypot(x - I.x, z - I.z) <= I.r) return I.y;
     const ax = Math.abs(x), S = P.stairs;
     if (ax <= P.terrace2.x && z <= P.terrace2.zS && z >= P.terrace2.zN) return P.terrace2.y;
     if (ax < S.w && z <= S.s2[0] && z > S.s2[1]) return stepY(z, S.s2[0], S.s2[1], P.terrace1.y, P.terrace2.y);
@@ -74,8 +117,17 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   const addBox = (x0, x1, z0, z1, top = Infinity) => boxes.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), top });
   const R = 0.28; // 캐릭터 몸 반지름
   function blocked(x, z, y, forCam = false) {
-    const W = P.wall;
-    if (Math.abs(x) > W.x - 0.6 - (forCam ? 0 : R) || z > W.zS + 3 || z < W.zN + 0.6) return true;
+    const rr = forCam ? 0 : R;
+    if (Math.hypot(x, z) > P.ring.walkR - rr) return true;
+    if (!forCam) { // 연못 물·테두리 돌: 다리와 섬만 걸을 수 있음
+      const Pd = P.pond, B = P.bridge, I = P.isle;
+      if (Math.hypot(x - Pd.x, z - Pd.z) < Pd.r + 0.7) {
+        const onBridge = Math.abs(z - B.z) <= B.w && x <= B.x0 + 1.3 && x >= B.x1 - 0.6;
+        const onIsle = Math.hypot(x - I.x, z - I.z) <= I.r - 0.3;
+        if (!onBridge && !onIsle) return true;
+      }
+      if (Math.abs(z - B.z) > B.w - 0.1 && Math.abs(z - B.z) < B.w + 0.5 && x < B.x0 - 0.4 && x > B.x1 + 0.4) return true; // 다리 난간
+    }
     for (const b of boxes) {
       if (y >= b.top - 0.05) continue;
       const r = forCam ? 0.08 : R;
@@ -241,7 +293,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       }
       for (let j = 0; j < nyy; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, e = c + 1; idx.push(a, b, c, b, e, c); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
-      const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide, fog: false })); m.renderOrder = -5; P_().add(m);
+      const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide, fog: false })); m.renderOrder = -5; mountainMeshes.push(m); P_().add(m);
     }
   }
 
@@ -395,22 +447,22 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     scene.fog = new T.Fog(0xe9dccb, 120, 520);
     camera = new T.PerspectiveCamera(61, 1, 0.1, 1600);
     mats();
-    sky(); mountains();
+    sky(); loadMap();
+    try { const es = new T.Scene(); const sk = scene.children.find((o) => o.renderOrder === -10); if (sk) es.add(sk.clone()); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.35; pm.dispose(); } catch (e) { console.warn('[theme3] env', e); }
     P_().add(new T.HemisphereLight(0xcfe3ff, 0x8a7a66, 0.95));
     sun = new T.DirectionalLight(0xffe6c4, 2.6); sun.position.set(-40, 60, 34); sun.target.position.set(0, 0, -6);
-    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -46; sc.right = 46; sc.top = 52; sc.bottom = -52; sc.near = 10; sc.far = 200; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -40; sc.right = 40; sc.top = 40; sc.bottom = -40; sc.near = 10; sc.far = 220; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     P_().add(sun, sun.target);
     // 바닥: 담장 밖 잔디 · 담장 안 박석
-    const outer = new T.Mesh(new T.PlaneGeometry(700, 700), M.grass); outer.rotation.x = -Math.PI / 2; outer.position.y = -0.02; outer.receiveShadow = true; P_().add(outer);
+    const outer = new T.Mesh(new T.PlaneGeometry(700, 700), M.grass); outerPlane = outer; outer.rotation.x = -Math.PI / 2; outer.position.y = -0.02; outer.receiveShadow = true; P_().add(outer);
     const pav = new T.Mesh(new T.PlaneGeometry(P.wall.x * 2, P.wall.zS - P.wall.zN + 6), M.paving); pav.rotation.x = -Math.PI / 2; pav.position.set(0, 0.001, (P.wall.zS + P.wall.zN) / 2 + 3); pav.receiveShadow = true;
     M.paving.map.repeat.set(P.wall.x * 2 / 6, (P.wall.zS - P.wall.zN + 6) / 6); P_().add(pav);
     walls(); gate(); corridor(-1); corridor(1); terraces(); hall(); for (const a of P.annex) annex(a);
+    village();
     island(); memorialBeds();
     for (const z of [28, 20, -2, -12]) { lantern(-4.6, z); lantern(4.6, z); }
     for (const [x, z] of [[-18, -21], [18, -21], [-26, -44], [26, -44], [-16, -45], [16, -45]]) cherry(x, z, 1.1);
-    for (const [x, z, s] of [[-27, 35], [27, 35], [-8, -46], [8, -46], [-40, -20], [40, -10], [-45, 20], [44, 26], [0, -62], [-24, -62], [24, -62]]) pine(x, z, s ?? 1.3);
-    // 담장 밖 소나무 숲 (멀리)
-    for (let i = 0; i < 40; i++) { const a = rnd() * Math.PI * 2, r = 55 + rnd() * 70; const x = Math.cos(a) * r, z = Math.sin(a) * r - 10; if (z > 45) continue; pine(x, z, 1.3 + rnd() * 0.8, 0, true); }
+    for (const [x, z, s] of [[-27, 35], [27, 35], [-8, -46], [8, -46], [-36, -42], [38, -30], [-36, 46], [36, 44], [0, -58], [-24, -57], [24, -57]]) { pine(x, z, s ?? 1.3); addBox(x - 0.5, x + 0.5, z - 0.5, z + 0.5); }
     // 고른 자리 표시
     selMarker = new T.Mesh(new T.BoxGeometry(0.08, P.niche.h - 0.02, P.niche.w - 0.02), new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.55, depthWrite: false })); selMarker.visible = false; P_().add(selMarker);
     // 예시 사진 몇 칸 (자리 데이터 연결 전 화면 확인용)
@@ -453,7 +505,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     for (const [k, cfg] of Object.entries(PALACE_MODELS)) {
       if (k === 'ver' || !placements[k]?.length) continue;
       modelState[k] = 'loading';
-      loader.load(`${assetBase}theme3/models/${cfg.file || k}-${PALACE_MODELS.ver}.glb`,
+      loader.load(glbUrl(`${cfg.file || k}-${PALACE_MODELS.ver}.glb`),
         (g) => { try { mountModel(k, cfg, placements[k], g.scene); modelState[k] = 'ok'; } catch (e) { modelState[k] = 'error'; console.warn('[theme3] model', k, e); } },
         undefined, (e) => { modelState[k] = 'missing'; console.warn('[theme3] model load', k, e?.message || e); });
     }
@@ -466,7 +518,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const UP = new T.Vector3(0, 1, 0);
     const mats4 = list.map((p) => {
       let sx, sy, sz;
-      if (cfg.free) { sx = (p.w ? p.w + 0.2 : cfg.fit.x) / size.x; sz = (p.d ? p.d + 0.2 : cfg.fit.z) / size.z; sy = Math.min(sx, sz); }
+      if (cfg.free) { sx = (p.w ? p.w + 0.2 : cfg.fit.x) / size.x; sz = (p.d ? p.d + 0.2 : cfg.fit.z) / size.z; sy = cfg.fit.y ? cfg.fit.y / size.y : Math.min(sx, sz); }
       else { const f = cfg.fit.y ? cfg.fit.y / size.y : cfg.fit.x ? cfg.fit.x / size.x : cfg.fit.z / size.z; sx = sy = sz = f; }
       const s = p.s || 1;
       return new T.Matrix4().compose(new T.Vector3(p.x, p.y || 0, p.z), new T.Quaternion().setFromAxisAngle(UP, p.ry || 0), new T.Vector3(sx * s, sy * s, sz * s)).multiply(base);
@@ -476,6 +528,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       for (const m of mats) {
         if ('metalness' in m) { m.metalness = 0; m.roughness = Math.max(0.55, m.roughness ?? 1); }
         if (cfg.glow && m.map) { m.emissive = new T.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = cfg.glow; }
+        if (!m.map && cfg.tint) tintByHeight(mesh.geometry, cfg.tint, m); // 텍스처 없이 온 모델: 높이별 색
         m.needsUpdate = true;
       }
       const im = new T.InstancedMesh(mesh.geometry, mesh.material, list.length);
@@ -488,9 +541,152 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     renderer.shadowMap.needsUpdate = true;
   }
 
+  // 텍스처가 안 만들어진 모델용: 모델 높이(0~1) 구간별 색 + 약간의 얼룩 (tint: [[까지높이, 색], ...])
+  function tintByHeight(g, bands, m) {
+    if (g.getAttribute('color')) { m.vertexColors = true; return; }
+    g.computeBoundingBox(); const bb = g.boundingBox, pos = g.getAttribute('position'), n = pos.count, col = new Float32Array(n * 3), c = new T.Color();
+    for (let i = 0; i < n; i++) {
+      const h = (pos.getY(i) - bb.min.y) / Math.max(1e-6, bb.max.y - bb.min.y);
+      const b = bands.find((x) => h <= x[0]) || bands[bands.length - 1];
+      c.set(b[1]); const j = 0.86 + ((Math.sin(pos.getX(i) * 91.7 + pos.getZ(i) * 47.3 + pos.getY(i) * 13.1) + 1) * 0.5) * 0.24;
+      col[i * 3] = c.r * j; col[i * 3 + 1] = c.g * j; col[i * 3 + 2] = c.b * j;
+    }
+    g.setAttribute('color', new T.BufferAttribute(col, 3)); m.vertexColors = true; if (m.color) m.color.set(0xffffff);
+  }
+
+  // ---------- 한옥마을 (궁궐 밖) ----------
+  const obj = (k, x, z, ry = 0, s = 1, coll = null, y = 0) => { place(k, { x, y, z, s, ry }); if (coll) { const [w, d] = Math.abs(Math.sin(ry)) > 0.7 ? [coll[1], coll[0]] : coll; addBox(x - w / 2, x + w / 2, z - d / 2, z + d / 2); } };
+  let waterMat = null, waterNormal = null;
+  function rippleTex() {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const img = g.createImageData(256, 256);
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+      const a = (x / 256) * Math.PI * 2, b = (y / 256) * Math.PI * 2;
+      const dx = Math.cos(a * 3 + b * 2) * 0.5 + Math.cos(a * 7 - b * 5) * 0.25 + Math.cos(a * 13 + b * 11) * 0.12;
+      const dy = Math.cos(b * 4 - a * 1) * 0.5 + Math.cos(b * 9 + a * 6) * 0.25 + Math.cos(b * 15 - a * 7) * 0.12;
+      const i = (y * 256 + x) * 4; img.data[i] = 128 + dx * 60; img.data[i + 1] = 128 + dy * 60; img.data[i + 2] = 255; img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
+  }
+  function dirtTex() {
+    return canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#b9a988'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1800; i++) { const v = rnd(); g.fillStyle = v < .5 ? 'rgba(120,100,70,.35)' : 'rgba(235,225,200,.45)'; const r = 1 + rnd() * 3; g.beginPath(); g.arc(rnd() * w, rnd() * h, r, 0, 7); g.fill(); } });
+  }
+  function strip(mat, x, z, w, d, ry = 0, y = 0.004) { const m = new T.Mesh(new T.PlaneGeometry(w, d), mat); m.rotation.set(-Math.PI / 2, 0, ry); m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m; }
+  function village() {
+    const Rg = P.ring, Pd = P.pond, I = P.isle, B = P.bridge, ez = P.entrance.z;
+    const lowEnd = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    // 궁궐 담장(옆·뒤)도 막힘으로 (이제 마을에서 담장 바깥을 걸을 수 있음)
+    const Wl = P.wall; addBox(-Wl.x - 0.45, -Wl.x + 0.45, Wl.zN, Wl.zS); addBox(Wl.x - 0.45, Wl.x + 0.45, Wl.zN, Wl.zS); addBox(-Wl.x, Wl.x, Wl.zN - 0.45, Wl.zN + 0.45);
+    // 아무 방향으로 돌린 건물의 충돌 상자 (회전한 사각형을 감싸는 상자 × 0.85)
+    const objR = (k, x, z, ry, fp, s = 1, y = 0) => {
+      place(k, { x, y, z, s, ry });
+      if (!fp) return;
+      const c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry));
+      const w = (fp[0] * c + fp[1] * sn) * 0.85 * s, d = (fp[0] * sn + fp[1] * c) * 0.85 * s;
+      addBox(x - w / 2, x + w / 2, z - d / 2, z + d / 2);
+    };
+    const FP = { hanok1: [13, 10.8], hanok2: [14, 7.4], choga: [9, 7.6] };
+    const polar = (deg, r) => { const t = deg * Math.PI / 180; return [Math.sin(t) * r, Math.cos(t) * r]; };
+    const faceCenter = (x, z) => Math.atan2(-x, -z);           // 모델 앞면(+z)이 궁궐(가운데)을 보게
+    // 대문 앞 광장: 마을 느티나무 · 우물
+    obj('zelkova', -11, 50, 0.6, 1, [2.4, 2.4]);
+    obj('well', 11, 52, 0, 1, [2.2, 2.2]);
+    // 남쪽 고개의 마을 입구: 솟을대문 + 장승
+    obj('villgate', 0, ez, 0, 1); addBox(-5.2, -1.9, ez - 2, ez + 2); addBox(1.9, 5.2, ez - 2, ez + 2);
+    obj('jangseung', -7, ez - 3.5, Math.PI, 1, [2.2, 1]); obj('jangseung', 7, ez - 3.5, Math.PI, 1, [2.2, 1]);
+    // 큰길(대문 → 마을 입구) 양옆 한옥 + 돌담
+    for (const [z, kl, kr, dzs] of [[82, 'hanok1', 'hanok2', [-6.6, 0, 6.6]], [96, 'choga', 'choga', [-3.3, 3.3]]]) {
+      for (const sx of [-1, 1]) {
+        const k = sx < 0 ? kl : kr; obj(k, sx * 15, z, sx < 0 ? Math.PI / 2 : -Math.PI / 2, 1, FP[k]);
+        for (const dz of dzs) obj('wall', sx * 7.5, z + dz, 0, 1, [1.1, 6.2]);
+      }
+    }
+    for (let z = 62; z <= 100; z += 12) { if (z > 64 && z < 76) continue; lantern(-5.6, z); lantern(5.6, z); }
+    for (const z of [76, 100]) { lantern(-5.6, z); lantern(5.6, z); }
+    // 둘레 마을: 반지름 84 · 98 두 줄, 모두 궁궐을 바라봄 (큰길·연못·동쪽 찻집/대숲 자리는 비움)
+    const paths = [78, 140, -140, 35, -35];
+    const free = (deg, half) => !(Math.abs(deg) < 16 || (deg > -116 && deg < -72) || (deg > 58 && deg < 134) || paths.some((p) => Math.abs(deg - p) < half));
+    const kinds = ['hanok1', 'choga', 'hanok2', 'choga', 'hanok1', 'hanok2', 'choga'];
+    let n = 0;
+    for (const [r, step, off, half] of [[84, 13, 0, 9], [98, 11, 5.5, 8]]) {
+      for (let deg = -180 + off; deg < 180; deg += step) {
+        const dd = ((deg + 540) % 360) - 180; if (!free(dd, half)) continue;
+        const [x, z] = polar(dd, r), k = kinds[n++ % kinds.length];
+        objR(k, x, z, faceCenter(x, z), FP[k]);
+      }
+    }
+    // 집 사이 감나무 · 소나무
+    for (let deg = -180; deg < 180; deg += 13) {
+      const dd = deg + 6.5; if (!free(dd, 4)) continue;
+      const [x, z] = polar(dd, 91); if (rnd() < 0.6) obj('persimmon', x, z, rnd() * 6, 0.85 + rnd() * 0.3, [1, 1]); else { pine(x, z, 1.2 + rnd() * 0.4); addBox(x - 0.5, x + 0.5, z - 0.5, z + 0.5); }
+    }
+    for (const deg of [24, -24, 50, -50, 150, -150, 170, -170, 120, -120]) { const [x, z] = polar(deg, 77); if (Math.abs(deg) < 60 || !free(deg, 3)) { if (Math.abs(deg) < 60) { obj('persimmon', x, z, rnd() * 6, 1, [1, 1]); } continue; } cherry(x, z, 1.1); addBox(x - 0.5, x + 0.5, z - 0.5, z + 0.5); }
+    // 서쪽 연꽃 연못 + 섬 정자 + 무지개다리 (연못 테두리 돌은 Blender 지형에 포함)
+    waterNormal = rippleTex(); waterNormal.repeat.set(Pd.r / 4, Pd.r / 4);
+    waterMat = new T.MeshStandardMaterial({ color: 0x4f8c86, roughness: 0.12, metalness: 0.35, normalMap: waterNormal, normalScale: new T.Vector2(0.35, 0.35), transparent: true, opacity: 0.9 });
+    const water = new T.Mesh(new T.CircleGeometry(Pd.r - 0.2, 72), waterMat); water.rotation.x = -Math.PI / 2; water.position.set(Pd.x, 0.05, Pd.z); water.receiveShadow = true; scene.add(water);
+    const isle = new T.Mesh(new T.CylinderGeometry(I.r, I.r + 0.4, I.y + 1, 40), M.stone); isle.position.set(I.x, (I.y - 1) / 2, I.z); isle.receiveShadow = true; scene.add(isle);
+    const isleTop = new T.Mesh(new T.CircleGeometry(I.r - 0.35, 40), M.grass); isleTop.rotation.x = -Math.PI / 2; isleTop.position.set(I.x, I.y + 0.01, I.z); isleTop.receiveShadow = true; scene.add(isleTop);
+    obj('pavilion', I.x, I.z, Math.PI / 2, 1, [5.4, 5.4], I.y);
+    obj('bridge', (B.x0 + B.x1) / 2, B.z, Math.PI / 2, 1);
+    for (const deg of [20, 50, 140, 175, -150, -110, -60, -20]) { const t = deg * Math.PI / 180, rr = Pd.r + 1.8; obj('rocks', Pd.x + Math.sin(t) * rr, Pd.z + Math.cos(t) * rr, rnd() * 6, 0.7 + rnd() * 0.4, [1.8, 1.8]); }
+    for (let i = 0, m = 0; i < 60 && m < 10; i++) { const t = rnd() * Math.PI * 2, rr = 7.5 + rnd() * 5.5; const x = Pd.x + Math.sin(t) * rr, z = Pd.z + Math.cos(t) * rr; if (x > I.x && Math.abs(z - B.z) < 3.5) continue; obj('lotus', x, z, rnd() * 6, 0.8 + rnd() * 0.5, null, 0.07); m++; }
+    for (const deg of [35, 150, -155, -35, -95]) { const t = deg * Math.PI / 180, rr = Pd.r + 4.5; obj('willow', Pd.x + Math.sin(t) * rr, Pd.z + Math.cos(t) * rr, rnd() * 6, 1, [1.2, 1.2]); }
+    // 동쪽: 한옥 찻집 · 장독대 마당 · 대숲
+    { const [x, z] = polar(68, 86); objR('hanok2', x, z, faceCenter(x, z), FP.hanok2); }
+    { const [x, z] = polar(86, 92); obj('jangdok', x, z, faceCenter(x, z), 1, [4.6, 4.6]); }
+    { const [x, z] = polar(92, 99); obj('jangdok', x, z, faceCenter(x, z), 1, [4.6, 4.6]); }
+    { const [x, z] = polar(84, 100); obj('persimmon', x, z, 1, 1, [1, 1]); }
+    for (let i = 0, m = 0; i < 200 && m < (lowEnd ? 22 : 44); i++) {
+      const deg = 98 + rnd() * 38, r = 88 + rnd() * 30, [x, z] = polar(deg, r); const y = mountH(x, z); if (y > 6) continue;
+      obj('bamboo', x, z, rnd() * 6, 0.85 + rnd() * 0.35, r < P.ring.walkR ? [1.4, 1.4] : null, y); m++;
+    }
+    // 산자락 숲 (Blender 산 위, 걸을 수 있는 범위 밖)
+    for (let i = 0, m = 0; i < 900 && m < (lowEnd ? 70 : 150); i++) {
+      const t = rnd() * Math.PI * 2, r = 112 + rnd() * 60, x = Math.sin(t) * r, z = Math.cos(t) * r, y = mountH(x, z);
+      if (y > 30) continue; pine(x, z, 1.5 + rnd() * 1.1, y - 0.2, true); m++;
+    }
+  }
+
+  // Blender 지형(땅·산·길·광장·연못 테두리)을 불러와 재질을 입힘
+  let outerPlane = null;
+  const glbUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme3/models/${f}`;
+  function loadMap() {
+    new GLTFLoader().load(glbUrl(P.map), (g) => {
+      const dirt = new T.MeshStandardMaterial({ map: dirtTex(), roughness: 0.95 });
+      const pav = M.paving.clone(); pav.map = M.paving.map.clone(); pav.map.repeat.set(1, 1); pav.map.needsUpdate = true;
+      const grass = M.grass.clone(); grass.map = M.grass.map.clone(); grass.map.repeat.set(1, 1); grass.map.needsUpdate = true; grass.vertexColors = true;
+      const rock = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+      const rim = new T.MeshStandardMaterial({ map: M.stone.map, vertexColors: true, roughness: 0.9 });
+      const pick = { t3_ground: grass, t3_mountains: rock, t3_road: dirt, t3_plaza: pav, t3_pondrim: rim };
+      g.scene.traverse((o) => {
+        if (!o.isMesh) return; const key = Object.keys(pick).find((k) => (o.name + ' ' + (o.material?.name || '')).includes(k));
+        if (key) o.material = pick[key];
+        const g2 = o.geometry; if (g2.attributes.color_1) { g2.setAttribute('color', g2.attributes.color_1); g2.deleteAttribute('color_1'); } // Blender 정점 색은 두 번째 색 채널에 들어옴
+        o.receiveShadow = key !== 't3_mountains'; o.castShadow = key === 't3_pondrim';
+        if (key === 't3_road' || key === 't3_plaza') { o.material.polygonOffset = true; o.material.polygonOffsetFactor = -1; }
+      });
+      scene.add(g.scene);
+      if (outerPlane) outerPlane.visible = false;
+      renderer.shadowMap.needsUpdate = true;
+    }, undefined, (e) => { console.warn('[theme3] map', e); mountains(); });
+  }
+
   // ---------- 위치 이름 ----------
   function whereName() {
     const ax = Math.abs(player.x), z = player.z, C = P.corridor, W = wherePrefix;
+    const x = player.x, Pd = P.pond, Wl = P.wall, Rg = P.ring;
+    const inPalace = ax < Wl.x && z < Wl.zS && z > Wl.zN;
+    if (!inPalace) {
+      const r = Math.hypot(x, z), th = Math.atan2(x, z) * 180 / Math.PI;
+      if (Math.hypot(x - Pd.x, z - Pd.z) < Pd.r + 6) return (Math.hypot(x - P.isle.x, z - P.isle.z) < P.isle.r + 0.5 || (Math.abs(z - P.bridge.z) < 2.5 && x < P.bridge.x0 + 1)) ? `${W} · 연못 정자` : `${W} · 연꽃 연못`;
+      if (z > P.entrance.z - 8 && ax < 14) return `${W} · 마을 입구`;
+      if (ax < 18 && z >= 38 && z < 62) return `${W} · 마을 광장`;
+      if (r >= Rg.road0 - 1 && r <= Rg.road1 + 1) return `${W} · 마을 둘레길`;
+      if (ax < 20 && z >= 62) return `${W} · 한옥마을 거리`;
+      if (th > 94 && th < 140 && r > 84) return `${W} · 대숲 길`;
+      if (th > 58 && th <= 94 && r > 76) return r > 90 ? `${W} · 장독대 마당` : `${W} · 한옥 찻집`;
+      return `${W} · 한옥마을`;
+    }
     if (z > P.gate.z - P.gate.d / 2 - 0.5) return `${W} · 별빛문`;
     if (ax >= C.xIn - 0.3 && z <= C.zS && z >= C.zN) { const bay = Math.min(C.bays, Math.max(1, Math.ceil((C.zS - z) / ((C.zS - C.zN) / C.bays)))); return `${W} · ${player.x < 0 ? '서' : '동'}행각 ${bay}칸`; }
     if (player.y > P.terrace2.y - 0.1) return `${W} · 별빛전 상월대`;
@@ -572,6 +768,11 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     }
     setWhere(whereName());
     const fl = 0.78 + Math.sin(t * 2.3) * 0.06; for (const g of glowMats) g.opacity = fl;
+    { // 해 그림자는 내 캐릭터 둘레 80m만 (넓어진 마을 어디서나 그림자가 보이게)
+      const sx = Math.round(player.x / 4) * 4, sz = Math.round(player.z / 4) * 4;
+      if (sun.target.position.x !== sx || sun.target.position.z !== sz) { sun.target.position.set(sx, 0, sz); sun.position.set(sx - 40, 60, sz + 34); sun.target.updateMatrixWorld(); }
+    }
+    if (waterNormal) { waterNormal.offset.x = t * 0.012; waterNormal.offset.y = t * 0.007; }
     if ((shadowTick++ % 3) === 0) renderer.shadowMap.needsUpdate = true;   // 캐릭터 그림자만 움직이므로 3프레임에 한 번
     renderer.render(scene, camera);
   }
