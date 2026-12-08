@@ -909,9 +909,9 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     mats();
     sky(); loadMap();
     try { const es = new T.Scene(); const sk = scene.children.find((o) => o.renderOrder === -10); if (sk) es.add(sk.clone()); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.35; pm.dispose(); } catch (e) { console.warn('[theme3] env', e); }
-    hemi = new T.HemisphereLight(0xcfe3ff, 0x8a7a66, 0.95); P_().add(hemi);
+    hemi = new T.HemisphereLight(0xe6e8f0, 0x9a7a5c, 0.95); /* 하늘빛을 덜 차갑게, 땅 반사는 흙빛 (2026-12-09 따뜻한 감성) */ P_().add(hemi);
     realism();
-    sun = new T.DirectionalLight(0xffe6c4, 2.6); sun.position.set(-40, 60, 34); sun.target.position.set(0, 0, -6);
+    sun = new T.DirectionalLight(0xffdcb0, 2.7); sun.position.set(-40, 60, 34); sun.target.position.set(0, 0, -6);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -40; sc.right = 40; sc.top = 40; sc.bottom = -40; sc.near = 10; sc.far = 220; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     P_().add(sun, sun.target);
     // 바닥: 담장 밖 잔디 · 담장 안 박석
@@ -1477,7 +1477,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       scene.background = tx; scene.backgroundIntensity = 1.0;
       try { const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(tx).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme3] env', e); }
       scene.children.filter((o) => o.renderOrder === -10).forEach((o) => { o.visible = false; });   // 그림 하늘 숨김
-      scene.fog.color.set(0xc9d6e2); scene.fog.near = 60; scene.fog.far = 1150; // 멀수록 옅어지게 (공기 원근)
+      scene.fog.color.set(0xd6d3cc); scene.fog.near = 60; scene.fog.far = 1150; // 멀수록 옅어지게 (공기 원근)
       if (hemi) hemi.intensity = 0.35;
       if (sun) { sun.intensity = 3.1; sun.color.set(0xfff1dc); }
     });
@@ -1854,6 +1854,70 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   function drive(f, s, speed, yaw, pitch) { input.f = f; input.s = s; input.speed = speed; input.yaw = yaw; input.pitch = pitch; }
 
   let shadowTick = 0;
+  // ---------- 따뜻한 감성 화면 쉐이더 (2026-12-09 태현님 요청) ----------
+  //   장면을 HDR(반정밀도) 화면 밖 버퍼에 그린 뒤 한 번에 색 보정: 노을빛 화이트밸런스 · 어두운 곳은 호박색/밝은 곳은 금빛(스플릿 톤)
+  //   · 등불·햇빛 둘레 은은한 번짐(가벼운 블룸) · 살짝 높인 채도 · 따뜻한 비네트 · 필름 입자. 끝에 ACES 톤매핑 + sRGB.
+  //   ?warm=0 이면 끔. 오류가 나면 예전처럼 바로 그림.
+  const WARM = { on: !/[?&]warm=0/.test(globalThis.location?.search || ''), str: 1 };
+  let post = null, postFail = false; const postSize = new T.Vector2();
+  function warmPost() {
+    if (post) return post;
+    const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: Math.min(renderer.getPixelRatio() > 1.5 ? 2 : 4, renderer.capabilities.maxSamples || 0), depthBuffer: true });
+    const mat = new T.ShaderMaterial({
+      uniforms: { tDiffuse: { value: rt.texture }, uRes: { value: new T.Vector2(4, 4) }, uTime: { value: 0 }, uStr: { value: 1 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `
+        uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uTime; uniform float uStr; varying vec2 vUv;
+        float lum(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        void main(){
+          vec3 c = texture2D(tDiffuse, vUv).rgb;
+          // 은은한 번짐: 밝은 곳(등불·햇빛 반사)만 둘레 두 겹으로 모아 금빛으로 더함
+          vec2 px = 1.0 / uRes; vec3 g = vec3(0.0);
+          for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236; vec2 d = vec2(cos(a), sin(a));
+            vec3 s1 = texture2D(tDiffuse, vUv + d * px * 7.0).rgb, s2 = texture2D(tDiffuse, vUv + d * px * 18.0).rgb;
+            g += max(s1 - 0.85, 0.0) * 0.6 + max(s2 - 0.85, 0.0) * 0.4; }
+          c += g / 12.0 * vec3(1.0, 0.78, 0.52) * 0.55 * uStr;
+          // 따뜻한 화이트밸런스 (노을빛)
+          c *= mix(vec3(1.0), vec3(1.1, 1.0, 0.83), uStr);
+          // 하늘·먼 곳처럼 밝고 푸른 곳은 노을빛 쪽으로 (파란 기를 덜어 냄)
+          float blu = clamp((c.b - max(c.r, c.g)) * 2.0, 0.0, 1.0); c = mix(c, c * vec3(1.06, 1.0, 0.86), blu * 0.6 * uStr);
+          // 스플릿 톤: 그늘은 호박색, 밝은 곳은 금빛
+          float l = lum(c);
+          float sh = 1.0 - smoothstep(0.0, 0.3, l), hi = smoothstep(0.45, 1.6, l);
+          c += uStr * sh * vec3(0.028, 0.014, 0.002);
+          c = mix(c, c * vec3(1.04, 1.0, 0.9), hi * 0.45 * uStr);
+          // 채도 살짝
+          c = max(mix(vec3(lum(c)), c, 1.0 + 0.08 * uStr), 0.0);
+          // 따뜻한 비네트 (가장자리를 갈색으로 살짝 눌러 시선을 가운데로)
+          vec2 q = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0) * 0.9;
+          float v = smoothstep(1.05, 0.35, length(q));
+          c *= mix(vec3(1.0), mix(vec3(0.74, 0.66, 0.6), vec3(1.0), v), uStr);
+          gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          gl_FragColor.rgb += (hash(vUv * uRes + fract(uTime) * 61.0) - 0.5) * 0.014 * uStr; // 필름 입자
+        }`,
+      depthTest: false, depthWrite: false,
+    });
+    mat.toneMapped = true;
+    const quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat); quad.frustumCulled = false;
+    const qs = new T.Scene(); qs.add(quad);
+    post = { rt, mat, qs, qc: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1) }; return post;
+  }
+  function drawFrame(t = performance.now() * 0.001) {
+    if (!WARM.on || postFail) { renderer.render(scene, camera); return; }
+    try {
+      const p = warmPost(); renderer.getDrawingBufferSize(postSize);
+      if (p.rt.width !== postSize.x || p.rt.height !== postSize.y) { p.rt.setSize(postSize.x, postSize.y); p.mat.uniforms.uRes.value.copy(postSize); }
+      p.mat.uniforms.uTime.value = t; p.mat.uniforms.uStr.value = WARM.str;
+      const prev = renderer.getRenderTarget();
+      renderer.setRenderTarget(p.rt); renderer.clear(); renderer.render(scene, camera);
+      renderer.setRenderTarget(prev); renderer.render(p.qs, p.qc);
+    } catch (e) { console.warn('[theme3] warm post', e); postFail = true; renderer.setRenderTarget(null); renderer.render(scene, camera); }
+  }
+  function warm(on = true, str = 1) { WARM.on = !!on; WARM.str = Math.max(0, Math.min(1.5, str)); }
+
   function render(dt, now) {
     if (!built) return;
     dt = Math.min(dt, 0.1);
@@ -1900,7 +1964,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     }
     if (waterNormal) { waterNormal.offset.x = t * 0.012; waterNormal.offset.y = t * 0.007; } for (const w of pondWaters) { w.material.uniforms.time.value = t * 0.32; if (sun) w.material.uniforms.sunDirection.value.copy(sun.position).sub(sun.target.position).normalize(); }
     if ((shadowTick++ % 3) === 0) renderer.shadowMap.needsUpdate = true;   // 캐릭터 그림자만 움직이므로 3프레임에 한 번
-    renderer.render(scene, camera);
+    drawFrame(t);
   }
 
   // 텔레포트: PALACE_SPOTS 의 한 곳으로 순간이동 (테마3이 켜져 있을 때 부름)
@@ -1917,5 +1981,5 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   // 위에서 내려다보기 (배치 확인용)
   function topView(on) { if (!built) return; if (on) { camera.position.set(0, 120, -6); camera.up.set(0, 0, -1); camera.lookAt(0, 0, -6); } else camera.up.set(0, 1, 0); }
 
-  return { get active() { return active; }, setActive, spots: PALACE_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: PALACE, boxes, surfaceAt, blocked, placements, get collision() { return { baked, GC, GX0, GZ0, GNX, GNZ, walkH, solid }; }, rebake: () => bakeCollision(), enterRoom, exitRoom, get inside() { return inside; }, ROOMS, get player() { return player; }, get camera() { return camera; }, get scene() { return scene; }, topView, renderOnly: () => renderer.render(scene, camera), get models() { return { ...modelState }; } };
+  return { get active() { return active; }, setActive, spots: PALACE_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: PALACE, boxes, surfaceAt, blocked, placements, get collision() { return { baked, GC, GX0, GZ0, GNX, GNZ, walkH, solid }; }, rebake: () => bakeCollision(), enterRoom, exitRoom, get inside() { return inside; }, ROOMS, get player() { return player; }, get camera() { return camera; }, get scene() { return scene; }, topView, renderOnly: () => drawFrame(), warm, get models() { return { ...modelState }; } };
 }
