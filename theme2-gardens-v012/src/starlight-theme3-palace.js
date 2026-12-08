@@ -573,8 +573,12 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     rail(holeB[0], holeB[1], -0.94, -0.92, F3); rail(holeB[0] - 0.02, holeB[0], -2.4, -0.92, F3);
     hallWalk = { floors: [{ y: F1, rects: fl1 }, { y: F2, rects: fl2 }, { y: F3, rects: fl3 }], stairs: [STA, STB] };
     // 계단 충돌
-    CB(3.0, 8.95, -3.86, -3.72); CB(2.9, 3.0, ys[0], -3.72, F2 - 0.3); CB(8.95, 9.05, ys[0], -3.72, -Infinity, F1 + 1.5);
-    CB(-6.5, -0.25, -0.99, -0.87, F2 - 0.3); CB(-6.5, -0.25, -2.48, -2.36, F2 - 0.3); CB(-6.95, -6.5, -2.4, -0.92, F3 - 0.3); CB(-0.29, -0.19, -2.4, -0.95, F2 - 0.3, F2 + 1.5);
+    // 계단 밑: 머리가 닿는 낮은 쪽만 막고, 높은 쪽(밑 공간 1.8m 넘음)은 바닥에서 지나다닐 수 있게 (옆 벽은 계단 위에 있을 때만)
+    const headX = (s) => s.x0 + Math.ceil((1.3 + 0.35) / s.rise) * s.run; // 이 x 부터 계단 밑을 걸어 다닐 수 있음 (밑 공간 1.3m 이상 = 아바타 키)
+    const xhA = headX(STA), xhB = headX(STB);
+    CB(3.0, xhA, -3.86, -3.72); CB(xhA, 8.95, -3.86, -3.72, F1 + 0.3); CB(xhA - 0.05, xhA + 0.05, STA.ly0, STA.ly1, -Infinity, F1 + 0.3); CB(2.9, 3.0, ys[0], -3.72, F2 - 0.3);
+    CB(-6.5, xhB, -0.99, -0.87, F2 - 0.3); CB(xhB, -0.25, -0.99, -0.87, F2 + 0.3); CB(-6.5, xhB, -2.48, -2.36, F2 - 0.3); CB(xhB, -0.25, -2.48, -2.36, F2 + 0.3);
+    CB(xhB - 0.05, xhB + 0.05, STB.ly0, STB.ly1, F2 - 0.3, F2 + 0.3); CB(-6.95, -6.5, -2.4, -0.92, F3 - 0.3);
     // ---------- 봉안함 ----------
     // 봉안 칸 = 안으로 파인 벽감 (테마2 등대 칸처럼: 크림색 테 · 안쪽 벽 · 선반 · 따뜻한 불빛 뒷판 · 놋쇠 이름패)
     const nicheMat = (prem) => [
@@ -767,7 +771,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
         for (const [dx, tilt] of [[-0.02, -0.12], [0, 0], [0.02, 0.12]]) { const st = at(new T.Mesh(new T.CylinderGeometry(0.0022, 0.0022, 0.17, 5), new T.MeshStandardMaterial({ color: 0x6a2a1a, roughness: 0.8 })), dx, top + 0.18, hl); st.rotation.z = tilt;
           const tip = at(new T.Mesh(new T.SphereGeometry(0.005, 6, 4), new T.MeshBasicMaterial({ color: 0xff5a2a })), dx - Math.sin(tilt) * 0.085, top + 0.18 + Math.cos(tilt) * 0.085, hl); } }
     }
-    CB(-1.55, 1.55, lB - 1.35, lB);
+    CB(-1.55, 1.55, lB - 1.35, lB, -Infinity, F2 - 0.3); // 추모단: 1층만 막음 (2층 같은 자리는 다닐 수 있게)
     // 돌 길 (출입구 → 추모단) · 벤치 · 매달린 등
     hP(-0.8, 0.8, ys[0] + 0.05, lB - 1.35, F1 + 0.006, new T.MeshStandardMaterial({ color: 0xbdb3a4, roughness: 0.55 }));
     for (const l of [1.2, -0.8]) for (const sx of [-1, 1]) { const x0 = sx < 0 ? -3.6 : 1.0, x1 = sx < 0 ? -1.0 : 3.6; B(x0, x1, l - 0.22, l + 0.22, F1 + 0.38, F1 + 0.46, oak); for (const x of [x0 + 0.2, x1 - 0.3]) B(x, x + 0.1, l - 0.2, l + 0.2, F1, F1 + 0.38, walnut); CB(x0, x1, l - 0.24, l + 0.24, -Infinity, F1 + 0.6); }
