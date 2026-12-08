@@ -655,7 +655,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const loader0 = new T.TextureLoader();
     // ---------- 1층 추모홀: 추모단 ----------
     const lB = ys[3] - 0.07;
-    B(-2.3, 2.3, lB - 0.12, lB, F1, C1, tm(slatTex, 4.6 / 1.2, 1));                                  // 오크 루버 벽
+    B(-2.95, 2.95, lB - 0.12, lB, F1, C1, tm(slatTex, 5.9 / 1.2, 1));                                  // 오크 루버 벽
     // 현판: 짙은 호두나무 바탕 + 금박 글씨 (천장에 안 잘리게 C1 아래로)
     { const pt = canvasTex(1024, 240, (g, w, h) => {
         const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#4a2e1c'); gr.addColorStop(0.5, '#3a2314'); gr.addColorStop(1, '#2c190e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -664,34 +664,40 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
         g.font = 'bold 118px "Noto Serif KR", "Nanum Myeongjo", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillStyle = 'rgba(0,0,0,.45)'; g.fillText('별빛 봉안당', w / 2 + 3, h / 2 + 7);
         const tg = g.createLinearGradient(0, h * 0.25, 0, h * 0.8); tg.addColorStop(0, '#fff0b8'); tg.addColorStop(0.5, '#e0b85a'); tg.addColorStop(1, '#b8892e'); g.fillStyle = tg; g.fillText('별빛 봉안당', w / 2, h / 2 + 4); });
-      const pY = F1 + 3.73;
-      B(-1.1, 1.1, lB - 0.19, lB - 0.12, pY - 0.28, pY + 0.28, walnut);
-      const pm = new T.Mesh(new T.PlaneGeometry(2.1, 0.5), new T.MeshStandardMaterial({ map: pt, roughness: 0.5, metalness: 0.1, emissive: 0xffffff, emissiveMap: pt, emissiveIntensity: 0.18 }));
+      const pY = F1 + 3.77;
+      B(-1.03, 1.03, lB - 0.19, lB - 0.12, pY - 0.25, pY + 0.25, walnut);
+      const pm = new T.Mesh(new T.PlaneGeometry(1.95, 0.44), new T.MeshStandardMaterial({ map: pt, roughness: 0.5, metalness: 0.1, emissive: 0xffffff, emissiveMap: pt, emissiveIntensity: 0.18 }));
       pm.position.set(0, pY, Z(lB - 0.195)); P0.add(pm); }
-    // 추모 액자: 금박 몰딩 · 크림색 매트 · 주인과 반려동물이 껴안은 그림
-    { const fY = F1 + 2.3, PH = 1.45, MAT = 0.1, MOLD = 0.19, OUT = PH + 2 * MAT + 2 * MOLD;
-      const goldD = new T.MeshStandardMaterial({ color: 0x8a6424, metalness: 0.45, roughness: 0.38, emissive: 0x2a1a06, emissiveIntensity: 0.4 });
-      const goldB = new T.MeshStandardMaterial({ color: 0xe0b45a, metalness: 0.4, roughness: 0.28, emissive: 0x5a3a10, emissiveIntensity: 0.45 });
-      const beadTex = (vert) => { const t = canvasTex(256, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f6d98a'); gr.addColorStop(0.35, '#c8963c'); gr.addColorStop(0.65, '#e8c068'); gr.addColorStop(1, '#8f6422'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-          for (let x = 8; x < w; x += 32) { g.fillStyle = 'rgba(255,240,190,.75)'; g.beginPath(); g.ellipse(x, h / 2, 9, 13, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(110,70,20,.55)'; g.beginPath(); g.ellipse(x + 16, h / 2, 3, 9, 0, 0, 7); g.fill(); } });
-        t.wrapS = t.wrapT = T.RepeatWrapping; if (vert) { t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; } return t; };
-      const ring = (wO, th, ly0, ly1, mH, mV) => { const h = wO / 2;
-        B(-h, h, ly0, ly1, fY + h - th, fY + h, mH); B(-h, h, ly0, ly1, fY - h, fY - h + th, mH);
-        B(-h, -h + th, ly0, ly1, fY - h + th, fY + h - th, mV); B(h - th, h, ly0, ly1, fY - h + th, fY + h - th, mV); };
-      B(-OUT / 2, OUT / 2, lB - 0.15, lB - 0.12, fY - OUT / 2, fY + OUT / 2, walnut);                        // 뒷판
-      ring(OUT, 0.045, lB - 0.3, lB - 0.15, goldD, goldD);                                                      // 바깥 테 (가장 두껍게)
-      const bh = beadTex(false), bv = beadTex(true); bh.repeat.set(OUT / 0.28, 1); bv.repeat.set(1, OUT / 0.28);
-      const mH = new T.MeshStandardMaterial({ map: bh, metalness: 0.35, roughness: 0.32, emissive: 0x4a300c, emissiveIntensity: 0.35 }), mV = mH.clone(); mV.map = bv;
-      ring(OUT - 0.09, MOLD - 0.06, lB - 0.25, lB - 0.15, mH, mV);                                              // 구슬 장식 띠
-      ring(OUT - 2 * MOLD + 0.05, 0.035, lB - 0.27, lB - 0.15, goldB, goldB);                                   // 안쪽 금 테
-      B(-(PH / 2 + MAT), PH / 2 + MAT, lB - 0.16, lB - 0.15, fY - PH / 2 - MAT, fY + PH / 2 + MAT, new T.MeshStandardMaterial({ color: 0xf3e8d2, roughness: 0.9 })); // 매트
-      const ptx = loader0.load((globalThis.__glbMap || {})['memorial-portrait.jpg'] || assetBase + 'theme3/tex/memorial-portrait.jpg'); ptx.colorSpace = T.SRGBColorSpace;
-      const ph = new T.Mesh(new T.PlaneGeometry(PH, PH), new T.MeshStandardMaterial({ map: ptx, roughness: 0.6, emissive: 0xffffff, emissiveMap: ptx, emissiveIntensity: 0.16 }));
-      ph.position.set(0, fY, Z(lB - 0.165)); P0.add(ph); }
+    // 한복 입고 반려동물을 안은 초상 액자 8점 (1층 추모단 양옆 2 · 2층 남쪽 벽 3 · 3층 3)
+    { const gD = new T.MeshStandardMaterial({ color: 0x8a6424, metalness: 0.45, roughness: 0.38, emissive: 0x2a1a06, emissiveIntensity: 0.4 });
+      const gB = new T.MeshStandardMaterial({ color: 0xe0b45a, metalness: 0.4, roughness: 0.28, emissive: 0x5a3a10, emissiveIntensity: 0.45 });
+      const matC = new T.MeshStandardMaterial({ color: 0xf3e8d2, roughness: 0.9 });
+      const lampM = new T.MeshStandardMaterial({ color: 0xfff1cf, emissive: 0xffd9a0, emissiveIntensity: 1.2 });
+      const portrait = (k, cx, fY, wl, face, PW, op = {}) => {
+        const PHh = PW * (op.ar || 1152 / 928), MAT = op.mat ?? PW * 0.08, MOLD = op.mold ?? PW * 0.15, OW = PW + 2 * (MAT + MOLD), OH = PHh + 2 * (MAT + MOLD), s = face === 0 ? -1 : 1;
+        const L = (d0, d1) => [Math.min(wl + s * d0, wl + s * d1), Math.max(wl + s * d0, wl + s * d1)];
+        const ring = (w, h, th, d0, d1, m) => { const [a, b] = L(d0, d1);
+          B(cx - w / 2, cx + w / 2, a, b, fY + h / 2 - th, fY + h / 2, m); B(cx - w / 2, cx + w / 2, a, b, fY - h / 2, fY - h / 2 + th, m);
+          B(cx - w / 2, cx - w / 2 + th, a, b, fY - h / 2 + th, fY + h / 2 - th, m); B(cx + w / 2 - th, cx + w / 2, a, b, fY - h / 2 + th, fY + h / 2 - th, m); };
+        { const [a, b] = L(0.0, 0.03); B(cx - OW / 2, cx + OW / 2, a, b, fY - OH / 2, fY + OH / 2, walnut); }
+        ring(OW, OH, MOLD * 0.3, 0.03, 0.15, gD);
+        ring(OW - MOLD * 0.5, OH - MOLD * 0.5, MOLD * 0.62, 0.03, 0.12, gB);
+        ring(PW + 2 * MAT + 0.04, PHh + 2 * MAT + 0.04, 0.025, 0.03, 0.13, gD);
+        { const [a, b] = L(0.03, 0.04); B(cx - PW / 2 - MAT, cx + PW / 2 + MAT, a, b, fY - PHh / 2 - MAT, fY + PHh / 2 + MAT, matC); }
+        const fn = typeof k === 'number' ? 'hanbok-pet-' + k + '.jpg' : k; const tx = loader0.load((globalThis.__glbMap || {})[fn] || assetBase + 'theme3/tex/' + fn); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4;
+        const m = new T.Mesh(new T.PlaneGeometry(PW, PHh), new T.MeshStandardMaterial({ map: tx, roughness: 0.65, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.14 }));
+        m.position.set(cx, fY, Z(wl + s * 0.045)); m.rotation.y = face; P0.add(m);
+        // 액자등 (놋쇠 막대 + 따뜻한 빛)
+        if (op.lamp !== false) { const [a, b] = L(0.03, 0.2); B(cx - 0.015, cx + 0.015, a, b, fY + OH / 2 + 0.08, fY + OH / 2 + 0.11, brass); }
+        if (op.lamp !== false) { const [a, b] = L(0.17, 0.25); B(cx - OW * 0.3, cx + OW * 0.3, a, b, fY + OH / 2 + 0.06, fY + OH / 2 + 0.12, brass); B(cx - OW * 0.28, cx + OW * 0.28, a, b, fY + OH / 2 + 0.05, fY + OH / 2 + 0.06, lampM); }
+      };
+      { const ar = 672 / 1584, PW = 3.6, OH = PW * ar + 2 * (0.07 + 0.12); portrait('hanbok-walk.jpg', 0, F1 + 1.52 + OH / 2, lB - 0.12, 0, PW, { ar, mat: 0.07, mold: 0.12, lamp: false }); }
+      for (const [k, x] of [[3, 1.6], [4, 4.9], [5, 8.2]]) portrait(k, x, F2 + 1.78, W2[2] + 0.02, Math.PI, 0.86);
+      portrait(6, 4.8, F3 + 1.55, -2.63, Math.PI, 0.62); portrait(2, 1.2, F3 + 1.55, -2.63, Math.PI, 0.62); portrait(7, 0, F3 + 1.55, 2.63, 0, 0.62); portrait(8, -4.8, F3 + 1.55, 2.63, 0, 0.62); portrait(1, 4.8, F3 + 1.55, 2.63, 0, 0.62); }
     B(-1.5, 1.5, lB - 1.3, lB - 0.5, F1, F1 + 0.12, walnut); B(-1.3, 1.3, lB - 1.2, lB - 0.6, F1 + 0.12, F1 + 0.95, oak); B(-1.32, 1.32, lB - 1.22, lB - 0.58, F1 + 0.95, F1 + 0.99, brass);
     const top = F1 + 0.99, za = lB - 0.9;
-    const star = new T.Mesh(new T.OctahedronGeometry(0.26, 0), new T.MeshStandardMaterial({ color: 0xfff1c0, emissive: 0xffd77a, emissiveIntensity: 1.6, roughness: 0.3 })); star.position.set(0, top + 0.3, Z(za)); star.scale.set(0.7, 0.95, 0.7); P0.add(star);
-    { const sp = new T.Sprite(M.glow); sp.position.copy(star.position); sp.scale.setScalar(1.25); P0.add(sp); }
+    const star = new T.Mesh(new T.OctahedronGeometry(0.26, 0), new T.MeshStandardMaterial({ color: 0xfff1c0, emissive: 0xffd77a, emissiveIntensity: 1.6, roughness: 0.3 })); star.position.set(0, top + 0.24, Z(za)); star.scale.set(0.6, 0.8, 0.6); P0.add(star);
+    { const sp = new T.Sprite(M.glow); sp.position.copy(star.position); sp.scale.setScalar(1.0); P0.add(sp); }
     for (const sx of [-1, 1]) { const c = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, 0.3, 10), M.frame); c.position.set(sx * 0.95, top + 0.15, Z(za)); P0.add(c); const f = new T.Sprite(M.glow); f.position.set(sx * 0.95, top + 0.36, Z(za)); f.scale.setScalar(0.45); P0.add(f);
       const v = new T.Mesh(new T.CylinderGeometry(0.09, 0.07, 0.3, 12), M.frame); v.position.set(sx * 0.55, top + 0.15, Z(za + 0.1)); P0.add(v); for (let i = 0; i < 7; i++) { const b = new T.Mesh(new T.IcosahedronGeometry(0.07, 0), M.cherry); b.position.set(sx * 0.55 + Math.sin(i * 2.4) * 0.1, top + 0.38 + (i % 3) * 0.06, Z(za + 0.1 + Math.cos(i * 2.4) * 0.08)); P0.add(b); } }
     CB(-1.55, 1.55, lB - 1.35, lB);
