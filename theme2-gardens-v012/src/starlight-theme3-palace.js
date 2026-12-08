@@ -71,7 +71,7 @@ export const PALACE = {
   street: { w: 4, z0: 58, z1: 104 },
   pond: { x: 0, z: 6, r: 9 },                               // 마당 가운데 연꽃 연못 (2026-12-08: 담장 안으로 옮김)
   isle: { x: 0, z: 6, r: 3.3, y: 0.3 },                     // 정자 섬
-  bridge: { x: 0, z0: 15.5, z1: 9.3, w: 0.9, top: 0.8 },    // 남쪽 기슭(대문 쪽) z0 → 섬 z1 (z 방향 돌다리, 반폭 w)
+  bridge: { x: 0, z0: 16.2, z1: 8.7, w: 0.9, top: 0.9 },    // 남쪽 기슭(대문 쪽) z0 → 섬 z1 (z 방향 돌다리, 반폭 w)
   boards: [{ id: 'left', x: -10, z: 28, ry: 1.107 }, { id: 'right', x: 10, z: 28, ry: -1.107 }], // 대문 안 양옆 게시판 (앞면이 대문 쪽 길을 봄)
   entrance: { z: 103 },                                     // 남쪽 고개 마을 입구
   map: 'map-v3.glb',                                        // Blender 지형 v3: 낮은 숲 산자락 + 큰 산 자리표 (큰 산 모양은 Tripo 모델) (tmp/scripts/t3_map.py base)
@@ -131,9 +131,10 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const u = (zLow - z) / (zLow - zHigh); if (u <= 0) return y0; if (u >= 1) return y1;
     return y0 + (y1 - y0) * Math.min(1, Math.ceil(u * 6) / 6);
   };
-  function surfaceAt(x, z) {
-    const B = P.bridge, I = P.isle; // 연못 돌다리(남쪽 기슭 z0 → 섬 z1)
-    if (Math.abs(x - B.x) <= B.w + 0.2 && z <= B.z0 + 1.2 && z >= B.z1 - 0.2) { const u = Math.min(1, Math.max(0, (B.z0 + 1.2 - z) / (B.z0 + 1.2 - B.z1 + 0.2))); return Math.max(u > 0.5 ? I.y : 0, B.top * Math.min(1, u / 0.18, (1 - u) / 0.18)); }
+  function surfaceAt(x, z) { const w = walkAt(x, z); const s = baseSurface(x, z); return Number.isNaN(w) ? s : Math.max(s, w); }
+  function baseSurface(x, z) {
+    const B = P.bridge, I = P.isle; // 연못 돌다리(남쪽 기슭 z0 → 섬 z1) — 충돌 굽기 전 임시값
+    if (!baked && Math.abs(x - B.x) <= B.w + 0.2 && z <= B.z0 + 1.2 && z >= B.z1 - 0.2) { const u = Math.min(1, Math.max(0, (B.z0 + 1.2 - z) / (B.z0 + 1.2 - B.z1 + 0.2))); return Math.max(u > 0.5 ? I.y : 0, B.top * Math.min(1, u / 0.18, (1 - u) / 0.18)); }
     if (Math.hypot(x - I.x, z - I.z) <= I.r) return I.y;
     const ax = Math.abs(x), S = P.stairs;
     if (ax <= P.terrace2.x && z <= P.terrace2.zS && z >= P.terrace2.zN) return P.terrace2.y;
@@ -146,17 +147,80 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   }
   const addBox = (x0, x1, z0, z1, top = Infinity) => { const m = cmap((x0 + x1) / 2, (z0 + z1) / 2), hx = Math.abs(x1 - x0) / 2 * m.s, hz = Math.abs(z1 - z0) / 2 * m.s; boxes.push({ x0: m.x - hx, x1: m.x + hx, z0: m.z - hz, z1: m.z + hz, top }); }; // 충돌 상자도 축소 지도로
   const R = 0.28; // 캐릭터 몸 반지름
+  // ---------- 모델 충돌 굽기 (테마2처럼 물건마다 부딪히면 못 지나감, 2026-12-08) ----------
+  //   담장 안 0.25m 칸마다: walk = 다리·정자 바닥 높이(위에서 아래로 쏴서 구함), solid = 몸 높이(발밑+0.4~1.9m)에 서 있는 모델 면이 있는 칸
+  const GC = 0.25, GX0 = -P.wall.x, GZ0 = P.wall.zN, GNX = Math.ceil(2 * P.wall.x / GC), GNZ = Math.ceil((P.wall.zS - P.wall.zN) / GC);
+  const walkH = new Float32Array(GNX * GNZ).fill(NaN), solid = new Uint8Array(GNX * GNZ);
+  let baked = false, bakeTimer = 0; const walkExtra = [], solidExtra = []; // 코드로 만든 디딤판 · 코드로 만든 물건(게시판 등)도 충돌 굽기에 넣음
+  const gIdx = (x, z) => { const i = Math.floor((x - GX0) / GC), j = Math.floor((z - GZ0) / GC); return i < 0 || j < 0 || i >= GNX || j >= GNZ ? -1 : j * GNX + i; };
+  const WALK_KEYS = ['bridge', 'pavilion'], SOLID_KEYS = ['bridge', 'pavilion', 'rocks', 'lantern', 'planter', 'bed', 'willow', 'cherry', 'pine'];
+  const TREE_KEYS = new Set(['willow', 'cherry', 'pine']); // 나무는 줄기만 (늘어진 가지·잎은 지나감)
+  function scheduleBake() { clearTimeout(bakeTimer); bakeTimer = setTimeout(() => { try { bakeCollision(); } catch (e) { console.warn('[theme3] collision bake', e); } }, 350); }
+  function bakeCollision() {
+    const Wl = P.wall, inCourt = (b) => b.max.x > -Wl.x && b.min.x < Wl.x && b.max.z > Wl.zN && b.min.z < Wl.zS;
+    const ims = (keys) => { const o = []; scene.traverse((m) => { if (m.isInstancedMesh && keys.includes(m.name.slice(6))) o.push(m); }); return o; };
+    walkH.fill(NaN); solid.fill(0);
+    // (1) 걸을 수 있는 면: 다리 상판 · 정자 섬 계단과 바닥
+    const rc = new T.Raycaster(), down = new T.Vector3(0, -1, 0), o3 = new T.Vector3(), walkMeshes = [...ims(WALK_KEYS), ...walkExtra];
+    if (walkMeshes.length) {
+      const bb = new T.Box3(); for (const m of walkMeshes) bb.union(new T.Box3().setFromObject(m));
+      for (let z = Math.max(bb.min.z, Wl.zN); z <= Math.min(bb.max.z, Wl.zS); z += GC) for (let x = Math.max(bb.min.x, -Wl.x); x <= Math.min(bb.max.x, Wl.x); x += GC) {
+        const cx = Math.floor((x - GX0) / GC) * GC + GX0 + GC / 2, cz = Math.floor((z - GZ0) / GC) * GC + GZ0 + GC / 2, base = baseSurface(cx, cz);
+        o3.set(cx, base + 1.7, cz); rc.set(o3, down); rc.far = 2.6; // 정자 들보·지붕 아래에서 쏨
+        const hits = rc.intersectObjects(walkMeshes, false);
+        for (const h of hits) { const n = h.face?.normal; if (!n) continue; const ny = n.clone().transformDirection(h.object.matrixWorld).y; if (Math.abs(ny) < 0.6) continue; if (h.point.y > base + 1.5) continue; const k = gIdx(cx, cz); if (k >= 0 && h.point.y > base + 0.02) walkH[k] = h.point.y; break; }
+      }
+    }
+    // 다리 상판 이음매 구멍(아래 아치에 맞은 칸) 메우기: 앞뒤·좌우 이웃보다 0.15m 넘게 낮으면 이웃 평균으로
+    for (let pass = 0; pass < 2; pass++) for (let j = 1; j < GNZ - 1; j++) for (let i = 1; i < GNX - 1; i++) {
+      const k = j * GNX + i, v = walkH[k]; if (Number.isNaN(v)) continue;
+      for (const [p, q] of [[walkH[k - 1], walkH[k + 1]], [walkH[k - GNX], walkH[k + GNX]]]) if (p - v > 0.15 && q - v > 0.15) { walkH[k] = (p + q) / 2; break; } // 양옆(또는 앞뒤) 둘 다 높은 외딴 구멍만
+    }
+    // (2) 몸 높이에 걸리는 모델 면 → 막힌 칸
+    const mI = new T.Matrix4(), mW = new T.Matrix4(), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3(), nn = new T.Vector3(), p = new T.Vector3();
+    const jobs = []; // [geometry, 월드행렬, 나무?]
+    for (const m of ims(SOLID_KEYS)) for (let ii = 0; ii < m.count; ii++) { m.getMatrixAt(ii, mI); jobs.push([m.geometry, new T.Matrix4().multiplyMatrices(m.matrixWorld, mI), TREE_KEYS.has(m.name.slice(6))]); }
+    for (const root of solidExtra) { root.updateMatrixWorld(true); root.traverse((o) => { if (o.isMesh && !o.isSprite && o.geometry?.getAttribute('position')) jobs.push([o.geometry, o.matrixWorld.clone(), false]); }); }
+    for (const [g, MW, tree] of jobs) {
+      const pos = g.getAttribute('position'), idx = g.index, triN = idx ? idx.count / 3 : pos.count / 3;
+      const lb = g.boundingBox || (g.computeBoundingBox(), g.boundingBox);
+      {
+        mW.copy(MW);
+        const wb = lb.clone().applyMatrix4(mW); if (!inCourt(wb)) continue;
+        const ctr = wb.getCenter(new T.Vector3());
+        for (let t = 0; t < triN; t++) {
+          const i0 = idx ? idx.getX(t * 3) : t * 3, i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1, i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+          a.fromBufferAttribute(pos, i0).applyMatrix4(mW); b.fromBufferAttribute(pos, i1).applyMatrix4(mW); c.fromBufferAttribute(pos, i2).applyMatrix4(mW);
+          if (tree && (Math.hypot((a.x + b.x + c.x) / 3 - ctr.x, (a.z + b.z + c.z) / 3 - ctr.z) > 0.7 || Math.min(a.y, b.y, c.y) > 1.5)) continue; // 나무는 밑동만
+          e1.subVectors(b, a); e2.subVectors(c, a); nn.crossVectors(e1, e2); const L = nn.length(); if (L < 1e-9) continue;
+          if (Math.abs(nn.y / L) > 0.6) continue; // 바닥·지붕처럼 누운 면은 막지 않음
+          const maxE = Math.max(e1.length(), e2.length(), b.distanceTo(c)), n = Math.min(40, Math.max(1, Math.ceil(maxE / (GC * 0.6))));
+          for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) {
+            p.copy(a).addScaledVector(e1, u / n).addScaledVector(e2, v / n);
+            const k = gIdx(p.x, p.z); if (k < 0 || solid[k]) continue;
+            const s = Number.isNaN(walkH[k]) ? baseSurface(p.x, p.z) : walkH[k];
+            if (p.y > s + 0.5 && p.y < s + 1.45) solid[k] = 1; // 0.5m 아래(계단 한 단·다리 끝 턱)는 올라설 수 있음
+          }
+        }
+      }
+    }
+    // 다리·정자 바닥 칸은 막지 않음(난간 칸만 막힘) — 바닥 칸 위에 잡힌 건 그대로 둠
+    baked = true;
+  }
+  const walkAt = (x, z) => { if (!baked) return NaN; const k = gIdx(x, z); return k < 0 ? NaN : walkH[k]; };
+  const solidAt = (x, z) => { if (!baked) return false; const k = gIdx(x, z); return k >= 0 && solid[k] === 1; };
   function blocked(x, z, y, forCam = false) {
     const rr = forCam ? 0 : R;
     const Wl = P.wall; if (Math.abs(x) > Wl.x - 0.6 - rr || z > Wl.zS - 0.6 - rr || z < Wl.zN + 0.6 + rr) return true; // 담장 안만 다님 (대문 닫힘)
     if (!forCam) { // 연못 물·테두리 돌: 다리와 섬만 걸을 수 있음
       const Pd = P.pond, B = P.bridge, I = P.isle;
       if (Math.hypot(x - Pd.x, z - Pd.z) < Pd.r + 0.7) {
-        const onBridge = Math.abs(x - B.x) <= B.w && z <= B.z0 + 1.3 && z >= B.z1 - 0.6;
+        const onBridge = baked ? [[0, 0], [rr, 0], [-rr, 0], [0, rr], [0, -rr]].every(([dx, dz]) => !Number.isNaN(walkAt(x + dx, z + dz)) || Math.hypot(x + dx - I.x, z + dz - I.z) <= I.r) : Math.abs(x - B.x) <= B.w && z <= B.z0 + 1.3 && z >= B.z1 - 0.6;
         const onIsle = Math.hypot(x - I.x, z - I.z) <= I.r - 0.3;
         if (!onBridge && !onIsle) return true;
       }
-      if (Math.abs(x - B.x) > B.w - 0.1 && Math.abs(x - B.x) < B.w + 0.5 && z < B.z0 - 0.4 && z > B.z1 + 0.4) return true; // 다리 난간
+      if (!baked && Math.abs(x - B.x) > B.w - 0.1 && Math.abs(x - B.x) < B.w + 0.5 && z < B.z0 - 0.4 && z > B.z1 + 0.4) return true; // 다리 난간 (굽기 전)
+      if (baked) for (const [dx, dz] of [[0, 0], [rr, 0], [-rr, 0], [0, rr], [0, -rr], [rr * 0.7, rr * 0.7], [-rr * 0.7, rr * 0.7], [rr * 0.7, -rr * 0.7], [-rr * 0.7, -rr * 0.7]]) if (solidAt(x + dx, z + dz)) return true; // 모델 충돌
     }
     for (const b of boxes) {
       if (y >= b.top - 0.05) continue;
@@ -499,7 +563,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     { const Wl = P.wall; addBox(-Wl.x - 0.45, -Wl.x + 0.45, Wl.zN, Wl.zS); addBox(Wl.x - 0.45, Wl.x + 0.45, Wl.zN, Wl.zS); addBox(-Wl.x, Wl.x, Wl.zN - 0.45, Wl.zN + 0.45); } // 담장 옆·뒤
     memorialBeds(); courtPond(); courtBoards(); facilitySigns(); forestRing();
     for (const z of [28, 20, -12]) { lantern(-4.6, z); lantern(4.6, z); }
-    for (const [x, z] of [[-18, -21], [18, -21], [-26, -44], [26, -44], [-16, -45], [16, -45]]) cherry(x, z, 1.1);
+    for (const [x, z] of [[-18, -21], [18, -21], [-26, -44], [26, -44], [-16, -45], [16, -45]]) { cherry(x, z, 1.1); addBox(x - 0.4, x + 0.4, z - 0.4, z + 0.4); }
     for (const [x, z, s] of [[-27, 35], [27, 35], [-8, -46], [8, -46], [-36, -42], [38, -30], [-36, 46], [36, 44], [0, -58], [-24, -57], [24, -57]]) { pine(x, z, s ?? 1.3); addBox(x - 0.5, x + 0.5, z - 0.5, z + 0.5); }
     // 고른 자리 표시
     selMarker = new T.Mesh(new T.BoxGeometry(0.08, P.niche.h - 0.02, P.niche.w - 0.02), new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.55, depthWrite: false })); selMarker.visible = false; P_().add(selMarker);
@@ -543,7 +607,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       if (k === 'ver' || !placements[k]?.length) continue;
       modelState[k] = 'loading';
       loader.load(glbUrl(`${cfg.file || k}-${cfg.v || PALACE_MODELS.ver}.glb`),
-        (g) => { try { mountModel(k, cfg, placements[k], g.scene); modelState[k] = 'ok'; } catch (e) { modelState[k] = 'error'; console.warn('[theme3] model', k, e); } },
+        (g) => { try { mountModel(k, cfg, placements[k], g.scene); modelState[k] = 'ok'; if (SOLID_KEYS.includes(k)) scheduleBake(); } catch (e) { modelState[k] = 'error'; console.warn('[theme3] model', k, e); } },
         undefined, (e) => { modelState[k] = 'missing'; console.warn('[theme3] model load', k, e?.message || e); });
     }
   }
@@ -653,7 +717,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   function courtBoards() { // 대문 안 양옆 게시판: 1층·2층 게시판과 같은 글 · 이달의 기일
     let faces = null; try { faces = getBoardFaces?.() || null; } catch (e) { console.warn('[theme3] board faces', e); }
     for (const b of P.boards) {
-      const g = new T.Group(); g.position.set(b.x, 0, b.z); g.rotation.y = b.ry; scene.add(g);
+      const g = new T.Group(); g.position.set(b.x, 0, b.z); g.rotation.y = b.ry; scene.add(g); solidExtra.push(g);
       box(4.2, 0.36, 1.0, M.stone, 0, 0.18, 0, g);                                   // 받침돌
       for (const sx of [-1, 1]) { const c = new T.Mesh(new T.CylinderGeometry(0.15, 0.17, 3.5, 12), M.column); c.position.set(sx * 1.9, 0.36 + 1.75, 0); c.castShadow = true; g.add(c); }
       box(3.5, 2.3, 0.14, M.woodDark, 0, 1.95, -0.03, g);                            // 판 뒤판
@@ -667,7 +731,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       }
       const tag = signSprite(b.id === 'left' ? '📌 보호자 게시판' : '📅 이달의 기일', 2.9); tag.position.set(b.x, 4.95, b.z); scene.add(tag);
       const c = Math.abs(Math.cos(b.ry)), sn = Math.abs(Math.sin(b.ry)), hw = (4.2 * c + 1.0 * sn) / 2, hd = (4.2 * sn + 1.0 * c) / 2;
-      addBox(b.x - hw * 0.8, b.x + hw * 0.8, b.z - hd * 0.8, b.z + hd * 0.8);
+      // 충돌은 굽기(solidExtra)에서 비스듬한 모양 그대로 잡음
     }
   }
   function courtPond() { // 마당 가운데 연꽃 연못 + 정자 섬 + 돌다리 (대문 쪽 남쪽 기슭에서 섬으로 건너감)
@@ -680,10 +744,20 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const rimT = new T.Mesh(new T.RingGeometry(Pd.r, Pd.r + 0.55, 72), M.stonePlain); rimT.rotation.x = -Math.PI / 2; rimT.position.set(Pd.x, 0.42, Pd.z); rimT.receiveShadow = true; scene.add(rimT);
     const isle = new T.Mesh(new T.CylinderGeometry(I.r, I.r + 0.3, I.y + 1, 40), M.stone); isle.position.set(I.x, (I.y - 1) / 2, I.z); isle.receiveShadow = true; scene.add(isle);
     const isleTop = new T.Mesh(new T.CircleGeometry(I.r - 0.3, 40), M.grass); isleTop.rotation.x = -Math.PI / 2; isleTop.position.set(I.x, I.y + 0.01, I.z); isleTop.receiveShadow = true; scene.add(isleTop); realT.isle.push(isleTop);
-    obj('pavilion', I.x, I.z, 0, 0.6, [3.2, 3.2], I.y);
-    obj('bridge', B.x, (B.z0 + B.z1) / 2, 0, 0.6);
+    obj('pavilion', I.x, I.z, 0, 0.6, null, I.y);   // 정자 안도 올라가 볼 수 있음 (기둥·난간 충돌은 모델에서 자동으로 굽기, 2026-12-08)
+    // 다리 모델은 한쪽 끝이 낮고(0.42m) 반대쪽이 높음(1m) → 낮은 끝을 섬 쪽에 두어 섬으로 바로 내려서고, 높은 끝(마당 쪽)엔 돌계단을 놓음 (2026-12-08)
+    const brLen = 7.5, brS = I.z + I.r - 0.6 + brLen / 2, brN = I.z - I.r + 0.6 - brLen / 2;
+    obj('bridge', B.x, brS, Math.PI, 0.6);   // 정자 섬 → 남쪽 기슭(대문 쪽)
+    obj('bridge', B.x, brN, 0, 0.6);         // 정자 섬 → 북쪽 기슭(정전 쪽) — 다리를 연못 끝까지 이음
+    for (const [zEnd, dir] of [[brS + brLen / 2, 1], [brN - brLen / 2, -1]]) { // 마당 쪽 돌계단 3단 (0.25 · 0.5 · 0.75m)
+      for (let i = 0; i < 3; i++) {
+        const h = 0.25 * (3 - i), z0 = zEnd + dir * (i * 0.42 - 0.05), z1 = z0 + dir * 0.47;
+        const st = new T.Mesh(new T.BoxGeometry(2.3, h, Math.abs(z1 - z0)), M.stonePlain); st.position.set(B.x, h / 2, (z0 + z1) / 2); st.castShadow = st.receiveShadow = true; scene.add(st); walkExtra.push(st);
+      }
+    }
+    scheduleBake();
     for (const deg of [40, 75, 115, 150, -150, -115, -75, -40]) { const t = deg * Math.PI / 180, rr = Pd.r + 1.2; obj('rocks', Pd.x + Math.sin(t) * rr, Pd.z + Math.cos(t) * rr, rnd() * 6, 0.45 + rnd() * 0.25, [1.1, 1.1]); }
-    for (let i = 0, m = 0; i < 60 && m < 9; i++) { const t = rnd() * Math.PI * 2, rr = I.r + 1.2 + rnd() * (Pd.r - I.r - 2); const x = Pd.x + Math.sin(t) * rr, z = Pd.z + Math.cos(t) * rr; if (Math.abs(x - B.x) < 1.8 && z > Pd.z) continue; obj('lotus', x, z, rnd() * 6, 0.55 + rnd() * 0.35, null, 0.07); m++; }
+    for (let i = 0, m = 0; i < 60 && m < 9; i++) { const t = rnd() * Math.PI * 2, rr = I.r + 1.2 + rnd() * (Pd.r - I.r - 2); const x = Pd.x + Math.sin(t) * rr, z = Pd.z + Math.cos(t) * rr; if (Math.abs(x - B.x) < 2.2) continue; /* 남·북 다리 자리는 비움 */ obj('lotus', x, z, rnd() * 6, 0.55 + rnd() * 0.35, null, 0.07); m++; }
     for (const sx of [-1, 1]) obj('willow', Pd.x + sx * 8.2, Pd.z - 8.2, rnd() * 6, 0.85, [1.1, 1.1]);
   }
   function forestRing() { // 담장 바로 밖 숲띠 (그 뒤로 바로 산자락) — 최종 좌표로 배치(raw)
@@ -958,5 +1032,5 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   // 위에서 내려다보기 (배치 확인용)
   function topView(on) { if (!built) return; if (on) { camera.position.set(0, 120, -6); camera.up.set(0, 0, -1); camera.lookAt(0, 0, -6); } else camera.up.set(0, 1, 0); }
 
-  return { get active() { return active; }, setActive, spots: PALACE_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: PALACE, boxes, surfaceAt, get player() { return player; }, get camera() { return camera; }, get scene() { return scene; }, topView, renderOnly: () => renderer.render(scene, camera), get models() { return { ...modelState }; } };
+  return { get active() { return active; }, setActive, spots: PALACE_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: PALACE, boxes, surfaceAt, blocked, placements, get collision() { return { baked, GC, GX0, GZ0, GNX, GNZ, walkH, solid }; }, get player() { return player; }, get camera() { return camera; }, get scene() { return scene; }, topView, renderOnly: () => renderer.render(scene, camera), get models() { return { ...modelState }; } };
 }
