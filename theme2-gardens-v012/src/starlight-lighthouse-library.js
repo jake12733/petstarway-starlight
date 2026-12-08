@@ -1416,6 +1416,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   #lhElevator .ev-sub{margin:0;font-size:13px;color:#c9c3d6}
   #lhElevator .ev-x{margin-left:auto;align-self:flex-start;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:15px;cursor:pointer}
   #lhElevator .ev-list{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .sl-dock-grid > #slTheme2LighthouseBtn:nth-child(odd):last-child{grid-column:1/-1}
   @media (max-width:960px) and (min-width:721px){#lhElevator .ev-list{grid-template-columns:1fr 1fr}#lhElevator .ev-card[data-ev="t3"]{grid-column:1/-1}#lhElevator .ev-card[data-ev="t3"] .ev-img{aspect-ratio:21/8}}
   #lhElevator .ev-tag{position:absolute;left:12px;top:10px;z-index:1;padding:4px 9px;border-radius:999px;background:rgba(255,140,90,.92);color:#2a1206;font-size:11px;font-weight:800;letter-spacing:.02em}
   #lhElevator .ev-card[data-ev="t3"] .ev-no{color:#ffc58f;border-color:#ff9a6a}

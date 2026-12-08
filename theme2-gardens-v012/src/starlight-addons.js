@@ -4224,11 +4224,7 @@ export function mountStarlightAddons({
     getCurrentUserName: () => dbUser?.displayName || '별빛 보호자',
   });
 
-  const sunsetHillBtn = document.createElement('button');
-  sunsetHillBtn.type = 'button';
-  sunsetHillBtn.id = 'slSunsetHillBtn';
-  sunsetHillBtn.className = 'sl-dock-btn sl-dock-btn-sunset';
-  sunsetHillBtn.innerHTML = '<span>🌅 노을 언덕</span>';
+  // 별빛 기능 독의 '🌅 노을 언덕' 버튼은 없앰 → 테마 엘리베이터 3F에서만 들어감 (2026-12-08 태현님 요청)
   const openSunsetHillAnywhere = () => {
     // 노을 언덕은 테마1(별빛 벚꽃 정원)에 있음 → 테마2에 있으면 먼저 테마1로 이동한 뒤 열기 (2026-12-06)
     if (document.body.classList.contains('lh-theme2-on') && typeof window.__lhRideElevator === 'function') {
@@ -4238,14 +4234,12 @@ export function mountStarlightAddons({
     }
     sunsetHill.openSetup();
   };
-  sunsetHillBtn.addEventListener('click', openSunsetHillAnywhere);
   // 테마 엘리베이터 3F(노을 언덕)에서 쓰는 연결고리 (2026-12-08)
   window.__slSunsetHill = {
     open: openSunsetHillAnywhere,
     isActive: () => sunsetHill.isActive(),
     exit: (msg) => sunsetHill.exitSunsetHill(msg),
   };
-  dockGrid.append(sunsetHillBtn);
 
   // 전역 모달 바깥 화면(Backdrop) 클릭 시 자동 닫기 (닫기 버튼 없이도 바깥 클릭으로 닫힘)
   let backdropDownDialog = null;
