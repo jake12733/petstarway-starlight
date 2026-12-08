@@ -100,6 +100,29 @@ const smooth01 = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2
 // ── 테마3 = 궁궐 담장 안만 쓰는 공간 (2026-12-08 태현님 요청) ──
 //    담장 밖 마을·길·연못·별당은 없애고, Blender 지형(산·숲)을 담장 바로 뒤까지 당겨서 사방이 산으로 둘러싸이게 함.
 //    궁궐 가운데(0, -6)에서 바깥으로 나가는 방향마다: 담장+3m까지는 그대로, 원래 평지(~112m)는 담장+10m 안으로 접고, 산은 그만큼 평행이동.
+// 실사 산 v2 쉐이더 조각 (나무 수관 · 화강암 결)
+const RIDGE_FRAG = `
+varying vec3 vReal; uniform float uCell, uBump, uGap;
+vec2 h22(vec2 p){ p = vec2(dot(p,vec2(127.1,311.7)), dot(p,vec2(269.5,183.3))); return fract(sin(p)*43758.5453); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f); float a=h22(i).x,b=h22(i+vec2(1,0)).x,c=h22(i+vec2(0,1)).x,d=h22(i+vec2(1,1)).x; return mix(mix(a,b,u.x),mix(c,d,u.x),u.y); }
+vec2 crown(vec2 p){ vec2 i=floor(p), f=fract(p); float best=0., id=0.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 o=vec2(x,y); vec2 r=h22(i+o); float rad=0.45+0.5*fract(r.x*7.31); vec2 d=o+r-f; float q=dot(d,d)/(rad*rad); float hh=sqrt(max(0.,1.-q))*(0.75+0.25*r.y); if(hh>best){best=hh; id=fract(r.x*13.7+r.y*3.1);} } return vec2(best,id); }
+float rockN(vec2 p){ float s=0., a=0.5; for(int k=0;k<4;k++){ s+=a*(1.-abs(vn(p)*2.-1.)); p*=2.07; a*=0.5; } return s; }
+vec3 pnA(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float fd){ vec3 vSigmaX=normalize(dFdx(surf_pos)), vSigmaY=normalize(dFdy(surf_pos)), vN=surf_norm; vec3 R1=cross(vSigmaY,vN), R2=cross(vN,vSigmaX); float fDet=dot(vSigmaX,R1)*fd; vec3 vGrad=sign(fDet)*(dHdxy.x*R1+dHdxy.y*R2); return normalize(abs(fDet)*surf_norm-vGrad); }
+float gH;`;
+const RIDGE_MAP = `
+{ vec3 c = diffuseColor.rgb; float L0 = dot(c, vec3(0.3,0.59,0.11));
+  c = mix(vec3(L0), c, 0.95);              // 민트빛 줄이고 올리브 쪽으로
+  float forest = smoothstep(0.0, 0.025, c.g - max(c.r, c.b)) * (1.0 - smoothstep(0.32, 0.48, L0));
+  vec2 p = vReal.xy / uCell; float fw = length(fwidth(p)); float fade = 1.0 - smoothstep(0.3, 0.85, fw);
+  vec2 A = crown(p), B = crown(p * 1.73 + 17.0); vec2 C = A.x > B.x * 0.92 ? A : B;
+  float h = C.x, tid = C.y;
+  vec3 tint = mix(vec3(0.82, 0.92, 0.80), vec3(1.12, 1.06, 0.82), smoothstep(0.55, 1.0, tid)); tint = mix(tint, vec3(0.70, 0.78, 0.72), step(tid, 0.18));
+  float shade = mix(uGap, 1.08, smoothstep(0.0, 0.85, h));
+  vec3 fcol = c * mix(vec3(0.86), tint * shade, fade);
+  float rn = rockN(vReal.xy / 18.0); float rf = 1.0 - smoothstep(0.5, 1.2, length(fwidth(vReal.xy / 18.0)));
+  vec3 rcol = c * mix(1.0, 0.72 + 0.5 * rn, rf);
+  diffuseColor.rgb = mix(rcol, fcol, forest);
+  gH = h * forest * fade + rn * (1. - forest) * rf * 0.5; }`;
 const CMP = { cz: -6, hx: 30, hz: 44, m0: 3, m1: 10, flat: 112 };
 function cmap(x, z) {
   const dz = z - CMP.cz, r = Math.hypot(x, dz); if (r < 1e-6) return { x, z, s: 1, band: false };
@@ -949,7 +972,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     scene.fog = new T.Fog(0xe9dccb, 120, 520);
     camera = new T.PerspectiveCamera(61, 1, 0.1, 1600);
     mats();
-    sky(); loadMap();
+    sky(); loadMap(); try { skyBoards3(); } catch (e) { console.warn('[theme3] sky boards', e); }
     try { const es = new T.Scene(); const sk = scene.children.find((o) => o.renderOrder === -10); if (sk) es.add(sk.clone()); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.35; pm.dispose(); } catch (e) { console.warn('[theme3] env', e); }
     hemi = new T.HemisphereLight(0xe6e8f0, 0x9a7a5c, 0.95); /* 하늘빛을 덜 차갑게, 땅 반사는 흙빛 (2026-12-09 따뜻한 감성) */ P_().add(hemi);
     realism();
@@ -1377,7 +1400,122 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   // 실제 산: 경복궁(37.5788N 126.9770E) 둘레 실제 지형(AWS Terrain Tiles z13)을 극좌표로 뽑아 둔 real-ridge-v1.bin(Int16 높이, 481×97 극좌표)으로 만듦.
   //   북쪽(정전 뒤) 북악산 · 서쪽 인왕산 · 그 뒤 북한산 · 남쪽(대문 뒤) 남산 — 마당에서 본 산줄기 각도가 실제 경복궁에서 본 모습과 같게(높이만 2배)
   //   예전처럼 안개에 묻혀 투명해 보이지 않게, 거리 흐림은 조금만 (2026-12-08 태현님 요청)
+  // 실사 산 v2 (2026-12-09 태현님 "실사 산 · 저작권 문제없게 · 고퀄리티"): 같은 경복궁 둘레 실제 지형을 3배 촘촘하게(1440×192, AWS Terrain Tiles z14)
+  //   + 실제 위성사진(Sentinel-2 cloudless 2016 by EOX, CC BY 4.0 — 화면 출처 표기)을 극좌표 텍스처로 입힘. 시내(회색) 부분은 북한산 숲 사진으로 채움.
+  //   가까이서 흐려 보이지 않게 쉐이더로 나무 한 그루씩(실제 미터 단위 수관)과 화강암 결을 얹고, 하늘과 맞닿는 능선에는 나무 실루엣을 줄지어 세움.
+  // ---------- 하늘 양옆 전광판 (테마1 별빛 숲 전광판 화면을 그대로 공유, 2026-12-09 태현님 요청) ----------
+  const skyBoards = [], skyBoardHits = []; let skyBoardTex = null, skyBoardOwn = false;
+  function skyBoards3() {
+    let src = window.__pswBillboard?.canvas;
+    if (!src) { // 전광판 모듈이 없는 화면(미리보기 등)에서는 임시 화면 → 나중에 생기면 바꿔 끼움
+      src = document.createElement('canvas'); src.width = 1024; src.height = 512; const x = src.getContext('2d');
+      const gr = x.createLinearGradient(0, 0, 1024, 512); gr.addColorStop(0, 'rgba(20,28,60,0.78)'); gr.addColorStop(1, 'rgba(70,34,52,0.78)');
+      x.fillStyle = gr; x.beginPath(); x.roundRect(20, 20, 984, 472, 28); x.fill(); x.strokeStyle = 'rgba(255,228,178,0.8)'; x.lineWidth = 3; x.stroke();
+      x.fillStyle = '#fff6e0'; x.font = '700 46px system-ui, sans-serif'; x.fillText('PETSTARWAY', 64, 130); x.font = '600 30px system-ui, sans-serif'; x.fillText('모든 반려동물의 별빛 궁궐', 64, 190);
+      skyBoardOwn = true;
+    }
+    skyBoardTex = new T.CanvasTexture(src); skyBoardTex.colorSpace = T.SRGBColorSpace; skyBoardTex.minFilter = T.LinearFilter; skyBoardTex.generateMipmaps = false;
+    const W = 12.6, H = 6.3;
+    const scrMat = new T.MeshBasicMaterial({ map: skyBoardTex, transparent: true, opacity: 0.95, depthWrite: false, fog: false, toneMapped: false, side: T.FrontSide });
+    const gc = document.createElement('canvas'); gc.width = 256; gc.height = 128; const gx = gc.getContext('2d');
+    const gg = gx.createRadialGradient(128, 64, 18, 128, 64, 124); gg.addColorStop(0, 'rgba(255,236,200,0.55)'); gg.addColorStop(0.55, 'rgba(255,190,150,0.18)'); gg.addColorStop(1, 'rgba(255,170,150,0)'); gx.fillStyle = gg; gx.fillRect(0, 0, 256, 128);
+    const glowT = new T.CanvasTexture(gc); glowT.colorSpace = T.SRGBColorSpace;
+    const auraMat = new T.MeshBasicMaterial({ map: glowT, transparent: true, opacity: 0.45, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide });
+    const frameMat = new T.MeshBasicMaterial({ color: 0xffe2b8, transparent: true, opacity: 0.6, depthWrite: false, fog: false });
+    const scrGeo = new T.PlaneGeometry(W, H), auraGeo = new T.PlaneGeometry(W * 1.16, H * 1.22);
+    for (const sx of [-1, 1]) { // 정전 양옆 하늘 (마당·연못에서 정전을 볼 때 양쪽에 보이게)
+      const g = new T.Group(); g.position.set(sx * 17.5, 14.2, -17); g.lookAt(sx * 3.5, 7, 34);
+      const aura = new T.Mesh(auraGeo, auraMat); aura.position.z = -0.2; aura.renderOrder = 2; g.add(aura);
+      for (const [fw, fh, fx, fy] of [[W + 0.24, 0.08, 0, H / 2 + 0.08], [W + 0.24, 0.08, 0, -H / 2 - 0.08], [0.08, H + 0.24, W / 2 + 0.08, 0], [0.08, H + 0.24, -W / 2 - 0.08, 0]]) { const f = new T.Mesh(new T.PlaneGeometry(fw, fh), frameMat); f.position.set(fx, fy, 0.01); f.renderOrder = 3; g.add(f); }
+      const front = new T.Mesh(scrGeo, scrMat); front.renderOrder = 3; g.add(front);
+      const back = new T.Mesh(scrGeo, scrMat); back.rotation.y = Math.PI; back.position.z = -0.04; back.renderOrder = 3; g.add(back);
+      g.name = 't3-skyboard'; scene.add(g); skyBoards.push({ g, baseY: 14.2, ph: sx > 0 ? 1.4 : 0 }); skyBoardHits.push(front, back);
+    }
+  }
+  function skyBoardsTick(dt, now) {
+    if (!skyBoards.length) return;
+    for (const b of skyBoards) b.g.visible = !inside;
+    if (inside) return;
+    const src = window.__pswBillboard;
+    if (skyBoardOwn && src?.canvas) { skyBoardTex.image = src.canvas; skyBoardTex.needsUpdate = true; skyBoardOwn = false; }
+    try { if (src?.tick(dt, now)) skyBoardTex.needsUpdate = true; } catch {}
+    const t = now * 0.001; for (const b of skyBoards) b.g.position.y = b.baseY + Math.sin(t * 0.75 + b.ph) * 0.28;
+  }
+  const RIDGE2 = { NA: 1440, NR: 192, rmin: 900, rmax: 11500, pow: 1.6, EX: 2.4, BASE: 40 };
+  let ridgeCreditEl = null;
   function farRidges() {
+    const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    const u2 = (globalThis.__glbMap || {})['real-ridge-v2.bin'] || `${assetBase}theme3/real-ridge-v2.bin`;
+    fetch(u2).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then((buf) => new Promise((ok, no) => new T.TextureLoader(LM).load(texUrl(mob ? 'ridge-sat-v2-m.jpg' : 'ridge-sat-v2.jpg'), (tx) => { try { realRidges2({ ...RIDGE2, h: new Int16Array(buf) }, tx, mob); ok(); } catch (e) { no(e); } }, undefined, no)))
+      .catch((e) => { console.warn('[theme3] real ridge v2', e); farRidgesV1(); });
+  }
+  function realRidges2(D, tex, mob) {
+    const sA = mob ? 2 : 1, sR = mob ? 2 : 1, NA = D.NA / sA, NR = D.NR / sR, NR0 = D.NR, Hh = D.h, cz = CMP.cz, EX = D.EX, BASE = D.BASE;
+    const rReal = (r) => D.rmin + (D.rmax - D.rmin) * Math.pow(r / NR, D.pow), rScene = (rr) => 240 + 560 * (1 - Math.exp(-(rr - 900) / 3000));
+    const hAt = (a, r) => Hh[Math.min(D.NA, a * sA) * (NR0 + 1) + Math.min(NR0, r * sR)];
+    const Y = (a, r) => { const rr = rReal(r), rs = rScene(rr); return Math.max(0, hAt(a, r) - BASE) * (rs / rr) * EX - 6; };
+    const N = (NA + 1) * (NR + 1), pos = new Float32Array(N * 3), uv = new Float32Array(N * 2), rl = new Float32Array(N * 3), idx = new Uint32Array(NA * NR * 6); let q = 0;
+    for (let a = 0; a <= NA; a++) { const t = a / NA * Math.PI * 2, st = Math.sin(t), ct = Math.cos(t);
+      for (let r = 0; r <= NR; r++) { const rr = rReal(r), rs = rScene(rr), k = a * (NR + 1) + r;
+        pos[k * 3] = st * rs; pos[k * 3 + 1] = Y(a, r); pos[k * 3 + 2] = cz - ct * rs; uv[k * 2] = a / NA; uv[k * 2 + 1] = r / NR; rl[k * 3] = st * rr; rl[k * 3 + 1] = ct * rr; rl[k * 3 + 2] = hAt(a, r);
+        if (a < NA && r < NR) { const i1 = k + NR + 1; idx[q++] = k; idx[q++] = k + 1; idx[q++] = i1; idx[q++] = k + 1; idx[q++] = i1 + 1; idx[q++] = i1; } } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setAttribute('aReal', new T.BufferAttribute(rl, 3)); g.setIndex(new T.BufferAttribute(idx, 1)); g.computeVertexNormals();
+    tex.flipY = false; tex.colorSpace = T.SRGBColorSpace; tex.wrapS = T.RepeatWrapping; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1); tex.needsUpdate = true;
+    const mat = new T.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0, side: T.DoubleSide, envMapIntensity: 0.35, fog: false });
+    const U = { uCell: { value: 5.0 }, uBump: { value: 1.6 }, uGap: { value: 0.55 } };
+    mat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aReal; varying vec3 vReal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvReal = aReal;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + RIDGE_FRAG).replace('#include <map_fragment>', '#include <map_fragment>\n' + RIDGE_MAP).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = pnA(-vViewPosition, normal, vec2(dFdx(gH), dFdy(gH)) * uBump, faceDirection);'); };
+    mat.customProgramCacheKey = () => 't3ridge2';
+    const m = new T.Mesh(g, mat); m.name = 't3_ridge'; m.frustumCulled = false; P_().add(m);
+    try { crestTrees(Y, rReal, rScene, NA, NR, tex.image, mob); } catch (e) { console.warn('[theme3] crest trees', e); }
+    ridgeCredit();
+  }
+  // 하늘과 맞닿는 능선(마당 가운데서 보이는 마루)에 나무 실루엣을 줄지어 세움 — 그 자리 위성사진 색으로 물들임
+  function crestTrees(Y, rReal, rScene, NA, NR, img, mob) {
+    const cz = CMP.cz, EYE = 2.5, maxR = mob ? 560 : 700, rows = mob ? 1 : 2, space = mob ? 1.8 : 1.3;
+    const c0 = document.createElement('canvas'); c0.width = img.width; c0.height = img.height; const x0 = c0.getContext('2d', { willReadFrequently: true }); x0.drawImage(img, 0, 0); const TDp = x0.getImageData(0, 0, c0.width, c0.height).data;
+    const texAt = (u, v) => { const x = Math.min(c0.width - 1, Math.floor(u * c0.width)), y = Math.min(c0.height - 1, Math.floor(v * c0.height)), i = (y * c0.width + x) * 4; return [TDp[i], TDp[i + 1], TDp[i + 2]]; };
+    let sd = 12345; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const inst = [];
+    for (let a = 0; a < NA; a++) { let maxAng = -1;
+      for (let r = 1; r < NR; r++) { const rs = rScene(rReal(r)), y = Y(a, r), ang = (y - EYE) / rs;
+        if (ang <= maxAng) continue;
+        const angN = (Y(a, r + 1) - EYE) / rScene(rReal(r + 1));
+        if (angN < ang && rs < maxR && y > 4) { const k = rs / rReal(r), col = texAt((a + 0.5) / NA, r / NR);
+          if (col[1] - Math.max(col[0], col[2]) > -4) { const per = Math.max(1, Math.round((rs * 2 * Math.PI / NA) / space));
+            for (let j = 0; j < per * rows; j++) { const t = (a + R()) / NA * Math.PI * 2, back = j >= per ? R() * 0.9 : R() * 0.25, rI = Math.max(1, r - back), rs2 = rScene(rReal(rI)), w = (8 + R() * 7) * k;
+              inst.push([Math.sin(t) * rs2, Math.max(Y(a, Math.round(rI)), y - back * 2) - w * 0.25, cz - Math.cos(t) * rs2, w, w * (1.2 + R() * 0.6) * 1.25, col, R()]); } } }
+        maxAng = ang; } }
+    if (!inst.length) return;
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const gx = cv.getContext('2d');
+    for (let v = 0; v < 4; v++) { const ox = v * 128; let s2 = 99 + v * 31; const Rv = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647; const blobs = [];
+      if (v < 2) for (let i = 0; i < 46; i++) { const ty = 12 + Rv() * 108, wd = (ty - 6) / 116 * 46 + 6; blobs.push([64 + (Rv() * 2 - 1) * wd, ty, 7 + Rv() * 9]); }
+      else for (let i = 0; i < 60; i++) { const an = Rv() * Math.PI * 2, rad = Math.sqrt(Rv()) * 46; blobs.push([64 + Math.cos(an) * rad, 70 + Math.sin(an) * rad * 0.85, 8 + Rv() * 10]); }
+      blobs.sort((p, q2) => p[1] - q2[1]);
+      for (const [bx, by, br] of blobs) { const gr = gx.createRadialGradient(ox + bx - br * 0.35, by - br * 0.4, br * 0.1, ox + bx, by, br); gr.addColorStop(0, 'rgb(235,235,225)'); gr.addColorStop(0.6, 'rgb(150,150,140)'); gr.addColorStop(1, 'rgb(70,70,66)'); gx.fillStyle = gr; gx.beginPath(); gx.arc(ox + bx, by, br, 0, Math.PI * 2); gx.fill(); }
+      gx.fillStyle = 'rgb(60,50,40)'; gx.fillRect(ox + 61, 112, 6, 16); }
+    const at = new T.CanvasTexture(cv); at.colorSpace = T.SRGBColorSpace;
+    const geo = new T.PlaneGeometry(1, 1); geo.translate(0, 0.5, 0);
+    const vari = new Float32Array(inst.length); inst.forEach((p, i) => { vari[i] = Math.floor(p[6] * 4); }); geo.setAttribute('aVar', new T.InstancedBufferAttribute(vari, 1));
+    const mat = new T.MeshStandardMaterial({ map: at, alphaTest: 0.45, roughness: 1, metalness: 0, envMapIntensity: 0.3, fog: false, side: T.DoubleSide });
+    mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aVar;').replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = vec2((uv.x + aVar) / 4.0, uv.y);\n#endif')
+      .replace('#include <project_vertex>', 'vec4 mvC = modelViewMatrix * instanceMatrix * vec4(0.,0.,0.,1.); float sxI = length(instanceMatrix[0].xyz), syI = length(instanceMatrix[1].xyz); vec3 upV = normalize((viewMatrix * vec4(0.,1.,0.,0.)).xyz); vec4 mvPosition = mvC + vec4(position.x * sxI, 0., 0., 0.) + vec4(upV * position.y * syI, 0.); gl_Position = projectionMatrix * mvPosition;')
+      .replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal = vec3(0.,0.25,1.);'); };
+    mat.customProgramCacheKey = () => 't3crest';
+    const im = new T.InstancedMesh(geo, mat, inst.length), M4 = new T.Matrix4(), c = new T.Color();
+    inst.forEach((p, i) => { M4.makeScale(p[3], p[4], 1); M4.setPosition(p[0], p[1], p[2]); im.setMatrixAt(i, M4); const sh = (0.85 + p[6] * 0.35) * 1.2; c.setRGB(p[5][0] / 255 * sh, p[5][1] / 255 * sh, p[5][2] / 255 * sh, T.SRGBColorSpace); im.setColorAt(i, c); });
+    im.frustumCulled = false; im.name = 't3_crest_trees'; P_().add(im);
+  }
+  function ridgeCredit() { // CC BY 4.0 출처 표기 (화면 가까이, 링크 포함)
+    if (ridgeCreditEl) return;
+    const el = document.createElement('div'); el.id = 't3MapCredit'; el.hidden = !active;
+    el.style.cssText = 'position:fixed;right:96px;bottom:6px;z-index:40;max-width:min(70vw,620px);font:500 10px/1.35 system-ui,sans-serif;color:rgba(255,255,255,.82);text-shadow:0 1px 2px rgba(0,0,0,.6);text-align:right;pointer-events:auto';
+    el.innerHTML = 'Mountains: <a href="https://s2maps.eu" target="_blank" rel="noopener" style="color:inherit">Sentinel-2 cloudless - s2maps.eu</a> by <a href="https://eox.at" target="_blank" rel="noopener" style="color:inherit">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> · Elevation: Terrain Tiles (AWS Open Data)';
+    el.setAttribute('translate', 'no'); document.body.append(el); ridgeCreditEl = el;
+  }
+  function farRidgesV1() {
     const url = (globalThis.__glbMap || {})['real-ridge-v1.bin'] || `${assetBase}theme3/real-ridge-v1.bin`;
     fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((buf) => realRidges({ NA: 480, NR: 96, rmin: 900, rmax: 11500, pow: 1.6, h: new Int16Array(buf) })).catch((e) => { console.warn('[theme3] real ridge', e); farRidgesProc(); });
   }
@@ -1863,6 +2001,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     if (inside) { const h = raycaster.intersectObjects(roomHits, false)[0]; if (!h || h.distance > 25) return false; const a = h.object.userData.action; if (a === 'exit') exitRoom(); else { roomStaff[a]?.nod?.(); onFacility(a); } return true; }
+    if (skyBoardHits.length && raycaster.intersectObjects(skyBoardHits, false)[0]) { window.__pswBillboard?.open?.(); return true; }
     const hit = raycaster.intersectObjects(nicheMeshes, false)[0];
     const fx = (boardFaces.length || facilityHits.length) ? raycaster.intersectObjects([...boardFaces, ...facilityHits], false)[0] : null; // 게시판 · 안내데스크 · 추억 공방
     if (fx && fx.distance < (fx.object.isSprite ? 160 : 45) && (!hit || fx.distance < hit.distance)) { if (fx.object.userData.boardId) onBoard(fx.object.userData.boardId); else facilityTap(fx.object.userData.facility); return true; }
@@ -1887,6 +2026,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; // 실사 느낌: 영화식 톤매핑
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     } else if (!on && active) {
+      if (ridgeCreditEl) ridgeCreditEl.hidden = true;
       if (saved) setLook(saved.yaw, saved.pitch);
       if (prevShadow) { renderer.shadowMap.enabled = prevShadow.enabled; renderer.shadowMap.type = prevShadow.type; renderer.shadowMap.autoUpdate = true; renderer.toneMapping = prevShadow.tm; renderer.toneMappingExposure = prevShadow.exp; }
       selMarker && (selMarker.visible = false);
@@ -1995,6 +2135,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
     if (Math.abs(camera.aspect - w / h) > 1e-3) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
     const t = now * 0.001;
+    skyBoardsTick(dt, now); if (ridgeCreditEl) ridgeCreditEl.hidden = !active || !!inside;
     { // 이동
       let f = input.f, s = input.s; const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
       if (len > 0.01) {
