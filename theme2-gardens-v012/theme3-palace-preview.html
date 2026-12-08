@@ -12,7 +12,7 @@
   #help{position:fixed;left:14px;bottom:14px;padding:10px 14px;border-radius:12px;background:rgba(18,25,48,.78);color:#f2e8d6;font:12px/1.6 inherit;pointer-events:none}
   #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);padding:10px 18px;border-radius:12px;background:rgba(42,30,18,.9);color:#ffe9bf;font:600 13px/1.3 inherit;opacity:0;transition:opacity .3s;pointer-events:none}
   #toast.on{opacity:1}
-  #map{position:fixed;right:14px;top:14px;width:200px;height:290px;border-radius:12px;background:rgba(18,25,48,.78);border:1px solid rgba(255,230,190,.35)}
+  #map{position:fixed;right:14px;top:14px;width:200px;height:200px;border-radius:12px;background:rgba(18,25,48,.78);border:1px solid rgba(255,230,190,.35)}
   @media (max-width:700px){#map{width:110px;height:160px;top:auto;bottom:120px;right:10px}#badge{display:none}#help{font-size:11px;right:14px}}
   #badge{position:fixed;left:14px;top:14px;padding:6px 10px;border-radius:8px;background:#f3d9a4;color:#2a2d48;font:700 12px/1.2 inherit}
 </style>
@@ -21,12 +21,12 @@
 <canvas id="c"></canvas>
 <div id="badge">테마 3 · 궁궐 마당 · Tripo 3D 모델 적용</div>
 <div id="where">궁궐 마당</div>
-<canvas id="map" width="400" height="580"></canvas>
+<canvas id="map" width="400" height="400"></canvas>
 <div id="help">WASD/방향키 이동 · Shift 달리기 · 마우스 끌기 둘러보기 · 휠 확대<br>행각 벽 칸 클릭 = 추모 자리 번호 확인 · T 위에서 보기</div>
 <div id="toast"></div>
 <script type="module">
 import * as T from './vendor/three.module.js';
-import { createPalaceCourtyard, PALACE } from './src/starlight-theme3-palace.js?v=20261208t3c';
+import { createPalaceCourtyard, PALACE } from './src/starlight-theme3-palace.js?v=20261208t3d';
 const cv = document.getElementById('c');
 const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -49,9 +49,9 @@ cv.addEventListener('pointerup', (e) => { if (drag && drag.moved < 6) palace.pic
 cv.addEventListener('wheel', (e) => { zoom = Math.max(0.65, Math.min(2.2, zoom * (e.deltaY < 0 ? 1.08 : 0.93))); e.preventDefault(); }, { passive: false });
 // 미니맵: 배치표 그대로 그림
 const mp = document.getElementById('map'), mg = mp.getContext('2d');
-const W = PALACE.wall, sc = 400 / (W.x * 2 + 8), toMap = (x, z) => [(x + W.x + 4) * sc, (z - W.zN + 2) * sc];
+const W = PALACE.wall, WD = PALACE.world, sc = 400 / (WD.x1 - WD.x0 + 8), toMap = (x, z) => [(x - WD.x0 + 4) * sc, (z - WD.z0 + 4) * sc];
 function drawMap() {
-  mg.clearRect(0, 0, 400, 580);
+  mg.clearRect(0, 0, 400, 400); { const P0 = PALACE.pond, [c0, c1] = toMap(0, 0), [p0, p1] = toMap(P0.x, P0.z); mg.strokeStyle = "rgba(120,170,110,.9)"; mg.lineWidth = 2; mg.beginPath(); mg.arc(c0, c1, PALACE.ring.walkR * sc, 0, 7); mg.stroke(); mg.strokeStyle = "rgba(210,190,150,.6)"; mg.lineWidth = 6 * sc; mg.beginPath(); mg.arc(c0, c1, 70 * sc, 0, 7); mg.stroke(); mg.fillStyle = "rgba(80,150,160,.8)"; mg.beginPath(); mg.arc(p0, p1, P0.r * sc, 0, 7); mg.fill(); }
   mg.fillStyle = 'rgba(190,180,165,.35)'; const [ax, az] = toMap(-W.x, W.zN), [bx, bz] = toMap(W.x, W.zS); mg.fillRect(ax, az, bx - ax, bz - az);
   for (const b of palace.boxes) { const [x0, z0] = toMap(b.x0, b.z0), [x1, z1] = toMap(b.x1, b.z1); mg.fillStyle = b.top === Infinity ? 'rgba(160,70,50,.85)' : 'rgba(230,220,200,.8)'; mg.fillRect(x0, z0, Math.max(1.5, x1 - x0), Math.max(1.5, z1 - z0)); }
   const t2 = PALACE.terrace1; { const [x0, z0] = toMap(-t2.x, t2.zN), [x1, z1] = toMap(t2.x, t2.zS); mg.strokeStyle = 'rgba(255,240,200,.7)'; mg.strokeRect(x0, z0, x1 - x0, z1 - z0); }
@@ -60,7 +60,7 @@ function drawMap() {
   mg.fillStyle = '#5ee0ff'; mg.beginPath(); mg.arc(px, pz, 7, 0, 7); mg.fill();
   mg.strokeStyle = '#5ee0ff'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(px, pz); mg.lineTo(px - Math.sin(yaw) * 18, pz - Math.cos(yaw) * 18); mg.stroke();
   mg.fillStyle = '#fff3dc'; mg.font = '600 20px sans-serif'; mg.textAlign = 'center';
-  mg.fillText('별빛전', 200, toMap(0, -35)[1] + 6); mg.fillText('별빛문', 200, toMap(0, 38)[1] + 26); mg.fillText('서행각', toMap(-24, 0)[0], toMap(0, 8)[1]); mg.fillText('동행각', toMap(24, 0)[0], toMap(0, 8)[1]);
+  mg.fillText('궁궐', 200, toMap(0, -5)[1]); mg.fillText('연못', toMap(-90, 0)[0], toMap(0, 16)[1]); mg.fillText('마을 입구', 200, toMap(0, 100)[1]); mg.fillText('대숲', toMap(90, 0)[0], toMap(0, -20)[1]);
 }
 let last = performance.now(), frames = 0;
 function loop(now) {
