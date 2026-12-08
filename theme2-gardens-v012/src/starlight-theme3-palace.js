@@ -87,8 +87,8 @@ export const PALACE_SPOTS = [
   { id: 'board-right', label: '📅 이달의 기일 게시판', x: 6.9, z: 29.6, look: [10, 28] },
   { id: 'desk', label: '💁 안내데스크', x: -22, z: -25.5, look: [-22, -34] },
   { id: 'shop', label: '🧸 추억 공방', x: 22, z: -25.5, look: [22, -34] },
-  { id: 'west', label: '🕯️ 서쪽 행각 · 추모 벽감', x: -17, z: 5, look: [-25, 5] },
-  { id: 'east', label: '🕯️ 동쪽 행각 · 추모 벽감', x: 17, z: 5, look: [25, 5] },
+  { id: 'west', label: '🖼️ 서쪽 행각 · 한국 명화', x: -17, z: 5, look: [-25, 5] },
+  { id: 'east', label: '🖼️ 동쪽 행각 · 한국 명화', x: 17, z: 5, look: [25, 5] },
   { id: 'hall', label: '🏛️ 정전 앞', x: 0, z: -15, look: [0, -35] },
   { id: 'ossuary', label: '🕯️ 별빛전 1층 · 추모홀', x: 0, z: -33.2, look: [0, -42] },
   { id: 'ossuary2', label: '🗄️ 별빛전 2층 · 봉안실', x: -3, z: -36.5, look: [-3, -45], floor: 2 },
@@ -469,27 +469,49 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     addBox(sx * (C.xIn + 0.4), sx * C.xOut, C.zS + 0.15, C.zS + 0.5); addBox(sx * (C.xIn + 0.4), sx * C.xOut, C.zN - 0.5, C.zN - 0.15);
     hipRoof(len, C.xOut - C.xIn + 0.4, 1.6, 1.2, 0.55, sx * (C.xIn + C.xOut) / 2, C.floorY + 3.35, zc).rotation.y = Math.PI / 2;
   }
-  function corridorNiches(sx) {
-    const C = P.corridor, N = P.niche, len = C.zS - C.zN, bay = len / C.bays;
-    // 추모 칸: 기둥 사이마다 5열 × 4단. 칸마다 번호를 가진 자리(NICHES)로 등록
-    const wallX = sx * (C.xWall - 0.12), face = -sx;
-    const shelfW = N.cols * N.w + 0.2, shelfH = N.rows * N.h + 0.25;
-    const cellGeo = new T.BoxGeometry(0.05, N.h - 0.08, N.w - 0.08);
-    const cells = new T.InstancedMesh(cellGeo, M.nicheEmpty, C.bays * N.cols * N.rows); cells.receiveShadow = true;
-    const m4 = new T.Matrix4(); let k = 0;
+  // 행각 한국 명화 (2026-12-09 태현님 요청: 벽감 칸들을 칸 하나로 크게 합쳐 한국 대표 그림으로 장식). 그림: Wikimedia Commons 퍼블릭 도메인 옛 그림
+  const ART = {
+    W: [[11, '일월오봉도', '조선 궁중 회화', '임금 자리 뒤에 두던 해 · 달 · 다섯 봉우리 병풍'], [1, '인왕제색도', '정선 · 1751', '비 갠 뒤의 인왕산을 그린 진경산수화 (국보)'], [2, '금강전도', '정선 · 1734', '금강산 일만이천봉을 한 화면에 담은 그림 (국보)'], [19, '박연폭포', '정선', '개성 박연폭포의 힘찬 물줄기'],
+      [24, '몽유도원도', '안견 · 1447', '안평대군이 꿈에서 본 복숭아꽃 마을'], [12, '세한도', '김정희 · 1844', '추운 겨울에도 푸른 소나무와 잣나무 (국보)'], [21, '고사관수도', '강희안 · 15세기', '바위에 기대 물을 바라보는 선비'], [16, '송하맹호도', '김홍도', '소나무 아래 걸어 나오는 호랑이'],
+      [13, '까치호랑이', '조선 민화', '나쁜 기운은 막고 기쁜 소식을 부르는 그림'], [14, '십장생도', '조선 궁중 회화', '해 · 산 · 물 · 소나무 · 학 · 사슴 등 오래 사는 열 가지'], [15, '책가도', '조선 민화', '책과 문방구를 쌓아 올린 책거리 그림'], [18, '초충도', '신사임당 (전) · 16세기', '풀과 벌레를 섬세하게 그린 그림']],
+    E: [[3, '씨름', '김홍도 · 단원풍속도첩', '구경꾼에 둘러싸인 씨름판 (보물)'], [4, '서당', '김홍도 · 단원풍속도첩', '훈장님 앞에서 훌쩍이는 아이와 웃는 친구들'], [5, '무동', '김홍도 · 단원풍속도첩', '삼현육각 장단에 맞춰 춤추는 아이'], [6, '빨래터', '김홍도 · 단원풍속도첩', '냇가에서 빨래하는 사람들'],
+      [22, '대장간', '김홍도 · 단원풍속도첩', '쇠를 두드려 연장을 만드는 대장장이들'], [20, '군선도', '김홍도 · 1776', '바다를 건너는 신선들 (국보)'], [17, '파적도', '김득신', '병아리를 물고 달아나는 고양이와 놀란 부부'], [7, '단오풍정', '신윤복 · 혜원전신첩', '단옷날 그네 뛰고 냇가에서 쉬는 여인들'],
+      [8, '월하정인', '신윤복 · 혜원전신첩', '달빛 아래에서 만난 두 사람'], [9, '미인도', '신윤복', '조선 여인의 단아한 모습'], [10, '연소답청', '신윤복 · 혜원전신첩', '봄날 들놀이 나선 젊은이들'], [23, '주사거배', '신윤복 · 혜원전신첩', '조선 술집의 한때']],
+  };
+  const artHits = [];
+  function artPlaque(title, by) {
+    const c = document.createElement('canvas'); c.width = 640; c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = '#3a2416'; g.fillRect(0, 0, 640, 128); g.strokeStyle = '#c9a45a'; g.lineWidth = 6; g.strokeRect(8, 8, 624, 112);
+    g.textAlign = 'center'; g.fillStyle = '#f3dfa8'; g.font = 'bold 50px "Noto Serif KR", "Nanum Myeongjo", serif'; g.fillText(title, 320, 64);
+    g.fillStyle = '#e2cfa3'; g.font = '28px "Noto Serif KR", "Nanum Myeongjo", serif'; g.fillText(by, 320, 104);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+  }
+  function corridorNiches(sx) { // (이름 유지) 기둥 사이마다 큰 액자 하나 + 한국 명화
+    const C = P.corridor, len = C.zS - C.zN, bay = len / C.bays, list = ART[sx < 0 ? 'W' : 'E'];
+    const wallX = sx * (C.xWall - 0.15), face = -sx, ry = face * Math.PI / 2;
+    const FW = 3.6, FH = 2.3, yc = C.floorY + 1.5, MW = 3.2, MH = 1.66, py = yc + 0.13;
+    const matM = new T.MeshStandardMaterial({ color: 0xf1e6cc, roughness: 0.95, emissive: 0x3b3020, emissiveIntensity: 0.45 });
+    const silkM = new T.MeshStandardMaterial({ color: 0xa9baa3, roughness: 0.8, emissive: 0x1d241c, emissiveIntensity: 0.4 });
+    const unit = new T.PlaneGeometry(1, 1);
     for (let b = 0; b < C.bays; b++) {
-      const bz = C.zS - (b + 0.5) * bay;
-      box(0.28, shelfH, shelfW, M.nicheBack, wallX + face * 0.02, C.floorY + N.y0 + shelfH / 2 - 0.12, bz, P_(), false); // 칸 틀
-      box(0.42, 0.6, shelfW + 0.1, M.woodDark, wallX + face * 0.08, C.floorY + 0.3, bz);                               // 아래 받침장
-      for (let r = 0; r < N.rows; r++) for (let c = 0; c < N.cols; c++) {
-        const y = C.floorY + N.y0 + r * N.h + N.h / 2, z = bz + (c - (N.cols - 1) / 2) * N.w * (sx < 0 ? 1 : -1);
-        const x = wallX + face * 0.16;
-        m4.makeTranslation(x, y, z); cells.setMatrixAt(k, m4);
-        NICHES.push({ id: `T3-${sx < 0 ? 'W' : 'E'}${String(b + 1).padStart(2, '0')}-${r + 1}-${c + 1}`, side: sx < 0 ? '서쪽' : '동쪽', bay: b + 1, row: r + 1, col: c + 1, x, y, z, nx: face, inst: k, mesh: cells });
-        k++;
-      }
+      const bz = C.zS - (b + 0.5) * bay, a = list[b % list.length], info = { title: a[1], by: a[2], desc: a[3], side: sx < 0 ? '서' : '동', bay: b + 1 };
+      box(0.12, FH, FW, M.woodDark, wallX + face * 0.06, yc, bz, P_(), false);                                  // 액자 틀
+      box(0.42, 0.32, FW - 0.4, M.woodDark, wallX + face * 0.21, C.floorY + 0.16, bz);                              // 아래 받침장
+      const mat = new T.Mesh(new T.PlaneGeometry(FW - 0.2, FH - 0.2), matM); mat.position.set(wallX + face * 0.125, yc, bz); mat.rotation.y = ry; mat.receiveShadow = true; P_().add(mat);
+      const silk = new T.Mesh(unit, silkM), pm = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0 }), pic = new T.Mesh(unit, pm);
+      silk.position.set(wallX + face * 0.13, py, bz); pic.position.set(wallX + face * 0.136, py, bz); silk.rotation.y = pic.rotation.y = ry; silk.visible = pic.visible = false; P_().add(silk, pic);
+      const pl = new T.Mesh(new T.PlaneGeometry(1.4, 0.26), new T.MeshStandardMaterial({ map: artPlaque(a[1], a[2]), roughness: 0.7, emissive: 0xffffff, emissiveIntensity: 0.12 }));
+      pl.material.emissiveMap = pl.material.map; pl.position.set(wallX + face * 0.13, yc - FH / 2 + 0.23, bz); pl.rotation.y = ry; P_().add(pl);
+      for (const o of [mat, pic, pl]) { o.userData.art = info; artHits.push(o); }
+      const nm = 'art-k' + String(a[0]).padStart(2, '0') + '.jpg';
+      new T.TextureLoader().load((globalThis.__glbMap || {})[nm] || assetBase + 'theme3/tex/' + nm + '?v=1', (tx) => {
+        tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; const asp = tx.image.width / tx.image.height;
+        let w = MW, h = w / asp; if (h > MH) { h = MH; w = h * asp; }
+        pic.scale.set(w, h, 1); silk.scale.set(w + 0.16, h + 0.16, 1);
+        pm.map = tx; pm.emissive.set(0xffffff); pm.emissiveMap = tx; pm.emissiveIntensity = 0.2; pm.needsUpdate = true; pic.visible = silk.visible = true;
+        if (renderer.shadowMap) renderer.shadowMap.needsUpdate = true;
+      });
     }
-    cells.instanceMatrix.needsUpdate = true; P_().add(cells); nicheMeshes.push(cells);
     // 안쪽 등 (처마 밑 초롱) — 칸마다 하나
     for (let b = 0; b < C.bays; b++) { const z = C.zS - (b + 0.5) * bay; box(0.32, 0.42, 0.32, M.lamp, sx * (C.xIn + 0.9), C.floorY + 2.75, z, P_(), false); const sp = new T.Sprite(M.glow); sp.position.set(sx * (C.xIn + 0.9), C.floorY + 2.75, z); sp.scale.setScalar(1.6); P_().add(sp); }
   }
@@ -1531,7 +1553,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     if (inside) return `${wherePrefix} · ${ROOMS[inside].name} (실내)`;
     const x = player.x, z = player.z, ax = Math.abs(x), C = P.corridor, W = wherePrefix, Pd = P.pond, B = P.bridge;
     if (z > P.gate.z - P.gate.d / 2 - 2.5) return `${W} · 별빛문`;
-    if (ax >= C.xIn - 0.3 && z <= C.zS && z >= C.zN) { const bay = Math.min(C.bays, Math.max(1, Math.ceil((C.zS - z) / ((C.zS - C.zN) / C.bays)))); return `${W} · ${x < 0 ? '서' : '동'}행각 ${bay}칸`; }
+    if (ax >= C.xIn - 0.3 && z <= C.zS && z >= C.zN) { const bay = Math.min(C.bays, Math.max(1, Math.ceil((C.zS - z) / ((C.zS - C.zN) / C.bays)))); const ar = ART[x < 0 ? 'W' : 'E'][bay - 1]; return `${W} · ${x < 0 ? '서' : '동'}행각 ${bay}칸${ar ? ' · ' + ar[1] : ''}`; }
     if (Math.abs(x) < P.hall.xs[5] && Math.abs(z - P.hall.zC) < P.hall.ys[3]) { const fy = P.terrace2.y + 0; return player.y > fy + P.hall.floors[2] - 0.6 ? `${W} · 별빛전 3층 별빛 가족실` : player.y > fy + P.hall.floors[1] - 0.6 ? `${W} · 별빛전 2층 봉안실` : `${W} · 별빛전 1층 추모홀`; }
     if (player.y > P.terrace2.y - 0.1) return `${W} · 별빛전 상월대`;
     if (player.y > P.terrace1.y - 0.1) return `${W} · 하월대`;
@@ -1679,7 +1701,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
         new T.TextureLoader().load((globalThis.__glbMap || {})['mural-cheonsang-w.jpg'] || assetBase + 'theme3/tex/mural-cheonsang-w.jpg?v=3', (tx) => { tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; mu.material.map = tx; mu.material.needsUpdate = true; }); }
       for (const sx of [-1, 1]) { ub(1.3, 0.95, 0.55, K.dark, sx * 5.4, 0.475, -D / 2 + 0.33, G); ub(1.36, 0.05, 0.6, K.light, sx * 5.4, 0.97, -D / 2 + 0.33, G); for (const ox of [-0.32, 0.32]) ub(0.16, 0.2, 0.02, K.brass, sx * 5.4 + ox, 0.6, -D / 2 + 0.6, G, false); r.rects.push([sx * 5.4 - 0.7, sx * 5.4 + 0.7, -D / 2, -D / 2 + 0.62]); }
       for (const sx of [-1, 1]) { bench(sx * (W / 2 - 0.55), 0.6, 3.2, true, G, { rects: r.rects, cx: 0, cz: 0 }); planter(sx * (W / 2 - 0.6), D / 2 - 0.7, G); r.rects.push([sx * (W / 2 - 0.6) - 0.35, sx * (W / 2 - 0.6) + 0.35, D / 2 - 1.05, D / 2 - 0.35]); standLamp(sx * 6.25, -3.4, G); r.rects.push([sx * 6.25 - 0.3, sx * 6.25 + 0.3, -3.7, -3.1]); }
-      { const t = textBoard('별빛전 안내', ['3층 · 별빛 가족실', '2층 · 봉안실', '1층 · 추모홀', '행각 · 추모 벽감'], 1.2, 1.5); const bg = new T.Group(); bg.position.set(4.6, 0, D / 2 - 1.5); bg.rotation.y = -Math.PI / 2 + 0.5; G.add(bg); ub(1.3, 1.6, 0.06, K.dark, 0, 1.35, 0, bg); const p = new T.Mesh(new T.PlaneGeometry(1.18, 1.48), std({ map: t, roughness: 0.9 })); p.position.set(0, 1.35, 0.035); bg.add(p); ub(0.08, 0.6, 0.08, K.dark, 0, 0.3, 0, bg); ub(0.5, 0.05, 0.5, K.dark, 0, 0.025, 0, bg); r.rects.push([4.1, 5.1, D / 2 - 2.0, D / 2 - 1.0]); }
+      { const t = textBoard('별빛전 안내', ['3층 · 별빛 가족실', '2층 · 봉안실', '1층 · 추모홀', '행각 · 한국 명화'], 1.2, 1.5); const bg = new T.Group(); bg.position.set(4.6, 0, D / 2 - 1.5); bg.rotation.y = -Math.PI / 2 + 0.5; G.add(bg); ub(1.3, 1.6, 0.06, K.dark, 0, 1.35, 0, bg); const p = new T.Mesh(new T.PlaneGeometry(1.18, 1.48), std({ map: t, roughness: 0.9 })); p.position.set(0, 1.35, 0.035); bg.add(p); ub(0.08, 0.6, 0.08, K.dark, 0, 0.3, 0, bg); ub(0.5, 0.05, 0.5, K.dark, 0, 0.025, 0, bg); r.rects.push([4.1, 5.1, D / 2 - 2.0, D / 2 - 1.0]); }
       for (const [x, z] of [[-2.6, 1.2], [2.6, 1.2], [0, -2.0]]) lantern(x, H - 1.05, z, G, H);
       r.rects.push([-3.35, 3.35, -D / 2, -1.55]); // 카운터 + 직원 자리
       ub(5.4, 0.3, 2.9, K.wood, 0, 0.15, -D / 2 + 1.45, G); // 직원 자리 마루 (카운터 뒤 한 단 높게)
@@ -1801,6 +1823,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const hit = raycaster.intersectObjects(nicheMeshes, false)[0];
     const fx = (boardFaces.length || facilityHits.length) ? raycaster.intersectObjects([...boardFaces, ...facilityHits], false)[0] : null; // 게시판 · 안내데스크 · 추억 공방
     if (fx && fx.distance < (fx.object.isSprite ? 160 : 45) && (!hit || fx.distance < hit.distance)) { if (fx.object.userData.boardId) onBoard(fx.object.userData.boardId); else facilityTap(fx.object.userData.facility); return true; }
+    const ah = artHits.length ? raycaster.intersectObjects(artHits, false)[0] : null;
+    if (ah && ah.distance < 22 && (!hit || ah.distance < hit.distance)) { const a = ah.object.userData.art; selMarker && (selMarker.visible = false); notify(`🖼️ ${a.title} · ${a.by}: ${a.desc} (${a.side}행각 ${a.bay}칸)`); return true; }
     if (!hit || hit.distance > 18) return false;
     const n = NICHES.find((v) => v.mesh === hit.object && v.inst === hit.instanceId);
     if (!n) return false;
