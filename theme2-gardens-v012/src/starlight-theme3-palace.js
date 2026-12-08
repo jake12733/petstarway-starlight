@@ -804,8 +804,42 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   }
   // 먼 산: 크게 늘린 3D 바위 산 대신, 멀수록 푸르고 흐려지는 산 능선 3겹 (게임 배경 방식) — 2026-12-08 태현님 "퀄리티 좋은 방향으로" 요청
   //   가까운 겹은 짙은 청록, 먼 겹은 하늘색에 가깝게. 정전 뒤(북쪽)는 봉우리를 높여 인왕산·북악산처럼 받쳐 줌.
-  const USE_MTN_MODELS = false;
-  function farRidges() { // 바깥 지형(±260m) 너머 고리 모양 산맥: 실제 빛·그림자를 받고, 멀수록 안개에 묻혀 푸르게 흐려짐
+  const USE_MTN_MODELS = false, NEAR_HILL = 0.5; // 가까운 언덕 높이 배율 (실제 산이 가리지 않게)
+  // 실제 산: 경복궁(37.5788N 126.9770E) 둘레 실제 지형(AWS Terrain Tiles z13)을 극좌표로 뽑아 둔 real-ridge-v1.json으로 만듦.
+  //   북쪽(정전 뒤) 북악산 · 서쪽 인왕산 · 그 뒤 북한산 · 남쪽(대문 뒤) 남산 — 마당에서 본 산줄기 각도가 실제 경복궁에서 본 모습과 같게(높이만 2배)
+  //   예전처럼 안개에 묻혀 투명해 보이지 않게, 거리 흐림은 조금만 (2026-12-08 태현님 요청)
+  function farRidges() {
+    const url = (globalThis.__glbMap || {})['real-ridge-v1.json'] || `${assetBase}theme3/real-ridge-v1.json`;
+    fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(realRidges).catch((e) => { console.warn('[theme3] real ridge', e); farRidgesProc(); });
+  }
+  function realRidges(D) {
+    const bin = atob(D.h16), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const Hh = new Int16Array(u8.buffer), NA = D.NA, NR = D.NR, cz = CMP.cz, EX = 2.7, BASE = 40;
+    const rReal = (r) => D.rmin + (D.rmax - D.rmin) * Math.pow(r / NR, D.pow), rScene = (rr) => 240 + 560 * (1 - Math.exp(-(rr - 900) / 3000));
+    const forest = new T.Color(0x2f4a2c), forest2 = new T.Color(0x45613a), rock = new T.Color(0x878377), haze = new T.Color(0xbac8d5), c = new T.Color();
+    const pos = new Float32Array((NA + 1) * (NR + 1) * 3), col = new Float32Array(pos.length), idx = [];
+    const hAt = (a, r) => Hh[Math.min(NA, Math.max(0, a)) * (NR + 1) + Math.min(NR, Math.max(0, r))];
+    for (let a = 0; a <= NA; a++) {
+      const t = (a / NA) * Math.PI * 2;
+      for (let r = 0; r <= NR; r++) {
+        const rr = rReal(r), rs = rScene(rr), h0 = hAt(a, r), k = (a * (NR + 1) + r) * 3;
+        const y = Math.max(0, h0 - BASE) * (rs / rr) * EX - 6;
+        pos[k] = Math.sin(t) * rs; pos[k + 1] = y; pos[k + 2] = cz - Math.cos(t) * rs;
+        // 경사(실제 지형 기준): 가파른 곳·높은 곳은 화강암, 나머지는 숲
+        const dr = rReal(Math.min(NR, r + 1)) - rReal(Math.max(0, r - 1)) || 1, da = (2 * Math.PI * rr / NA) * 2;
+        const g = Math.hypot((hAt(a, r + 1) - hAt(a, r - 1)) / dr, (hAt(a + 1, r) - hAt(a - 1, r)) / da);
+        const rk = Math.min(1, Math.max(0, (g - 0.38) / 0.4)) * 0.7 + Math.min(1, Math.max(0, (h0 - 300) / 400)) * 0.15;
+        const nz = Math.sin(a * 12.9898 + r * 78.233) * 43758.5453; c.copy(forest).lerp(forest2, (nz - Math.floor(nz)) * 0.7).lerp(rock, Math.min(0.65, rk));
+        c.lerp(haze, Math.min(0.42, Math.max(0, (rs - 300) / 520) * 0.42));
+        col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
+        if (a < NA && r < NR) { const i0 = a * (NR + 1) + r, i1 = i0 + NR + 1; idx.push(i0, i0 + 1, i1, i0 + 1, i1 + 1, i1); }
+      }
+    }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: T.DoubleSide, envMapIntensity: 0.3, fog: false }));
+    m.name = 't3_ridge'; m.frustumCulled = false; P_().add(m);
+  }
+  function farRidgesProc() { // (실제 지형 파일을 못 받았을 때만) 바깥 지형(±260m) 너머 고리 모양 산맥: 실제 빛·그림자를 받고, 멀수록 안개에 묻혀 푸르게 흐려짐
     const cx = 0, cz = CMP.cz, R0 = 235, R1 = 760, NR = 64, NA = 360;
     const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
     const vnoise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
@@ -971,13 +1005,14 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
           for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); const m = cmap(v.x, v.z); if (m.x === v.x && m.z === v.z) continue; v.x = m.x; v.z = m.z; v.applyMatrix4(inv); pos.setXYZ(i, v.x, v.y, v.z); moved = true; }
           if (moved) { pos.needsUpdate = true; o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); } });
       }
+      { const done2 = new Set(); g.scene.traverse((o) => { if (!o.isMesh || !realT.t3_mountains.includes(o) || done2.has(o.geometry)) return; done2.add(o.geometry); const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * NEAR_HILL); p.needsUpdate = true; o.geometry.computeVertexNormals(); o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); }); }
       scene.add(g.scene);
       if (outerPlane) outerPlane.visible = false;
       // Blender가 고른 산 위 소나무·바위 자리 (완만한 숲 띠 · 가파른 바위 면)
       try {
         const pts = JSON.parse(g.scene.userData?.t3_points || '{}'), mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-        (pts.trees || []).forEach(([x, y, z, s], i) => { if (!mob || i % 2 === 0) pine(x, z, s, y, true); });
-        (pts.rocks || []).forEach(([x, y, z, s]) => place('rocks', { x, y: y - 0.9 * s, z, s, ry: rnd() * 6 }));
+        (pts.trees || []).forEach(([x, y, z, s], i) => { if (!mob || i % 2 === 0) pine(x, z, s, y * NEAR_HILL, true); });
+        (pts.rocks || []).forEach(([x, y, z, s]) => place('rocks', { x, y: y * NEAR_HILL - 0.9 * s, z, s, ry: rnd() * 6 }));
         (USE_MTN_MODELS ? (pts.mtns || []) : []).forEach(([k, x, y, z, ry, s]) => { if (!PALACE_MODELS[k]) return; // 산은 담장 쪽으로 당기되, 산 밑자락(모델 반폭)이 담장·정전을 덮지 않게 바깥으로 밀어 둠 (2026-12-08)
           const m = cmap(x, z), dx = m.x, dz = m.z - CMP.cz, r = Math.hypot(dx, dz) || 1, ux = Math.abs(dx) / r, uz = Math.abs(dz) / r;
           const R = Math.min(ux > 1e-6 ? CMP.hx / ux : 1e9, uz > 1e-6 ? CMP.hz / uz : 1e9), need = R + 0.4 * (PALACE_MODELS[k].fit?.x ?? 100) * s + 6, k2 = Math.max(1, need / r);
