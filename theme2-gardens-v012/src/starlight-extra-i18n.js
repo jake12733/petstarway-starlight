@@ -10,8 +10,8 @@ import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { SOCIAL_KO_MAP } from './starlight-social-i18n.js?v=20261130bd';
 import { THEME_KO_MAP } from './starlight-themes-i18n.js?v=20261130bd';
-import { MORE_KO_MAP, NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4m2';
-import { PALACE_KO_MAP, PALACE_RULES, nameTokens } from './starlight-palace-i18n.js?v=20261209t4m2';
+import { MORE_KO_MAP, NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4m3';
+import { PALACE_KO_MAP, PALACE_RULES, nameTokens } from './starlight-palace-i18n.js?v=20261209t4m3';
 
 export const EXTRA_KO_MAP = {
   // ── 장소 · 간판 ──
@@ -283,9 +283,19 @@ const TXC = new Map(); let TXL = ''; const KNC = new Map();
 // 캔버스(3D 간판·전광판·이름표 등)에 그리는 한국어도 그릴 때 바로 번역
 if (typeof CanvasRenderingContext2D !== 'undefined' && CanvasRenderingContext2D.prototype.__pswTx !== 2) {
   const CP = CanvasRenderingContext2D.prototype; CP.__pswTx = 2;
+  const rawMeasure = CP.measureText;
   for (const nm of ['fillText', 'strokeText', 'measureText']) {
     const orig = CP[nm];
-    CP[nm] = function (text, ...rest) { if (typeof text === 'string' && HANGUL.test(text) && getLang() !== 'ko') text = tx(text); return orig.call(this, text, ...rest); };
+    if (nm === 'measureText') { CP[nm] = function (text, ...rest) { if (typeof text === 'string' && HANGUL.test(text) && getLang() !== 'ko') text = tx(text); return orig.call(this, text, ...rest); }; continue; }
+    // 2026-12-09: 번역문이 원래 한국어보다 훨씬 길면 (간판·명패 밖으로 넘치지 않게) 원문 폭의 1.35배 안으로 눌러 그림
+    CP[nm] = function (text, x, y, mw) {
+      if (typeof text === 'string' && HANGUL.test(text) && getLang() !== 'ko') {
+        const tr = tx(text);
+        if (tr !== text && mw === undefined) { try { const ow = rawMeasure.call(this, text).width, nw = rawMeasure.call(this, tr).width; if (ow > 0 && nw > ow * 1.35) mw = ow * 1.35; } catch {} }
+        text = tr;
+      }
+      return mw === undefined ? orig.call(this, text, x, y) : orig.call(this, text, x, y, mw);
+    };
   }
 }
 

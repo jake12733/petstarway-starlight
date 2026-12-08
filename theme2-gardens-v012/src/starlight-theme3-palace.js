@@ -731,9 +731,11 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
         const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#4a2e1c'); gr.addColorStop(0.5, '#3a2314'); gr.addColorStop(1, '#2c190e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
         g.strokeStyle = '#d8b25a'; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28); g.lineWidth = 2.5; g.strokeRect(30, 30, w - 60, h - 60);
         g.fillStyle = '#d8b25a'; for (const [x, y] of [[30, 30], [w - 30, 30], [30, h - 30], [w - 30, h - 30]]) { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-9, -9, 18, 18); g.restore(); }
-        g.font = 'bold 118px "Noto Serif KR", "Nanum Myeongjo", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillStyle = 'rgba(0,0,0,.45)'; g.fillText('별빛 봉안당', w / 2 + 3, h / 2 + 7);
-        const tg = g.createLinearGradient(0, h * 0.25, 0, h * 0.8); tg.addColorStop(0, '#fff0b8'); tg.addColorStop(0.5, '#e0b85a'); tg.addColorStop(1, '#b8892e'); g.fillStyle = tg; g.fillText('별빛 봉안당', w / 2, h / 2 + 4); });
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        const sgT = ((typeof window !== 'undefined' && window.__pswTx) || ((s) => s))('별빛 봉안당'); // 번역되면 길어짐 → 글자 크기를 줄여 맞춤
+        for (let z = 118; z >= 40; z -= 4) { g.font = 'bold ' + z + 'px "Noto Serif KR", "Nanum Myeongjo", serif'; if (g.measureText(sgT).width <= w - 100) break; }
+        g.fillStyle = 'rgba(0,0,0,.45)'; g.fillText(sgT, w / 2 + 3, h / 2 + 7);
+        const tg = g.createLinearGradient(0, h * 0.25, 0, h * 0.8); tg.addColorStop(0, '#fff0b8'); tg.addColorStop(0.5, '#e0b85a'); tg.addColorStop(1, '#b8892e'); g.fillStyle = tg; g.fillText(sgT, w / 2, h / 2 + 4); });
       const pY = F1 + 3.77;
       B(-1.03, 1.03, lB - 0.19, lB - 0.12, pY - 0.25, pY + 0.25, walnut);
       const pm = new T.Mesh(new T.PlaneGeometry(1.95, 0.44), new T.MeshStandardMaterial({ map: pt, roughness: 0.5, metalness: 0.1, emissive: 0xffffff, emissiveMap: pt, emissiveIntensity: 0.18 }));
