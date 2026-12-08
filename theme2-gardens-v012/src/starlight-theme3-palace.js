@@ -805,16 +805,15 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   // 먼 산: 크게 늘린 3D 바위 산 대신, 멀수록 푸르고 흐려지는 산 능선 3겹 (게임 배경 방식) — 2026-12-08 태현님 "퀄리티 좋은 방향으로" 요청
   //   가까운 겹은 짙은 청록, 먼 겹은 하늘색에 가깝게. 정전 뒤(북쪽)는 봉우리를 높여 인왕산·북악산처럼 받쳐 줌.
   const USE_MTN_MODELS = false, NEAR_HILL = 0.5; // 가까운 언덕 높이 배율 (실제 산이 가리지 않게)
-  // 실제 산: 경복궁(37.5788N 126.9770E) 둘레 실제 지형(AWS Terrain Tiles z13)을 극좌표로 뽑아 둔 real-ridge-v1.json으로 만듦.
+  // 실제 산: 경복궁(37.5788N 126.9770E) 둘레 실제 지형(AWS Terrain Tiles z13)을 극좌표로 뽑아 둔 real-ridge-v1.bin(Int16 높이, 481×97 극좌표)으로 만듦.
   //   북쪽(정전 뒤) 북악산 · 서쪽 인왕산 · 그 뒤 북한산 · 남쪽(대문 뒤) 남산 — 마당에서 본 산줄기 각도가 실제 경복궁에서 본 모습과 같게(높이만 2배)
   //   예전처럼 안개에 묻혀 투명해 보이지 않게, 거리 흐림은 조금만 (2026-12-08 태현님 요청)
   function farRidges() {
-    const url = (globalThis.__glbMap || {})['real-ridge-v1.json'] || `${assetBase}theme3/real-ridge-v1.json`;
-    fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(realRidges).catch((e) => { console.warn('[theme3] real ridge', e); farRidgesProc(); });
+    const url = (globalThis.__glbMap || {})['real-ridge-v1.bin'] || `${assetBase}theme3/real-ridge-v1.bin`;
+    fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((buf) => realRidges({ NA: 480, NR: 96, rmin: 900, rmax: 11500, pow: 1.6, h: new Int16Array(buf) })).catch((e) => { console.warn('[theme3] real ridge', e); farRidgesProc(); });
   }
   function realRidges(D) {
-    const bin = atob(D.h16), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    const Hh = new Int16Array(u8.buffer), NA = D.NA, NR = D.NR, cz = CMP.cz, EX = 2.7, BASE = 40;
+    const Hh = D.h, NA = D.NA, NR = D.NR, cz = CMP.cz, EX = 2.7, BASE = 40;
     const rReal = (r) => D.rmin + (D.rmax - D.rmin) * Math.pow(r / NR, D.pow), rScene = (rr) => 240 + 560 * (1 - Math.exp(-(rr - 900) / 3000));
     const forest = new T.Color(0x2f4a2c), forest2 = new T.Color(0x45613a), rock = new T.Color(0x878377), haze = new T.Color(0xbac8d5), c = new T.Color();
     const pos = new Float32Array((NA + 1) * (NR + 1) * 3), col = new Float32Array(pos.length), idx = [];
