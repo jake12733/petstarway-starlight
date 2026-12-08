@@ -11,7 +11,7 @@ import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261208t4k';
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261208t4l';
 
 
 const MODEL_URL = 'assets/theme2/lighthouse-v36.glb'; // v35: 핵심 공간만 모은 작은 섬 (정자 제거 · 꽃밭/잔디 띠 압축 · 섬 반경 55→41.3m); // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
@@ -1453,7 +1453,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         <div class="ev-body"><p class="ev-t">🌸 테마1 · 별빛 벚꽃 정원</p><p class="ev-d">밤하늘 아래 커다란 벚꽃나무와 원형 산책로를 따라 정원 10곳에 추모 자리가 있어요. 안내데스크·추억 공방·노을 언덕도 함께 둘러볼 수 있어요.</p><span class="ev-go">테마1로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t2"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme2.jpg')"><span class="ev-badge">지금 여기</span><span class="ev-no">2F · 테마2</span></div>
         <div class="ev-body"><p class="ev-t">🗼 테마2 · 등대 별빛 서고</p><p class="ev-d">노을빛 바다 언덕 위 하얀 등대 안, 10층 서가 1,000칸에 추모 자리가 있어요. 해변 산책로와 정원, 대관람차도 함께 즐길 수 있어요.</p><span class="ev-go">테마2로 이동 →</span></div></button>
-      <button type="button" class="ev-card" data-ev="t3p"><div class="ev-img" style="background-image:url('assets/theme3/elevator-palace.jpg?v=20261208t4k')"><span class="ev-badge">지금 여기</span><span class="ev-no">3F · 테마3</span></div>
+      <button type="button" class="ev-card" data-ev="t3p"><div class="ev-img" style="background-image:url('assets/theme3/elevator-palace.jpg?v=20261208t4l')"><span class="ev-badge">지금 여기</span><span class="ev-no">3F · 테마3</span></div>
         <div class="ev-body"><p class="ev-t">🏯 테마3 · 별빛 궁궐 마당</p><p class="ev-d">산자락 아래 한옥 궁궐, 박석 마당 양옆 행각 480칸에 추모 자리가 있어요. 석등 길을 따라 월대와 별빛전까지 걸어 보세요.</p><span class="ev-go">테마3으로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t3"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme3.jpg?v=20261208ev3')"><span class="ev-tag">개인 맞춤</span><span class="ev-badge">지금 여기</span><span class="ev-no">4F · 노을 언덕</span></div>
         <div class="ev-body"><p class="ev-t">🌅 노을 언덕 · 나만의 배웅 공간</p><p class="ev-d">우리 아이 이름과 사진으로 꾸미는 나만의 배웅 공간이에요. 노을 지는 언덕과 무지개다리를 아이와 함께 걸으며 마지막 인사를 나눠요.</p><span class="ev-go">노을 언덕으로 이동 →</span></div></button>
@@ -1554,16 +1554,19 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     evBusy = true;
     if (inSunsetHill()) { try { window.__slSunsetHill.exit(); } catch (e) { console.warn('[theme3] sunset exit', e); } }
     t3LoaderShow();
-    setTimeout(() => {
+    // 로딩창이 먼저 화면에 뜬 뒤(240ms) 짓기 시작 → 별빛전·행각·대문 등 모든 건물과 그림이 다 올라오고 쉐이더까지 준비되면 닫음 (2026-12-09 태현님 요청)
+    setTimeout(async () => {
+      let pal = null;
       try {
         if (active) setActive(false, true);                 // 테마2에서 오면 조용히 나오기
-        getPalace().setActive(true);
+        pal = getPalace(); pal.setActive(true);
         palaceOn = true;
         document.body.classList.add('lh-theme2-on', 'lh-theme3-on'); // 1층 전용 화면(전광판 말풍선 등)은 테마2처럼 숨김
-        notify('🏯 3층 · 별빛 궁궐 마당으로 이동했어요.');
       } catch (e) { console.warn('[theme3] elevator', e); }
-      setTimeout(() => { t3LoaderHide(); evBusy = false; }, 1300);
-    }, 160);
+      try { if (pal?.whenReady) await pal.whenReady((f, p) => t3LoaderSet(f, p)); } catch (e) { console.warn('[theme3] ready', e); }
+      t3LoaderSet(1, null, '준비 완료! 궁궐 마당으로 들어갑니다');
+      setTimeout(() => { t3LoaderHide(); evBusy = false; notify('🏯 3층 · 별빛 궁궐 마당으로 이동했어요.'); }, 380);
+    }, 240);
   }
   window.__lhRideElevator = rideElevator; // 다른 기능(노을 언덕 등)에서 테마 전환을 부를 수 있게
   window.__lhRidePalace = ridePalace;
@@ -1612,7 +1615,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     }
     if (s3) {
       const run = () => { if (getPalace().goSpot(s3.id)) notify('✨ 3층 · ' + tpName(s3.label) + '(으)로 순간이동했어요.'); };
-      if (!palaceOn || inSunsetHill()) { ridePalace(); tpWait(() => palaceOn && !evBusy, () => setTimeout(run, 200)); } else run();
+      if (!palaceOn || inSunsetHill()) { ridePalace(); tpWait(() => palaceOn && !evBusy, () => setTimeout(run, 200), 70000); } else run();
     }
   }
   window.__slTeleport = {
@@ -1656,20 +1659,33 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   document.body.append(t1Loader);
   // 테마3(궁궐 마당) 로딩창: 테마1 로딩창과 같은 모양, 그림만 궁궐 시안 (2026-12-08)
   const t3Style = document.createElement('style');
-  t3Style.textContent = t1Style.textContent.replaceAll('#lhT1Loader', '#lhT3Loader').replace('assets/loading/loading-theme1-wide.webp?v=1', 'assets/theme3/loading-theme3.jpg?v=1').replace('assets/loading/loading-theme1-tall.webp?v=1', 'assets/theme3/loading-theme3.jpg?v=1');
+  t3Style.textContent = t1Style.textContent.replaceAll('#lhT1Loader', '#lhT3Loader').replace('assets/loading/loading-theme1-wide.webp?v=1', 'assets/theme3/loading-hall-wide.jpg?v=1').replace('assets/loading/loading-theme1-tall.webp?v=1', 'assets/theme3/loading-hall-tall.jpg?v=1').replace('center 42%/cover', 'center 30%/cover').replace('background-position:center 40%', 'background-position:center 34%')
+    // 렉 줄이기: 움직이는 그림 위 유리 흐림(backdrop-filter)은 매 프레임 다시 흐려야 해서 무거움 → 끄고 진한 반투명 카드로. 진행 막대는 width 대신 transform(합성 단계에서만 움직임)
+    + `\n#lhT3Loader{contain:strict}#lhT3Loader::before{will-change:transform;background-color:#1a1418}\n#lhT3Loader .sl-load-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:linear-gradient(180deg,rgba(34,22,24,.8),rgba(20,13,16,.88))!important;border-color:rgba(255,206,150,.4)!important}\n#lhT3Loader .sl-load-title{text-shadow:0 2px 18px rgba(255,180,120,.35)}\n#lhT3Loader .sl-load-fill{width:100%!important;transform-origin:0 50%;transform:scaleX(.04);transition:transform .6s cubic-bezier(.22,1,.36,1)!important;will-change:transform}`;
+  { const pre = new Image(); pre.decoding = 'async'; pre.src = matchMedia('(max-aspect-ratio:1/1)').matches ? 'assets/theme3/loading-hall-tall.jpg?v=1' : 'assets/theme3/loading-hall-wide.jpg?v=1'; } // 로딩창 그림 미리 받아 두기 (처음 뜰 때 검은 화면 방지)
   document.head.append(t3Style);
   const t3Loader = t1Loader.cloneNode(true);
   t3Loader.id = 'lhT3Loader';
-  t3Loader.querySelector('.sl-load-title').textContent = '별빛 궁궐 마당';
+  t3Loader.querySelector('.sl-load-title').textContent = '별빛전 · 별빛 궁궐 마당';
   t3Loader.querySelector('.sl-load-stage').textContent = '궁궐 마당을 불러오는 중입니다…';
   t3Loader.querySelector('.sl-load-caption').textContent = '행각마다 소중한 기억의 등불을 밝히고 있습니다';
   document.body.append(t3Loader);
   let t3Timer = 0;
+  let t3Prog = 0;
   function t3LoaderShow() {
-    clearTimeout(t3Timer);
-    const fill = t3Loader.querySelector('.sl-load-fill'); fill.style.transition = 'none'; fill.style.width = '8%';
+    clearTimeout(t3Timer); t3Prog = 0;
+    const fill = t3Loader.querySelector('.sl-load-fill'); fill.style.transition = 'none'; fill.style.transform = 'scaleX(0.04)';
+    t3Loader.querySelector('.sl-load-stage').textContent = '궁궐 마당을 불러오는 중입니다…';
     t3Loader.classList.add('is-on');
-    requestAnimationFrame(() => { t3Loader.classList.add('is-vis'); fill.style.transition = ''; setTimeout(() => { fill.style.width = '100%'; }, 60); });
+    requestAnimationFrame(() => { t3Loader.classList.add('is-vis'); fill.style.transition = ''; });
+  }
+  // 실제 진행률(0~1)로 막대 채우기 · 단계 문구
+  function t3LoaderSet(f, p, msg) {
+    t3Prog = Math.max(t3Prog, Math.min(1, f || 0));
+    t3Loader.querySelector('.sl-load-fill').style.transform = 'scaleX(' + Math.max(0.04, t3Prog).toFixed(3) + ')';
+    let m = msg;
+    if (!m && p) m = p.stage === 'compile' ? '빛과 그림자를 다듬고 있어요…' : p.stage === 'done' ? '거의 다 됐어요…' : (p.models && p.models[1]) ? '별빛전과 건물을 세우고 있어요… (' + p.models[0] + '/' + p.models[1] + ')' : '궁궐 마당을 불러오는 중입니다…';
+    const st = t3Loader.querySelector('.sl-load-stage'); if (m && st.textContent !== m) st.textContent = m;
   }
   function t3LoaderHide() { t3Loader.classList.remove('is-vis'); t3Timer = setTimeout(() => t3Loader.classList.remove('is-on'), 480); }
   let t1Timer = 0;
