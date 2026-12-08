@@ -684,22 +684,87 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
         ring(OW - MOLD * 0.5, OH - MOLD * 0.5, MOLD * 0.62, 0.03, 0.12, gB);
         ring(PW + 2 * MAT + 0.04, PHh + 2 * MAT + 0.04, 0.025, 0.03, 0.13, gD);
         { const [a, b] = L(0.03, 0.04); B(cx - PW / 2 - MAT, cx + PW / 2 + MAT, a, b, fY - PHh / 2 - MAT, fY + PHh / 2 + MAT, matC); }
-        const fn = typeof k === 'number' ? 'hanbok-pet-' + k + '.jpg' : k; const tx = loader0.load((globalThis.__glbMap || {})[fn] || assetBase + 'theme3/tex/' + fn); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4;
-        const m = new T.Mesh(new T.PlaneGeometry(PW, PHh), new T.MeshStandardMaterial({ map: tx, roughness: 0.65, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.14 }));
+        const fn = typeof k === 'number' ? 'hanbok-pet-' + k + '.jpg' : k, url0 = (globalThis.__glbMap || {})[fn] || assetBase + 'theme3/tex/' + fn;
+        const pmat = new T.MeshStandardMaterial({ color: 0xe9dcc2, roughness: 0.65 });
+        const ld = (u, n) => loader0.load(u, (tx) => { tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; pmat.map = tx; pmat.emissive.set(0xffffff); pmat.emissiveMap = tx; pmat.emissiveIntensity = 0.14; pmat.color.set(0xffffff); pmat.needsUpdate = true; }, undefined, () => { if (n < 4) setTimeout(() => ld(url0 + (url0.includes('?') ? '&' : '?') + 'r=' + Date.now(), n + 1), 1200 * (n + 1)); });
+        ld(url0, 0);
+        const m = new T.Mesh(new T.PlaneGeometry(PW, PHh), pmat);
         m.position.set(cx, fY, Z(wl + s * 0.045)); m.rotation.y = face; P0.add(m);
         // 액자등 (놋쇠 막대 + 따뜻한 빛)
         if (op.lamp !== false) { const [a, b] = L(0.03, 0.2); B(cx - 0.015, cx + 0.015, a, b, fY + OH / 2 + 0.08, fY + OH / 2 + 0.11, brass); }
         if (op.lamp !== false) { const [a, b] = L(0.17, 0.25); B(cx - OW * 0.3, cx + OW * 0.3, a, b, fY + OH / 2 + 0.06, fY + OH / 2 + 0.12, brass); B(cx - OW * 0.28, cx + OW * 0.28, a, b, fY + OH / 2 + 0.05, fY + OH / 2 + 0.06, lampM); }
       };
       { const ar = 672 / 1584, PW = 3.6, OH = PW * ar + 2 * (0.07 + 0.12); portrait('hanbok-walk.jpg', 0, F1 + 1.52 + OH / 2, lB - 0.12, 0, PW, { ar, mat: 0.07, mold: 0.12, lamp: false }); }
-      for (const [k, x] of [[3, 0.85], [4, 4.8], [5, 8.75]]) portrait(k, x, F2 + 1.7, W2[2] + 0.02, Math.PI, 1.3);
-      portrait(6, 4.8, F3 + 1.45, -2.63, Math.PI, 0.85); portrait(2, 1.15, F3 + 1.45, -2.63, Math.PI, 0.85); portrait(7, 0, F3 + 1.45, 2.63, 0, 0.85); portrait(8, -4.8, F3 + 1.45, 2.63, 0, 0.85); portrait(1, 4.8, F3 + 1.45, 2.63, 0, 0.85); }
+      for (const [k, x] of [[3, 0.85], [9, 4.8], [5, 8.75]]) portrait(k, x, F2 + 1.7, W2[2] + 0.02, Math.PI, 1.3);
+      portrait(6, 4.8, F3 + 1.45, -2.63, Math.PI, 0.85); portrait(2, 1.15, F3 + 1.45, -2.63, Math.PI, 0.85); portrait(7, 0, F3 + 1.45, 2.63, 0, 0.85); portrait(8, -4.8, F3 + 1.45, 2.63, 0, 0.85); portrait(1, 4.8, F3 + 1.45, 2.63, 0, 0.85); portrait(4, -4.8, F3 + 1.45, -2.63, Math.PI, 0.85); }
     B(-1.5, 1.5, lB - 1.3, lB - 0.5, F1, F1 + 0.12, walnut); B(-1.3, 1.3, lB - 1.2, lB - 0.6, F1 + 0.12, F1 + 0.95, oak); B(-1.32, 1.32, lB - 1.22, lB - 0.58, F1 + 0.95, F1 + 0.99, brass);
     const top = F1 + 0.99, za = lB - 0.9;
-    const star = new T.Mesh(new T.OctahedronGeometry(0.26, 0), new T.MeshStandardMaterial({ color: 0xfff1c0, emissive: 0xffd77a, emissiveIntensity: 1.6, roughness: 0.3 })); star.position.set(0, top + 0.24, Z(za)); star.scale.set(0.6, 0.8, 0.6); P0.add(star);
-    { const sp = new T.Sprite(M.glow); sp.position.copy(star.position); sp.scale.setScalar(1.0); P0.add(sp); }
-    for (const sx of [-1, 1]) { const c = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, 0.3, 10), M.frame); c.position.set(sx * 0.95, top + 0.15, Z(za)); P0.add(c); const f = new T.Sprite(M.glow); f.position.set(sx * 0.95, top + 0.36, Z(za)); f.scale.setScalar(0.45); P0.add(f);
-      const v = new T.Mesh(new T.CylinderGeometry(0.09, 0.07, 0.3, 12), M.frame); v.position.set(sx * 0.55, top + 0.15, Z(za + 0.1)); P0.add(v); for (let i = 0; i < 7; i++) { const b = new T.Mesh(new T.IcosahedronGeometry(0.07, 0), M.cherry); b.position.set(sx * 0.55 + Math.sin(i * 2.4) * 0.1, top + 0.38 + (i % 3) * 0.06, Z(za + 0.1 + Math.cos(i * 2.4) * 0.08)); P0.add(b); } }
+    { // ---- 추모단 소품: 비단 러너 · 놋쇠 촛대 · 백자 화병과 흰 국화 · 연꽃 받침 별 · 향로 ----
+      const brassM = new T.MeshStandardMaterial({ color: 0xc9a24a, metalness: 0.7, roughness: 0.3, emissive: 0x3a2808, emissiveIntensity: 0.55 });
+      const porc = new T.MeshStandardMaterial({ color: 0xf6f3ec, roughness: 0.2, metalness: 0.02, emissive: 0x2c2822, emissiveIntensity: 0.3 });
+      const lathe = (pts, mat, seg = 32, sy = 1) => new T.Mesh(new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(r, y * sy)), seg), mat);
+      const at = (m, x, y, l) => { m.position.set(x, y, Z(l)); P0.add(m); return m; };
+      // 비단 러너
+      { const rt = canvasTex(128, 512, (g, w, h) => { g.fillStyle = '#7a1f2b'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d9b25a'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.lineWidth = 2; g.strokeRect(20, 20, w - 40, h - 40);
+          g.fillStyle = 'rgba(217,178,90,.6)'; for (let y = 56; y < h - 40; y += 56) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 6 : 14; g.lineTo(w / 2 + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); } });
+        const rm = new T.MeshStandardMaterial({ map: rt, roughness: 0.8 });
+        B(-0.34, 0.34, lB - 1.225, lB - 0.6, top, top + 0.006, rm); B(-0.34, 0.34, lB - 1.237, lB - 1.227, F1 + 0.42, top + 0.006, rm); }
+      // 놋쇠 촛대 + 흔들리는 불꽃
+      const flameGeo = new T.LatheGeometry([[0, 0], [0.011, 0.007], [0.016, 0.02], [0.012, 0.036], [0.005, 0.052], [0, 0.064]].map(([r, y]) => new T.Vector2(r, y)), 16);
+      const coreGeo = flameGeo.clone(); coreGeo.scale(0.5, 0.55, 0.5);
+      const flameM = new T.MeshBasicMaterial({ color: 0xffbe55, transparent: true, opacity: 0.92, depthWrite: false }), coreM = new T.MeshBasicMaterial({ color: 0xfff7e0 });
+      const waxM = new T.MeshStandardMaterial({ color: 0xfbf6ea, roughness: 0.5, emissive: 0xffe2b0, emissiveIntensity: 0.22 });
+      for (const sx of [-1, 1]) {
+        const x = sx * 1.02, l = za + 0.08;
+        at(lathe([[0, 0], [0.095, 0], [0.1, 0.012], [0.068, 0.028], [0.03, 0.045], [0.02, 0.13], [0.034, 0.15], [0.03, 0.16], [0.062, 0.172], [0.066, 0.186], [0.038, 0.19], [0, 0.19]], brassM, 32), x, top, l);
+        at(new T.Mesh(new T.CylinderGeometry(0.032, 0.034, 0.2, 20), waxM), x, top + 0.19 + 0.1, l);
+        at(new T.Mesh(new T.CylinderGeometry(0.0025, 0.0025, 0.018, 6), new T.MeshBasicMaterial({ color: 0x2a1a10 })), x, top + 0.398, l);
+        const fl = at(new T.Mesh(flameGeo, flameM), x, top + 0.395, l), co = at(new T.Mesh(coreGeo, coreM), x, top + 0.397, l), ph = sx * 2.1;
+        fl.onBeforeRender = () => { const t = performance.now() / 1000 + ph, k = 1 + 0.09 * Math.sin(t * 9.1) + 0.05 * Math.sin(t * 15.7); fl.scale.set(1, k, 1); co.scale.set(1, k, 1); fl.rotation.z = co.rotation.z = 0.06 * Math.sin(t * 4.3); };
+        const gl = new T.Sprite(M.glow); gl.position.set(x, top + 0.43, Z(l)); gl.scale.setScalar(0.34); P0.add(gl);
+      }
+      // 백자 화병 + 흰 국화
+      const stemM = new T.MeshStandardMaterial({ color: 0x4f7a3a, roughness: 0.7 }), leafM = new T.MeshStandardMaterial({ color: 0x3f6b35, roughness: 0.7 });
+      const petalM = new T.MeshStandardMaterial({ color: 0xfbfaf4, roughness: 0.55, emissive: 0x3a3a34, emissiveIntensity: 0.35 }), centerM = new T.MeshStandardMaterial({ color: 0xe6c64a, roughness: 0.6, emissive: 0x3a2e08, emissiveIntensity: 0.4 });
+      const blob = new T.SphereGeometry(1, 10, 8), flowers = [];
+      for (const sx of [-1, 1]) {
+        const x = sx * 0.6, l = za + 0.1;
+        at(lathe([[0, 0], [0.05, 0], [0.056, 0.01], [0.068, 0.05], [0.09, 0.13], [0.094, 0.18], [0.08, 0.225], [0.047, 0.26], [0.032, 0.28], [0.038, 0.292], [0.043, 0.3], [0.03, 0.3], [0.027, 0.28], [0, 0.28]], porc, 40, 0.85), x, top, l);
+        const band = at(new T.Mesh(new T.TorusGeometry(0.093, 0.0035, 6, 40), new T.MeshStandardMaterial({ color: 0x2f4f8a, roughness: 0.4 })), x, top + 0.155, l); band.rotation.x = Math.PI / 2;
+        const mouth = new T.Vector3(x, top + 0.25, Z(l));
+        for (const [dx, dy, dz, r] of [[0, 0.42, 0.02, 0.07], [-0.085, 0.38, 0.03, 0.06], [0.085, 0.385, -0.01, 0.06], [-0.05, 0.345, -0.07, 0.055], [0.055, 0.34, 0.075, 0.055], [0.0, 0.33, 0.09, 0.05], [-0.1, 0.32, -0.03, 0.048]]) {
+          const p1 = new T.Vector3(x + dx, top + dy, Z(l + dz)), p0 = mouth.clone().add(new T.Vector3(dx * 0.15, 0, -dz * 0.15));
+          const st = new T.Mesh(new T.CylinderGeometry(0.0035, 0.0045, 1, 5), stemM); st.position.copy(p0).add(p1).multiplyScalar(0.5); st.scale.y = p0.distanceTo(p1); st.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), p1.clone().sub(p0).normalize()); P0.add(st);
+          flowers.push([p1, r]);
+        }
+        for (let i = 0; i < 7; i++) { const a = i * 0.9 + sx; const lf = new T.Mesh(blob, leafM); lf.scale.set(0.05, 0.007, 0.022); lf.position.set(x + Math.cos(a) * 0.055, top + 0.27 + (i % 3) * 0.025, Z(l) + Math.sin(a) * 0.055); lf.rotation.set(0, -a, 0.45); P0.add(lf); }
+      }
+      { const RINGS = 3, PER = 16, im = new T.InstancedMesh(blob, petalM, flowers.length * RINGS * PER), cm = new T.InstancedMesh(blob, centerM, flowers.length);
+        const m4 = new T.Matrix4(), q = new T.Quaternion(), qf = new T.Quaternion().setFromEuler(new T.Euler(0.55, 0, 0)), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(); let k = 0;
+        flowers.forEach(([c, r], fi) => {
+          for (let ring = 0; ring < RINGS; ring++) for (let i = 0; i < PER; i++) {
+            const a = (i / PER) * Math.PI * 2 + ring * 0.2, rr = r * (0.52 - ring * 0.15), el = 0.15 + ring * 0.5;
+            v.set(Math.cos(a) * rr, r * (0.05 + ring * 0.12), Math.sin(a) * rr).applyQuaternion(qf).add(c);
+            e.set(0, -a, el, 'YZX'); q.setFromEuler(e).premultiply(qf);
+            m4.compose(v, q, sc.set(r * (0.5 - ring * 0.1), r * 0.06, r * 0.12)); im.setMatrixAt(k++, m4);
+          }
+          m4.compose(v.set(0, r * 0.12, 0).applyQuaternion(qf).add(c), qf, sc.set(r * 0.2, r * 0.1, r * 0.2)); cm.setMatrixAt(fi, m4);
+        });
+        im.instanceMatrix.needsUpdate = cm.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); cm.computeBoundingSphere(); P0.add(im); P0.add(cm); }
+      // 연꽃 받침 위에 천천히 도는 별
+      at(lathe([[0, 0], [0.12, 0], [0.125, 0.018], [0.09, 0.035], [0.04, 0.05], [0.03, 0.09], [0.05, 0.1], [0.1, 0.12], [0, 0.12]], brassM, 32), 0, top, za + 0.12);
+      for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, p = new T.Mesh(blob, brassM); p.scale.set(0.035, 0.012, 0.022); p.position.set(Math.cos(a) * 0.085, top + 0.118, Z(za + 0.12) + Math.sin(a) * 0.085); p.rotation.set(0, -a, 0.6); P0.add(p); }
+      { const shp = new T.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.062 : 0.15; i ? shp.lineTo(Math.cos(a) * r, Math.sin(a) * r) : shp.moveTo(Math.cos(a) * r, Math.sin(a) * r); } shp.closePath();
+        const sg = new T.ExtrudeGeometry(shp, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 3 }); sg.center();
+        const star = at(new T.Mesh(sg, new T.MeshStandardMaterial({ color: 0xfff3c8, emissive: 0xffcc66, emissiveIntensity: 1.15, roughness: 0.18, metalness: 0.35 })), 0, top + 0.12 + 0.19, za + 0.12);
+        star.onBeforeRender = () => { star.rotation.y = performance.now() / 1000 * 0.6; };
+        const sp = new T.Sprite(M.glow); sp.position.copy(star.position); sp.scale.setScalar(0.85); P0.add(sp); }
+      // 향로 (세 발 놋쇠 그릇 + 향 세 개)
+      { const hl = za - 0.22; at(lathe([[0, 0.03], [0.07, 0.03], [0.085, 0.05], [0.09, 0.08], [0.082, 0.1], [0.088, 0.105], [0.07, 0.105], [0, 0.09]], brassM, 28), 0, top, hl);
+        for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + 0.5; at(new T.Mesh(new T.CylinderGeometry(0.008, 0.006, 0.035, 6), brassM), Math.cos(a) * 0.055, top + 0.017, hl + Math.sin(a) * 0.055); }
+        for (const [dx, tilt] of [[-0.02, -0.12], [0, 0], [0.02, 0.12]]) { const st = at(new T.Mesh(new T.CylinderGeometry(0.0022, 0.0022, 0.17, 5), new T.MeshStandardMaterial({ color: 0x6a2a1a, roughness: 0.8 })), dx, top + 0.18, hl); st.rotation.z = tilt;
+          const tip = at(new T.Mesh(new T.SphereGeometry(0.005, 6, 4), new T.MeshBasicMaterial({ color: 0xff5a2a })), dx - Math.sin(tilt) * 0.085, top + 0.18 + Math.cos(tilt) * 0.085, hl); } }
+    }
     CB(-1.55, 1.55, lB - 1.35, lB);
     // 돌 길 (출입구 → 추모단) · 벤치 · 매달린 등
     hP(-0.8, 0.8, ys[0] + 0.05, lB - 1.35, F1 + 0.006, new T.MeshStandardMaterial({ color: 0xbdb3a4, roughness: 0.55 }));
