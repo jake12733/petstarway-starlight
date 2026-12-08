@@ -374,7 +374,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     // 흰 구름 몇 장
     const cl = canvasTex(256, 128, (gx) => { for (let i = 0; i < 14; i++) { const gr = gx.createRadialGradient(40 + rnd() * 176, 60 + rnd() * 20, 2, 40 + rnd() * 176, 64, 30 + rnd() * 26); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); gx.fillStyle = gr; gx.fillRect(0, 0, 256, 128); } });
     const cm = new T.SpriteMaterial({ map: cl, transparent: true, depthWrite: false, fog: false, opacity: 0.9 });
-    for (const [x, y, z, s2] of [[-160, 120, -420, 140], [120, 150, -460, 180], [300, 110, -300, 120], [-330, 140, -200, 150]]) { const c = new T.Sprite(cm); c.position.set(x, y, z); c.scale.set(s2, s2 * 0.45, 1); P_().add(c); }
+    for (const [x, y, z, s2] of [[-160, 120, -420, 140], [120, 150, -460, 180], [300, 110, -300, 120], [-330, 140, -200, 150]]) { const c = new T.Sprite(cm); c.renderOrder = -10; c.position.set(x, y, z); c.scale.set(s2, s2 * 0.45, 1); P_().add(c); }
   }
   function mountains() { // 북한산 느낌: 초록 산자락 + 분홍빛 화강암 봉우리
     const peaks = [[-150, 46], [-90, 62], [-40, 52], [20, 76], [70, 68], [130, 56], [190, 48], [-210, 40], [250, 38]];
@@ -564,7 +564,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     walls(); gate(); corridor(-1); corridor(1); terraces(); hall(); for (const a of P.annex) annex(a);
     // 테마3은 담장 안만 씀: 마을(village) · 담장 밖 별당·사당(sideCourts) · 소나무 화단(island)은 빼고, 연못 · 게시판 · 안내데스크 · 추억 공방을 마당 안에 (2026-12-08)
     { const Wl = P.wall; addBox(-Wl.x - 0.45, -Wl.x + 0.45, Wl.zN, Wl.zS); addBox(Wl.x - 0.45, Wl.x + 0.45, Wl.zN, Wl.zS); addBox(-Wl.x, Wl.x, Wl.zN - 0.45, Wl.zN + 0.45); } // 담장 옆·뒤
-    memorialBeds(); courtPond(); courtBoards(); facilitySigns(); forestRing();
+    memorialBeds(); courtPond(); courtBoards(); facilitySigns(); forestRing(); farRidges();
     for (const z of [28, 20, -12]) { lantern(-4.6, z); lantern(4.6, z); }
     for (const [x, z] of [[-26, -44], [26, -44], [-16, -45], [16, -45]]) { cherry(x, z, 1.1); addBox(x - 0.4, x + 0.4, z - 0.4, z + 0.4); }
     for (const [x, z, s] of [[-27, 35], [27, 35], [-8, -46], [8, -46], [-36, -42], [38, -30], [-36, 46], [36, 44], [0, -58], [-24, -57], [24, -57]]) { pine(x, z, s ?? 1.3); addBox(x - 0.5, x + 0.5, z - 0.5, z + 0.5); }
@@ -802,12 +802,38 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     for (let i = 0, m = 0; i < 60 && m < 9; i++) { const t = rnd() * Math.PI * 2, rr = I.r + 1.2 + rnd() * (Pd.r - I.r - 2); const x = Pd.x + Math.sin(t) * rr, z = Pd.z + Math.cos(t) * rr; if (Math.abs(x - B.x) < 2.2) continue; /* 남·북 다리 자리는 비움 */ obj('lotus', x, z, rnd() * 6, 0.55 + rnd() * 0.35, null, 0.07); m++; }
     for (const sx of [-1, 1]) { const x = Pd.x + sx * 10.2, z = Pd.z - 9.2; cherry(x, z, 1.1); addBox(x - 0.4, x + 0.4, z - 0.4, z + 0.4); } // 버드나무 2그루 빼고 정전 계단 옆 벚꽃 2그루를 이 자리로 옮김 (2026-12-08 태현님 요청)
   }
+  // 먼 산: 크게 늘린 3D 바위 산 대신, 멀수록 푸르고 흐려지는 산 능선 3겹 (게임 배경 방식) — 2026-12-08 태현님 "퀄리티 좋은 방향으로" 요청
+  //   가까운 겹은 짙은 청록, 먼 겹은 하늘색에 가깝게. 정전 뒤(북쪽)는 봉우리를 높여 인왕산·북악산처럼 받쳐 줌.
+  const USE_MTN_MODELS = false;
+  function farRidges() { // 바깥 지형(±260m) 너머 고리 모양 산맥: 실제 빛·그림자를 받고, 멀수록 안개에 묻혀 푸르게 흐려짐
+    const cx = 0, cz = CMP.cz, R0 = 235, R1 = 760, NR = 64, NA = 360;
+    const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+    const vnoise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+      const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+    const ridged = (x, y) => { let s = 0, amp = 0.55, f = 1, w = 1; for (let o = 0; o < 6; o++) { let n = 1 - Math.abs(vnoise(x * f, y * f) * 2 - 1); n *= n; s += n * amp * w; w = Math.min(1, n * 1.6); amp *= 0.5; f *= 2.03; } return s; };
+    const pos = [], col = [], idx = [], forest = new T.Color(0x34502f), forest2 = new T.Color(0x4b6a3c), rock = new T.Color(0x8b877c), c = new T.Color();
+    for (let a = 0; a <= NA; a++) {
+      const t = (a / NA) * Math.PI * 2, north = Math.pow(Math.max(0, Math.cos(t)), 2);
+      for (let r = 0; r <= NR; r++) {
+        const rr = R0 + (R1 - R0) * Math.pow(r / NR, 1.35), x = cx + Math.sin(t) * rr, z = cz - Math.cos(t) * rr;
+        const rise = Math.min(1, Math.max(0, (rr - R0) / 240)), fall = 1 - Math.max(0, (rr - 640) / 120) * 0.35;
+        const n = ridged(x / 170, z / 170);
+        const h = (rise * rise * (3 - 2 * rise)) * fall * (40 + 115 * Math.pow(n, 1.15) * (0.85 + 0.45 * north)) - 12;
+        pos.push(x, h, z);
+        const rk = Math.min(1, Math.max(0, (h - 70) / 90)); c.copy(forest).lerp(forest2, hash(a, r) * 0.6).lerp(rock, rk * 0.85); col.push(c.r, c.g, c.b);
+        if (a < NA && r < NR) { const i0 = a * (NR + 1) + r, i1 = i0 + NR + 1; idx.push(i0, i0 + 1, i1, i0 + 1, i1 + 1, i1); }
+      }
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: T.DoubleSide, envMapIntensity: 0.35 }));
+    m.name = 't3_ridge'; m.frustumCulled = false; m.receiveShadow = false; P_().add(m);
+  }
   function forestRing() { // 담장 바로 밖 숲띠 (그 뒤로 바로 산자락) — 최종 좌표로 배치(raw)
-    const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, n = mob ? 60 : 120;
+    const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, n = mob ? 90 : 210; // 산 모델 빼면서 담장 뒤 숲을 촘촘하게
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + rnd() * 0.04, dx = Math.sin(a), dz = Math.cos(a);
       const R = Math.min(Math.abs(dx) > 1e-6 ? CMP.hx / Math.abs(dx) : 1e9, Math.abs(dz) > 1e-6 ? CMP.hz / Math.abs(dz) : 1e9);
-      const r = R + 3.8 + rnd() * 5, x = dx * r, z = CMP.cz + dz * r, north = z < P.wall.zN - 1 && Math.abs(x) < 24; // 정전 뒤는 낮게 → 산이 보이게
+      const r = R + 3.4 + rnd() * 9, x = dx * r, z = CMP.cz + dz * r, north = z < P.wall.zN - 1 && Math.abs(x) < 24; // 정전 뒤는 낮게 → 산이 보이게
       place(rnd() < 0.5 ? 'pine' : 'pineFar', { x, y: 0, z, s: north ? 0.55 + rnd() * 0.25 : 0.9 + rnd() * 0.5, ry: rnd() * 6, raw: true });
     }
   }
@@ -892,7 +918,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       scene.background = tx; scene.backgroundIntensity = 1.0;
       try { const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(tx).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme3] env', e); }
       scene.children.filter((o) => o.renderOrder === -10).forEach((o) => { o.visible = false; });   // 그림 하늘 숨김
-      scene.fog.color.set(0xc9d6e2); scene.fog.near = 160; scene.fog.far = 900;
+      scene.fog.color.set(0xc9d6e2); scene.fog.near = 60; scene.fog.far = 1150; // 멀수록 옅어지게 (공기 원근)
       if (hemi) hemi.intensity = 0.35;
       if (sun) { sun.intensity = 3.1; sun.color.set(0xfff1dc); }
     });
@@ -907,7 +933,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     if (!RM) return;
     const put = (list, m) => { for (const o of list) { if (o.userData.real === m.uuid) continue; o.material = m; o.userData.real = m.uuid; } };
     if (RM.grass) {
-      RM.grassM ||= { plane: photoMat(RM.grass, 280, 280), ground: photoMat(RM.grass, 1.6, 1.6, { vertexColors: true }), isle: photoMat(RM.grass, 4, 4) };
+      RM.grassM ||= { plane: photoMat(RM.grass, 280, 280), ground: photoMat(RM.grass, 1.6, 1.6, { vertexColors: true, envMapIntensity: 0.2, normalMap: null, roughnessMap: null, roughness: 1 }) /* 산자락이 젖은 플라스틱처럼 번들거리던 것 → 무광 */, isle: photoMat(RM.grass, 4, 4) };
       put(realT.grassPlane, RM.grassM.plane); put(realT.t3_ground, RM.grassM.ground); put(realT.t3_mountains, RM.grassM.ground); put(realT.isle, RM.grassM.isle);
     }
     if (RM.paving) {
@@ -952,7 +978,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
         const pts = JSON.parse(g.scene.userData?.t3_points || '{}'), mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
         (pts.trees || []).forEach(([x, y, z, s], i) => { if (!mob || i % 2 === 0) pine(x, z, s, y, true); });
         (pts.rocks || []).forEach(([x, y, z, s]) => place('rocks', { x, y: y - 0.9 * s, z, s, ry: rnd() * 6 }));
-        (pts.mtns || []).forEach(([k, x, y, z, ry, s]) => { if (!PALACE_MODELS[k]) return; // 산은 담장 쪽으로 당기되, 산 밑자락(모델 반폭)이 담장·정전을 덮지 않게 바깥으로 밀어 둠 (2026-12-08)
+        (USE_MTN_MODELS ? (pts.mtns || []) : []).forEach(([k, x, y, z, ry, s]) => { if (!PALACE_MODELS[k]) return; // 산은 담장 쪽으로 당기되, 산 밑자락(모델 반폭)이 담장·정전을 덮지 않게 바깥으로 밀어 둠 (2026-12-08)
           const m = cmap(x, z), dx = m.x, dz = m.z - CMP.cz, r = Math.hypot(dx, dz) || 1, ux = Math.abs(dx) / r, uz = Math.abs(dz) / r;
           const R = Math.min(ux > 1e-6 ? CMP.hx / ux : 1e9, uz > 1e-6 ? CMP.hz / uz : 1e9), need = R + 0.4 * (PALACE_MODELS[k].fit?.x ?? 100) * s + 6, k2 = Math.max(1, need / r);
           place(k, { x: dx * k2, y: y - (PALACE_MODELS[k].sink ?? 10) * s, z: CMP.cz + dz * k2, s, ry, raw: true }); }); // 산 모델 밑동(평평한 바닥)이 안 보이게 묻음
