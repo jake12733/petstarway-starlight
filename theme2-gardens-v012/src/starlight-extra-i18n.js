@@ -10,8 +10,8 @@ import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { SOCIAL_KO_MAP } from './starlight-social-i18n.js?v=20261130bd';
 import { THEME_KO_MAP } from './starlight-themes-i18n.js?v=20261130bd';
-import { MORE_KO_MAP, NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4m';
-import { PALACE_KO_MAP, PALACE_RULES, nameTokens } from './starlight-palace-i18n.js?v=20261209t4m';
+import { MORE_KO_MAP, NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4m2';
+import { PALACE_KO_MAP, PALACE_RULES, nameTokens } from './starlight-palace-i18n.js?v=20261209t4m2';
 
 export const EXTRA_KO_MAP = {
   // ── 장소 · 간판 ──
@@ -276,6 +276,8 @@ export function tx(ko) {
   let r = TXC.get(s); if (r === undefined) { r = txi(s, i) ?? s; if (TXC.size > 6000) TXC.clear(); TXC.set(s, r); }
   return r;
 }
+// 다른 모듈(테마3 명패 등)이 번역된 글자 길이를 미리 잴 수 있게
+if (typeof window !== 'undefined') window.__pswTx = tx;
 // 번역 결과 기억 (캔버스 글자를 매 프레임 다시 찾지 않도록)
 const TXC = new Map(); let TXL = ''; const KNC = new Map();
 // 캔버스(3D 간판·전광판·이름표 등)에 그리는 한국어도 그릴 때 바로 번역

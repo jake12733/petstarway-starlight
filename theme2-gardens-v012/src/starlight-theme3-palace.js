@@ -510,8 +510,20 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   function artPlaque(title, by) {
     const c = document.createElement('canvas'); c.width = 640; c.height = 128; const g = c.getContext('2d');
     g.fillStyle = '#3a2416'; g.fillRect(0, 0, 640, 128); g.strokeStyle = '#c9a45a'; g.lineWidth = 6; g.strokeRect(8, 8, 624, 112);
-    g.textAlign = 'center'; g.fillStyle = '#f3dfa8'; g.font = 'bold 50px "Noto Serif KR", "Nanum Myeongjo", serif'; g.fillText(title, 320, 64);
-    g.fillStyle = '#e2cfa3'; g.font = '28px "Noto Serif KR", "Nanum Myeongjo", serif'; g.fillText(by, 320, 104);
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    // 다른 언어로 바뀌면 제목이 길어짐 → 번역된 글로 재서 줄이거나 두 줄로 (2026-12-09)
+    const tr = (typeof window !== 'undefined' && window.__pswTx) || ((s) => s);
+    const tt = tr(title), tb = tr(by), FONT = '"Noto Serif KR", "Nanum Myeongjo", serif', W = 596;
+    const fit = (s, size, min, bold) => { let z = size; for (; z > min; z -= 2) { g.font = (bold ? 'bold ' : '') + z + 'px ' + FONT; if (g.measureText(s).width <= W) break; } return z; };
+    g.fillStyle = '#f3dfa8';
+    if (fit(tt, 50, 34, true) > 34 || g.measureText(tt).width <= W) g.fillText(tt, 320, 64);
+    else { // 두 줄: 괄호 앞에서 나누거나 가운데 띄어쓰기에서
+      let k = tt.indexOf(' ('); if (k < 0) { const mid = tt.length / 2; let best = -1; for (let j = 0; j < tt.length; j++) if (tt[j] === ' ' && (best < 0 || Math.abs(j - mid) < Math.abs(best - mid))) best = j; k = best; }
+      const l1 = k > 0 ? tt.slice(0, k) : tt, l2 = k > 0 ? tt.slice(k + 1) : '';
+      const z = Math.min(fit(l1, 36, 18, true), l2 ? fit(l2, 36, 18, true) : 99); g.font = 'bold ' + z + 'px ' + FONT;
+      g.fillText(l1, 320, 46); if (l2) g.fillText(l2, 320, 46 + z);
+    }
+    g.fillStyle = '#e2cfa3'; fit(tb, 28, 16, false); g.fillText(tb, 320, 112);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
   }
   function corridorNiches(sx) { // (이름 유지) 기둥 사이마다 큰 액자 하나 + 한국 명화

@@ -6,7 +6,7 @@
  * 표 형식: "한국어 => en|ja|zh-CN|zh-TW|es|fr|de|vi" (칸이 3개면 zh-TW=zh-CN, 나머지는 en)
  * 규칙 형식: {0} = 번역해서 넣음, {@0} = 이름(그대로, 기본 이름만 바꿈), {#0} = 숫자
  */
-import { NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4m';
+import { NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4m2';
 
 function parseTable(src) {
   const out = {};
@@ -304,6 +304,10 @@ PetStarWay 노을 언덕에서 다시 만나요 => See you again on PetStarWay S
 검사 상태 조회 실패. 사진은 보존돼 있어요. => Couldn't load check status. Your photo is kept.|チェック状態の取得に失敗しました。写真は保存されています。|检查状态查询失败。照片已保留。|檢查狀態查詢失敗。照片已保留。|No se pudo consultar el estado. Tu foto se conserva.|Statut indisponible. Votre photo est conservée.|Prüfstatus nicht abrufbar. Dein Foto bleibt erhalten.|Không tải được trạng thái kiểm tra. Ảnh vẫn được giữ.
 사진은 보존됩니다. => Your photo will be kept.|写真は保存されます。|照片会被保留。|照片會被保留。|Tu foto se conservará.|Votre photo sera conservée.|Dein Foto bleibt erhalten.|Ảnh sẽ được giữ lại.
 `);
+
+// 정원 번호 · 층 이름 (1F/2F 형식으로 통일)
+for (let n = 1; n <= 10; n++) { const p = String(n).padStart(2, '0'); PALACE_KO_MAP['정원 ' + p] = [`Garden ${p}`, `庭園${p}`, `庭院${p}`, `庭院${p}`, `Jardín ${p}`, `Jardin ${p}`, `Garten ${p}`, `Vườn ${p}`]; }
+for (let n = 1; n <= 5; n++) PALACE_KO_MAP[n + '층'] = [`${n}F`, `${n}階`, `${n}层`, `${n}樓`, `P${n}`, n === 1 ? '1er' : `${n}e`, `${n}. OG`, `Tầng ${n}`];
 
 const TABLE_RULES = parseRules(String.raw`
 ✨ {0}(으)로 순간이동했어요. => ✨ Teleported to {0}.|✨ {0}へ瞬間移動しました。|✨ 已瞬间移动到{0}。|✨ 已瞬間移動到{0}。|✨ Te has teletransportado a {0}.|✨ Téléporté vers {0}.|✨ Zu {0} teleportiert.|✨ Đã dịch chuyển đến {0}.
