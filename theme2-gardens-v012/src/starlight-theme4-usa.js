@@ -35,7 +35,7 @@ export const USA_SPOTS = [
   { id: 'hall', label: '🏛️ 백악관 별빛 기념관 (실내)', x: 0, z: -20.5, look: [0, -32] },
   { id: 'west', label: '🕯️ 기념관 서쪽 추모 벽', x: -13.5, z: -29, look: [-17, -29] },
   { id: 'east', label: '🕯️ 기념관 동쪽 추모 벽', x: 13.5, z: -29, look: [17, -29] },
-  { id: 'bay', label: '🗽 바닷가 산책로 · 자유의 여신상', x: 39.6, z: -6, look: [70, -46] },
+  { id: 'bay', label: '🗽 바닷가 산책로 · 자유의 여신상', x: 39.6, z: 22, look: [70, -46] },
   { id: 'bridge', label: '🌉 금문교 전망', x: 39.6, z: -30, look: [245, -210] },
 ];
 
@@ -144,14 +144,23 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   function noiseTex(c1, c2, n = 2600, rep = 1 / 6) {
     return canvasTex(256, 256, (g, w, h) => { g.fillStyle = c1; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { g.fillStyle = c2; g.globalAlpha = rnd() * 0.25; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 3, 2 + rnd() * 3); } g.globalAlpha = 1; }, rep, rep);
   }
+  function stoneTex() { // 밝은 화강암 판석 (4m 한 장 = 1m 돌 4×4, 엇갈려 깔기)
+    return canvasTex(512, 512, (g, w, h) => {
+      g.fillStyle = '#b9b3aa'; g.fillRect(0, 0, w, h);
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) {
+        const x = c * 128 + (r % 2 ? 64 : 0), y = r * 64; const l = 82 + rnd() * 9, hue = 30 + rnd() * 12, sat = 8 + rnd() * 6;
+        for (const dx of [0, -512]) { g.fillStyle = `hsl(${hue},${sat}%,${l}%)`; g.fillRect(x + dx + 2, y + 2, 124, 60); }
+      }
+      for (let i = 0; i < 5000; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(90,85,80,.10)' : 'rgba(255,255,255,.12)'; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+    }, 1 / 8, 1 / 8);
+  }
   const M = {};
   function materials() {
     const std = (o) => new T.MeshStandardMaterial(o);
-    const pav = loadTex('paving-color.jpg', 1 / 4), pavN = loadTex('paving-normal.jpg', 1 / 4, false);
     const gr = loadTex('grass-color.jpg', 1 / 3), grN = loadTex('grass-normal.jpg', 1 / 3, false);
     const fa = facadeTex('#4b5260', ['#2c3a4e', '#7d93ad'], 0.28), fb = facadeTex('#6a4a3a', ['#2a2f38', '#5d6b7d'], 0.36), fc = facadeTex('#8a8a8e', ['#33404f', '#8fa3b8'], 0.22);
     Object.assign(M, {
-      M_paving: std({ map: pav, normalMap: pavN, color: 0xf0e2d6, roughness: 0.9 }),
+      M_paving: std({ map: stoneTex(), roughness: 0.85 }),
       M_grass: std({ map: gr, normalMap: grN, color: 0xb8d48a, roughness: 1 }),
       M_asphalt: std({ map: noiseTex('#2a2a2d', '#6a6a70'), roughness: 0.95 }),
       M_curb: std({ color: 0xcfc8bd, roughness: 0.85 }),
@@ -159,7 +168,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
       M_wh_white: std({ color: 0xf3f0e8, roughness: 0.82 }),
       M_wh_trim: std({ color: 0xfbf9f3, roughness: 0.7 }),
       M_win: std({ color: 0x2f3746, roughness: 0.18, metalness: 0.4, emissive: 0xffc890, emissiveIntensity: 0.18 }),
-      M_int_wall: std({ color: 0xf5ecd9, roughness: 0.85 }),
+      M_int_wall: std({ color: 0xfaf5ea, roughness: 0.85, emissive: 0xfff4e2, emissiveIntensity: 0.12 }),
       M_int_floor: std({ map: marbleTex(), roughness: 0.25, metalness: 0.05 }),
       M_carpet: std({ color: 0x9a1018, roughness: 1 }),
       M_gold: std({ color: 0xd4ab52, roughness: 0.32, metalness: 0.85 }),
@@ -242,10 +251,10 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   function nicheTex() {
     return canvasTex(128, 128, (g, w, h) => {
       g.fillStyle = '#fbf8f1'; g.fillRect(0, 0, w, h);
-      const gr = g.createLinearGradient(0, 12, 0, 116); gr.addColorStop(0, '#5a4636'); gr.addColorStop(1, '#2d211a'); g.fillStyle = gr; g.fillRect(12, 12, 104, 104);
+      const gr = g.createLinearGradient(0, 12, 0, 116); gr.addColorStop(0, '#f4ecdc'); gr.addColorStop(1, '#e2d4ba'); g.fillStyle = gr; g.fillRect(12, 12, 104, 104);
       g.strokeStyle = '#d4ab52'; g.lineWidth = 4; g.strokeRect(12, 12, 104, 104);
       const lg = g.createRadialGradient(64, 96, 2, 64, 96, 50); lg.addColorStop(0, 'rgba(255,214,140,.75)'); lg.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = lg; g.fillRect(12, 12, 104, 104);
-      g.fillStyle = '#efe6d2'; g.fillRect(40, 30, 48, 56); g.fillStyle = '#c9b89a'; g.fillRect(44, 34, 40, 48); g.strokeStyle = '#d4ab52'; g.lineWidth = 3; g.strokeRect(40, 30, 48, 56);
+      g.fillStyle = '#ffffff'; g.fillRect(40, 30, 48, 56); g.fillStyle = '#d9cdb8'; g.fillRect(44, 34, 40, 48); g.strokeStyle = '#d4ab52'; g.lineWidth = 3; g.strokeRect(40, 30, 48, 56);
       g.fillStyle = 'rgba(255,255,255,.75)'; paw(g, 64, 58, 22, 'rgba(255,255,255,.8)');
       g.fillStyle = '#fff3d6'; g.fillRect(26, 92, 6, 14); g.fillStyle = '#ffcf70'; g.beginPath(); g.ellipse(29, 88, 3, 5, 0, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#ff9fb8'; g.beginPath(); g.arc(98, 98, 6, 0, Math.PI * 2); g.fill(); g.fillStyle = '#7fbf7f'; g.fillRect(97, 102, 2, 10);
@@ -265,7 +274,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
       for (const [a, b] of segsZ(H.z0 + 0.1, H.z1 - 0.1)) { const n = Math.floor((b - a) / pitch); const o = a + ((b - a) - n * pitch) / 2 + pitch / 2; for (let i = 0; i < n; i++) { col++; for (let r = 0; r < rows; r++) list.push({ wall, x, z: o + i * pitch, nx, nz: 0, col, row: r + 1 }); } }
     }
     const geo = new T.BoxGeometry(nw, nw, 0.1);
-    const mat = new T.MeshStandardMaterial({ map: nicheTex(), roughness: 0.6, emissive: 0xffd7a0, emissiveIntensity: 0.12 });
+    const mat = new T.MeshStandardMaterial({ map: nicheTex(), roughness: 0.6, emissive: 0xfff1dc, emissiveIntensity: 0.22 });
     const im = new T.InstancedMesh(geo, mat, list.length); im.name = 't4-niches';
     const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), col3 = new T.Color();
     const WN = { N: '북쪽', W: '서쪽', E: '동쪽' };
@@ -282,8 +291,8 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     const shelves = new T.Group();
     for (let r = 0; r <= rows; r++) {
       const y = base - pitch / 2 + r * pitch;
-      shelves.add(Object.assign(new T.Mesh(new T.BoxGeometry(H.x1 - H.x0, 0.06, 0.2), shelfM), { position: new T.Vector3(0, y, H.z0 + 0.1) }));
-      for (const x of [H.x0 + 0.1, H.x1 - 0.1]) shelves.add(Object.assign(new T.Mesh(new T.BoxGeometry(0.2, 0.06, H.z1 - H.z0), shelfM), { position: new T.Vector3(x, y, (H.z0 + H.z1) / 2) }));
+      for (const [a, b] of [[H.x0, -3.8], [3.8, H.x1]]) { const m = new T.Mesh(new T.BoxGeometry(b - a, 0.06, 0.2), shelfM); m.position.set((a + b) / 2, y, H.z0 + 0.1); shelves.add(m); }
+      for (const x of [H.x0 + 0.1, H.x1 - 0.1]) { const m = new T.Mesh(new T.BoxGeometry(0.2, 0.06, H.z1 - H.z0), shelfM); m.position.set(x, y, (H.z0 + H.z1) / 2); shelves.add(m); }
     }
     scene.add(shelves);
     selMarker = new T.Mesh(new T.BoxGeometry(nw + 0.06, nw + 0.06, 0.14), new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.5, depthWrite: false })); selMarker.visible = false; scene.add(selMarker);
@@ -340,18 +349,25 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     }, undefined, (e) => { console.warn('[theme4] map', e); modelState.map = 'fail'; });
     // Tripo 모델
     loadModel('liberty', 'liberty-v1.glb', (s) => { const L = U.liberty; const g = fitModel(s, L.h); g.position.set(L.x, L.y, L.z); g.rotation.y = -Math.PI / 2 - 0.35; g.traverse((o) => { if (o.isMesh) o.castShadow = false; }); scene.add(g); pickables.push({ mesh: g, kind: 'liberty' }); });
-    loadModel('fountain', 'fountain-v1.glb', (s) => { const g = fitModel(s, 3.0); g.position.set(U.fountain.x, 0.4, U.fountain.z); scene.add(g); });
+    loadModel('fountain', 'fountain-v1.glb', (s) => { const wm = new T.MeshStandardMaterial({ map: marbleTex(), color: 0xffffff, roughness: 0.35 }); s.traverse((o) => { if (o.isMesh) o.material = wm; }); const g = fitModel(s, 3.0); g.position.set(U.fountain.x, 0.4, U.fountain.z); scene.add(g); });
     loadModel('chandelier', 'chandelier-v1.glb', (s) => { const base = fitModel(s, 2.2); for (const [x, z] of U.chandeliers) { const c = base.clone(); c.position.set(x, H.top - 2.6, z); c.traverse((o) => { if (o.isMesh) o.castShadow = false; }); scene.add(c); } });
     loadModel('taxi', 'taxi-v1.glb', (s) => { const base = fitModel(s, 4.8, 'len'); const bb = new T.Box3().setFromObject(base).getSize(new T.Vector3()); const along = bb.x >= bb.z ? 0 : Math.PI / 2; for (const [x, z, r] of U.taxis) { const c = base.clone(); c.position.set(x, 0, z); c.rotation.y = r + along + Math.PI / 2; scene.add(c); } });
-    // 테마3 나무 다시 씀 (느티나무)
-    modelState.trees = 'loading';
-    new GLTFLoader(LM).load((globalThis.__glbMap || {})['zelkova-v1.glb'] || `${assetBase}theme3/models/zelkova-v1.glb`, (g) => {
-      const base = fitModel(g.scene, 1); base.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-      for (const [x, z, h] of U.trees) { const c = base.clone(); c.scale.setScalar(h); c.position.set(x, 0, z); c.rotation.y = rnd() * 6.28; scene.add(c); }
-      modelState.trees = 'ok';
-    }, undefined, () => { modelState.trees = 'fail'; });
-  }
+    trees();  }
 
+  // 둥글게 다듬은 가로수 (시안처럼 초록 공 모양 나무)
+  function trees() {
+    const trunkG = new T.CylinderGeometry(0.16, 0.24, 1, 7), trunkM = new T.MeshStandardMaterial({ color: 0x5a4030, roughness: 0.9 });
+    const leafG = new T.IcosahedronGeometry(1, 1), leafM = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, flatShading: true });
+    const parts = U.trees.map(([x, z, h]) => ({ x, z, k: h / 8.5 }));
+    const blobs = [[0, 4.6, 0, 2.3], [1.3, 4.0, 0.4, 1.6], [-1.2, 4.1, -0.3, 1.7], [0.3, 4.2, -1.3, 1.6], [-0.2, 5.8, 0.2, 1.5]];
+    const ti = new T.InstancedMesh(trunkG, trunkM, parts.length), li = new T.InstancedMesh(leafG, leafM, parts.length * blobs.length);
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), c = new T.Color(); let n = 0;
+    parts.forEach((p, i) => {
+      m4.compose(new T.Vector3(p.x, 1.6 * p.k, p.z), q, new T.Vector3(p.k, 3.2 * p.k, p.k)); ti.setMatrixAt(i, m4);
+      for (const [dx, dy, dz, r] of blobs) { m4.compose(new T.Vector3(p.x + dx * p.k, dy * p.k, p.z + dz * p.k), q, new T.Vector3(r * p.k, r * p.k * 0.9, r * p.k)); li.setMatrixAt(n, m4); li.setColorAt(n++, c.setHSL(0.27 + rnd() * 0.04, 0.5, 0.34 + rnd() * 0.08)); }
+    });
+    for (const o of [ti, li]) { o.castShadow = true; o.receiveShadow = true; scene.add(o); }
+  }
   // ---------- 안내 표지 ----------
   function signSprite(text, w = 3.4) {
     const c = document.createElement('canvas'); c.width = 640; c.height = 96; const g = c.getContext('2d');
@@ -395,7 +411,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     scene.add(sun, sun.target); placeSun(0, 0);
     try { const es = new T.Scene(); const sk = scene.children.find((o) => o.renderOrder === -10); if (sk) es.add(sk.clone()); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.45; pm.dispose(); } catch (e) { console.warn('[theme4] env', e); }
     bay(); loadMap(); niches(); flowers(); lampHeads(); signs();
-    for (const [x, z] of [[-9.5, -27.5], [9.5, -27.5], [0, -21]]) { const l = new T.PointLight(0xffd9a0, 26, 20, 1.6); l.position.set(x, H.top - 3.2, z); scene.add(l); lightsInside.push(l); }
+    { const amb = new T.PointLight(0xfff0dc, 0, 0); scene.add(amb); } for (const [x, z] of [[-11, -25], [11, -25], [-11, -34], [11, -34], [0, -21.5], [0, -30]]) { const l = new T.PointLight(0xffe6c4, 34, 22, 1.4); l.position.set(x, H.top - 3.2, z); scene.add(l); lightsInside.push(l); }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     if (nickname) { playerTag = nameSprite(nickname()); visitor.g.add(playerTag); }
@@ -519,7 +535,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     setWhere(whereName());
     // 전광판: 한 프레임에 2장씩 돌아가며 다시 그림
     if (ledCanvases.length) { for (let i = 0; i < 2; i++) { const o = ledCanvases[(ledTick++) % ledCanvases.length]; drawLed(o, t); } }
-    const fl = 0.85 + Math.sin(t * 2.1) * 0.08; for (const l of lightsInside) l.intensity = 26 * fl;
+    const fl = 0.85 + Math.sin(t * 2.1) * 0.08; for (const l of lightsInside) l.intensity = 34 * fl;
     if (sun.target.position.x !== Math.round(player.x / 4) * 4 || sun.target.position.z !== Math.round(player.z / 4) * 4) placeSun(player.x, player.z);
     if (sea) sea.material.uniforms.time.value = t * 0.5;
     if ((shadowTick++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
