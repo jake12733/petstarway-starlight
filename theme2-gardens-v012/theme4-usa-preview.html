@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>테마 4 · 백악관 별빛 기념관 (미리보기)</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#1b1d26;font-family:"Pretendard",system-ui,sans-serif}
+  canvas#c{display:block;width:100vw;height:100vh;touch-action:none}
+  #where{position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:7px 16px;border-radius:999px;background:rgba(18,25,48,.82);color:#fff3dc;font:600 14px/1.2 inherit;pointer-events:none}
+  #help{position:fixed;left:14px;bottom:14px;padding:10px 14px;border-radius:12px;background:rgba(18,25,48,.78);color:#f2e8d6;font:12px/1.6 inherit;pointer-events:none}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);padding:10px 18px;border-radius:12px;background:rgba(42,30,18,.9);color:#ffe9bf;font:600 13px/1.3 inherit;opacity:0;transition:opacity .3s;pointer-events:none}
+  #toast.on{opacity:1}
+  #map{position:fixed;right:14px;top:14px;width:200px;height:200px;border-radius:12px;background:rgba(18,25,48,.78);border:1px solid rgba(255,230,190,.35)}
+  @media (max-width:700px){#map{width:110px;height:160px;top:auto;bottom:120px;right:10px}#badge{display:none}#help{font-size:11px;right:14px}}
+  #badge{position:fixed;left:14px;top:14px;padding:6px 10px;border-radius:8px;background:#f3d9a4;color:#2a2d48;font:700 12px/1.2 inherit}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="badge">테마 4 · 백악관 광장 · Blender 맵 + Tripo 3D</div>
+<div id="where">백악관 광장</div>
+<canvas id="map" width="400" height="400"></canvas>
+<div id="help">WASD/방향키 이동 · Shift 달리기 · 마우스 끌기 둘러보기 · 휠 확대<br>기념관 벽 칸 클릭 = 추모 자리 번호 확인 · 1~7 순간이동 · T 위에서 보기</div>
+<div id="toast"></div>
+<script type="module">
+import * as T from './vendor/three.module.js';
+import { createUsaPlaza, USA, USA_SPOTS } from './src/starlight-theme4-usa.js?v=20261209t4m8';
+const cv = document.getElementById('c');
+const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+const fit = () => renderer.setSize(innerWidth, innerHeight, false); fit(); addEventListener('resize', fit);
+let yaw = 0, pitch = 0, zoom = 1, toastT = 0;
+const toast = document.getElementById('toast');
+const notify = (m) => { toast.textContent = m; toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 3200); };
+const q = new URLSearchParams(location.search);
+const usa = createUsaPlaza({ T, renderer, canvas: cv, notify, getZoom: () => zoom, getLook: () => ({ yaw, pitch }), setLook: (y, p) => { yaw = y; pitch = p; }, setWhere: (t) => { const w = document.getElementById('where'); if (w.textContent !== t) w.textContent = t; }, onFacility: () => notify('💁 안내데스크: 추모 자리 예약·안내를 도와드려요.') });
+usa.setActive(true);
+let ready = false;
+usa.whenReady((f) => { document.getElementById('where').textContent = '불러오는 중… ' + Math.round(f * 100) + '%'; }).then(() => { ready = true; if (q.has('spot')) usa.goSpot(q.get('spot')); if (q.has('x')) { usa.player.x = +q.get('x'); usa.player.z = +q.get('z'); usa.player.y = usa.surfaceAt(usa.player.x, usa.player.z); yaw = +(q.get('yaw') || 0); pitch = +(q.get('pitch') || 0); } });
+const keys = new Set();
+addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); keys.add(k); if (k === 't') top = !top; const n = +e.key; if (n >= 1 && n <= USA_SPOTS.length) { usa.goSpot(USA_SPOTS[n - 1].id); notify('✨ ' + USA_SPOTS[n - 1].label); } });
+addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+let drag = null, top = q.get('top') === '1';
+cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY; yaw -= dx * 0.005; pitch = Math.max(-0.6, Math.min(0.96, pitch + dy * 0.004)); });
+cv.addEventListener('pointerup', (e) => { if (drag && drag.moved < 6) usa.pickAt(e.clientX, e.clientY); drag = null; });
+cv.addEventListener('wheel', (e) => { zoom = Math.max(0.65, Math.min(2.2, zoom * (e.deltaY < 0 ? 1.08 : 0.93))); e.preventDefault(); }, { passive: false });
+const mp = document.getElementById('map'), mg = mp.getContext('2d');
+const X0 = -70, X1 = 90, Z0 = -70, Z1 = 50, sc = 400 / Math.max(X1 - X0, Z1 - Z0), toMap = (x, z) => [(x - X0) * sc, (z - Z0) * sc + 40];
+function drawMap() {
+  mg.clearRect(0, 0, 400, 400);
+  mg.fillStyle = 'rgba(60,120,170,.7)'; { const [a] = toMap(41.5, 0); mg.fillRect(a, 0, 400 - a, 400); }
+  mg.fillStyle = 'rgba(120,120,130,.6)'; { const B = USA.bounds, [a, b] = toMap(B.x0, B.z0), [c, d] = toMap(B.x1, B.z1); mg.fillRect(a, b, c - a, d - b); }
+  mg.fillStyle = 'rgba(110,170,90,.85)'; { const L = USA.lawn, [a, b] = toMap(L[0], L[2]), [c, d] = toMap(L[1], L[3]); mg.fillRect(a, b, c - a, d - b); }
+  mg.fillStyle = 'rgba(245,242,232,.95)'; { const F = USA.facade, [a, b] = toMap(F.x0, F.zB), [c, d] = toMap(F.x1, F.zF); mg.fillRect(a, b, c - a, d - b); }
+  mg.fillStyle = '#d6a64a'; { const [a, b] = toMap(USA.liberty.x, USA.liberty.z); mg.beginPath(); mg.arc(a, b, 6, 0, 7); mg.fill(); }
+  const p = usa.player, [px, pz] = toMap(p.x, p.z);
+  mg.fillStyle = '#5ee0ff'; mg.beginPath(); mg.arc(px, pz, 7, 0, 7); mg.fill();
+  mg.strokeStyle = '#5ee0ff'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(px, pz); mg.lineTo(px - Math.sin(yaw) * 18, pz - Math.cos(yaw) * 18); mg.stroke();
+  mg.fillStyle = '#2a2d48'; mg.font = '700 18px sans-serif'; mg.textAlign = 'center'; mg.fillText('백악관', ...toMap(0, -28));
+  mg.fillStyle = '#fff3dc'; mg.fillText('바다', ...toMap(70, 10)); mg.fillText('입구', ...toMap(0, 34));
+}
+let last = performance.now(), frames = 0;
+function loop(now) {
+  const dt = (now - last) / 1000; last = now;
+  const f = Number(keys.has('w') || keys.has('arrowup')) - Number(keys.has('s') || keys.has('arrowdown'));
+  const s = Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'));
+  usa.drive(f, s, keys.has('shift') ? 3.0 * 1.85 : 3.0, yaw, pitch);
+  usa.render(dt, now);
+  if (top && ready) { usa.topView(true); usa.renderOnly(); usa.topView(false); }
+  if ((frames++ % 6) === 0) drawMap();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__t4 = { usa, T, renderer, get ready() { return ready; }, setLook: (y, p) => { yaw = y; pitch = p; }, setTop: (v) => { top = v; }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, niches: usa.NICHES.length, models: usa.modelState }) };
+</script>
+</body>
+</html>
