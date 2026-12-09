@@ -22,11 +22,11 @@
 <div id="badge">테마 4 · 백악관 광장 · Blender 맵 + Tripo 3D</div>
 <div id="where">백악관 광장</div>
 <canvas id="map" width="400" height="400"></canvas>
-<div id="help">WASD/방향키 이동 · Shift 달리기 · 마우스 끌기 둘러보기 · 휠 확대<br>기념관 벽 칸 클릭 = 추모 자리 번호 확인 · 1~7 순간이동 · T 위에서 보기</div>
+<div id="help">WASD/방향키 이동 · Shift 달리기 · 마우스 끌기 둘러보기 · 휠 확대<br>안내데스크 · 추억 공방 클릭 = 안내 · 1~7 순간이동 · T 위에서 보기</div>
 <div id="toast"></div>
 <script type="module">
 import * as T from './vendor/three.module.js';
-import { createUsaPlaza, USA, USA_SPOTS } from './src/starlight-theme4-usa.js?v=20261209t4n35';
+import { createUsaPlaza, USA, USA_SPOTS } from './src/starlight-theme4-usa.js?v=20261209t4n36';
 const cv = document.getElementById('c');
 const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -36,7 +36,7 @@ let yaw = 0, pitch = 0, zoom = 1, toastT = 0;
 const toast = document.getElementById('toast');
 const notify = (m) => { toast.textContent = m; toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 3200); };
 const q = new URLSearchParams(location.search);
-const usa = createUsaPlaza({ T, renderer, canvas: cv, notify, getZoom: () => zoom, getLook: () => ({ yaw, pitch }), setLook: (y, p) => { yaw = y; pitch = p; }, setWhere: (t) => { const w = document.getElementById('where'); if (w.textContent !== t) w.textContent = t; }, onFacility: () => notify('💁 안내데스크: 추모 자리 예약·안내를 도와드려요.') });
+const usa = createUsaPlaza({ T, renderer, canvas: cv, notify, getZoom: () => zoom, getLook: () => ({ yaw, pitch }), setLook: (y, p) => { yaw = y; pitch = p; }, setWhere: (t) => { const w = document.getElementById('where'); if (w.textContent !== t) w.textContent = t; }, onFacility: (id) => notify(id === 'shop' ? '🧸 추억 공방: 아이를 닮은 장난감을 만들 수 있어요.' : '💁 안내데스크: 추모 자리 예약·안내를 도와드려요.') });
 usa.setActive(true);
 let ready = false;
 usa.whenReady((f) => { document.getElementById('where').textContent = '불러오는 중… ' + Math.round(f * 100) + '%'; }).then(() => { ready = true; if (q.has('spot')) usa.goSpot(q.get('spot')); if (q.has('x')) { usa.player.x = +q.get('x'); usa.player.z = +q.get('z'); usa.player.y = usa.surfaceAt(usa.player.x, usa.player.z); yaw = +(q.get('yaw') || 0); pitch = +(q.get('pitch') || 0); } });
