@@ -48,7 +48,7 @@ export const PBR = (() => {
 })();
 const brUV = (x, z) => { const rx = x - PBR.S[0], rz = z - PBR.S[1]; return [rx * PBR.ux + rz * PBR.uz, -rx * PBR.uz + rz * PBR.ux]; };
 const brDeck = (s) => (s <= 0 || s >= PBR.L1 ? 0 : PBR.H * Math.sin(Math.PI * s / PBR.L1));
-const BR_OFF = 1.3; // 정문(금테 빛 문)을 계산한 면에서 띄운 거리 (모형 벽이 계산한 면보다 약 1m 바깥)
+const BR_OFF = 1.9; // 정문(금테 빛 문)을 계산한 면에서 띄운 거리 (모형 벽이 계산한 면보다 약 1m 바깥)
 const BR_LAMPS = (() => { const out = []; for (const [dx, dz] of [[-PBR.ux, -PBR.uz]]) { const a = Math.atan2(dz, dx); for (const o of [-0.62, 0.62]) out.push([PBR.P[0] + Math.cos(a + o) * 6.2, PBR.P[1] + Math.sin(a + o) * 6.2]); } return out; })();
 const BR_POSTS = [...[-1, 1].map((s2) => { const s = PBR.L1 + 0.3, u = s2 * (PBR.W / 2 + 0.1); return [PBR.S[0] + PBR.ux * s - PBR.uz * u, PBR.S[1] + PBR.uz * s + PBR.ux * u]; }), ...BR_LAMPS];
 
@@ -84,7 +84,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const texUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme3/tex/${f}`;
   const NICHES = []; let nicheMesh = null, selMarker = null, selected = -1;
   const ledScreens = [], ledCanvases = []; let ledTick = 0;
-  const lightsInside = []; let sea = null;
+  const lightsInside = [], pentMeshes = []; let sea = null;
   const pickables = []; // {mesh, kind}
   const rnd = (() => { let s = 20261209; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
 
@@ -108,13 +108,28 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const PH_LIGHTS = [[0, 6.2, 10], [0, 8.5, -20], ...PH_WINGS.map((w) => { const [x, z] = phW2L(w, 0, 22); return [x, 4.8, z]; })];
   // 펜타곤 정문: 다리 → 광장 → 북서쪽 면 포르티코. 빛 커튼 앞(PD)에 닿으면 명예의 전당으로
   const PD = (() => { const B = PBR, x = B.E[0] + B.nx * (BR_OFF + 0.7), z = B.E[1] + B.nz * (BR_OFF + 0.7); return { x, z, nx: B.nx, nz: B.nz }; })(); // 펜타곤 정문 빛 문 바로 앞
-  const inPH = (x, z) => Math.abs(x - PHL.x) < 62 && z - PHL.z > -74 && z - PHL.z < 32;
+  // ---- 정문 ↔ 명예의 전당 입구를 하나로 잇는 '포털' (2026-12-09)
+  // 바깥 문 평면(b = 0) = 실내 회랑 끝벽(lz = zEnd). 문 안은 실내를 그려서 보여 주고, 카메라가 문을 넘으면 그대로 실내로 이어 붙임
+  const PG_HW = 1.8, PG_H = 5.0, PG_TH = Math.atan2(PBR.nx, PBR.nz);
+  const PG_O = [PBR.E[0] + PBR.nx * BR_OFF, PBR.E[1] + PBR.nz * BR_OFF], PG_I = [PHL.x, PHL.z + PH_DIM.zEnd];
+  const pgAB = (x, z) => { const dx = x - PG_O[0], dz = z - PG_O[1]; return [dx * PBR.nz - dz * PBR.nx, -(dx * PBR.nx + dz * PBR.nz)]; }; // a = 문 가로, b = 문 안쪽 깊이
+  const pgIn = (x, z) => { const [a, b] = pgAB(x, z); return [PG_I[0] + a, PG_I[1] - b]; };
+  const pgOut = (x, z) => { const a = x - PG_I[0], b = PG_I[1] - z; return [PG_O[0] + a * PBR.nz - b * PBR.nx, PG_O[1] - a * PBR.nx - b * PBR.nz]; };
+  const pgM = new T.Matrix4().makeTranslation(PG_I[0], 0, PG_I[1]).multiply(new T.Matrix4().makeRotationY(-PG_TH)).multiply(new T.Matrix4().makeTranslation(-PG_O[0], 0, -PG_O[1]));
+  const pgMi = pgM.clone().invert(), pgQIn = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -PG_TH), pgQOut = pgQIn.clone().invert();
+  const pgRT = new T.WebGLRenderTarget(4, 4), PG_U = { tMap: { value: pgRT.texture }, res: { value: new T.Vector2(1, 1) }, uGlow: { value: 1 } };
+  const pgMat = () => new T.ShaderMaterial({ side: T.BackSide, uniforms: PG_U, vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'uniform sampler2D tMap;uniform vec2 res;uniform float uGlow;void main(){vec4 c=texture2D(tMap,gl_FragCoord.xy/res);gl_FragColor=vec4(mix(c.rgb,vec3(1.,.82,.55),uGlow),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+  let pgOutBox = null, pgInBox = null;
+  const pgCam = new T.PerspectiveCamera(), pgV = new T.Vector2(), pgFr = new T.Frustum(), pgPM = new T.Matrix4(), pgMW = new T.Matrix4(), pgVP = new T.Vector3(), pgVQ = new T.Quaternion();
+  const inPH = (x, z) => Math.abs(x - PHL.x) < 62 && z - PHL.z > -74 && z - PHL.z < 36;
   function phWing(lx, lz, r) {
     for (const w of PH_WINGS) { const [u, v] = phWL(w, lx, lz); if (v < -(r + 0.6) || v > PH_WING.L - 0.35 - r) continue; if (Math.abs(u) < (v > 0.35 + r ? PH_WING.W / 2 - 0.45 : PH_WING.ow / 2 - 0.1) - r) return w; }
     return null;
   }
   function phRoom(lx, lz, r) {
     if (phWing(lx, lz, r)) return true;
+    if (Math.abs(lx) < PG_HW - r && lz > PH_DIM.zEnd - 1.2 && lz <= PH_DIM.zEnd + 0.05) return true; // 끝벽 입구
     if (Math.abs(lx) < 5 - r && lz > PH_DIM.cz + PH_DIM.a - 2 && lz < PH_DIM.zEnd - 0.3 - r) return true;
     for (const [nx, nz] of PH_N) if (lx * nx + (lz - PH_DIM.cz) * nz > PH_DIM.a - r - 0.25) return false;
     return true;
@@ -162,6 +177,14 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   }
   function blocked(x, z, y, forCam = false) {
     const r = forCam ? 0.06 : R, B = U.bounds;
+    if (inPH(x, z) && z - PHL.z > PH_DIM.zEnd) { // 실내 입구 밖 = 바깥 정문 앞
+      if (Math.abs(x - PHL.x) > PG_HW - r || (forCam && y > PG_H - 0.2)) return true;
+      const [ox, oz] = pgOut(x, z); return blocked(ox, oz, y, forCam);
+    }
+    if (!inPH(x, z)) { const [a, b] = pgAB(x, z); if (b > -0.25 - r && b < 14 && Math.abs(a) < 7) { // 정문: 문 틀 옆은 막고, 문 안쪽은 실내 회랑으로
+      if (Math.abs(a) > PG_HW - r || (forCam && b > -0.3 && y > PG_H - 0.2)) return true;
+      if (b > 0) { const [ix, iz] = pgIn(x, z); return blocked(ix, iz, y, forCam); }
+    } }
     if (inPH(x, z)) return forCam ? !phRoom(x - PHL.x, z - PHL.z, 0.15) || y > PH_DIM.ch - 0.3 && Math.abs(x - PHL.x) < 5 && z - PHL.z > PH_DIM.cz + PH_DIM.a : !phWalk(x - PHL.x, z - PHL.z, r);
     { // 다리: 가운데는 걸을 수 있고, 난간 · 기둥은 막힘. 카메라는 다리 옆 바다 위도 허용
       const [s, u] = brUV(x, z), au = Math.abs(u);
@@ -171,7 +194,6 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
         else if (s > -0.6 && au < PBR.W / 2 + 0.45 + r) return true;
       }
       if (!forCam) for (const [px, pz] of BR_POSTS) if (Math.hypot(x - px, z - pz) < 0.5 + r) return true;
-      { const ex = x - PBR.E[0], ez = z - PBR.E[1], d = ex * PBR.nx + ez * PBR.nz, o = Math.abs(ex * PBR.nz - ez * PBR.nx); if (o < 2.6 + r && d > -1 && d < BR_OFF + 0.15 + r) return !forCam || y < 6; } // 정문 문짝
     }
     const I = U.island, inEast = Math.hypot(x - I.x, z - I.z) < I.r - 1 - r;
     if (!inEast && (x < B.x0 + (forCam ? -1 : 0) || x > B.x1 + (forCam ? 1 : 0) || z < B.z0 || z > B.z1)) return !forCam || x < B.x0 - 1.5 || z > B.z1 + 1.5;
@@ -524,7 +546,7 @@ const SIGNS = {
         o.castShadow = !/T4_bay|T4_ground/.test(o.name); o.receiveShadow = true;
         if (/T4_towers/.test(o.name)) o.castShadow = false;
         if (/T4_whitehouse/.test(o.name)) pickables.push({ mesh: o, kind: 'wh' });
-        if (/T4_pentagon/.test(o.name)) pickables.push({ mesh: o, kind: 'pentagon' });
+        if (/T4_pentagon/.test(o.name)) { pickables.push({ mesh: o, kind: 'pentagon' }); pentMeshes.push(o); }
       });
       leds(root);
       scene.add(root); modelState.map = 'ok'; mapReady = true;
@@ -612,13 +634,47 @@ const SIGNS = {
   let phGroup = null, phInside = false, phStar = null, phNiches = [], phSel = null; const phFlames = [];
   function phSet(on) {
     phInside = on; if (phGroup) phGroup.visible = on; if (!on && phSel) phSel.visible = false;
+    lightMode(on);
+  }
+  function lightMode(on) { // 실내(명예의 전당) / 바깥 조명. 빛 개수는 그대로라 셰이더 다시 안 만듦
     lightsInside.forEach((l, i) => { if (!l.userData.home) l.userData.home = l.position.clone(); const p = PH_LIGHTS[i]; if (on && p) l.position.set(PHL.x + p[0], p[1], PHL.z + p[2]); else l.position.copy(l.userData.home); });
     if (hemi) { hemi.color.set(on ? 0xffe0bc : 0x6a7bc0); hemi.groundColor.set(on ? 0x3a2416 : 0x2a2430); hemi.intensity = on ? 0.6 : 0.62; }
     if (sun) sun.intensity = on ? 0 : 0.85;
     if (scene) scene.environmentIntensity = on ? 0.35 : 0.9;
   }
+  // 문 너머 그리기: 반대편 공간을 같은 시선(문 기준으로 옮긴 카메라)으로 렌더 → 문 상자에 화면 좌표로 붙임
+  function portalPass() {
+    const inside = phInside, box2 = inside ? pgInBox : pgOutBox, other = inside ? pgOutBox : pgInBox; if (!box2) return;
+    const c = inside ? PG_I : PG_O;
+    camera.updateMatrixWorld();
+    const front = inside ? camera.position.z < PG_I[1] + 0.02 : pgAB(camera.position.x, camera.position.z)[1] < 0.02;
+    pgFr.setFromProjectionMatrix(pgPM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    if (!front || !pgFr.intersectsObject(box2)) return;
+    if (Math.hypot(camera.position.x - c[0], camera.position.z - c[1]) > 110) { PG_U.uGlow.value = 1; return; }
+    PG_U.uGlow.value = 0;
+    const Mx = inside ? pgMi : pgM, q = inside ? pgQOut : pgQIn;
+    pgMW.multiplyMatrices(Mx, camera.matrixWorld); pgMW.decompose(pgCam.position, pgCam.quaternion, pgCam.scale);
+    if (pgCam.fov !== camera.fov || pgCam.aspect !== camera.aspect || pgCam.far !== (inside ? 900 : 160)) { pgCam.fov = camera.fov; pgCam.aspect = camera.aspect; pgCam.near = 0.05; pgCam.far = inside ? 900 : 160; pgCam.updateProjectionMatrix(); }
+    renderer.getDrawingBufferSize(pgV); const rw = Math.max(4, Math.floor(pgV.x * 0.85)), rh = Math.max(4, Math.floor(pgV.y * 0.85));
+    if (pgRT.width !== rw || pgRT.height !== rh) pgRT.setSize(rw, rh); PG_U.res.value.copy(pgV);
+    // 캐릭터: 문을 넘어간 만큼만 반대편에 보이게
+    const g = visitor?.g, gv = g ? g.visible : false; if (g) { pgVP.copy(g.position); pgVQ.copy(g.quaternion); }
+    const crossed = inside ? player.z - PHL.z > PH_DIM.zEnd : pgAB(player.x, player.z)[1] > 0;
+    if (g) { if (crossed) { g.position.applyMatrix4(Mx); g.quaternion.premultiply(q); } else g.visible = false; }
+    lightMode(!inside); if (phGroup) phGroup.visible = !inside; for (const m of pentMeshes) m.visible = !inside ? true : false; box2.visible = false; if (other) other.visible = false;
+    const su = renderer.shadowMap.needsUpdate, prevRT = renderer.getRenderTarget(); renderer.shadowMap.needsUpdate = false;
+    renderer.setRenderTarget(pgRT); renderer.clear(); renderer.render(scene, pgCam); renderer.setRenderTarget(prevRT);
+    renderer.shadowMap.needsUpdate = su;
+    lightMode(inside); if (phGroup) phGroup.visible = inside; for (const m of pentMeshes) m.visible = true; box2.visible = true; if (other) other.visible = true;
+    if (g) { g.position.copy(pgVP); g.quaternion.copy(pgVQ); g.visible = gv; }
+  }
+  function portalJump(Mx, q, dYaw) {
+    const p = new T.Vector3(player.x, player.y, player.z).applyMatrix4(Mx); player.x = p.x; player.z = p.z;
+    camPos.applyMatrix4(Mx); camera.position.copy(camPos); camera.quaternion.premultiply(q); camera.updateMatrixWorld();
+    input.yaw += dYaw; setLook(input.yaw, input.pitch);
+  }
   function enterHall() {
-    player.x = PHL.x; player.z = PHL.z + 22; player.y = 0; camInit = false; setLook(0, 0);
+    player.x = PHL.x; player.z = PHL.z + PH_DIM.zEnd - 4.5; player.y = 0; camInit = false; setLook(0, 0);
     phSet(true); notify(PH_SIGNS.title[langIdx()]);
   }
   function exitHall() {
@@ -751,13 +807,12 @@ const SIGNS = {
       rail(s * 5, ZS, s * 5, ZE, 2.62, -s, 0); rail(s * 5, ZS, s * 5, ZE, CH - 0.18, -s, 0, 0.3);
     }
     { const c = add(plane(10, ZE - ZS, MM.coffer, 10 / 2.5, (ZE - ZS) / 2.5)); c.rotation.x = Math.PI / 2; c.position.set(0, CH, (ZS + ZE) / 2); }
-    wall(-5, ZE, 5, ZE, 0, 2.6, MM.wood, 2.4, 2.6); wall(-5, ZE, 5, ZE, 2.6, CH, MM.plaster, 1.6, 1.6); rail(-5, ZE, 5, ZE, CH - 0.18, 0, -1, 0.3);
-    { // 출구 문: 호두나무 양문 + 금 테두리 + 위에 표지
-      const d = add(plane(2.8, 3.9, MM.wood, 1.2, 1.5)); d.position.set(0, 1.95, ZE - 0.03); d.rotation.y = Math.PI;
-      box(3.2, 0.25, 0.16, MM.gold, 0, 4.0, ZE - 0.08); for (const s of [-1, 1]) { box(0.2, 4.0, 0.16, MM.gold, s * 1.5, 2.0, ZE - 0.08); box(0.06, 0.5, 0.08, MM.gold, s * 0.22, 1.5, ZE - 0.12); }
-      box(0.04, 3.9, 0.06, MM.gold, 0, 1.95, ZE - 0.07);
-      const sg = signSprite(PH_SIGNS.exit[langIdx()], 3.6); sg.position.set(0, 4.75, ZE - 0.4); add(sg); pickables.push({ mesh: sg, kind: 'phexit' }); pickables.push({ mesh: d, kind: 'phexit' });
-      glow(0xffd28a, 3.2, 0, 4.75, ZE - 0.6, 0.35);
+    { // 끝벽: 바깥 정문과 같은 크기로 뚫린 입구 (문 너머로 펜타곤 광장이 그대로 보임)
+      for (const s2 of [-1, 1]) { wall(s2 * 5, ZE, s2 * PG_HW, ZE, 0, 2.6, MM.wood, 2.4, 2.6); wall(s2 * 5, ZE, s2 * PG_HW, ZE, 2.6, CH, MM.plaster, 1.6, 1.6); }
+      wall(-PG_HW, ZE, PG_HW, ZE, PG_H, CH, MM.plaster, 1.6, 1.6); rail(-5, ZE, 5, ZE, CH - 0.18, 0, -1, 0.3);
+      box(4.4, 0.42, 0.24, MM.gold, 0, PG_H + 0.2, ZE - 0.1); for (const s2 of [-1, 1]) box(0.38, PG_H + 0.4, 0.24, MM.gold, s2 * (PG_HW + 0.19), (PG_H + 0.4) / 2, ZE - 0.1);
+      pgInBox = add(new T.Mesh(new T.BoxGeometry(PG_HW * 2, PG_H, 0.5), pgMat())); pgInBox.position.set(0, PG_H / 2, ZE + 0.25);
+      const sg = signSprite(PH_SIGNS.exit[langIdx()], 3.6); sg.position.set(0, PG_H + 1.0, ZE - 0.4); add(sg); pickables.push({ mesh: sg, kind: 'phexit' });
     }
     // ---- 회랑 기둥(대리석 붙임기둥 + 금 머리) · 액자 · 배너 · 벽등 · 벤치
     const banners = [tx.banner('#13205a'), tx.banner('#6e1020')].map((t) => sm({ map: t, transparent: true, alphaTest: 0.4, roughness: 0.8, side: DS }));
@@ -1020,16 +1075,16 @@ const SIGNS = {
       const len = 13 - B.plazaR + 0.6, pl = new T.Mesh(new T.PlaneGeometry(4.6, len), PAVE); pl.geometry.rotateX(-Math.PI / 2);
       const mid = B.plazaR - 0.3 + len / 2, d = 13 - mid; pl.position.set(B.E[0] + B.nx * d, 0.025, B.E[1] + B.nz * d); pl.rotation.y = Math.atan2(B.nx, B.nz); pl.receiveShadow = true; scene.add(pl);
     }
-    // ---- 정문: 펜타곤 벽에 금테 빛 문 하나만 (2026-12-09 사용자 요청: 기둥 · 지붕 등은 없앰)
+    // ---- 정문: 펜타곤 벽에 금테 문 하나. 문 안으로 명예의 전당 회랑이 그대로 보이고, 걸어 들어가면 이어짐 (포털)
     {
-      const pg = new T.Group(); pg.position.set(B.E[0] + B.nx * BR_OFF, 0, B.E[1] + B.nz * BR_OFF); pg.rotation.y = Math.atan2(B.nx, B.nz); scene.add(pg);
-      box(pg, 3.7, 5.05, 0.9, sm({ color: 0x0e1638, roughness: 0.9 }), 0, 2.52, -0.4);   // 문 안쪽 (벽 속으로 들어간 남색 상자)
-      box(pg, 4.4, 0.42, 0.24, GOLD, 0, 5.2, 0.08); for (const s2 of [-1, 1]) box(pg, 0.38, 5.2, 0.24, GOLD, s2 * 2.0, 2.6, 0.08);
-      const curtainT = canvasTex(64, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,214,140,0)'); gr.addColorStop(0.35, 'rgba(255,222,160,.55)'); gr.addColorStop(1, 'rgba(255,236,200,.95)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }); curtainT.wrapS = curtainT.wrapT = T.ClampToEdgeWrapping;
-      const cu = new T.Mesh(new T.PlaneGeometry(3.6, 5.0), new T.MeshBasicMaterial({ map: curtainT, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })); cu.position.set(0, 2.5, 0.07); pg.add(cu);
-      glowAt(pg, 0, 2.6, 2.2, 4.6, new T.SpriteMaterial({ map: glowTex(), color: 0xffd28a, transparent: true, opacity: 0.75, depthWrite: false, blending: T.AdditiveBlending }));
-      const sg = signSprite(PH_SIGNS.enter[li], 5.0); sg.position.set(0, 6.6, 0.4); pg.add(sg);
-      pickables.push({ mesh: cu, kind: 'phenter' }); pickables.push({ mesh: sg, kind: 'phenter' });
+      const pg = new T.Group(); pg.position.set(PG_O[0], 0, PG_O[1]); pg.rotation.y = PG_TH; scene.add(pg);
+      const JD = 2.0; // 문틀 깊이 (펜타곤 벽 속까지)
+      for (const s2 of [-1, 1]) box(pg, 0.42, PG_H + 0.42, JD, MARB, s2 * (PG_HW + 0.21), (PG_H + 0.42) / 2, -JD / 2);
+      box(pg, PG_HW * 2 + 0.84, 0.42, JD, MARB, 0, PG_H + 0.21, -JD / 2);
+      box(pg, 4.4, 0.42, 0.24, GOLD, 0, PG_H + 0.2, 0.08); for (const s2 of [-1, 1]) box(pg, 0.38, PG_H + 0.4, 0.24, GOLD, s2 * (PG_HW + 0.19), (PG_H + 0.4) / 2, 0.08);
+      pgOutBox = new T.Mesh(new T.BoxGeometry(PG_HW * 2, PG_H, 0.5), pgMat()); pgOutBox.position.set(0, PG_H / 2, -0.25); pg.add(pgOutBox);
+      const sg = signSprite(PH_SIGNS.enter[li], 5.0); sg.position.set(0, PG_H + 1.6, 0.4); pg.add(sg);
+      pickables.push({ mesh: pgOutBox, kind: 'phenter' }); pickables.push({ mesh: sg, kind: 'phenter' });
     }
   }
 
@@ -1181,10 +1236,11 @@ const SIGNS = {
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     }
     if (phGroup) { // 펜타곤 내부: 들어가고 나오는 문 · 실내 조명 전환 · 별 · 촛불
+      // 카메라가 문 평면을 넘으면 캐릭터 · 카메라를 반대편으로 그대로 옮김 (보이는 화면은 같음)
+      if (!inPH(player.x, player.z)) { const [ca, cb] = pgAB(camPos.x, camPos.z); if (cb > 0 && cb < 8 && Math.abs(ca) < PG_HW + 1.5) { portalJump(pgM, pgQIn, -PG_TH); notify(PH_SIGNS.title[langIdx()]); } }
+      else if (camPos.z - PHL.z > PH_DIM.zEnd && camPos.z - PHL.z < PH_DIM.zEnd + 8 && Math.abs(camPos.x - PHL.x) < PG_HW + 1.5) portalJump(pgMi, pgQOut, PG_TH);
       const inside = inPH(player.x, player.z); if (inside !== phInside) phSet(inside);
       phGroup.visible = phInside;
-      if (inside) { if (player.z - PHL.z > PH_DIM.zEnd - 1.55 && Math.abs(player.x - PHL.x) < 1.7) exitHall(); }
-      else if (Math.hypot(player.x - PD.x, player.z - PD.z) < 1.0) enterHall();
       if (phInside) {
         if (phStar) { phStar.rotation.y = t * 0.6; phStar.position.y = 2.9 + Math.sin(t * 1.3) * 0.12; }
         for (const fl2 of phFlames) { const k = 0.85 + Math.sin(t * 9 + fl2.userData.ph) * 0.1 + Math.sin(t * 23 + fl2.userData.ph * 2) * 0.05; fl2.scale.set(0.3 * k, 0.48 * k, 1); }
@@ -1199,6 +1255,7 @@ const SIGNS = {
     waveFlag(t);
     { const b = (Math.sin(t * 3) > 0.2) ? 1 : 0.15; for (const r of beacons) r.material.opacity = b; }
     if ((shadowTick++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
+    try { portalPass(); } catch (e) { console.warn('[theme4] portal', e); }
     renderer.render(scene, camera);
   }
 
