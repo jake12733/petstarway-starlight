@@ -176,7 +176,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     const gr = loadTex('grass-color.jpg', 1 / 3), grN = loadTex('grass-normal.jpg', 1 / 3, false);
     const pentTex = (() => { // 석회암 벽 + 층마다 창 2개 (가로 4m × 한 층 2.6m)
       const draw = (g, w, h, emis) => { g.fillStyle = emis ? '#3a3732' : '#e6e1d5'; g.fillRect(0, 0, w, h); for (const x of [36, 156]) { if (emis) { if (rnd() < 0.18) { g.fillStyle = '#ffd9a0'; g.fillRect(x, 50, 64, 120); } continue; } const gr = g.createLinearGradient(0, 50, 0, 170); gr.addColorStop(0, '#5d6a7a'); gr.addColorStop(1, '#9aaabd'); g.fillStyle = gr; g.fillRect(x, 50, 64, 120); g.fillStyle = '#efeae0'; g.fillRect(x - 4, 172, 72, 8); } g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(0, 0, w, 6); };
-      return { map: canvasTex(256, 256, (g, w, h) => draw(g, w, h, false), 1 / 4, 1 / 2.6), em: canvasTex(256, 256, (g, w, h) => draw(g, w, h, true), 1 / 4, 1 / 2.6) };
+      return { map: canvasTex(256, 256, (g, w, h) => draw(g, w, h, false), 1 / 4, 1 / 2.6), em: canvasTex(1024, 768, (g) => { g.fillStyle = '#1e1c19'; g.fillRect(0, 0, 1024, 768); const cols = ['#ffd9a0', '#ffe8c0', '#fff2dc', '#ffc880']; for (let cy = 0; cy < 3; cy++) for (let cx = 0; cx < 4; cx++) for (const x of [36, 156]) { if (rnd() < 0.55) { g.fillStyle = cols[(rnd() * 4) | 0]; g.globalAlpha = 0.55 + rnd() * 0.45; g.fillRect(cx * 256 + x, cy * 256 + 50, 64, 120); g.globalAlpha = 1; } } }, 1 / 16, 1 / 7.8) };
     })();
     const fa = facadeTex('#4b5260', ['#2c3a4e', '#7d93ad'], 0.28), fb = facadeTex('#6a4a3a', ['#2a2f38', '#5d6b7d'], 0.36), fc = facadeTex('#8a8a8e', ['#33404f', '#8fa3b8'], 0.22);
     Object.assign(M, {
@@ -185,19 +185,19 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
       M_asphalt: std({ map: noiseTex('#2a2a2d', '#6a6a70'), roughness: 0.95 }),
       M_curb: std({ color: 0xcfc8bd, roughness: 0.85 }),
       M_soil: std({ map: noiseTex('#4a3524', '#2a1c10', 1800, 1 / 2), roughness: 1 }),
-      M_wh_white: std({ color: 0xffffff, roughness: 0.8, emissive: 0xfffdf8, emissiveIntensity: 0.16 }),
-      M_wh_trim: std({ color: 0xffffff, roughness: 0.65, emissive: 0xfffdf8, emissiveIntensity: 0.2 }),
-      M_win: std({ color: 0x2f3746, roughness: 0.18, metalness: 0.4, emissive: 0xffc890, emissiveIntensity: 0.18 }),
+      M_wh_white: std({ color: 0xffffff, roughness: 0.8, emissive: 0xfff6e8, emissiveIntensity: 0.3 }),
+      M_wh_trim: std({ color: 0xffffff, roughness: 0.65, emissive: 0xfff6e8, emissiveIntensity: 0.36 }),
+      M_win: std({ color: 0x2f3746, roughness: 0.18, metalness: 0.4, emissive: 0xffc890, emissiveIntensity: 0.9 }),
       M_int_wall: std({ color: 0xfaf5ea, roughness: 0.85, emissive: 0xfff4e2, emissiveIntensity: 0.12 }),
       M_int_floor: std({ map: marbleTex(), roughness: 0.25, metalness: 0.05 }),
       M_carpet: std({ color: 0x9a1018, roughness: 1 }),
       M_gold: std({ color: 0xd4ab52, roughness: 0.32, metalness: 0.85 }),
       M_ceiling: std({ map: coffer(), roughness: 0.9, side: T.DoubleSide }),
-      M_tower_a: std({ map: fa.map, emissiveMap: fa.em, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.45, metalness: 0.25 }),
-      M_tower_b: std({ map: fb.map, emissiveMap: fb.em, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.7 }),
-      M_tower_c: std({ map: fc.map, emissiveMap: fc.em, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.5, metalness: 0.2 }),
+      M_tower_a: std({ map: fa.map, emissiveMap: fa.em, emissive: 0xffffff, emissiveIntensity: 1.25, roughness: 0.45, metalness: 0.25 }),
+      M_tower_b: std({ map: fb.map, emissiveMap: fb.em, emissive: 0xffffff, emissiveIntensity: 1.25, roughness: 0.7 }),
+      M_tower_c: std({ map: fc.map, emissiveMap: fc.em, emissive: 0xffffff, emissiveIntensity: 1.15, roughness: 0.5, metalness: 0.2 }),
       M_tower_roof: std({ color: 0x2b2c31, roughness: 0.8 }),
-      M_bridge: std({ color: 0xc4462b, roughness: 0.6, metalness: 0.2 }),
+      M_bridge: std({ color: 0xc4462b, roughness: 0.6, metalness: 0.2, emissive: 0xc4462b, emissiveIntensity: 0.28 }),
       M_conc: std({ color: 0x9c968c, roughness: 0.9 }),
       M_rail: std({ color: 0x18191c, roughness: 0.5, metalness: 0.6 }),
       M_island: std({ color: 0x9a948a, roughness: 0.9 }),
@@ -208,7 +208,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
       M_wood: std({ color: 0x5a3a20, roughness: 0.6 }),
       M_marble: std({ map: marbleTex(), color: 0xffffff, roughness: 0.3 }),
       M_bench: std({ color: 0x7a5232, roughness: 0.8 }),
-      M_pent: std({ map: pentTex.map, emissiveMap: pentTex.em, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.75, color: 0xffffff }),
+      M_pent: std({ map: pentTex.map, emissiveMap: pentTex.em, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.75, color: 0xffffff }),
       M_pent_roof: std({ color: 0x5c6068, roughness: 0.85 }),
       M_pent_trim: std({ color: 0xe9e5dc, roughness: 0.7 }),
     });
@@ -218,17 +218,17 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   function sky() {
     const g = new T.SphereGeometry(1400, 32, 16);
     const m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: {}, vertexShader: 'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'varying vec3 vP;void main(){float h=clamp(vP.y,0.,1.);vec3 top=vec3(.36,.45,.72),mid=vec3(.93,.70,.66),hor=vec3(1.,.80,.58);vec3 c=mix(hor,mid,smoothstep(0.,.16,h));c=mix(c,top,smoothstep(.16,.75,h));float sd=max(dot(normalize(vP),normalize(vec3(.72,.18,-.32))),0.);c+=vec3(1.,.72,.42)*pow(sd,40.)*.9+vec3(1.,.6,.4)*pow(sd,6.)*.18;gl_FragColor=vec4(c,1.);}' });
+      fragmentShader: 'varying vec3 vP;void main(){vec3 d=normalize(vP);float h=clamp(d.y,0.,1.);vec3 top=vec3(.012,.018,.055),mid=vec3(.04,.06,.15),hor=vec3(.20,.13,.30);vec3 c=mix(hor,mid,smoothstep(0.,.14,h));c=mix(c,top,smoothstep(.14,.7,h));vec3 q=floor(d*300.);float r=fract(sin(dot(q,vec3(12.9898,78.233,45.164)))*43758.5453);c+=vec3(.9,.92,1.)*step(.9982,r)*smoothstep(.04,.3,h)*(.45+.55*fract(r*97.));float md=dot(d,normalize(vec3(.30,.46,-.84)));c+=vec3(1.,.98,.9)*smoothstep(.99935,.99955,md)*1.4+vec3(.55,.62,.85)*(pow(max(md,0.),300.)*.5+pow(max(md,0.),14.)*.07);gl_FragColor=vec4(c,1.);}' });
     const s = new T.Mesh(g, m); s.renderOrder = -10; scene.add(s);
     const cl = canvasTex(256, 128, (gx) => { for (let i = 0; i < 14; i++) { const x = 40 + rnd() * 176; const gr = gx.createRadialGradient(x, 60 + rnd() * 20, 2, x, 64, 30 + rnd() * 26); gr.addColorStop(0, 'rgba(255,226,214,.8)'); gr.addColorStop(1, 'rgba(255,220,210,0)'); gx.fillStyle = gr; gx.fillRect(0, 0, 256, 128); } });
-    const cm = new T.SpriteMaterial({ map: cl, transparent: true, depthWrite: false, fog: false, opacity: 0.85 });
+    const cm = new T.SpriteMaterial({ map: cl, transparent: true, depthWrite: false, fog: false, opacity: 0.22, color: 0x7080b0 });
     for (const [x, y, z, s2] of [[300, 170, -700, 260], [-200, 220, -800, 300], [700, 140, -300, 240], [600, 200, 300, 260]]) { const c = new T.Sprite(cm); c.renderOrder = -10; c.position.set(x, y, z); c.scale.set(s2, s2 * 0.42, 1); scene.add(c); }
   }
   function bay() {
     const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, res = mob ? 256 : 512;
     const wn = new T.TextureLoader(LM).load(texUrl('waternormals.jpg')); wn.wrapS = wn.wrapT = T.RepeatWrapping;
     const geo = new T.PlaneGeometry(2400, 2400);
-    const w = new Water(geo, { textureWidth: res, textureHeight: res, waterNormals: wn, sunDirection: new T.Vector3(0.7, 0.4, -0.3).normalize(), sunColor: 0xffe2b8, waterColor: 0x1d4f6a, distortionScale: 1.6, fog: !!scene.fog, alpha: 1.0 });
+    const w = new Water(geo, { textureWidth: res, textureHeight: res, waterNormals: wn, sunDirection: new T.Vector3(0.30, 0.46, -0.84).normalize(), sunColor: 0xb8c8ff, waterColor: 0x061424, distortionScale: 1.6, fog: !!scene.fog, alpha: 1.0 });
     w.material.uniforms.size.value = 0.9; w.rotation.x = -Math.PI / 2; w.position.set(800, -0.9, -200); w.name = 't4-sea';
     if (mob) { const ob = w.onBeforeRender; let f = 0; w.onBeforeRender = function (...a) { if ((f++ & 1) === 0) ob.apply(this, a); }; }
     scene.add(w); sea = w;
@@ -354,8 +354,40 @@ const SIGNS = {
     const li = new T.InstancedMesh(lg, lm, leaves.length); leaves.forEach((p, i) => { const s = 0.7 + rnd() * 0.7; m4.makeScale(s, s * 0.7, s).setPosition(...p); li.setMatrixAt(i, m4); }); li.receiveShadow = true; scene.add(li);
   }
   function lampHeads() {
-    const g = new T.SphereGeometry(0.26, 12, 8), m = new T.MeshBasicMaterial({ color: 0xffe2a8 });
-    for (const [x, z] of U.lamps) { const s = new T.Mesh(g, m); s.position.set(x, 4.35, z); scene.add(s); }
+    const g = new T.SphereGeometry(0.26, 12, 8), m = new T.MeshBasicMaterial({ color: 0xfff0c8 });
+    const gm = new T.SpriteMaterial({ map: glowTex(), color: 0xffd28a, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+    const pg = new T.PlaneGeometry(9, 9); pg.rotateX(-Math.PI / 2);
+    const pm = new T.MeshBasicMaterial({ map: glowTex(), color: 0xffb860, transparent: true, opacity: 0.42, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+    for (const [x, z] of U.lamps) { const s = new T.Mesh(g, m); s.position.set(x, 4.35, z); scene.add(s); const sp = new T.Sprite(gm); sp.position.set(x, 4.35, z); sp.scale.set(2.6, 2.6, 1); scene.add(sp); const p = new T.Mesh(pg, pm); p.position.set(x, 0.06, z); p.renderOrder = 2; scene.add(p); }
+  }
+
+  let glowT = null;
+  function glowTex() {
+    if (glowT) return glowT;
+    glowT = canvasTex(128, 128, (gx) => { const gr = gx.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,.75)'); gr.addColorStop(0.5, 'rgba(255,255,255,.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); gx.fillStyle = gr; gx.fillRect(0, 0, 128, 128); });
+    return glowT;
+  }
+  // ---------- 밤 조명 (다리 · 여신상 · 백악관 투광) ----------
+  const beacons = [];
+  function nightLights() {
+    const BZ = -210, DY = 22, TW = [150, 340], TH = 100;
+    const cy = (x) => { const [a, b] = TW; if (x < a) { const t = (x - 40) / (a - 40); return DY + 1 + (TH - DY - 1) * t * t; } if (x > b) { const t = (470 - x) / (470 - b); return DY + 1 + (TH - DY - 1) * t * t; } const t = (x - (a + b) / 2) / ((b - a) / 2); return DY + 4 + (TH - DY - 4) * t * t; };
+    const warm = new T.SpriteMaterial({ map: glowTex(), color: 0xffcf7a, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+    const cool = new T.SpriteMaterial({ map: glowTex(), color: 0xfff4dc, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+    for (const s of [-1, 1]) {
+      for (let x = 44; x <= 466; x += 9) { const p = new T.Sprite(warm); p.position.set(x, DY + 1.6, BZ + s * 7.4); p.scale.set(4, 4, 1); scene.add(p); }
+      for (let x = 45; x <= 465; x += 10) { const p = new T.Sprite(cool); p.position.set(x, cy(x) + 0.6, BZ + s * 7.6); p.scale.set(3.2, 3.2, 1); scene.add(p); }
+      for (const tx of TW) { const r = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: 0xff2a1a, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); r.position.set(tx, TH + 4.2, BZ + s * 7.6); r.scale.set(9, 9, 1); scene.add(r); beacons.push(r); }
+    }
+    // 다리 탑 아래에서 위로 비추는 빛
+    for (const tx of TW) { const sl = new T.SpotLight(0xff9a6a, 2.2, 0, 0.32, 0.7, 0); sl.position.set(tx, 2, BZ + 26); sl.target.position.set(tx, 70, BZ); scene.add(sl, sl.target); }
+    // 자유의 여신상 투광
+    const L = U.liberty; const fx = L.face[0] - L.x, fz = L.face[1] - L.z, fd = Math.hypot(fx, fz) || 1;
+    const ls = new T.SpotLight(0xd8f0ff, 3.2, 0, 0.42, 0.6, 0); ls.position.set(L.x + fx / fd * 16, L.y + 1, L.z + fz / fd * 16); ls.target.position.set(L.x, L.y + L.h * 0.55, L.z); scene.add(ls, ls.target);
+    const lb = new T.SpotLight(0xcfe4ff, 1.6, 0, 0.75, 0.7, 0); lb.position.set(L.x + fx / fd * 22, L.y + 2, L.z + fz / fd * 22); lb.target.position.set(L.x, L.y + 6, L.z); scene.add(lb, lb.target);
+    const lg = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: 0x9fe8d8, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending })); lg.position.set(L.x, L.y + L.h * 0.97, L.z); lg.scale.set(7, 7, 1); scene.add(lg);
+    // 백악관 정면 투광 (잔디밭 양쪽)
+    for (const s of [-1, 1]) { const w = new T.SpotLight(0xfff1dc, 2.4, 0, 0.62, 0.8, 0); w.position.set(s * 16, 0.6, 4); w.target.position.set(s * 7, 9, -18); scene.add(w, w.target); }
   }
 
   // ---------- 3D 모델 (맵 · Tripo) ----------
@@ -468,21 +500,21 @@ const SIGNS = {
   function build() {
     built = true;
     scene = new T.Scene();
-    scene.fog = new T.Fog(0xf3c9a8, 180, 1100);
+    scene.fog = new T.Fog(0x161b38, 170, 1050);
     camera = new T.PerspectiveCamera(61, 1, 0.1, 2400);
     materials(); sky();
-    hemi = new T.HemisphereLight(0xffe6d2, 0x8a7766, 1.0); scene.add(hemi);
-    sun = new T.DirectionalLight(0xffcf98, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    hemi = new T.HemisphereLight(0x6a7bc0, 0x2a2430, 0.62); scene.add(hemi);
+    sun = new T.DirectionalLight(0xa8bcff, 0.85); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     const sc = sun.shadow.camera; sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 10; sc.far = 260; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target); placeSun(0, 0);
-    try { const es = new T.Scene(); const sk = scene.children.find((o) => o.renderOrder === -10); if (sk) es.add(sk.clone()); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.45; pm.dispose(); } catch (e) { console.warn('[theme4] env', e); }
-    bay(); loadMap(); niches(); flowers(); lampHeads(); signs(); flag();
+    try { const es = new T.Scene(); const sk = scene.children.find((o) => o.renderOrder === -10); if (sk) es.add(sk.clone()); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme4] env', e); }
+    bay(); loadMap(); niches(); flowers(); lampHeads(); signs(); flag(); nightLights();
     { const amb = new T.PointLight(0xfff0dc, 0, 0); scene.add(amb); } for (const [x, z] of [[-11, -25], [11, -25], [-11, -34], [11, -34], [0, -21.5], [0, -30]].map(([x, z]) => [wx(x), wz(z)])) { const l = new T.PointLight(0xffe6c4, 40, 30, 1.4); l.position.set(x, H.top - 3.2, z); scene.add(l); lightsInside.push(l); }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     if (nickname) { playerTag = nameSprite(nickname()); visitor.g.add(playerTag); }
   }
-  function placeSun(px, pz) { const sx = Math.round(px / 4) * 4, sz = Math.round(pz / 4) * 4; sun.target.position.set(sx, 0, sz); sun.position.set(sx + 70, 58, sz + 26); sun.target.updateMatrixWorld(); }
+  function placeSun(px, pz) { const sx = Math.round(px / 4) * 4, sz = Math.round(pz / 4) * 4; sun.target.position.set(sx, 0, sz); sun.position.set(sx + 34, 62, sz + 40); sun.target.updateMatrixWorld(); }
 
   function whereName() {
     if (inHall(player.x, player.z)) return `${wherePrefix} · 백악관 별빛 기념관`;
@@ -607,6 +639,7 @@ const SIGNS = {
     if (sun.target.position.x !== Math.round(player.x / 4) * 4 || sun.target.position.z !== Math.round(player.z / 4) * 4) placeSun(player.x, player.z);
     if (sea) sea.material.uniforms.time.value = t * 0.5;
     waveFlag(t);
+    { const b = (Math.sin(t * 3) > 0.2) ? 1 : 0.15; for (const r of beacons) r.material.opacity = b; }
     if ((shadowTick++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
   }
