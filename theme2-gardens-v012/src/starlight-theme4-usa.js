@@ -1402,6 +1402,61 @@ const SIGNS = {
 
   // ---------- 산책로 → 펜타곤 섬 다리 · 펜타곤 정문 (2026-12-09) ----------
   // 산책로 난간 틈(z 18.6~25.4, map v11)에서 출발하는 돌 아치 다리 → 섬 위 포장길 → 원형 광장 → 북서쪽 면의 정문(포르티코). 정문 빛 커튼 = 명예의 전당 입구
+  // ---------- 펜타곤 위 홀로그램 (2026-12-09 태현님 요청) ----------
+  // 건물과 같은 방향의 오각형 고리 5겹 + 오각기둥 벽(스캔선) + 테두리 선 + 아래로 빛기둥 + 떠오르는 빛 알갱이 + 가운데 별. 모두 더하기 섞기(빛처럼 보임)
+  let holo = null;
+  const holoMats = [];
+  function holoMat(color, alpha, mode) {
+    const m = new T.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uC: { value: new T.Color(color) }, uA: { value: alpha } },
+      vertexShader: 'varying vec3 vP; varying vec2 vU; void main(){ vP = position; vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float uT; uniform vec3 uC; uniform float uA; varying vec3 vP; varying vec2 vU;
+        void main(){
+          float fl = 0.9 + 0.1 * sin(uT * 23.0) * sin(uT * 7.0);
+          ${mode === 0 ? 'float s = 0.55 + 0.45 * sin(length(vP.xy) * 0.9 - uT * 2.6); float a = uA * s;'
+          : mode === 1 ? 'float s = 0.6 + 0.4 * sin(vP.y * 5.0 - uT * 5.0); float a = uA * s * (1.0 - vU.y) * smoothstep(0.0, 0.08, vU.y);'
+          : 'float s = 0.7 + 0.3 * sin(vP.y * 1.2 - uT * 6.0); float a = uA * s * smoothstep(0.0, 0.25, vU.y) * smoothstep(1.0, 0.6, vU.y);'}
+          gl_FragColor = vec4(uC * (0.6 + 0.6 * s) * fl, a * fl);
+        }`,
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false,
+    });
+    holoMats.push(m); return m;
+  }
+  function pentHolo() {
+    const p = U.pentagon, R = 34, Y = p.h + 34, CY = '#5fe0ff';
+    const g = new T.Group(); g.position.set(p.x, Y, p.z); scene.add(g); holo = { g, rings: [], pts: null, star: null, p, Y };
+    // 오각형 점: 화면(XY)에서 만들고 눕히면 건물 꼭짓점 방향(rot + 2πk/5)과 같아짐
+    const pent = (r) => Array.from({ length: 5 }, (_, k) => { const a = -(p.rot + 2 * Math.PI * k / 5); return new T.Vector2(Math.cos(a) * r, Math.sin(a) * r); });
+    const ringGeo = (r, w) => { const s = new T.Shape(pent(r)); s.holes.push(new T.Path(pent(r - w).reverse())); return new T.ShapeGeometry(s); };
+    [1, 0.82, 0.64, 0.46, 0.3].forEach((f, i) => {
+      const m = new T.Mesh(ringGeo(R * f, i === 0 ? 1.8 : 1.2), holoMat(i % 2 ? '#8fb8ff' : CY, i === 0 ? 0.75 : 0.5, 0));
+      m.rotation.x = -Math.PI / 2; m.position.y = -i * 0.9; m.renderOrder = 5; const pv = new T.Group(); pv.add(m); g.add(pv); holo.rings.push(pv);
+      if (i === 0) pickables.push({ mesh: m, kind: 'pentagon' });
+    });
+    { const m = new T.Mesh(new T.ShapeGeometry(new T.Shape(pent(R * 0.98))), holoMat('#2a6cff', 0.12, 0)); m.rotation.x = -Math.PI / 2; m.position.y = -0.4; m.renderOrder = 4; g.add(m); }
+    // 오각기둥 벽 (바깥 · 안쪽) + 테두리 선
+    const prism = (r, hgt, a) => { const c = new T.CylinderGeometry(r, r, hgt, 5, 1, true, Math.PI / 2 - p.rot); const m = new T.Mesh(c, holoMat(CY, a, 1)); m.position.y = hgt / 2 - 0.6; m.renderOrder = 6; g.add(m); return c; };
+    const outer = prism(R, 9, 0.32); prism(R * 0.46, 6, 0.28);
+    { const lm = new T.LineBasicMaterial({ color: 0x9ff0ff, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }); const e = new T.LineSegments(new T.EdgesGeometry(new T.CylinderGeometry(R, R, 9, 5, 1, false, Math.PI / 2 - p.rot)), lm); e.position.y = 4.5 - 0.6; g.add(e); }
+    // 아래 지붕(안뜰)에서 올라오는 빛기둥
+    { const hgt = Y - p.h - 1, c = new T.CylinderGeometry(R * 0.3, R * 0.12, hgt, 5, 1, true, Math.PI / 2 - p.rot); const m = new T.Mesh(c, holoMat('#4fc8ff', 0.35, 2)); m.position.y = -hgt / 2 - 1; m.renderOrder = 3; g.add(m); }
+    // 가운데 별 (세워서 천천히 돎)
+    { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.6 : 6.2; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } s.closePath();
+      const m = new T.Mesh(new T.ShapeGeometry(s), holoMat('#ffe08a', 0.85, 0)); m.position.y = 7.5; m.renderOrder = 7; g.add(m); holo.star = m; }
+    // 떠오르는 빛 알갱이
+    { const N = 180, pos = new Float32Array(N * 3), sp = []; for (let i = 0; i < N; i++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R * 0.95; pos[i * 3] = Math.cos(a) * r; pos[i * 3 + 1] = Math.random() * 16 - 2; pos[i * 3 + 2] = Math.sin(a) * r; sp.push(0.6 + Math.random() * 1.6); }
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+      const pts = new T.Points(geo, new T.PointsMaterial({ color: 0xaaf2ff, size: 0.6, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); pts.renderOrder = 8; g.add(pts); holo.pts = { pts, sp }; }
+  }
+  function holoTick(t, dt) {
+    if (!holo) return;
+    for (const m of holoMats) m.uniforms.uT.value = t;
+    holo.g.position.y = holo.Y + Math.sin(t * 0.6) * 0.8;
+    holo.rings.forEach((r, i) => { r.rotation.y = (i % 2 ? -1 : 1) * t * (0.04 + i * 0.015); });
+    if (holo.star) holo.star.rotation.y = t * 0.7;
+    const P = holo.pts; if (P) { const a = P.pts.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + P.sp[i] * Math.min(dt, 0.1) * 2; if (y > 14) y -= 16; a.setY(i, y); } a.needsUpdate = true; }
+  }
+
   function pentBridge() {
     const B = PBR, L1 = B.L1, W = B.W, sm = (o) => new T.MeshStandardMaterial(o), li = langIdx();
     const stoneT = marbleTex(); stoneT.repeat.set(0.22, 0.22);
@@ -1504,7 +1559,7 @@ const SIGNS = {
     const sc = sun.shadow.camera; sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 10; sc.far = 260; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target); placeSun(0, 0);
     try { const es = new T.Scene(); const sk = scene.children.find((o) => o.renderOrder === -10); if (sk) es.add(sk.clone()); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme4] env', e); }
-    bay(); loadMap(); niches(); flowers(); lampHeads(); signs(); flag(); nightLights(); pentHall(); pentBridge();
+    bay(); loadMap(); niches(); flowers(); lampHeads(); signs(); flag(); nightLights(); pentHall(); pentBridge(); pentHolo();
     { const amb = new T.PointLight(0xfff0dc, 0, 0); scene.add(amb); } for (const [x, z] of [[-11, -25], [11, -25], [-11, -34], [11, -34], [0, -21.5], [0, -30]].map(([x, z]) => [wx(x), wz(z)])) { const l = new T.PointLight(0xffe6c4, 40, 30, 1.4); l.position.set(x, H.top - 3.2, z); scene.add(l); lightsInside.push(l); }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -1649,6 +1704,7 @@ const SIGNS = {
       // 명예의 전당(지도 밖 구석에 지은 실내) 안에서는 200m까지만 그림. 예전엔 2400m라 도시 쪽을 보면 벽 뒤 도시 전체(약 2000개 · 150만 삼각형)를 같이 그려서 렉이 심했음
       const far = phInside ? 200 : 2400; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
     }
+    if (!phInside) holoTick(t, dt);
     if (phGroup) { // 펜타곤 내부: 들어가고 나오는 문 · 실내 조명 전환 · 별 · 촛불
       // 카메라가 문 평면을 넘으면 캐릭터 · 카메라를 반대편으로 그대로 옮김 (보이는 화면은 같음)
       // 방금 넘어온 직후(0.7초)에는 되돌아가려면 0.6m 더 넘어가야 함 → 문턱에서 안팎을 매 프레임 왔다 갔다 하며 캐릭터가 도는 현상 방지
