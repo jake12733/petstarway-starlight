@@ -553,7 +553,9 @@ const SIGNS = {
     promoLoad();
     const used = new Set();
     const take = (pools) => { for (const P of pools) { const id = P.find((x) => !used.has(x)); if (id) { used.add(id); return id; } } return PA[used.size % PA.length]; };
-    let k = 0, nv = 0, ns = 0;
+    let k = 0, nv = 0, ns = 0, ci = 0;
+    // 문구는 칸 순서대로 하나씩 이어서 써서 이웃한 칸끼리 같은 문구가 안 나오게
+    const nextCap = () => CAPS[(ci++ * 8) % CAPS.length];
     root.traverse((o) => {
       if (!o.isMesh || !/^LED_/.test(o.name)) return;
       o.geometry.computeBoundingBox(); const sz = o.geometry.boundingBox.getSize(new T.Vector3());
@@ -563,11 +565,11 @@ const SIGNS = {
       const wideP = a > 1.25 ? [PA, PB] : a < 0.75 ? [PC, PB, PA] : [PB, PA];
       let prog, video = k % 5 === 2;
       if (video) {
-        prog = nv === 2 ? { clip: { ...TOUR, pal: PAL[0] } } : { clip: { end: ['brand', 'light', 'brand', 'themes'][nv % 4], pal: PAL[nv % PAL.length], shots: [0, 1, 2].map((j) => [take(wideP), CAPS[(nv * 5 + j * 3) % CAPS.length]]) } };
+        prog = nv === 2 ? { clip: { ...TOUR, pal: PAL[0] } } : { clip: { end: ['brand', 'light', 'brand', 'themes'][nv % 4], pal: PAL[nv % PAL.length], shots: [0, 1, 2].map(() => [take(wideP), nextCap()]) } };
         nv++;
       } else {
         const lay = a > 1.3 ? [0, 2, 1, 3, 0, 2][ns % 6] : [0, 3, 1, 0, 3][ns % 5];
-        prog = { img: take(wideP), lay, pal: (ns * 2 + 1) % PAL.length, cap: CAPS[(ns * 4 + 2) % CAPS.length], corner: ns % 2 };
+        prog = { img: take(wideP), lay, pal: (ns * 2 + 1) % PAL.length, cap: lay === 1 ? '' : nextCap(), corner: ns % 2 };
         ns++;
       }
       const L = { c, g: c.getContext('2d'), tex, prog, seed: k, dirty: false, mat: new T.MeshBasicMaterial({ map: tex, color: 0xf2f2f2, toneMapped: false, fog: true }) };
