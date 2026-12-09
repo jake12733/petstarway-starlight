@@ -440,6 +440,77 @@ const SIGNS = {
       g.fillStyle = '#ff9fb8'; g.beginPath(); g.arc(98, 98, 6, 0, Math.PI * 2); g.fill(); g.fillStyle = '#7fbf7f'; g.fillRect(97, 102, 2, 10);
     });
   }
+
+  // ---- 움푹 들어간 봉안함 칸 (2026-12-09): 납작한 상자에 그림 붙인 것 → 앞 금테 + 안쪽 벽 + 뒤판(사진 · 꽃 · 촛불) + 3D 유골함
+  // 칸 하나 = 삼각형 26개(금테 · 안쪽 벽 · 뒤판 3그룹), 유골함은 따로 인스턴스로. 뒤(z 0) = 벽에 붙는 면, 앞(z D) = 금테
+  function cubbyGeo(w, h, D, t, back = 0.02) {
+    const pos = [[], [], []], nor = [[], [], []], uv = [[], [], []];
+    const quad = (gi, a, b, c, d, n) => {
+      const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ac = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const cr = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]];
+      let v = [a, b, c, d], tu = [[0, 0], [1, 0], [1, 1], [0, 1]];
+      if (cr[0] * n[0] + cr[1] * n[1] + cr[2] * n[2] < 0) { v = [a, d, c, b]; tu = [tu[0], tu[3], tu[2], tu[1]]; }
+      for (const k of [0, 1, 2, 0, 2, 3]) { pos[gi].push(...v[k]); nor[gi].push(...n); uv[gi].push(...tu[k]); }
+    };
+    const W = w / 2, H2 = h / 2, iw = W - t, ih = H2 - t;
+    quad(0, [-W, ih, D], [W, ih, D], [W, H2, D], [-W, H2, D], [0, 0, 1]);
+    quad(0, [-W, -H2, D], [W, -H2, D], [W, -ih, D], [-W, -ih, D], [0, 0, 1]);
+    quad(0, [-W, -ih, D], [-iw, -ih, D], [-iw, ih, D], [-W, ih, D], [0, 0, 1]);
+    quad(0, [iw, -ih, D], [W, -ih, D], [W, ih, D], [iw, ih, D], [0, 0, 1]);
+    quad(0, [-W, H2, 0], [W, H2, 0], [W, H2, D], [-W, H2, D], [0, 1, 0]);
+    quad(0, [-W, -H2, 0], [W, -H2, 0], [W, -H2, D], [-W, -H2, D], [0, -1, 0]);
+    quad(0, [-W, -H2, 0], [-W, H2, 0], [-W, H2, D], [-W, -H2, D], [-1, 0, 0]);
+    quad(0, [W, -H2, 0], [W, H2, 0], [W, H2, D], [W, -H2, D], [1, 0, 0]);
+    // 안쪽 벽: uv v = 0 뒤 → 1 앞 (안쪽일수록 어둡게)
+    quad(1, [-iw, ih, back], [iw, ih, back], [iw, ih, D], [-iw, ih, D], [0, -1, 0]);
+    quad(1, [-iw, -ih, back], [iw, -ih, back], [iw, -ih, D], [-iw, -ih, D], [0, 1, 0]);
+    quad(1, [-iw, -ih, back], [-iw, ih, back], [-iw, ih, D], [-iw, -ih, D], [1, 0, 0]);
+    quad(1, [iw, -ih, back], [iw, ih, back], [iw, ih, D], [iw, -ih, D], [-1, 0, 0]);
+    quad(2, [-iw, -ih, back], [iw, -ih, back], [iw, ih, back], [-iw, ih, back], [0, 0, 1]);
+    const g = new T.BufferGeometry(), P = [], N = [], UV = []; let start = 0;
+    for (let i = 0; i < 3; i++) { P.push(...pos[i]); N.push(...nor[i]); UV.push(...uv[i]); const cnt = pos[i].length / 3; g.addGroup(start, cnt, i); start += cnt; }
+    g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2));
+    g.computeBoundingSphere(); g.userData.inner = [iw, ih]; return g;
+  }
+  // 유골함 (높이 1 기준 모양) + 금빛 뚜껑 손잡이
+  const URN_PROFILE = [[0, 0], [0.3, 0], [0.33, 0.05], [0.25, 0.12], [0.37, 0.33], [0.41, 0.55], [0.33, 0.75], [0.19, 0.84], [0.22, 0.9], [0, 0.93]].map(([x, y]) => new T.Vector2(x, y));
+  const urnGeo = () => new T.LatheGeometry(URN_PROFILE, 10);
+  const urnKnobGeo = () => { const k = new T.SphereGeometry(0.085, 8, 5); k.translate(0, 0.98, 0); return k; };
+  let cubbyMats = null;
+  function cubbyMaterials() {
+    if (cubbyMats) return cubbyMats;
+    const inner = canvasTex(4, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#6b4a2c'); gr.addColorStop(1, '#1c120a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    inner.wrapS = inner.wrapT = T.ClampToEdgeWrapping;
+    const back = (W, H) => { const t = canvasTex(W, H, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#24170d'); gr.addColorStop(1, '#3a2614'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      const lg = g.createRadialGradient(w / 2, h * 0.7, 4, w / 2, h * 0.6, h * 0.75); lg.addColorStop(0, 'rgba(255,214,150,.75)'); lg.addColorStop(1, 'rgba(255,214,150,0)'); g.fillStyle = lg; g.fillRect(0, 0, w, h);
+      const wide = w > h * 1.5, fw = wide ? h * 0.42 : w * 0.24, fh = fw * 1.25, fx = wide ? w * 0.1 : w * 0.08, fy = wide ? h * 0.18 : h * 0.08;
+      g.fillStyle = '#d4ab52'; g.fillRect(fx, fy, fw, fh); g.fillStyle = '#1b2a6e'; g.fillRect(fx + fw * 0.1, fy + fw * 0.1, fw * 0.8, fh - fw * 0.2); paw(g, fx + fw / 2, fy + fh / 2, fw * 0.32, 'rgba(255,255,255,.9)');
+      const cx = wide ? w * 0.74 : w * 0.16, cy = h * 0.92, cs = wide ? h * 0.1 : w * 0.05;
+      g.fillStyle = '#fff3d6'; g.fillRect(cx - cs / 2, cy - cs * 3, cs, cs * 3); g.fillStyle = '#ffcf70'; g.beginPath(); g.ellipse(cx, cy - cs * 3.6, cs * 0.45, cs * 0.8, 0, 0, Math.PI * 2); g.fill();
+      const vx = wide ? w * 0.86 : w * 0.82, vs = wide ? h * 0.13 : w * 0.07;
+      g.fillStyle = '#7fbf7f'; for (const dx of [-1, 0, 1]) g.fillRect(vx + dx * vs * 0.5 - 1, cy - vs * 3.6, 2, vs * 2.4);
+      for (const [dx, dy, c] of [[-0.6, -3.9, '#ff9fb8'], [0.6, -3.8, '#ffd0dc'], [0, -4.4, '#ff7fa0'], [-0.2, -3.4, '#ffe0a0'], [0.5, -4.3, '#ffb0c8']]) { g.fillStyle = c; g.beginPath(); g.arc(vx + dx * vs, cy + dy * vs, vs * 0.45, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#f4efe6'; g.fillRect(vx - vs * 0.55, cy - vs * 1.3, vs * 1.1, vs * 1.3);
+    }); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; return t; };
+    const gold = new T.MeshStandardMaterial({ color: 0xd9b25a, metalness: 0.85, roughness: 0.3, emissive: 0x4a3008, emissiveIntensity: 0.35 });
+    const wall = new T.MeshStandardMaterial({ map: inner, emissiveMap: inner, emissive: 0xffffff, emissiveIntensity: 0.18, roughness: 0.85 });
+    const mk = (tex) => new T.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.6 });
+    cubbyMats = {
+      wide: [gold, wall, mk(back(512, 212))], square: [gold, wall, mk(back(256, 256))],
+      urn: new T.MeshStandardMaterial({ color: 0xf6f1e8, roughness: 0.32, metalness: 0.05, emissive: 0x3a3026, emissiveIntensity: 0.35 }),
+      knob: gold,
+    };
+    return cubbyMats;
+  }
+  // 칸 목록 → 유골함 인스턴스 (list: { p: Vector3 원점(벽 쪽), q: 회전 }) — 칸 크기에 맞춰 크기 · 위치
+  function urnsFor(list, ih, D, hgt) {
+    const M = cubbyMaterials(), um = new T.InstancedMesh(urnGeo(), M.urn, list.length), km = new T.InstancedMesh(urnKnobGeo(), M.knob, list.length);
+    const m4 = new T.Matrix4(), off = new T.Vector3(), sc = new T.Vector3(hgt, hgt, hgt);
+    list.forEach(({ p, q }, i) => { off.set(0, -ih + 0.005, D * 0.52).applyQuaternion(q).add(p); m4.compose(off, q, sc); um.setMatrixAt(i, m4); km.setMatrixAt(i, m4); });
+    for (const m of [um, km]) { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); }
+    return [um, km];
+  }
   function niches() {
     const list = [], Y0 = H.y, rows = 11, pitch = 0.8, nw = 0.72, base = Y0 + 0.6;
     const gaps = [-14, -10, -6, -2, 2, 6, 10, 14].map(wx);
@@ -453,19 +524,19 @@ const SIGNS = {
       col = 0;
       for (const [a, b] of segsZ(H.z0 + 0.1, H.z1 - 0.1)) { const n = Math.floor((b - a) / pitch); const o = a + ((b - a) - n * pitch) / 2 + pitch / 2; for (let i = 0; i < n; i++) { col++; for (let r = 0; r < rows; r++) list.push({ wall, x, z: o + i * pitch, nx, nz: 0, col, row: r + 1 }); } }
     }
-    const geo = new T.BoxGeometry(nw, nw, 0.1);
-    const mat = new T.MeshStandardMaterial({ map: nicheTex(), roughness: 0.6, emissive: 0xfff1dc, emissiveIntensity: 0.22 });
-    const im = new T.InstancedMesh(geo, mat, list.length); im.name = 't4-niches';
+    const WD = 0.2, geo = cubbyGeo(nw, nw, WD, 0.04); // 움푹 들어간 칸 (깊이 20cm, 선반 앞면과 맞춤)
+    const im = new T.InstancedMesh(geo, cubbyMaterials().square, list.length); im.name = 't4-niches';
+    const urnList = [];
     const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), col3 = new T.Color();
     const WN = { N: '북쪽', W: '서쪽', E: '동쪽' };
     list.forEach((n, i) => {
       n.y = base + (n.row - 1) * pitch; e.set(0, Math.atan2(n.nx, n.nz), 0); q.setFromEuler(e);
-      m4.compose(new T.Vector3(n.x + n.nx * 0.05, n.y, n.z + n.nz * 0.05), q, new T.Vector3(1, 1, 1)); im.setMatrixAt(i, m4);
-      col3.setHSL(0.09 + rnd() * 0.03, 0.2, 0.93 + rnd() * 0.07); im.setColorAt(i, col3);
+      const o = new T.Vector3(n.x - n.nx * 0.05, n.y, n.z - n.nz * 0.05); m4.compose(o, q, new T.Vector3(1, 1, 1)); im.setMatrixAt(i, m4); urnList.push({ p: o, q: q.clone() });
       n.id = `T4-${n.wall}${String(n.col).padStart(2, '0')}-${n.row}`; n.label = `백악관 기념관 ${WN[n.wall]} 벽 ${n.col}열 · ${n.row}단`; n.inst = i;
       NICHES.push(n);
     });
     im.receiveShadow = true; scene.add(im); nicheMesh = im; pickables.push({ mesh: im, kind: 'niche' });
+    { const [um, km] = urnsFor(urnList, geo.userData.inner[1], WD, 0.3); scene.add(um, km); }
     // 칸 사이 흰 선반 (가로줄)
     const shelfM = new T.MeshStandardMaterial({ color: 0xfbf8f1, roughness: 0.6 });
     const shelves = new T.Group();
@@ -1068,8 +1139,19 @@ const SIGNS = {
         gb(2.4, 0.38, 0.5, MM.walnut, 0, 0.19, WL - 4.5); gb(2.3, 0.08, 0.44, NAVY, 0, 0.42, WL - 4.5);
         for (const bv of PH_WING.benches) { gb(2.3, 0.1, 0.6, MM.walnut, 0, 0.45, bv); gb(2.2, 0.08, 0.54, NAVY, 0, 0.54, bv); for (const s of [-1, 1]) gb(0.1, 0.4, 0.5, MM.walnut, s * 1.0, 0.2, bv); }
         // 이름 표지 (안쪽 끝 · 원형홀 쪽 입구 위)
-        { const sg = signSprite(PH_SIGNS.col[langIdx()](w.side), 4.4); sg.position.set(0, 4.75, -(WL - 0.9)); g.add(sg); }
-        { const [x, z] = phW2L(w, 0, -0.8); const sg = signSprite(PH_SIGNS.col[langIdx()](w.side), 4.0); sg.position.set(x, PH_WING.oh + 1.0, z); add(sg); }
+        { // 관 이름 = 문 위 벽에 단 간판 (떠 있는 이름표 대신, 2026-12-09)
+          const txt = PH_SIGNS.col[langIdx()](w.side).replace(/^\S+\s+/, ''), sub = langIdx() === 1 ? '' : PH_SIGNS.col[1](w.side).replace(/^\S+\s+/, '').toUpperCase();
+          const st = canvasTex(1024, 220, (c2, cw, chh) => {
+            const gr = c2.createLinearGradient(0, 0, 0, chh); gr.addColorStop(0, '#1d2a66'); gr.addColorStop(1, '#0e1640'); c2.fillStyle = gr; c2.fillRect(0, 0, cw, chh);
+            c2.strokeStyle = '#e2bd62'; c2.lineWidth = 10; c2.strokeRect(10, 10, cw - 20, chh - 20); c2.lineWidth = 3; c2.strokeRect(28, 28, cw - 56, chh - 56);
+            star(c2, 90, chh / 2, 26, '#f3d27a'); star(c2, cw - 90, chh / 2, 26, '#f3d27a');
+            c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillStyle = '#f6dc8e';
+            c2.font = `700 ${sub ? 78 : 86}px Georgia, 'Noto Serif KR', 'Malgun Gothic', serif`; c2.fillText(txt, cw / 2, sub ? 92 : chh / 2 + 4, cw - 240);
+            if (sub) { c2.font = "600 34px Georgia, 'Times New Roman', serif"; c2.fillStyle = '#d9c38a'; c2.fillText(sub, cw / 2, 164, cw - 260); }
+          }); st.wrapS = st.wrapT = T.ClampToEdgeWrapping;
+          gb(3.9, 0.98, 0.08, MM.gold, 0, 6.45, -0.6);
+          const sb = new T.Mesh(new T.PlaneGeometry(3.7, 0.8), sm({ map: st, emissiveMap: st, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.5 })); sb.position.set(0, 6.45, 0.65); g.add(sb);
+        }
         // 문틀: 대리석 기둥 + 금 상인방
         { const OW = PH_WING.ow, OH = PH_WING.oh; for (const s of [-1, 1]) { gc(0.3, 0.3, OH, MM.marble, s * (OW / 2 + 0.3), OH / 2, -0.3, 18); gc(0.42, 0.42, 0.3, MM.gold, s * (OW / 2 + 0.3), 0.15, -0.3); gb(0.7, 0.3, 0.5, MM.gold, s * (OW / 2 + 0.3), OH - 0.05, -0.33); } gb(OW + 1.4, 0.42, 0.5, MM.gold, 0, OH + 0.2, -0.33); gb(OW + 1.0, 0.12, 0.44, MM.marble, 0, OH + 0.47, -0.33); } // 깊이를 줄여 날개 안쪽 벽 · 아치 끝판과 겹치지 않게 (겹치면 줄무늬로 깜빡임)
         // 봉안함 자리 목록 (왼쪽 벽 1~25열, 오른쪽 벽 26~50열)
@@ -1084,13 +1166,15 @@ const SIGNS = {
           }
         }
       }
-      const nim = new T.InstancedMesh(new T.BoxGeometry(PH_NB.cw, PH_NB.ch, 0.1), NM, nlist.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), cc = new T.Color();
+      const PD2 = 0.3, cgeo = cubbyGeo(PH_NB.cw, PH_NB.ch, PD2, 0.045); // 움푹 들어간 칸 (깊이 30cm, 벽 기둥 앞면과 맞춤)
+      const nim = new T.InstancedMesh(cgeo, cubbyMaterials().wide, nlist.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), cc = new T.Color(); const urnBy = {};
       nlist.forEach((n, i) => {
-        n.ry = Math.atan2(n.fx, n.fz); q.setFromEuler(e.set(0, n.ry, 0)); m4.compose(new T.Vector3(n.lx + n.fx * 0.05, n.y, n.lz + n.fz * 0.05), q, new T.Vector3(1, 1, 1)); nim.setMatrixAt(i, m4);
-        cc.setHSL(0.1, 0.25, 0.9 + rnd() * 0.1); nim.setColorAt(i, cc);
+        n.ry = Math.atan2(n.fx, n.fz); q.setFromEuler(e.set(0, n.ry, 0)); const o = new T.Vector3(n.lx - n.fx * 0.075, n.y, n.lz - n.fz * 0.075); m4.compose(o, q, new T.Vector3(1, 1, 1)); nim.setMatrixAt(i, m4);
+        (urnBy[n.hall] = urnBy[n.hall] || []).push({ p: o, q: q.clone() });
         n.id = `PT-${n.hall}-${String(n.col).padStart(2, '0')}-${n.row}`; n.inst = i;
       });
       add(nim); phNiches = nlist; pickables.push({ mesh: nim, kind: 'pniche' });
+      for (const k in urnBy) for (const m of urnsFor(urnBy[k], cgeo.userData.inner[1], PD2, 0.36)) add(m); // 관마다 따로 → 안 보이는 관은 안 그림
       phSel = new T.Mesh(new T.BoxGeometry(PH_NB.cw + 0.06, PH_NB.ch + 0.06, 0.14), new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.5, depthWrite: false })); phSel.visible = false; add(phSel);
     }
     // ---- 꼭짓점 대리석 기둥 · 천장 · 별 돔 · 천창
@@ -1124,7 +1208,6 @@ const SIGNS = {
       if (i) { const g2 = g.clone(), ix = g2.index.array; for (let j = 0; j < ix.length; j += 3) { const t0 = ix[j + 1]; ix[j + 1] = ix[j + 2]; ix[j + 2] = t0; } const uv2 = g2.attributes.uv; for (let j = 0; j < uv2.count; j++) uv2.setX(j, 1 - uv2.getX(j)); g2.computeVertexNormals(); const bm = add(new T.Mesh(g2, fm.material)); bm.position.copy(fm.position); bm.rotation.y = fm.rotation.y; }
     });
     // ---- 이름표 · 샹들리에 빛
-    { const sg = signSprite(PH_SIGNS.title[langIdx()], 7.2); sg.position.set(0, 8.1, cz - 9.2); add(sg); }
     for (const [x, y, z, k] of PH_CHAND) glow(0xffe2a8, 3.2 * k, x, y + 1.5 * k, z, 0.55);
     phMergeStatic();
   }
@@ -1239,8 +1322,7 @@ const SIGNS = {
       box(pg, PG_HW * 2 + 0.84, 0.42, JD, MARB, 0, PG_H + 0.21, -JD / 2);
       box(pg, 4.4, 0.42, 0.24, GOLD, 0, PG_H + 0.2, 0.08); for (const s2 of [-1, 1]) box(pg, 0.38, PG_H + 0.4, 0.24, GOLD, s2 * (PG_HW + 0.19), (PG_H + 0.4) / 2, 0.08);
       pgOutBox = new T.Mesh(new T.BoxGeometry(PG_HW * 2 - 0.03, PG_H - 0.04, 0.8), pgMat()); pgOutBox.position.set(0, PG_H / 2, -0.4); pg.add(pgOutBox); // 문틀 안쪽 면과 겹쳐 깜빡이지 않게 살짝 작게
-      const sg = signSprite(PH_SIGNS.enter[li], 5.0); sg.position.set(0, PG_H + 1.6, 0.4); pg.add(sg);
-      pickables.push({ mesh: pgOutBox, kind: 'phenter' }); pickables.push({ mesh: sg, kind: 'phenter' });
+      pickables.push({ mesh: pgOutBox, kind: 'phenter' });
     }
   }
 
@@ -1286,13 +1368,13 @@ const SIGNS = {
         if (h.distance > 18) return false;
         const n = NICHES.find((v) => v.inst === h.instanceId); if (!n) return false;
         selected = NICHES.indexOf(n);
-        selMarker.position.set(n.x + n.nx * 0.09, n.y, n.z + n.nz * 0.09); selMarker.rotation.y = Math.atan2(n.nx, n.nz); selMarker.visible = true;
+        selMarker.position.set(n.x + n.nx * 0.12, n.y, n.z + n.nz * 0.12); selMarker.rotation.y = Math.atan2(n.nx, n.nz); selMarker.visible = true;
         notify(`🏮 ${n.label} (${n.id}) · 빈 자리`); return true;
       }
       if (p.kind === 'pniche') {
         if (h.distance > 18) return false;
         const n = phNiches.find((v) => v.inst === h.instanceId); if (!n || !phSel) return false;
-        phSel.position.set(n.lx + n.fx * 0.09, n.y, n.lz + n.fz * 0.09); phSel.rotation.y = n.ry; phSel.visible = true; selMarker && (selMarker.visible = false);
+        phSel.position.set(n.lx + n.fx * 0.18, n.y, n.lz + n.fz * 0.18); phSel.rotation.y = n.ry; phSel.visible = true; selMarker && (selMarker.visible = false);
         notify(MSG_PNICHE[langIdx()](n)); return true;
       }
       if (p.kind === 'desk') { onFacility('desk'); return true; }
