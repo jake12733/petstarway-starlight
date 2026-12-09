@@ -123,8 +123,8 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const pgRT = new T.WebGLRenderTarget(4, 4), PG_U = { tMap: { value: pgRT.texture }, res: { value: new T.Vector2(1, 1) }, uGlow: { value: 1 } };
   const pgMat = () => new T.ShaderMaterial({ side: T.BackSide, uniforms: PG_U, vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: 'uniform sampler2D tMap;uniform vec2 res;uniform float uGlow;void main(){vec4 c=texture2D(tMap,gl_FragCoord.xy/res);gl_FragColor=vec4(mix(c.rgb,vec3(1.,.82,.55),uGlow),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
-  let pgOutBox = null, pgInBox = null;
-  const pgCam = new T.PerspectiveCamera(), pgV = new T.Vector2(), pgFr = new T.Frustum(), pgPM = new T.Matrix4(), pgMW = new T.Matrix4(), pgVP = new T.Vector3(), pgVQ = new T.Quaternion();
+  let pgOutBox = null, pgInBox = null, pgJumpT = -1e9, pgNoteT = -1e9;
+  const pgCam = new T.PerspectiveCamera(), pgV = new T.Vector2(), pgFr = new T.Frustum(), pgPM = new T.Matrix4(), pgMW = new T.Matrix4(), pgVP = new T.Vector3(), pgVQ = new T.Quaternion(), pgVR = new T.Euler();
   const inPH = (x, z) => Math.abs(x - PHL.x) < 62 && z - PHL.z > -74 && z - PHL.z < 36;
   function phWing(lx, lz, r) {
     for (const w of PH_WINGS) { const [u, v] = phWL(w, lx, lz); if (v < -(r + 0.6) || v > PH_WING.L - 0.35 - r) continue; if (Math.abs(u) < (v > 0.35 + r ? PH_WING.W / 2 - 0.45 : PH_WING.ow / 2 - 0.1) - r) return w; }
@@ -185,8 +185,8 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
       const [ox, oz] = pgOut(x, z); return blocked(ox, oz, y, forCam);
     }
     if (!inPH(x, z)) { const [a, b] = pgAB(x, z); if (b > -0.25 - r && b < 14 && Math.abs(a) < 7) { // 정문: 문 틀 옆은 막고, 문 안쪽은 실내 회랑으로
-      if (Math.abs(a) > PG_HW - r || (forCam && b > -0.3 && y > PG_H - 0.2)) return true;
-      if (b > 0) { const [ix, iz] = pgIn(x, z); return blocked(ix, iz, y, forCam); }
+      if (b > 0) { const [ix, iz] = pgIn(x, z); return blocked(ix, iz, y, forCam); } // 문 안쪽 = 실내 회랑 벽 기준 (비스듬히 들어가도 걸리지 않음)
+      if (Math.abs(a) > PG_HW - r || (forCam && y > PG_H - 0.2)) return true;
     } }
     if (inPH(x, z)) return forCam ? !phRoom(x - PHL.x, z - PHL.z, 0.15) || y > PH_DIM.ch - 0.3 && Math.abs(x - PHL.x) < 5 && z - PHL.z > PH_DIM.cz + PH_DIM.a : !phWalk(x - PHL.x, z - PHL.z, r);
     { // 다리: 가운데는 걸을 수 있고, 난간 · 기둥은 막힘. 카메라는 다리 옆 바다 위도 허용
@@ -656,15 +656,16 @@ const SIGNS = {
     const inside = phInside, box2 = inside ? pgInBox : pgOutBox, other = inside ? pgOutBox : pgInBox; if (!box2) return;
     const c = inside ? PG_I : PG_O;
     camera.updateMatrixWorld();
-    const front = inside ? camera.position.z < PG_I[1] + 0.02 : pgAB(camera.position.x, camera.position.z)[1] < 0.02;
+    const past = inside ? camera.position.z - PG_I[1] : pgAB(camera.position.x, camera.position.z)[1]; // 카메라가 문 평면을 넘어간 깊이 (보통 음수)
+    const front = past < 0.75;
     pgFr.setFromProjectionMatrix(pgPM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     if (!front || !pgFr.intersectsObject(box2)) return;
     if (Math.hypot(camera.position.x - c[0], camera.position.z - c[1]) > 110) { PG_U.uGlow.value = 1; return; }
     PG_U.uGlow.value = 0;
     const Mx = inside ? pgMi : pgM, q = inside ? pgQOut : pgQIn;
     pgMW.multiplyMatrices(Mx, camera.matrixWorld); pgMW.decompose(pgCam.position, pgCam.quaternion, pgCam.scale); pgCam.updateMatrixWorld();
-    pgCam.fov = camera.fov; pgCam.aspect = camera.aspect; pgCam.near = 0.05; pgCam.far = inside ? 450 : 75; pgCam.updateProjectionMatrix();
-    { // 비스듬한 근평면 (three.js Reflector와 같은 방식)
+    pgCam.fov = camera.fov; pgCam.aspect = camera.aspect; pgCam.near = 0.05; pgCam.far = inside ? 420 : 62; pgCam.updateProjectionMatrix();
+    if (past < -0.02) { // 비스듬한 근평면 (three.js Reflector와 같은 방식) — 카메라가 문 앞에 있을 때만
       if (inside) { pgN.set(PBR.nx, 0, PBR.nz); pgP.set(PG_O[0], 0, PG_O[1]); } else { pgN.set(0, 0, -1); pgP.set(PG_I[0], 0, PG_I[1]); }
       pgPl.setFromNormalAndCoplanarPoint(pgN, pgP).applyMatrix4(pgCam.matrixWorldInverse);
       pgV4.set(pgPl.normal.x, pgPl.normal.y, pgPl.normal.z, pgPl.constant);
@@ -674,17 +675,18 @@ const SIGNS = {
       e[2] = pgV4.x; e[6] = pgV4.y; e[10] = pgV4.z + 1; e[14] = pgV4.w;
       pgCam.projectionMatrixInverse.copy(pgCam.projectionMatrix).invert();
     }
-    renderer.getDrawingBufferSize(pgV); const rw = Math.max(4, Math.floor(pgV.x * 0.7)), rh = Math.max(4, Math.floor(pgV.y * 0.7));
+    renderer.getDrawingBufferSize(pgV); const rw = Math.max(4, Math.floor(pgV.x * 0.6)), rh = Math.max(4, Math.floor(pgV.y * 0.6));
     if (pgRT.width !== rw || pgRT.height !== rh) pgRT.setSize(rw, rh); PG_U.res.value.copy(pgV);
     // 캐릭터: 반대편으로 옮겨서 같이 그림 (근평면이 문 앞쪽 부분을 잘라 줌)
-    const g = visitor?.g; if (g) { pgVP.copy(g.position); pgVQ.copy(g.quaternion); g.position.applyMatrix4(Mx); g.quaternion.premultiply(q); }
+    // 회전은 쿼터니언이 아니라 Euler(y)로 저장 · 복원 (쿼터니언을 되돌리면 x · z가 180°로 바뀌어 캐릭터가 옆으로/거꾸로 돌아감)
+    const g = visitor?.g; if (g) { pgVP.copy(g.position); pgVR.copy(g.rotation); g.position.applyMatrix4(Mx); g.rotation.y += inside ? PG_TH : -PG_TH; }
     lightMode(!inside, inside); if (phGroup) phGroup.visible = !inside; box2.visible = false; if (other) other.visible = false;
     const sb = sea && inside ? sea.onBeforeRender : null; if (sb) sea.onBeforeRender = () => {}; // 문 너머 바다는 지난 반사 화면 재사용 (렌더 한 번 아낌)
     const su = renderer.shadowMap.needsUpdate, prevRT = renderer.getRenderTarget(); renderer.shadowMap.needsUpdate = false;
     renderer.setRenderTarget(pgRT); renderer.clear(); renderer.render(scene, pgCam); renderer.setRenderTarget(prevRT);
     renderer.shadowMap.needsUpdate = su; if (sb) sea.onBeforeRender = sb;
     lightMode(inside, pgDoorLit); if (phGroup) phGroup.visible = inside; box2.visible = true; if (other) other.visible = true;
-    if (g) { g.position.copy(pgVP); g.quaternion.copy(pgVQ); }
+    if (g) { g.position.copy(pgVP); g.rotation.copy(pgVR); }
   }
   function portalJump(Mx, q, dYaw) {
     const p = new T.Vector3(player.x, player.y, player.z).applyMatrix4(Mx); player.x = p.x; player.z = p.z;
@@ -831,7 +833,7 @@ const SIGNS = {
       for (const s2 of [-1, 1]) { wall(s2 * 5, ZE, s2 * PG_HW, ZE, 0, 2.6, MM.wood, 2.4, 2.6); wall(s2 * 5, ZE, s2 * PG_HW, ZE, 2.6, CH, MM.plaster, 1.6, 1.6); }
       wall(-PG_HW, ZE, PG_HW, ZE, PG_H, CH, MM.plaster, 1.6, 1.6); rail(-5, ZE, 5, ZE, CH - 0.18, 0, -1, 0.3);
       box(4.4, 0.42, 0.24, MM.gold, 0, PG_H + 0.2, ZE - 0.1); for (const s2 of [-1, 1]) box(0.38, PG_H + 0.4, 0.24, MM.gold, s2 * (PG_HW + 0.19), (PG_H + 0.4) / 2, ZE - 0.1);
-      pgInBox = add(new T.Mesh(new T.BoxGeometry(PG_HW * 2, PG_H, 0.5), pgMat())); pgInBox.position.set(0, PG_H / 2, ZE + 0.25);
+      pgInBox = add(new T.Mesh(new T.BoxGeometry(PG_HW * 2 - 0.03, PG_H - 0.04, 0.8), pgMat())); pgInBox.position.set(0, PG_H / 2, ZE + 0.4); // 벽 · 문틀과 겹치지 않게 살짝 작게
       const sg = signSprite(PH_SIGNS.exit[langIdx()], 3.6); sg.position.set(0, PG_H + 1.0, ZE - 0.4); add(sg); pickables.push({ mesh: sg, kind: 'phexit' });
     }
     // ---- 회랑 기둥(대리석 붙임기둥 + 금 머리) · 액자 · 배너 · 벽등 · 벤치
@@ -1098,7 +1100,7 @@ const SIGNS = {
       for (const s2 of [-1, 1]) box(pg, 0.42, PG_H + 0.42, JD, MARB, s2 * (PG_HW + 0.21), (PG_H + 0.42) / 2, -JD / 2);
       box(pg, PG_HW * 2 + 0.84, 0.42, JD, MARB, 0, PG_H + 0.21, -JD / 2);
       box(pg, 4.4, 0.42, 0.24, GOLD, 0, PG_H + 0.2, 0.08); for (const s2 of [-1, 1]) box(pg, 0.38, PG_H + 0.4, 0.24, GOLD, s2 * (PG_HW + 0.19), (PG_H + 0.4) / 2, 0.08);
-      pgOutBox = new T.Mesh(new T.BoxGeometry(PG_HW * 2, PG_H, 0.5), pgMat()); pgOutBox.position.set(0, PG_H / 2, -0.25); pg.add(pgOutBox);
+      pgOutBox = new T.Mesh(new T.BoxGeometry(PG_HW * 2 - 0.03, PG_H - 0.04, 0.8), pgMat()); pgOutBox.position.set(0, PG_H / 2, -0.4); pg.add(pgOutBox); // 문틀 안쪽 면과 겹쳐 깜빡이지 않게 살짝 작게
       const sg = signSprite(PH_SIGNS.enter[li], 5.0); sg.position.set(0, PG_H + 1.6, 0.4); pg.add(sg);
       pickables.push({ mesh: pgOutBox, kind: 'phenter' }); pickables.push({ mesh: sg, kind: 'phenter' });
     }
@@ -1253,8 +1255,10 @@ const SIGNS = {
     }
     if (phGroup) { // 펜타곤 내부: 들어가고 나오는 문 · 실내 조명 전환 · 별 · 촛불
       // 카메라가 문 평면을 넘으면 캐릭터 · 카메라를 반대편으로 그대로 옮김 (보이는 화면은 같음)
-      if (!inPH(player.x, player.z)) { const [ca, cb] = pgAB(camPos.x, camPos.z); if (cb > 0 && cb < 8 && Math.abs(ca) < PG_HW + 1.5) { portalJump(pgM, pgQIn, -PG_TH); notify(PH_SIGNS.title[langIdx()]); } }
-      else if (camPos.z - PHL.z > PH_DIM.zEnd && camPos.z - PHL.z < PH_DIM.zEnd + 8 && Math.abs(camPos.x - PHL.x) < PG_HW + 1.5) portalJump(pgMi, pgQOut, PG_TH);
+      // 방금 넘어온 직후(0.7초)에는 되돌아가려면 0.6m 더 넘어가야 함 → 문턱에서 안팎을 매 프레임 왔다 갔다 하며 캐릭터가 도는 현상 방지
+      const need = t - pgJumpT < 0.7 ? 0.6 : 0.04;
+      if (!inPH(player.x, player.z)) { const [ca, cb] = pgAB(camPos.x, camPos.z); if (cb > need && cb < 8 && Math.abs(ca) < PG_HW + 1.5) { portalJump(pgM, pgQIn, -PG_TH); pgJumpT = t; if (t - pgNoteT > 30) { pgNoteT = t; notify(PH_SIGNS.title[langIdx()]); } } }
+      else { const dz = camPos.z - PHL.z - PH_DIM.zEnd; if (dz > need && dz < 8 && Math.abs(camPos.x - PHL.x) < PG_HW + 1.5) { portalJump(pgMi, pgQOut, PG_TH); pgJumpT = t; } }
       const inside = inPH(player.x, player.z); if (inside !== phInside) phSet(inside);
       if (!phInside && pgNearDoor() !== pgDoorLit) { pgDoorLit = !pgDoorLit; lightMode(false, pgDoorLit); }
       phGroup.visible = phInside;
