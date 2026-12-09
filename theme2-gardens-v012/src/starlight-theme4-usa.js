@@ -1037,8 +1037,8 @@ const SIGNS = {
       const me = new T.Mesh(ge, m); me.receiveShadow = true; g.add(me); return me;
     };
     ribbon(-W / 2, W / 2, 0.0, PAVE, -1.6, L1 + 0.6);                 // 다리 위 포장
-    ribbon(-0.9, 0.9, 0.01, NAVY, 0.2, L1 - 0.2);                   // 남색 카펫
-    for (const s2 of [-1, 1]) ribbon(s2 > 0 ? 0.9 : -1.02, s2 > 0 ? 1.02 : -0.9, 0.012, GLINE, 0.2, L1 - 0.2); // 금 줄
+    ribbon(-0.9, 0.9, 0.01, NAVY, 0.2, L1 + 0.5);                   // 남색 카펫 (섬 길로 이어짐)
+    for (const s2 of [-1, 1]) ribbon(s2 > 0 ? 0.9 : -1.02, s2 > 0 ? 1.02 : -0.9, 0.012, GLINE, 0.2, L1 + 0.5); // 금 줄
     // ---- 난간: 받침 · 난간동자(기둥) · 손잡이 (InstancedMesh)
     {
       const NS = 44, unit = new T.BoxGeometry(1, 1, 1), plinth = new T.InstancedMesh(unit, STONE, NS * 2), rail = new T.InstancedMesh(unit, MARB, NS * 2);
@@ -1073,6 +1073,9 @@ const SIGNS = {
       const pl = new T.Mesh(ge, PAVE), m = st + len / 2; pl.position.set(Wk.a[0] + Wk.dx * m, 0.025, Wk.a[1] + Wk.dz * m); pl.rotation.y = Math.atan2(Wk.dx, Wk.dz); pl.receiveShadow = true; scene.add(pl);
       // 다리 끝과 이어지는 부분 메우기 (반원)
       const cap = new T.Mesh(new T.CircleGeometry(ws / 2 + 0.3, 28), PAVE); cap.rotation.x = -Math.PI / 2; cap.position.set(Wk.a[0], 0.022, Wk.a[1]); scene.add(cap);
+      // 다리의 남색 카펫 + 금 줄을 정문까지 그대로 이어서 깖
+      const strip = (w, m, off, y) => { const sl = Wk.L - 0.1 - 0.4, g2 = new T.PlaneGeometry(w, sl); g2.rotateX(-Math.PI / 2); const me = new T.Mesh(g2, m), mm = 0.4 + sl / 2; me.position.set(Wk.a[0] + Wk.dx * mm + Wk.dz * off, y, Wk.a[1] + Wk.dz * mm - Wk.dx * off); me.rotation.y = pl.rotation.y; me.receiveShadow = true; scene.add(me); };
+      strip(1.8, NAVY, 0, 0.03); for (const s2 of [-1, 1]) strip(0.12, GLINE, s2 * 0.96, 0.032);
     }
     // ---- 정문: 펜타곤 벽에 금테 문 하나. 문 안으로 명예의 전당 회랑이 그대로 보이고, 걸어 들어가면 이어짐 (포털)
     {
