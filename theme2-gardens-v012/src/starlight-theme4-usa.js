@@ -690,6 +690,8 @@ const SIGNS = {
     const p = new T.Vector3(player.x, player.y, player.z).applyMatrix4(Mx); player.x = p.x; player.z = p.z;
     camPos.applyMatrix4(Mx); camera.position.copy(camPos); camera.quaternion.premultiply(q); camera.updateMatrixWorld();
     input.yaw += dYaw; setLook(input.yaw, input.pitch);
+    // 캐릭터가 바라보는 방향도 같이 돌림 (안 돌리면 문을 지난 뒤 옆으로 걷는 것처럼 보임)
+    if (visitor?.getState && visitor?.restoreState) { const st = visitor.getState(); visitor.restoreState({ heading: st.heading + dYaw, phase: st.phase }, player); }
   }
   function enterHall() {
     player.x = PHL.x; player.z = PHL.z + PH_DIM.zEnd - 4.5; player.y = 0; camInit = false; setLook(0, 0);
