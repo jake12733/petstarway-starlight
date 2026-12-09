@@ -36,7 +36,7 @@ export const USA_SPOTS = [
   { id: 'west', label: '🕯️ 기념관 서쪽 추모 벽', x: -13.5, z: -29, look: [-17, -29] },
   { id: 'east', label: '🕯️ 기념관 동쪽 추모 벽', x: 13.5, z: -29, look: [17, -29] },
   { id: 'bay', label: '🗽 바닷가 산책로 · 자유의 여신상', x: 39.6, z: 22, look: [70, -46] },
-  { id: 'bridge', label: '🌉 금문교 전망', x: 39.6, z: -30, look: [245, -210] },
+  { id: 'bridge', label: '🌉 금문교 전망', x: 39.6, z: 8, look: [245, -210] },
 ];
 
 export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '4층', nickname = null, onFacility = () => {} }) {
@@ -218,14 +218,29 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   function star(g, x, y, s, col) { g.fillStyle = col; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s * 0.42 : s; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.fill(); }
   function cat(g, x, y, s, col, stroke) { g.beginPath(); g.moveTo(x - s * 0.3, y + s * 0.5); g.quadraticCurveTo(x - s * 0.45, y - s * 0.05, x - s * 0.22, y - s * 0.25); g.lineTo(x - s * 0.3, y - s * 0.55); g.lineTo(x - s * 0.08, y - s * 0.36); g.lineTo(x + s * 0.08, y - s * 0.36); g.lineTo(x + s * 0.3, y - s * 0.55); g.lineTo(x + s * 0.22, y - s * 0.25); g.quadraticCurveTo(x + s * 0.45, y - s * 0.05, x + s * 0.3, y + s * 0.5); g.closePath(); g.moveTo(x + s * 0.3, y + s * 0.45); g.quadraticCurveTo(x + s * 0.75, y + s * 0.4, x + s * 0.6, y); if (stroke) { g.strokeStyle = col; g.stroke(); } else { g.fillStyle = col; g.fill(); } }
   function dog(g, x, y, s, col) { g.fillStyle = col; g.beginPath(); g.ellipse(x, y + s * 0.1, s * 0.5, s * 0.24, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(x + s * 0.48, y - s * 0.18, s * 0.2, s * 0.17, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(x + s * 0.38, y - s * 0.24, s * 0.08, s * 0.16, -0.5, 0, Math.PI * 2); g.fill(); for (const dx of [-0.35, -0.15, 0.2, 0.38]) g.fillRect(x + dx * s - s * 0.05, y + s * 0.2, s * 0.1, s * 0.34); g.beginPath(); g.moveTo(x - s * 0.48, y); g.quadraticCurveTo(x - s * 0.75, y - s * 0.2, x - s * 0.7, y - s * 0.4); g.lineWidth = s * 0.07; g.strokeStyle = col; g.stroke(); }
-  const MSG = ['별이 된 우리 아이를 기억해요', '언제나 사랑해', '무지개다리 너머에서 만나요', '고마웠어, 내 친구', 'PetStarway'];
+  // 캔버스에 그리는 글자(전광판·표지)는 화면 번역이 못 바꾸므로 여기서 언어별로 고름. 순서: [ko, en, ja, zh-CN, zh-TW, es, fr, de, vi]
+const LANGS = ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'];
+const langIdx = () => { try { const i = LANGS.indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko'); return i < 0 ? 0 : i; } catch (e) { return 0; } };
+const MSGS = [
+  ['별이 된 우리 아이를 기억해요', 'Remembering our pets who became stars', '星になったうちの子を想って', '怀念化作星星的毛孩子', '懷念化作星星的毛孩子', 'Recordamos a quienes se volvieron estrellas', 'En souvenir de nos compagnons devenus étoiles', 'Wir erinnern uns an unsere Sterne', 'Nhớ về những bé đã hóa thành sao'],
+  ['언제나 사랑해', 'Always loved', 'ずっと大好きだよ', '永远爱你', '永遠愛你', 'Siempre te querremos', 'Toujours aimé', 'Für immer geliebt', 'Mãi yêu thương'],
+  ['무지개다리 너머에서 만나요', 'See you over the rainbow bridge', '虹の橋の向こうで会おうね', '彩虹桥那边再见', '彩虹橋那邊再見', 'Nos vemos al otro lado del arcoíris', 'À bientôt de l’autre côté de l’arc-en-ciel', 'Wir sehen uns an der Regenbogenbrücke', 'Hẹn gặp bên kia cầu vồng'],
+  ['고마웠어, 내 친구', 'Thank you, my friend', 'ありがとう、ぼくの友だち', '谢谢你，我的朋友', '謝謝你，我的朋友', 'Gracias, amigo mío', 'Merci, mon ami', 'Danke, mein Freund', 'Cảm ơn bạn, người bạn của tôi'],
+  ['PetStarway', 'PetStarway', 'PetStarway', 'PetStarway', 'PetStarway', 'PetStarway', 'PetStarway', 'PetStarway', 'PetStarway'],
+];
+const SIGNS = {
+  hall: ['🏛️ 백악관 별빛 기념관', '🏛️ White House Starlight Memorial', '🏛️ ホワイトハウス星明かり記念館', '🏛️ 白宫星光纪念馆', '🏛️ 白宮星光紀念館', '🏛️ Memorial Estelar', '🏛️ Mémorial étoilé', '🏛️ Sternenlicht-Gedenkstätte', '🏛️ Nhà tưởng niệm Ánh sao'],
+  desk: ['💁 안내데스크', '💁 Guide Desk', '💁 案内デスク', '💁 服务台', '💁 服務台', '💁 Recepción', '💁 Accueil', '💁 Infoschalter', '💁 Quầy hướng dẫn'],
+  altar: ['📖 방명록 · 추모 제단', '📖 Guestbook · Altar', '📖 芳名録・祭壇', '📖 留言簿 · 祭坛', '📖 留言簿 · 祭壇', '📖 Libro · Altar', '📖 Livre d’or · Autel', '📖 Gästebuch · Altar', '📖 Sổ lưu niệm · Bàn thờ'],
+  liberty: ['🗽 자유의 여신상', '🗽 Statue of Liberty', '🗽 自由の女神像', '🗽 自由女神像', '🗽 自由女神像', '🗽 Estatua de la Libertad', '🗽 Statue de la Liberté', '🗽 Freiheitsstatue', '🗽 Tượng Nữ thần Tự do'],
+};
   const SCENES = [
     (g, w, h, t, k) => { g.fillStyle = '#120a24'; g.fillRect(0, 0, w, h); g.shadowBlur = 18; g.lineWidth = Math.max(3, h * 0.025); const c = NEON[(k + (t * 0.5 | 0)) % NEON.length]; g.shadowColor = c; const s = Math.min(w, h) * 0.38; [cat, (a, b, c2, d, e) => heart(a, b, c2, d, e, true)][k % 2](g, w / 2, h / 2, s, c, true); g.shadowBlur = 0; for (let i = 0; i < 8; i++) star(g, (i * 97 + t * 30) % w, (i * 53) % h, 3 + (i % 3), 'rgba(255,255,255,.6)'); },
     (g, w, h, t, k) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#ffb3cf'); gr.addColorStop(1, '#ffd9a8'); g.fillStyle = gr; g.fillRect(0, 0, w, h); const s = Math.min(w, h) * 0.22; for (let i = -1; i < 6; i++) paw(g, ((i * s * 1.6 + t * 26) % (w + s * 2)) - s, h * (0.3 + 0.4 * (i % 2)), s, 'rgba(255,255,255,.85)'); },
     (g, w, h, t) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#8fd3ff'); gr.addColorStop(1, '#d9b8ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h); const R0 = Math.min(w * 0.42, h * 0.8); ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#9775fa'].forEach((c, i) => { g.strokeStyle = c; g.lineWidth = R0 * 0.08; g.beginPath(); g.arc(w / 2, h * 0.92, R0 - i * R0 * 0.08, Math.PI, 0); g.stroke(); }); for (const sx of [-1, 1]) { g.fillStyle = '#fff'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(w / 2 + sx * (R0 * 0.85 + i * R0 * 0.12), h * 0.88 - (i === 1 ? R0 * 0.08 : 0), R0 * 0.12, 0, Math.PI * 2); g.fill(); } } star(g, w * 0.2, h * 0.25 + Math.sin(t * 2) * 6, Math.min(w, h) * 0.06, '#fff'); },
     (g, w, h, t) => { g.fillStyle = '#ff7ac8'; g.fillRect(0, 0, w, h); const s = Math.min(w, h) * 0.12; for (let i = 0; i < 9; i++) { const tw = 0.6 + 0.4 * Math.sin(t * 3 + i); star(g, (i * 0.37 % 1) * w * 0.9 + w * 0.05, (i * 0.61 % 1) * h * 0.85 + h * 0.08, s * tw, 'rgba(255,255,255,.95)'); } },
     (g, w, h, t, k) => { const gr = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, Math.max(w, h) * 0.7); gr.addColorStop(0, '#ffe3ef'); gr.addColorStop(1, '#ff8fb8'); g.fillStyle = gr; g.fillRect(0, 0, w, h); const p = 1 + Math.sin(t * 3.2) * 0.07; heart(g, w / 2, h * 0.55, Math.min(w, h) * 0.38 * p, '#ff3d7f'); paw(g, w / 2, h * 0.5, Math.min(w, h) * 0.16, 'rgba(255,255,255,.9)'); },
-    (g, w, h, t, k) => { g.fillStyle = '#10142a'; g.fillRect(0, 0, w, h); const c = NEON[k % NEON.length]; g.fillStyle = c; g.shadowColor = c; g.shadowBlur = 14; const fs = Math.round(h * 0.26); g.font = `800 ${fs}px "Pretendard", system-ui, sans-serif`; g.textBaseline = 'middle'; const m = MSG[(k + (t / 6 | 0)) % MSG.length]; const tw = g.measureText(m).width; const x = w - ((t * w * 0.18) % (tw + w)); g.fillText(m, x, h * 0.5); g.shadowBlur = 0; dog(g, w * 0.12, h * 0.8, h * 0.18, 'rgba(255,255,255,.5)'); },
+    (g, w, h, t, k) => { g.fillStyle = '#10142a'; g.fillRect(0, 0, w, h); const c = NEON[k % NEON.length]; g.fillStyle = c; g.shadowColor = c; g.shadowBlur = 14; const fs = Math.round(h * 0.26); g.font = `800 ${fs}px "Pretendard", system-ui, sans-serif`; g.textBaseline = 'middle'; const m = MSGS[(k + (t / 6 | 0)) % MSGS.length][langIdx()]; const tw = g.measureText(m).width; const x = w - ((t * w * 0.18) % (tw + w)); g.fillText(m, x, h * 0.5); g.shadowBlur = 0; dog(g, w * 0.12, h * 0.8, h * 0.18, 'rgba(255,255,255,.5)'); },
     (g, w, h, t) => { g.fillStyle = '#7ce6d0'; g.fillRect(0, 0, w, h); dog(g, w / 2 - Math.min(w, h) * 0.05, h * 0.55, Math.min(w, h) * 0.55, 'rgba(255,255,255,.92)'); heart(g, w * 0.78, h * 0.28 + Math.sin(t * 2) * 5, Math.min(w, h) * 0.12, '#ff5c93'); },
   ];
   function leds(root) {
@@ -379,10 +394,10 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   }
   function signs() {
     const add = (t, x, y, z, w, kind) => { const s = signSprite(t, w); s.position.set(x, y, z); scene.add(s); if (kind) pickables.push({ mesh: s, kind }); return s; };
-    add('🏛️ 백악관 별빛 기념관', 0, 13.8, -12, 6.2);
-    add('💁 안내데스크', -6.7, H.y + 2.4, -22.1, 2.6, 'desk');
-    add('📖 방명록 · 추모 제단', 6.7, H.y + 2.4, -22.1, 2.8, 'altar');
-    add('🗽 자유의 여신상', U.liberty.x, 52, U.liberty.z, 9);
+    const li = langIdx(); add(SIGNS.hall[li], 0, 13.8, -12, 6.2);
+    add(SIGNS.desk[li], -6.7, H.y + 2.4, -22.1, 2.6, 'desk');
+    add(SIGNS.altar[li], 6.7, H.y + 2.4, -22.1, 2.8, 'altar');
+    add(SIGNS.liberty[li], U.liberty.x, 52, U.liberty.z, 9);
   }
   function nameSprite(text) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64;
