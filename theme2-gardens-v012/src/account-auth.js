@@ -59,7 +59,7 @@ export async function createLogin(storage, returnTo = '/', now = Date.now(), pro
   url.search = new URLSearchParams({ client_id: config.clientId, redirect_uri: config.redirectUri,
     response_type: 'code', scope: 'openid email', state, code_challenge: encode(new Uint8Array(digest)), code_challenge_method: 'S256' });
   if(providerName)url.searchParams.set('identity_provider',providerName);
-  if(switching&&['google','kakao'].includes(provider))url.searchParams.set('prompt','select_account');
+  if(provider==='google'||(switching&&provider==='kakao'))url.searchParams.set('prompt','select_account'); // Google은 항상 계정 선택창 (본섭 Cognito 로그인 세션이 남아 있어도 구글 창이 뜨게, 2026-12-09)
   storage.removeItem('petstarway.accountSwitch');
   return url.href;
 }
