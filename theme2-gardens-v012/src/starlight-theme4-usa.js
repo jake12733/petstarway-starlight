@@ -1028,8 +1028,19 @@ const SIGNS = {
         // 끝: 장미창 · 제단 · 촛대 · 꽃 · 무릎 받침
         { const ry2 = SP + 1.9; const ro = new T.Mesh(new T.CircleGeometry(1.75, 48), ROSE); ro.position.set(0, ry2, -WL + 0.06); g.add(ro); const rr = new T.Mesh(new T.TorusGeometry(1.8, 0.1, 8, 48), MM.gold); rr.position.set(0, ry2, -WL + 0.08); g.add(rr); gl(0xffe2b0, 4.6, 0, ry2, WL - 0.5, 0.45); }
         // 제단 뒤 남색 휘장 판 + 금 테두리 + 별
-        gb(3.0, 3.6, 0.06, MM.gold, 0, 2.6, WL - 0.05); gb(2.7, 3.3, 0.07, NAVY, 0, 2.6, WL - 0.07);
-        { const st = new T.Mesh(new T.CircleGeometry(0.5, 5), sm({ color: 0xffe7a6, emissive: 0xffc860, emissiveIntensity: 1.4 })); st.position.set(0, 3.4, -(WL - 0.12)); st.rotation.z = Math.PI / 2; g.add(st); gl(0xffd07a, 2.2, 0, 3.4, WL - 0.3, 0.6); }
+        { // 제단 뒤 스테인드글라스 (2026-12-09, 관마다 다른 동물: 1관 강아지 · 2관 고양이 · 3관 토끼 · 4관 앵무새, Tripo 이미지 생성)
+          const GW = 2.6, GH = 3.9, Y0 = 1.25, FW = 0.16;
+          const arch = (p, w, h, cw, oy = 0) => { const r = w / 2, top = oy + h - r; p.moveTo(-r, oy); if (cw) { p.lineTo(-r, top); p.absarc(0, top, r, Math.PI, 0, true); p.lineTo(r, oy); } else { p.lineTo(r, oy); p.lineTo(r, top); p.absarc(0, top, r, 0, Math.PI, false); } p.lineTo(-r, oy); return p; };
+          const sgT = new T.TextureLoader(LM).load((globalThis.__glbMap || {})['sg' + (w.k + 1)] || `${assetBase}theme4/art/sg${w.k + 1}.jpg`); sgT.colorSpace = T.SRGBColorSpace; sgT.anisotropy = 8;
+          const gg = new T.ShapeGeometry(arch(new T.Shape(), GW, GH), 32), uv = gg.attributes.uv, ps = gg.attributes.position;
+          for (let i = 0; i < uv.count; i++) uv.setXY(i, (ps.getX(i) + GW / 2) / GW, ps.getY(i) / GH);
+          const glass = new T.Mesh(gg, new T.MeshBasicMaterial({ map: sgT, color: 0xf2ecff })); glass.position.set(0, Y0, -(WL - 0.08)); g.add(glass);
+          const fr = arch(new T.Shape(), GW + FW * 2, GH + FW * 2, false); fr.holes.push(arch(new T.Path(), GW - 0.02, GH - 0.01, true, FW + 0.005));
+          const fg = new T.ExtrudeGeometry(fr, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.025, bevelSegments: 2, curveSegments: 32 });
+          const fm = new T.Mesh(fg, MM.gold); fm.position.set(0, Y0 - FW, -(WL - 0.04)); g.add(fm);
+          gb(GW + FW * 2 + 0.1, 0.12, 0.24, MM.gold, 0, Y0 - FW - 0.05, WL - 0.12); // 창턱
+          gl([0x7fa8ff, 0xc89bff, 0xff9fc8, 0xffc870][w.k % 4], 3.2, 0, Y0 + GH * 0.55, WL - 0.4, 0.28); // 유리 색이 은은하게 번지는 빛
+        }
         gb(3.2, 0.95, 1.2, MM.marble, 0, 0.475, WL - 2.4); gb(3.3, 0.06, 1.28, MM.gold, 0, 0.98, WL - 2.4); gb(3.34, 0.03, 0.5, NAVY, 0, 1.02, WL - 2.4);
         for (const s of [-1, 1]) {
           gc(0.05, 0.12, 0.7, MM.gold, s * 1.25, 1.35, WL - 2.45, 10); gc(0.045, 0.045, 0.3, WAX, s * 1.25, 1.85, WL - 2.45, 10);
