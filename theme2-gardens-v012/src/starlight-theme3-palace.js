@@ -134,7 +134,7 @@ function cmap(x, z) {
   return { x: x * k, z: CMP.cz + dz * k, s: 1, band: r <= Bo }; // band: 접힌 옛 평지(마을 자리)
 }
 
-export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '궁궐 마당', nickname = null, samplePhotos = true, useModels = true, getBoardFaces = () => null, onBoard = () => {}, onFacility = () => {} }) {
+export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '궁궐 마당', nickname = null, samplePhotos = false, useModels = true, getBoardFaces = () => null, onBoard = () => {}, onFacility = () => {} }) {
   const P = PALACE;
   let built = false, active = false, scene, camera, visitor = null, sun = null, prevShadow = null, saved = null;
   const player = { x: P.spawn.x, y: 0, z: P.spawn.z };
@@ -635,7 +635,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     for (const [x0, x1, l0, l1, nx, nl] of [[W2[0], W2[0] + 0.03, W2[2], W2[3]], [W2[1] - 0.03, W2[1], W2[2], W2[3]], [W2[0], W2[1], W2[2], W2[2] + 0.03], [W2[0], W2[1], W2[3] - 0.03, W2[3]]]) B(x0, x1, l0, l1, F2, F2 + 0.95, oak);
     for (const r of minus(W2, [-7, 7, -2.7, 2.7])) hP(r[0], r[1], r[2], r[3], C2, tm(slatTex, (r[1] - r[0]) / 1.2, 1), true);
     for (const [x0, x1, l0, l1] of [[-7.05, 7.05, -2.75, -2.65], [-7.05, 7.05, 2.65, 2.75], [-7.05, -6.95, -2.7, 2.7], [6.95, 7.05, -2.7, 2.7]]) B(x0, x1, l0, l1, C2 - 0.01, C2c, white);
-    hP(-7, 7, -2.7, 2.7, C2c - 0.003, tm(slatTex, 14 / 1.2, 1), true);
+    for (const r of minus([-7, 7, -2.7, 2.7], holeB)) hP(r[0], r[1], r[2], r[3], C2c - 0.003, tm(slatTex, (r[1] - r[0]) / 1.2, 1), true); // 2→3층 계단 위(holeB)는 천장 비움 = 뚫린 계단실 (2026-12-09 태현님 요청)
     // 3층: 별빛 천장
     const starTex = canvasTex(1024, 400, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0d1533'); gr.addColorStop(1, '#23275a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); let sd = 11; const rn = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 520; i++) { const r = rn() < 0.06 ? 2.6 : rn() * 1.4 + 0.5; g.fillStyle = 'rgba(255,' + (226 + rn() * 29 | 0) + ',' + (180 + rn() * 70 | 0) + ',' + (0.55 + rn() * 0.45) + ')'; g.beginPath(); g.arc(rn() * w, rn() * h, r, 0, 7); g.fill(); } });
     const ceilM = new T.MeshBasicMaterial({ map: starTex, color: 0xffffff }); hP(CZ[0], CZ[1], CZ[2], CZ[3], C3, ceilM, true); // 3층: 천상열차분야지도 천장 (조선 천문도 목판본, 퍼블릭 도메인 · 로드 전엔 별빛)
@@ -992,17 +992,6 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     for (const [x, z, s] of [[-27, 35], [27, 35], [-8, -46], [8, -46], [-36, -42], [38, -30], [-36, 46], [36, 44], [0, -58], [-24, -57], [24, -57]]) { pine(x, z, s ?? 1.3); addBox(x - 0.5, x + 0.5, z - 0.5, z + 0.5); }
     // 고른 자리 표시
     selMarker = new T.Mesh(new T.BoxGeometry(0.08, P.niche.h - 0.02, P.niche.w - 0.02), new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.55, depthWrite: false })); selMarker.visible = false; P_().add(selMarker);
-    // 예시 사진 몇 칸 (자리 데이터 연결 전 화면 확인용)
-    const samples = samplePhotos ? ['dog', 'cat', 'shiba', 'pom', 'rabbit', 'ragdoll', 'hamster', 'bird'] : [];
-    const loader = new T.TextureLoader(LM);
-    samples.forEach((name, si) => loader.load(`${assetBase}hd/${name}.webp`, (tx) => {
-      tx.colorSpace = T.SRGBColorSpace;
-      const picks = NICHES.filter((n, i) => (i * 7 + si * 13) % 29 === 0).slice(0, 12);
-      const im = new T.InstancedMesh(new T.PlaneGeometry(P.niche.w - 0.2, P.niche.h - 0.18), new T.MeshStandardMaterial({ map: tx, roughness: 0.7, emissive: 0x332211, emissiveIntensity: 0.2 }), picks.length);
-      const m4 = new T.Matrix4(), q = new T.Quaternion();
-      picks.forEach((n, i) => { q.setFromAxisAngle(new T.Vector3(0, 1, 0), Math.atan2(n.nx, n.nz || 0)); { const o = n.back ? -n.back + 0.03 : 0.04, s = n.back ? n.h * 0.6 / (P.niche.h - 0.18) : 1; m4.compose(new T.Vector3(n.x + n.nx * o, n.y + (n.back ? 0.02 : 0), n.z + (n.nz || 0) * o), q, n.back ? new T.Vector3(s, s, 1) : new T.Vector3((n.w || P.niche.w) / P.niche.w, (n.h || P.niche.h) / P.niche.h, 1)); } im.setMatrixAt(i, m4); n.sample = name; });
-      P_().add(im);
-    }));
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     if (nickname) { playerTag = nameSprite(nickname()); visitor.g.add(playerTag); }
@@ -2012,7 +2001,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     if (!n) return false;
     selected = NICHES.indexOf(n);
     { const o = n.back ? -n.back + 0.02 : 0.05; selMarker.position.set(n.x + n.nx * o, n.y, n.z + (n.nz || 0) * o); } selMarker.rotation.y = Math.atan2(n.nx, n.nz || 0) - Math.PI / 2; selMarker.scale.set(1, (n.h || P.niche.h) / P.niche.h, (n.w || P.niche.w) / P.niche.w); selMarker.visible = true;
-    notify(`🏮 ${n.label || `${n.side} 행각 ${n.bay}칸 · ${n.row}단 ${n.col}번 자리`} (${n.id})${n.sample ? ' · 예시 사진' : ' · 빈 자리'}`);
+    notify(`🏮 ${n.label || `${n.side} 행각 ${n.bay}칸 · ${n.row}단 ${n.col}번 자리`} (${n.id}) · 빈 자리`);
     return true;
   }
 
