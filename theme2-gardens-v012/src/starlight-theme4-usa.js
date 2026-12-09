@@ -52,6 +52,8 @@ const BR_COLS = [-4.4, -2.3, 2.3, 4.4], BR_OFF = 1.4; // 정문 기둥 (가로 �
 const BR_LAMPS = (() => { const out = []; for (const [dx, dz] of [[-PBR.ux, -PBR.uz], [-PBR.nx, -PBR.nz]]) { const a = Math.atan2(dz, dx); for (const o of [-0.62, 0.62]) out.push([PBR.P[0] + Math.cos(a + o) * 6.2, PBR.P[1] + Math.sin(a + o) * 6.2]); } return out; })();
 const BR_POSTS = [...[-1, 1].map((s2) => { const s = PBR.L1 + 0.3, u = s2 * (PBR.W / 2 + 0.1); return [PBR.S[0] + PBR.ux * s - PBR.uz * u, PBR.S[1] + PBR.uz * s + PBR.ux * u]; }), ...BR_LAMPS];
 
+// 펜타곤 봉안당 날개 안 위치 (wk = 원형홀 벽 번호, v = 벽에서 들어간 거리)
+const phSpot = (wk, v) => { const a = -Math.PI / 2 + Math.PI / 5 + 2 * Math.PI * wk / 5, d = 15 * Math.cos(Math.PI / 5) + v; return [USA.phall.x + Math.cos(a) * d, USA.phall.z - 20 + Math.sin(a) * d]; };
 // 텔레포트 장소 (테마4가 켜져 있을 때 goSpot)
 export const USA_SPOTS = [
   { id: 'entry', label: '🚪 백악관 광장 입구', x: 0, z: 26, look: [0, -20] },
@@ -63,8 +65,7 @@ export const USA_SPOTS = [
   { id: 'pbridge', label: '🌉 펜타곤 별빛 다리', x: 38.6, z: 22, look: [PBR.P[0], PBR.P[1]] },
   { id: 'pentagon', label: '🛡️ 펜타곤 광장', x: PBR.P[0] + PBR.ux * -3, z: PBR.P[1] + PBR.uz * -3, look: [PBR.E[0], PBR.E[1]] },
   { id: 'phall', label: '🛡️ 펜타곤 별빛 명예의 전당 (실내)', x: USA.phall.x, z: USA.phall.z + 22, look: [USA.phall.x, USA.phall.z - 20] },
-  { id: 'pcolE', label: '🕯️ 펜타곤 봉안당 동관 (실내)', x: USA.phall.x + 8.0, z: USA.phall.z - 31.0, look: [USA.phall.x + 18.9, USA.phall.z - 46.0] },
-  { id: 'pcolW', label: '🕯️ 펜타곤 봉안당 서관 (실내)', x: USA.phall.x - 8.0, z: USA.phall.z - 31.0, look: [USA.phall.x - 18.9, USA.phall.z - 46.0] },
+  ...[[1, 3], [2, 4], [3, 0], [4, 1]].map(([n, wk]) => ({ id: 'pcol' + n, label: `🕯️ 펜타곤 봉안당 ${n}관 (실내)`, x: phSpot(wk, 1.4)[0], z: phSpot(wk, 1.4)[1], look: phSpot(wk, 24) })),
   { id: 'bridge', label: '🌉 금문교 전망', x: 39.6, z: 8, look: [245, -210] },
 ];
 
@@ -96,16 +97,18 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const PH_POLES = [[-3.6, -11.2], [3.6, -11.2]];
   const PH_BENCH = [[-4.25, 4, 0.35, 1.1], [4.25, 4, 0.35, 1.1], [-4.25, 16, 0.35, 1.1], [4.25, 16, 0.35, 1.1]];
   // 봉안당 두 날개: 원형홀 북동(동관) · 북서(서관) 벽 가운데에서 바깥으로 뻗음. u = 벽을 따라, v = 바깥 방향
-  const PH_WING = { L: 22, W: 9, spring: 5.2, ow: 4.2, oh: 5.2, benches: [7.2, 13.2] };
-  const PH_NB = { bays: 4, bay: 4, cols: [6, 7, 6, 6], rows: 10, pitch: 0.48, rp: 0.44, y0: 0.7, v0: 2 }; // 벽 하나 25열 × 10단 = 250, 벽 넷 = 1000석
-  const PH_WINGS = [[0, 'E'], [4, 'W']].map(([wk, side], k) => { const [nx, nz] = PH_N[wk]; return { k, wk, side, nx, nz, tx: -nz, tz: nx, mx: nx * PH_DIM.a, mz: PH_DIM.cz + nz * PH_DIM.a }; });
+  // 봉안당 4개 관: 원형홀 서남서(1관) · 북서(2관) · 북동(3관) · 동남동(4관) 벽에서 뻗은 같은 모양의 긴 홀
+  // 칸 = 테마3과 같은 크기 1.3 × 0.59m. 관 하나 = 벽 2 × 5칸(기둥 사이) × 5열 × 5단 = 250석 → 4관 1000석
+  const PH_WING = { L: 45.4, W: 11.5, spring: 5.2, ow: 4.2, oh: 5.2, benches: [13, 28] };
+  const PH_NB = { bays: 5, bay: 7.4, cols: [5, 5, 5, 5, 5], rows: 5, pitch: 1.36, rp: 0.65, y0: 0.85, v0: 2, cw: 1.3, ch: 0.59 };
+  const PH_WINGS = [[3, '1'], [4, '2'], [0, '3'], [1, '4']].map(([wk, side], k) => { const [nx, nz] = PH_N[wk]; return { k, wk, side, nx, nz, tx: -nz, tz: nx, mx: nx * PH_DIM.a, mz: PH_DIM.cz + nz * PH_DIM.a }; });
   const phW2L = (w, u, v) => [w.mx + w.tx * u + w.nx * v, w.mz + w.tz * u + w.nz * v];
   const phWL = (w, lx, lz) => { const dx = lx - w.mx, dz = lz - w.mz; return [dx * w.tx + dz * w.tz, dx * w.nx + dz * w.nz]; };
-  const PH_CHAND = [[0, 4.3, 18, 1], [0, 4.3, 6, 1], [0, 4.3, -4, 1], [0, 10.4, -20, 1.6], ...PH_WINGS.flatMap((w) => [6, 15].map((v) => { const [x, z] = phW2L(w, 0, v); return [x, 6.1, z, 1.1]; }))];
-  const PH_LIGHTS = [[0, 6.2, 10], [0, 8.5, -20], ...PH_WINGS.flatMap((w) => [5.5, 15.5].map((v) => { const [x, z] = phW2L(w, 0, v); return [x, 4.6, z]; }))];
+  const PH_CHAND = [[0, 4.3, 18, 1], [0, 4.3, 6, 1], [0, 4.3, -4, 1], [0, 10.4, -20, 1.6], ...PH_WINGS.flatMap((w) => [14, 31].map((v) => { const [x, z] = phW2L(w, 0, v); return [x, 6.1, z, 1.1]; }))];
+  const PH_LIGHTS = [[0, 6.2, 10], [0, 8.5, -20], ...PH_WINGS.map((w) => { const [x, z] = phW2L(w, 0, 22); return [x, 4.8, z]; })];
   // 펜타곤 정문: 다리 → 광장 → 북서쪽 면 포르티코. 빛 커튼 앞(PD)에 닿으면 명예의 전당으로
   const PD = (() => { const B = PBR, x = B.E[0] + B.nx * (BR_OFF + 1.4), z = B.E[1] + B.nz * (BR_OFF + 1.4); return { x, z, nx: B.nx, nz: B.nz, posts: BR_COLS.map((o) => [B.E[0] + B.nz * o + B.nx * (BR_OFF + 4.6), B.E[1] - B.nx * o + B.nz * (BR_OFF + 4.6)]) }; })(); // 펜타곤 정문 빛 커튼 (다리 도착 광장 앞)
-  const inPH = (x, z) => Math.abs(x - PHL.x) < 32 && z - PHL.z > -58 && z - PHL.z < 32;
+  const inPH = (x, z) => Math.abs(x - PHL.x) < 62 && z - PHL.z > -74 && z - PHL.z < 32;
   function phWing(lx, lz, r) {
     for (const w of PH_WINGS) { const [u, v] = phWL(w, lx, lz); if (v < -(r + 0.6) || v > PH_WING.L - 0.35 - r) continue; if (Math.abs(u) < (v > 0.35 + r ? PH_WING.W / 2 - 0.45 : PH_WING.ow / 2 - 0.1) - r) return w; }
     return null;
@@ -340,20 +343,21 @@ const MSG_PENT = ['🛡️ 펜타곤: 다섯 겹 고리로 된 오각형 건물�
 const PH_SIGNS = {
   title: ['🛡️ 펜타곤 별빛 명예의 전당', '🛡️ Pentagon Starlight Hall of Honor', '🛡️ ペンタゴン 星明かりの栄誉の殿堂', '🛡️ 五角大楼星光荣誉殿堂', '🛡️ 五角大廈星光榮譽殿堂', '🛡️ Salón de Honor Luz de Estrellas', '🛡️ Salle d’honneur Lumière d’étoiles', '🛡️ Sternenlicht-Ehrenhalle', '🛡️ Đại sảnh Danh dự Ánh sao'],
   enter: ['🚪 펜타곤 명예의 전당 들어가기', '🚪 Enter the Hall of Honor', '🚪 栄誉の殿堂に入る', '🚪 进入荣誉殿堂', '🚪 進入榮譽殿堂', '🚪 Entrar al Salón de Honor', '🚪 Entrer dans la salle d’honneur', '🚪 Zur Ehrenhalle', '🚪 Vào Đại sảnh Danh dự'],
+  col: [(n) => `🕯️ 별빛 봉안당 ${n}관`, (n) => `🕯️ Starlight Columbarium · Hall ${n}`, (n) => `🕯️ 星明かりの納骨堂 第${n}館`, (n) => `🕯️ 星光灵骨堂 第${n}馆`, (n) => `🕯️ 星光靈骨堂 第${n}館`, (n) => `🕯️ Columbario Estelar · Sala ${n}`, (n) => `🕯️ Columbarium étoilé · Salle ${n}`, (n) => `🕯️ Sternenlicht-Kolumbarium · Halle ${n}`, (n) => `🕯️ Nhà lưu tro Ánh sao · Sảnh ${n}`],
   colE: ['🕯️ 동관 별빛 봉안당', '🕯️ East Starlight Columbarium', '🕯️ 東館 星明かりの納骨堂', '🕯️ 东馆星光灵骨堂', '🕯️ 東館星光靈骨堂', '🕯️ Columbario Estelar Este', '🕯️ Columbarium étoilé Est', '🕯️ Sternenlicht-Kolumbarium Ost', '🕯️ Nhà lưu tro Ánh sao Đông'],
   colW: ['🕯️ 서관 별빛 봉안당', '🕯️ West Starlight Columbarium', '🕯️ 西館 星明かりの納骨堂', '🕯️ 西馆星光灵骨堂', '🕯️ 西館星光靈骨堂', '🕯️ Columbario Estelar Oeste', '🕯️ Columbarium étoilé Ouest', '🕯️ Sternenlicht-Kolumbarium West', '🕯️ Nhà lưu tro Ánh sao Tây'],
   exit: ['🚪 펜타곤 광장으로 나가기', '🚪 Back to Pentagon Plaza', '🚪 ペンタゴン広場へ出る', '🚪 返回五角大楼广场', '🚪 返回五角大廈廣場', '🚪 Volver a la Plaza del Pentágono', '🚪 Retour à l’esplanade du Pentagone', '🚪 Zurück zum Pentagon-Platz', '🚪 Ra Quảng trường Lầu Năm Góc'],
 };
 const MSG_PNICHE = [
-  (n, E) => `🏮 펜타곤 봉안당 ${E ? '동관' : '서관'} ${n.col}열 · ${n.row}단 (${n.id}) · 빈 자리`,
-  (n, E) => `🏮 Pentagon Columbarium, ${E ? 'East' : 'West'} Wing · Column ${n.col}, Row ${n.row} (${n.id}) · Available`,
-  (n, E) => `🏮 ペンタゴン納骨堂 ${E ? '東館' : '西館'} ${n.col}列・${n.row}段 (${n.id}) · 空いている席`,
-  (n, E) => `🏮 五角大楼灵骨堂 ${E ? '东馆' : '西馆'} 第${n.col}列 · 第${n.row}层 (${n.id}) · 空位`,
-  (n, E) => `🏮 五角大廈靈骨堂 ${E ? '東館' : '西館'} 第${n.col}列 · 第${n.row}層 (${n.id}) · 空位`,
-  (n, E) => `🏮 Columbario del Pentágono, ala ${E ? 'este' : 'oeste'} · columna ${n.col}, fila ${n.row} (${n.id}) · Libre`,
-  (n, E) => `🏮 Columbarium du Pentagone, aile ${E ? 'est' : 'ouest'} · colonne ${n.col}, rang ${n.row} (${n.id}) · Libre`,
-  (n, E) => `🏮 Pentagon-Kolumbarium, ${E ? 'Ostflügel' : 'Westflügel'} · Spalte ${n.col}, Reihe ${n.row} (${n.id}) · Frei`,
-  (n, E) => `🏮 Nhà lưu tro Lầu Năm Góc, cánh ${E ? 'Đông' : 'Tây'} · cột ${n.col}, hàng ${n.row} (${n.id}) · Còn trống`,
+  (n) => `🏮 펜타곤 봉안당 ${n.hall}관 ${n.col}열 · ${n.row}단 (${n.id}) · 빈 자리`,
+  (n) => `🏮 Pentagon Columbarium · Hall ${n.hall} · Column ${n.col}, Row ${n.row} (${n.id}) · Available`,
+  (n) => `🏮 ペンタゴン納骨堂 第${n.hall}館 ${n.col}列・${n.row}段 (${n.id}) · 空いている席`,
+  (n) => `🏮 五角大楼灵骨堂 第${n.hall}馆 第${n.col}列 · 第${n.row}层 (${n.id}) · 空位`,
+  (n) => `🏮 五角大廈靈骨堂 第${n.hall}館 第${n.col}列 · 第${n.row}層 (${n.id}) · 空位`,
+  (n) => `🏮 Columbario del Pentágono · Sala ${n.hall} · columna ${n.col}, fila ${n.row} (${n.id}) · Libre`,
+  (n) => `🏮 Columbarium du Pentagone · Salle ${n.hall} · colonne ${n.col}, rang ${n.row} (${n.id}) · Libre`,
+  (n) => `🏮 Pentagon-Kolumbarium · Halle ${n.hall} · Spalte ${n.col}, Reihe ${n.row} (${n.id}) · Frei`,
+  (n) => `🏮 Nhà lưu tro Lầu Năm Góc · Sảnh ${n.hall} · cột ${n.col}, hàng ${n.row} (${n.id}) · Còn trống`,
 ];
 const MSG_PH_STAR = ['⭐ 영원의 별: 별이 된 아이들의 이름을 밝히는 빛이에요.', '⭐ The Eternal Star: a light that keeps the names of our star pets shining.', '⭐ 永遠の星:星になった子たちの名前を照らす光です。', '⭐ 永恒之星:照亮化作星星的毛孩子们名字的光。', '⭐ 永恆之星:照亮化作星星的毛孩子們名字的光。', '⭐ La Estrella Eterna: una luz que mantiene brillando los nombres de nuestras mascotas.', '⭐ L’Étoile éternelle : une lumière qui fait briller le nom de nos compagnons devenus étoiles.', '⭐ Der Ewige Stern: ein Licht, das die Namen unserer Sternen-Lieblinge leuchten lässt.', '⭐ Ngôi sao vĩnh cửu: ánh sáng giữ cho tên các bé đã thành sao luôn tỏa sáng.'];
 const MSG_PH_FRAME = ['🖼️ 명예의 액자: 별이 된 아이들을 기리는 초상 자리예요.', '🖼️ Hall of Honor portrait: a place to honor pets who became stars.', '🖼️ 栄誉の額:星になった子たちをたたえる肖像の場所です。', '🖼️ 荣誉画框:纪念化作星星的毛孩子们的肖像位置。', '🖼️ 榮譽畫框:紀念化作星星的毛孩子們的肖像位置。', '🖼️ Retrato de honor: un lugar para recordar a las mascotas que se volvieron estrellas.', '🖼️ Portrait d’honneur : une place pour honorer les compagnons devenus étoiles.', '🖼️ Ehrenporträt: ein Platz für Lieblinge, die zu Sternen wurden.', '🖼️ Khung danh dự: nơi tôn vinh các bé đã thành sao.'];
@@ -776,7 +780,7 @@ const SIGNS = {
     // ---- 원형홀 벽 (남쪽 벽은 회랑 입구만큼 비움)
     for (let k = 0; k < 5; k++) {
       const [ax, az] = V[k], [bx, bz] = V[(k + 1) % 5], th = -Math.PI / 2 + Math.PI / 5 + 2 * Math.PI * k / 5, nx = -Math.cos(th), nz = -Math.sin(th);
-      const wgo = k === 0 || k === 4, wL = Math.hypot(bx - ax, bz - az), wtx = (bx - ax) / wL, wtz = (bz - az) / wL, wmx = (ax + bx) / 2, wmz = (az + bz) / 2, OW2 = PH_WING.ow / 2;
+      const wgo = k !== 2, wL = Math.hypot(bx - ax, bz - az), wtx = (bx - ax) / wL, wtz = (bz - az) / wL, wmx = (ax + bx) / 2, wmz = (az + bz) / 2, OW2 = PH_WING.ow / 2;
       const segs = k === 2 ? [[ax, az, 5, ZS], [-5, ZS, bx, bz]] : wgo ? [[ax, az, wmx - wtx * OW2, wmz - wtz * OW2], [wmx + wtx * OW2, wmz + wtz * OW2, bx, bz]] : [[ax, az, bx, bz]];
       for (const [x0, z0, x1, z1] of segs) { wall(x0, z0, x1, z1, 0, 2.6, MM.wood, 2.4, 2.6); wall(x0, z0, x1, z1, 2.6, RH, MM.plaster, 1.6, 1.6); rail(x0, z0, x1, z1, 2.62, nx, nz); }
       if (wgo) wall(wmx - wtx * OW2, wmz - wtz * OW2, wmx + wtx * OW2, wmz + wtz * OW2, PH_WING.oh, RH, MM.plaster, 1.6, 1.6); // 봉안당 날개로 가는 문
@@ -794,7 +798,7 @@ const SIGNS = {
         if (k === 2) continue;
         const [ax, az] = V[k], [bx, bz] = V[(k + 1) % 5], th = -Math.PI / 2 + Math.PI / 5 + 2 * Math.PI * k / 5, nx = -Math.cos(th), nz = -Math.sin(th);
         const mx = (ax + bx) / 2 + nx * 0.06, mz = (az + bz) / 2 + nz * 0.06, tx2 = (bx - ax) / Math.hypot(bx - ax, bz - az), tz2 = (bz - az) / Math.hypot(bx - ax, bz - az);
-        for (const s of [-1, 1]) for (let c = 0; c < 4; c++) for (let r = 0; r < 8; r++) { const o = s * ((k === 0 || k === 4 ? 2.85 : 1.85) + c * 0.8 + 0.4); pts.push([mx + tx2 * o, 3.05 + r * 0.62, mz + tz2 * o, Math.atan2(nx, nz)]); }
+        for (const s of [-1, 1]) for (let c = 0; c < 4; c++) for (let r = 0; r < 8; r++) { const o = s * ((k !== 2 ? 2.85 : 1.85) + c * 0.8 + 0.4); pts.push([mx + tx2 * o, 3.05 + r * 0.62, mz + tz2 * o, Math.atan2(nx, nz)]); }
       }
       const im = new T.InstancedMesh(new T.PlaneGeometry(0.64, 0.4), MM.plaque, pts.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
       pts.forEach(([x, y, z, ry], i) => { q.setFromEuler(e.set(0, ry, 0)); m4.compose(new T.Vector3(x, y, z), q, new T.Vector3(1, 1, 1)); im.setMatrixAt(i, m4); });
@@ -802,15 +806,18 @@ const SIGNS = {
     }
     // ---- 봉안당 두 날개 (동관 · 서관): 유리 봉안함 벽 · 대리석 붙임기둥 · 금빛 아치 천장 · 장미창 아래 추모 제단
     {
-      const ntex = canvasTex(128, 128, (g, w, h) => {
+      const ntex = canvasTex(288, 132, (g, w, h) => { // 넓은 유리 봉안함 (테마3 칸 비율): 가운데 유골함 · 왼쪽 사진 · 오른쪽 꽃 · 아래 금 이름패
         g.fillStyle = '#c9a24a'; g.fillRect(0, 0, w, h); g.fillStyle = '#7a5a22'; g.fillRect(5, 5, w - 10, h - 10);
-        const gr = g.createRadialGradient(64, 70, 4, 64, 64, 64); gr.addColorStop(0, '#5a3d22'); gr.addColorStop(1, '#1c120b'); g.fillStyle = gr; g.fillRect(9, 9, w - 18, h - 30);
-        const lg = g.createRadialGradient(64, 30, 2, 64, 40, 50); lg.addColorStop(0, 'rgba(255,222,160,.9)'); lg.addColorStop(1, 'rgba(255,222,160,0)'); g.fillStyle = lg; g.fillRect(9, 9, w - 18, h - 30);
-        g.fillStyle = '#f4efe6'; g.beginPath(); g.moveTo(52, 92); g.quadraticCurveTo(42, 66, 54, 50); g.lineTo(78, 50); g.quadraticCurveTo(90, 66, 80, 92); g.closePath(); g.fill();
-        g.fillStyle = '#d9b25a'; g.fillRect(52, 44, 28, 7); g.fillRect(60, 38, 12, 6); g.fillRect(49, 90, 34, 5); g.fillRect(50, 66, 32, 3);
-        g.fillStyle = '#d9b25a'; g.fillRect(15, 50, 24, 30); g.fillStyle = '#2a3a6a'; g.fillRect(18, 53, 18, 24); paw(g, 27, 65, 10, 'rgba(255,240,210,.9)');
-        const pg = g.createLinearGradient(0, 104, 0, 120); pg.addColorStop(0, '#f3d27a'); pg.addColorStop(1, '#b8862f'); g.fillStyle = pg; g.fillRect(24, 104, 80, 14); g.fillStyle = 'rgba(80,50,10,.6)'; g.fillRect(40, 109, 48, 3);
-        g.fillStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.moveTo(9, 9); g.lineTo(52, 9); g.lineTo(9, 62); g.fill();
+        const gr = g.createRadialGradient(w / 2, 62, 6, w / 2, 62, 150); gr.addColorStop(0, '#5a3d22'); gr.addColorStop(1, '#1c120b'); g.fillStyle = gr; g.fillRect(9, 9, w - 18, h - 34);
+        const lg = g.createRadialGradient(w / 2, 22, 2, w / 2, 34, 90); lg.addColorStop(0, 'rgba(255,222,160,.9)'); lg.addColorStop(1, 'rgba(255,222,160,0)'); g.fillStyle = lg; g.fillRect(9, 9, w - 18, h - 34);
+        const cx = w / 2; g.fillStyle = '#f4efe6'; g.beginPath(); g.moveTo(cx - 12, 92); g.quadraticCurveTo(cx - 24, 64, cx - 10, 46); g.lineTo(cx + 10, 46); g.quadraticCurveTo(cx + 24, 64, cx + 12, 92); g.closePath(); g.fill();
+        g.fillStyle = '#d9b25a'; g.fillRect(cx - 13, 40, 26, 7); g.fillRect(cx - 6, 34, 12, 6); g.fillRect(cx - 16, 90, 32, 5); g.fillRect(cx - 15, 64, 30, 3);
+        g.fillStyle = '#d9b25a'; g.fillRect(40, 32, 44, 58); g.fillStyle = '#2a3a6a'; g.fillRect(45, 37, 34, 48); paw(g, 62, 61, 16, 'rgba(255,240,210,.9)');
+        g.fillStyle = '#f5f0e6'; g.fillRect(w - 76, 64, 22, 28); g.fillStyle = '#d9b25a'; g.fillRect(w - 77, 62, 24, 4);
+        for (const [dx, dy, c] of [[-6, -4, '#ff9fb8'], [6, -6, '#ffffff'], [0, -12, '#ffe08a'], [-10, -14, '#f48fb1'], [9, -16, '#ffb3c6']]) { g.fillStyle = c; g.beginPath(); g.arc(w - 65 + dx, 58 + dy, 6, 0, Math.PI * 2); g.fill(); }
+        g.fillStyle = '#fff3d6'; g.fillRect(w - 40, 70, 6, 20); g.fillStyle = '#ffcf70'; g.beginPath(); g.ellipse(w - 37, 65, 3, 6, 0, 0, Math.PI * 2); g.fill();
+        const pg = g.createLinearGradient(0, h - 24, 0, h - 8); pg.addColorStop(0, '#f3d27a'); pg.addColorStop(1, '#b8862f'); g.fillStyle = pg; g.fillRect(cx - 58, h - 24, 116, 15); g.fillStyle = 'rgba(80,50,10,.6)'; g.fillRect(cx - 36, h - 18, 72, 3);
+        g.fillStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.moveTo(9, 9); g.lineTo(110, 9); g.lineTo(9, 70); g.fill();
       });
       const dfloor = canvasTex(256, 256, (g) => {
         g.fillStyle = '#17211e'; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(200,220,210,.17)'; g.lineWidth = 1.4;
@@ -865,15 +872,15 @@ const SIGNS = {
           gc(0.12, 0.09, 0.36, VASE, s * 0.6, 1.2, WL - 2.3, 14);
           for (let i = 0; i < 7; i++) { const a = i * 0.9, rr = i ? 0.13 : 0; const b2 = new T.Mesh(new T.SphereGeometry(0.075, 8, 6), FLW[(i + (s > 0 ? 2 : 0)) % FLW.length]); b2.position.set(s * 0.6 + Math.cos(a) * rr, 1.48 + (i ? 0 : 0.06) + rnd() * 0.04, -(WL - 2.3) + Math.sin(a) * rr); g.add(b2); }
         }
-        gb(0.62, 0.78, 0.06, MM.gold, 0, 1.45, WL - 2.62); { const ph = plane(0.5, 0.66, arts[w.k === 0 ? 0 : 1]); ph.position.set(0, 1.45, -(WL - 2.58)); g.add(ph); }
+        gb(0.62, 0.78, 0.06, MM.gold, 0, 1.45, WL - 2.62); { const ph = plane(0.5, 0.66, arts[w.k % arts.length]); ph.position.set(0, 1.45, -(WL - 2.58)); g.add(ph); }
         gb(2.4, 0.38, 0.5, MM.walnut, 0, 0.19, WL - 4.5); gb(2.3, 0.08, 0.44, NAVY, 0, 0.42, WL - 4.5);
         for (const bv of PH_WING.benches) { gb(2.3, 0.1, 0.6, MM.walnut, 0, 0.45, bv); gb(2.2, 0.08, 0.54, NAVY, 0, 0.54, bv); for (const s of [-1, 1]) gb(0.1, 0.4, 0.5, MM.walnut, s * 1.0, 0.2, bv); }
         // 이름 표지 (안쪽 끝 · 원형홀 쪽 입구 위)
-        { const sg = signSprite(PH_SIGNS[w.k === 0 ? 'colE' : 'colW'][langIdx()], 4.4); sg.position.set(0, 4.75, -(WL - 0.9)); g.add(sg); }
-        { const [x, z] = phW2L(w, 0, -0.8); const sg = signSprite(PH_SIGNS[w.k === 0 ? 'colE' : 'colW'][langIdx()], 4.0); sg.position.set(x, PH_WING.oh + 1.0, z); add(sg); }
+        { const sg = signSprite(PH_SIGNS.col[langIdx()](w.side), 4.4); sg.position.set(0, 4.75, -(WL - 0.9)); g.add(sg); }
+        { const [x, z] = phW2L(w, 0, -0.8); const sg = signSprite(PH_SIGNS.col[langIdx()](w.side), 4.0); sg.position.set(x, PH_WING.oh + 1.0, z); add(sg); }
         // 문틀: 대리석 기둥 + 금 상인방
         { const OW = PH_WING.ow, OH = PH_WING.oh; for (const s of [-1, 1]) { gc(0.3, 0.3, OH, MM.marble, s * (OW / 2 + 0.3), OH / 2, -0.3, 18); gc(0.42, 0.42, 0.3, MM.gold, s * (OW / 2 + 0.3), 0.15, -0.3); gb(0.7, 0.3, 0.7, MM.gold, s * (OW / 2 + 0.3), OH - 0.05, -0.3); } gb(OW + 1.4, 0.42, 0.7, MM.gold, 0, OH + 0.2, -0.3); gb(OW + 1.0, 0.12, 0.6, MM.marble, 0, OH + 0.47, -0.3); }
-        // 봉안함 자리 목록 (왼쪽 벽 1~20열, 오른쪽 벽 21~40열)
+        // 봉안함 자리 목록 (왼쪽 벽 1~25열, 오른쪽 벽 26~50열)
         for (const s of [-1, 1]) {
           let col = s < 0 ? 0 : NB.cols.reduce((a, b) => a + b, 0);
           for (let b = 0; b < NB.bays; b++) {
@@ -885,14 +892,14 @@ const SIGNS = {
           }
         }
       }
-      const nim = new T.InstancedMesh(new T.BoxGeometry(0.47, 0.43, 0.1), NM, nlist.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), cc = new T.Color();
+      const nim = new T.InstancedMesh(new T.BoxGeometry(PH_NB.cw, PH_NB.ch, 0.1), NM, nlist.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), cc = new T.Color();
       nlist.forEach((n, i) => {
         n.ry = Math.atan2(n.fx, n.fz); q.setFromEuler(e.set(0, n.ry, 0)); m4.compose(new T.Vector3(n.lx + n.fx * 0.05, n.y, n.lz + n.fz * 0.05), q, new T.Vector3(1, 1, 1)); nim.setMatrixAt(i, m4);
         cc.setHSL(0.1, 0.25, 0.9 + rnd() * 0.1); nim.setColorAt(i, cc);
-        n.id = `PT-${n.hall}${String(n.col).padStart(2, '0')}-${n.row}`; n.inst = i;
+        n.id = `PT-${n.hall}-${String(n.col).padStart(2, '0')}-${n.row}`; n.inst = i;
       });
       add(nim); phNiches = nlist; pickables.push({ mesh: nim, kind: 'pniche' });
-      phSel = new T.Mesh(new T.BoxGeometry(0.52, 0.48, 0.14), new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.5, depthWrite: false })); phSel.visible = false; add(phSel);
+      phSel = new T.Mesh(new T.BoxGeometry(PH_NB.cw + 0.06, PH_NB.ch + 0.06, 0.14), new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.5, depthWrite: false })); phSel.visible = false; add(phSel);
     }
     // ---- 꼭짓점 대리석 기둥 · 천장 · 별 돔 · 천창
     for (const [x, z] of PH_COLS.slice(0, 5)) { cyl(0.45, 0.45, RH - 0.8, MM.marble, x, (RH - 0.8) / 2 + 0.4, z, 20); cyl(0.62, 0.62, 0.4, MM.gold, x, 0.2, z); box(1.1, 0.4, 1.1, MM.gold, x, RH - 0.2, z); }
@@ -1055,7 +1062,7 @@ const SIGNS = {
   function placeSun(px, pz) { const sx = Math.round(px / 4) * 4, sz = Math.round(pz / 4) * 4; sun.target.position.set(sx, 0, sz); sun.position.set(sx + 34, 62, sz + 40); sun.target.updateMatrixWorld(); }
 
   function whereName() {
-    if (inPH(player.x, player.z)) { const w = phWing(player.x - PHL.x, player.z - PHL.z, 0); return w ? `${wherePrefix} · 펜타곤 봉안당 ${w.side === 'E' ? '동관' : '서관'}` : `${wherePrefix} · 펜타곤 명예의 전당`; }
+    if (inPH(player.x, player.z)) { const w = phWing(player.x - PHL.x, player.z - PHL.z, 0); return w ? `${wherePrefix} · 펜타곤 봉안당 ${w.side}관` : `${wherePrefix} · 펜타곤 명예의 전당`; }
     if (inHall(player.x, player.z)) return `${wherePrefix} · 백악관 별빛 기념관`;
     { const [s, u] = brUV(player.x, player.z); if (s > 0 && s < PBR.L1 && Math.abs(u) < PBR.W) return `${wherePrefix} · 펜타곤 별빛 다리`; }
     if (player.x > 42 && player.z > 8) return `${wherePrefix} · 펜타곤 광장`;
@@ -1084,7 +1091,7 @@ const SIGNS = {
         if (h.distance > 18) return false;
         const n = phNiches.find((v) => v.inst === h.instanceId); if (!n || !phSel) return false;
         phSel.position.set(n.lx + n.fx * 0.09, n.y, n.lz + n.fz * 0.09); phSel.rotation.y = n.ry; phSel.visible = true; selMarker && (selMarker.visible = false);
-        notify(MSG_PNICHE[langIdx()](n, n.hall === 'E')); return true;
+        notify(MSG_PNICHE[langIdx()](n)); return true;
       }
       if (p.kind === 'desk') { onFacility('desk'); return true; }
       if (p.kind === 'altar') { notify('📖 방명록 · 추모 제단: 소중한 아이에게 마음을 남겨 주세요.'); return true; }
