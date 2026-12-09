@@ -635,9 +635,17 @@ const SIGNS = {
   // ---------- 펜타곤 내부 · 별빛 명예의 전당 (2026-12-09) ----------
   // 섬의 금빛 입구 문으로 걸어 들어가거나 텔레포트로 들어옴. 실제 방은 지도 밖(U.phall)에 따로 지어 둠.
   // 구성: 입구 → 대리석 회랑(액자 · 깃발 배너 · 샹들리에) → 오각형 원형홀(별 돔 · 영원의 별 · 명패 벽)
-  let phGroup = null, phInside = false, phStar = null, phNiches = [], phSel = null; const phFlames = [];
+  let phGroup = null, phInside = false, phStar = null, phNiches = [], phSel = null, phMergeInfo = null; const phFlames = [];
+  // 실내에 있는 동안 바깥 세상(맵 · 건물 · 바다 · 전광판 …)을 통째로 숨김. 명예의 전당은 지도 밖 구석에 따로 지어서
+  // 도시 쪽을 보면 벽 뒤로 도시 전체 + 바다 반사(장면 한 번 더)까지 그려 렉이 심했음 (봉안당 문 쪽 시야: 2026 → 514 호출)
+  let outHidden = [];
+  function setOutdoor(show) {
+    if (show) { for (const o of outHidden) o.visible = true; outHidden = []; return; }
+    if (outHidden.length) return;
+    for (const o of scene.children) if (o.visible && o !== phGroup && !o.isLight && o !== visitor?.g && o !== sun?.target) { o.visible = false; outHidden.push(o); }
+  }
   function phSet(on) {
-    phInside = on; if (phGroup) phGroup.visible = on; if (!on && phSel) phSel.visible = false;
+    phInside = on; if (phGroup) phGroup.visible = on; if (!on && phSel) phSel.visible = false; setOutdoor(!on);
     pgDoorLit = !on && pgNearDoor(); lightMode(on, pgDoorLit);
   }
   // 정문 근처(바깥)에 있으면 백악관 실내등 하나를 문 앞으로 빌려 와서 카펫 · 캐릭터를 비춤 (빛 개수 그대로)
@@ -681,12 +689,12 @@ const SIGNS = {
     // 캐릭터: 반대편으로 옮겨서 같이 그림 (근평면이 문 앞쪽 부분을 잘라 줌)
     // 회전은 쿼터니언이 아니라 Euler(y)로 저장 · 복원 (쿼터니언을 되돌리면 x · z가 180°로 바뀌어 캐릭터가 옆으로/거꾸로 돌아감)
     const g = visitor?.g; if (g) { pgVP.copy(g.position); pgVR.copy(g.rotation); g.position.applyMatrix4(Mx); g.rotation.y += inside ? PG_TH : -PG_TH; }
-    lightMode(!inside, inside); if (phGroup) phGroup.visible = !inside; box2.visible = false; if (other) other.visible = false;
+    lightMode(!inside, inside); if (phGroup) phGroup.visible = !inside; if (inside) setOutdoor(true); box2.visible = false; if (other) other.visible = false;
     const sb = sea && inside ? sea.onBeforeRender : null; if (sb) sea.onBeforeRender = () => {}; // 문 너머 바다는 지난 반사 화면 재사용 (렌더 한 번 아낌)
     const su = renderer.shadowMap.needsUpdate, prevRT = renderer.getRenderTarget(); renderer.shadowMap.needsUpdate = false;
     renderer.setRenderTarget(pgRT); renderer.clear(); renderer.render(scene, pgCam); renderer.setRenderTarget(prevRT);
     renderer.shadowMap.needsUpdate = su; if (sb) sea.onBeforeRender = sb;
-    lightMode(inside, pgDoorLit); if (phGroup) phGroup.visible = inside; box2.visible = true; if (other) other.visible = true;
+    box2.visible = true; if (other) other.visible = true; if (inside) setOutdoor(false); lightMode(inside, pgDoorLit); if (phGroup) phGroup.visible = inside;
     if (g) { g.position.copy(pgVP); g.rotation.copy(pgVR); }
   }
   function portalJump(Mx, q, dYaw) {
@@ -1055,7 +1063,7 @@ const SIGNS = {
         { const sg = signSprite(PH_SIGNS.col[langIdx()](w.side), 4.4); sg.position.set(0, 4.75, -(WL - 0.9)); g.add(sg); }
         { const [x, z] = phW2L(w, 0, -0.8); const sg = signSprite(PH_SIGNS.col[langIdx()](w.side), 4.0); sg.position.set(x, PH_WING.oh + 1.0, z); add(sg); }
         // 문틀: 대리석 기둥 + 금 상인방
-        { const OW = PH_WING.ow, OH = PH_WING.oh; for (const s of [-1, 1]) { gc(0.3, 0.3, OH, MM.marble, s * (OW / 2 + 0.3), OH / 2, -0.3, 18); gc(0.42, 0.42, 0.3, MM.gold, s * (OW / 2 + 0.3), 0.15, -0.3); gb(0.7, 0.3, 0.7, MM.gold, s * (OW / 2 + 0.3), OH - 0.05, -0.3); } gb(OW + 1.4, 0.42, 0.7, MM.gold, 0, OH + 0.2, -0.3); gb(OW + 1.0, 0.12, 0.6, MM.marble, 0, OH + 0.47, -0.3); }
+        { const OW = PH_WING.ow, OH = PH_WING.oh; for (const s of [-1, 1]) { gc(0.3, 0.3, OH, MM.marble, s * (OW / 2 + 0.3), OH / 2, -0.3, 18); gc(0.42, 0.42, 0.3, MM.gold, s * (OW / 2 + 0.3), 0.15, -0.3); gb(0.7, 0.3, 0.5, MM.gold, s * (OW / 2 + 0.3), OH - 0.05, -0.33); } gb(OW + 1.4, 0.42, 0.5, MM.gold, 0, OH + 0.2, -0.33); gb(OW + 1.0, 0.12, 0.44, MM.marble, 0, OH + 0.47, -0.33); } // 깊이를 줄여 날개 안쪽 벽 · 아치 끝판과 겹치지 않게 (겹치면 줄무늬로 깜빡임)
         // 봉안함 자리 목록 (왼쪽 벽 1~25열, 오른쪽 벽 26~50열)
         for (const s of [-1, 1]) {
           let col = s < 0 ? 0 : NB.cols.reduce((a, b) => a + b, 0);
@@ -1110,6 +1118,28 @@ const SIGNS = {
     // ---- 이름표 · 샹들리에 빛
     { const sg = signSprite(PH_SIGNS.title[langIdx()], 7.2); sg.position.set(0, 8.1, cz - 9.2); add(sg); }
     for (const [x, y, z, k] of PH_CHAND) glow(0xffe2a8, 3.2 * k, x, y + 1.5 * k, z, 0.55);
+    phMergeStatic();
+  }
+  // 명예의 전당의 움직이지 않는 조각(상자 · 기둥 · 판 · 몰딩 수백 개)을 재질별로 한 덩어리로 합침 → 그리기 호출 수백 번이 수십 번으로
+  // 클릭되는 것 · 움직이는 것(별) · 투명한 것 · 셰이더 문 · 인스턴스 · 나중에 불러오는 모델은 그대로 둠
+  function phMergeStatic() {
+    phGroup.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(phGroup.matrixWorld).invert(), m = new T.Matrix4(), base = T.Object3D.prototype.onBeforeRender;
+    const skip = new Set(pickables.map((p) => p.mesh)); for (const o of [phStar, phSel, pgInBox]) if (o) skip.add(o);
+    const buckets = new Map(), victims = [];
+    phGroup.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || skip.has(o) || Array.isArray(o.material) || o.material.isShaderMaterial || o.material.transparent || o.onBeforeRender !== base) return;
+      const g = o.geometry, at = g.attributes; if (!at.position || !at.normal || !at.uv || Object.keys(at).length !== 3 || (g.morphAttributes.position || []).length || g.groups.length > 1) return;
+      for (let p = o; p && p !== phGroup; p = p.parent) if (!p.visible || (p !== o && skip.has(p))) return;
+      if (o.matrixWorld.determinant() < 0) return;
+      const k = o.material.uuid; if (!buckets.has(k)) buckets.set(k, { mat: o.material, list: [] });
+      const ng = g.index ? g.toNonIndexed() : g.clone(); ng.applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld)); buckets.get(k).list.push(ng); victims.push(o);
+    });
+    let made = 0;
+    for (const { mat, list } of buckets.values()) { if (list.length < 2) continue; const mg = mergeGeometries(list, false); if (!mg) continue; phGroup.add(new T.Mesh(mg, mat)); made++; list.done = true; }
+    for (const o of victims) { const b = buckets.get(o.material.uuid); if (b.list.done) o.parent.remove(o); }
+    for (const b of buckets.values()) b.list.forEach((x) => x.dispose());
+    phMergeInfo = { pieces: victims.length, meshes: made };
   }
 
   // ---------- 산책로 → 펜타곤 섬 다리 · 펜타곤 정문 (2026-12-09) ----------
@@ -1359,6 +1389,8 @@ const SIGNS = {
       const zf = Math.max(26, Math.min(82, 61 / zoom));
       const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, 0.65 / camera.aspect)) * 180 / Math.PI;
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      // 명예의 전당(지도 밖 구석에 지은 실내) 안에서는 200m까지만 그림. 예전엔 2400m라 도시 쪽을 보면 벽 뒤 도시 전체(약 2000개 · 150만 삼각형)를 같이 그려서 렉이 심했음
+      const far = phInside ? 200 : 2400; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
     }
     if (phGroup) { // 펜타곤 내부: 들어가고 나오는 문 · 실내 조명 전환 · 별 · 촛불
       // 카메라가 문 평면을 넘으면 캐릭터 · 카메라를 반대편으로 그대로 옮김 (보이는 화면은 같음)
@@ -1399,5 +1431,5 @@ const SIGNS = {
   }
   function topView(on) { if (!built) return; if (on) { camera.position.set(0, 160, 0); camera.up.set(0, 0, -1); camera.lookAt(0, 0, 0); } else camera.up.set(0, 1, 0); }
 
-  return { get active() { return active; }, setActive, whenReady, spots: USA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: USA, surfaceAt, blocked, topView, renderOnly: () => built && renderer.render(scene, camera), modelState, get scene() { return scene; }, get camera() { return camera; }, player };
+  return { get active() { return active; }, setActive, whenReady, spots: USA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: USA, surfaceAt, blocked, topView, renderOnly: () => built && renderer.render(scene, camera), modelState, get scene() { return scene; }, get phMergeInfo() { return phMergeInfo; }, get camera() { return camera; }, player };
 }
