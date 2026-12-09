@@ -11,7 +11,7 @@ import { Water } from '../vendor/jsm/objects/Water.js';
 const WS = 1.4, WZ = -18;
 const wx = (x) => +(x * WS).toFixed(3), wz = (z) => +(WZ + (z - WZ) * WS).toFixed(3), wy = (y) => +(y * WS).toFixed(3);
 export const USA = {
-  ver: 'v10', ws: WS,
+  ver: 'v11', ws: WS, // v11: 산책로 난간에 다리 틈
   // 펜타곤 (2026-12-09): 산책로 남동쪽 바다의 섬 위. Blender map-v10.json의 pentagon · island 값과 같아야 함
   pentagon: { x: 150, z: 105, R: 70, rot: -2.551532, h: 12 },
   island: { x: 170, z: 110, r: 106 }, parking: [207, 234, 142, 162],
@@ -35,6 +35,23 @@ export const USA = {
   taxis: [[-58.5, 18, 0], [-51.5, -12, Math.PI], [-58.5, -30, 0], [-8, 44.2, Math.PI / 2], [14, 49.8, -Math.PI / 2], [30, 44.2, Math.PI / 2], [-30, -53.6, Math.PI / 2], [8, -60.2, -Math.PI / 2]],
 };
 
+// 산책로 → 펜타곤 섬 다리 (2026-12-09): 산책로 난간 틈(z 18.6~25.4, Blender map-v11 rail_gap)에서 출발해
+// 섬 위 원형 광장(P)을 지나 펜타곤 북서쪽 면의 정문(E)으로 감. s = 다리 따라, u = 가로
+export const PBR = (() => {
+  const p = USA.pentagon, I = USA.island, fa = p.rot + Math.PI / 5, nx = Math.cos(fa), nz = Math.sin(fa);
+  const V = (k) => [p.x + p.R * Math.cos(p.rot + 2 * Math.PI * k / 5), p.z + p.R * Math.sin(p.rot + 2 * Math.PI * k / 5)];
+  const V0 = V(0), V1 = V(1), f = 0.22, E = [V0[0] + (V1[0] - V0[0]) * f, V0[1] + (V1[1] - V0[1]) * f];
+  const P = [E[0] + nx * 13, E[1] + nz * 13], S = [42.5, 22];
+  const dx = P[0] - S[0], dz = P[1] - S[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
+  let L1 = L; for (let s = 0; s < L; s += 0.25) if (Math.hypot(S[0] + ux * s - I.x, S[1] + uz * s - I.z) < I.r - 2) { L1 = s; break; }
+  return { S, P, E, nx, nz, ux, uz, L, L1, W: 5.4, H: 2.4, plazaR: 7 };
+})();
+const brUV = (x, z) => { const rx = x - PBR.S[0], rz = z - PBR.S[1]; return [rx * PBR.ux + rz * PBR.uz, -rx * PBR.uz + rz * PBR.ux]; };
+const brDeck = (s) => (s <= 0 || s >= PBR.L1 ? 0 : PBR.H * Math.sin(Math.PI * s / PBR.L1));
+const BR_COLS = [-4.4, -2.3, 2.3, 4.4], BR_OFF = 1.4; // 정문 기둥 (가로 위치) · 정문을 면에서 띄운 거리 (모형 벽이 계산한 면보다 약 1m 바깥)
+const BR_LAMPS = (() => { const out = []; for (const [dx, dz] of [[-PBR.ux, -PBR.uz], [-PBR.nx, -PBR.nz]]) { const a = Math.atan2(dz, dx); for (const o of [-0.62, 0.62]) out.push([PBR.P[0] + Math.cos(a + o) * 6.2, PBR.P[1] + Math.sin(a + o) * 6.2]); } return out; })();
+const BR_POSTS = [...[-1, 1].map((s2) => { const s = PBR.L1 + 0.3, u = s2 * (PBR.W / 2 + 0.1); return [PBR.S[0] + PBR.ux * s - PBR.uz * u, PBR.S[1] + PBR.uz * s + PBR.ux * u]; }), ...BR_LAMPS];
+
 // 텔레포트 장소 (테마4가 켜져 있을 때 goSpot)
 export const USA_SPOTS = [
   { id: 'entry', label: '🚪 백악관 광장 입구', x: 0, z: 26, look: [0, -20] },
@@ -43,7 +60,8 @@ export const USA_SPOTS = [
   { id: 'west', label: '🕯️ 기념관 서쪽 추모 벽', x: -18.5, z: -33, look: [-23, -33] },
   { id: 'east', label: '🕯️ 기념관 동쪽 추모 벽', x: 18.5, z: -33, look: [23, -33] },
   { id: 'bay', label: '🗽 바닷가 산책로 · 자유의 여신상', x: 39.6, z: 10, look: [120, -18] },
-  { id: 'pentagon', label: '🛡️ 펜타곤 광장', x: 82, z: 64, look: [150, 105] },
+  { id: 'pbridge', label: '🌉 펜타곤 별빛 다리', x: 38.6, z: 22, look: [PBR.P[0], PBR.P[1]] },
+  { id: 'pentagon', label: '🛡️ 펜타곤 광장', x: PBR.P[0] + PBR.ux * -3, z: PBR.P[1] + PBR.uz * -3, look: [PBR.E[0], PBR.E[1]] },
   { id: 'phall', label: '🛡️ 펜타곤 별빛 명예의 전당 (실내)', x: USA.phall.x, z: USA.phall.z + 22, look: [USA.phall.x, USA.phall.z - 20] },
   { id: 'pcolE', label: '🕯️ 펜타곤 봉안당 동관 (실내)', x: USA.phall.x + 8.0, z: USA.phall.z - 31.0, look: [USA.phall.x + 18.9, USA.phall.z - 46.0] },
   { id: 'pcolW', label: '🕯️ 펜타곤 봉안당 서관 (실내)', x: USA.phall.x - 8.0, z: USA.phall.z - 31.0, look: [USA.phall.x - 18.9, USA.phall.z - 46.0] },
@@ -85,8 +103,8 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const phWL = (w, lx, lz) => { const dx = lx - w.mx, dz = lz - w.mz; return [dx * w.tx + dz * w.tz, dx * w.nx + dz * w.nz]; };
   const PH_CHAND = [[0, 4.3, 18, 1], [0, 4.3, 6, 1], [0, 4.3, -4, 1], [0, 10.4, -20, 1.6], ...PH_WINGS.flatMap((w) => [6, 15].map((v) => { const [x, z] = phW2L(w, 0, v); return [x, 6.1, z, 1.1]; }))];
   const PH_LIGHTS = [[0, 6.2, 10], [0, 8.5, -20], ...PH_WINGS.flatMap((w) => [5.5, 15.5].map((v) => { const [x, z] = phW2L(w, 0, v); return [x, 4.6, z]; }))];
-  // 섬 위 입구 문: 펜타곤 북서쪽 면 가운데 바깥 6m
-  const PD = (() => { const p = U.pentagon, a = p.rot + Math.PI / 5, ap = p.R * Math.cos(Math.PI / 5) + 6, nx = Math.cos(a), nz = Math.sin(a); const x = p.x + nx * ap, z = p.z + nz * ap; return { x, z, nx, nz, posts: [1, -1].map((s) => [x + s * 1.9 * nz, z - s * 1.9 * nx]) }; })();
+  // 펜타곤 정문: 다리 → 광장 → 북서쪽 면 포르티코. 빛 커튼 앞(PD)에 닿으면 명예의 전당으로
+  const PD = (() => { const B = PBR, x = B.E[0] + B.nx * (BR_OFF + 1.4), z = B.E[1] + B.nz * (BR_OFF + 1.4); return { x, z, nx: B.nx, nz: B.nz, posts: BR_COLS.map((o) => [B.E[0] + B.nz * o + B.nx * (BR_OFF + 4.6), B.E[1] - B.nx * o + B.nz * (BR_OFF + 4.6)]) }; })(); // 펜타곤 정문 빛 커튼 (다리 도착 광장 앞)
   const inPH = (x, z) => Math.abs(x - PHL.x) < 32 && z - PHL.z > -58 && z - PHL.z < 32;
   function phWing(lx, lz, r) {
     for (const w of PH_WINGS) { const [u, v] = phWL(w, lx, lz); if (v < -(r + 0.6) || v > PH_WING.L - 0.35 - r) continue; if (Math.abs(u) < (v > 0.35 + r ? PH_WING.W / 2 - 0.45 : PH_WING.ow / 2 - 0.1) - r) return w; }
@@ -117,6 +135,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const inRect = (x, z, r, x0, x1, z0, z1) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r;
   const inHall = (x, z, r = 0) => x > H.x0 + r && x < H.x1 - r && z > H.z0 + r && z < H.z1 - r;
   function surfaceAt(x, z) {
+    { const [s, u] = brUV(x, z); if (s > 0 && s < PBR.L1 && Math.abs(u) < PBR.W / 2 + 0.6) return brDeck(s) + 0.03; } // 다리 위
     if (inRect(x, z, 0.3, F.x0, F.x1, F.zB, F.zF)) return H.y;
     const px = wx(6.6), tx = wx(17.6);
     if (Math.abs(x) <= px && z >= F.zF && z <= wz(-12)) return H.y;          // 포르티코
@@ -136,12 +155,22 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   }
   { // 섬 둘레 나무 (펜타곤 · 주차장 피해서)
     const I = U.island, P = U.parking;
-    for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2 + 0.05, rr = I.r - 9 - (k % 3) * 4; const x = I.x + Math.cos(a) * rr, z = I.z + Math.sin(a) * rr; if (inPentagon(x, z, 7)) continue; if (x > P[0] - 5 && x < P[1] + 5 && z > P[2] - 5 && z < P[3] + 5) continue; U.trees.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10, 8]); }
+    for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2 + 0.05, rr = I.r - 9 - (k % 3) * 4; const x = I.x + Math.cos(a) * rr, z = I.z + Math.sin(a) * rr; if (inPentagon(x, z, 7)) continue; { const [bs, bu] = brUV(x, z); if (bs > -2 && bs < PBR.L + 3 && Math.abs(bu) < 8) continue; if (Math.hypot(x - PBR.P[0], z - PBR.P[1]) < PBR.plazaR + 5) continue; } if (x > P[0] - 5 && x < P[1] + 5 && z > P[2] - 5 && z < P[3] + 5) continue; U.trees.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10, 8]); }
   }
   function blocked(x, z, y, forCam = false) {
     const r = forCam ? 0.06 : R, B = U.bounds;
     if (inPH(x, z)) return forCam ? !phRoom(x - PHL.x, z - PHL.z, 0.15) || y > PH_DIM.ch - 0.3 && Math.abs(x - PHL.x) < 5 && z - PHL.z > PH_DIM.cz + PH_DIM.a : !phWalk(x - PHL.x, z - PHL.z, r);
-    for (const [px, pz] of PD.posts) if (Math.hypot(x - px, z - pz) < 0.36 + r) return true;
+    for (const [px, pz] of PD.posts) if (Math.hypot(x - px, z - pz) < 0.42 + r) return true;
+    { // 다리: 가운데는 걸을 수 있고, 난간 · 기둥은 막힘. 카메라는 다리 옆 바다 위도 허용
+      const [s, u] = brUV(x, z), au = Math.abs(u);
+      if (s > -2.2 && s < PBR.L1 + 0.6) {
+        if (au < PBR.W / 2 - 0.55 - r) return false;
+        if (forCam) { if (s > -0.5 && au < PBR.W / 2 + 5) return y < brDeck(s) - 0.3; }
+        else if (s > -0.6 && au < PBR.W / 2 + 0.45 + r) return true;
+      }
+      if (!forCam) for (const [px, pz] of BR_POSTS) if (Math.hypot(x - px, z - pz) < 0.5 + r) return true;
+      { const ex = x - PBR.E[0], ez = z - PBR.E[1], d = ex * PBR.nx + ez * PBR.nz, o = ex * PBR.nz - ez * PBR.nx; if (Math.abs(o) < 5.4 + r && d > -1 && d < BR_OFF + 0.62 + r) return !forCam || y < 9; } // 정문 뒤 벽
+    }
     const I = U.island, inEast = Math.hypot(x - I.x, z - I.z) < I.r - 1 - r;
     if (!inEast && (x < B.x0 + (forCam ? -1 : 0) || x > B.x1 + (forCam ? 1 : 0) || z < B.z0 || z > B.z1)) return !forCam || x < B.x0 - 1.5 || z > B.z1 + 1.5;
     if (inPentagon(x, z, forCam ? 0 : r + 0.2)) return !forCam || y < U.pentagon.h + 0.8;
@@ -329,6 +358,7 @@ const MSG_PNICHE = [
 const MSG_PH_STAR = ['⭐ 영원의 별: 별이 된 아이들의 이름을 밝히는 빛이에요.', '⭐ The Eternal Star: a light that keeps the names of our star pets shining.', '⭐ 永遠の星:星になった子たちの名前を照らす光です。', '⭐ 永恒之星:照亮化作星星的毛孩子们名字的光。', '⭐ 永恆之星:照亮化作星星的毛孩子們名字的光。', '⭐ La Estrella Eterna: una luz que mantiene brillando los nombres de nuestras mascotas.', '⭐ L’Étoile éternelle : une lumière qui fait briller le nom de nos compagnons devenus étoiles.', '⭐ Der Ewige Stern: ein Licht, das die Namen unserer Sternen-Lieblinge leuchten lässt.', '⭐ Ngôi sao vĩnh cửu: ánh sáng giữ cho tên các bé đã thành sao luôn tỏa sáng.'];
 const MSG_PH_FRAME = ['🖼️ 명예의 액자: 별이 된 아이들을 기리는 초상 자리예요.', '🖼️ Hall of Honor portrait: a place to honor pets who became stars.', '🖼️ 栄誉の額:星になった子たちをたたえる肖像の場所です。', '🖼️ 荣誉画框:纪念化作星星的毛孩子们的肖像位置。', '🖼️ 榮譽畫框:紀念化作星星的毛孩子們的肖像位置。', '🖼️ Retrato de honor: un lugar para recordar a las mascotas que se volvieron estrellas.', '🖼️ Portrait d’honneur : une place pour honorer les compagnons devenus étoiles.', '🖼️ Ehrenporträt: ein Platz für Lieblinge, die zu Sternen wurden.', '🖼️ Khung danh dự: nơi tôn vinh các bé đã thành sao.'];
 const SIGNS = {
+  pbridge: ['🌉 펜타곤 별빛 다리', '🌉 Pentagon Starlight Bridge', '🌉 ペンタゴン星明かりの橋', '🌉 五角大楼星光桥', '🌉 五角大廈星光橋', '🌉 Puente Estelar del Pentágono', '🌉 Pont étoilé du Pentagone', '🌉 Pentagon-Sternenlichtbrücke', '🌉 Cầu Ánh sao Lầu Năm Góc'],
   pentagon: ['🛡️ 펜타곤', '🛡️ The Pentagon', '🛡️ ペンタゴン', '🛡️ 五角大楼', '🛡️ 五角大廈', '🛡️ El Pentágono', '🛡️ Le Pentagone', '🛡️ Das Pentagon', '🛡️ Lầu Năm Góc'],
   hall: ['🏛️ 백악관 별빛 기념관', '🏛️ White House Starlight Memorial', '🏛️ ホワイトハウス星明かり記念館', '🏛️ 白宫星光纪念馆', '🏛️ 白宮星光紀念館', '🏛️ Memorial Estelar', '🏛️ Mémorial étoilé', '🏛️ Sternenlicht-Gedenkstätte', '🏛️ Nhà tưởng niệm Ánh sao'],
   desk: ['💁 안내데스크', '💁 Guide Desk', '💁 案内デスク', '💁 服务台', '💁 服務台', '💁 Recepción', '💁 Accueil', '💁 Infoschalter', '💁 Quầy hướng dẫn'],
@@ -897,15 +927,110 @@ const SIGNS = {
     // ---- 이름표 · 샹들리에 빛
     { const sg = signSprite(PH_SIGNS.title[langIdx()], 7.2); sg.position.set(0, 8.1, cz - 9.2); add(sg); }
     for (const [x, y, z, k] of PH_CHAND) glow(0xffe2a8, 3.2 * k, x, y + 1.5 * k, z, 0.55);
-    // ---- 섬 위 입구 문 (금빛 기둥 · 빛 커튼 · 표지)
+  }
+
+  // ---------- 산책로 → 펜타곤 섬 다리 · 펜타곤 정문 (2026-12-09) ----------
+  // 산책로 난간 틈(z 18.6~25.4, map v11)에서 출발하는 돌 아치 다리 → 섬 위 포장길 → 원형 광장 → 북서쪽 면의 정문(포르티코). 정문 빛 커튼 = 명예의 전당 입구
+  function pentBridge() {
+    const B = PBR, L1 = B.L1, W = B.W, sm = (o) => new T.MeshStandardMaterial(o), li = langIdx();
+    const stoneT = marbleTex(); stoneT.repeat.set(0.22, 0.22);
+    const STONE = sm({ map: stoneT, emissiveMap: stoneT, color: 0xd6cdbd, roughness: 0.8, emissive: 0x6a5e4c, emissiveIntensity: 0.35 });
+    const mT = marbleTex(), MARB = sm({ map: mT, emissiveMap: mT, color: 0xffffff, roughness: 0.25, emissive: 0x8a7d66, emissiveIntensity: 0.4 });
+    const GOLD = sm({ color: 0xd9b25a, metalness: 0.75, roughness: 0.3, emissive: 0x8a6420, emissiveIntensity: 0.55 });
+    const IRON = sm({ color: 0x1d1d22, metalness: 0.6, roughness: 0.4 });
+    const paveT = canvasTex(256, 256, (g) => { g.fillStyle = '#8f877b'; g.fillRect(0, 0, 256, 256); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const c = 176 + Math.floor(rnd() * 34); g.fillStyle = `rgb(${c},${c - 6},${c - 18})`; g.fillRect(x * 64 + 2, y * 64 + 2, 60, 60); } });
+    const PAVE = sm({ map: paveT, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const NAVY = sm({ color: 0x1a2660, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const GLINE = sm({ color: 0xd9b25a, metalness: 0.8, roughness: 0.3, emissive: 0x6a4a14, emissiveIntensity: 0.6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const warm = new T.SpriteMaterial({ map: glowTex(), color: 0xffcf7a, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+    const glowAt = (par, x, y, z, s, m = warm) => { const sp = new T.Sprite(m); sp.position.set(x, y, z); sp.scale.set(s, s, 1); par.add(sp); return sp; };
+    // 다리 자체 좌표: x = 다리 따라(s), z = 가로(u)
+    const g = new T.Group(); g.position.set(B.S[0], 0, B.S[1]); g.rotation.y = Math.atan2(-B.uz, B.ux); scene.add(g);
+    const box = (par, w, h, d, m, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); par.add(b); return b; };
+    const cyl = (par, r0, r1, h, m, x, y, z, seg = 14) => { const c = new T.Mesh(new T.CylinderGeometry(r0, r1, h, seg), m); c.position.set(x, y, z); par.add(c); return c; };
+    // ---- 몸체: 아치 다섯 개 돌다리 (옆모습 Shape → 두께만큼 밀어냄)
     {
-      const pg = new T.Group(); pg.position.set(PD.x, 0, PD.z); pg.rotation.y = Math.atan2(PD.nx, PD.nz); scene.add(pg);
-      const pb = (w, h, d, m, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); pg.add(b); return b; };
-      for (const s of [-1, 1]) { const c = new T.Mesh(new T.CylinderGeometry(0.32, 0.32, 4.6, 18), MM.marble); c.position.set(s * 1.9, 2.3, 0); pg.add(c); pb(0.9, 0.35, 0.9, MM.gold, s * 1.9, 0.18, 0); pb(0.85, 0.35, 0.85, MM.gold, s * 1.9, 4.75, 0); }
-      pb(4.8, 0.55, 0.9, MM.gold, 0, 5.15, 0); pb(5.6, 0.16, 1.4, MM.marble, 0, 0.08, 0.2);
-      const cu = new T.Mesh(new T.PlaneGeometry(3.3, 4.6), new T.MeshBasicMaterial({ map: tx.curtain, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: DS })); cu.position.set(0, 2.3, 0); pg.add(cu);
-      const sg = signSprite(PH_SIGNS.enter[langIdx()], 4.6); sg.position.set(0, 6.3, 0); pg.add(sg);
-      const gl = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: 0xffd28a, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending })); gl.position.set(0, 2.6, 0.3); gl.scale.set(6, 6, 1); pg.add(gl);
+      const sh = new T.Shape(), N = 48, NA = 5, pw = 2.4;
+      sh.moveTo(-0.6, -1.6); sh.lineTo(-0.6, -0.02);
+      for (let i = 0; i <= N; i++) { const s = L1 * i / N; sh.lineTo(s, brDeck(s) - 0.02); }
+      sh.lineTo(L1 + 0.6, -0.02); sh.lineTo(L1 + 0.6, -1.6);
+      const piers = Array.from({ length: NA + 1 }, (_, i) => L1 * i / NA);
+      for (let i = NA - 1; i >= 0; i--) {
+        const a = piers[i] + (i === 0 ? 1.8 : pw / 2), b = piers[i + 1] - (i === NA - 1 ? 1.8 : pw / 2), m = (a + b) / 2, hw = (b - a) / 2, top = Math.max(-0.9, brDeck(m) - 0.95);
+        sh.lineTo(b, -1.6); for (let k = 1; k < 18; k++) { const th = Math.PI * k / 18; sh.lineTo(m + hw * Math.cos(th), -1.6 + (top + 1.6) * Math.sin(th)); } sh.lineTo(a, -1.6);
+      }
+      sh.closePath();
+      const geo = new T.ExtrudeGeometry(sh, { depth: W - 0.3, bevelEnabled: false, curveSegments: 4 }); geo.translate(0, 0, -(W - 0.3) / 2);
+      const body = new T.Mesh(geo, STONE); body.receiveShadow = true; g.add(body);
+      // 교각 머리 금 띠 + 물가 받침
+      for (let i = 1; i < NA; i++) for (const s2 of [-1, 1]) { box(g, pw + 0.3, 0.9, 0.35, STONE, piers[i], -0.9, s2 * (W / 2 - 0.05)); }
+    }
+    // ---- 다리 바닥 띠 (곡선을 따라가는 띠)
+    const ribbon = (u0, u1, yo, m, s0, s1, N = 64) => {
+      const pos = [], uv = [], idx = [];
+      for (let i = 0; i <= N; i++) { const s = s0 + (s1 - s0) * i / N, y = brDeck(s) + yo; pos.push(s, y, u0, s, y, u1); uv.push(s / 2.4, u0 / 2.4, s / 2.4, u1 / 2.4); if (i) { const a = (i - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+      const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals();
+      const me = new T.Mesh(ge, m); me.receiveShadow = true; g.add(me); return me;
+    };
+    ribbon(-W / 2, W / 2, 0.0, PAVE, -1.6, B.L);                      // 다리 + 섬 위 포장길 (섬 위는 높이 0)
+    ribbon(-0.9, 0.9, 0.01, NAVY, 0.2, L1 - 0.2);                   // 남색 카펫
+    for (const s2 of [-1, 1]) ribbon(s2 > 0 ? 0.9 : -1.02, s2 > 0 ? 1.02 : -0.9, 0.012, GLINE, 0.2, L1 - 0.2); // 금 줄
+    // ---- 난간: 받침 · 난간동자(기둥) · 손잡이 (InstancedMesh)
+    {
+      const NS = 44, unit = new T.BoxGeometry(1, 1, 1), plinth = new T.InstancedMesh(unit, STONE, NS * 2), rail = new T.InstancedMesh(unit, MARB, NS * 2);
+      const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
+      let k = 0;
+      for (const s2 of [-1, 1]) for (let i = 0; i < NS; i++) {
+        const sa = -0.4 + (L1 + 0.8) * i / NS, sb = -0.4 + (L1 + 0.8) * (i + 1) / NS, ya = brDeck(sa), yb = brDeck(sb), len = Math.hypot(sb - sa, yb - ya) + 0.02, pit = Math.atan2(yb - ya, sb - sa), sm2 = (sa + sb) / 2, ym = (ya + yb) / 2;
+        q.setFromEuler(e.set(0, 0, pit));
+        m4.compose(v.set(sm2, ym + 0.14, s2 * (W / 2 - 0.22)), q, sc.set(len, 0.3, 0.44)); plinth.setMatrixAt(k, m4);
+        m4.compose(v.set(sm2, ym + 1.0, s2 * (W / 2 - 0.22)), q, sc.set(len, 0.14, 0.36)); rail.setMatrixAt(k, m4); k++;
+      }
+      g.add(plinth, rail);
+      const pts = []; for (const s2 of [-1, 1]) for (let s = 0.3; s < L1 - 0.2; s += 0.42) pts.push([s, brDeck(s) + 0.61, s2 * (W / 2 - 0.22)]);
+      const bal = new T.InstancedMesh(new T.CylinderGeometry(0.06, 0.085, 0.64, 8), MARB, pts.length);
+      pts.forEach((p, i) => { m4.makeTranslation(p[0], p[1], p[2]); bal.setMatrixAt(i, m4); }); g.add(bal);
+    }
+    // ---- 가로등 (교각 위) · 양 끝 대리석 기둥 + 금 별
+    for (let i = 1; i < 5; i++) for (const s2 of [-1, 1]) {
+      const s = L1 * i / 5, y0 = brDeck(s);
+      box(g, 0.6, 0.5, 0.6, STONE, s, y0 + 0.25, s2 * (W / 2 - 0.22)); cyl(g, 0.06, 0.1, 3.4, IRON, s, y0 + 2.2, s2 * (W / 2 - 0.22), 10);
+      box(g, 0.34, 0.5, 0.34, GOLD, s, y0 + 4.1, s2 * (W / 2 - 0.22)); glowAt(g, s, y0 + 4.1, s2 * (W / 2 - 0.22), 2.4);
+    }
+    for (const s of [-0.3, L1 + 0.3]) for (const s2 of [-1, 1]) {
+      box(g, 1.0, 3.0, 1.0, MARB, s, 1.5, s2 * (W / 2 + 0.1)); box(g, 1.2, 0.25, 1.2, GOLD, s, 3.1, s2 * (W / 2 + 0.1)); box(g, 1.2, 0.25, 1.2, GOLD, s, 0.12, s2 * (W / 2 + 0.1));
+      const st = new T.Mesh(new T.OctahedronGeometry(0.34, 0), GOLD); st.position.set(s, 3.6, s2 * (W / 2 + 0.1)); g.add(st); glowAt(g, s, 3.6, s2 * (W / 2 + 0.1), 2.0);
+    }
+    { const sg = signSprite(SIGNS.pbridge[li], 5.2); sg.position.set(-0.3, 4.4, 0); g.add(sg); }
+    // ---- 섬 위 원형 광장 (오각 금 무늬 · 가로등 넷)
+    {
+      const P = B.P;
+      const c = new T.Mesh(new T.CircleGeometry(B.plazaR, 48), PAVE); c.rotation.x = -Math.PI / 2; c.position.set(P[0], 0.02, P[1]); c.receiveShadow = true; scene.add(c);
+      const r = new T.Mesh(new T.RingGeometry(B.plazaR - 0.35, B.plazaR - 0.1, 64), GLINE); r.rotation.x = -Math.PI / 2; r.position.set(P[0], 0.03, P[1]); scene.add(r);
+      const pt = new T.Mesh(new T.CircleGeometry(2.2, 5), GLINE); pt.rotation.x = -Math.PI / 2; pt.rotation.z = Math.atan2(B.nx, B.nz); pt.position.set(P[0], 0.032, P[1]); scene.add(pt);
+      const pn = new T.Mesh(new T.CircleGeometry(1.7, 5), NAVY); pn.rotation.copy(pt.rotation); pn.position.set(P[0], 0.034, P[1]); scene.add(pn);
+      for (const [x, z] of BR_LAMPS) { cyl(scene, 0.16, 0.22, 0.4, MARB, x, 0.2, z, 12); cyl(scene, 0.06, 0.1, 3.8, IRON, x, 2.2, z, 10); box(scene, 0.36, 0.52, 0.36, GOLD, x, 4.3, z); glowAt(scene, x, 4.3, z, 2.6); }
+      // 광장 → 정문 길
+      const len = 13 - B.plazaR + 0.6, pl = new T.Mesh(new T.PlaneGeometry(4.6, len), PAVE); pl.geometry.rotateX(-Math.PI / 2);
+      const mid = B.plazaR - 0.3 + len / 2, d = 13 - mid; pl.position.set(B.E[0] + B.nx * d, 0.025, B.E[1] + B.nz * d); pl.rotation.y = Math.atan2(B.nx, B.nz); pl.receiveShadow = true; scene.add(pl);
+      const cp = new T.Mesh(new T.PlaneGeometry(1.8, len), NAVY); cp.geometry.rotateX(-Math.PI / 2); cp.position.copy(pl.position); cp.position.y = 0.03; cp.rotation.y = pl.rotation.y; scene.add(cp);
+    }
+    // ---- 정문 (포르티코): 대리석 기둥 넷 · 금 띠 · 삼각 지붕 · 금빛 문틀 + 빛 커튼
+    {
+      const pg = new T.Group(); pg.position.set(B.E[0] + B.nx * BR_OFF, 0, B.E[1] + B.nz * BR_OFF); pg.rotation.y = Math.atan2(B.nx, B.nz); scene.add(pg);
+      box(pg, 11.2, 0.12, 6.2, MARB, 0, 0.06, 3.0);
+      box(pg, 10.4, 8.4, 0.5, MARB, 0, 4.2, 0.35);                     // 뒤 벽 (건물 면을 가림)
+      box(pg, 3.6, 5.0, 0.06, sm({ color: 0x0e1638, roughness: 0.9 }), 0, 2.5, 0.63);
+      box(pg, 4.3, 0.4, 0.2, GOLD, 0, 5.15, 0.68); for (const s2 of [-1, 1]) { box(pg, 0.36, 5.0, 0.2, GOLD, s2 * 1.97, 2.5, 0.68); box(pg, 0.6, 3.0, 0.08, MARB, s2 * 3.35, 3.0, 0.62); }
+      for (const s2 of [-1, 1]) { box(pg, 0.3, 0.42, 0.24, GOLD, s2 * 3.35, 3.3, 0.78); glowAt(pg, s2 * 3.35, 3.4, 1.0, 1.9); }
+      const curtainT = canvasTex(64, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,214,140,0)'); gr.addColorStop(0.35, 'rgba(255,222,160,.55)'); gr.addColorStop(1, 'rgba(255,236,200,.95)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }); curtainT.wrapS = curtainT.wrapT = T.ClampToEdgeWrapping;
+      const cu = new T.Mesh(new T.PlaneGeometry(3.6, 5.0), new T.MeshBasicMaterial({ map: curtainT, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })); cu.position.set(0, 2.5, 0.7); pg.add(cu);
+      glowAt(pg, 0, 2.6, 1.2, 6, new T.SpriteMaterial({ map: glowTex(), color: 0xffd28a, transparent: true, opacity: 0.75, depthWrite: false, blending: T.AdditiveBlending }));
+      for (const o of BR_COLS) { cyl(pg, 0.4, 0.42, 7.0, MARB, o, 3.62, 4.6, 20); cyl(pg, 0.58, 0.58, 0.3, GOLD, o, 0.27, 4.6, 20); box(pg, 1.0, 0.36, 1.0, GOLD, o, 7.2, 4.6); }
+      box(pg, 10.6, 0.95, 5.3, MARB, 0, 7.85, 2.65); box(pg, 10.7, 0.2, 5.35, GOLD, 0, 7.42, 2.65);
+      { const t = new T.Shape(); t.moveTo(-5.5, 0); t.lineTo(5.5, 0); t.lineTo(0, 2.3); t.closePath(); const pe = new T.Mesh(new T.ExtrudeGeometry(t, { depth: 5.3, bevelEnabled: false }), MARB); pe.position.set(0, 8.32, 0.0); pg.add(pe); }
+      { const st = new T.Mesh(new T.CircleGeometry(0.62, 5), sm({ color: 0xffe7a6, emissive: 0xffc860, emissiveIntensity: 1.3 })); st.position.set(0, 9.05, 5.32); st.rotation.z = Math.PI / 2; pg.add(st); const rg = new T.Mesh(new T.TorusGeometry(0.8, 0.08, 6, 30), GOLD); rg.position.set(0, 9.05, 5.33); pg.add(rg); }
+      const sg = signSprite(PH_SIGNS.enter[li], 5.0); sg.position.set(0, 11.5, 4.0); pg.add(sg);
       pickables.push({ mesh: cu, kind: 'phenter' }); pickables.push({ mesh: sg, kind: 'phenter' });
     }
   }
@@ -921,7 +1046,7 @@ const SIGNS = {
     const sc = sun.shadow.camera; sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 10; sc.far = 260; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target); placeSun(0, 0);
     try { const es = new T.Scene(); const sk = scene.children.find((o) => o.renderOrder === -10); if (sk) es.add(sk.clone()); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme4] env', e); }
-    bay(); loadMap(); niches(); flowers(); lampHeads(); signs(); flag(); nightLights(); pentHall();
+    bay(); loadMap(); niches(); flowers(); lampHeads(); signs(); flag(); nightLights(); pentHall(); pentBridge();
     { const amb = new T.PointLight(0xfff0dc, 0, 0); scene.add(amb); } for (const [x, z] of [[-11, -25], [11, -25], [-11, -34], [11, -34], [0, -21.5], [0, -30]].map(([x, z]) => [wx(x), wz(z)])) { const l = new T.PointLight(0xffe6c4, 40, 30, 1.4); l.position.set(x, H.top - 3.2, z); scene.add(l); lightsInside.push(l); }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -932,6 +1057,7 @@ const SIGNS = {
   function whereName() {
     if (inPH(player.x, player.z)) { const w = phWing(player.x - PHL.x, player.z - PHL.z, 0); return w ? `${wherePrefix} · 펜타곤 봉안당 ${w.side === 'E' ? '동관' : '서관'}` : `${wherePrefix} · 펜타곤 명예의 전당`; }
     if (inHall(player.x, player.z)) return `${wherePrefix} · 백악관 별빛 기념관`;
+    { const [s, u] = brUV(player.x, player.z); if (s > 0 && s < PBR.L1 && Math.abs(u) < PBR.W) return `${wherePrefix} · 펜타곤 별빛 다리`; }
     if (player.x > 42 && player.z > 8) return `${wherePrefix} · 펜타곤 광장`;
     if (player.x > 34) return `${wherePrefix} · 바닷가 산책로`;
     return `${wherePrefix} · 백악관 광장`;

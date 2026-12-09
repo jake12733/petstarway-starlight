@@ -6,7 +6,7 @@
  * 표 형식: "한국어 => en|ja|zh-CN|zh-TW|es|fr|de|vi" (칸이 3개면 zh-TW=zh-CN, 나머지는 en)
  * 규칙 형식: {0} = 번역해서 넣음, {@0} = 이름(그대로, 기본 이름만 바꿈), {#0} = 숫자
  */
-import { NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4n4';
+import { NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4n5';
 
 function parseTable(src) {
   const out = {};
@@ -345,6 +345,8 @@ PetStarWay 노을 언덕에서 다시 만나요 => See you again on PetStarWay S
 4층 · 펜타곤 봉안당 서관 => 4F · Pentagon Columbarium · West Wing|4階 · ペンタゴン納骨堂 西館|4层 · 五角大楼灵骨堂 西馆|4樓 · 五角大廈靈骨堂 西館|P4 · Columbario del Pentágono · ala oeste|4e · Columbarium du Pentagone · aile ouest|4. OG · Pentagon-Kolumbarium · Westflügel|Tầng 4 · Nhà lưu tro Lầu Năm Góc · cánh Tây
 🛡️ 펜타곤 광장 => 🛡️ Pentagon Plaza|🛡️ ペンタゴン広場|🛡️ 五角大楼广场|🛡️ 五角大廈廣場|🛡️ Plaza del Pentágono|🛡️ Esplanade du Pentagone|🛡️ Pentagon-Platz|🛡️ Quảng trường Lầu Năm Góc
 4층 · 펜타곤 광장 => 4F · Pentagon Plaza|4階 · ペンタゴン広場|4层 · 五角大楼广场|4樓 · 五角大廈廣場|P4 · Plaza del Pentágono|4e · Esplanade du Pentagone|4. OG · Pentagon-Platz|Tầng 4 · Quảng trường Lầu Năm Góc
+🌉 펜타곤 별빛 다리 => 🌉 Pentagon Starlight Bridge|🌉 ペンタゴン星明かりの橋|🌉 五角大楼星光桥|🌉 五角大廈星光橋|🌉 Puente Estelar del Pentágono|🌉 Pont étoilé du Pentagone|🌉 Pentagon-Sternenlichtbrücke|🌉 Cầu Ánh sao Lầu Năm Góc
+4층 · 펜타곤 별빛 다리 => 4F · Pentagon Starlight Bridge|4階 · ペンタゴン星明かりの橋|4层 · 五角大楼星光桥|4樓 · 五角大廈星光橋|P4 · Puente Estelar del Pentágono|4e · Pont étoilé du Pentagone|4. OG · Pentagon-Sternenlichtbrücke|Tầng 4 · Cầu Ánh sao Lầu Năm Góc
 🌉 금문교 전망 => 🌉 Golden Gate View|🌉 金門橋の眺め|🌉 金门大桥观景|🌉 金門大橋觀景|🌉 Vista del Golden Gate|🌉 Vue sur le Golden Gate|🌉 Blick auf die Golden Gate|🌉 Ngắm cầu Cổng Vàng
 4층 · 백악관 광장 입구 => 4F · White House Plaza Entrance|4階 · ホワイトハウス広場 入口|4层 · 白宫广场入口|4樓 · 白宮廣場入口|P4 · Entrada de la Plaza de la Casa Blanca|4e · Entrée de la place de la Maison-Blanche|4. OG · Eingang Platz am Weißen Haus|Tầng 4 · Lối vào Quảng trường Nhà Trắng
 4층 · 분수 잔디밭 => 4F · Fountain Lawn|4階 · 噴水の芝生|4层 · 喷泉草坪|4樓 · 噴泉草坪|P4 · Césped de la fuente|4e · Pelouse de la fontaine|4. OG · Brunnenrasen|Tầng 4 · Bãi cỏ đài phun nước
