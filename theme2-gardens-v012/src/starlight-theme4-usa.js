@@ -11,10 +11,11 @@ import { Water } from '../vendor/jsm/objects/Water.js';
 const WS = 1.4, WZ = -18;
 const wx = (x) => +(x * WS).toFixed(3), wz = (z) => +(WZ + (z - WZ) * WS).toFixed(3), wy = (y) => +(y * WS).toFixed(3);
 export const USA = {
-  ver: 'v6', ws: WS,
-  // 펜타곤 (2026-12-09): 산책로 남동쪽 바다의 섬 위. Blender map-v5.json의 pentagon · island 값과 같아야 함
-  pentagon: { x: 150, z: 105, R: 70, rot: -2.551532, h: 13 },
+  ver: 'v10', ws: WS,
+  // 펜타곤 (2026-12-09): 산책로 남동쪽 바다의 섬 위. Blender map-v10.json의 pentagon · island 값과 같아야 함
+  pentagon: { x: 150, z: 105, R: 70, rot: -2.551532, h: 12 },
   island: { x: 170, z: 110, r: 106 }, parking: [207, 234, 142, 162],
+  phall: { x: -800, z: 800 }, // 펜타곤 내부(명예의 전당)를 지어 둔 곳: 지도 밖, 텔레포트·입구 문으로만 감
   spawn: { x: 0, z: 26, yaw: 0 },
   facade: { x0: wx(-17), x1: wx(17), zF: -18, zB: wz(-40), t: wy(0.7) },
   hall: { x0: wx(-16.3), x1: wx(16.3), z0: wz(-39.3), z1: wz(-18.7), y: wy(0.9), top: wy(10.9) },
@@ -43,6 +44,7 @@ export const USA_SPOTS = [
   { id: 'east', label: '🕯️ 기념관 동쪽 추모 벽', x: 18.5, z: -33, look: [23, -33] },
   { id: 'bay', label: '🗽 바닷가 산책로 · 자유의 여신상', x: 39.6, z: 10, look: [120, -18] },
   { id: 'pentagon', label: '🛡️ 펜타곤 광장', x: 82, z: 64, look: [150, 105] },
+  { id: 'phall', label: '🛡️ 펜타곤 별빛 명예의 전당 (실내)', x: USA.phall.x, z: USA.phall.z + 22, look: [USA.phall.x, USA.phall.z - 20] },
   { id: 'bridge', label: '🌉 금문교 전망', x: 39.6, z: 8, look: [245, -210] },
 ];
 
@@ -67,6 +69,30 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
 
   // ---------- 높이 · 충돌 ----------
   const F = U.facade, H = U.hall;
+  // 펜타곤 내부 치수 (방 기준점 = U.phall). 회랑 x ±5, z ZS~26 / 원형홀 오각형 중심 z -20, 꼭짓점 반지름 15
+  const PHL = U.phall, PH_DIM = { ch: 7.5, rh: 9, cz: -20, R: 15, a: 15 * Math.cos(Math.PI / 5), zEnd: 26 };
+  const PH_N = [0, 1, 2, 3, 4].map((k) => { const a = -Math.PI / 2 + Math.PI / 5 + 2 * Math.PI * k / 5; return [Math.cos(a), Math.sin(a)]; });
+  const PH_COLS = [...[0, 1, 2, 3, 4].map((k) => { const a = -Math.PI / 2 + 2 * Math.PI * k / 5; return [Math.cos(a) * 13, PH_DIM.cz + Math.sin(a) * 13]; }), [-5.5, PH_DIM.cz + PH_DIM.a - 0.45], [5.5, PH_DIM.cz + PH_DIM.a - 0.45]];
+  const PH_POLES = [[-3.6, -11.2], [3.6, -11.2]];
+  const PH_BENCH = [[-4.25, 4, 0.35, 1.1], [4.25, 4, 0.35, 1.1], [-4.25, 16, 0.35, 1.1], [4.25, 16, 0.35, 1.1]];
+  const PH_CHAND = [[0, 4.3, 18, 1], [0, 4.3, 6, 1], [0, 4.3, -4, 1], [0, 10.4, -20, 1.6]];
+  const PH_LIGHTS = [[0, 6.2, 18], [0, 6.2, 6], [0, 6.2, -4], [0, 8.5, -20], [-7, 6, -23], [7, 6, -23]];
+  // 섬 위 입구 문: 펜타곤 북서쪽 면 가운데 바깥 6m
+  const PD = (() => { const p = U.pentagon, a = p.rot + Math.PI / 5, ap = p.R * Math.cos(Math.PI / 5) + 6, nx = Math.cos(a), nz = Math.sin(a); const x = p.x + nx * ap, z = p.z + nz * ap; return { x, z, nx, nz, posts: [1, -1].map((s) => [x + s * 1.9 * nz, z - s * 1.9 * nx]) }; })();
+  const inPH = (x, z) => Math.abs(x - PHL.x) < 30 && Math.abs(z - PHL.z) < 50;
+  function phRoom(lx, lz, r) {
+    if (Math.abs(lx) < 5 - r && lz > PH_DIM.cz + PH_DIM.a - 2 && lz < PH_DIM.zEnd - 0.3 - r) return true;
+    for (const [nx, nz] of PH_N) if (lx * nx + (lz - PH_DIM.cz) * nz > PH_DIM.a - r - 0.25) return false;
+    return true;
+  }
+  function phWalk(lx, lz, r) {
+    if (!phRoom(lx, lz, r)) return false;
+    if (Math.hypot(lx, lz - PH_DIM.cz) < 3.6 + r) return false;            // 받침대 · 촛대
+    for (const [bx, bz] of PH_COLS) if (Math.hypot(lx - bx, lz - bz) < 0.6 + r) return false;
+    for (const [bx, bz] of PH_POLES) if (Math.hypot(lx - bx, lz - bz) < 0.3 + r) return false;
+    for (const [bx, bz, w, d] of PH_BENCH) if (Math.abs(lx - bx) < w + r && Math.abs(lz - bz) < d + r) return false;
+    return true;
+  }
   const inRect = (x, z, r, x0, x1, z0, z1) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r;
   const inHall = (x, z, r = 0) => x > H.x0 + r && x < H.x1 - r && z > H.z0 + r && z < H.z1 - r;
   function surfaceAt(x, z) {
@@ -93,6 +119,8 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   }
   function blocked(x, z, y, forCam = false) {
     const r = forCam ? 0.06 : R, B = U.bounds;
+    if (inPH(x, z)) return forCam ? !phRoom(x - PHL.x, z - PHL.z, 0.15) || y > PH_DIM.ch - 0.3 && Math.abs(x - PHL.x) < 5 && z - PHL.z > PH_DIM.cz + PH_DIM.a : !phWalk(x - PHL.x, z - PHL.z, r);
+    for (const [px, pz] of PD.posts) if (Math.hypot(x - px, z - pz) < 0.36 + r) return true;
     const I = U.island, inEast = Math.hypot(x - I.x, z - I.z) < I.r - 1 - r;
     if (!inEast && (x < B.x0 + (forCam ? -1 : 0) || x > B.x1 + (forCam ? 1 : 0) || z < B.z0 || z > B.z1)) return !forCam || x < B.x0 - 1.5 || z > B.z1 + 1.5;
     if (inPentagon(x, z, forCam ? 0 : r + 0.2)) return !forCam || y < U.pentagon.h + 0.8;
@@ -212,6 +240,9 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
       M_wood: std({ color: 0x5a3a20, roughness: 0.6 }),
       M_marble: std({ map: marbleTex(), color: 0xffffff, roughness: 0.3 }),
       M_bench: std({ color: 0x7a5232, roughness: 0.8 }),
+      M_pent_k: std({ color: 0xd8d2c4, roughness: 0.85, emissive: 0xd8d2c4, emissiveIntensity: 0.08 }),
+      M_pentw1: std({ color: 0x2a2218, roughness: 0.4, emissive: 0xffd49a, emissiveIntensity: 1.15 }),
+      M_pentw0: std({ color: 0x1b2130, roughness: 0.2, metalness: 0.4, emissive: 0x3a4a66, emissiveIntensity: 0.2 }),
       M_pent: std({ map: pentTex.map, emissiveMap: pentTex.em, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.75, color: 0xffffff }),
       M_pent_roof: std({ color: 0x5c6068, roughness: 0.85 }),
       M_pent_trim: std({ color: 0xe9e5dc, roughness: 0.7 }),
@@ -256,6 +287,13 @@ const MSGS = [
   ['PetStarway', 'PetStarway', 'PetStarway', 'PetStarway', 'PetStarway', 'PetStarway', 'PetStarway', 'PetStarway', 'PetStarway'],
 ];
 const MSG_PENT = ['🛡️ 펜타곤: 다섯 겹 고리로 된 오각형 건물이에요. 가운데 안뜰에는 작은 정자가 있어요.', '🛡️ The Pentagon: a five-sided building with five rings. A small pavilion sits in the central courtyard.', '🛡️ ペンタゴン:5重の輪でできた五角形の建物です。中庭には小さなあずまやがあります。', '🛡️ 五角大楼：由五圈环形组成的五边形建筑，中央庭院里有一座小亭子。', '🛡️ 五角大廈：由五圈環形組成的五邊形建築，中央庭院裡有一座小亭子。', '🛡️ El Pentágono: un edificio de cinco lados con cinco anillos. En el patio central hay un pequeño pabellón.', '🛡️ Le Pentagone : un bâtiment à cinq côtés et cinq anneaux. Un petit pavillon se trouve dans la cour centrale.', '🛡️ Das Pentagon: ein fünfeckiges Gebäude aus fünf Ringen. Im Innenhof steht ein kleiner Pavillon.', '🛡️ Lầu Năm Góc: tòa nhà năm cạnh gồm năm vòng. Giữa sân trong có một chòi nhỏ.'];
+const PH_SIGNS = {
+  title: ['🛡️ 펜타곤 별빛 명예의 전당', '🛡️ Pentagon Starlight Hall of Honor', '🛡️ ペンタゴン 星明かりの栄誉の殿堂', '🛡️ 五角大楼星光荣誉殿堂', '🛡️ 五角大廈星光榮譽殿堂', '🛡️ Salón de Honor Luz de Estrellas', '🛡️ Salle d’honneur Lumière d’étoiles', '🛡️ Sternenlicht-Ehrenhalle', '🛡️ Đại sảnh Danh dự Ánh sao'],
+  enter: ['🚪 펜타곤 명예의 전당 들어가기', '🚪 Enter the Hall of Honor', '🚪 栄誉の殿堂に入る', '🚪 进入荣誉殿堂', '🚪 進入榮譽殿堂', '🚪 Entrar al Salón de Honor', '🚪 Entrer dans la salle d’honneur', '🚪 Zur Ehrenhalle', '🚪 Vào Đại sảnh Danh dự'],
+  exit: ['🚪 펜타곤 광장으로 나가기', '🚪 Back to Pentagon Plaza', '🚪 ペンタゴン広場へ出る', '🚪 返回五角大楼广场', '🚪 返回五角大廈廣場', '🚪 Volver a la Plaza del Pentágono', '🚪 Retour à l’esplanade du Pentagone', '🚪 Zurück zum Pentagon-Platz', '🚪 Ra Quảng trường Lầu Năm Góc'],
+};
+const MSG_PH_STAR = ['⭐ 영원의 별: 별이 된 아이들의 이름을 밝히는 빛이에요.', '⭐ The Eternal Star: a light that keeps the names of our star pets shining.', '⭐ 永遠の星:星になった子たちの名前を照らす光です。', '⭐ 永恒之星:照亮化作星星的毛孩子们名字的光。', '⭐ 永恆之星:照亮化作星星的毛孩子們名字的光。', '⭐ La Estrella Eterna: una luz que mantiene brillando los nombres de nuestras mascotas.', '⭐ L’Étoile éternelle : une lumière qui fait briller le nom de nos compagnons devenus étoiles.', '⭐ Der Ewige Stern: ein Licht, das die Namen unserer Sternen-Lieblinge leuchten lässt.', '⭐ Ngôi sao vĩnh cửu: ánh sáng giữ cho tên các bé đã thành sao luôn tỏa sáng.'];
+const MSG_PH_FRAME = ['🖼️ 명예의 액자: 별이 된 아이들을 기리는 초상 자리예요.', '🖼️ Hall of Honor portrait: a place to honor pets who became stars.', '🖼️ 栄誉の額:星になった子たちをたたえる肖像の場所です。', '🖼️ 荣誉画框:纪念化作星星的毛孩子们的肖像位置。', '🖼️ 榮譽畫框:紀念化作星星的毛孩子們的肖像位置。', '🖼️ Retrato de honor: un lugar para recordar a las mascotas que se volvieron estrellas.', '🖼️ Portrait d’honneur : une place pour honorer les compagnons devenus étoiles.', '🖼️ Ehrenporträt: ein Platz für Lieblinge, die zu Sternen wurden.', '🖼️ Khung danh dự: nơi tôn vinh các bé đã thành sao.'];
 const SIGNS = {
   pentagon: ['🛡️ 펜타곤', '🛡️ The Pentagon', '🛡️ ペンタゴン', '🛡️ 五角大楼', '🛡️ 五角大廈', '🛡️ El Pentágono', '🛡️ Le Pentagone', '🛡️ Das Pentagon', '🛡️ Lầu Năm Góc'],
   hall: ['🏛️ 백악관 별빛 기념관', '🏛️ White House Starlight Memorial', '🏛️ ホワイトハウス星明かり記念館', '🏛️ 白宫星光纪念馆', '🏛️ 白宮星光紀念館', '🏛️ Memorial Estelar', '🏛️ Mémorial étoilé', '🏛️ Sternenlicht-Gedenkstätte', '🏛️ Nhà tưởng niệm Ánh sao'],
@@ -427,7 +465,7 @@ const SIGNS = {
     // Tripo 모델
     loadModel('liberty', 'liberty-v1.glb', (s) => { const L = U.liberty; const g = fitModel(s, L.h); g.position.set(L.x, L.y, L.z); g.rotation.y = Math.atan2(L.face[0] - L.x, L.face[1] - L.z); g.traverse((o) => { if (o.isMesh) o.castShadow = false; }); scene.add(g); pickables.push({ mesh: g, kind: 'liberty' }); });
     loadModel('fountain', 'fountain-v1.glb', (s) => { const wm = new T.MeshStandardMaterial({ map: marbleTex(), color: 0xffffff, roughness: 0.35 }); s.traverse((o) => { if (o.isMesh) o.material = wm; }); const g = fitModel(s, 3.0); g.position.set(U.fountain.x, 0.4, U.fountain.z); scene.add(g); });
-    loadModel('chandelier', 'chandelier-v1.glb', (s) => { const base = fitModel(s, 2.2 * WS); for (const [x, z] of U.chandeliers) { const c = base.clone(); c.position.set(x, H.top - 2.6, z); c.traverse((o) => { if (o.isMesh) o.castShadow = false; }); scene.add(c); } });
+    loadModel('chandelier', 'chandelier-v1.glb', (s) => { const base = fitModel(s, 2.2 * WS); for (const [x, z] of U.chandeliers) { const c = base.clone(); c.position.set(x, H.top - 2.6, z); c.traverse((o) => { if (o.isMesh) o.castShadow = false; }); scene.add(c); } for (const [x, y, z, k] of PH_CHAND) { const c = base.clone(); c.scale.multiplyScalar(k); c.position.set(x, y, z); c.traverse((o) => { if (o.isMesh) o.castShadow = false; }); phGroup && phGroup.add(c); } });
     loadModel('taxi', 'taxi-v1.glb', (s) => { const base = fitModel(s, 4.8, 'len'); const bb = new T.Box3().setFromObject(base).getSize(new T.Vector3()); const along = bb.x >= bb.z ? 0 : Math.PI / 2; for (const [x, z, r] of U.taxis) { const c = base.clone(); c.position.set(x, 0, z); c.rotation.y = r + along + Math.PI / 2; scene.add(c); } });
     trees();  }
 
@@ -501,6 +539,247 @@ const SIGNS = {
     sp.userData.setText(text); return sp;
   }
 
+  // ---------- 펜타곤 내부 · 별빛 명예의 전당 (2026-12-09) ----------
+  // 섬의 금빛 입구 문으로 걸어 들어가거나 텔레포트로 들어옴. 실제 방은 지도 밖(U.phall)에 따로 지어 둠.
+  // 구성: 입구 → 대리석 회랑(액자 · 깃발 배너 · 샹들리에) → 오각형 원형홀(별 돔 · 영원의 별 · 명패 벽)
+  let phGroup = null, phInside = false, phStar = null; const phFlames = [];
+  function phSet(on) {
+    phInside = on; if (phGroup) phGroup.visible = on;
+    lightsInside.forEach((l, i) => { if (!l.userData.home) l.userData.home = l.position.clone(); const p = PH_LIGHTS[i]; if (on && p) l.position.set(PHL.x + p[0], p[1], PHL.z + p[2]); else l.position.copy(l.userData.home); });
+    if (hemi) { hemi.color.set(on ? 0xffe0bc : 0x6a7bc0); hemi.groundColor.set(on ? 0x3a2416 : 0x2a2430); hemi.intensity = on ? 0.6 : 0.62; }
+    if (sun) sun.intensity = on ? 0 : 0.85;
+    if (scene) scene.environmentIntensity = on ? 0.35 : 0.9;
+  }
+  function enterHall() {
+    player.x = PHL.x; player.z = PHL.z + 22; player.y = 0; camInit = false; setLook(0, 0);
+    phSet(true); notify(PH_SIGNS.title[langIdx()]);
+  }
+  function exitHall() {
+    player.x = PD.x + PD.nx * 4.2; player.z = PD.z + PD.nz * 4.2; player.y = 0; camInit = false; setLook(Math.atan2(-PD.nx, -PD.nz), 0);
+    phSet(false);
+  }
+  function phSilhouette(g, kind, cx, cy) {
+    g.beginPath();
+    if (kind === 'cat') {
+      g.ellipse(cx, cy + 30, 46, 52, 0, 0, Math.PI * 2); g.moveTo(cx + 34, cy - 30); g.arc(cx, cy - 30, 34, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.moveTo(cx - 30, cy - 46); g.lineTo(cx - 22, cy - 84); g.lineTo(cx - 6, cy - 60); g.moveTo(cx + 30, cy - 46); g.lineTo(cx + 22, cy - 84); g.lineTo(cx + 6, cy - 60); g.fill();
+      g.lineWidth = 12; g.lineCap = 'round'; g.strokeStyle = g.fillStyle; g.beginPath(); g.moveTo(cx + 40, cy + 66); g.quadraticCurveTo(cx + 96, cy + 50, cx + 76, cy - 6); g.stroke();
+    } else if (kind === 'dog') {
+      g.ellipse(cx, cy + 34, 50, 50, 0, 0, Math.PI * 2); g.moveTo(cx + 36, cy - 28); g.arc(cx, cy - 28, 36, 0, Math.PI * 2); g.moveTo(cx + 22, cy - 2); g.ellipse(cx, cy - 2, 22, 16, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx - 38, cy - 22, 12, 30, 0.35, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(cx + 38, cy - 22, 12, 30, -0.35, 0, Math.PI * 2); g.fill();
+    } else if (kind === 'paw') {
+      g.ellipse(cx, cy + 26, 40, 34, 0, 0, Math.PI * 2); g.fill();
+      for (const [dx, dy] of [[-44, -18], [-16, -50], [16, -50], [44, -18]]) { g.beginPath(); g.ellipse(cx + dx, cy + dy, 15, 19, 0, 0, Math.PI * 2); g.fill(); }
+    } else {
+      g.moveTo(cx, cy + 60); g.bezierCurveTo(cx - 90, cy, cx - 50, cy - 70, cx, cy - 26); g.bezierCurveTo(cx + 50, cy - 70, cx + 90, cy, cx, cy + 60); g.fill();
+    }
+  }
+  function phTextures() {
+    const floor = canvasTex(512, 512, (g) => {
+      const tile = (x, y, dark) => {
+        g.save(); g.beginPath(); g.rect(x, y, 256, 256); g.clip();
+        g.fillStyle = dark ? '#1d2a26' : '#f1ece3'; g.fillRect(x, y, 256, 256);
+        g.strokeStyle = dark ? 'rgba(190,215,205,.2)' : 'rgba(120,110,100,.24)'; g.lineWidth = 1.6;
+        for (let i = 0; i < 6; i++) { g.beginPath(); let px = x + rnd() * 256, py = y - 10; g.moveTo(px, py); for (let s = 0; s < 9; s++) { px += (rnd() - 0.5) * 70; py += 32; g.lineTo(px, py); } g.stroke(); }
+        g.restore();
+      };
+      tile(0, 0, false); tile(256, 0, true); tile(0, 256, true); tile(256, 256, false);
+      g.strokeStyle = '#c9a24a'; g.lineWidth = 6; g.strokeRect(0, 0, 512, 512);
+      g.beginPath(); g.moveTo(256, 0); g.lineTo(256, 512); g.moveTo(0, 256); g.lineTo(512, 256); g.stroke();
+    });
+    const wood = canvasTex(512, 256, (g) => {
+      g.fillStyle = '#4a2c1a'; g.fillRect(0, 0, 512, 256);
+      for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(${30 + rnd() * 40},${16 + rnd() * 20},8,${0.25 + rnd() * 0.3})`; g.lineWidth = 1 + rnd() * 2; g.beginPath(); const y = rnd() * 256; g.moveTo(0, y); g.bezierCurveTo(170, y + (rnd() - 0.5) * 20, 340, y + (rnd() - 0.5) * 20, 512, y + (rnd() - 0.5) * 10); g.stroke(); }
+      for (const x0 of [16, 272]) { g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 6; g.strokeRect(x0, 40, 224, 176); g.strokeStyle = 'rgba(255,214,150,.28)'; g.lineWidth = 2; g.strokeRect(x0 + 8, 48, 208, 160); }
+      g.fillStyle = '#c9a24a'; g.fillRect(0, 0, 512, 8); g.fillRect(0, 248, 512, 8);
+    });
+    const plaster = canvasTex(256, 256, (g) => {
+      g.fillStyle = '#efe4cf'; g.fillRect(0, 0, 256, 256); g.fillStyle = 'rgba(190,160,110,.16)';
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 5; x++) { const cx = x * 64 + (y % 2 ? 32 : 0), cy = y * 64 + 32; g.beginPath(); g.ellipse(cx, cy, 9, 18, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(cx, cy, 18, 6, 0, 0, Math.PI * 2); g.fill(); }
+    });
+    const coffer = canvasTex(256, 256, (g) => {
+      g.fillStyle = '#e8dcc2'; g.fillRect(0, 0, 256, 256);
+      const gr = g.createLinearGradient(0, 24, 0, 232); gr.addColorStop(0, '#b9a37c'); gr.addColorStop(1, '#f3e9d4'); g.fillStyle = gr; g.fillRect(24, 24, 208, 208);
+      g.fillStyle = '#dccdaa'; g.fillRect(48, 48, 160, 160); g.strokeStyle = '#c9a24a'; g.lineWidth = 4; g.strokeRect(48, 48, 160, 160);
+      g.fillStyle = '#c9a24a'; g.beginPath(); g.arc(128, 128, 24, 0, Math.PI * 2); g.fill(); star(g, 128, 128, 16, '#f6dc8e');
+    });
+    const dome = canvasTex(1024, 512, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0a1140'); gr.addColorStop(1, '#22306f'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 320; i++) { const r = rnd() < 0.08 ? 2.6 : 1.1; g.fillStyle = `rgba(255,${220 + rnd() * 35},${150 + rnd() * 80},${0.5 + rnd() * 0.5})`; g.beginPath(); g.arc(rnd() * w, rnd() * h * 0.9, r, 0, Math.PI * 2); g.fill(); }
+      for (let i = 0; i < 10; i++) { g.fillStyle = '#c9a24a'; g.fillRect(i * w / 10 - 3, 0, 6, h); }
+      g.fillStyle = '#c9a24a'; g.fillRect(0, h - 16, w, 16);
+      for (let i = 0; i < 12; i++) star(g, rnd() * w, 50 + rnd() * h * 0.7, 9, '#ffe7a6');
+    });
+    const plaque = canvasTex(128, 80, (g) => {
+      const gr = g.createLinearGradient(0, 0, 128, 80); gr.addColorStop(0, '#f3d27a'); gr.addColorStop(0.5, '#b8862f'); gr.addColorStop(1, '#f0cd75'); g.fillStyle = gr; g.fillRect(0, 0, 128, 80);
+      g.strokeStyle = 'rgba(80,50,10,.6)'; g.lineWidth = 3; g.strokeRect(5, 5, 118, 70);
+      g.fillStyle = 'rgba(80,50,10,.55)'; g.fillRect(42, 30, 66, 6); g.fillRect(42, 44, 54, 4); g.fillRect(42, 54, 40, 4); star(g, 23, 40, 12, 'rgba(80,50,10,.7)');
+    });
+    const medal = canvasTex(512, 512, (g) => {
+      g.translate(256, 256);
+      for (const [r, c] of [[252, '#c9a24a'], [238, '#0f1a44'], [204, '#c9a24a'], [194, '#efe9dd']]) { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#e8c56a'; for (let i = 0; i < 40; i++) { const a = i * Math.PI / 20; g.beginPath(); g.arc(Math.cos(a) * 221, Math.sin(a) * 221, 4, 0, Math.PI * 2); g.fill(); }
+      star(g, 0, 0, 184, '#c9a24a'); star(g, 0, 0, 158, '#0f1a44'); star(g, 0, 0, 120, '#e8c56a');
+    });
+    const banner = (bg) => canvasTex(128, 320, (g, w, h) => {
+      g.fillStyle = bg; g.fillRect(0, 0, w, h - 34); g.beginPath(); g.moveTo(0, h - 34); g.lineTo(w / 2, h); g.lineTo(w, h - 34); g.fill();
+      g.strokeStyle = '#d9b25a'; g.lineWidth = 6; g.strokeRect(9, 9, w - 18, h - 56);
+      star(g, w / 2, 112, 36, '#e8c56a'); g.fillStyle = '#e8c56a'; g.font = '700 17px Georgia, serif'; g.textAlign = 'center'; g.fillText('PetStarway', w / 2, 196);
+      g.fillStyle = 'rgba(232,197,106,.7)'; phSilhouette(g, 'paw', w / 2, 240); 
+    });
+    const usFlag = canvasTex(380, 200, (g, w, h) => {
+      for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#b22234'; g.fillRect(0, i * h / 13, w, h / 13 + 1); }
+      const cw = w * 0.4, ch = h * 7 / 13; g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, cw, ch);
+      for (let r = 0; r < 9; r++) { const n = r % 2 ? 5 : 6; for (let k = 0; k < n; k++) star(g, cw * ((k + (r % 2 ? 1 : 0.5)) / 6), ch * (r + 1) / 10, 4.2, '#ffffff'); }
+    });
+    const psFlag = canvasTex(380, 200, (g, w, h) => {
+      g.fillStyle = '#13205a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d9b25a'; g.lineWidth = 8; g.strokeRect(6, 6, w - 12, h - 12);
+      star(g, 90, h / 2, 58, '#e8c56a'); g.fillStyle = '#f3e3b5'; g.font = '700 38px Georgia, serif'; g.textBaseline = 'middle'; g.fillText('PetStarway', 160, h / 2);
+    });
+    const art = ['cat', 'dog', 'paw', 'heart'].map((kind) => canvasTex(256, 320, (g, w, h) => {
+      const gr = g.createRadialGradient(w / 2, h * 0.42, 10, w / 2, h / 2, h * 0.62); gr.addColorStop(0, '#3e52a2'); gr.addColorStop(1, '#0d1334'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 46; i++) { g.fillStyle = `rgba(255,240,200,${0.3 + rnd() * 0.6})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+      g.fillStyle = 'rgba(255,247,230,.95)'; phSilhouette(g, kind, w / 2, h * 0.56); star(g, w * 0.8, h * 0.16, 13, '#ffe7a6');
+    }));
+    const curtain = canvasTex(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,214,140,0)'); gr.addColorStop(0.35, 'rgba(255,222,160,.55)'); gr.addColorStop(1, 'rgba(255,236,200,.95)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    for (const t of [usFlag, psFlag, curtain, medal, ...art]) { t.wrapS = t.wrapT = T.ClampToEdgeWrapping; }
+    return { floor, wood, plaster, coffer, dome, plaque, medal, banner, usFlag, psFlag, art, curtain };
+  }
+  function pentHall() {
+    const sm = (o) => new T.MeshStandardMaterial(o);
+    const tx = phTextures(), DS = T.DoubleSide;
+    const MM = {
+      floor: sm({ map: tx.floor, roughness: 0.16, metalness: 0.05 }),
+      wood: sm({ map: tx.wood, roughness: 0.45, side: DS }),
+      plaster: sm({ map: tx.plaster, roughness: 0.85, emissive: 0x3a2a18, emissiveIntensity: 0.3, side: DS }),
+      coffer: sm({ map: tx.coffer, roughness: 0.7, emissiveMap: tx.coffer, emissive: 0xfff0d0, emissiveIntensity: 0.22, side: DS }),
+      dome: sm({ map: tx.dome, emissiveMap: tx.dome, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.8, side: T.BackSide }),
+      marble: sm({ map: marbleTex(), color: 0xffffff, roughness: 0.22 }),
+      gold: sm({ color: 0xd9b25a, metalness: 0.9, roughness: 0.28, emissive: 0x5a3c10, emissiveIntensity: 0.3 }),
+      carpet: sm({ color: 0x8e1220, roughness: 0.95 }),
+      plaque: sm({ map: tx.plaque, metalness: 0.55, roughness: 0.35, emissive: 0x6a4a18, emissiveIntensity: 0.4 }),
+      walnut: sm({ color: 0x4a2c1a, roughness: 0.5 }),
+      medal: sm({ map: tx.medal, roughness: 0.2, metalness: 0.2, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }),
+    };
+    const glow = (col, s, x, y, z, op = 1) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: col, transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending })); sp.position.set(x, y, z); sp.scale.set(s, s, 1); phGroup.add(sp); return sp; };
+    phGroup = new T.Group(); phGroup.position.set(PHL.x, 0, PHL.z); scene.add(phGroup);
+    const add = (o) => { phGroup.add(o); return o; };
+    const box = (w, h, d, m, x, y, z, ry = 0) => { const b = add(new T.Mesh(new T.BoxGeometry(w, h, d), m)); b.position.set(x, y, z); b.rotation.y = ry; return b; };
+    const cyl = (r0, r1, h, m, x, y, z, seg = 16) => { const c = add(new T.Mesh(new T.CylinderGeometry(r0, r1, h, seg), m)); c.position.set(x, y, z); return c; };
+    const plane = (w, h, m, su = 1, sv = 1) => { const g = new T.PlaneGeometry(w, h); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv); return new T.Mesh(g, m); };
+    // 벽 한 조각 (a→b, 높이 y0~y1). 질감 단위 uw × uh 미터
+    const wall = (ax, az, bx, bz, y0, y1, m, uw, uh) => { const L = Math.hypot(bx - ax, bz - az), p = add(plane(L, y1 - y0, m, L / uw, (y1 - y0) / uh)); p.position.set((ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2); p.rotation.y = Math.atan2(-(bz - az), bx - ax); return p; };
+    const rail = (ax, az, bx, bz, y, nx, nz, hgt = 0.14) => { const L = Math.hypot(bx - ax, bz - az); box(L, hgt, 0.1, MM.gold, (ax + bx) / 2 + nx * 0.05, y, (az + bz) / 2 + nz * 0.05, Math.atan2(-(bz - az), bx - ax)); };
+    const CH = PH_DIM.ch, RH = PH_DIM.rh, cz = PH_DIM.cz, RR = PH_DIM.R, A = PH_DIM.a, ZS = cz + A, ZE = PH_DIM.zEnd;
+    const V = [0, 1, 2, 3, 4].map((k) => { const a = -Math.PI / 2 + 2 * Math.PI * k / 5; return [Math.cos(a) * RR, cz + Math.sin(a) * RR]; });
+    const pentShape = (r, hole = 0) => { const s = new T.Shape(); for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + 2 * Math.PI * k / 5, x = Math.cos(a) * r, y = -Math.sin(a) * r; k ? s.lineTo(x, y) : s.moveTo(x, y); } s.closePath(); if (hole) { const hp = new T.Path(); hp.absarc(0, 0, hole, 0, Math.PI * 2, true); s.holes.push(hp); } return s; };
+    // ---- 바닥: 체크무늬 대리석 + 원형홀 금빛 별 메달리온 + 붉은 카펫
+    { const f = add(plane(10, ZE - ZS, MM.floor, 10 / 2.4, (ZE - ZS) / 2.4)); f.rotation.x = -Math.PI / 2; f.position.set(0, 0, (ZS + ZE) / 2); }
+    { const g = new T.ShapeGeometry(pentShape(RR)); const uv = g.attributes.uv, ps = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i) / 2.4, ps.getY(i) / 2.4); const f = add(new T.Mesh(g, MM.floor)); f.rotation.x = -Math.PI / 2; f.position.set(0, 0, cz); }
+    { const md = add(plane(10.4, 10.4, MM.medal)); md.rotation.x = -Math.PI / 2; md.position.set(0, 0.012, cz); }
+    { const L = ZE - 0.4 - (cz + 5.4); box(2.6, 0.03, L, MM.carpet, 0, 0.016, (ZE - 0.4 + cz + 5.4) / 2); for (const s of [-1, 1]) box(0.12, 0.035, L, MM.gold, s * 1.36, 0.018, (ZE - 0.4 + cz + 5.4) / 2); }
+    // ---- 회랑 벽 · 천장 · 끝벽(출구 문)
+    for (const s of [-1, 1]) {
+      wall(s * 5, ZS, s * 5, ZE, 0, 2.6, MM.wood, 2.4, 2.6); wall(s * 5, ZS, s * 5, ZE, 2.6, CH, MM.plaster, 1.6, 1.6);
+      rail(s * 5, ZS, s * 5, ZE, 2.62, -s, 0); rail(s * 5, ZS, s * 5, ZE, CH - 0.18, -s, 0, 0.3);
+    }
+    { const c = add(plane(10, ZE - ZS, MM.coffer, 10 / 2.5, (ZE - ZS) / 2.5)); c.rotation.x = Math.PI / 2; c.position.set(0, CH, (ZS + ZE) / 2); }
+    wall(-5, ZE, 5, ZE, 0, 2.6, MM.wood, 2.4, 2.6); wall(-5, ZE, 5, ZE, 2.6, CH, MM.plaster, 1.6, 1.6); rail(-5, ZE, 5, ZE, CH - 0.18, 0, -1, 0.3);
+    { // 출구 문: 호두나무 양문 + 금 테두리 + 위에 표지
+      const d = add(plane(2.8, 3.9, MM.wood, 1.2, 1.5)); d.position.set(0, 1.95, ZE - 0.03); d.rotation.y = Math.PI;
+      box(3.2, 0.25, 0.16, MM.gold, 0, 4.0, ZE - 0.08); for (const s of [-1, 1]) { box(0.2, 4.0, 0.16, MM.gold, s * 1.5, 2.0, ZE - 0.08); box(0.06, 0.5, 0.08, MM.gold, s * 0.22, 1.5, ZE - 0.12); }
+      box(0.04, 3.9, 0.06, MM.gold, 0, 1.95, ZE - 0.07);
+      const sg = signSprite(PH_SIGNS.exit[langIdx()], 3.6); sg.position.set(0, 4.75, ZE - 0.4); add(sg); pickables.push({ mesh: sg, kind: 'phexit' }); pickables.push({ mesh: d, kind: 'phexit' });
+      glow(0xffd28a, 3.2, 0, 4.75, ZE - 0.6, 0.35);
+    }
+    // ---- 회랑 기둥(대리석 붙임기둥 + 금 머리) · 액자 · 배너 · 벽등 · 벤치
+    const banners = [tx.banner('#13205a'), tx.banner('#6e1020')].map((t) => sm({ map: t, transparent: true, alphaTest: 0.4, roughness: 0.8, side: DS }));
+    const arts = tx.art.map((t) => sm({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.6 }));
+    for (const s of [-1, 1]) {
+      for (let z = ZS + 2; z <= ZE - 2; z += 4) {
+        box(0.32, CH - 0.5, 0.62, MM.marble, s * 4.84, (CH - 0.5) / 2, z); box(0.45, 0.32, 0.8, MM.gold, s * 4.8, CH - 0.5, z); box(0.42, 0.22, 0.76, MM.gold, s * 4.8, 0.11, z);
+        box(0.12, 0.3, 0.12, MM.gold, s * 4.62, 3.95, z); glow(0xffcf8a, 1.3, s * 4.55, 4.15, z, 0.9);
+      }
+      let n = 0;
+      for (let z = ZS + 4; z <= ZE - 2; z += 4, n++) {
+        const ry = s < 0 ? Math.PI / 2 : -Math.PI / 2;
+        box(0.08, 2.05, 1.65, MM.gold, s * 4.95, 3.85, z);
+        const a = add(plane(1.3, 1.65, arts[(n + (s > 0 ? 2 : 0)) % arts.length])); a.position.set(s * 4.9, 3.85, z); a.rotation.y = ry; pickables.push({ mesh: a, kind: 'phframe' });
+        const b = add(plane(1.05, 2.1, banners[n % 2])); b.position.set(s * 4.94, 6.0, z); b.rotation.y = ry;
+      }
+    }
+    for (const [bx, bz, w, d] of PH_BENCH) { box(w * 2 - 0.1, 0.12, d * 2 - 0.1, MM.walnut, bx, 0.45, bz); box(w * 2 - 0.2, 0.1, d * 2 - 0.2, MM.carpet, bx, 0.56, bz); box(0.12, 0.5, d * 2 - 0.1, MM.walnut, bx + Math.sign(bx) * (w - 0.06), 0.8, bz); for (const k of [-1, 1]) box(w * 2 - 0.2, 0.4, 0.08, MM.walnut, bx, 0.2, bz + k * (d - 0.1)); }
+    // ---- 원형홀 벽 (남쪽 벽은 회랑 입구만큼 비움)
+    for (let k = 0; k < 5; k++) {
+      const [ax, az] = V[k], [bx, bz] = V[(k + 1) % 5], th = -Math.PI / 2 + Math.PI / 5 + 2 * Math.PI * k / 5, nx = -Math.cos(th), nz = -Math.sin(th);
+      const segs = k === 2 ? [[ax, az, 5, ZS], [-5, ZS, bx, bz]] : [[ax, az, bx, bz]];
+      for (const [x0, z0, x1, z1] of segs) { wall(x0, z0, x1, z1, 0, 2.6, MM.wood, 2.4, 2.6); wall(x0, z0, x1, z1, 2.6, RH, MM.plaster, 1.6, 1.6); rail(x0, z0, x1, z1, 2.62, nx, nz); }
+      rail(ax, az, bx, bz, RH - 0.2, nx, nz, 0.4);
+      if (k === 2) { wall(-5, ZS, 5, ZS, CH, RH, MM.plaster, 1.6, 1.6); box(10.4, 0.36, 0.5, MM.gold, 0, CH + 0.1, ZS); for (const sx of [-1, 1]) { cyl(0.42, 0.42, CH - 0.4, MM.marble, sx * 5.5, (CH - 0.4) / 2, ZS - 0.45, 20); cyl(0.6, 0.6, 0.4, MM.gold, sx * 5.5, 0.2, ZS - 0.45); box(1.0, 0.4, 1.0, MM.gold, sx * 5.5, CH - 0.2, ZS - 0.45); } continue; }
+      // 가운데 큰 액자 + 양옆 금빛 명패 (별이 된 아이들의 이름 자리)
+      const mx = (ax + bx) / 2 + nx * 0.07, mz = (az + bz) / 2 + nz * 0.07, ry = Math.atan2(nx, nz), tx2 = -nz, tz2 = nx;
+      box(2.5, 3.1, 0.1, MM.gold, mx, 4.9, mz, ry);
+      const a = add(plane(2.1, 2.7, arts[k % arts.length])); a.position.set(mx + nx * 0.07, 4.9, mz + nz * 0.07); a.rotation.y = ry; pickables.push({ mesh: a, kind: 'phframe' });
+      glow(0xffe0a8, 2.4, mx + nx * 0.6, 7.0, mz + nz * 0.6, 0.6);
+    }
+    { // 명패: 4개 벽 × 양옆 4열 × 8단
+      const pts = [];
+      for (let k = 0; k < 5; k++) {
+        if (k === 2) continue;
+        const [ax, az] = V[k], [bx, bz] = V[(k + 1) % 5], th = -Math.PI / 2 + Math.PI / 5 + 2 * Math.PI * k / 5, nx = -Math.cos(th), nz = -Math.sin(th);
+        const mx = (ax + bx) / 2 + nx * 0.06, mz = (az + bz) / 2 + nz * 0.06, tx2 = (bx - ax) / Math.hypot(bx - ax, bz - az), tz2 = (bz - az) / Math.hypot(bx - ax, bz - az);
+        for (const s of [-1, 1]) for (let c = 0; c < 4; c++) for (let r = 0; r < 8; r++) { const o = s * (1.85 + c * 0.8 + 0.4); pts.push([mx + tx2 * o, 3.05 + r * 0.62, mz + tz2 * o, Math.atan2(nx, nz)]); }
+      }
+      const im = new T.InstancedMesh(new T.PlaneGeometry(0.64, 0.4), MM.plaque, pts.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
+      pts.forEach(([x, y, z, ry], i) => { q.setFromEuler(e.set(0, ry, 0)); m4.compose(new T.Vector3(x, y, z), q, new T.Vector3(1, 1, 1)); im.setMatrixAt(i, m4); });
+      add(im);
+    }
+    // ---- 꼭짓점 대리석 기둥 · 천장 · 별 돔 · 천창
+    for (const [x, z] of PH_COLS.slice(0, 5)) { cyl(0.45, 0.45, RH - 0.8, MM.marble, x, (RH - 0.8) / 2 + 0.4, z, 20); cyl(0.62, 0.62, 0.4, MM.gold, x, 0.2, z); box(1.1, 0.4, 1.1, MM.gold, x, RH - 0.2, z); }
+    { const g = new T.ShapeGeometry(pentShape(RR, 12.0)); const uv = g.attributes.uv, ps = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i) / 2.5, ps.getY(i) / 2.5); const c = add(new T.Mesh(g, MM.coffer)); c.rotation.x = -Math.PI / 2; c.position.set(0, RH, cz); }
+    { const d = add(new T.Mesh(new T.SphereGeometry(12.05, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), MM.dome)); d.scale.set(1, 0.62, 1); d.position.set(0, RH, cz); }
+    { const r = add(new T.Mesh(new T.TorusGeometry(12.0, 0.18, 8, 64), MM.gold)); r.rotation.x = Math.PI / 2; r.position.set(0, RH + 0.05, cz); }
+    { const o = add(new T.Mesh(new T.CircleGeometry(1.5, 32), sm({ color: 0xfff4dc, emissive: 0xfff0d0, emissiveIntensity: 1.6 }))); o.rotation.x = Math.PI / 2; o.position.set(0, RH + 12.05 * 0.62 - 0.05, cz); glow(0xfff2d8, 6, 0, RH + 6.8, cz, 0.5); }
+    // ---- 가운데: 오각 받침대 + 영원의 별(빛나는 크리스털 별) + 촛대
+    cyl(2.5, 2.75, 1.1, MM.marble, 0, 0.55, cz, 5).rotation.y = Math.PI / 10;
+    cyl(2.58, 2.58, 0.12, MM.gold, 0, 1.12, cz, 5).rotation.y = Math.PI / 10;
+    cyl(0.5, 0.75, 0.6, MM.gold, 0, 1.45, cz, 20);
+    {
+      const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.44 : 1.05; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } s.closePath();
+      const g = new T.ExtrudeGeometry(s, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.08, bevelSegments: 2 }); g.center();
+      phStar = add(new T.Mesh(g, sm({ color: 0xfff1c8, emissive: 0xffcf6a, emissiveIntensity: 1.7, metalness: 0.3, roughness: 0.15 }))); phStar.position.set(0, 2.9, cz);
+      pickables.push({ mesh: phStar, kind: 'phstar' }); glow(0xffd07a, 5.5, 0, 2.9, cz, 0.75);
+    }
+    for (let i = 0; i < 10; i++) {
+      const a = i * Math.PI / 5 + Math.PI / 10, x = Math.cos(a) * 3.3, z = cz + Math.sin(a) * 3.3;
+      cyl(0.05, 0.16, 1.0, MM.gold, x, 0.5, z, 10); cyl(0.14, 0.1, 0.06, MM.gold, x, 1.02, z, 10); cyl(0.06, 0.06, 0.32, sm({ color: 0xfff8ec, roughness: 0.6, emissive: 0xffe8c0, emissiveIntensity: 0.25 }), x, 1.21, z, 10);
+      const f = glow(0xffb84a, 0.3, x, 1.5, z); f.userData.ph = i * 1.7; phFlames.push(f);
+    }
+    // ---- 국기 두 개 (성조기 · PetStarway 별 깃발)
+    PH_POLES.forEach(([x, z], i) => {
+      cyl(0.045, 0.06, 4.4, MM.gold, x, 2.2, z, 10); add(new T.Mesh(new T.SphereGeometry(0.11, 10, 8), MM.gold)).position.set(x, 4.46, z); cyl(0.22, 0.3, 0.12, MM.gold, x, 0.06, z, 14);
+      const g = new T.PlaneGeometry(1.9, 1.0, 16, 6); g.translate(0.95, 0, 0); const p = g.attributes.position;
+      for (let j = 0; j < p.count; j++) { const px = p.getX(j), py = p.getY(j), k = px / 1.9; p.setZ(j, Math.sin(px * 3.2 + i) * 0.1 * k); p.setY(j, py - k * k * 0.35); }
+      g.computeVertexNormals();
+      const fm = add(new T.Mesh(g, sm({ map: i ? tx.psFlag : tx.usFlag, side: i ? T.FrontSide : DS, roughness: 0.8 }))); fm.position.set(x + (i ? 0.03 : -0.03), 3.85, z); fm.rotation.y = i ? Math.PI : 0;
+      if (i) { const g2 = g.clone(), ix = g2.index.array; for (let j = 0; j < ix.length; j += 3) { const t0 = ix[j + 1]; ix[j + 1] = ix[j + 2]; ix[j + 2] = t0; } const uv2 = g2.attributes.uv; for (let j = 0; j < uv2.count; j++) uv2.setX(j, 1 - uv2.getX(j)); g2.computeVertexNormals(); const bm = add(new T.Mesh(g2, fm.material)); bm.position.copy(fm.position); bm.rotation.y = fm.rotation.y; }
+    });
+    // ---- 이름표 · 샹들리에 빛
+    { const sg = signSprite(PH_SIGNS.title[langIdx()], 7.2); sg.position.set(0, 8.1, cz - 9.2); add(sg); }
+    for (const [x, y, z, k] of PH_CHAND) glow(0xffe2a8, 3.2 * k, x, y + 1.5 * k, z, 0.55);
+    // ---- 섬 위 입구 문 (금빛 기둥 · 빛 커튼 · 표지)
+    {
+      const pg = new T.Group(); pg.position.set(PD.x, 0, PD.z); pg.rotation.y = Math.atan2(PD.nx, PD.nz); scene.add(pg);
+      const pb = (w, h, d, m, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); pg.add(b); return b; };
+      for (const s of [-1, 1]) { const c = new T.Mesh(new T.CylinderGeometry(0.32, 0.32, 4.6, 18), MM.marble); c.position.set(s * 1.9, 2.3, 0); pg.add(c); pb(0.9, 0.35, 0.9, MM.gold, s * 1.9, 0.18, 0); pb(0.85, 0.35, 0.85, MM.gold, s * 1.9, 4.75, 0); }
+      pb(4.8, 0.55, 0.9, MM.gold, 0, 5.15, 0); pb(5.6, 0.16, 1.4, MM.marble, 0, 0.08, 0.2);
+      const cu = new T.Mesh(new T.PlaneGeometry(3.3, 4.6), new T.MeshBasicMaterial({ map: tx.curtain, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: DS })); cu.position.set(0, 2.3, 0); pg.add(cu);
+      const sg = signSprite(PH_SIGNS.enter[langIdx()], 4.6); sg.position.set(0, 6.3, 0); pg.add(sg);
+      const gl = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: 0xffd28a, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending })); gl.position.set(0, 2.6, 0.3); gl.scale.set(6, 6, 1); pg.add(gl);
+      pickables.push({ mesh: cu, kind: 'phenter' }); pickables.push({ mesh: sg, kind: 'phenter' });
+    }
+  }
+
   function build() {
     built = true;
     scene = new T.Scene();
@@ -512,7 +791,7 @@ const SIGNS = {
     const sc = sun.shadow.camera; sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 10; sc.far = 260; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target); placeSun(0, 0);
     try { const es = new T.Scene(); const sk = scene.children.find((o) => o.renderOrder === -10); if (sk) es.add(sk.clone()); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme4] env', e); }
-    bay(); loadMap(); niches(); flowers(); lampHeads(); signs(); flag(); nightLights();
+    bay(); loadMap(); niches(); flowers(); lampHeads(); signs(); flag(); nightLights(); pentHall();
     { const amb = new T.PointLight(0xfff0dc, 0, 0); scene.add(amb); } for (const [x, z] of [[-11, -25], [11, -25], [-11, -34], [11, -34], [0, -21.5], [0, -30]].map(([x, z]) => [wx(x), wz(z)])) { const l = new T.PointLight(0xffe6c4, 40, 30, 1.4); l.position.set(x, H.top - 3.2, z); scene.add(l); lightsInside.push(l); }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -521,6 +800,7 @@ const SIGNS = {
   function placeSun(px, pz) { const sx = Math.round(px / 4) * 4, sz = Math.round(pz / 4) * 4; sun.target.position.set(sx, 0, sz); sun.position.set(sx + 34, 62, sz + 40); sun.target.updateMatrixWorld(); }
 
   function whereName() {
+    if (inPH(player.x, player.z)) return `${wherePrefix} · 펜타곤 명예의 전당`;
     if (inHall(player.x, player.z)) return `${wherePrefix} · 백악관 별빛 기념관`;
     if (player.x > 42 && player.z > 8) return `${wherePrefix} · 펜타곤 광장`;
     if (player.x > 34) return `${wherePrefix} · 바닷가 산책로`;
@@ -547,6 +827,10 @@ const SIGNS = {
       if (p.kind === 'desk') { onFacility('desk'); return true; }
       if (p.kind === 'altar') { notify('📖 방명록 · 추모 제단: 소중한 아이에게 마음을 남겨 주세요.'); return true; }
       if (p.kind === 'pentagon') { if (h.distance < 200) { notify(MSG_PENT[langIdx()]); return true; } return false; }
+      if (p.kind === 'phenter') { if (h.distance < 60) { enterHall(); return true; } return false; }
+      if (p.kind === 'phexit') { exitHall(); return true; }
+      if (p.kind === 'phstar') { notify(MSG_PH_STAR[langIdx()]); return true; }
+      if (p.kind === 'phframe') { if (h.distance < 14) { notify(MSG_PH_FRAME[langIdx()]); return true; } return false; }
       if (p.kind === 'liberty') { notify('🗽 자유의 여신상: 바닷가 산책로에서 가장 잘 보여요.'); return true; }
       if (p.kind === 'led') { if (h.distance < 160) { notify('✨ PetStarway 전광판: 별이 된 아이들을 함께 기억해요.'); return true; } return false; }
     }
@@ -635,6 +919,16 @@ const SIGNS = {
       const zf = Math.max(26, Math.min(82, 61 / zoom));
       const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, 0.65 / camera.aspect)) * 180 / Math.PI;
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    }
+    if (phGroup) { // 펜타곤 내부: 들어가고 나오는 문 · 실내 조명 전환 · 별 · 촛불
+      const inside = inPH(player.x, player.z); if (inside !== phInside) phSet(inside);
+      phGroup.visible = phInside;
+      if (inside) { if (player.z - PHL.z > PH_DIM.zEnd - 1.55 && Math.abs(player.x - PHL.x) < 1.7) exitHall(); }
+      else if (Math.hypot(player.x - PD.x, player.z - PD.z) < 1.0) enterHall();
+      if (phInside) {
+        if (phStar) { phStar.rotation.y = t * 0.6; phStar.position.y = 2.9 + Math.sin(t * 1.3) * 0.12; }
+        for (const fl2 of phFlames) { const k = 0.85 + Math.sin(t * 9 + fl2.userData.ph) * 0.1 + Math.sin(t * 23 + fl2.userData.ph * 2) * 0.05; fl2.scale.set(0.3 * k, 0.48 * k, 1); }
+      }
     }
     setWhere(whereName());
     // 전광판: 한 프레임에 2장씩 돌아가며 다시 그림
