@@ -97,7 +97,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const PH_BENCH = [[-4.25, 4, 0.35, 1.1], [4.25, 4, 0.35, 1.1], [-4.25, 16, 0.35, 1.1], [4.25, 16, 0.35, 1.1]];
   // 봉안당 두 날개: 원형홀 북동(동관) · 북서(서관) 벽 가운데에서 바깥으로 뻗음. u = 벽을 따라, v = 바깥 방향
   const PH_WING = { L: 22, W: 9, spring: 5.2, ow: 4.2, oh: 5.2, benches: [7.2, 13.2] };
-  const PH_NB = { bays: 4, bay: 4, cols: 5, rows: 7, pitch: 0.66, rp: 0.62, y0: 0.9, v0: 2 };
+  const PH_NB = { bays: 4, bay: 4, cols: [6, 7, 6, 6], rows: 10, pitch: 0.48, rp: 0.44, y0: 0.7, v0: 2 }; // 벽 하나 25열 × 10단 = 250, 벽 넷 = 1000석
   const PH_WINGS = [[0, 'E'], [4, 'W']].map(([wk, side], k) => { const [nx, nz] = PH_N[wk]; return { k, wk, side, nx, nz, tx: -nz, tz: nx, mx: nx * PH_DIM.a, mz: PH_DIM.cz + nz * PH_DIM.a }; });
   const phW2L = (w, u, v) => [w.mx + w.tx * u + w.nx * v, w.mz + w.tz * u + w.nz * v];
   const phWL = (w, lx, lz) => { const dx = lx - w.mx, dz = lz - w.mz; return [dx * w.tx + dz * w.tz, dx * w.nx + dz * w.nz]; };
@@ -875,24 +875,24 @@ const SIGNS = {
         { const OW = PH_WING.ow, OH = PH_WING.oh; for (const s of [-1, 1]) { gc(0.3, 0.3, OH, MM.marble, s * (OW / 2 + 0.3), OH / 2, -0.3, 18); gc(0.42, 0.42, 0.3, MM.gold, s * (OW / 2 + 0.3), 0.15, -0.3); gb(0.7, 0.3, 0.7, MM.gold, s * (OW / 2 + 0.3), OH - 0.05, -0.3); } gb(OW + 1.4, 0.42, 0.7, MM.gold, 0, OH + 0.2, -0.3); gb(OW + 1.0, 0.12, 0.6, MM.marble, 0, OH + 0.47, -0.3); }
         // 봉안함 자리 목록 (왼쪽 벽 1~20열, 오른쪽 벽 21~40열)
         for (const s of [-1, 1]) {
-          let col = s < 0 ? 0 : NB.bays * NB.cols;
+          let col = s < 0 ? 0 : NB.cols.reduce((a, b) => a + b, 0);
           for (let b = 0; b < NB.bays; b++) {
             const vc = NB.v0 + b * NB.bay + NB.bay / 2;
-            for (let c = 0; c < NB.cols; c++) {
-              col++; const v = vc + (c - (NB.cols - 1) / 2) * NB.pitch;
+            for (let c = 0; c < NB.cols[b]; c++) {
+              col++; const v = vc + (c - (NB.cols[b] - 1) / 2) * NB.pitch;
               for (let r = 0; r < NB.rows; r++) { const [x, z] = phW2L(w, s * (WW / 2 - 0.08), v); nlist.push({ hall: w.side, col, row: r + 1, lx: x, y: NB.y0 + r * NB.rp, lz: z, fx: -s * w.tx, fz: -s * w.tz }); }
             }
           }
         }
       }
-      const nim = new T.InstancedMesh(new T.BoxGeometry(0.65, 0.6, 0.1), NM, nlist.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), cc = new T.Color();
+      const nim = new T.InstancedMesh(new T.BoxGeometry(0.47, 0.43, 0.1), NM, nlist.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), cc = new T.Color();
       nlist.forEach((n, i) => {
         n.ry = Math.atan2(n.fx, n.fz); q.setFromEuler(e.set(0, n.ry, 0)); m4.compose(new T.Vector3(n.lx + n.fx * 0.05, n.y, n.lz + n.fz * 0.05), q, new T.Vector3(1, 1, 1)); nim.setMatrixAt(i, m4);
         cc.setHSL(0.1, 0.25, 0.9 + rnd() * 0.1); nim.setColorAt(i, cc);
         n.id = `PT-${n.hall}${String(n.col).padStart(2, '0')}-${n.row}`; n.inst = i;
       });
       add(nim); phNiches = nlist; pickables.push({ mesh: nim, kind: 'pniche' });
-      phSel = new T.Mesh(new T.BoxGeometry(0.7, 0.66, 0.14), new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.5, depthWrite: false })); phSel.visible = false; add(phSel);
+      phSel = new T.Mesh(new T.BoxGeometry(0.52, 0.48, 0.14), new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.5, depthWrite: false })); phSel.visible = false; add(phSel);
     }
     // ---- 꼭짓점 대리석 기둥 · 천장 · 별 돔 · 천창
     for (const [x, z] of PH_COLS.slice(0, 5)) { cyl(0.45, 0.45, RH - 0.8, MM.marble, x, (RH - 0.8) / 2 + 0.4, z, 20); cyl(0.62, 0.62, 0.4, MM.gold, x, 0.2, z); box(1.1, 0.4, 1.1, MM.gold, x, RH - 0.2, z); }
