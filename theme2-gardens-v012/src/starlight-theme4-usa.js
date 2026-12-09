@@ -121,7 +121,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const pgOut = (x, z) => { const a = x - PG_I[0], b = PG_I[1] - z; return [PG_O[0] + a * PBR.nz - b * PBR.nx, PG_O[1] - a * PBR.nx - b * PBR.nz]; };
   const pgM = new T.Matrix4().makeTranslation(PG_I[0], 0, PG_I[1]).multiply(new T.Matrix4().makeRotationY(-PG_TH)).multiply(new T.Matrix4().makeTranslation(-PG_O[0], 0, -PG_O[1]));
   const pgMi = pgM.clone().invert(), pgQIn = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -PG_TH), pgQOut = pgQIn.clone().invert();
-  const pgRT = new T.WebGLRenderTarget(4, 4), PG_U = { tMap: { value: pgRT.texture }, res: { value: new T.Vector2(1, 1) }, uGlow: { value: 1 } };
+  const pgRT = new T.WebGLRenderTarget(4, 4, { samples: typeof WebGL2RenderingContext !== 'undefined' && renderer.getContext() instanceof WebGL2RenderingContext ? 4 : 0 }), PG_U = { tMap: { value: pgRT.texture }, res: { value: new T.Vector2(1, 1) }, uGlow: { value: 1 } };
   const pgMat = () => new T.ShaderMaterial({ side: T.BackSide, uniforms: PG_U, vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: 'uniform sampler2D tMap;uniform vec2 res;uniform float uGlow;void main(){vec4 c=texture2D(tMap,gl_FragCoord.xy/res);gl_FragColor=vec4(mix(c.rgb,vec3(1.,.82,.55),uGlow),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
   let pgOutBox = null, pgInBox = null, pgJumpT = -1e9, pgNoteT = -1e9;
@@ -763,8 +763,13 @@ const SIGNS = {
       e[2] = pgV4.x; e[6] = pgV4.y; e[10] = pgV4.z + 1; e[14] = pgV4.w;
       pgCam.projectionMatrixInverse.copy(pgCam.projectionMatrix).invert();
     }
-    renderer.getDrawingBufferSize(pgV); const rw = Math.max(4, Math.floor(pgV.x * 0.6)), rh = Math.max(4, Math.floor(pgV.y * 0.6));
+    // 문 너머 화면: 화면과 같은 해상도 + 안티에일리어싱(예전 0.6배라 늘어나서 흐릿했음). 대신 문이 차지하는 화면 영역만 그림
+    renderer.getDrawingBufferSize(pgV); const rw = Math.max(4, Math.floor(pgV.x)), rh = Math.max(4, Math.floor(pgV.y));
     if (pgRT.width !== rw || pgRT.height !== rh) pgRT.setSize(rw, rh); PG_U.res.value.copy(pgV);
+    { if (!box2.geometry.boundingBox) box2.geometry.computeBoundingBox(); const bb = box2.geometry.boundingBox; box2.updateMatrixWorld(); let x0 = 1, y0 = 1, x1 = -1, y1 = -1, full = false;
+      for (let k = 0; k < 8; k++) { pgP.set(k & 1 ? bb.max.x : bb.min.x, k & 2 ? bb.max.y : bb.min.y, k & 4 ? bb.max.z : bb.min.z).applyMatrix4(box2.matrixWorld).applyMatrix4(camera.matrixWorldInverse); if (pgP.z > -0.05) { full = true; break; } pgP.applyMatrix4(camera.projectionMatrix); x0 = Math.min(x0, pgP.x); x1 = Math.max(x1, pgP.x); y0 = Math.min(y0, pgP.y); y1 = Math.max(y1, pgP.y); }
+      if (full) { pgRT.scissor.set(0, 0, rw, rh); } else { const px0 = Math.max(0, Math.floor((x0 * 0.5 + 0.5) * rw) - 4), py0 = Math.max(0, Math.floor((y0 * 0.5 + 0.5) * rh) - 4), px1 = Math.min(rw, Math.ceil((x1 * 0.5 + 0.5) * rw) + 4), py1 = Math.min(rh, Math.ceil((y1 * 0.5 + 0.5) * rh) + 4); pgRT.scissor.set(px0, py0, Math.max(1, px1 - px0), Math.max(1, py1 - py0)); }
+      pgRT.scissorTest = true; }
     // 캐릭터: 반대편으로 옮겨서 같이 그림 (근평면이 문 앞쪽 부분을 잘라 줌)
     // 회전은 쿼터니언이 아니라 Euler(y)로 저장 · 복원 (쿼터니언을 되돌리면 x · z가 180°로 바뀌어 캐릭터가 옆으로/거꾸로 돌아감)
     const g = visitor?.g; if (g) { pgVP.copy(g.position); pgVR.copy(g.rotation); g.position.applyMatrix4(Mx); g.rotation.y += inside ? PG_TH : -PG_TH; }
