@@ -637,15 +637,21 @@ const SIGNS = {
   let phGroup = null, phInside = false, phStar = null, phNiches = [], phSel = null; const phFlames = [];
   function phSet(on) {
     phInside = on; if (phGroup) phGroup.visible = on; if (!on && phSel) phSel.visible = false;
-    lightMode(on);
+    pgDoorLit = !on && pgNearDoor(); lightMode(on, pgDoorLit);
   }
-  function lightMode(on) { // 실내(명예의 전당) / 바깥 조명. 빛 개수는 그대로라 셰이더 다시 안 만듦
+  // 정문 근처(바깥)에 있으면 백악관 실내등 하나를 문 앞으로 빌려 와서 카펫 · 캐릭터를 비춤 (빛 개수 그대로)
+  let pgDoorLit = false;
+  const pgNearDoor = () => Math.hypot(player.x - PG_O[0], player.z - PG_O[1]) < 45;
+  function lightMode(on, door = false) { // 실내(명예의 전당) / 바깥 조명. 빛 개수는 그대로라 셰이더 다시 안 만듦
     lightsInside.forEach((l, i) => { if (!l.userData.home) l.userData.home = l.position.clone(); const p = PH_LIGHTS[i]; if (on && p) l.position.set(PHL.x + p[0], p[1], PHL.z + p[2]); else l.position.copy(l.userData.home); });
+    if (!on && door && lightsInside.length) lightsInside[lightsInside.length - 1].position.set(PG_O[0] + PBR.nx * 3.2, 3.6, PG_O[1] + PBR.nz * 3.2);
     if (hemi) { hemi.color.set(on ? 0xffe0bc : 0x6a7bc0); hemi.groundColor.set(on ? 0x3a2416 : 0x2a2430); hemi.intensity = on ? 0.6 : 0.62; }
     if (sun) sun.intensity = on ? 0 : 0.85;
     if (scene) scene.environmentIntensity = on ? 0.35 : 0.9;
   }
   // 문 너머 그리기: 반대편 공간을 같은 시선(문 기준으로 옮긴 카메라)으로 렌더 → 문 상자에 화면 좌표로 붙임
+  // 문 평면 앞쪽(카메라 쪽)은 비스듬한 근평면으로 잘라 냄 → 문틀 · 벽이 끼어들지 않고, 캐릭터도 문을 넘은 만큼만 반대편에 보임
+  const pgPl = new T.Plane(), pgV4 = new T.Vector4(), pgQ4 = new T.Vector4(), pgN = new T.Vector3(), pgP = new T.Vector3();
   function portalPass() {
     const inside = phInside, box2 = inside ? pgInBox : pgOutBox, other = inside ? pgOutBox : pgInBox; if (!box2) return;
     const c = inside ? PG_I : PG_O;
@@ -656,20 +662,29 @@ const SIGNS = {
     if (Math.hypot(camera.position.x - c[0], camera.position.z - c[1]) > 110) { PG_U.uGlow.value = 1; return; }
     PG_U.uGlow.value = 0;
     const Mx = inside ? pgMi : pgM, q = inside ? pgQOut : pgQIn;
-    pgMW.multiplyMatrices(Mx, camera.matrixWorld); pgMW.decompose(pgCam.position, pgCam.quaternion, pgCam.scale);
-    if (pgCam.fov !== camera.fov || pgCam.aspect !== camera.aspect || pgCam.far !== (inside ? 900 : 160)) { pgCam.fov = camera.fov; pgCam.aspect = camera.aspect; pgCam.near = 0.05; pgCam.far = inside ? 900 : 160; pgCam.updateProjectionMatrix(); }
-    renderer.getDrawingBufferSize(pgV); const rw = Math.max(4, Math.floor(pgV.x * 0.85)), rh = Math.max(4, Math.floor(pgV.y * 0.85));
+    pgMW.multiplyMatrices(Mx, camera.matrixWorld); pgMW.decompose(pgCam.position, pgCam.quaternion, pgCam.scale); pgCam.updateMatrixWorld();
+    pgCam.fov = camera.fov; pgCam.aspect = camera.aspect; pgCam.near = 0.05; pgCam.far = inside ? 450 : 75; pgCam.updateProjectionMatrix();
+    { // 비스듬한 근평면 (three.js Reflector와 같은 방식)
+      if (inside) { pgN.set(PBR.nx, 0, PBR.nz); pgP.set(PG_O[0], 0, PG_O[1]); } else { pgN.set(0, 0, -1); pgP.set(PG_I[0], 0, PG_I[1]); }
+      pgPl.setFromNormalAndCoplanarPoint(pgN, pgP).applyMatrix4(pgCam.matrixWorldInverse);
+      pgV4.set(pgPl.normal.x, pgPl.normal.y, pgPl.normal.z, pgPl.constant);
+      const e = pgCam.projectionMatrix.elements;
+      pgQ4.set((Math.sign(pgV4.x) + e[8]) / e[0], (Math.sign(pgV4.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
+      pgV4.multiplyScalar(2 / pgV4.dot(pgQ4));
+      e[2] = pgV4.x; e[6] = pgV4.y; e[10] = pgV4.z + 1; e[14] = pgV4.w;
+      pgCam.projectionMatrixInverse.copy(pgCam.projectionMatrix).invert();
+    }
+    renderer.getDrawingBufferSize(pgV); const rw = Math.max(4, Math.floor(pgV.x * 0.7)), rh = Math.max(4, Math.floor(pgV.y * 0.7));
     if (pgRT.width !== rw || pgRT.height !== rh) pgRT.setSize(rw, rh); PG_U.res.value.copy(pgV);
-    // 캐릭터: 문을 넘어간 만큼만 반대편에 보이게
-    const g = visitor?.g, gv = g ? g.visible : false; if (g) { pgVP.copy(g.position); pgVQ.copy(g.quaternion); }
-    const crossed = inside ? player.z - PHL.z > PH_DIM.zEnd : pgAB(player.x, player.z)[1] > 0;
-    if (g) { if (crossed) { g.position.applyMatrix4(Mx); g.quaternion.premultiply(q); } else g.visible = false; }
-    lightMode(!inside); if (phGroup) phGroup.visible = !inside; for (const m of pentMeshes) m.visible = !inside ? true : false; box2.visible = false; if (other) other.visible = false;
+    // 캐릭터: 반대편으로 옮겨서 같이 그림 (근평면이 문 앞쪽 부분을 잘라 줌)
+    const g = visitor?.g; if (g) { pgVP.copy(g.position); pgVQ.copy(g.quaternion); g.position.applyMatrix4(Mx); g.quaternion.premultiply(q); }
+    lightMode(!inside, inside); if (phGroup) phGroup.visible = !inside; box2.visible = false; if (other) other.visible = false;
+    const sb = sea && inside ? sea.onBeforeRender : null; if (sb) sea.onBeforeRender = () => {}; // 문 너머 바다는 지난 반사 화면 재사용 (렌더 한 번 아낌)
     const su = renderer.shadowMap.needsUpdate, prevRT = renderer.getRenderTarget(); renderer.shadowMap.needsUpdate = false;
     renderer.setRenderTarget(pgRT); renderer.clear(); renderer.render(scene, pgCam); renderer.setRenderTarget(prevRT);
-    renderer.shadowMap.needsUpdate = su;
-    lightMode(inside); if (phGroup) phGroup.visible = inside; for (const m of pentMeshes) m.visible = true; box2.visible = true; if (other) other.visible = true;
-    if (g) { g.position.copy(pgVP); g.quaternion.copy(pgVQ); g.visible = gv; }
+    renderer.shadowMap.needsUpdate = su; if (sb) sea.onBeforeRender = sb;
+    lightMode(inside, pgDoorLit); if (phGroup) phGroup.visible = inside; box2.visible = true; if (other) other.visible = true;
+    if (g) { g.position.copy(pgVP); g.quaternion.copy(pgVQ); }
   }
   function portalJump(Mx, q, dYaw) {
     const p = new T.Vector3(player.x, player.y, player.z).applyMatrix4(Mx); player.x = p.x; player.z = p.z;
@@ -1242,6 +1257,7 @@ const SIGNS = {
       if (!inPH(player.x, player.z)) { const [ca, cb] = pgAB(camPos.x, camPos.z); if (cb > 0 && cb < 8 && Math.abs(ca) < PG_HW + 1.5) { portalJump(pgM, pgQIn, -PG_TH); notify(PH_SIGNS.title[langIdx()]); } }
       else if (camPos.z - PHL.z > PH_DIM.zEnd && camPos.z - PHL.z < PH_DIM.zEnd + 8 && Math.abs(camPos.x - PHL.x) < PG_HW + 1.5) portalJump(pgMi, pgQOut, PG_TH);
       const inside = inPH(player.x, player.z); if (inside !== phInside) phSet(inside);
+      if (!phInside && pgNearDoor() !== pgDoorLit) { pgDoorLit = !pgDoorLit; lightMode(false, pgDoorLit); }
       phGroup.visible = phInside;
       if (phInside) {
         if (phStar) { phStar.rotation.y = t * 0.6; phStar.position.y = 2.9 + Math.sin(t * 1.3) * 0.12; }
@@ -1251,7 +1267,7 @@ const SIGNS = {
     setWhere(whereName());
     // 전광판: 한 프레임에 2장씩 돌아가며 다시 그림
     if (ledCanvases.length) { for (let i = 0; i < 2; i++) { const o = ledCanvases[(ledTick++) % ledCanvases.length]; drawLed(o, t); } }
-    const fl = 0.85 + Math.sin(t * 2.1) * 0.08; for (const l of lightsInside) l.intensity = 40 * fl;
+    const fl = 0.85 + Math.sin(t * 2.1) * 0.08; for (const l of lightsInside) l.intensity = 40 * fl; if (pgDoorLit && !phInside && lightsInside.length) lightsInside[lightsInside.length - 1].intensity = 5 * fl; // 문 앞 빌린 등은 은은하게
     if (sun.target.position.x !== Math.round(player.x / 4) * 4 || sun.target.position.z !== Math.round(player.z / 4) * 4) placeSun(player.x, player.z);
     if (sea) sea.material.uniforms.time.value = t * 0.5;
     waveFlag(t);
