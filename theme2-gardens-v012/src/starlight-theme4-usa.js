@@ -1414,8 +1414,6 @@ const SIGNS = {
         void main(){
           vO = position; vNo = normal;
           vec4 w = modelMatrix * vec4(position, 1.0);
-          float g = step(0.985, fract(sin(floor(uT * 6.0) * 91.7) * 4375.5)) * step(0.5, fract(sin(floor(w.y * 1.2) * 12.9 + floor(uT * 6.0)) * 437.5));
-          w.x += g * 0.9;
           vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz);
           gl_Position = projectionMatrix * viewMatrix * w;
         }`,
@@ -1435,11 +1433,13 @@ const SIGNS = {
           float scan = smoothstep(0.85, 1.0, sin(vW.y * 6.0 - uT * 3.0)) * 0.35;
           float sweepY = fract(uT * 0.16) * 1.4 - 0.2; float sweep = exp(-pow((h - sweepY) * 12.0, 2.0));
           float flick = 0.93 + 0.07 * sin(uT * 31.0) * sin(uT * 7.3);
-          float a = (0.05 + fr * 0.6 + windows + scan + sweep * 0.5) * flick;
+          float gl = step(0.97, fract(sin(floor(uT * 5.0) * 91.7) * 4375.5)) * step(0.6, fract(sin(floor(vW.y * 0.8) * 12.9 + floor(uT * 5.0)) * 437.5));
+          float under = mix(0.18, 1.0, step(-0.5, vNo.y));
+          float a = (0.035 + fr * 0.42 + windows * 0.75 + scan * 0.6 + sweep * 0.35 + gl * 0.25) * flick * under;
           vec3 col = mix(vec3(0.16, 0.5, 1.0), vec3(0.72, 0.96, 1.0), clamp(fr + windows * 0.8 + sweep, 0.0, 1.0)) * (1.0 + sweep * 0.7);
           gl_FragColor = vec4(col * a, a);
         }`,
-      transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false,
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.FrontSide, toneMapped: false,
     });
   }
   function holoLineMat(op) {
@@ -1457,7 +1457,7 @@ const SIGNS = {
     g.fillStyle = gr; g.fillRect(0, 0, 256, 256); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
   }
   function pentHolo() {
-    const p = U.pentagon, R = 52, Y = p.h + 12, VS = 3;
+    const p = U.pentagon, R = 52, Y = p.h + 12, VS = 2;
     const g = new T.Group(); g.position.set(p.x, Y, p.z); scene.add(g);
     const spin = new T.Group(); g.add(spin);
     holo = { g, spin, rings: [], pts: null, p, Y };
@@ -1482,8 +1482,11 @@ const SIGNS = {
     // 펜타곤 모형 → 홀로그램 재질 + 윤곽선. 꼭짓점 방향을 아래 건물과 맞춤
     loadModel('holo', 'pentagon-holo-v1.glb', (s) => {
       const base = fitModel(s, R * 2.12, 'len'); base.scale.y = VS; base.rotation.y = -Math.PI / 2 - p.rot;
-      const surf = holoSurfMat(), line = holoLineMat(0.38);
+      const surf = holoSurfMat(), line = holoLineMat(0.3);
       const meshes = []; base.traverse((o) => { if (o.isMesh) meshes.push(o); });
+      // 먼저 깊이만 그려서(색 없음) 앞쪽 면만 빛나게 함 — 겹친 벽이 전부 더해져 하얗게 타는 것 방지
+      const depthM = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
+      for (const o of meshes) { const dm = new T.Mesh(o.geometry, depthM); dm.renderOrder = 5; o.add(dm); }
       for (const o of meshes) { o.material = surf; o.castShadow = o.receiveShadow = false; o.renderOrder = 6; const e = new T.LineSegments(new T.EdgesGeometry(o.geometry, 30), line); e.renderOrder = 7; o.add(e); pickables.push({ mesh: o, kind: 'pentagon' }); }
       spin.add(base);
       const bb = new T.Box3().setFromObject(base); holoU.uMinY.value = Y + bb.min.y; holoU.uMaxY.value = Y + bb.max.y;
