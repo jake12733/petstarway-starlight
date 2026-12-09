@@ -6,6 +6,7 @@
 import { makeVisitor } from './actors.js';
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { Water } from '../vendor/jsm/objects/Water.js';
+import { mergeGeometries } from '../vendor/jsm/utils/BufferGeometryUtils.js';
 
 // 백악관 크기 (2026-12-09 1.4배로 키움). Blender 맵과 같은 값이어야 함: 기준점 = 정면 벽 가운데(z=-18) 바닥
 const WS = 1.4, WZ = -18;
@@ -836,9 +837,95 @@ const SIGNS = {
       pgInBox = add(new T.Mesh(new T.BoxGeometry(PG_HW * 2 - 0.03, PG_H - 0.04, 0.8), pgMat())); pgInBox.position.set(0, PG_H / 2, ZE + 0.4); // 벽 · 문틀과 겹치지 않게 살짝 작게
       const sg = signSprite(PH_SIGNS.exit[langIdx()], 3.6); sg.position.set(0, PG_H + 1.0, ZE - 0.4); add(sg); pickables.push({ mesh: sg, kind: 'phexit' });
     }
+
+    // ---- 귀족 초상화 액자 (2026-12-09): 옛 유럽 궁정 화가들이 그린 동물 초상(모두 퍼블릭 도메인, 출처 assets/theme4/art/CREDITS.md)
+    // 그림 14장은 한 장의 아틀라스(4×4)로 합쳐 한 번에 그림 → 액자는 InstancedMesh(조각 금테 + 벨벳 안쪽 테 + 조개 장식 + 모서리 장미)
+    const PORTRAITS = [
+      ['dignity', 'DIGNITY & IMPUDENCE · E. LANDSEER 1839'], ['tane', 'TANE · HOUND OF LOUIS XIV · A.-F. DESPORTES'],
+      ['islay', 'ISLAY · QUEEN VICTORIA · E. LANDSEER'], ['tristram', 'TRISTRAM & FOX · T. GAINSBOROUGH'],
+      ['mainecoon', 'THE MAINE COON · H. RONNER-KNIP'], ['dash', 'DASH · QUEEN VICTORIA · E. LANDSEER'],
+      ['eos', 'EOS · PRINCE ALBERT · E. LANDSEER 1841'], ['misse', 'TURLU · HOUND OF LOUIS XV · J.-B. OUDRY 1725'],
+      ['pomeranian', 'POMERANIAN & PUPPY · T. GAINSBOROUGH'], ['lise', 'LISE · HOUND OF LOUIS XIV · A.-F. DESPORTES'],
+      ['kittens', 'KITTENS AT PLAY · H. RONNER-KNIP'], ['diane', 'DIANE & BLONDE · LOUIS XIV · A.-F. DESPORTES'],
+      ['cavalier', "THE CAVALIER'S PETS · E. LANDSEER 1845"], ['spaniel', 'WATER SPANIEL · G. STUBBS'],
+    ];
+    const PF = (() => {
+      const carve = canvasTex(128, 128, (g, w, h) => {
+        const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#d9ad55'); gr.addColorStop(0.5, '#a97a2a'); gr.addColorStop(1, '#d4a64c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+        for (const y of [14, 114]) for (let x = 0; x < w; x += 16) { g.fillStyle = '#6e4c14'; g.beginPath(); g.ellipse(x + 9, y + 1.5, 6, 5, 0, 0, 7); g.fill(); g.fillStyle = '#ffe2a0'; g.beginPath(); g.ellipse(x + 8, y, 5, 4, 0, 0, 7); g.fill(); }
+        g.lineCap = 'round';
+        for (const [c, o, lw] of [['#5e3f0e', 2, 7], ['#f6d389', 0, 4]]) {
+          g.strokeStyle = c; g.lineWidth = lw;
+          for (let x = -32; x < w + 32; x += 64) { g.beginPath(); g.moveTo(x + o, 64 + o); g.bezierCurveTo(x + 14 + o, 30 + o, x + 40 + o, 30 + o, x + 34 + o, 54 + o); g.bezierCurveTo(x + 30 + o, 66 + o, x + 20 + o, 62 + o, x + 22 + o, 54 + o); g.stroke();
+            g.beginPath(); g.moveTo(x + 32 + o, 64 + o); g.bezierCurveTo(x + 46 + o, 98 + o, x + 72 + o, 98 + o, x + 66 + o, 74 + o); g.bezierCurveTo(x + 62 + o, 62 + o, x + 52 + o, 66 + o, x + 54 + o, 74 + o); g.stroke(); }
+        }
+      }, 9, 9);
+      const gilt = sm({ color: 0xf0c56a, map: carve, bumpMap: carve, bumpScale: 3, metalness: 0.85, roughness: 0.3, emissive: 0x5a3a0c, emissiveIntensity: 0.4 });
+      const velvet = sm({ color: 0x6a1020, roughness: 0.92, emissive: 0x200408, emissiveIntensity: 0.5 });
+      // 그림 아틀라스 (셀 512×512, 가장자리 6px 여백) — 그림이 늦게 와도 자리 먼저 보이게 어두운 갈색으로 채워 둠
+      const AC = document.createElement('canvas'); AC.width = AC.height = 2048; const ag = AC.getContext('2d'); ag.fillStyle = '#2a1c10'; ag.fillRect(0, 0, 2048, 2048);
+      const atlas = new T.CanvasTexture(AC); atlas.colorSpace = T.SRGBColorSpace; atlas.anisotropy = 8;
+      PORTRAITS.forEach(([k], i) => new T.ImageLoader(LM).load((globalThis.__glbMap || {})['art-' + k] || `${assetBase}theme4/art/${k}.jpg`, (im) => { ag.drawImage(im, (i % 4) * 512, ((i / 4) | 0) * 512, 512, 512); atlas.needsUpdate = true; }));
+      const paint = sm({ map: atlas, emissiveMap: atlas, emissive: 0xffffff, emissiveIntensity: 0.34, roughness: 0.5 });
+      // 황동 명패 아틀라스 (2열 × 8행, 셀 512×64)
+      const plateTex = canvasTex(1024, 512, (g) => {
+        PORTRAITS.forEach(([, name], i) => {
+          const x = (i % 2) * 512, y = ((i / 2) | 0) * 64, gr = g.createLinearGradient(0, y, 0, y + 64); gr.addColorStop(0, '#f3d78e'); gr.addColorStop(0.5, '#b88a34'); gr.addColorStop(1, '#e6c070');
+          g.fillStyle = gr; g.fillRect(x, y, 512, 64); g.strokeStyle = '#6b4a14'; g.lineWidth = 3; g.strokeRect(x + 6, y + 6, 500, 52);
+          g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 21px Georgia, "Times New Roman", serif';
+          g.fillStyle = 'rgba(255,240,200,.7)'; g.fillText(name, x + 257, y + 34, 470); g.fillStyle = '#3b2606'; g.fillText(name, x + 256, y + 33, 470);
+        });
+      });
+      plateTex.wrapS = plateTex.wrapT = T.ClampToEdgeWrapping;
+      const plate = sm({ map: plateTex, metalness: 0.55, roughness: 0.35, emissiveMap: plateTex, emissive: 0xffffff, emissiveIntensity: 0.25 });
+      const cellUV = (g, i, cols, rows, pu, pv) => { const uv = g.attributes.uv, c = i % cols, r = (i / cols) | 0; for (let n = 0; n < uv.count; n++) uv.setXY(n, (c + pu + uv.getX(n) * (1 - 2 * pu)) / cols, 1 - (r + 1 - pv - uv.getY(n) * (1 - 2 * pv)) / rows); return g; };
+      const rect = (w, h) => { const p = new T.Shape(); p.moveTo(-w / 2, -h / 2); p.lineTo(w / 2, -h / 2); p.lineTo(w / 2, h / 2); p.lineTo(-w / 2, h / 2); p.closePath(); return p; };
+      const ring = (ow, oh, iw, ih) => { const p = rect(ow, oh); const hole = new T.Path(); hole.moveTo(-iw / 2, -ih / 2); hole.lineTo(-iw / 2, ih / 2); hole.lineTo(iw / 2, ih / 2); hole.lineTo(iw / 2, -ih / 2); hole.closePath(); p.holes.push(hole); return p; };
+      const ex = (shape, depth, bt, bs, z) => { const g = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bt, bevelSize: bs, bevelSegments: 3, curveSegments: 6 }); g.translate(0, 0, z); return g; };
+      const cache = {};
+      // 액자 모양 (앞 = +z, 벽에 닿는 뒤 = z 0). w·h = 그림 크기, k = 굵기 배율
+      function dims(w, h) { const k = w / 1.15, fw = 0.16 * k, iw = w + 0.3 * k, ih = h + 0.3 * k; return { k, fw, iw, ih, ow: iw + 2 * fw, oh: ih + 2 * fw }; }
+      function frameGeo(w, h) {
+        const key = w + 'x' + h; if (cache[key]) return cache[key];
+        const { k, fw, iw, ih, ow, oh } = dims(w, h), gold = [];
+        gold.push(ex(ring(ow, oh, iw, ih), 0.03 * k, 0.04 * k, 0.03 * k, 0.04 * k));
+        gold.push(ex(ring(iw + 0.09 * k, ih + 0.09 * k, iw, ih), 0.03 * k, 0.016 * k, 0.012 * k, 0.1 * k));
+        gold.push(ex(ring(w + 0.08 * k, h + 0.08 * k, w - 0.02 * k, h - 0.02 * k), 0.015 * k, 0.012 * k, 0.012 * k, 0.06 * k));
+        { // 위쪽 조개 장식 (가리비 테 + 받침 띠 + 가운데 구슬)
+          const p = new T.Shape(); p.moveTo(-0.3, 0);
+          for (let i = 0; i <= 18; i++) { const a = Math.PI * (1 - i / 18), r = i % 2 ? 0.17 : 0.21; p.lineTo(Math.cos(a) * r * 1.35, Math.sin(a) * r); }
+          p.lineTo(0.3, 0); p.lineTo(0.3, -0.05); p.lineTo(-0.3, -0.05); p.closePath();
+          const c = new T.ExtrudeGeometry(p, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.015, bevelSegments: 2, curveSegments: 4 }); c.scale(k, k, k); c.translate(0, oh / 2 + 0.03 * k, 0.05 * k); gold.push(c);
+          const b = new T.SphereGeometry(0.055 * k, 12, 8); b.scale(1, 1, 0.6); b.translate(0, oh / 2 + 0.1 * k, 0.12 * k); gold.push(b.toNonIndexed());
+        }
+        for (const sx of [-1, 1]) for (const sy of [-1, 1]) { // 모서리 장미 장식
+          const r = new T.SphereGeometry(0.05 * k, 12, 8); r.scale(1, 1, 0.55); r.translate(sx * (iw / 2 + fw / 2), sy * (ih / 2 + fw / 2), 0.115 * k); gold.push(r.toNonIndexed());
+          const t = new T.TorusGeometry(0.06 * k, 0.012 * k, 6, 16); t.translate(sx * (iw / 2 + fw / 2), sy * (ih / 2 + fw / 2), 0.11 * k); gold.push(t.toNonIndexed());
+        }
+        const vel = new T.PlaneGeometry(iw + 0.02 * k, ih + 0.02 * k).toNonIndexed(); vel.translate(0, 0, 0.05 * k);
+        const gm = mergeGeometries(gold.map((g) => (g.index ? g.toNonIndexed() : g)), false), geo = mergeGeometries([gm, vel], true);
+        return (cache[key] = geo);
+      }
+      const M = new T.Matrix4();
+      // 여러 액자를 한꺼번에: list = [{ x, y, z, ry, art }] (같은 크기). 그림 · 명패는 합친 메시 1개씩
+      function hang(parent, list, w, h, { plates = true, pick = true } = {}) {
+        const { k, fw, ih } = dims(w, h), fr = new T.InstancedMesh(frameGeo(w, h), [gilt, velvet], list.length), pg = [], pl = [];
+        list.forEach((f, i) => {
+          M.makeRotationY(f.ry).setPosition(f.x, f.y, f.z); fr.setMatrixAt(i, M);
+          pg.push(cellUV(new T.PlaneGeometry(w, h), f.art, 4, 4, 6 / 512, 6 / 512).translate(0, 0, 0.06 * k).applyMatrix4(M));
+          if (plates) pl.push(cellUV(new T.PlaneGeometry(0.5 * k, 0.0625 * k), f.art, 2, 8, 0, 0).translate(0, -(ih / 2 + fw / 2), 0.118 * k).applyMatrix4(M));
+        });
+        fr.instanceMatrix.needsUpdate = true; fr.computeBoundingSphere(); parent.add(fr);
+        const pm = new T.Mesh(mergeGeometries(pg), paint); parent.add(pm); if (pick) pickables.push({ mesh: pm, kind: 'phframe' });
+        if (pl.length) parent.add(new T.Mesh(mergeGeometries(pl), plate));
+        return fr;
+      }
+      return { hang, dims };
+    })();
     // ---- 회랑 기둥(대리석 붙임기둥 + 금 머리) · 액자 · 배너 · 벽등 · 벤치
     const banners = [tx.banner('#13205a'), tx.banner('#6e1020')].map((t) => sm({ map: t, transparent: true, alphaTest: 0.4, roughness: 0.8, side: DS }));
     const arts = tx.art.map((t) => sm({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.6 }));
+    const hallArt = [];
     for (const s of [-1, 1]) {
       for (let z = ZS + 2; z <= ZE - 2; z += 4) {
         box(0.32, CH - 0.5, 0.62, MM.marble, s * 4.84, (CH - 0.5) / 2, z); box(0.45, 0.32, 0.8, MM.gold, s * 4.8, CH - 0.5, z); box(0.42, 0.22, 0.76, MM.gold, s * 4.8, 0.11, z);
@@ -847,11 +934,11 @@ const SIGNS = {
       let n = 0;
       for (let z = ZS + 4; z <= ZE - 2; z += 4, n++) {
         const ry = s < 0 ? Math.PI / 2 : -Math.PI / 2;
-        box(0.08, 2.05, 1.65, MM.gold, s * 4.95, 3.85, z);
-        const a = add(plane(1.3, 1.65, arts[(n + (s > 0 ? 2 : 0)) % arts.length])); a.position.set(s * 4.9, 3.85, z); a.rotation.y = ry; pickables.push({ mesh: a, kind: 'phframe' });
-        const b = add(plane(1.05, 2.1, banners[n % 2])); b.position.set(s * 4.94, 6.0, z); b.rotation.y = ry;
+        hallArt.push({ x: s * 4.99, y: 3.85, z, ry, art: (s < 0 ? n : 7 + n) % PORTRAITS.length });
+        const b = add(plane(0.9, 1.8, banners[n % 2])); b.position.set(s * 4.94, 6.3, z); b.rotation.y = ry;
       }
     }
+    PF.hang(phGroup, hallArt, 1.15, 1.46);
     for (const [bx, bz, w, d] of PH_BENCH) { box(w * 2 - 0.1, 0.12, d * 2 - 0.1, MM.walnut, bx, 0.45, bz); box(w * 2 - 0.2, 0.1, d * 2 - 0.2, MM.carpet, bx, 0.56, bz); box(0.12, 0.5, d * 2 - 0.1, MM.walnut, bx + Math.sign(bx) * (w - 0.06), 0.8, bz); for (const k of [-1, 1]) box(w * 2 - 0.2, 0.4, 0.08, MM.walnut, bx, 0.2, bz + k * (d - 0.1)); }
     // ---- 원형홀 벽 (남쪽 벽은 회랑 입구만큼 비움)
     for (let k = 0; k < 5; k++) {
@@ -948,7 +1035,7 @@ const SIGNS = {
           gc(0.12, 0.09, 0.36, VASE, s * 0.6, 1.2, WL - 2.3, 14);
           for (let i = 0; i < 7; i++) { const a = i * 0.9, rr = i ? 0.13 : 0; const b2 = new T.Mesh(new T.SphereGeometry(0.075, 8, 6), FLW[(i + (s > 0 ? 2 : 0)) % FLW.length]); b2.position.set(s * 0.6 + Math.cos(a) * rr, 1.48 + (i ? 0 : 0.06) + rnd() * 0.04, -(WL - 2.3) + Math.sin(a) * rr); g.add(b2); }
         }
-        gb(0.62, 0.78, 0.06, MM.gold, 0, 1.45, WL - 2.62); { const ph = plane(0.5, 0.66, arts[w.k % arts.length]); ph.position.set(0, 1.45, -(WL - 2.58)); g.add(ph); }
+        PF.hang(g, [{ x: 0, y: 1.52, z: -(WL - 2.66), ry: 0, art: [4, 5, 10, 12][w.k % 4] }], 0.5, 0.635, { plates: false });
         gb(2.4, 0.38, 0.5, MM.walnut, 0, 0.19, WL - 4.5); gb(2.3, 0.08, 0.44, NAVY, 0, 0.42, WL - 4.5);
         for (const bv of PH_WING.benches) { gb(2.3, 0.1, 0.6, MM.walnut, 0, 0.45, bv); gb(2.2, 0.08, 0.54, NAVY, 0, 0.54, bv); for (const s of [-1, 1]) gb(0.1, 0.4, 0.5, MM.walnut, s * 1.0, 0.2, bv); }
         // 이름 표지 (안쪽 끝 · 원형홀 쪽 입구 위)
