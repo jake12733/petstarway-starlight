@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.js';
 import {t as trText,drawFittedCanvasText} from './starlight-i18n.js?v=20261130bd';
-import {tx as trX} from './starlight-extra-i18n.js?v=20261209t4m9';
+import {tx as trX} from './starlight-extra-i18n.js?v=20261209t4n1';
 export function makeDesk(scene,kit,config=null){
  const root=new T.Group();root.name='Theme2 information pavilion';scene.add(root);
  const wood=kit.wood,stone=kit.stone,trim=wood.clone();trim.color.set(0xb78754);const dark=wood.clone();dark.color.set(0x68442f);

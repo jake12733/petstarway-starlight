@@ -11,10 +11,10 @@ import { Water } from '../vendor/jsm/objects/Water.js';
 const WS = 1.4, WZ = -18;
 const wx = (x) => +(x * WS).toFixed(3), wz = (z) => +(WZ + (z - WZ) * WS).toFixed(3), wy = (y) => +(y * WS).toFixed(3);
 export const USA = {
-  ver: 'v4', ws: WS,
-  // 펜타곤 (2026-12-09): 산책로 남동쪽 바다를 메운 땅 위. Blender map-v3.json의 pentagon 값과 같아야 함
+  ver: 'v5', ws: WS,
+  // 펜타곤 (2026-12-09): 산책로 남동쪽 바다의 섬 위. Blender map-v5.json의 pentagon · island 값과 같아야 함
   pentagon: { x: 150, z: 105, R: 70, rot: -2.551532, h: 13 },
-  eastLand: { x0: 41.2, x1: 235, z0: 8.6, z1: 200 },
+  island: { x: 170, z: 110, r: 106 }, parking: [207, 234, 142, 162],
   spawn: { x: 0, z: 26, yaw: 0 },
   facade: { x0: wx(-17), x1: wx(17), zF: -18, zB: wz(-40), t: wy(0.7) },
   hall: { x0: wx(-16.3), x1: wx(16.3), z0: wz(-39.3), z1: wz(-18.7), y: wy(0.9), top: wy(10.9) },
@@ -29,7 +29,7 @@ export const USA = {
   lamps: [[-16, 16], [16, 16], [-16, -8], [16, -8], [-30, 24], [30, 24], [-40, -20], [40.6, -20], [40.6, 6], [40.6, 30], [-40, 10], [-28, -40], [28, -40]],
   benches: [[-20, 12, 0], [-24, 12, 0], [20, 12, 0], [24, 12, 0], [-34, -6, 1], [-34, 0, 1], [34, -6, 1], [34, 0, 1], [38, 18, 1], [38, 26, 1]],
   liberty: { x: 70, z: -46, y: 3.4, h: 44, face: [15, 5] }, // face: 여신상이 바라보는 곳 (광장·산책로 쪽)
-  trees: [[-26, 4, 8.5], [26, 4, 8.5], [-29, -13.5, 9], [29, -13.5, 9], [-43, 30, 9], [-43, -34, 9], [-30, -44, 8], [30, -30, 8], [-43, 0, 8.5], [80, 30, 8], [120, 22, 8], [200, 25, 8], [70, 70, 8], [240, 40, 8], [60, 120, 8.5]],
+  trees: [[-26, 4, 8.5], [26, 4, 8.5], [-29, -13.5, 9], [29, -13.5, 9], [-43, 30, 9], [-43, -34, 9], [-30, -44, 8], [30, -30, 8], [-43, 0, 8.5]],
   chandeliers: [[-9.5, -27.5], [0, -27.5], [9.5, -27.5], [0, -21.2]].map(([x, z]) => [wx(x), wz(z)]),
   taxis: [[-58.5, 18, 0], [-51.5, -12, Math.PI], [-58.5, -30, 0], [-8, 44.2, Math.PI / 2], [14, 49.8, -Math.PI / 2], [30, 44.2, Math.PI / 2], [-30, -53.6, Math.PI / 2], [8, -60.2, -Math.PI / 2]],
 };
@@ -42,7 +42,7 @@ export const USA_SPOTS = [
   { id: 'west', label: '🕯️ 기념관 서쪽 추모 벽', x: -18.5, z: -33, look: [-23, -33] },
   { id: 'east', label: '🕯️ 기념관 동쪽 추모 벽', x: 18.5, z: -33, look: [23, -33] },
   { id: 'bay', label: '🗽 바닷가 산책로 · 자유의 여신상', x: 39.6, z: 22, look: [70, -46] },
-  { id: 'pentagon', label: '🛡️ 펜타곤 광장', x: 72, z: 46, look: [150, 105] },
+  { id: 'pentagon', label: '🛡️ 펜타곤 광장', x: 82, z: 64, look: [150, 105] },
   { id: 'bridge', label: '🌉 금문교 전망', x: 39.6, z: 8, look: [245, -210] },
 ];
 
@@ -87,9 +87,13 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     for (let k = 0; k < 5; k++) { const [ax, az] = PV[k], [bx, bz] = PV[(k + 1) % 5]; const ex = bx - ax, ez = bz - az, L = Math.hypot(ex, ez); const nx = ez / L, nz = -ex / L; const cx = p.x - ax, cz = p.z - az; const sgn = Math.sign(nx * cx + nz * cz); if (sgn * (nx * (x - ax) + nz * (z - az)) < -pad) return false; }
     return true;
   }
+  { // 섬 둘레 나무 (펜타곤 · 주차장 피해서)
+    const I = U.island, P = U.parking;
+    for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2 + 0.05, rr = I.r - 9 - (k % 3) * 4; const x = I.x + Math.cos(a) * rr, z = I.z + Math.sin(a) * rr; if (inPentagon(x, z, 7)) continue; if (x > P[0] - 5 && x < P[1] + 5 && z > P[2] - 5 && z < P[3] + 5) continue; U.trees.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10, 8]); }
+  }
   function blocked(x, z, y, forCam = false) {
     const r = forCam ? 0.06 : R, B = U.bounds;
-    const E = U.eastLand, inEast = x > E.x0 && x < E.x1 && z > E.z0 + r && z < E.z1;
+    const I = U.island, inEast = Math.hypot(x - I.x, z - I.z) < I.r - 1 - r;
     if (!inEast && (x < B.x0 + (forCam ? -1 : 0) || x > B.x1 + (forCam ? 1 : 0) || z < B.z0 || z > B.z1)) return !forCam || x < B.x0 - 1.5 || z > B.z1 + 1.5;
     if (inPentagon(x, z, forCam ? 0 : r + 0.2)) return !forCam || y < U.pentagon.h + 0.8;
     const N = U.neCluster; if (inRect(x, z, r, N.x0, N.x1, N.z0, N.z1)) return true;
