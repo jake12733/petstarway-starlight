@@ -1,18 +1,23 @@
-# Theme 4 portrait paintings (Pentagon Hall of Honor)
+# Theme 4 noble animal portraits (Pentagon Hall of Honor)
 
-All paintings are public domain (artists died more than 100 years ago). Cropped and lightly toned for the frames.
+Original images generated for PetStarway on 2026-12-09 with Tripo Studio image generation (Nano Banana 2) from our own text prompts.
+No existing artwork, brand or logo is copied; styles are only period references (Renaissance, Baroque, Rococo, Victorian...).
 
-- dignity.jpg: Dignity.and.impudence.jpg (Public domain) - https://commons.wikimedia.org/wiki/File:Dignity.and.impudence.jpg
-- tane.jpg: Tane, chienne de Louis XIV, arrêtant deux perdrix - Desportes, Alexandre-François - Louvre INV 3913.jpg (Public domain) - https://commons.wikimedia.org/wiki/File:Tane,_chienne_de_Louis_XIV,_arr%C3%AAtant_deux_perdrix_-_Desportes,_Alexandre-Fran%C3%A7ois_-_Louvre_INV_3913.jpg
-- islay.jpg: Sir Edwin Landseer (1803-73) - Islay, Tilco, a Macaw and two Lovebirds - RCIN 403194 - Royal Collection.jpg (Public domain) - https://commons.wikimedia.org/wiki/File:Sir_Edwin_Landseer_(1803-73)_-_Islay,_Tilco,_a_Macaw_and_two_Lovebirds_-_RCIN_403194_-_Royal_Collection.jpg
-- tristram.jpg: Thomas-Gainsborough-Tristram-and-Fox.jpg (Public domain) - https://commons.wikimedia.org/wiki/File:Thomas-Gainsborough-Tristram-and-Fox.jpg
-- mainecoon.jpg: Henriette ronner-knip the maine coon.jpg (Public domain) - https://commons.wikimedia.org/wiki/File:Henriette_ronner-knip_the_maine_coon.jpg
-- dash.jpg: Sir Edwin Landseer (1803-73) - Dash - RCIN 403096 - Royal Collection.jpg (Public domain) - https://commons.wikimedia.org/wiki/File:Sir_Edwin_Landseer_(1803-73)_-_Dash_-_RCIN_403096_-_Royal_Collection.jpg
-- eos.jpg: Sir Edwin Landseer (1803-73) - Eos - RCIN 403219 - Royal Collection.jpg (Public domain) - https://commons.wikimedia.org/wiki/File:Sir_Edwin_Landseer_(1803-73)_-_Eos_-_RCIN_403219_-_Royal_Collection.jpg
-- misse.jpg: Misse and Turlu, Two Greyhounds Belonging to Louis XV.jpg (Public domain) - https://commons.wikimedia.org/wiki/File:Misse_and_Turlu,_Two_Greyhounds_Belonging_to_Louis_XV.jpg
-- pomeranian.jpg: Pomeranian Bitch and Puppy.jpg (Public domain) - https://commons.wikimedia.org/wiki/File:Pomeranian_Bitch_and_Puppy.jpg
-- lise.jpg: Lise, chienne de la meute de Louis XIV - Desportes, Alexandre-François - Louvre INV 3910.jpg (Public domain) - https://commons.wikimedia.org/wiki/File:Lise,_chienne_de_la_meute_de_Louis_XIV_-_Desportes,_Alexandre-Fran%C3%A7ois_-_Louvre_INV_3910.jpg
-- kittens.jpg: Henriette Ronner-Knip Kittens at play.jpg (Public domain) - https://commons.wikimedia.org/wiki/File:Henriette_Ronner-Knip_Kittens_at_play.jpg
-- diane.jpg: Diane et Blonde - Desportes, Alexandre-François - Louvre INV 3911.jpg (Public domain) - https://commons.wikimedia.org/wiki/File:Diane_et_Blonde_-_Desportes,_Alexandre-Fran%C3%A7ois_-_Louvre_INV_3911.jpg
-- cavalier.jpg: King Charles Spaniels ('The Cavalier's Pets').jpg (Public domain) - https://commons.wikimedia.org/wiki/File:King_Charles_Spaniels_(%27The_Cavalier%27s_Pets%27).jpg
-- spaniel.jpg: George Stubbs - Water Spaniel - Google Art Project.jpg (Public domain) - https://commons.wikimedia.org/wiki/File:George_Stubbs_-_Water_Spaniel_-_Google_Art_Project.jpg
+- p01.jpg: golden retriever dog, Renaissance, in the style of Raphael; black velvet beret, black doublet with a wide grey fur stole and white silk shirt, paws folded in front
+- p02.jpg: fluffy white Persian cat, Baroque French royal court, in the style of Hyacinthe Rigaud; long curly powdered wig, blue velvet royal robe embroidered with gold fleur-de-lis and an ermine cape, one paw resting on a cane
+- p03.jpg: Pembroke Welsh corgi dog, Tudor, in the style of Hans Holbein; flat black cap with a feather, crimson slashed doublet, heavy gold chain of office across the chest
+- p04.jpg: Siamese cat, Elizabethan; huge white lace ruff collar, black gown studded with pearls and jewels, pearl necklace
+- p05.jpg: dachshund dog, Napoleonic era, in the style of Jacques-Louis David; navy blue military uniform with gold epaulettes, red sash and medals
+- p06.jpg: British shorthair grey cat, Rococo, in the style of Francois Boucher; pale pink silk gown with lace, pearls and a small flower crown
+- p07.jpg: beagle dog, English Georgian, in the style of Thomas Gainsborough; blue satin suit like The Blue Boy, lace collar, hat held under one arm
+- p08.jpg: white Maltese dog, Spanish Golden Age, in the style of Velazquez; wide silver and rose court dress of an infanta, ribbons in the hair
+- p09.jpg: Shiba Inu dog, Flemish Baroque, in the style of Anthony van Dyck; black silk cavalier doublet with a broad white lace falling collar, long wavy hair, gloves in one paw
+- p10.jpg: orange tabby cat, Dutch Golden Age, in the style of Rembrandt; black merchant coat with a large white millstone ruff, black wide-brimmed hat
+- p11.jpg: standard poodle dog, Victorian royal; small diamond crown, white silk gown with a blue sash of the Garter and a jeweled brooch
+- p12.jpg: lop-eared brown rabbit, Italian Renaissance, in the style of Leonardo da Vinci; dark green velvet dress with gold embroidered neckline, thin veil, paws crossed calmly
+- p13.jpg: pug dog, Regency era, in the style of Thomas Lawrence; red British officer coat with gold braid, white cravat, sword hilt
+- p14.jpg: Ragdoll cat, Austrian imperial, in the style of Franz Xaver Winterhalter; off-shoulder white ball gown with diamond stars in the hair, pearls
+- p15.jpg: Samoyed dog, Imperial Russian, in the style of Ivan Kramskoi; fur crown hat, gold brocade kaftan, jeweled orb in one paw
+- p16.jpg: black cat with yellow eyes, Venetian Renaissance, in the style of Titian; gold brocade doge robe with ermine collar and a horned doge cap
+- p17.jpg: border collie dog, French Second Empire; black tailcoat, white waistcoat, top hat in paw, monocle on a chain
+- p18.jpg: calico cat, French Rococo, in the style of Elisabeth Vigee Le Brun; straw hat with flowers and ribbons, white muslin dress with blue sash
