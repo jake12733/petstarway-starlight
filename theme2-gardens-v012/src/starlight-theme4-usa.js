@@ -1202,7 +1202,7 @@ const SIGNS = {
     camera = new T.PerspectiveCamera(61, 1, 0.1, 2400);
     materials(); sky();
     hemi = new T.HemisphereLight(0x6a7bc0, 0x2a2430, 0.62); scene.add(hemi);
-    sun = new T.DirectionalLight(0xa8bcff, 0.85); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    sun = new T.DirectionalLight(0xa8bcff, 0.85); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
     const sc = sun.shadow.camera; sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 10; sc.far = 260; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target); placeSun(0, 0);
     try { const es = new T.Scene(); const sk = scene.children.find((o) => o.renderOrder === -10); if (sk) es.add(sk.clone()); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme4] env', e); }
@@ -1304,7 +1304,8 @@ const SIGNS = {
     } finally { holdRender = false; }
   }
 
-  let shadowTick = 0;
+  let shadowTick = 0, shX = 0, shZ = 0, shY = 0, camBack = 3.725;
+  const SLIDE_A = [0.26, -0.26, 0.52, -0.52, 0.79, -0.79, 1.05, -1.05, 1.31, -1.31];
   function render(dt, now) {
     if (!built || holdRender) return;
     dt = Math.min(dt, 0.1);
@@ -1316,7 +1317,11 @@ const SIGNS = {
       if (len > 0.01) {
         const yaw = input.yaw, sp = input.speed * dt;
         const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp, dz = (-Math.cos(yaw) * f - Math.sin(yaw) * s) * sp;
-        if (!tryMove(player.x + dx, player.z + dz)) { tryMove(player.x + dx, player.z) || tryMove(player.x, player.z + dz); }
+        // 벽에 비스듬히 닿으면 이동 방향을 15°씩 틀어 가며 벽을 따라 미끄러지게 함
+        // (예전엔 x축 · z축만 시도해서 오각형 원형홀 벽 · 대각선 다리 난간에서 캐릭터가 걸리고 덜덜 떨렸음)
+        if (!tryMove(player.x + dx, player.z + dz)) {
+          for (const a of SLIDE_A) { const c = Math.cos(a), sn = Math.sin(a); if (tryMove(player.x + (dx * c - dz * sn) * c, player.z + (dx * sn + dz * c) * c)) break; }
+        }
       }
       const gy = surfaceAt(player.x, player.z);
       player.y = gy > player.y ? Math.min(gy, player.y + Math.max(2.6, (gy - player.y) * 16) * dt) : Math.max(gy, player.y - 9 * dt);
@@ -1326,7 +1331,9 @@ const SIGNS = {
       const yaw = input.yaw, pitch = input.pitch;
       const h0 = 1.965 + T.MathUtils.clamp(-pitch * 0.8, -0.2, 0.35);
       let back = 3.725; const side = 0.65;
-      { const full = back; let ok = 0.6; for (let d = 0.6; d <= full + 1e-6; d += 0.1) { const q = d / full; const x = player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, z = player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q; if (blocked(x, z, player.y + h0, true)) break; ok = d; } back = ok; }
+      { const full = back; let ok = 0.6; for (let d = 0.6; d <= full + 1e-6; d += 0.1) { const q = d / full; const x = player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, z = player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q; if (blocked(x, z, player.y + h0, true)) break; ok = d; }
+        // 가까워질 땐 바로, 멀어질 땐 천천히 → 기둥 · 문틀 옆을 지날 때 카메라가 앞뒤로 튀지 않음
+        camBack = !camInit || ok < camBack ? ok : camBack + (ok - camBack) * (1 - Math.exp(-dt * 3.5)); back = camBack; }
       if (playerTag) playerTag.visible = back > 1.5;
       const lift = Math.max(0, (2.2 - back) * 0.35);
       const want = new T.Vector3(player.x + Math.sin(yaw) * back + Math.cos(yaw) * side * (back / 3.725), player.y + h0 + lift, player.z + Math.cos(yaw) * back - Math.sin(yaw) * side * (back / 3.725));
@@ -1358,13 +1365,16 @@ const SIGNS = {
     }
     setWhere(whereName());
     // 전광판: 한 프레임에 2장씩 돌아가며 다시 그림
-    if (ledCanvases.length) { for (let i = 0; i < 2; i++) { const o = ledCanvases[(ledTick++) % ledCanvases.length]; drawLed(o, t); } }
+    if (ledCanvases.length && !phInside) { for (let i = 0; i < 2; i++) { const o = ledCanvases[(ledTick++) % ledCanvases.length]; drawLed(o, t); } }
     const fl = 0.85 + Math.sin(t * 2.1) * 0.08; for (const l of lightsInside) l.intensity = 40 * fl; if (pgDoorLit && !phInside && lightsInside.length) lightsInside[lightsInside.length - 1].intensity = 5 * fl; // 문 앞 빌린 등은 은은하게
     if (sun.target.position.x !== Math.round(player.x / 4) * 4 || sun.target.position.z !== Math.round(player.z / 4) * 4) placeSun(player.x, player.z);
     if (sea) sea.material.uniforms.time.value = t * 0.5;
     waveFlag(t);
     { const b = (Math.sin(t * 3) > 0.2) ? 1 : 0.15; for (const r of beacons) r.material.opacity = b; }
-    if ((shadowTick++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
+    { // 그림자: 실내(해 꺼짐)에선 안 그림. 바깥은 움직일 때만 2프레임마다, 서 있으면 30프레임마다 (3프레임마다 한 번씩 무거워지던 끊김 줄임)
+      shadowTick++; const mv = Math.abs(player.x - shX) + Math.abs(player.z - shZ) + Math.abs(player.y - shY) > 0.005;
+      if (!phInside && (mv ? shadowTick % 2 === 0 : shadowTick % 30 === 0)) { renderer.shadowMap.needsUpdate = true; shX = player.x; shZ = player.z; shY = player.y; }
+    }
     try { portalPass(); } catch (e) { console.warn('[theme4] portal', e); }
     renderer.render(scene, camera);
   }
