@@ -1458,7 +1458,7 @@ const SIGNS = {
     g.fillStyle = gr; g.fillRect(0, 0, 256, 256); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
   }
   function pentHolo() {
-    const p = U.pentagon, R = 52, Y = p.h + 12, VS = 2;
+    const p = U.pentagon, R = 52, Y = p.h + 20, VS = 2;
     const g = new T.Group(); g.position.set(p.x, Y, p.z); scene.add(g);
     // 아래에서 올려다보면 바닥면만 보여서, 모형을 보는 사람 쪽으로 26° 기울이고 천천히 따라 돌게 함 (윗면 5겹 고리가 보임)
     const tilt = new T.Group(); tilt.rotation.order = 'YXZ'; tilt.position.y = 6; g.add(tilt);
