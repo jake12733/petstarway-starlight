@@ -6,7 +6,7 @@
  * 표 형식: "한국어 => en|ja|zh-CN|zh-TW|es|fr|de|vi" (칸이 3개면 zh-TW=zh-CN, 나머지는 en)
  * 규칙 형식: {0} = 번역해서 넣음, {@0} = 이름(그대로, 기본 이름만 바꿈), {#0} = 숫자
  */
-import { NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4m7';
+import { NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4m8';
 
 function parseTable(src) {
   const out = {};
@@ -306,6 +306,14 @@ PetStarWay 노을 언덕에서 다시 만나요 => See you again on PetStarWay S
 검사 확인 중 => Checking result|チェック確認中|正在确认检查|正在確認檢查|Comprobando revisión|Vérification en cours|Prüfung läuft|Đang xác nhận kiểm tra
 검사 상태 조회 실패. 사진은 보존돼 있어요. => Couldn't load check status. Your photo is kept.|チェック状態の取得に失敗しました。写真は保存されています。|检查状态查询失败。照片已保留。|檢查狀態查詢失敗。照片已保留。|No se pudo consultar el estado. Tu foto se conserva.|Statut indisponible. Votre photo est conservée.|Prüfstatus nicht abrufbar. Dein Foto bleibt erhalten.|Không tải được trạng thái kiểm tra. Ảnh vẫn được giữ.
 사진은 보존됩니다. => Your photo will be kept.|写真は保存されます。|照片会被保留。|照片會被保留。|Tu foto se conservará.|Votre photo sera conservée.|Dein Foto bleibt erhalten.|Ảnh sẽ được giữ lại.
+모든 반려동물의 별빛 궁궐 => The Starlight Palace for every pet|すべてのペットのための星明かりの宮殿|所有宠物的星光宫殿|所有寵物的星光宮殿|El Palacio Estelar de todas las mascotas|Le Palais étoilé de tous les compagnons|Der Sternenlicht-Palast für alle Haustiere|Cung điện Ánh sao của mọi thú cưng
+검수 기간에는 이 로그인 방식을 사용할 수 없습니다. 다른 로그인 방식을 선택해주세요. => This sign-in method isn't available during the review period. Please choose another sign-in method.|確認期間中はこのログイン方法を使用できません。別のログイン方法を選んでください。|审核期间无法使用此登录方式，请选择其他登录方式。|審核期間無法使用此登入方式，請選擇其他登入方式。|Este método de inicio de sesión no está disponible durante el periodo de revisión. Elige otro método.|Ce mode de connexion n'est pas disponible pendant la période de vérification. Veuillez en choisir un autre.|Diese Anmeldemethode ist während der Prüfphase nicht verfügbar. Bitte wähle eine andere.|Phương thức đăng nhập này không khả dụng trong thời gian kiểm tra. Vui lòng chọn phương thức khác.
+검수 기간에는 이 로그인 방식을 사용할 수 없습니다. => This sign-in method isn't available during the review period.|確認期間中はこのログイン方法を使用できません。|审核期间无法使用此登录方式。|審核期間無法使用此登入方式。|Este método de inicio de sesión no está disponible durante el periodo de revisión.|Ce mode de connexion n'est pas disponible pendant la période de vérification.|Diese Anmeldemethode ist während der Prüfphase nicht verfügbar.|Phương thức đăng nhập này không khả dụng trong thời gian kiểm tra.
+장난감 보관함 연결을 준비하고 있어요. 기존 제작물은 해당 검수 환경에 보존돼 있어요. => We're getting your toy box connection ready. Your existing creations are safely kept in the review environment.|おもちゃ保管箱の接続を準備しています。既存の作品は確認環境に保存されています。|正在准备玩具收藏箱的连接。已有作品保存在审核环境中。|正在準備玩具收藏箱的連結。既有作品保存在審核環境中。|Estamos preparando la conexión de tu caja de juguetes. Tus creaciones están guardadas en el entorno de revisión.|Nous préparons la connexion de votre coffre à jouets. Vos créations existantes sont conservées dans l'environnement de vérification.|Die Verbindung zu deiner Spielzeugkiste wird vorbereitet. Deine bisherigen Werke sind in der Prüfumgebung gesichert.|Đang chuẩn bị kết nối hộp đồ chơi. Các tác phẩm hiện có được lưu trong môi trường kiểm tra.
+계정·저장 서버 연결 준비 중 => Preparing account and storage server connection|アカウント・保存サーバーの接続を準備中|正在准备账号和存储服务器连接|正在準備帳號和儲存伺服器連結|Preparando la conexión de cuenta y servidor|Préparation de la connexion compte et serveur|Konto- und Speicherserver-Verbindung wird vorbereitet|Đang chuẩn bị kết nối tài khoản và máy chủ lưu trữ
+빈자리 => Available spot|空き区画|空位|空位|Lugar disponible|Emplacement libre|Freier Platz|Vị trí trống
+빈 자리 => Available spot|空き区画|空位|空位|Lugar disponible|Emplacement libre|Freier Platz|Vị trí trống
+내 장난감 => My toy|マイおもちゃ|我的玩具|我的玩具|Mi juguete|Mon jouet|Mein Spielzeug|Đồ chơi của tôi
 `);
 
 // 정원 번호 · 층 이름 (1F/2F 형식으로 통일)
@@ -451,6 +459,8 @@ const TABLE_RULES = parseRules(String.raw`
 // ── 직접 만든 규칙 (날짜·조사·서수 등) ──
 const L8 = (arr, i) => arr[i] ?? arr[0];
 const CUSTOM_RULES = [
+  // 펫 이름 라벨: 'G01-W01-R2-C04 · 해피의 자리' (이름은 그대로, 기본 예시 이름만 음역)
+  [/^([A-Z0-9][A-Z0-9-]{2,}) · (\S{1,20})의 자리$/, (m, i) => { const c = m[1], n = NT(m[2], i); return L8([`${c} · ${n}'s spot`, `${c} · ${n}の区画`, `${c} · ${n}的位置`, `${c} · ${n}的位置`, `${c} · Lugar de ${n}`, `${c} · Emplacement de ${n}`, `${c} · ${n}s Platz`, `${c} · Vị trí của ${n}`], i); }],
   // 날짜
   [/^(\d{4})년 (\d{1,2})월 (\d{1,2})일$/, (m, i) => fmtDate(m[2], m[3], i, m[1])],
   [/^(\d{1,2})월 (\d{1,2})일$/, (m, i) => fmtDate(m[1], m[2], i)],
