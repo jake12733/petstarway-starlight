@@ -22,7 +22,7 @@ export const USA = {
   stairs: [-3.45, 3.45, -39.3, -33.2], desk: [-8.5, -4.9, -22.7, -21.5], altar: [4.9, 8.5, -22.7, -21.5],
   lamps: [[-16, 16], [16, 16], [-16, -8], [16, -8], [-30, 24], [30, 24], [-40, -20], [40.6, -20], [40.6, 6], [40.6, 30], [-40, 10], [-28, -40], [28, -40]],
   benches: [[-20, 12, 0], [-24, 12, 0], [20, 12, 0], [24, 12, 0], [-34, -6, 1], [-34, 0, 1], [34, -6, 1], [34, 0, 1], [38, 18, 1], [38, 26, 1]],
-  liberty: { x: 70, z: -46, y: 3.4, h: 44 },
+  liberty: { x: 70, z: -46, y: 3.4, h: 44, face: [15, 5] }, // face: 여신상이 바라보는 곳 (광장·산책로 쪽)
   trees: [[-26, 4, 8.5], [26, 4, 8.5], [-21.5, -13.5, 9], [21.5, -13.5, 9], [-43, 30, 9], [-43, -34, 9], [-30, -44, 8], [30, -30, 8], [-43, 0, 8.5]],
   chandeliers: [[-9.5, -27.5], [0, -27.5], [9.5, -27.5], [0, -21.2]],
   taxis: [[-58.5, 18, 0], [-51.5, -12, Math.PI], [-58.5, -30, 0], [-8, 44.2, Math.PI / 2], [14, 49.8, -Math.PI / 2], [30, 44.2, Math.PI / 2], [-30, -53.6, Math.PI / 2], [8, -60.2, -Math.PI / 2]],
@@ -363,7 +363,7 @@ const SIGNS = {
       scene.add(root); modelState.map = 'ok'; mapReady = true;
     }, undefined, (e) => { console.warn('[theme4] map', e); modelState.map = 'fail'; });
     // Tripo 모델
-    loadModel('liberty', 'liberty-v1.glb', (s) => { const L = U.liberty; const g = fitModel(s, L.h); g.position.set(L.x, L.y, L.z); g.rotation.y = -Math.PI / 2 - 0.35; g.traverse((o) => { if (o.isMesh) o.castShadow = false; }); scene.add(g); pickables.push({ mesh: g, kind: 'liberty' }); });
+    loadModel('liberty', 'liberty-v1.glb', (s) => { const L = U.liberty; const g = fitModel(s, L.h); g.position.set(L.x, L.y, L.z); g.rotation.y = Math.atan2(L.face[0] - L.x, L.face[1] - L.z); g.traverse((o) => { if (o.isMesh) o.castShadow = false; }); scene.add(g); pickables.push({ mesh: g, kind: 'liberty' }); });
     loadModel('fountain', 'fountain-v1.glb', (s) => { const wm = new T.MeshStandardMaterial({ map: marbleTex(), color: 0xffffff, roughness: 0.35 }); s.traverse((o) => { if (o.isMesh) o.material = wm; }); const g = fitModel(s, 3.0); g.position.set(U.fountain.x, 0.4, U.fountain.z); scene.add(g); });
     loadModel('chandelier', 'chandelier-v1.glb', (s) => { const base = fitModel(s, 2.2); for (const [x, z] of U.chandeliers) { const c = base.clone(); c.position.set(x, H.top - 2.6, z); c.traverse((o) => { if (o.isMesh) o.castShadow = false; }); scene.add(c); } });
     loadModel('taxi', 'taxi-v1.glb', (s) => { const base = fitModel(s, 4.8, 'len'); const bb = new T.Box3().setFromObject(base).getSize(new T.Vector3()); const along = bb.x >= bb.z ? 0 : Math.PI / 2; for (const [x, z, r] of U.taxis) { const c = base.clone(); c.position.set(x, 0, z); c.rotation.y = r + along + Math.PI / 2; scene.add(c); } });
