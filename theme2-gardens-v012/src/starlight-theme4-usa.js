@@ -838,16 +838,18 @@ const SIGNS = {
       const sg = signSprite(PH_SIGNS.exit[langIdx()], 3.6); sg.position.set(0, PG_H + 1.0, ZE - 0.4); add(sg); pickables.push({ mesh: sg, kind: 'phexit' });
     }
 
-    // ---- 귀족 초상화 액자 (2026-12-09): 옛 유럽 궁정 화가들이 그린 동물 초상(모두 퍼블릭 도메인, 출처 assets/theme4/art/CREDITS.md)
-    // 그림 14장은 한 장의 아틀라스(4×4)로 합쳐 한 번에 그림 → 액자는 InstancedMesh(조각 금테 + 벨벳 안쪽 테 + 조개 장식 + 모서리 장미)
+    // ---- 귀족 초상화 액자 (2026-12-09): 귀족 옷을 입고 사람처럼 포즈 잡은 동물 초상 18점 (모두 다른 그림, Tripo 이미지 생성, assets/theme4/art/CREDITS.md)
+    // 회랑 14점 + 봉안당 4관 제단 4점. 그림은 한 장의 아틀라스(5×4)로 합쳐 한 번에 그림 → 액자는 InstancedMesh(조각 금테 + 벨벳 안쪽 테 + 조개 장식 + 모서리 장미)
     const PORTRAITS = [
-      ['dignity', 'DIGNITY & IMPUDENCE · E. LANDSEER 1839'], ['tane', 'TANE · HOUND OF LOUIS XIV · A.-F. DESPORTES'],
-      ['islay', 'ISLAY · QUEEN VICTORIA · E. LANDSEER'], ['tristram', 'TRISTRAM & FOX · T. GAINSBOROUGH'],
-      ['mainecoon', 'THE MAINE COON · H. RONNER-KNIP'], ['dash', 'DASH · QUEEN VICTORIA · E. LANDSEER'],
-      ['eos', 'EOS · PRINCE ALBERT · E. LANDSEER 1841'], ['misse', 'TURLU · HOUND OF LOUIS XV · J.-B. OUDRY 1725'],
-      ['pomeranian', 'POMERANIAN & PUPPY · T. GAINSBOROUGH'], ['lise', 'LISE · HOUND OF LOUIS XIV · A.-F. DESPORTES'],
-      ['kittens', 'KITTENS AT PLAY · H. RONNER-KNIP'], ['diane', 'DIANE & BLONDE · LOUIS XIV · A.-F. DESPORTES'],
-      ['cavalier', "THE CAVALIER'S PETS · E. LANDSEER 1845"], ['spaniel', 'WATER SPANIEL · G. STUBBS'],
+      ['p01', 'SIR BALDWIN · GOLDEN RETRIEVER · 1514'], ['p02', 'KING LOUIS THE FLUFFY · PERSIAN · 1701'],
+      ['p03', 'LORD CORGINGTON · CORGI · 1536'], ['p04', 'LADY SIAM · SIAMESE · 1592'],
+      ['p05', 'GENERAL WIENER · DACHSHUND · 1812'], ['p06', 'MADAME GRISETTE · BRITISH SHORTHAIR · 1756'],
+      ['p07', 'MASTER BENJAMIN · BEAGLE · 1770'], ['p08', 'INFANTA BLANCA · MALTESE · 1656'],
+      ['p09', 'SIR SHIBA · SHIBA INU · 1635'], ['p10', 'MEESTER TABBY · TABBY CAT · 1642'],
+      ['p11', 'QUEEN PRUDENCE · POODLE · 1887'], ['p12', 'DONNA LEPRE · LOP RABBIT · 1503'],
+      ['p13', 'COLONEL PUGSLEY · PUG · 1815'], ['p14', 'EMPRESS NEIGE · RAGDOLL · 1865'],
+      ['p15', 'TSAR SNEZHOK · SAMOYED · 1880'], ['p16', 'DOGE NERO · BLACK CAT · 1550'],
+      ['p17', 'MONSIEUR COLLIN · BORDER COLLIE · 1868'], ['p18', 'MADEMOISELLE CALI · CALICO · 1782'],
     ];
     const PF = (() => {
       const carve = canvasTex(128, 128, (g, w, h) => {
@@ -862,13 +864,13 @@ const SIGNS = {
       }, 9, 9);
       const gilt = sm({ color: 0xf0c56a, map: carve, bumpMap: carve, bumpScale: 3, metalness: 0.85, roughness: 0.3, emissive: 0x5a3a0c, emissiveIntensity: 0.4 });
       const velvet = sm({ color: 0x6a1020, roughness: 0.92, emissive: 0x200408, emissiveIntensity: 0.5 });
-      // 그림 아틀라스 (셀 512×512, 가장자리 6px 여백) — 그림이 늦게 와도 자리 먼저 보이게 어두운 갈색으로 채워 둠
+      // 그림 아틀라스 (5열 × 4행, 셀 409.6×512, 가장자리 6px 여백) — 그림이 늦게 와도 자리 먼저 보이게 어두운 갈색으로 채워 둠
       const AC = document.createElement('canvas'); AC.width = AC.height = 2048; const ag = AC.getContext('2d'); ag.fillStyle = '#2a1c10'; ag.fillRect(0, 0, 2048, 2048);
       const atlas = new T.CanvasTexture(AC); atlas.colorSpace = T.SRGBColorSpace; atlas.anisotropy = 8;
-      PORTRAITS.forEach(([k], i) => new T.ImageLoader(LM).load((globalThis.__glbMap || {})['art-' + k] || `${assetBase}theme4/art/${k}.jpg`, (im) => { ag.drawImage(im, (i % 4) * 512, ((i / 4) | 0) * 512, 512, 512); atlas.needsUpdate = true; }));
+      PORTRAITS.forEach(([k], i) => new T.ImageLoader(LM).load((globalThis.__glbMap || {})['art-' + k] || `${assetBase}theme4/art/${k}.jpg`, (im) => { ag.drawImage(im, (i % 5) * 409.6, ((i / 5) | 0) * 512, 409.6, 512); atlas.needsUpdate = true; }));
       const paint = sm({ map: atlas, emissiveMap: atlas, emissive: 0xffffff, emissiveIntensity: 0.34, roughness: 0.5 });
-      // 황동 명패 아틀라스 (2열 × 8행, 셀 512×64)
-      const plateTex = canvasTex(1024, 512, (g) => {
+      // 황동 명패 아틀라스 (2열 × 9행, 셀 512×64)
+      const plateTex = canvasTex(1024, 576, (g) => {
         PORTRAITS.forEach(([, name], i) => {
           const x = (i % 2) * 512, y = ((i / 2) | 0) * 64, gr = g.createLinearGradient(0, y, 0, y + 64); gr.addColorStop(0, '#f3d78e'); gr.addColorStop(0.5, '#b88a34'); gr.addColorStop(1, '#e6c070');
           g.fillStyle = gr; g.fillRect(x, y, 512, 64); g.strokeStyle = '#6b4a14'; g.lineWidth = 3; g.strokeRect(x + 6, y + 6, 500, 52);
@@ -912,8 +914,8 @@ const SIGNS = {
         const { k, fw, ih } = dims(w, h), fr = new T.InstancedMesh(frameGeo(w, h), [gilt, velvet], list.length), pg = [], pl = [];
         list.forEach((f, i) => {
           M.makeRotationY(f.ry).setPosition(f.x, f.y, f.z); fr.setMatrixAt(i, M);
-          pg.push(cellUV(new T.PlaneGeometry(w, h), f.art, 4, 4, 6 / 512, 6 / 512).translate(0, 0, 0.06 * k).applyMatrix4(M));
-          if (plates) pl.push(cellUV(new T.PlaneGeometry(0.5 * k, 0.0625 * k), f.art, 2, 8, 0, 0).translate(0, -(ih / 2 + fw / 2), 0.118 * k).applyMatrix4(M));
+          pg.push(cellUV(new T.PlaneGeometry(w, h), f.art, 5, 4, 6 / 410, 6 / 512).translate(0, 0, 0.06 * k).applyMatrix4(M));
+          if (plates) pl.push(cellUV(new T.PlaneGeometry(0.5 * k, 0.0625 * k), f.art, 2, 9, 0, 0).translate(0, -(ih / 2 + fw / 2), 0.118 * k).applyMatrix4(M));
         });
         fr.instanceMatrix.needsUpdate = true; fr.computeBoundingSphere(); parent.add(fr);
         const pm = new T.Mesh(mergeGeometries(pg), paint); parent.add(pm); if (pick) pickables.push({ mesh: pm, kind: 'phframe' });
@@ -1035,7 +1037,7 @@ const SIGNS = {
           gc(0.12, 0.09, 0.36, VASE, s * 0.6, 1.2, WL - 2.3, 14);
           for (let i = 0; i < 7; i++) { const a = i * 0.9, rr = i ? 0.13 : 0; const b2 = new T.Mesh(new T.SphereGeometry(0.075, 8, 6), FLW[(i + (s > 0 ? 2 : 0)) % FLW.length]); b2.position.set(s * 0.6 + Math.cos(a) * rr, 1.48 + (i ? 0 : 0.06) + rnd() * 0.04, -(WL - 2.3) + Math.sin(a) * rr); g.add(b2); }
         }
-        PF.hang(g, [{ x: 0, y: 1.52, z: -(WL - 2.66), ry: 0, art: [4, 5, 10, 12][w.k % 4] }], 0.5, 0.635, { plates: false });
+        PF.hang(g, [{ x: 0, y: 1.52, z: -(WL - 2.66), ry: 0, art: 14 + (w.k % 4) }], 0.5, 0.635, { plates: false });
         gb(2.4, 0.38, 0.5, MM.walnut, 0, 0.19, WL - 4.5); gb(2.3, 0.08, 0.44, NAVY, 0, 0.42, WL - 4.5);
         for (const bv of PH_WING.benches) { gb(2.3, 0.1, 0.6, MM.walnut, 0, 0.45, bv); gb(2.2, 0.08, 0.54, NAVY, 0, 0.54, bv); for (const s of [-1, 1]) gb(0.1, 0.4, 0.5, MM.walnut, s * 1.0, 0.2, bv); }
         // 이름 표지 (안쪽 끝 · 원형홀 쪽 입구 위)
