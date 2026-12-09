@@ -6,7 +6,7 @@
  * 표 형식: "한국어 => en|ja|zh-CN|zh-TW|es|fr|de|vi" (칸이 3개면 zh-TW=zh-CN, 나머지는 en)
  * 규칙 형식: {0} = 번역해서 넣음, {@0} = 이름(그대로, 기본 이름만 바꿈), {#0} = 숫자
  */
-import { NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4n35';
+import { NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4n36';
 
 function parseTable(src) {
   const out = {};
@@ -334,6 +334,15 @@ PetStarWay 노을 언덕에서 다시 만나요 => See you again on PetStarWay S
 🚪 백악관 광장 입구 => 🚪 White House Plaza Entrance|🚪 ホワイトハウス広場 入口|🚪 白宫广场入口|🚪 白宮廣場入口|🚪 Entrada de la Plaza de la Casa Blanca|🚪 Entrée de la place de la Maison-Blanche|🚪 Eingang Platz am Weißen Haus|🚪 Lối vào Quảng trường Nhà Trắng
 ⛲ 분수 잔디밭 => ⛲ Fountain Lawn|⛲ 噴水の芝生|⛲ 喷泉草坪|⛲ 噴泉草坪|⛲ Césped de la fuente|⛲ Pelouse de la fontaine|⛲ Brunnenrasen|⛲ Bãi cỏ đài phun nước
 🏛️ 백악관 별빛 기념관 (실내) => 🏛️ White House Starlight Memorial (Indoors)|🏛️ ホワイトハウス星明かり記念館(屋内)|🏛️ 白宫星光纪念馆(室内)|🏛️ 白宮星光紀念館(室內)|🏛️ Memorial Estelar de la Casa Blanca (interior)|🏛️ Mémorial étoilé de la Maison-Blanche (intérieur)|🏛️ Sternenlicht-Gedenkstätte (innen)|🏛️ Nhà tưởng niệm Ánh sao Nhà Trắng (trong nhà)
+백악관 · 펜타곤 별빛 기념관 => White House · Pentagon Starlight Memorial|ホワイトハウス・ペンタゴン 星明かり記念館|白宫 · 五角大楼星光纪念馆|白宮 · 五角大廈星光紀念館|Memorial Estelar de la Casa Blanca y el Pentágono|Mémorial étoilé de la Maison-Blanche et du Pentagone|Sternenlicht-Gedenkstätte Weißes Haus · Pentagon|Đài tưởng niệm Ánh sao Nhà Trắng · Lầu Năm Góc
+백악관과 펜타곤을 불러오는 중입니다… => Loading the White House and the Pentagon…|ホワイトハウスとペンタゴンを読み込んでいます…|正在加载白宫和五角大楼…|正在載入白宮和五角大廈…|Cargando la Casa Blanca y el Pentágono…|Chargement de la Maison-Blanche et du Pentagone…|Weißes Haus und Pentagon werden geladen…|Đang tải Nhà Trắng và Lầu Năm Góc…
+백악관과 펜타곤에 별이 된 아이들의 빛을 밝히고 있습니다 => Lighting the White House and the Pentagon for our star-bound pets|星になった子たちのため、ホワイトハウスとペンタゴンに明かりを灯しています|正在为化作星星的毛孩子们点亮白宫和五角大楼|正在為化作星星的毛孩子們點亮白宮和五角大廈|Iluminando la Casa Blanca y el Pentágono para los peques que se volvieron estrellas|Nous illuminons la Maison-Blanche et le Pentagone pour nos compagnons devenus étoiles|Weißes Haus und Pentagon leuchten für unsere Sternenlieblinge|Thắp sáng Nhà Trắng và Lầu Năm Góc cho những bé đã hóa thành sao
+백악관과 펜타곤을 세우고 있어요… ({#0}/{#1}) => Raising the White House and the Pentagon… ({0}/{1})|ホワイトハウスとペンタゴンを建てています…({0}/{1})|正在建造白宫和五角大楼…({0}/{1})|正在建造白宮和五角大廈…({0}/{1})|Levantando la Casa Blanca y el Pentágono… ({0}/{1})|Construction de la Maison-Blanche et du Pentagone… ({0}/{1})|Weißes Haus und Pentagon werden errichtet… ({0}/{1})|Đang dựng Nhà Trắng và Lầu Năm Góc… ({0}/{1})
+💁 백악관 안내데스크 => 💁 White House Guide Desk|💁 ホワイトハウス 案内デスク|💁 白宫服务台|💁 白宮服務台|💁 Recepción de la Casa Blanca|💁 Accueil de la Maison-Blanche|💁 Infoschalter im Weißen Haus|💁 Quầy hướng dẫn Nhà Trắng
+🧸 백악관 추억 공방 => 🧸 White House Memory Workshop|🧸 ホワイトハウス 思い出工房|🧸 白宫回忆工坊|🧸 白宮回憶工坊|🧸 Taller de recuerdos de la Casa Blanca|🧸 Atelier des souvenirs de la Maison-Blanche|🧸 Erinnerungswerkstatt im Weißen Haus|🧸 Xưởng kỷ niệm Nhà Trắng
+4층 · 백악관 안내데스크 => 4F · White House Guide Desk|4階 · ホワイトハウス 案内デスク|4层 · 白宫服务台|4樓 · 白宮服務台|P4 · Recepción de la Casa Blanca|4e · Accueil de la Maison-Blanche|4. OG · Infoschalter im Weißen Haus|Tầng 4 · Quầy hướng dẫn Nhà Trắng
+4층 · 백악관 추억 공방 => 4F · White House Memory Workshop|4階 · ホワイトハウス 思い出工房|4层 · 白宫回忆工坊|4樓 · 白宮回憶工坊|P4 · Taller de recuerdos de la Casa Blanca|4e · Atelier des souvenirs de la Maison-Blanche|4. OG · Erinnerungswerkstatt im Weißen Haus|Tầng 4 · Xưởng kỷ niệm Nhà Trắng
+🧸 추억 공방: 아이를 닮은 장난감을 만들 수 있어요. => 🧸 Memory Workshop: make a toy that looks like your pet.|🧸 思い出工房:あの子に似たおもちゃを作れます。|🧸 回忆工坊：可以制作像毛孩子的玩具。|🧸 回憶工坊：可以製作像毛孩子的玩具。|🧸 Taller de recuerdos: crea un juguete que se parezca a tu peque.|🧸 Atelier des souvenirs : créez un jouet à l’image de votre compagnon.|🧸 Erinnerungswerkstatt: Gestalte ein Spielzeug, das deinem Liebling ähnelt.|🧸 Xưởng kỷ niệm: làm món đồ chơi giống bé cưng của bạn.
 🕯️ 기념관 서쪽 추모 벽 => 🕯️ Memorial Hall · West Wall|🕯️ 記念館 西の追悼壁|🕯️ 纪念馆西侧追思墙|🕯️ 紀念館西側追思牆|🕯️ Sala conmemorativa · Pared oeste|🕯️ Salle commémorative · Mur ouest|🕯️ Gedenkhalle · Westwand|🕯️ Sảnh tưởng niệm · Tường phía Tây
 🕯️ 기념관 동쪽 추모 벽 => 🕯️ Memorial Hall · East Wall|🕯️ 記念館 東の追悼壁|🕯️ 纪念馆东侧追思墙|🕯️ 紀念館東側追思牆|🕯️ Sala conmemorativa · Pared este|🕯️ Salle commémorative · Mur est|🕯️ Gedenkhalle · Ostwand|🕯️ Sảnh tưởng niệm · Tường phía Đông
 🗽 바닷가 산책로 · 자유의 여신상 => 🗽 Bayside Walk · Statue of Liberty|🗽 海辺の遊歩道・自由の女神像|🗽 海边步道 · 自由女神像|🗽 海邊步道 · 自由女神像|🗽 Paseo marítimo · Estatua de la Libertad|🗽 Promenade du bord de mer · Statue de la Liberté|🗽 Uferpromenade · Freiheitsstatue|🗽 Lối đi ven biển · Tượng Nữ thần Tự do

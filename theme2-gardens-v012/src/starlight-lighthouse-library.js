@@ -10,9 +10,9 @@
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
-import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261209t4n35';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261209t4n35';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261209t4n35';
+import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261209t4n36';
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261209t4n36';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261209t4n36';
 
 
 const MODEL_URL = 'assets/theme2/lighthouse-v36.glb'; // v35: 핵심 공간만 모은 작은 섬 (정자 제거 · 꽃밭/잔디 띠 압축 · 섬 반경 55→41.3m); // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
@@ -1455,9 +1455,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         <div class="ev-body"><p class="ev-t">🌸 테마1 · 별빛 벚꽃 정원</p><p class="ev-d">밤하늘 아래 커다란 벚꽃나무와 원형 산책로를 따라 정원 10곳에 추모 자리가 있어요. 안내데스크·추억 공방·노을 언덕도 함께 둘러볼 수 있어요.</p><span class="ev-go">테마1로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t2"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme2.jpg')"><span class="ev-badge">지금 여기</span><span class="ev-no">2F · 테마2</span></div>
         <div class="ev-body"><p class="ev-t">🗼 테마2 · 등대 별빛 서고</p><p class="ev-d">노을빛 바다 언덕 위 하얀 등대 안, 10층 서가 1,000칸에 추모 자리가 있어요. 해변 산책로와 정원, 대관람차도 함께 즐길 수 있어요.</p><span class="ev-go">테마2로 이동 →</span></div></button>
-      <button type="button" class="ev-card" data-ev="t3p"><div class="ev-img" style="background-image:url('assets/theme3/elevator-palace.jpg?v=20261209t4n35')"><span class="ev-badge">지금 여기</span><span class="ev-no">3F · 테마3</span></div>
+      <button type="button" class="ev-card" data-ev="t3p"><div class="ev-img" style="background-image:url('assets/theme3/elevator-palace.jpg?v=20261209t4n36')"><span class="ev-badge">지금 여기</span><span class="ev-no">3F · 테마3</span></div>
         <div class="ev-body"><p class="ev-t">🏯 테마3 · 별빛 궁궐 마당</p><p class="ev-d">산자락 아래 한옥 궁궐, 박석 마당 양옆 행각 480칸에 추모 자리가 있어요. 석등 길을 따라 월대와 별빛전까지 걸어 보세요.</p><span class="ev-go">테마3으로 이동 →</span></div></button>
-      <button type="button" class="ev-card" data-ev="t4u"><div class="ev-img" style="background-image:url('assets/theme4/elevator-usa.jpg?v=20261209t4n35')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">4F · 테마4</span></div>
+      <button type="button" class="ev-card" data-ev="t4u"><div class="ev-img" style="background-image:url('assets/theme4/elevator-usa.jpg?v=20261209t4n36')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">4F · 테마4</span></div>
         <div class="ev-body"><p class="ev-t">🗽 테마4 · 백악관 별빛 기념관</p><p class="ev-d">전광판이 빛나는 빌딩 숲 한가운데 백악관, 그 안 기념관 벽에 추모 자리가 있어요. 바닷가 산책로에서 자유의 여신상과 금문교도 볼 수 있어요.</p><span class="ev-go">테마4로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t3"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme3.jpg?v=20261208ev3')"><span class="ev-tag">개인 맞춤</span><span class="ev-badge">지금 여기</span><span class="ev-no">5F · 노을 언덕</span></div>
         <div class="ev-body"><p class="ev-t">🌅 노을 언덕 · 나만의 배웅 공간</p><p class="ev-d">우리 아이 이름과 사진으로 꾸미는 나만의 배웅 공간이에요. 노을 지는 언덕과 무지개다리를 아이와 함께 걸으며 마지막 인사를 나눠요.</p><span class="ev-go">노을 언덕으로 이동 →</span></div></button>
@@ -1724,19 +1724,19 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   document.body.append(t3Loader);
   // 테마4(백악관 광장) 로딩창: 테마3 로딩창과 같은 모양, 그림만 바꿈 (2026-12-09)
   const t4Style = document.createElement('style');
-  t4Style.textContent = t3Style.textContent.replaceAll('#lhT3Loader', '#lhT4Loader').replaceAll('assets/theme3/loading-hall-wide.jpg?v=1', 'assets/theme4/loading-usa-wide.jpg?v=1').replaceAll('assets/theme3/loading-hall-tall.jpg?v=1', 'assets/theme4/loading-usa-tall.jpg?v=1');
+  t4Style.textContent = t3Style.textContent.replaceAll('#lhT3Loader', '#lhT4Loader').replaceAll('assets/theme3/loading-hall-wide.jpg?v=1', 'assets/theme4/loading-usa-wide.jpg?v=2').replaceAll('assets/theme3/loading-hall-tall.jpg?v=1', 'assets/theme4/loading-usa-tall.jpg?v=2');
   document.head.append(t4Style);
   const t4Loader = t3Loader.cloneNode(true);
   t4Loader.id = 'lhT4Loader';
-  t4Loader.querySelector('.sl-load-title').textContent = '백악관 별빛 기념관';
-  t4Loader.querySelector('.sl-load-stage').textContent = '백악관 광장을 불러오는 중입니다…';
-  t4Loader.querySelector('.sl-load-caption').textContent = '별이 된 아이들의 이름을 전광판에 밝히고 있습니다';
+  t4Loader.querySelector('.sl-load-title').textContent = '백악관 · 펜타곤 별빛 기념관';
+  t4Loader.querySelector('.sl-load-stage').textContent = '백악관과 펜타곤을 불러오는 중입니다…';
+  t4Loader.querySelector('.sl-load-caption').textContent = '백악관과 펜타곤에 별이 된 아이들의 빛을 밝히고 있습니다';
   document.body.append(t4Loader);
   let t4Timer = 0, t4Prog = 0;
   function t4LoaderShow() {
     clearTimeout(t4Timer); t4Prog = 0;
     const fill = t4Loader.querySelector('.sl-load-fill'); fill.style.transition = 'none'; fill.style.transform = 'scaleX(0.04)';
-    t4Loader.querySelector('.sl-load-stage').textContent = '백악관 광장을 불러오는 중입니다…';
+    t4Loader.querySelector('.sl-load-stage').textContent = '백악관과 펜타곤을 불러오는 중입니다…';
     t4Loader.classList.add('is-on');
     requestAnimationFrame(() => { t4Loader.classList.add('is-vis'); fill.style.transition = ''; });
   }
@@ -1744,7 +1744,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     t4Prog = Math.max(t4Prog, Math.min(1, f || 0));
     t4Loader.querySelector('.sl-load-fill').style.transform = 'scaleX(' + Math.max(0.04, t4Prog).toFixed(3) + ')';
     let m = msg;
-    if (!m && p) m = p.stage === 'compile' ? '빛과 그림자를 다듬고 있어요…' : p.stage === 'done' ? '거의 다 됐어요…' : (p.models && p.models[1]) ? '백악관과 빌딩을 세우고 있어요… (' + p.models[0] + '/' + p.models[1] + ')' : '백악관 광장을 불러오는 중입니다…';
+    if (!m && p) m = p.stage === 'compile' ? '빛과 그림자를 다듬고 있어요…' : p.stage === 'done' ? '거의 다 됐어요…' : (p.models && p.models[1]) ? '백악관과 펜타곤을 세우고 있어요… (' + p.models[0] + '/' + p.models[1] + ')' : '백악관과 펜타곤을 불러오는 중입니다…';
     const st = t4Loader.querySelector('.sl-load-stage'); if (m && st.textContent !== m) st.textContent = m;
   }
   function t4LoaderHide() { t4Loader.classList.remove('is-vis'); t4Timer = setTimeout(() => t4Loader.classList.remove('is-on'), 480); }
