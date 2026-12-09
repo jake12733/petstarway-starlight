@@ -343,6 +343,11 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     const geo = new T.PlaneGeometry(2400, 2400);
     const w = new Water(geo, { textureWidth: res, textureHeight: res, waterNormals: wn, sunDirection: new T.Vector3(0.30, 0.46, -0.84).normalize(), sunColor: 0xb8c8ff, waterColor: 0x061424, distortionScale: 1.6, fog: !!scene.fog, alpha: 1.0 });
     w.material.uniforms.size.value = 0.9; w.rotation.x = -Math.PI / 2; w.position.set(800, -0.9, -200); w.name = 't4-sea';
+    { // 바다 반사엔 큰 것(건물 · 다리 · 여신상 · 전광판)만 비춤. 작은 소품 · 글자 · 빛 스프라이트까지 반사 화면에 다시 그려서 바깥 렉의 절반 이상이 바다였음 (다리 위: 973 → 155 호출 중 818이 반사)
+      const ob0 = w.onBeforeRender, sph = new T.Sphere(); let detail = [], key = -1;
+      const scan = () => { detail = []; scene.traverse((o) => { if (o === w || o.isLight || o.isInstancedMesh) return; if (o.isSprite) { if (o.scale.x < 30) detail.push(o); return; } if (!o.isMesh) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); sph.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (sph.radius < 3) detail.push(o); }); };
+      w.onBeforeRender = function (...a) { if (scene.children.length !== key) { key = scene.children.length; scan(); } const hid = []; for (const o of detail) if (o.visible) { o.visible = false; hid.push(o); } try { ob0.apply(this, a); } finally { for (const o of hid) o.visible = true; } };
+    }
     if (mob) { const ob = w.onBeforeRender; let f = 0; w.onBeforeRender = function (...a) { if ((f++ & 1) === 0) ob.apply(this, a); }; }
     scene.add(w); sea = w;
   }
@@ -670,8 +675,10 @@ const SIGNS = {
     const front = past < 0.75;
     pgFr.setFromProjectionMatrix(pgPM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     if (!front || !pgFr.intersectsObject(box2)) return;
-    if (Math.hypot(camera.position.x - c[0], camera.position.z - c[1]) > 110) { PG_U.uGlow.value = 1; return; }
-    PG_U.uGlow.value = 0;
+    // 실내에서 문까지 멀면(42m 넘게) 바깥 도시를 매 프레임 다시 그리지 않고 따뜻한 빛으로만 보여 줌 (32~42m는 서서히 바뀜). 바깥에서 볼 때는 110m까지 문 안을 그림
+    const pgDist = Math.hypot(camera.position.x - c[0], camera.position.z - c[1]), pgLim = inside ? 42 : 110;
+    if (pgDist > pgLim) { PG_U.uGlow.value = 1; return; }
+    PG_U.uGlow.value = inside ? T.MathUtils.smoothstep(pgDist, pgLim - 10, pgLim) : 0;
     const Mx = inside ? pgMi : pgM, q = inside ? pgQOut : pgQIn;
     pgMW.multiplyMatrices(Mx, camera.matrixWorld); pgMW.decompose(pgCam.position, pgCam.quaternion, pgCam.scale); pgCam.updateMatrixWorld();
     pgCam.fov = camera.fov; pgCam.aspect = camera.aspect; pgCam.near = 0.05; pgCam.far = inside ? 420 : 62; pgCam.updateProjectionMatrix();
@@ -690,12 +697,12 @@ const SIGNS = {
     // 캐릭터: 반대편으로 옮겨서 같이 그림 (근평면이 문 앞쪽 부분을 잘라 줌)
     // 회전은 쿼터니언이 아니라 Euler(y)로 저장 · 복원 (쿼터니언을 되돌리면 x · z가 180°로 바뀌어 캐릭터가 옆으로/거꾸로 돌아감)
     const g = visitor?.g; if (g) { pgVP.copy(g.position); pgVR.copy(g.rotation); g.position.applyMatrix4(Mx); g.rotation.y += inside ? PG_TH : -PG_TH; }
-    lightMode(!inside, inside); if (phGroup) phGroup.visible = !inside; if (inside) setOutdoor(true); box2.visible = false; if (other) other.visible = false;
+    lightMode(!inside, inside); if (phGroup) phGroup.visible = !inside; setOutdoor(inside); box2.visible = false; if (other) other.visible = false; // 바깥에서 문 안을 그릴 땐 실내만 (바깥 · 바다 반사 다시 안 그림)
     const sb = sea && inside ? sea.onBeforeRender : null; if (sb) sea.onBeforeRender = () => {}; // 문 너머 바다는 지난 반사 화면 재사용 (렌더 한 번 아낌)
     const su = renderer.shadowMap.needsUpdate, prevRT = renderer.getRenderTarget(); renderer.shadowMap.needsUpdate = false;
     renderer.setRenderTarget(pgRT); renderer.clear(); renderer.render(scene, pgCam); renderer.setRenderTarget(prevRT);
     renderer.shadowMap.needsUpdate = su; if (sb) sea.onBeforeRender = sb;
-    box2.visible = true; if (other) other.visible = true; if (inside) setOutdoor(false); lightMode(inside, pgDoorLit); if (phGroup) phGroup.visible = inside;
+    box2.visible = true; if (other) other.visible = true; setOutdoor(!inside); lightMode(inside, pgDoorLit); if (phGroup) phGroup.visible = inside;
     if (g) { g.position.copy(pgVP); g.rotation.copy(pgVR); }
   }
   function portalJump(Mx, q, dYaw) {
