@@ -49,7 +49,10 @@ export const PBR = (() => {
 const brUV = (x, z) => { const rx = x - PBR.S[0], rz = z - PBR.S[1]; return [rx * PBR.ux + rz * PBR.uz, -rx * PBR.uz + rz * PBR.ux]; };
 const brDeck = (s) => (s <= 0 || s >= PBR.L1 ? 0 : PBR.H * Math.sin(Math.PI * s / PBR.L1));
 const BR_OFF = 1.9; // 정문(금테 빛 문)을 계산한 면에서 띄운 거리 (모형 벽이 계산한 면보다 약 1m 바깥)
-const BR_LAMPS = (() => { const out = []; for (const [dx, dz] of [[-PBR.ux, -PBR.uz]]) { const a = Math.atan2(dz, dx); for (const o of [-0.62, 0.62]) out.push([PBR.P[0] + Math.cos(a + o) * 6.2, PBR.P[1] + Math.sin(a + o) * 6.2]); } return out; })();
+const BR_LAMPS = []; // 섬 광장 가로등 없앰 (2026-12-09)
+// 다리 끝(섬 도착) → 정문까지 곧은 길
+const BR_WALK = (() => { const B = PBR, a = [B.S[0] + B.ux * B.L1, B.S[1] + B.uz * B.L1], b = [B.E[0] + B.nx * BR_OFF, B.E[1] + B.nz * BR_OFF], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return { a, b, L, dx: (b[0] - a[0]) / L, dz: (b[1] - a[1]) / L }; })();
+const nearWalk = (x, z, pad) => { const W = BR_WALK, t = Math.max(0, Math.min(W.L, (x - W.a[0]) * W.dx + (z - W.a[1]) * W.dz)); return Math.hypot(x - (W.a[0] + W.dx * t), z - (W.a[1] + W.dz * t)) < pad; };
 const BR_POSTS = [...[-1, 1].map((s2) => { const s = PBR.L1 + 0.3, u = s2 * (PBR.W / 2 + 0.1); return [PBR.S[0] + PBR.ux * s - PBR.uz * u, PBR.S[1] + PBR.uz * s + PBR.ux * u]; }), ...BR_LAMPS];
 
 // 펜타곤 봉안당 날개 안 위치 (wk = 원형홀 벽 번호, v = 벽에서 들어간 거리)
@@ -63,7 +66,7 @@ export const USA_SPOTS = [
   { id: 'east', label: '🕯️ 기념관 동쪽 추모 벽', x: 18.5, z: -33, look: [23, -33] },
   { id: 'bay', label: '🗽 바닷가 산책로 · 자유의 여신상', x: 39.6, z: 10, look: [120, -18] },
   { id: 'pbridge', label: '🌉 펜타곤 별빛 다리', x: 38.6, z: 22, look: [PBR.P[0], PBR.P[1]] },
-  { id: 'pentagon', label: '🛡️ 펜타곤 광장', x: PBR.P[0] + PBR.ux * -3, z: PBR.P[1] + PBR.uz * -3, look: [PBR.E[0], PBR.E[1]] },
+  { id: 'pentagon', label: '🛡️ 펜타곤 광장', x: BR_WALK.b[0] - BR_WALK.dx * 11, z: BR_WALK.b[1] - BR_WALK.dz * 11, look: [BR_WALK.b[0], BR_WALK.b[1]] },
   { id: 'phall', label: '🛡️ 펜타곤 별빛 명예의 전당 (실내)', x: USA.phall.x, z: USA.phall.z + 22, look: [USA.phall.x, USA.phall.z - 20] },
   ...[[1, 3], [2, 4], [3, 0], [4, 1]].map(([n, wk]) => ({ id: 'pcol' + n, label: `🕯️ 펜타곤 봉안당 ${n}관 (실내)`, x: phSpot(wk, 1.4)[0], z: phSpot(wk, 1.4)[1], look: phSpot(wk, 24) })),
   { id: 'bridge', label: '🌉 금문교 전망', x: 39.6, z: 8, look: [245, -210] },
@@ -173,7 +176,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   }
   { // 섬 둘레 나무 (펜타곤 · 주차장 피해서)
     const I = U.island, P = U.parking;
-    for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2 + 0.05, rr = I.r - 9 - (k % 3) * 4; const x = I.x + Math.cos(a) * rr, z = I.z + Math.sin(a) * rr; if (inPentagon(x, z, 7)) continue; { const [bs, bu] = brUV(x, z); if (bs > -2 && bs < PBR.L + 3 && Math.abs(bu) < 8) continue; if (Math.hypot(x - PBR.P[0], z - PBR.P[1]) < PBR.plazaR + 5) continue; } if (x > P[0] - 5 && x < P[1] + 5 && z > P[2] - 5 && z < P[3] + 5) continue; U.trees.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10, 8]); }
+    for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2 + 0.05, rr = I.r - 9 - (k % 3) * 4; const x = I.x + Math.cos(a) * rr, z = I.z + Math.sin(a) * rr; if (inPentagon(x, z, 7)) continue; { const [bs, bu] = brUV(x, z); if (bs > -2 && bs < PBR.L + 3 && Math.abs(bu) < 8) continue; if (nearWalk(x, z, 7)) continue; } if (x > P[0] - 5 && x < P[1] + 5 && z > P[2] - 5 && z < P[3] + 5) continue; U.trees.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10, 8]); }
   }
   function blocked(x, z, y, forCam = false) {
     const r = forCam ? 0.06 : R, B = U.bounds;
@@ -1033,7 +1036,7 @@ const SIGNS = {
       const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals();
       const me = new T.Mesh(ge, m); me.receiveShadow = true; g.add(me); return me;
     };
-    ribbon(-W / 2, W / 2, 0.0, PAVE, -1.6, B.L);                      // 다리 + 섬 위 포장길 (섬 위는 높이 0)
+    ribbon(-W / 2, W / 2, 0.0, PAVE, -1.6, L1 + 0.6);                 // 다리 위 포장
     ribbon(-0.9, 0.9, 0.01, NAVY, 0.2, L1 - 0.2);                   // 남색 카펫
     for (const s2 of [-1, 1]) ribbon(s2 > 0 ? 0.9 : -1.02, s2 > 0 ? 1.02 : -0.9, 0.012, GLINE, 0.2, L1 - 0.2); // 금 줄
     // ---- 난간: 받침 · 난간동자(기둥) · 손잡이 (InstancedMesh)
@@ -1063,17 +1066,13 @@ const SIGNS = {
       const st = new T.Mesh(new T.OctahedronGeometry(0.34, 0), GOLD); st.position.set(s, 3.6, s2 * (W / 2 + 0.1)); g.add(st); glowAt(g, s, 3.6, s2 * (W / 2 + 0.1), 2.0);
     }
     { const sg = signSprite(SIGNS.pbridge[li], 5.2); sg.position.set(-0.3, 4.4, 0); g.add(sg); }
-    // ---- 섬 위 원형 광장 (오각 금 무늬 · 가로등 넷)
+    // ---- 다리 끝 → 정문까지 곧은 돌길 (원형 광장 · 가로등 없앰, 2026-12-09)
     {
-      const P = B.P;
-      const c = new T.Mesh(new T.CircleGeometry(B.plazaR, 48), PAVE); c.rotation.x = -Math.PI / 2; c.position.set(P[0], 0.02, P[1]); c.receiveShadow = true; scene.add(c);
-      const r = new T.Mesh(new T.RingGeometry(B.plazaR - 0.35, B.plazaR - 0.1, 64), GLINE); r.rotation.x = -Math.PI / 2; r.position.set(P[0], 0.03, P[1]); scene.add(r);
-      const pt = new T.Mesh(new T.CircleGeometry(2.2, 5), GLINE); pt.rotation.x = -Math.PI / 2; pt.rotation.z = Math.atan2(B.nx, B.nz); pt.position.set(P[0], 0.032, P[1]); scene.add(pt);
-      const pn = new T.Mesh(new T.CircleGeometry(1.7, 5), NAVY); pn.rotation.copy(pt.rotation); pn.position.set(P[0], 0.034, P[1]); scene.add(pn);
-      for (const [x, z] of BR_LAMPS) { cyl(scene, 0.16, 0.22, 0.4, MARB, x, 0.2, z, 12); cyl(scene, 0.06, 0.1, 3.8, IRON, x, 2.2, z, 10); box(scene, 0.36, 0.52, 0.36, GOLD, x, 4.3, z); glowAt(scene, x, 4.3, z, 2.6); }
-      // 광장 → 정문 길
-      const len = 13 - B.plazaR + 0.6, pl = new T.Mesh(new T.PlaneGeometry(4.6, len), PAVE); pl.geometry.rotateX(-Math.PI / 2);
-      const mid = B.plazaR - 0.3 + len / 2, d = 13 - mid; pl.position.set(B.E[0] + B.nx * d, 0.025, B.E[1] + B.nz * d); pl.rotation.y = Math.atan2(B.nx, B.nz); pl.receiveShadow = true; scene.add(pl);
+      const Wk = BR_WALK, ws = W, st = -0.6, len = Wk.L - st, ge = new T.PlaneGeometry(ws, len); ge.rotateX(-Math.PI / 2);
+      const uv = ge.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * ws / 2.4, uv.getY(i) * len / 2.4);
+      const pl = new T.Mesh(ge, PAVE), m = st + len / 2; pl.position.set(Wk.a[0] + Wk.dx * m, 0.025, Wk.a[1] + Wk.dz * m); pl.rotation.y = Math.atan2(Wk.dx, Wk.dz); pl.receiveShadow = true; scene.add(pl);
+      // 다리 끝과 이어지는 부분 메우기 (반원)
+      const cap = new T.Mesh(new T.CircleGeometry(ws / 2 + 0.3, 28), PAVE); cap.rotation.x = -Math.PI / 2; cap.position.set(Wk.a[0], 0.022, Wk.a[1]); scene.add(cap);
     }
     // ---- 정문: 펜타곤 벽에 금테 문 하나. 문 안으로 명예의 전당 회랑이 그대로 보이고, 걸어 들어가면 이어짐 (포털)
     {
