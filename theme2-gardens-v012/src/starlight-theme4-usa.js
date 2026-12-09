@@ -558,7 +558,8 @@ const SIGNS = {
     // Tripo 모델
     loadModel('liberty', 'liberty-v1.glb', (s) => { const L = U.liberty; const g = fitModel(s, L.h); g.position.set(L.x, L.y, L.z); g.rotation.y = Math.atan2(L.face[0] - L.x, L.face[1] - L.z); g.traverse((o) => { if (o.isMesh) o.castShadow = false; }); scene.add(g); pickables.push({ mesh: g, kind: 'liberty' }); });
     loadModel('fountain', 'fountain-v1.glb', (s) => { const wm = new T.MeshStandardMaterial({ map: marbleTex(), color: 0xffffff, roughness: 0.35 }); s.traverse((o) => { if (o.isMesh) o.material = wm; }); const g = fitModel(s, 3.0); g.position.set(U.fountain.x, 0.4, U.fountain.z); scene.add(g); });
-    loadModel('chandelier', 'chandelier-v1.glb', (s) => { const base = fitModel(s, 2.2 * WS); for (const [x, z] of U.chandeliers) { const c = base.clone(); c.position.set(x, H.top - 2.6, z); c.traverse((o) => { if (o.isMesh) o.castShadow = false; }); scene.add(c); } for (const [x, y, z, k] of PH_CHAND) { const c = base.clone(); c.scale.multiplyScalar(k); c.position.set(x, y, z); c.traverse((o) => { if (o.isMesh) o.castShadow = false; }); phGroup && phGroup.add(c); } });
+    // 샹들리에 v2 = Blender로 25000 → 6500 삼각형 (12개 걸려 있어 실내 렉 원인이었음)
+    loadModel('chandelier', 'chandelier-v2.glb', (s) => { const base = fitModel(s, 2.2 * WS); for (const [x, z] of U.chandeliers) { const c = base.clone(); c.position.set(x, H.top - 2.6, z); c.traverse((o) => { if (o.isMesh) o.castShadow = false; }); scene.add(c); } for (const [x, y, z, k] of PH_CHAND) { const c = base.clone(); c.scale.multiplyScalar(k); c.position.set(x, y, z); c.traverse((o) => { if (o.isMesh) o.castShadow = false; }); phGroup && phGroup.add(c); } });
     loadModel('taxi', 'taxi-v1.glb', (s) => { const base = fitModel(s, 4.8, 'len'); const bb = new T.Box3().setFromObject(base).getSize(new T.Vector3()); const along = bb.x >= bb.z ? 0 : Math.PI / 2; for (const [x, z, r] of U.taxis) { const c = base.clone(); c.position.set(x, 0, z); c.rotation.y = r + along + Math.PI / 2; scene.add(c); } });
     trees();  }
 
@@ -1129,7 +1130,7 @@ const SIGNS = {
     const buckets = new Map(), victims = [];
     phGroup.traverse((o) => {
       if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || skip.has(o) || Array.isArray(o.material) || o.material.isShaderMaterial || o.material.transparent || o.onBeforeRender !== base) return;
-      const g = o.geometry, at = g.attributes; if (!at.position || !at.normal || !at.uv || Object.keys(at).length !== 3 || (g.morphAttributes.position || []).length || g.groups.length > 1) return;
+      const g = o.geometry, at = g.attributes; if (!at.position || !at.normal || !at.uv || Object.keys(at).length !== 3 || (g.morphAttributes.position || []).length) return;
       for (let p = o; p && p !== phGroup; p = p.parent) if (!p.visible || (p !== o && skip.has(p))) return;
       if (o.matrixWorld.determinant() < 0) return;
       const k = o.material.uuid; if (!buckets.has(k)) buckets.set(k, { mat: o.material, list: [] });
