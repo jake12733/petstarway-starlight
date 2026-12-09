@@ -399,21 +399,122 @@ const SIGNS = {
   altar: ['📖 방명록 · 추모 제단', '📖 Guestbook · Altar', '📖 芳名録・祭壇', '📖 留言簿 · 祭坛', '📖 留言簿 · 祭壇', '📖 Libro · Altar', '📖 Livre d’or · Autel', '📖 Gästebuch · Altar', '📖 Sổ lưu niệm · Bàn thờ'],
   liberty: ['🗽 자유의 여신상', '🗽 Statue of Liberty', '🗽 自由の女神像', '🗽 自由女神像', '🗽 自由女神像', '🗽 Estatua de la Libertad', '🗽 Statue de la Liberté', '🗽 Freiheitsstatue', '🗽 Tượng Nữ thần Tự do'],
 };
-  const SCENES = [
-    (g, w, h, t, k) => { g.fillStyle = '#120a24'; g.fillRect(0, 0, w, h); g.shadowBlur = 18; g.lineWidth = Math.max(3, h * 0.025); const c = NEON[(k + (t * 0.5 | 0)) % NEON.length]; g.shadowColor = c; const s = Math.min(w, h) * 0.38; [cat, (a, b, c2, d, e) => heart(a, b, c2, d, e, true)][k % 2](g, w / 2, h / 2, s, c, true); g.shadowBlur = 0; for (let i = 0; i < 8; i++) star(g, (i * 97 + t * 30) % w, (i * 53) % h, 3 + (i % 3), 'rgba(255,255,255,.6)'); },
-    (g, w, h, t, k) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#ffb3cf'); gr.addColorStop(1, '#ffd9a8'); g.fillStyle = gr; g.fillRect(0, 0, w, h); const s = Math.min(w, h) * 0.22; for (let i = -1; i < 6; i++) paw(g, ((i * s * 1.6 + t * 26) % (w + s * 2)) - s, h * (0.3 + 0.4 * (i % 2)), s, 'rgba(255,255,255,.85)'); },
-    (g, w, h, t) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#8fd3ff'); gr.addColorStop(1, '#d9b8ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h); const R0 = Math.min(w * 0.42, h * 0.8); ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#9775fa'].forEach((c, i) => { g.strokeStyle = c; g.lineWidth = R0 * 0.08; g.beginPath(); g.arc(w / 2, h * 0.92, R0 - i * R0 * 0.08, Math.PI, 0); g.stroke(); }); for (const sx of [-1, 1]) { g.fillStyle = '#fff'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(w / 2 + sx * (R0 * 0.85 + i * R0 * 0.12), h * 0.88 - (i === 1 ? R0 * 0.08 : 0), R0 * 0.12, 0, Math.PI * 2); g.fill(); } } star(g, w * 0.2, h * 0.25 + Math.sin(t * 2) * 6, Math.min(w, h) * 0.06, '#fff'); },
-    (g, w, h, t) => { g.fillStyle = '#ff7ac8'; g.fillRect(0, 0, w, h); const s = Math.min(w, h) * 0.12; for (let i = 0; i < 9; i++) { const tw = 0.6 + 0.4 * Math.sin(t * 3 + i); star(g, (i * 0.37 % 1) * w * 0.9 + w * 0.05, (i * 0.61 % 1) * h * 0.85 + h * 0.08, s * tw, 'rgba(255,255,255,.95)'); } },
-    (g, w, h, t, k) => { const gr = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, Math.max(w, h) * 0.7); gr.addColorStop(0, '#ffe3ef'); gr.addColorStop(1, '#ff8fb8'); g.fillStyle = gr; g.fillRect(0, 0, w, h); const p = 1 + Math.sin(t * 3.2) * 0.07; heart(g, w / 2, h * 0.55, Math.min(w, h) * 0.38 * p, '#ff3d7f'); paw(g, w / 2, h * 0.5, Math.min(w, h) * 0.16, 'rgba(255,255,255,.9)'); },
-    (g, w, h, t, k) => { g.fillStyle = '#10142a'; g.fillRect(0, 0, w, h); const c = NEON[k % NEON.length]; g.fillStyle = c; g.shadowColor = c; g.shadowBlur = 14; const fs = Math.round(h * 0.26); g.font = `800 ${fs}px "Pretendard", system-ui, sans-serif`; g.textBaseline = 'middle'; const m = MSGS[(k + (t / 6 | 0)) % MSGS.length][langIdx()]; const tw = g.measureText(m).width; const x = w - ((t * w * 0.18) % (tw + w)); g.fillText(m, x, h * 0.5); g.shadowBlur = 0; dog(g, w * 0.12, h * 0.8, h * 0.18, 'rgba(255,255,255,.5)'); },
-    (g, w, h, t) => { g.fillStyle = '#7ce6d0'; g.fillRect(0, 0, w, h); dog(g, w / 2 - Math.min(w, h) * 0.05, h * 0.55, Math.min(w, h) * 0.55, 'rgba(255,255,255,.92)'); heart(g, w * 0.78, h * 0.28 + Math.sin(t * 2) * 5, Math.min(w, h) * 0.12, '#ff5c93'); },
+  // ---------- 전광판 = PetStarway 홍보 (2026-12-09 태현님 요청) ----------
+  // 칸마다 사진 광고(사진이 천천히 바뀜) 또는 홍보영상(장면 여러 개 + 자막 + 마지막 로고 화면, 캔버스로 재생).
+  // 사진: assets/theme4/promo (w·s·t = Tripo 이미지 생성, g1~g5 = 게임 화면). 자막은 9개 언어 [ko, en, ja, zh-CN, zh-TW, es, fr, de, vi]
+  const PROMO_TXT = {
+    brand: ['별이 된 아이를 위한 온라인 추모 공간', 'An online memorial space for pets who became stars', '星になった子のためのオンライン追悼空間', '为化作星星的毛孩子打造的线上纪念空间', '為化作星星的毛孩子打造的線上紀念空間', 'Un espacio de homenaje en línea para mascotas que se volvieron estrellas', 'Un espace de mémoire en ligne pour nos compagnons devenus étoiles', 'Ein Online-Gedenkort für Lieblinge, die zu Sternen wurden', 'Không gian tưởng niệm trực tuyến cho các bé đã hóa thành sao'],
+    themes: ['5개 층 별빛 추모 공간', '5 floors of starlit memorial spaces', '5つのフロアの星明かり追悼空間', '五层星光纪念空间', '五層星光紀念空間', '5 plantas de espacios de homenaje', '5 étages d’espaces de mémoire étoilés', '5 Etagen voller Sternenlicht-Gedenkorte', '5 tầng không gian tưởng niệm ánh sao'],
+    remember: MSGS[0], love: MSGS[1], rainbow: MSGS[2], thanks: MSGS[3],
+    always: ['언제나 곁에 있을게', 'Always by your side', 'いつもそばにいるよ', '我会一直在你身边', '我會一直在你身邊', 'Siempre a tu lado', 'Toujours à tes côtés', 'Immer an deiner Seite', 'Luôn ở bên cạnh bạn'],
+    candle: ['촛불 하나로 마음을 전해요', 'Send your love with a single candle', 'ろうそく一本で想いを届けて', '点一支蜡烛，传递思念', '點一支蠟燭，傳遞思念', 'Envía tu cariño con una vela', 'Une bougie pour transmettre votre amour', 'Eine Kerze voller Liebe', 'Gửi yêu thương qua một ngọn nến'],
+    seat: ['아이만의 추모 자리를 마련하세요', 'Reserve a memorial spot for your pet', 'うちの子だけの追悼の場所を', '为毛孩子预留专属纪念位置', '為毛孩子預留專屬紀念位置', 'Reserva un lugar de homenaje para tu mascota', 'Réservez une place de mémoire pour votre compagnon', 'Reserviere einen Gedenkplatz für deinen Liebling', 'Đặt một chỗ tưởng niệm riêng cho bé'],
+    guest: ['방명록에 그리운 마음을 남겨요', 'Leave a message in the guestbook', '芳名録に想いを残して', '在留言簿写下思念', '在留言簿寫下思念', 'Deja un mensaje en el libro de visitas', 'Laissez un mot dans le livre d’or', 'Hinterlasse eine Nachricht im Gästebuch', 'Để lại lời nhắn trong sổ lưu niệm'],
+    memory: ['함께한 모든 날이 선물이었어', 'Every day together was a gift', '一緒の毎日が宝物だった', '在一起的每一天都是礼物', '在一起的每一天都是禮物', 'Cada día juntos fue un regalo', 'Chaque jour ensemble était un cadeau', 'Jeder gemeinsame Tag war ein Geschenk', 'Mỗi ngày bên nhau đều là món quà'],
+    visit: ['언제든 찾아와 만날 수 있어요', 'Visit anytime, from anywhere', 'いつでもどこからでも会いに来られます', '随时随地都能来看看', '隨時隨地都能來看看', 'Visítalo cuando quieras, desde donde estés', 'Rendez-lui visite quand vous voulez, où que vous soyez', 'Jederzeit und von überall besuchen', 'Ghé thăm bất cứ lúc nào, ở bất cứ đâu'],
+    g1: ['1층 · 별빛 벚꽃 정원', 'Floor 1 · Starlight Cherry Blossom Garden', '1階・星明かりの桜庭園', '1层 · 星光樱花庭园', '1層 · 星光櫻花庭園', 'Planta 1 · Jardín de cerezos', 'Étage 1 · Jardin des cerisiers', 'Etage 1 · Kirschblütengarten', 'Tầng 1 · Vườn hoa anh đào'],
+    g2: ['2층 · 등대 별빛 서고', 'Floor 2 · Starlight Lighthouse Library', '2階・灯台の星明かり書庫', '2层 · 灯塔星光书库', '2層 · 燈塔星光書庫', 'Planta 2 · Biblioteca del faro', 'Étage 2 · Bibliothèque du phare', 'Etage 2 · Leuchtturm-Bibliothek', 'Tầng 2 · Thư viện hải đăng'],
+    g3: ['3층 · 별빛 궁궐 마당', 'Floor 3 · Starlight Palace Courtyard', '3階・星明かりの宮殿の庭', '3层 · 星光宫殿庭院', '3層 · 星光宮殿庭院', 'Planta 3 · Patio del palacio', 'Étage 3 · Cour du palais', 'Etage 3 · Palasthof', 'Tầng 3 · Sân cung điện'],
+    g4: ['4층 · 백악관 광장', 'Floor 4 · White House Plaza', '4階・ホワイトハウス広場', '4层 · 白宫广场', '4層 · 白宮廣場', 'Planta 4 · Plaza de la Casa Blanca', 'Étage 4 · Place de la Maison Blanche', 'Etage 4 · Platz am Weißen Haus', 'Tầng 4 · Quảng trường Nhà Trắng'],
+    g5: PH_SIGNS.title.map((s) => s.replace(/^\S+\s+/, '')),
+  };
+  const pTxt = (k) => { const a = PROMO_TXT[k]; return a ? a[langIdx()] || a[1] : ''; };
+  const PROMO_CAP = { w01: 'remember', w02: 'candle', w03: 'rainbow', w04: 'visit', w05: 'memory', w06: 'seat', s01: 'memory', s02: 'always', s03: 'always', s04: 'love', s05: 'thanks', s06: 'guest', t01: 'remember', t02: 'love', t03: 'visit', t04: 'love', g1: 'g1', g2: 'g2', g3: 'g3', g4: 'g4', g5: 'g5' };
+  const promoImg = {};
+  let promoStarted = false;
+  function promoLoad() {
+    if (promoStarted) return; promoStarted = true;
+    for (const id of Object.keys(PROMO_CAP)) { const im = new Image(); im.decoding = 'async'; im.onload = () => { promoImg[id] = im; }; im.src = (globalThis.__glbMap || {})['promo-' + id] || `${assetBase}theme4/promo/${id}.jpg`; }
+  }
+  // 홍보영상: [사진, 자막] 장면들 + 마지막 로고 화면(end = 로고 아래 문구)
+  const CLIPS = [
+    { end: 'brand', shots: [['w01', 'remember'], ['w02', 'candle'], ['t04', 'love'], ['s03', 'always']] },
+    { end: 'themes', shots: [['g1', 'g1'], ['g2', 'g2'], ['g3', 'g3'], ['g4', 'g4'], ['g5', 'g5']] },
+    { end: 'brand', shots: [['w05', 'memory'], ['s05', 'thanks'], ['s02', 'always'], ['s04', 'love']] },
+    { end: 'brand', shots: [['w06', 'seat'], ['w02', 'candle'], ['s06', 'guest'], ['w04', 'visit']] },
+    { end: 'brand', shots: [['w03', 'rainbow'], ['t02', 'love'], ['t01', 'remember']] },
   ];
+  // 사진 광고: 칸 모양(가로·정사각·세로)에 잘 맞는 사진 위주
+  const PHOTO_POOL = {
+    wide: ['w01', 'g1', 'w05', 'g2', 'w02', 'g3', 'w03', 'g4', 'w04', 'g5', 'w06', 's01', 's05', 's06'],
+    sq: ['s01', 'w01', 's02', 'w05', 's03', 'w03', 's04', 'w04', 's05', 'w06', 's06', 't04', 'w02', 't01'],
+    tall: ['t01', 's02', 't02', 's04', 't03', 's01', 't04', 's03'],
+  };
+  function pCover(g, im, w, h, z, px, py) { const s = Math.max(w / im.width, h / im.height) * z, dw = im.width * s, dh = im.height * s; g.drawImage(im, (w - dw) / 2 + px * (dw - w) / 2, (h - dh) / 2 + py * (dh - h) / 2, dw, dh); }
+  function pShot(g, w, h, id, lt, dur, n) {
+    const im = promoImg[id], p = Math.min(1.25, Math.max(0, lt / dur));
+    if (!im) { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#1a2160'); gr.addColorStop(1, '#5a2a6e'); g.fillStyle = gr; g.fillRect(0, 0, w, h); star(g, w / 2, h / 2, Math.min(w, h) * 0.16, 'rgba(255,220,140,.85)'); return; }
+    const d = [[-1, 0.3], [1, -0.3], [0.4, 1], [-0.4, -1]][((n % 4) + 4) % 4];
+    pCover(g, im, w, h, 1.04 + 0.1 * p, d[0] * (p - 0.5) * 0.9, d[1] * (p - 0.5) * 0.9);
+  }
+  function pWrap(g, text, maxW) {
+    const lines = []; let cur = '';
+    const push = (tok, sep) => { const t2 = cur ? cur + sep + tok : tok; if (g.measureText(t2).width <= maxW) { cur = t2; return; } if (cur) lines.push(cur); cur = ''; if (g.measureText(tok).width <= maxW) { cur = tok; return; } for (const ch of tok) { if (g.measureText(cur + ch).width > maxW && cur) { lines.push(cur); cur = ''; } cur += ch; } };
+    for (const tok of text.split(' ')) push(tok, ' ');
+    if (cur) lines.push(cur); return lines;
+  }
+  function pCaption(g, w, h, text, a, dy) {
+    if (!text || a <= 0) return;
+    const fs = Math.round(Math.min(w, h) * (w > h * 1.3 ? 0.115 : 0.1)); g.font = `800 ${fs}px "Pretendard", system-ui, sans-serif`;
+    const lines = pWrap(g, text, w * 0.86).slice(0, 3), lh = fs * 1.22, bh = lines.length * lh + fs * 1.1;
+    g.globalAlpha = a;
+    const gr = g.createLinearGradient(0, h - bh - fs, 0, h); gr.addColorStop(0, 'rgba(8,8,24,0)'); gr.addColorStop(1, 'rgba(8,8,24,.82)'); g.fillStyle = gr; g.fillRect(0, h - bh - fs, w, bh + fs);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 6;
+    lines.forEach((ln, i) => g.fillText(ln, w / 2, h - bh + fs * 0.55 + lh * (i + 0.5) + dy));
+    g.shadowBlur = 0; g.globalAlpha = 1; g.textAlign = 'left';
+  }
+  function pBadge(g, w, h, video) {
+    const fs = Math.max(11, Math.round(Math.min(w, h) * 0.075)); g.font = `800 ${fs}px "Pretendard", system-ui, sans-serif`;
+    const label = 'PetStarway', tw = g.measureText(label).width, x = fs * 0.6, y = fs * 0.6, bw = tw + fs * (video ? 2.9 : 2.0), bh = fs * 1.6;
+    g.fillStyle = 'rgba(10,12,40,.62)'; g.beginPath(); g.roundRect ? g.roundRect(x, y, bw, bh, bh / 2) : g.rect(x, y, bw, bh); g.fill();
+    star(g, x + fs * 0.85, y + bh / 2, fs * 0.5, '#ffd36e');
+    g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(label, x + fs * 1.5, y + bh / 2 + 1);
+    if (video) { g.fillStyle = '#ff4d6d'; g.beginPath(); g.arc(x + bw - fs * 0.75, y + bh / 2, fs * 0.28, 0, Math.PI * 2); g.fill(); }
+  }
+  function pEnd(g, w, h, t, lt, key) {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0d1240'); gr.addColorStop(1, '#3a1658'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) { const a = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.7 + i * 1.3)); g.fillStyle = `rgba(255,240,210,${a})`; g.fillRect((i * 0.381 % 1) * w, (i * 0.617 % 1) * h, 2, 2); }
+    const m = Math.min(w, h), k = Math.min(1, lt / 0.6), wide = w > h * 1.3;
+    const cy = wide ? h * 0.32 : h * 0.3;
+    g.save(); g.translate(w / 2, cy); g.rotate(Math.sin(t) * 0.08); g.shadowColor = '#ffcf6e'; g.shadowBlur = 18; star(g, 0, 0, m * 0.15 * (0.6 + 0.4 * k), '#ffd36e'); g.restore();
+    g.globalAlpha = k; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#fff'; g.font = `900 ${Math.round(m * (wide ? 0.2 : 0.17))}px Georgia, "Pretendard", serif`; g.fillText('PetStarway', w / 2, cy + m * (wide ? 0.33 : 0.3), w * 0.92);
+    const fs = Math.round(m * (wide ? 0.085 : 0.075)); g.font = `700 ${fs}px "Pretendard", system-ui, sans-serif`; g.fillStyle = '#f3d9a8';
+    pWrap(g, pTxt(key), w * 0.88).slice(0, 3).forEach((ln, i) => g.fillText(ln, w / 2, cy + m * (wide ? 0.55 : 0.5) + i * fs * 1.25));
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `600 ${Math.round(fs * 0.85)}px "Pretendard", system-ui, sans-serif`; g.fillText('petstarway.com', w / 2, h - fs * 1.1);
+    g.globalAlpha = 1; g.textAlign = 'left';
+  }
+  function drawClip(g, w, h, t, clip) {
+    const SH = 3.4, END = 3.6, n = clip.shots.length, total = n * SH + END, ct = ((t % total) + total) % total, i = Math.floor(ct / SH);
+    if (i >= n) pEnd(g, w, h, t, ct - n * SH, clip.end);
+    else {
+      const [id, cap] = clip.shots[i], lt = ct - i * SH;
+      pShot(g, w, h, id, lt, SH, i);
+      if (lt < 0.5) { g.globalAlpha = 1 - lt / 0.5; if (i > 0) pShot(g, w, h, clip.shots[i - 1][0], lt + SH, SH, i - 1); else pEnd(g, w, h, t, END, clip.end); g.globalAlpha = 1; }
+      const ca = Math.min(1, Math.max(0, (lt - 0.35) / 0.4)); pCaption(g, w, h, pTxt(cap), ca, (1 - ca) * h * 0.06);
+    }
+    pBadge(g, w, h, true);
+    g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, h - 4, w, 4); g.fillStyle = '#ff4d6d'; g.fillRect(0, h - 4, w * ct / total, 4);
+  }
+  function drawPhoto(g, w, h, t, list) {
+    const D = 9, n = list.length, i = Math.floor(t / D), lt = t - i * D, id = list[((i % n) + n) % n], prev = list[(((i - 1) % n) + n) % n];
+    pShot(g, w, h, id, lt, D, i);
+    if (lt < 0.8) { g.globalAlpha = 1 - lt / 0.8; pShot(g, w, h, prev, lt + D, D, i - 1); g.globalAlpha = 1; }
+    pCaption(g, w, h, pTxt(PROMO_CAP[id]), 1, 0); pBadge(g, w, h, false);
+  }
   function leds(root) {
-    const CL = { wide: [384, 192], sq: [256, 256], tall: [192, 384] };
+    promoLoad();
+    const CL = { wide: [512, 256], sq: [320, 320], tall: [224, 448] };
     const pool = { wide: [], sq: [], tall: [] };
     const getC = (cls, k) => {
       const arr = pool[cls];
-      if (arr.length < 6) { const [w, h] = CL[cls]; const c = document.createElement('canvas'); c.width = w; c.height = h; const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.flipY = false; const o = { c, g: c.getContext('2d'), tex, k: (k * 7 + arr.length * 3) % SCENES.length, seed: ledCanvases.length, mat: new T.MeshBasicMaterial({ map: tex, toneMapped: false, fog: true }) }; arr.push(o); ledCanvases.push(o); drawLed(o, 0); return o; }
+      if (arr.length < 10) {
+        const [w, h] = CL[cls]; const c = document.createElement('canvas'); c.width = w; c.height = h; const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.flipY = false;
+        const idx = ledCanvases.length, P = PHOTO_POOL[cls], off = (arr.length * 3) % P.length;
+        // 칸 셋 중 하나는 홍보영상, 나머지는 사진 광고 (칸마다 다른 사진부터 시작)
+        const prog = arr.length % 3 === 0 ? { clip: CLIPS[(idx / 3 | 0) % CLIPS.length] } : { list: P.slice(off).concat(P.slice(0, off)) };
+        const o = { c, g: c.getContext('2d'), tex, prog, seed: idx, mat: new T.MeshBasicMaterial({ map: tex, toneMapped: false, fog: true }) }; arr.push(o); ledCanvases.push(o); drawLed(o, 0); return o;
+      }
       return arr[k % arr.length];
     };
     let k = 0;
@@ -425,7 +526,11 @@ const SIGNS = {
       const L = getC(cls, k++); o.material = L.mat; o.castShadow = false; o.receiveShadow = false; ledScreens.push(o); pickables.push({ mesh: o, kind: 'led' });
     });
   }
-  function drawLed(o, t) { const g = o.g, w = o.c.width, h = o.c.height; g.save(); try { SCENES[o.k](g, w, h, t + o.seed * 1.7, o.seed); } catch (e) {} g.restore(); g.fillStyle = 'rgba(0,0,0,.12)'; for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1); o.tex.needsUpdate = true; }
+  function drawLed(o, t) {
+    const g = o.g, w = o.c.width, h = o.c.height; g.save();
+    try { if (o.prog.clip) drawClip(g, w, h, t + o.seed * 2.3, o.prog.clip); else drawPhoto(g, w, h, t + o.seed * 3.1, o.prog.list); } catch (e) {}
+    g.restore(); g.fillStyle = 'rgba(0,0,0,.07)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1); o.tex.needsUpdate = true;
+  }
 
   // ---------- 추모 칸 (기념관 안 벽) ----------
   function nicheTex() {
@@ -1502,8 +1607,8 @@ const SIGNS = {
       }
     }
     setWhere(whereName());
-    // 전광판: 한 프레임에 2장씩 돌아가며 다시 그림
-    if (ledCanvases.length && !phInside) { for (let i = 0; i < 2; i++) { const o = ledCanvases[(ledTick++) % ledCanvases.length]; drawLed(o, t); } }
+    // 전광판: 한 프레임에 3장씩 돌아가며 다시 그림 (홍보 사진 · 영상)
+    if (ledCanvases.length && !phInside) { for (let i = 0; i < 3; i++) { const o = ledCanvases[(ledTick++) % ledCanvases.length]; drawLed(o, t); } }
     const fl = 0.85 + Math.sin(t * 2.1) * 0.08; for (const l of lightsInside) l.intensity = 40 * fl; if (pgDoorLit && !phInside && lightsInside.length) lightsInside[lightsInside.length - 1].intensity = 5 * fl; // 문 앞 빌린 등은 은은하게
     if (sun.target.position.x !== Math.round(player.x / 4) * 4 || sun.target.position.z !== Math.round(player.z / 4) * 4) placeSun(player.x, player.z);
     if (sea) sea.material.uniforms.time.value = t * 0.5;
