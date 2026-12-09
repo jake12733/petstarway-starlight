@@ -25,7 +25,7 @@ export const USA = {
   bounds: { x0: -47.2, x1: 41.5, z0: -48.8, z1: 39.2 },
   neCluster: { x0: 23.4, x1: 44.6, z0: -62.6, z1: -35.4 },
   beds: [[-12.6, -5.5, 6.6, 9.6], [5.5, 12.6, 6.6, 9.6], [-12.6, -9.6, -5.6, -2.5], [9.6, 12.6, -5.6, -2.5], [-21, -11, -11.4, -9.6], [11, 21, -11.4, -9.6], [-30, -22, 2, 6], [22, 30, 2, 6]],
-  fountain: { x: 0, z: 2, r: 3.3 },
+  fountain: { x: 0, z: 2, r: 3.55 },
   lawn: [-13, 13, -6, 10],
   stairs: [wx(-3.45), wx(3.45), wz(-39.3), wz(-33.2)], desk: [wx(-8.5), wx(-4.9), wz(-22.7), wz(-21.5)], altar: [wx(4.9), wx(8.5), wz(-22.7), wz(-21.5)],
   lamps: [[-16, 16], [16, 16], [-16, -8], [16, -8], [-30, 24], [30, 24], [-40, -20], [40.6, -20], [40.6, 6], [40.6, 30], [-40, 10], [-28, -40], [28, -40]],
@@ -233,9 +233,16 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   }
 
   // ---------- 질감 ----------
+  // 언어를 바꾸면 캔버스 글자(전광판 · 명패 · 간판 · 이름표)를 새 언어로 다시 그림 (2026-12-09 번역 점검)
+  // 글자를 그린 캔버스만 기억해 두고, petstarway-lang-change 때 같은 그리기 함수를 다시 실행함
+  const LANG_REDRAW = [];
   const canvasTex = (w, h, draw, rx = 1, ry = 1) => {
-    const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t;
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g0 = c.getContext('2d');
+    let hasTxt = false; g0.fillText = function (...a) { hasTxt = true; return CanvasRenderingContext2D.prototype.fillText.apply(this, a); };
+    draw(g0, w, h);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8;
+    if (hasTxt) LANG_REDRAW.push(() => { g0.setTransform(1, 0, 0, 1, 0, 0); g0.globalAlpha = 1; g0.shadowBlur = 0; g0.globalCompositeOperation = 'source-over'; g0.clearRect(0, 0, w, h); draw(g0, w, h); t.needsUpdate = true; });
+    return t;
   };
   const loadTex = (f, rep, srgb = true) => { const t = new T.TextureLoader(LM).load(texUrl(f)); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
   function facadeTex(base, glass, lit) { // 6m × 7m 한 칸: 창 3열 × 2층
@@ -591,9 +598,13 @@ const SIGNS = {
   }
   // 한 프레임에: 그림 광고는 새로 불러온 것만 2장까지, 영상은 2장씩 돌아가며
   function ledUpdate(t) {
-    let n = 0; for (const o of ledStatic) { if (o.dirty) { o.dirty = false; drawLed(o, t); if (++n >= 2) break; } }
+    let n = 0; for (const o of ledStatic) { if (o.dirty) { o.dirty = false; drawLed(o, t); if (++n >= 4) break; } }
     for (let i = 0; i < Math.min(2, ledVideo.length); i++) drawLed(ledVideo[(ledTick++) % ledVideo.length], t);
   }
+
+  // 언어 바꾸면: 그림 광고 전광판은 전부 다시 그리기 표시 + 명패 · 간판 · 이름표 즉시 다시 그림 (2026-12-09)
+  const relang = () => { for (const o of ledStatic) o.dirty = true; for (const f of LANG_REDRAW) { try { f(); } catch (e) {} } };
+  if (typeof window !== 'undefined') window.addEventListener('petstarway-lang-change', () => setTimeout(relang, 30));
 
   // ---------- 추모 칸 (기념관 안 벽) ----------
   function nicheTex() {
@@ -724,7 +735,7 @@ const SIGNS = {
   function hallInterior() {
     hallG = new T.Group(); hallG.name = 't4-hall-interior'; scene.add(hallG);
     const Y = H.y, ZC = wz(-29.3), li = langIdx();
-    const nm = (a) => (a[li] || a[0]).replace(/^\S+\s+/, '');
+    const nm = (a) => () => (a[langIdx()] || a[0]).replace(/^\S+\s+/, '');
     const std = (o) => new T.MeshStandardMaterial({ roughness: 0.6, ...o });
     const K = {
       navy: std({ color: 0x1b2a4e, roughness: 0.5, emissive: 0x0b1430, emissiveIntensity: 0.35 }),
@@ -761,7 +772,8 @@ const SIGNS = {
       } catch (e) { console.warn('[theme4] staff', e); }
     };
     // ---- 그림: 금빛 명패 · 별 문장 · 러그 ----
-    const plaqueTex = (title, sub) => canvasTex(1024, 220, (g, w, h) => {
+    const plaqueTex = (title0, sub) => canvasTex(1024, 220, (g, w, h) => {
+      const title = typeof title0 === 'function' ? title0() : title0;
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#24365f'); gr.addColorStop(1, '#131d3a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       g.strokeStyle = '#d9b45a'; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20); g.lineWidth = 2; g.strokeRect(26, 26, w - 52, h - 52);
       star(g, 78, h / 2, 26, '#d9b45a'); star(g, w - 78, h / 2, 26, '#d9b45a');
@@ -841,7 +853,7 @@ const SIGNS = {
       for (const sx of [-1, 1]) { urnPlant(G, sx * 4.5, 1.25); solid(G, sx * 4.5 - 0.42, sx * 4.5 + 0.42, 0.85, 1.65); }
       rug(G, 8.0, 4.6, 3.35, rugTex('#1c2b52', '#d4ab52'));
       mesh(G, arcGeo(2.08, 0.01, A, 0.28), K.walnut, 0, 0, CZ); box(G, 4.0, 0.28, 0.5, K.walnut, 0, 0.14, 0.7);
-      staffAt(G, '#2b3d6b', 0, 1.4, (SIGNS.staffDesk[li] || SIGNS.staffDesk[0]), 0.28);
+      staffAt(G, '#2b3d6b', 0, 1.4, () => (SIGNS.staffDesk[langIdx()] || SIGNS.staffDesk[0]), 0.28);
       solid(G, -5.9, 5.9, 0, 0.82); solid(G, -2.9, 2.9, 0.82, 3.5);
       hit(G, 5.8, 1.3, 2.9, 0, 0.65, 2.1, 'desk'); hit(G, 1.0, 1.9, 1.0, 0, 0.95, 1.35, 'desk'); hit(G, 10.4, 6.4, 0.3, 0, 3.2, 0.45, 'desk');
     }
@@ -879,7 +891,7 @@ const SIGNS = {
         glow(G, vx, 1.5, vz, 0.8);
         solid(G, vx - 0.8, vx + 0.8, vz - 0.5, vz + 0.5); hit(G, 1.6, 1.7, 1.0, vx, 0.85, vz, 'shop'); }
       rug(G, 8.4, 4.4, 3.3, rugTex('#5b1a24', '#d4ab52'));
-      staffAt(G, '#7a4a32', 0.15, 2.2, (SIGNS.staffShop[li] || SIGNS.staffShop[0]));
+      staffAt(G, '#7a4a32', 0.15, 2.2, () => (SIGNS.staffShop[langIdx()] || SIGNS.staffShop[0]));
       solid(G, -5.95, 5.95, 0, 0.8); solid(G, -1.95, 1.95, 1.5, 4.08);
       hit(G, 3.7, 1.4, 1.5, 0, 0.7, BZ, 'shop'); hit(G, 1.0, 1.9, 1.0, 0, 0.95, 2.2, 'shop'); hit(G, 10.4, 5.8, 0.7, 0, 2.9, 0.4, 'shop');
     }
@@ -1022,11 +1034,202 @@ const SIGNS = {
     hallMergeInfo = { pieces: victims.length, meshes: made };
   }
 
+  // ---------- 분수대 (2026-12-09 리모델링) ----------
+  // 맵의 둥근 받침과 Tripo 분수를 빼고, 선반(Lathe)으로 깎은 3단 대리석 · 금장 분수를 직접 만듦 (삼각형 약 1.3만)
+  // 물: 수면 = 물결 노멀 2겹 + 물 떨어지는 자리 파문 · 거품 + 하늘 · 백악관 · 가로등 반사(가짜 평면 반사, 추가 렌더 없음) + 프레넬
+  //     바닥 = 청록 모자이크 + 물빛 무늬(코스틱) + 수중 조명 / 물줄기 = GPU 입자(포물선) + 그릇 가장자리 물 커튼(줄무늬가 흘러내림)
+  let fountainFx = null;
+  function fountain() {
+    const F = U.fountain, G = new T.Group(); G.name = 't4-fountain'; G.position.set(F.x, 0.14, F.z); scene.add(G);
+    const WL = 0.52, R_IN = 3.0, LOW = { r: 1.42, y: 2.0 }, UP = { r: 0.8, y: 3.06 };
+    const veinTex = canvasTex(1024, 512, (g, w, h) => {
+      g.fillStyle = '#f3efe7'; g.fillRect(0, 0, w, h);
+      for (let k = 0; k < 40; k++) { g.strokeStyle = `rgba(${150 + rnd() * 40 | 0},${140 + rnd() * 30 | 0},${130 + rnd() * 30 | 0},${0.08 + rnd() * 0.16})`; g.lineWidth = 0.6 + rnd() * 2.2; g.beginPath(); let x = rnd() * w, y = rnd() * h; g.moveTo(x, y); for (let s = 0; s < 10; s++) { x += 20 + rnd() * 80; y += (rnd() - 0.5) * 70; g.lineTo(x, y); } g.stroke(); }
+      for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(120,110,100,${rnd() * 0.05})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+    });
+    veinTex.wrapS = T.RepeatWrapping; veinTex.wrapT = T.RepeatWrapping; veinTex.repeat.set(3, 1);
+    const marble = new T.MeshStandardMaterial({ map: veinTex, color: 0xfffaf2, roughness: 0.22, metalness: 0, envMapIntensity: 0.9, emissive: 0xfff4e4, emissiveMap: veinTex, emissiveIntensity: 0.34, side: T.DoubleSide });
+    const gold = new T.MeshStandardMaterial({ color: 0xe8c068, roughness: 0.26, metalness: 0.9, envMapIntensity: 1.6, emissive: 0x8a6220, emissiveIntensity: 0.6 });
+    const sm = (a, b, x) => { const t2 = Math.min(1, Math.max(0, (x - a) / (b - a))); return t2 * t2 * (3 - 2 * t2); };
+    // 프로필 [반지름, 높이]를 Y축으로 돌려 깎음. flute(y) = 세로 홈(16줄) 깊이
+    const lathe = (pts, mat, seg = 64, flute = null, n = 16) => {
+      const g = new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(r, y)), seg);
+      if (flute) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const k = flute(P.getY(i)); if (!k) continue; const x = P.getX(i), z = P.getZ(i), s = 1 + k * Math.cos(Math.atan2(z, x) * n); P.setX(i, x * s); P.setZ(i, z * s); } }
+      g.computeVertexNormals(); const m = new T.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; G.add(m); return m;
+    };
+    const ring = (r, y, tube, mat = gold) => { const m = new T.Mesh(new T.TorusGeometry(r, tube, 8, 96), mat); m.rotation.x = Math.PI / 2; m.position.y = y; G.add(m); return m; };
+    // ---- 큰 수반: 받침 계단 → 바깥 벽(홈 장식) → 둥근 난간 → 안쪽 벽 윗부분
+    lathe([[3.62, 0], [3.62, 0.07], [3.54, 0.1], [3.5, 0.16], [3.42, 0.2], [3.36, 0.24], [3.33, 0.3], [3.33, 0.5], [3.36, 0.56], [3.42, 0.6], [3.44, 0.66], [3.42, 0.72], [3.36, 0.76], [3.2, 0.78], [3.08, 0.76], [3.03, 0.72], [3.01, 0.66], [3.0, 0.6]], marble, 96, (y) => (y > 0.3 && y < 0.5 ? 0.006 * sm(0.3, 0.34, y) * (1 - sm(0.46, 0.5, y)) : 0), 48);
+    ring(3.22, 0.785, 0.014); ring(3.335, 0.31, 0.012); ring(3.335, 0.49, 0.012);
+    // ---- 가운데 기둥 (꽃병 모양 · 세로 홈)
+    lathe([[0.7, 0.1], [0.7, 0.2], [0.6, 0.26], [0.56, 0.32], [0.44, 0.38], [0.36, 0.48], [0.31, 0.62], [0.29, 0.8], [0.31, 0.94], [0.38, 1.04], [0.36, 1.12], [0.24, 1.2], [0.2, 1.34], [0.24, 1.44], [0.34, 1.52], [0.36, 1.58], [0, 1.6]], marble, 64, (y) => (y > 0.45 && y < 0.98 ? 0.07 * sm(0.45, 0.55, y) * (1 - sm(0.9, 0.98, y)) : 0));
+    ring(0.37, 1.04, 0.022); ring(0.21, 1.27, 0.016);
+    // ---- 아래 그릇 (바깥 아랫면 = 꽃잎 홈)
+    lathe([[0.3, 1.52], [0.62, 1.58], [0.98, 1.68], [1.24, 1.8], [1.4, 1.92], [1.5, 2.02], [1.54, 2.08], [1.52, 2.12], [1.46, 2.12], [1.42, 2.06], [1.2, 1.98], [0.7, 1.9], [0.25, 1.88], [0, 1.88]], marble, 96, (y) => (y < 1.97 ? 0.05 * sm(1.54, 1.62, y) * (1 - sm(1.88, 1.97, y)) : 0));
+    ring(1.53, 2.07, 0.018);
+    // ---- 가운데 줄기 + 위 그릇
+    lathe([[0.26, 1.88], [0.24, 2.0], [0.16, 2.14], [0.13, 2.32], [0.19, 2.44], [0.13, 2.56], [0.11, 2.7], [0.17, 2.78], [0, 2.8]], marble, 48, (y) => (y > 2.15 && y < 2.4 ? 0.06 : 0), 12);
+    ring(0.19, 2.44, 0.02);
+    lathe([[0.14, 2.74], [0.42, 2.8], [0.68, 2.9], [0.82, 3.0], [0.88, 3.08], [0.86, 3.12], [0.8, 3.12], [0.76, 3.07], [0.5, 2.99], [0.15, 2.96], [0, 2.96]], marble, 72, (y) => (y < 3.0 ? 0.05 * sm(2.76, 2.82, y) * (1 - sm(2.93, 3.0, y)) : 0));
+    ring(0.875, 3.1, 0.013);
+    // ---- 금빛 꼭대기 장식 (물이 솟는 곳)
+    lathe([[0.13, 2.96], [0.11, 3.12], [0.075, 3.26], [0.12, 3.33], [0.14, 3.42], [0.1, 3.5], [0.055, 3.55], [0.03, 3.6], [0, 3.6]], gold, 32);
+    // ---- 난간 위 금빛 노즐 8개 (안쪽으로 물을 쏨)
+    const NJ = 8, nozG = new T.CylinderGeometry(0.035, 0.06, 0.16, 12); nozG.rotateX(Math.PI / 2 - 0.62);
+    for (let i = 0; i < NJ; i++) { const a = (i + 0.5) / NJ * Math.PI * 2, m = new T.Mesh(nozG, gold); m.position.set(Math.cos(a) * 3.18, 0.83, Math.sin(a) * 3.18); m.rotation.y = -a - Math.PI / 2; G.add(m); const b = new T.Mesh(new T.SphereGeometry(0.075, 12, 8), gold); b.position.set(Math.cos(a) * 3.2, 0.79, Math.sin(a) * 3.2); G.add(b); }
+
+    // ---- 수반 바닥 · 안쪽 벽: 모자이크 + 물빛 무늬 + 수중 조명
+    const tile = canvasTex(1024, 1024, (g, w) => {
+      const c = w / 2, n = 64, s = w / n;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const v = rnd(); g.fillStyle = v < 0.5 ? '#1f6f84' : v < 0.8 ? '#2a8aa0' : v < 0.95 ? '#185c70' : '#3aa3b5'; g.fillRect(i * s + 1, j * s + 1, s - 2, s - 2); }
+      g.strokeStyle = '#d9b45a'; g.lineWidth = 10; g.beginPath(); g.arc(c, c, w * 0.47, 0, 7); g.stroke(); g.lineWidth = 4; g.beginPath(); g.arc(c, c, w * 0.44, 0, 7); g.stroke();
+      g.fillStyle = 'rgba(217,180,90,.9)'; star(g, c, c, w * 0.12, '#d9b45a'); g.strokeStyle = '#d9b45a'; g.lineWidth = 5; g.beginPath(); g.arc(c, c, w * 0.17, 0, 7); g.stroke();
+    });
+    tile.wrapS = tile.wrapT = T.ClampToEdgeWrapping;
+    const wallTex = canvasTex(1024, 128, (g, w, h) => { const s = 16; for (let i = 0; i < w / s; i++) for (let j = 0; j < h / s; j++) { const v = rnd(); g.fillStyle = v < 0.55 ? '#1f6f84' : v < 0.85 ? '#2a8aa0' : '#185c70'; g.fillRect(i * s + 1, j * s + 1, s - 2, s - 2); } g.fillStyle = '#d9b45a'; g.fillRect(0, 0, w, 10); });
+    const CAUSTIC = 'float caus(vec2 uv,float time){vec2 p=mod(uv*6.28318,6.28318)-250.;vec2 i=p;float c=1.;float inten=.005;for(int n=0;n<4;n++){float t=time*(1.-(3.5/float(n+1)));i=p+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x));c+=1./length(vec2(p.x/(sin(i.x+t)/inten),p.y/(cos(i.y+t)/inten)));}c/=4.;c=1.17-pow(c,1.4);return pow(abs(c),8.);}';
+    const floorMat = (tex, wall) => new T.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uMap: { value: tex } }, side: wall ? T.BackSide : T.FrontSide,
+      vertexShader: 'varying vec2 vUv;varying vec3 vL;void main(){vUv=uv;vL=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `uniform float uT;uniform sampler2D uMap;varying vec2 vUv;varying vec3 vL;${CAUSTIC}
+        void main(){vec3 base=texture2D(uMap,vUv).rgb;base=pow(base,vec3(2.2));
+          vec2 xz=${wall ? 'vec2(atan(vL.z,vL.x)*3.,vL.y*1.5)' : 'vL.xz'};
+          float c=caus(xz*0.42,uT*0.55)+0.6*caus(xz*0.7+3.1,uT*0.7);
+          float r=length(vL.xz),ang=atan(vL.z,vL.x);
+          float spots=pow(max(0.,cos((ang*${NJ}.0)-3.14159)),40.)*smoothstep(2.3,2.95,r);
+          float glow=0.55+0.45*smoothstep(0.5,2.9,r);
+          vec3 lit=base*(0.22+0.9*c*glow+spots*1.6)+vec3(0.85,0.95,1.)*c*0.12*glow;
+          ${wall ? 'lit*=0.75+0.5*smoothstep(0.1,0.5,vL.y);' : ''}
+          gl_FragColor=vec4(lit,1.);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    });
+    const flr = new T.Mesh(new T.CircleGeometry(R_IN, 72).rotateX(-Math.PI / 2), floorMat(tile, false)); flr.position.y = 0.12; G.add(flr);
+    const wal = new T.Mesh(new T.CylinderGeometry(R_IN, R_IN, 0.5, 96, 1, true), floorMat(wallTex, true)); wal.position.y = 0.37; G.add(wal);
+
+    // ---- 수면 셰이더 (큰 수반 · 아래 그릇 · 위 그릇 공용)
+    const wn = new T.TextureLoader(LM).load(texUrl('waternormals.jpg')); wn.wrapS = wn.wrapT = T.RepeatWrapping;
+    const WATER_FS = `uniform float uT,uRing,uJetR,uJets,uRim,uTop,uCalm;uniform sampler2D uN;uniform vec3 uOrg;varying vec3 vW;varying vec3 vL;
+      float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
+      vec3 sky(vec3 d){float h=clamp(d.y,0.,1.);vec3 c=mix(vec3(.20,.13,.30),vec3(.04,.06,.15),smoothstep(0.,.14,h));c=mix(c,vec3(.012,.018,.055),smoothstep(.14,.7,h));
+        float md=dot(d,normalize(vec3(.30,.46,-.84)));c+=vec3(1.,.97,.88)*(smoothstep(.9990,.9996,md)*2.5+pow(max(md,0.),300.)*0.6);return c;}
+      vec3 env(vec3 p,vec3 d){vec3 c=sky(d);
+        if(d.z<-0.02){float t=(-14.5-p.z)/d.z;vec3 q=p+d*t;
+          if(abs(q.x)<24.&&q.y<14.&&q.y>0.){float col=smoothstep(.25,.0,abs(fract(q.x/3.)-.5)-.18);vec3 wh=vec3(.62,.62,.68)*(0.75+0.25*col);
+            float arch=step(abs(fract(q.x/6.)-.5),.18)*step(q.y,5.5);wh=mix(wh,vec3(.9,.72,.45),arch*0.8);
+            float win=step(abs(fract(q.x/3.)-.5),.12)*step(abs(fract(q.y/2.4)-.5),.22)*step(7.,q.y);wh=mix(wh,vec3(1.,.85,.55),win*.7);c=mix(c,wh,smoothstep(14.,12.5,q.y));}
+          else if(q.y>0.&&q.y<60.){vec2 cell=floor(vec2(atan(d.x,-d.z)*60.,q.y*0.8));float on=step(.72,hh(cell))*step(q.y,40.+hh(vec2(cell.x,1.))*25.);c+=vec3(1.,.82,.5)*on*.35+vec3(.06,.07,.14)*step(q.y,45.);}}
+        if(d.z>0.2){float t=(26.-p.z)/d.z;vec3 q=p+d*t;if(q.y>0.&&q.y<50.){vec2 cell=floor(vec2(atan(d.x,d.z)*55.,q.y*0.8));c+=vec3(1.,.8,.5)*step(.75,hh(cell))*.3+vec3(.05,.06,.12)*step(q.y,40.);}}
+        return c;}
+      void main(){vec3 V=normalize(cameraPosition-vW);vec2 xz=vL.xz;
+        vec2 uv0=vW.xz*0.62+vec2(uT*0.031,uT*0.019),uv1=vW.xz*0.91*mat2(.8,-.6,.6,.8)-vec2(uT*0.027,-uT*0.041);
+        vec3 nz=texture2D(uN,uv0).rgb+texture2D(uN,uv1).rgb-1.;vec2 sl=nz.rg*0.16*uCalm;
+        float r=length(xz);vec2 rd=xz/max(r,1e-3);
+        float foam=0.;
+        if(uRing>0.){float d=abs(r-uRing);float w=sin(d*34.-uT*9.)*exp(-d*2.6);sl+=rd*sign(r-uRing)*w*0.22;foam+=exp(-d*d*320.)*smoothstep(0.3,0.85,vn(vec2(atan(xz.y,xz.x)*70.,r*30.-uT*4.)))*0.9+exp(-d*d*60.)*0.08;}
+        if(uTop>0.){float w=sin(r*40.-uT*10.)*exp(-r*1.2)*0.12;sl+=rd*w;foam+=smoothstep(uTop,0.,r)*0.3*smoothstep(0.45,0.9,vn(xz*34.+uT*2.));}
+        for(int i=0;i<8;i++){if(float(i)>=uJets)break;float a=(float(i)+.5)/uJets*6.28318;vec2 c=vec2(cos(a),sin(a))*uJetR;vec2 dv=xz-c;float d=length(dv);
+          float w=sin(d*42.-uT*12.+float(i))*exp(-d*2.2);sl+=dv/max(d,1e-3)*w*0.25;foam+=exp(-d*d*110.)*smoothstep(0.2,0.8,vn(dv*26.+uT*4.))*0.9;}
+        vec3 N=normalize(vec3(-sl.x,1.,-sl.y));
+        float cosT=max(dot(N,V),0.);float Fr=0.02+0.98*pow(1.-cosT,5.);
+        vec3 R=reflect(-V,N);R.y=abs(R.y);vec3 refl=env(vW,R);
+        vec3 spec=vec3(0.);
+        for(int k=0;k<4;k++){vec3 lp=vec3(k<2?-16.:16.,4.6,mod(float(k),2.)<.5?16.:-8.);vec3 L=normalize(lp-vW);spec+=vec3(1.,.9,.7)*pow(max(dot(R,L),0.),900.)*3.;}
+        spec+=vec3(.8,.85,1.)*pow(max(dot(R,normalize(vec3(.30,.46,-.84))),0.),1200.)*4.;
+        float edge=smoothstep(uRim-0.08,uRim,r);
+        vec3 scat=vec3(.02,.09,.11)*(0.6+0.4*nz.b);
+        foam=clamp(foam,0.,1.);
+        vec3 col=refl*Fr+scat*(1.-Fr)+spec+vec3(.85,.9,.95)*foam*0.55;
+        float a=clamp(Fr+(1.-Fr)*0.38+foam*0.5+edge*0.3,0.,1.);
+        gl_FragColor=vec4(col,a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`;
+    const waterMats = [];
+    const waterDisc = (rad, y, o) => {
+      const m = new T.ShaderMaterial({ uniforms: { uT: { value: 0 }, uN: { value: wn }, uRing: { value: o.ring || 0 }, uJetR: { value: o.jetR || 0 }, uJets: { value: o.jets || 0 }, uRim: { value: rad }, uTop: { value: o.top || 0 }, uCalm: { value: o.calm ?? 1 }, uOrg: { value: new T.Vector3() } },
+        vertexShader: 'varying vec3 vW;varying vec3 vL;void main(){vL=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+        fragmentShader: WATER_FS, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor });
+      const g = new T.CircleGeometry(rad, 96).rotateX(-Math.PI / 2), w = new T.Mesh(g, m); w.position.y = y; w.renderOrder = 2; G.add(w); waterMats.push(m); return w;
+    };
+    waterDisc(R_IN, WL, { ring: 1.78, jetR: 2.05, jets: NJ });
+    waterDisc(LOW.r, LOW.y + 0.05, { ring: 1.0, calm: 0.8 });
+    waterDisc(UP.r - 0.02, UP.y, { top: 0.75, calm: 0.7 });
+
+    // ---- 물 커튼 (그릇 가장자리에서 흘러내림)
+    const curtainMat = new T.ShaderMaterial({ uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false, side: T.DoubleSide,
+      vertexShader: 'varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*normal);vV=cameraPosition-w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+      fragmentShader: `uniform float uT;varying vec2 vUv;varying vec3 vN;varying vec3 vV;
+        float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float vn(vec2 p,float P){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=hh(vec2(mod(i.x,P),i.y)),b=hh(vec2(mod(i.x+1.,P),i.y)),c=hh(vec2(mod(i.x,P),i.y+1.)),d=hh(vec2(mod(i.x+1.,P),i.y+1.));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+        void main(){float u=vUv.x,v=vUv.y;
+          float s=vn(vec2(u*150.,v*2.2-uT*3.2),150.)*0.6+vn(vec2(u*330.,v*5.-uT*4.6),330.)*0.4;
+          float a=smoothstep(0.28,0.85,s);
+          a*=smoothstep(1.,0.78,v+0.14*vn(vec2(u*70.,uT*2.5),70.));
+          a*=smoothstep(0.,0.06,v)*0.85+0.15;
+          float fr=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.);
+          vec3 col=mix(vec3(.55,.68,.78),vec3(1.,1.,1.),s*0.8+fr*0.3)*1.15;
+          gl_FragColor=vec4(col,a*(0.5+0.4*fr));
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }` });
+    const curtain = (r0, y0, y1, vh) => { const pts = [], tEnd = Math.sqrt(2 * (y0 - y1) / 9.8); for (let i = 0; i <= 14; i++) { const t2 = tEnd * i / 14; pts.push(new T.Vector2(r0 + vh * t2, y0 - 4.9 * t2 * t2)); } const m = new T.Mesh(new T.LatheGeometry(pts, 128), curtainMat); m.renderOrder = 3; G.add(m); };
+    curtain(0.885, 3.115, LOW.y + 0.05, 0.42);
+    curtain(1.545, 2.1, WL, 0.38);
+
+    // ---- 물방울 입자 (GPU에서 포물선으로 움직임)
+    const pos = [], vel = [], dat = [], col = [];
+    const add = (o, v, life, size, phase, c = 1) => { pos.push(o[0], o[1], o[2]); vel.push(v[0], v[1], v[2]); dat.push(phase, life, size); col.push(c); };
+    // 가장자리 금빛 노즐 → 가운데로 휘어 떨어지는 물줄기 8개
+    for (let i = 0; i < NJ; i++) {
+      const a = (i + 0.5) / NJ * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), o = [ca * 3.12, 0.9, sa * 3.12];
+      const Dh = 3.12 - 2.05, vy = 4.0, tUp = vy / 9.8, tDn = Math.sqrt(2 * (0.9 + vy * vy / 19.6 - WL) / 9.8), life = tUp + tDn, vh = Dh / life;
+      for (let k = 0; k < 230; k++) { const j = 1 + (rnd() - 0.5) * 0.05, sp = (rnd() - 0.5) * 0.06; add(o, [-ca * vh * j - sa * sp, vy * j, -sa * vh * j + ca * sp], life * j, 0.05 + rnd() * 0.03, rnd()); }
+    }
+    // 꼭대기 분수: 솟았다가 우산처럼 퍼져 위 그릇으로
+    for (let k = 0; k < 900; k++) { const a = rnd() * Math.PI * 2, vy = 3.9 + rnd() * 0.5, hs = 0.15 + rnd() * 0.55, top = 3.62, tUp = vy / 9.8, tDn = Math.sqrt(2 * (top + vy * vy / 19.6 - UP.y) / 9.8); add([0, top, 0], [Math.cos(a) * hs, vy, Math.sin(a) * hs], tUp + tDn, 0.04 + rnd() * 0.04, rnd()); }
+    // 떨어진 자리에서 튀는 물방울
+    const splash = (cx, cz, y, n, spread) => { for (let k = 0; k < n; k++) { const a = rnd() * Math.PI * 2, hs = 0.2 + rnd() * 0.6, vy = 0.6 + rnd() * 1.1; add([cx + (rnd() - 0.5) * spread, y, cz + (rnd() - 0.5) * spread], [Math.cos(a) * hs, vy, Math.sin(a) * hs], 2 * vy / 9.8, 0.025 + rnd() * 0.025, rnd(), 0.8); } };
+    for (let i = 0; i < NJ; i++) { const a = (i + 0.5) / NJ * Math.PI * 2; splash(Math.cos(a) * 2.05, Math.sin(a) * 2.05, WL, 60, 0.12); }
+    for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; splash(Math.cos(a) * 1.78, Math.sin(a) * 1.78, WL, 12, 0.1); splash(Math.cos(a) * 1.0, Math.sin(a) * 1.0, LOW.y + 0.05, 6, 0.08); }
+    for (let k = 0; k < 120; k++) { const a = rnd() * Math.PI * 2, r2 = 0.2 + rnd() * 0.5; splash(Math.cos(a) * r2, Math.sin(a) * r2, UP.y, 1, 0.05); }
+    const pg = new T.BufferGeometry();
+    pg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); pg.setAttribute('aV', new T.Float32BufferAttribute(vel, 3)); pg.setAttribute('aD', new T.Float32BufferAttribute(dat, 3)); pg.setAttribute('aC', new T.Float32BufferAttribute(col, 1));
+    pg.boundingSphere = new T.Sphere(new T.Vector3(0, 2.2, 0), 4.5);
+    const pm = new T.ShaderMaterial({ uniforms: { uT: { value: 0 }, uScale: { value: 600 } }, transparent: true, depthWrite: false,
+      vertexShader: 'uniform float uT,uScale;attribute vec3 aV;attribute vec3 aD;attribute float aC;varying float vA;varying float vC;void main(){float life=aD.y;float tt=mod(uT+aD.x*life,life);vec3 p=position+aV*tt+vec3(0.,-4.9,0.)*tt*tt;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=max(1.5,aD.z*uScale/-mv.z);vA=smoothstep(0.,0.05,tt)*(1.-smoothstep(life*0.9,life,tt));vC=aC;}',
+      fragmentShader: 'varying float vA;varying float vC;void main(){vec2 c=gl_PointCoord-.5;float d=length(c);float a=smoothstep(.5,.1,d)*vA*0.8;vec3 col=mix(vec3(.62,.74,.82),vec3(1.,1.,1.),smoothstep(.35,0.,length(c-vec2(-.12,-.12))))*vC;gl_FragColor=vec4(col,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+    const pts = new T.Points(pg, pm); pts.renderOrder = 4; pts.frustumCulled = true; G.add(pts);
+    // 물줄기 심 (투명한 관 + 아래로 흐르는 줄무늬) → 입자만 있을 때 구슬처럼 끊겨 보이던 것을 이어진 물줄기로
+    const ropeMat = new T.ShaderMaterial({ uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false,
+      vertexShader: 'varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*normal);vV=cameraPosition-w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+      fragmentShader: 'uniform float uT;varying vec2 vUv;varying vec3 vN;varying vec3 vV;float hh(float p){return fract(sin(p*127.1)*43758.5453);}float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hh(i),hh(i+1.),f);}void main(){float s=n1(vUv.x*70.-uT*16.)*0.55+n1(vUv.x*25.-uT*9.)*0.45;float fr=pow(1.-abs(dot(normalize(vN),normalize(vV))),1.4);float a=(0.3+0.55*s)*(0.35+0.65*fr)*smoothstep(1.,0.8,vUv.x)*smoothstep(0.,0.03,vUv.x);gl_FragColor=vec4(mix(vec3(.72,.84,.92),vec3(1.),s)*1.1,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+    const rope = (o, v, life, rad) => { const P = []; for (let i = 0; i <= 24; i++) { const t2 = life * i / 24; P.push(new T.Vector3(o[0] + v[0] * t2, o[1] + v[1] * t2 - 4.9 * t2 * t2, o[2] + v[2] * t2)); } const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(P), 40, rad, 6, false), ropeMat); m.renderOrder = 4; G.add(m); };
+    for (let i = 0; i < NJ; i++) { const a = (i + 0.5) / NJ * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), vy = 4.0, tUp = vy / 9.8, tDn = Math.sqrt(2 * (0.9 + vy * vy / 19.6 - WL) / 9.8), life = tUp + tDn, vh = (3.12 - 2.05) / life; rope([ca * 3.12, 0.9, sa * 3.12], [-ca * vh, vy, -sa * vh], life, 0.022); }
+    rope([0, 3.6, 0], [0, 3.9, 0], 3.9 / 9.8 * 0.97, 0.03);
+    // 물안개 (부드러운 큰 점 몇 개)
+    const mist = canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(230,240,255,.55)'); gr.addColorStop(1, 'rgba(230,240,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
+    const mistM = new T.SpriteMaterial({ map: mist, transparent: true, depthWrite: false, opacity: 0.16, fog: true });
+    const mists = [];
+    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, s = new T.Sprite(mistM); s.position.set(Math.cos(a) * 1.95, WL + 0.25, Math.sin(a) * 1.95); s.scale.setScalar(0.9 + rnd() * 0.5); s.renderOrder = 5; G.add(s); mists.push([s, rnd() * 6]); }
+    // 맵 받침 · 흐르는 물이 겹치지 않게 물 구역은 걸어서 못 들어감 (U.fountain.r)
+    const bs = new T.Vector2();
+    fountainFx = (t) => {
+      for (const m of waterMats) m.uniforms.uT.value = t;
+      flr.material.uniforms.uT.value = t; wal.material.uniforms.uT.value = t; curtainMat.uniforms.uT.value = t; pm.uniforms.uT.value = t; ropeMat.uniforms.uT.value = t;
+      renderer.getDrawingBufferSize(bs); pm.uniforms.uScale.value = bs.y * camera.projectionMatrix.elements[5] * 0.5;
+      for (const [s, ph] of mists) { const k = 0.5 + 0.5 * Math.sin(t * 0.7 + ph); s.material.opacity = 0.16; s.scale.setScalar(1.0 + k * 0.5); }
+    };
+    modelState.fountain = 'ok';
+  }
+
   // ---------- 꽃 · 관목 ----------
   function flowers() {
     const pts = [];
     for (const [x0, x1, z0, z1] of U.beds) { const n = Math.round((x1 - x0) * (z1 - z0) * 9); for (let i = 0; i < n; i++) pts.push([x0 + rnd() * (x1 - x0), 0.36 + rnd() * 0.2, z0 + rnd() * (z1 - z0)]); }
-    for (let i = 0; i < 420; i++) { const a = rnd() * Math.PI * 2; pts.push([U.fountain.x + Math.cos(a) * (3.6 + rnd() * 0.9), 0.2 + rnd() * 0.18, U.fountain.z + Math.sin(a) * (3.6 + rnd() * 0.9)]); }
+    for (let i = 0; i < 420; i++) { const a = rnd() * Math.PI * 2; pts.push([U.fountain.x + Math.cos(a) * (3.85 + rnd() * 0.75), 0.2 + rnd() * 0.18, U.fountain.z + Math.sin(a) * (3.85 + rnd() * 0.75)]); }
     const geo = new T.IcosahedronGeometry(0.11, 0), mat = new T.MeshStandardMaterial({ roughness: 0.8 });
     const im = new T.InstancedMesh(geo, mat, pts.length); const m4 = new T.Matrix4(), c = new T.Color();
     const cols = [0xff6f91, 0xff9671, 0xffc75f, 0xf9f871, 0xffffff, 0xc77dff, 0xff4d6d];
@@ -1112,6 +1315,8 @@ const SIGNS = {
         o.material = Array.isArray(o.material) ? rep : rep[0];
         o.castShadow = !/T4_bay|T4_ground/.test(o.name); o.receiveShadow = true;
         if (/T4_towers/.test(o.name)) o.castShadow = false;
+        // 분수 자리의 둥근 받침은 새 분수가 대신함 (2026-12-09)
+        if (/T4_ground/.test(o.name)) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2; if (bb.max.x - bb.min.x < 8 && bb.max.z - bb.min.z < 8 && Math.abs(cx - U.fountain.x) < 1 && Math.abs(cz - U.fountain.z) < 1) o.visible = false; }
         if (/T4_whitehouse/.test(o.name)) { cutOldFurniture(o); pickables.push({ mesh: o, kind: 'wh' }); }
         if (/T4_pentagon/.test(o.name)) { pickables.push({ mesh: o, kind: 'pentagon' }); pentMeshes.push(o); }
       });
@@ -1120,7 +1325,7 @@ const SIGNS = {
     }, undefined, (e) => { console.warn('[theme4] map', e); modelState.map = 'fail'; });
     // Tripo 모델
     loadModel('liberty', 'liberty-v1.glb', (s) => { const L = U.liberty; const g = fitModel(s, L.h); g.position.set(L.x, L.y, L.z); g.rotation.y = Math.atan2(L.face[0] - L.x, L.face[1] - L.z); g.traverse((o) => { if (o.isMesh) o.castShadow = false; }); scene.add(g); pickables.push({ mesh: g, kind: 'liberty' }); });
-    loadModel('fountain', 'fountain-v1.glb', (s) => { const wm = new T.MeshStandardMaterial({ map: marbleTex(), color: 0xffffff, roughness: 0.35 }); s.traverse((o) => { if (o.isMesh) o.material = wm; }); const g = fitModel(s, 3.0); g.position.set(U.fountain.x, 0.4, U.fountain.z); scene.add(g); });
+    // 분수: Tripo 모델(fountain-v1.glb) 대신 fountain()에서 직접 깎은 대리석 분수 (2026-12-09)
     // 샹들리에 v2 = Blender로 25000 → 6500 삼각형 (12개 걸려 있어 실내 렉 원인이었음)
     loadModel('chandelier', 'chandelier-v2.glb', (s) => { const base = fitModel(s, 2.2 * WS); for (const [x, z] of U.chandeliers) { const c = base.clone(); c.position.set(x, H.top - 2.6, z); c.traverse((o) => { if (o.isMesh) o.castShadow = false; }); scene.add(c); } for (const [x, y, z, k] of PH_CHAND) { const c = base.clone(); c.scale.multiplyScalar(k); c.position.set(x, y, z); c.traverse((o) => { if (o.isMesh) o.castShadow = false; }); phGroup && phGroup.add(c); } });
     loadModel('taxi', 'taxi-v1.glb', (s) => { const base = fitModel(s, 4.8, 'len'); const bb = new T.Box3().setFromObject(base).getSize(new T.Vector3()); const along = bb.x >= bb.z ? 0 : Math.PI / 2; for (const [x, z, r] of U.taxis) { const c = base.clone(); c.position.set(x, 0, z); c.rotation.y = r + along + Math.PI / 2; scene.add(c); } });
@@ -1167,10 +1372,15 @@ const SIGNS = {
   // ---------- 안내 표지 ----------
   function signSprite(text, w = 3.4) {
     const c = document.createElement('canvas'); c.width = 640; c.height = 96; const g = c.getContext('2d');
-    g.fillStyle = 'rgba(18, 25, 48, 0.84)'; g.beginPath(); g.roundRect ? g.roundRect(8, 8, 624, 80, 40) : g.rect(8, 8, 624, 80); g.fill();
-    g.strokeStyle = 'rgba(255, 232, 194, 0.7)'; g.lineWidth = 3; g.stroke();
-    g.fillStyle = '#fff6e6'; g.font = '600 34px "Pretendard", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 320, 50);
+    const draw = () => {
+      g.clearRect(0, 0, 640, 96);
+      g.fillStyle = 'rgba(18, 25, 48, 0.84)'; g.beginPath(); g.roundRect ? g.roundRect(8, 8, 624, 80, 40) : g.rect(8, 8, 624, 80); g.fill();
+      g.strokeStyle = 'rgba(255, 232, 194, 0.7)'; g.lineWidth = 3; g.stroke();
+      g.fillStyle = '#fff6e6'; g.font = '600 34px "Pretendard", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(typeof text === 'function' ? text() : text, 320, 50, 600);
+    };
+    draw();
     const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
+    LANG_REDRAW.push(() => { draw(); tx.needsUpdate = true; });
     const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })); sp.scale.set(w, w * 0.15, 1); sp.renderOrder = 14; return sp;
   }
   function signs() {
@@ -1186,13 +1396,17 @@ const SIGNS = {
     const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthTest: false }));
     sp.scale.set(1.45, 0.36, 1); sp.position.set(0, 2.02, 0); sp.renderOrder = 15;
     sp.userData.setText = (t) => {
+      if (typeof t === 'function') { sp.userData.textFn = t; t = t(); } else sp.userData.textFn = null;
+      sp.userData.text = t;
       const ctx = c.getContext('2d'); ctx.clearRect(0, 0, 256, 64);
       ctx.fillStyle = 'rgba(18, 25, 48, 0.82)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(14, 10, 228, 44, 22) : ctx.rect(14, 10, 228, 44); ctx.fill();
       ctx.strokeStyle = 'rgba(255, 232, 194, 0.65)'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = '#fff6e6'; ctx.font = '600 21px "Pretendard", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 128, 33);
       tx.needsUpdate = true;
     };
-    sp.userData.setText(text); return sp;
+    sp.userData.setText(text);
+    LANG_REDRAW.push(() => sp.userData.setText(sp.userData.textFn || sp.userData.text));
+    return sp;
   }
 
   // ---------- 펜타곤 내부 · 별빛 명예의 전당 (2026-12-09) ----------
@@ -1413,7 +1627,7 @@ const SIGNS = {
       wall(-PG_HW, ZE, PG_HW, ZE, PG_H, CH, MM.plaster, 1.6, 1.6); rail(-5, ZE, 5, ZE, CH - 0.18, 0, -1, 0.3);
       box(4.4, 0.42, 0.24, MM.gold, 0, PG_H + 0.2, ZE - 0.1); for (const s2 of [-1, 1]) box(0.38, PG_H + 0.4, 0.24, MM.gold, s2 * (PG_HW + 0.19), (PG_H + 0.4) / 2, ZE - 0.1);
       pgInBox = add(new T.Mesh(new T.BoxGeometry(PG_HW * 2 - 0.03, PG_H - 0.04, 0.8), pgMat())); pgInBox.position.set(0, PG_H / 2, ZE + 0.4); // 벽 · 문틀과 겹치지 않게 살짝 작게
-      const sg = signSprite(PH_SIGNS.exit[langIdx()], 3.6); sg.position.set(0, PG_H + 1.0, ZE - 0.4); add(sg); pickables.push({ mesh: sg, kind: 'phexit' });
+      const sg = signSprite(() => PH_SIGNS.exit[langIdx()], 3.6); sg.position.set(0, PG_H + 1.0, ZE - 0.4); add(sg); pickables.push({ mesh: sg, kind: 'phexit' });
     }
 
     // ---- 귀족 초상화 액자 (2026-12-09): 귀족 옷을 입고 사람처럼 포즈 잡은 동물 초상 18점 (모두 다른 그림, Tripo 이미지 생성, assets/theme4/art/CREDITS.md)
@@ -1631,8 +1845,8 @@ const SIGNS = {
         for (const bv of PH_WING.benches) { gb(2.3, 0.1, 0.6, MM.walnut, 0, 0.45, bv); gb(2.2, 0.08, 0.54, NAVY, 0, 0.54, bv); for (const s of [-1, 1]) gb(0.1, 0.4, 0.5, MM.walnut, s * 1.0, 0.2, bv); }
         // 이름 표지 (안쪽 끝 · 원형홀 쪽 입구 위)
         { // 관 이름 = 문 위 벽에 단 간판 (떠 있는 이름표 대신, 2026-12-09)
-          const txt = PH_SIGNS.col[langIdx()](w.side).replace(/^\S+\s+/, ''), sub = langIdx() === 1 ? '' : PH_SIGNS.col[1](w.side).replace(/^\S+\s+/, '').toUpperCase();
           const st = canvasTex(1024, 220, (c2, cw, chh) => {
+            const txt = PH_SIGNS.col[langIdx()](w.side).replace(/^\S+\s+/, ''), sub = langIdx() === 1 ? '' : PH_SIGNS.col[1](w.side).replace(/^\S+\s+/, '').toUpperCase();
             const gr = c2.createLinearGradient(0, 0, 0, chh); gr.addColorStop(0, '#1d2a66'); gr.addColorStop(1, '#0e1640'); c2.fillStyle = gr; c2.fillRect(0, 0, cw, chh);
             c2.strokeStyle = '#e2bd62'; c2.lineWidth = 10; c2.strokeRect(10, 10, cw - 20, chh - 20); c2.lineWidth = 3; c2.strokeRect(28, 28, cw - 56, chh - 56);
             star(c2, 90, chh / 2, 26, '#f3d27a'); star(c2, cw - 90, chh / 2, 26, '#f3d27a');
@@ -1901,7 +2115,7 @@ const SIGNS = {
       box(g, 1.0, 3.0, 1.0, MARB, s, 1.5, s2 * (W / 2 + 0.1)); box(g, 1.2, 0.25, 1.2, GOLD, s, 3.1, s2 * (W / 2 + 0.1)); box(g, 1.2, 0.25, 1.2, GOLD, s, 0.12, s2 * (W / 2 + 0.1));
       const st = new T.Mesh(new T.OctahedronGeometry(0.34, 0), GOLD); st.position.set(s, 3.6, s2 * (W / 2 + 0.1)); g.add(st); glowAt(g, s, 3.6, s2 * (W / 2 + 0.1), 2.0);
     }
-    { const sg = signSprite(SIGNS.pbridge[li], 5.2); sg.position.set(-0.3, 4.4, 0); g.add(sg); }
+    { const sg = signSprite(() => SIGNS.pbridge[langIdx()], 5.2); sg.position.set(-0.3, 4.4, 0); g.add(sg); }
     // ---- 다리 끝 → 정문까지 곧은 돌길 (원형 광장 · 가로등 없앰, 2026-12-09)
     {
       const Wk = BR_WALK, ws = W, st = -0.6, len = Wk.L - st, ge = new T.PlaneGeometry(ws, len); ge.rotateX(-Math.PI / 2);
@@ -1933,11 +2147,11 @@ const SIGNS = {
     const sc = sun.shadow.camera; sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 10; sc.far = 260; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target); placeSun(0, 0);
     try { const es = new T.Scene(); const sk = scene.children.find((o) => o.renderOrder === -10); if (sk) es.add(sk.clone()); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme4] env', e); }
-    bay(); loadMap(); hallInterior(); flowers(); lampHeads(); signs(); flag(); nightLights(); pentHall(); pentBridge(); pentHolo();
+    bay(); loadMap(); hallInterior(); flowers(); fountain(); lampHeads(); signs(); flag(); nightLights(); pentHall(); pentBridge(); pentHolo();
     { const amb = new T.PointLight(0xfff0dc, 0, 0); scene.add(amb); } for (const [x, z] of [[-11, -25], [11, -25], [-11, -34], [11, -34], [0, -21.5], [0, -30]].map(([x, z]) => [wx(x), wz(z)])) { const l = new T.PointLight(0xffe6c4, 40, 30, 1.4); l.position.set(x, H.top - 3.2, z); scene.add(l); lightsInside.push(l); }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-    if (nickname) { playerTag = nameSprite(nickname()); visitor.g.add(playerTag); }
+    if (nickname) { playerTag = nameSprite(() => nickname()); visitor.g.add(playerTag); }
   }
   function placeSun(px, pz) { const sx = Math.round(px / 4) * 4, sz = Math.round(pz / 4) * 4; sun.target.position.set(sx, 0, sz); sun.position.set(sx + 34, 62, sz + 40); sun.target.updateMatrixWorld(); }
 
@@ -2079,7 +2293,7 @@ const SIGNS = {
       // 명예의 전당(지도 밖 구석에 지은 실내) 안에서는 200m까지만 그림. 예전엔 2400m라 도시 쪽을 보면 벽 뒤 도시 전체(약 2000개 · 150만 삼각형)를 같이 그려서 렉이 심했음
       const far = phInside ? 200 : 2400; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
     }
-    if (!phInside) holoTick(t, dt);
+    if (!phInside) { holoTick(t, dt); fountainFx?.(t); }
     if (phGroup) { // 펜타곤 내부: 들어가고 나오는 문 · 실내 조명 전환 · 별 · 촛불
       // 카메라가 문 평면을 넘으면 캐릭터 · 카메라를 반대편으로 그대로 옮김 (보이는 화면은 같음)
       // 방금 넘어온 직후(0.7초)에는 되돌아가려면 0.6m 더 넘어가야 함 → 문턱에서 안팎을 매 프레임 왔다 갔다 하며 캐릭터가 도는 현상 방지

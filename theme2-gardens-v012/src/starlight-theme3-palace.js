@@ -307,10 +307,18 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   }
 
   // ---------- 재질 · 그림 ----------
+  // 언어를 바꾸면 캔버스 글자(전광판 · 명패 · 간판 · 이름표)를 새 언어로 다시 그림 (2026-12-09 번역 점검)
+  // 글자를 그린 캔버스만 기억해 두고, petstarway-lang-change 때 같은 그리기 함수를 다시 실행함
+  const LANG_REDRAW = [];
   const canvasTex = (w, h, draw, rx = 1, ry = 1) => {
-    const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t;
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g0 = c.getContext('2d');
+    let hasTxt = false; g0.fillText = function (...a) { hasTxt = true; return CanvasRenderingContext2D.prototype.fillText.apply(this, a); };
+    draw(g0, w, h);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8;
+    if (hasTxt) LANG_REDRAW.push(() => { g0.setTransform(1, 0, 0, 1, 0, 0); g0.globalAlpha = 1; g0.shadowBlur = 0; g0.globalCompositeOperation = 'source-over'; g0.clearRect(0, 0, w, h); draw(g0, w, h); t.needsUpdate = true; });
+    return t;
   };
+  if (typeof window !== 'undefined') window.addEventListener('petstarway-lang-change', () => setTimeout(() => { for (const f of LANG_REDRAW) { try { f(); } catch (e) {} } }, 30));
   const rnd = (() => { let s = 20261208; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   function pavingTex() { // 박석: 크기 다른 회색 돌판
     return canvasTex(512, 512, (g, w, h) => {
@@ -531,7 +539,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   };
   const artHits = [];
   function artPlaque(title, by) {
-    const c = document.createElement('canvas'); c.width = 640; c.height = 128; const g = c.getContext('2d');
+    const t = canvasTex(640, 128, (g) => {
     g.fillStyle = '#3a2416'; g.fillRect(0, 0, 640, 128); g.strokeStyle = '#c9a45a'; g.lineWidth = 6; g.strokeRect(8, 8, 624, 112);
     g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     // 다른 언어로 바뀌면 제목이 길어짐 → 번역된 글로 재서 줄이거나 두 줄로 (2026-12-09)
@@ -547,7 +555,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       g.fillText(l1, 320, 46); if (l2) g.fillText(l2, 320, 46 + z);
     }
     g.fillStyle = '#e2cfa3'; fit(tb, 28, 16, false); g.fillText(tb, 320, 112);
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+    });
+    t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.anisotropy = 4; return t;
   }
   function corridorNiches(sx) { // (이름 유지) 기둥 사이마다 큰 액자 하나 + 한국 명화
     const C = P.corridor, len = C.zS - C.zN, bay = len / C.bays, list = ART[sx < 0 ? 'W' : 'E'];
@@ -1003,13 +1012,17 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthTest: false }));
     sp.scale.set(1.45, 0.36, 1); sp.position.set(0, 2.02, 0); sp.renderOrder = 15;
     sp.userData.setText = (t) => {
+      if (typeof t === 'function') { sp.userData.textFn = t; t = t(); } else sp.userData.textFn = null;
+      sp.userData.text = t;
       const ctx = c.getContext('2d'); ctx.clearRect(0, 0, 256, 64);
       ctx.fillStyle = 'rgba(18, 25, 48, 0.82)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(14, 10, 228, 44, 22) : ctx.rect(14, 10, 228, 44); ctx.fill();
       ctx.strokeStyle = 'rgba(255, 232, 194, 0.65)'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = '#fff6e6'; ctx.font = '600 21px "Pretendard", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 128, 33);
       tx.needsUpdate = true;
     };
-    sp.userData.setText(text); return sp;
+    sp.userData.setText(text);
+    LANG_REDRAW.push(() => sp.userData.setText(sp.userData.textFn || sp.userData.text));
+    return sp;
   }
 
   // ---------- Tripo 3D 모델 입히기 ----------
@@ -1280,10 +1293,15 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   const FACILITIES = [{ id: 'desk', name: '안내데스크', label: '💁 안내데스크 · 눌러서 들어가기', ...PALACE.annex[0] }, { id: 'shop', name: '추억 공방', label: '🧸 추억 공방 · 눌러서 들어가기', ...PALACE.annex[1] }];
   function signSprite(text, w = 3.4) {
     const c = document.createElement('canvas'); c.width = 640; c.height = 96; const g = c.getContext('2d');
-    g.fillStyle = 'rgba(18, 25, 48, 0.84)'; g.beginPath(); g.roundRect ? g.roundRect(8, 8, 624, 80, 40) : g.rect(8, 8, 624, 80); g.fill();
-    g.strokeStyle = 'rgba(255, 232, 194, 0.7)'; g.lineWidth = 3; g.stroke();
-    g.fillStyle = '#fff6e6'; g.font = '600 34px "Pretendard", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 320, 50);
+    const draw = () => {
+      g.clearRect(0, 0, 640, 96);
+      g.fillStyle = 'rgba(18, 25, 48, 0.84)'; g.beginPath(); g.roundRect ? g.roundRect(8, 8, 624, 80, 40) : g.rect(8, 8, 624, 80); g.fill();
+      g.strokeStyle = 'rgba(255, 232, 194, 0.7)'; g.lineWidth = 3; g.stroke();
+      g.fillStyle = '#fff6e6'; g.font = '600 34px "Pretendard", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(typeof text === 'function' ? text() : text, 320, 50, 600);
+    };
+    draw();
     const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
+    LANG_REDRAW.push(() => { draw(); tx.needsUpdate = true; });
     const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })); sp.scale.set(w, w * 0.15, 1); sp.renderOrder = 14; return sp;
   }
   function plaque(text, wPx = 320) { return canvasTex(wPx, 112, (g, w, h) => { g.fillStyle = '#1f2f4a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c56a'; g.lineWidth = 7; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#f5e2a8'; g.font = 'bold 50px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); }); }
