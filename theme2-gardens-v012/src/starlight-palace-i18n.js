@@ -6,7 +6,7 @@
  * 표 형식: "한국어 => en|ja|zh-CN|zh-TW|es|fr|de|vi" (칸이 3개면 zh-TW=zh-CN, 나머지는 en)
  * 규칙 형식: {0} = 번역해서 넣음, {@0} = 이름(그대로, 기본 이름만 바꿈), {#0} = 숫자
  */
-import { NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4n3';
+import { NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4n4';
 
 function parseTable(src) {
   const out = {};
@@ -339,6 +339,10 @@ PetStarWay 노을 언덕에서 다시 만나요 => See you again on PetStarWay S
 🗽 바닷가 산책로 · 자유의 여신상 => 🗽 Bayside Walk · Statue of Liberty|🗽 海辺の遊歩道・自由の女神像|🗽 海边步道 · 自由女神像|🗽 海邊步道 · 自由女神像|🗽 Paseo marítimo · Estatua de la Libertad|🗽 Promenade du bord de mer · Statue de la Liberté|🗽 Uferpromenade · Freiheitsstatue|🗽 Lối đi ven biển · Tượng Nữ thần Tự do
 🛡️ 펜타곤 별빛 명예의 전당 (실내) => 🛡️ Pentagon Starlight Hall of Honor (indoor)|🛡️ ペンタゴン 星明かりの栄誉の殿堂(屋内)|🛡️ 五角大楼星光荣誉殿堂（室内）|🛡️ 五角大廈星光榮譽殿堂（室內）|🛡️ Salón de Honor del Pentágono (interior)|🛡️ Salle d’honneur du Pentagone (intérieur)|🛡️ Pentagon-Ehrenhalle (innen)|🛡️ Đại sảnh Danh dự Lầu Năm Góc (trong nhà)
 4층 · 펜타곤 명예의 전당 => 4F · Pentagon Hall of Honor|4階 · ペンタゴン栄誉の殿堂|4层 · 五角大楼荣誉殿堂|4樓 · 五角大廈榮譽殿堂|P4 · Salón de Honor del Pentágono|4e · Salle d’honneur du Pentagone|4. OG · Pentagon-Ehrenhalle|Tầng 4 · Đại sảnh Danh dự Lầu Năm Góc
+🕯️ 펜타곤 봉안당 동관 (실내) => 🕯️ Pentagon Columbarium · East Wing (indoor)|🕯️ ペンタゴン納骨堂 東館(屋内)|🕯️ 五角大楼灵骨堂 东馆（室内）|🕯️ 五角大廈靈骨堂 東館（室內）|🕯️ Columbario del Pentágono · ala este (interior)|🕯️ Columbarium du Pentagone · aile est (intérieur)|🕯️ Pentagon-Kolumbarium · Ostflügel (innen)|🕯️ Nhà lưu tro Lầu Năm Góc · cánh Đông (trong nhà)
+🕯️ 펜타곤 봉안당 서관 (실내) => 🕯️ Pentagon Columbarium · West Wing (indoor)|🕯️ ペンタゴン納骨堂 西館(屋内)|🕯️ 五角大楼灵骨堂 西馆（室内）|🕯️ 五角大廈靈骨堂 西館（室內）|🕯️ Columbario del Pentágono · ala oeste (interior)|🕯️ Columbarium du Pentagone · aile ouest (intérieur)|🕯️ Pentagon-Kolumbarium · Westflügel (innen)|🕯️ Nhà lưu tro Lầu Năm Góc · cánh Tây (trong nhà)
+4층 · 펜타곤 봉안당 동관 => 4F · Pentagon Columbarium · East Wing|4階 · ペンタゴン納骨堂 東館|4层 · 五角大楼灵骨堂 东馆|4樓 · 五角大廈靈骨堂 東館|P4 · Columbario del Pentágono · ala este|4e · Columbarium du Pentagone · aile est|4. OG · Pentagon-Kolumbarium · Ostflügel|Tầng 4 · Nhà lưu tro Lầu Năm Góc · cánh Đông
+4층 · 펜타곤 봉안당 서관 => 4F · Pentagon Columbarium · West Wing|4階 · ペンタゴン納骨堂 西館|4层 · 五角大楼灵骨堂 西馆|4樓 · 五角大廈靈骨堂 西館|P4 · Columbario del Pentágono · ala oeste|4e · Columbarium du Pentagone · aile ouest|4. OG · Pentagon-Kolumbarium · Westflügel|Tầng 4 · Nhà lưu tro Lầu Năm Góc · cánh Tây
 🛡️ 펜타곤 광장 => 🛡️ Pentagon Plaza|🛡️ ペンタゴン広場|🛡️ 五角大楼广场|🛡️ 五角大廈廣場|🛡️ Plaza del Pentágono|🛡️ Esplanade du Pentagone|🛡️ Pentagon-Platz|🛡️ Quảng trường Lầu Năm Góc
 4층 · 펜타곤 광장 => 4F · Pentagon Plaza|4階 · ペンタゴン広場|4层 · 五角大楼广场|4樓 · 五角大廈廣場|P4 · Plaza del Pentágono|4e · Esplanade du Pentagone|4. OG · Pentagon-Platz|Tầng 4 · Quảng trường Lầu Năm Góc
 🌉 금문교 전망 => 🌉 Golden Gate View|🌉 金門橋の眺め|🌉 金门大桥观景|🌉 金門大橋觀景|🌉 Vista del Golden Gate|🌉 Vue sur le Golden Gate|🌉 Blick auf die Golden Gate|🌉 Ngắm cầu Cổng Vàng
