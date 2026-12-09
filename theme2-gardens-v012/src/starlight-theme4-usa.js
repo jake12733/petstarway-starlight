@@ -850,11 +850,10 @@ const SIGNS = {
   }
   function signs() {
     const add = (t, x, y, z, w, kind) => { const s = signSprite(t, w); s.position.set(x, y, z); scene.add(s); if (kind) pickables.push({ mesh: s, kind }); return s; };
-    const li = langIdx(); add(SIGNS.hall[li], 0, wy(13.8), wz(-12), 7.5);
+    const li = langIdx();
+    // 백악관 별빛 기념관 · 펜타곤 · 자유의 여신상 떠 있는 이름표는 뺌 (2026-12-09 태현님 요청)
     add(SIGNS.desk[li], wx(-6.7), H.y + 2.6, wz(-22.1), 2.8, 'desk');
     add(SIGNS.altar[li], wx(6.7), H.y + 2.6, wz(-22.1), 3.0, 'altar');
-    add(SIGNS.pentagon[li], U.pentagon.x, U.pentagon.h + 9, U.pentagon.z, 12);
-    add(SIGNS.liberty[li], U.liberty.x, 52, U.liberty.z, 9);
   }
   function nameSprite(text) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64;
@@ -1402,59 +1401,101 @@ const SIGNS = {
 
   // ---------- 산책로 → 펜타곤 섬 다리 · 펜타곤 정문 (2026-12-09) ----------
   // 산책로 난간 틈(z 18.6~25.4, map v11)에서 출발하는 돌 아치 다리 → 섬 위 포장길 → 원형 광장 → 북서쪽 면의 정문(포르티코). 정문 빛 커튼 = 명예의 전당 입구
-  // ---------- 펜타곤 위 홀로그램 (2026-12-09 태현님 요청) ----------
-  // 건물과 같은 방향의 오각형 고리 5겹 + 오각기둥 벽(스캔선) + 테두리 선 + 아래로 빛기둥 + 떠오르는 빛 알갱이 + 가운데 별. 모두 더하기 섞기(빛처럼 보임)
+  // ---------- 펜타곤 위 홀로그램 (2026-12-09 태현님 요청, v3: 크게 + Blender 모형) ----------
+  // Blender로 만든 펜타곤 축소 모형(tmp/scripts/pent_holo.py → assets/theme4/models/pentagon-holo-v1.glb):
+  // 5겹 고리 · 빛우물 · 방사 복도 10개 · 정문 현관 5개 · 옥상 설비 · 안뜰 정자와 나무. 높이는 3배로 키워 아래에서도 벽과 창이 보이게 함.
+  // 재질: 가장자리 빛(프레넬) + 층마다 창문 불빛 격자 + 흐르는 스캔선 + 아래→위로 지나가는 밝은 띠 + 가끔 글리치 + 건물 윤곽선
   let holo = null;
-  const holoMats = [];
-  function holoMat(color, alpha, mode) {
-    const m = new T.ShaderMaterial({
-      uniforms: { uT: { value: 0 }, uC: { value: new T.Color(color) }, uA: { value: alpha } },
-      vertexShader: 'varying vec3 vP; varying vec2 vU; void main(){ vP = position; vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform float uT; uniform vec3 uC; uniform float uA; varying vec3 vP; varying vec2 vU;
+  const holoU = { uT: { value: 0 }, uMinY: { value: 0 }, uMaxY: { value: 1 } };
+  function holoSurfMat() {
+    return new T.ShaderMaterial({
+      uniforms: { ...holoU },
+      vertexShader: `uniform float uT; varying vec3 vN; varying vec3 vV; varying vec3 vW; varying vec3 vO; varying vec3 vNo;
         void main(){
-          float fl = 0.9 + 0.1 * sin(uT * 23.0) * sin(uT * 7.0);
-          ${mode === 0 ? 'float s = 0.55 + 0.45 * sin(length(vP.xy) * 0.9 - uT * 2.6); float a = uA * s;'
-          : mode === 1 ? 'float s = 0.6 + 0.4 * sin(vP.y * 5.0 - uT * 5.0); float a = uA * s * (1.0 - vU.y) * smoothstep(0.0, 0.08, vU.y);'
-          : 'float s = 0.7 + 0.3 * sin(vP.y * 1.2 - uT * 6.0); float a = uA * s * smoothstep(0.0, 0.25, vU.y) * smoothstep(1.0, 0.6, vU.y);'}
-          gl_FragColor = vec4(uC * (0.6 + 0.6 * s) * fl, a * fl);
+          vO = position; vNo = normal;
+          vec4 w = modelMatrix * vec4(position, 1.0);
+          float g = step(0.985, fract(sin(floor(uT * 6.0) * 91.7) * 4375.5)) * step(0.5, fract(sin(floor(w.y * 1.2) * 12.9 + floor(uT * 6.0)) * 437.5));
+          w.x += g * 0.9;
+          vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz);
+          gl_Position = projectionMatrix * viewMatrix * w;
+        }`,
+      fragmentShader: `uniform float uT; uniform float uMinY; uniform float uMaxY; varying vec3 vN; varying vec3 vV; varying vec3 vW; varying vec3 vO; varying vec3 vNo;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        void main(){
+          float h = clamp((vW.y - uMinY) / max(0.001, uMaxY - uMinY), 0.0, 1.0);
+          float fr = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0);
+          // 창문: 벽(옆면)에만, 층 높이 0.0236 · 창 간격 0.0115 (모형 단위)
+          float wall = 1.0 - smoothstep(0.3, 0.7, abs(vNo.y));
+          float fl = vO.y / 0.0236, along = (abs(vNo.x) > abs(vNo.z) ? vO.z : vO.x) / 0.0115;
+          vec2 cell = vec2(floor(along), floor(fl)); vec2 f = fract(vec2(along, fl));
+          float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.3, f.y) * step(f.y, 0.75);
+          float lit = step(0.35, hash(cell)) * (0.6 + 0.4 * sin(uT * 0.7 + hash(cell + 3.1) * 30.0));
+          float floorLine = (1.0 - smoothstep(0.0, 0.07, f.y)) * 0.6;
+          float windows = wall * (win * lit * 0.55 + floorLine * 0.35) * step(0.004, vO.y);
+          float scan = smoothstep(0.85, 1.0, sin(vW.y * 6.0 - uT * 3.0)) * 0.35;
+          float sweepY = fract(uT * 0.16) * 1.4 - 0.2; float sweep = exp(-pow((h - sweepY) * 12.0, 2.0));
+          float flick = 0.93 + 0.07 * sin(uT * 31.0) * sin(uT * 7.3);
+          float a = (0.05 + fr * 0.6 + windows + scan + sweep * 0.5) * flick;
+          vec3 col = mix(vec3(0.16, 0.5, 1.0), vec3(0.72, 0.96, 1.0), clamp(fr + windows * 0.8 + sweep, 0.0, 1.0)) * (1.0 + sweep * 0.7);
+          gl_FragColor = vec4(col * a, a);
         }`,
       transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false,
     });
-    holoMats.push(m); return m;
+  }
+  function holoLineMat(op) {
+    return new T.ShaderMaterial({
+      uniforms: { ...holoU }, vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `uniform float uT; uniform float uMinY; uniform float uMaxY; varying vec3 vW;
+        void main(){ float h = clamp((vW.y - uMinY) / max(0.001, uMaxY - uMinY), 0.0, 1.0); float sweepY = fract(uT * 0.16) * 1.4 - 0.2; float sweep = exp(-pow((h - sweepY) * 12.0, 2.0));
+          float a = ${op.toFixed(2)} * (0.8 + 0.2 * sin(uT * 2.0 + vW.y * 0.5)) + sweep * 0.7; gl_FragColor = vec4(vec3(0.6, 0.92, 1.0) * a, a); }`,
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false,
+    });
+  }
+  function glowTex() { // 둥근 빛 (가운데 밝고 바깥으로 사라짐)
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(190,240,255,1)'); gr.addColorStop(0.25, 'rgba(90,180,255,.5)'); gr.addColorStop(0.6, 'rgba(40,110,255,.14)'); gr.addColorStop(1, 'rgba(20,60,200,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
   }
   function pentHolo() {
-    const p = U.pentagon, R = 34, Y = p.h + 34, CY = '#5fe0ff';
-    const g = new T.Group(); g.position.set(p.x, Y, p.z); scene.add(g); holo = { g, rings: [], pts: null, star: null, p, Y };
-    // 오각형 점: 화면(XY)에서 만들고 눕히면 건물 꼭짓점 방향(rot + 2πk/5)과 같아짐
+    const p = U.pentagon, R = 52, Y = p.h + 12, VS = 3;
+    const g = new T.Group(); g.position.set(p.x, Y, p.z); scene.add(g);
+    const spin = new T.Group(); g.add(spin);
+    holo = { g, spin, rings: [], pts: null, p, Y };
     const pent = (r) => Array.from({ length: 5 }, (_, k) => { const a = -(p.rot + 2 * Math.PI * k / 5); return new T.Vector2(Math.cos(a) * r, Math.sin(a) * r); });
-    const ringGeo = (r, w) => { const s = new T.Shape(pent(r)); s.holes.push(new T.Path(pent(r - w).reverse())); return new T.ShapeGeometry(s); };
-    [1, 0.82, 0.64, 0.46, 0.3].forEach((f, i) => {
-      const m = new T.Mesh(ringGeo(R * f, i === 0 ? 1.8 : 1.2), holoMat(i % 2 ? '#8fb8ff' : CY, i === 0 ? 0.75 : 0.5, 0));
-      m.rotation.x = -Math.PI / 2; m.position.y = -i * 0.9; m.renderOrder = 5; const pv = new T.Group(); pv.add(m); g.add(pv); holo.rings.push(pv);
-      if (i === 0) pickables.push({ mesh: m, kind: 'pentagon' });
-    });
-    { const m = new T.Mesh(new T.ShapeGeometry(new T.Shape(pent(R * 0.98))), holoMat('#2a6cff', 0.12, 0)); m.rotation.x = -Math.PI / 2; m.position.y = -0.4; m.renderOrder = 4; g.add(m); }
-    // 오각기둥 벽 (바깥 · 안쪽) + 테두리 선
-    const prism = (r, hgt, a) => { const c = new T.CylinderGeometry(r, r, hgt, 5, 1, true, Math.PI / 2 - p.rot); const m = new T.Mesh(c, holoMat(CY, a, 1)); m.position.y = hgt / 2 - 0.6; m.renderOrder = 6; g.add(m); return c; };
-    const outer = prism(R, 9, 0.32); prism(R * 0.46, 6, 0.28);
-    { const lm = new T.LineBasicMaterial({ color: 0x9ff0ff, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }); const e = new T.LineSegments(new T.EdgesGeometry(new T.CylinderGeometry(R, R, 9, 5, 1, false, Math.PI / 2 - p.rot)), lm); e.position.y = 4.5 - 0.6; g.add(e); }
-    // 아래 지붕(안뜰)에서 올라오는 빛기둥
-    { const hgt = Y - p.h - 1, c = new T.CylinderGeometry(R * 0.3, R * 0.12, hgt, 5, 1, true, Math.PI / 2 - p.rot); const m = new T.Mesh(c, holoMat('#4fc8ff', 0.35, 2)); m.position.y = -hgt / 2 - 1; m.renderOrder = 3; g.add(m); }
-    // 가운데 별 (세워서 천천히 돎)
-    { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.6 : 6.2; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } s.closePath();
-      const m = new T.Mesh(new T.ShapeGeometry(s), holoMat('#ffe08a', 0.85, 0)); m.position.y = 7.5; m.renderOrder = 7; g.add(m); holo.star = m; }
+    // 투사대: 빛 원반 + 천천히 도는 가는 오각 고리 2개
+    { const m = new T.Mesh(new T.CircleGeometry(R * 1.2, 64), new T.MeshBasicMaterial({ map: glowTex(), transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.y = -1.0; m.renderOrder = 4; g.add(m); }
+    for (const [f, w, sp] of [[1.14, 0.45, 0.04], [1.22, 0.2, -0.06]]) {
+      const s = new T.Shape(pent(R * f)); s.holes.push(new T.Path(pent(R * f - w).reverse()));
+      const m = new T.Mesh(new T.ShapeGeometry(s), new T.MeshBasicMaterial({ color: 0x8fe6ff, transparent: true, opacity: 0.65, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false }));
+      m.rotation.x = -Math.PI / 2; const pv = new T.Group(); pv.position.y = -0.8; pv.add(m); g.add(pv); holo.rings.push([pv, sp]);
+    }
+    // 지붕에서 올라오는 부드러운 빛기둥 (가장자리로 갈수록 사라짐)
+    { const hgt = Y - p.h - 1.0, geo = new T.CylinderGeometry(R * 1.05, R * 0.55, hgt, 48, 1, true);
+      const mat = new T.ShaderMaterial({ uniforms: { ...holoU }, vertexShader: 'varying vec2 vU; varying vec3 vN; varying vec3 vV; void main(){ vU = uv; vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+        fragmentShader: 'uniform float uT; varying vec2 vU; varying vec3 vN; varying vec3 vV; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float a = pow(f, 3.0) * 0.13 * smoothstep(0.0, 0.35, vU.y) * smoothstep(1.0, 0.75, vU.y) * (0.8 + 0.2 * sin(vU.y * 30.0 - uT * 4.0)); gl_FragColor = vec4(vec3(0.35, 0.72, 1.0) * a, a); }',
+        transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false });
+      const m = new T.Mesh(geo, mat); m.position.y = -hgt / 2 - 1.0; m.renderOrder = 3; g.add(m); }
     // 떠오르는 빛 알갱이
-    { const N = 180, pos = new Float32Array(N * 3), sp = []; for (let i = 0; i < N; i++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R * 0.95; pos[i * 3] = Math.cos(a) * r; pos[i * 3 + 1] = Math.random() * 16 - 2; pos[i * 3 + 2] = Math.sin(a) * r; sp.push(0.6 + Math.random() * 1.6); }
+    { const N = 160, pos = new Float32Array(N * 3), sp = []; for (let i = 0; i < N; i++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R * 0.95; pos[i * 3] = Math.cos(a) * r; pos[i * 3 + 1] = Math.random() * 22 - 1; pos[i * 3 + 2] = Math.sin(a) * r; sp.push(0.5 + Math.random() * 1.2); }
       const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
-      const pts = new T.Points(geo, new T.PointsMaterial({ color: 0xaaf2ff, size: 0.6, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); pts.renderOrder = 8; g.add(pts); holo.pts = { pts, sp }; }
+      const pts = new T.Points(geo, new T.PointsMaterial({ color: 0xbff4ff, size: 0.45, transparent: true, opacity: 0.8, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); pts.renderOrder = 8; g.add(pts); holo.pts = { pts, sp }; }
+    // 펜타곤 모형 → 홀로그램 재질 + 윤곽선. 꼭짓점 방향을 아래 건물과 맞춤
+    loadModel('holo', 'pentagon-holo-v1.glb', (s) => {
+      const base = fitModel(s, R * 2.12, 'len'); base.scale.y = VS; base.rotation.y = -Math.PI / 2 - p.rot;
+      const surf = holoSurfMat(), line = holoLineMat(0.38);
+      const meshes = []; base.traverse((o) => { if (o.isMesh) meshes.push(o); });
+      for (const o of meshes) { o.material = surf; o.castShadow = o.receiveShadow = false; o.renderOrder = 6; const e = new T.LineSegments(new T.EdgesGeometry(o.geometry, 30), line); e.renderOrder = 7; o.add(e); pickables.push({ mesh: o, kind: 'pentagon' }); }
+      spin.add(base);
+      const bb = new T.Box3().setFromObject(base); holoU.uMinY.value = Y + bb.min.y; holoU.uMaxY.value = Y + bb.max.y;
+    });
   }
   function holoTick(t, dt) {
     if (!holo) return;
-    for (const m of holoMats) m.uniforms.uT.value = t;
-    holo.g.position.y = holo.Y + Math.sin(t * 0.6) * 0.8;
-    holo.rings.forEach((r, i) => { r.rotation.y = (i % 2 ? -1 : 1) * t * (0.04 + i * 0.015); });
-    if (holo.star) holo.star.rotation.y = t * 0.7;
-    const P = holo.pts; if (P) { const a = P.pts.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + P.sp[i] * Math.min(dt, 0.1) * 2; if (y > 14) y -= 16; a.setY(i, y); } a.needsUpdate = true; }
+    holoU.uT.value = t;
+    holo.g.position.y = holo.Y + Math.sin(t * 0.6) * 0.5;
+    holo.spin.rotation.y = Math.sin(t * 0.05) * 0.35;
+    for (const [r, sp] of holo.rings) r.rotation.y = t * sp;
+    const P = holo.pts; if (P) { const a = P.pts.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + P.sp[i] * Math.min(dt, 0.1) * 1.6; if (y > 21) y -= 22; a.setY(i, y); } a.needsUpdate = true; }
   }
 
   function pentBridge() {
