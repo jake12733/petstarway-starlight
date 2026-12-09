@@ -88,7 +88,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const texUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme3/tex/${f}`;
   const NICHES = []; let nicheMesh = null, selMarker = null, selected = -1;
   const hallRects = []; // 백악관 실내 가구(안내데스크 · 추억 공방 · 방명록대) 충돌 사각형 [x0, x1, z0, z1]
-  let hallG = null, hallMergeInfo = null; const hallStaff = [];
+  let hallG = null, hallMergeInfo = null; const hallStaff = [], hallFlames = [];
   const ledScreens = [], ledCanvases = []; let ledTick = 0;
   const lightsInside = [], pentMeshes = []; let sea = null;
   const pickables = []; // {mesh, kind}
@@ -856,7 +856,7 @@ const SIGNS = {
       box(G, W2 + 0.06, 0.04, Dp + 0.1, K.marble, 0, 0.97, Z0 + Dp / 2 + 0.05);
       for (const y of [2.1, 3.25, 4.4]) { box(G, W2 - 0.1, 0.05, Dp - 0.04, K.walnut, 0, y, Z0 + Dp / 2); box(G, W2 - 0.2, 0.015, 0.03, K.led, 0, y - 0.034, Z0 + Dp - 0.1); }
       box(G, W2 - 0.2, 0.015, 0.03, K.led, 0, 5.546, Z0 + Dp - 0.1);
-      let ti = 0; for (const y of [0.99, 2.125, 3.275, 4.425]) for (let b = 0; b < 3; b++) for (let k = 0; k < 4; k++) { toy(G, (b * 5 + k * 3 + Math.round(y * 2)) % 7, (b - 1) * (W2 / 3) - 1.2 + k * 0.8, y, Z0 + Dp / 2 + 0.04, ti++); }
+      // 선반 예시 장난감은 뺌 (2026-12-09 태현님 요청) — 실제 상품이 올라갈 자리
       for (const sx of [-1, 1]) column(G, sx * 5.55, 0.38, 6.9);
       box(G, 11.9, 0.34, 0.86, K.cream, 0, 7.07, 0.43); box(G, 11.6, 0.07, 0.8, K.gold, 0, 6.87, 0.43);
       { box(G, 5.0, 1.24, 0.1, K.navy, 0, 6.3, 0.36); const tx = plaqueTex(nm(SIGNS.shop), 'MEMORY WORKSHOP'); box(G, 4.78, 1.15, 0.05, K.gold, 0, 6.3, 0.42); mesh(G, new T.PlaneGeometry(4.6, 0.99), lit(tx, 0.3), 0, 6.3, 0.452); }
@@ -864,10 +864,9 @@ const SIGNS = {
       const BZ = 3.35, BY = 0.92;
       box(G, 3.5, 0.09, 1.35, K.walnut, 0, BY, BZ); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(G, 0.1, BY - 0.05, 0.1, K.cream, sx * 1.62, (BY - 0.05) / 2, BZ + sz * 0.56); box(G, 3.3, 0.04, 1.15, K.walnutD, 0, 0.26, BZ);
       box(G, 3.52, 0.025, 0.02, K.gold, 0, BY - 0.03, BZ + 0.68);
-      { cyl(G, 0.24, 0.26, 0.05, K.gold, -0.85, BY + 0.07, BZ + 0.1); toy(G, 3, -0.93, BY + 0.095, BZ + 0.1, 1); }
+      cyl(G, 0.24, 0.26, 0.05, K.gold, -0.85, BY + 0.07, BZ + 0.1);
       for (const [x, z, k] of [[-1.5, BZ - 0.3, 0], [-1.3, BZ + 0.3, 2], [-1.55, BZ + 0.05, 3]]) cyl(G, 0.06, 0.06, 0.09, TOY[k], x, BY + 0.09, z, 14);
       for (let i = 0; i < 4; i++) { const t = cyl(G, 0.01, 0.01, 0.24, K.walnutD, 0.2 + i * 0.1, BY + 0.055, BZ + 0.42, 6); t.rotation.z = Math.PI / 2; t.rotation.y = 0.25 * i; }
-      toy(G, 1, 0.95, BY + 0.045, BZ + 0.15, 3); toy(G, 6, 1.35, BY + 0.045, BZ - 0.3, 2);
       { cyl(G, 0.1, 0.12, 0.03, K.gold, 1.45, BY + 0.06, BZ + 0.35); const a1 = cyl(G, 0.014, 0.014, 0.5, K.gold, 1.45, BY + 0.3, BZ + 0.35, 8); a1.rotation.z = 0.25; cyl(G, 0.05, 0.11, 0.14, K.shade, 1.36, BY + 0.58, BZ + 0.35, 18); glow(G, 1.36, BY + 0.55, BZ + 0.35, 1.0); }
       for (const sx of [-1, 1]) { const x = sx * 0.85, z = BZ + 1.15; cyl(G, 0.22, 0.22, 0.08, K.velvet, x, 0.66, z, 20); mesh(G, new T.TorusGeometry(0.22, 0.02, 6, 24), K.gold, x, 0.62, z).rotation.x = Math.PI / 2; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.6, l = cyl(G, 0.018, 0.018, 0.62, K.gold, x + Math.cos(a) * 0.15, 0.31, z + Math.sin(a) * 0.15, 6); l.rotation.set(Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12); } solid(G, x - 0.28, x + 0.28, z - 0.28, z + 0.28); }
       // 유리 진열장 2개 (받침 + 금 모서리 + 안에 피규어)
@@ -876,7 +875,7 @@ const SIGNS = {
         const gl = box(G, 1.42, 0.78, 0.84, glass, vx, 1.25, vz); gl.renderOrder = 3;
         for (const ox of [-0.71, 0.71]) for (const oz of [-0.42, 0.42]) box(G, 0.03, 0.8, 0.03, K.gold, vx + ox, 1.25, vz + oz);
         box(G, 1.5, 0.05, 0.92, K.walnutD, vx, 1.665, vz);
-        box(G, 0.34, 0.1, 0.34, K.cream, vx - 0.3, 0.91, vz); toy(G, sx < 0 ? 0 : 4, vx - 0.3, 0.96, vz, sx < 0 ? 1 : 0); toy(G, 5, vx + 0.32, 0.86, vz + 0.1, sx < 0 ? 2 : 5);
+        box(G, 0.4, 0.1, 0.4, K.cream, vx, 0.91, vz);
         glow(G, vx, 1.5, vz, 0.8);
         solid(G, vx - 0.8, vx + 0.8, vz - 0.5, vz + 0.5); hit(G, 1.6, 1.7, 1.0, vx, 0.85, vz, 'shop'); }
       rug(G, 8.4, 4.4, 3.3, rugTex('#5b1a24', '#d4ab52'));
@@ -899,10 +898,10 @@ const SIGNS = {
       deco(G, [[H.x0, -19.6], [-19.6, -14], [-14, -8.4], [-8.4, -5.3], [5.3, 8.4], [8.4, 14], [14, 19.6], [19.6, H.x1]], [-19.6, -14, -8.4, 8.4, 14, 19.6], true); }
     { const G = station(-1); deco(G, [[ZC - H.z1, -11.2], [-11.2, -5.95], [5.95, 11.2], [11.2, ZC - H.z0]], [-11.2, 11.2], true); box(G, 11.9, 0.08, 0.06, K.gold, 0, 9.4, 0.03); frame(G, -5.5, 5.5, 9.8, 11.2, K.trim, 0.06, 0.04);
       const bz = -8.57; box(G, 2.4, 0.08, 0.62, K.walnut, bz, 0.46, 0.55); box(G, 2.3, 0.1, 0.56, K.velvet, bz, 0.55, 0.55); for (const sx of [-1, 1]) box(G, 0.08, 0.42, 0.56, K.walnutD, bz + sx * 1.1, 0.21, 0.55); solid(G, bz - 1.25, bz + 1.25, 0, 0.9);
-      urnPlant(G, 8.57, 0.7); solid(G, 8.15, 9.0, 0.28, 1.12); }
+      }
     { const G = station(1); deco(G, [[H.z0 - ZC, -11.2], [-11.2, -5.95], [5.95, 11.2], [11.2, H.z1 - ZC]], [-11.2, 11.2], true); box(G, 11.9, 0.08, 0.06, K.gold, 0, 9.4, 0.03); frame(G, -5.5, 5.5, 9.8, 11.2, K.trim, 0.06, 0.04);
       const bz = 8.57; box(G, 2.4, 0.08, 0.62, K.walnut, bz, 0.46, 0.55); box(G, 2.3, 0.1, 0.56, K.velvet, bz, 0.55, 0.55); for (const sx of [-1, 1]) box(G, 0.08, 0.42, 0.56, K.walnutD, bz + sx * 1.1, 0.21, 0.55); solid(G, bz - 1.25, bz + 1.25, 0, 0.9);
-      urnPlant(G, -8.57, 0.7); solid(G, -9.0, -8.15, 0.28, 1.12); }
+      }
 
     // ===== 앞쪽 오른편: 방명록대 (옛 제단 자리) =====
     { const G = new T.Group(); G.position.set((U.altar[0] + U.altar[1]) / 2, Y, (U.altar[2] + U.altar[3]) / 2); G.rotation.y = -Math.PI / 2; hallG.add(G);
@@ -912,6 +911,93 @@ const SIGNS = {
       { const tx = plaqueTex(nm(SIGNS.altar), ''); const p = mesh(G, new T.PlaneGeometry(0.62, 0.133), lit(tx, 0.3), 0, 0.82, 0.07); p.rotation.x = -0.1; }
       box(G, 0.66, 0.16, 0.02, K.gold, 0, 0.82, 0.055).rotation.x = -0.1;
       G.updateMatrixWorld(true); solid(G, -0.45, 0.45, -0.35, 0.35); hit(G, 0.8, 1.3, 0.7, 0, 0.65, 0, 'altar'); }
+
+    // ===== 백악관 실내 장식 (2026-12-09 태현님 요청: 썰렁하지 않게) =====
+    // 뒤쪽 벽난로 2개(대리석 + 금테 거울 + 촛대 · 시계) 앞 소파 자리, 계단 양옆 깃발, 앞쪽 왼편 그랜드 피아노,
+    // 가운데 샹들리에 아래 꽃 장식 원탁, 벽마다 콘솔 테이블 + 거울, 구석마다 야자 화분
+    const lacq = new T.MeshPhysicalMaterial({ color: 0x0c0c10, roughness: 0.18, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.08 });
+    const mirrorM = std({ color: 0xc9d3dc, metalness: 0.95, roughness: 0.12 });
+    const soot = std({ color: 0x17120e, roughness: 0.95 });
+    const flameT = canvasTex(64, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h * 0.72, 2, w / 2, h * 0.6, h * 0.55); gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(0.35, 'rgba(255,190,80,0.9)'); gr.addColorStop(0.7, 'rgba(240,90,20,0.45)'); gr.addColorStop(1, 'rgba(200,40,0,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(w / 2, 4); g.quadraticCurveTo(w * 0.95, h * 0.62, w / 2, h - 4); g.quadraticCurveTo(w * 0.05, h * 0.62, w / 2, 4); g.fill(); });
+    const flameM = new T.SpriteMaterial({ map: flameT, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+    const flower = (P, x, y, z, R, n, cols) => { for (let i = 0; i < n; i++) { const u = rnd() * Math.PI * 2, v = Math.acos(1 - rnd() * 0.95), r = R * (0.75 + rnd() * 0.25); sph(P, R * 0.17, cols[i % cols.length], x + Math.sin(v) * Math.cos(u) * r, y + Math.cos(v) * r * 0.9, z + Math.sin(v) * Math.sin(u) * r); } for (let i = 0; i < Math.round(n / 3); i++) { const u = rnd() * Math.PI * 2; sph(P, R * 0.2, K.leaf, x + Math.cos(u) * R * 0.95, y + R * 0.15, z + Math.sin(u) * R * 0.95, 1, 0.45, 1); } };
+    const FL = [K.page, TOY[4], std({ color: 0xc8243a, roughness: 0.6 }), TOY[5], std({ color: 0xf6c8d4, roughness: 0.6 })];
+    const vase = (P, x, y, z, k = 1) => { const pts = []; for (let i = 0; i <= 12; i++) { const s = i / 12; pts.push(new T.Vector2((0.07 + 0.09 * Math.sin(Math.PI * Math.min(1, s * 1.1)) + (s > 0.85 ? (s - 0.85) * 0.5 : 0)) * k, s * 0.36 * k)); } mesh(P, new T.LatheGeometry(pts, 20), K.cream, x, y, z); mesh(P, new T.TorusGeometry(0.1 * k, 0.012 * k, 6, 20), K.gold, x, y + 0.36 * k, z).rotation.x = Math.PI / 2; };
+    const painting = (P, x, y, z, w, h, id) => {
+      box(P, w + 0.3, h + 0.3, 0.09, K.gold, x, y, z + 0.045); box(P, w + 0.08, h + 0.08, 0.03, K.cream, x, y, z + 0.1);
+      const m = std({ color: 0xffffff, roughness: 0.75, emissive: 0xffffff, emissiveIntensity: 0.12 }), pl = mesh(P, new T.PlaneGeometry(w, h), m, x, y, z + 0.118);
+      new T.TextureLoader(LM).load((globalThis.__glbMap || {})['promo-' + id] || `${assetBase}theme4/promo/${id}.jpg`, (tx) => { tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; m.map = tx; m.emissiveMap = tx; m.needsUpdate = true; });
+      box(P, w * 0.45, 0.04, 0.12, K.gold, x, y + h / 2 + 0.24, z + 0.16); glow(P, x, y + h / 2 + 0.1, z + 0.3, Math.max(1.2, w * 0.9));
+      box(P, w * 0.28, 0.14, 0.06, K.gold, x, y + h / 2 + 0.2, z + 0.05); sph(P, 0.07, K.gold, x, y + h / 2 + 0.34, z + 0.05);
+      void pl;
+    };
+    const mirror = (P, x, y, z, w, h) => { box(P, w, h, 0.08, K.gold, x, y, z + 0.04); box(P, w - 0.16, h - 0.16, 0.02, mirrorM, x, y, z + 0.085); box(P, w * 0.3, 0.16, 0.06, K.gold, x, y + h / 2 + 0.06, z + 0.05); sph(P, 0.07, K.gold, x, y + h / 2 + 0.2, z + 0.05); };
+    const candle = (P, x, y, z) => { cyl(P, 0.06, 0.08, 0.03, K.gold, x, y + 0.015, z, 12); cyl(P, 0.014, 0.02, 0.24, K.gold, x, y + 0.15, z, 8); cyl(P, 0.03, 0.03, 0.02, K.gold, x, y + 0.28, z, 10); cyl(P, 0.018, 0.018, 0.14, K.page, x, y + 0.36, z, 8); const f = new T.Sprite(flameM); f.position.set(x, y + 0.46, z); f.scale.set(0.05, 0.09, 1); P.add(f); hallFlames.push({ s: f, w: 0.05, h: 0.09, ph: rnd() * 9 }); glow(P, x, y + 0.46, z, 0.35); };
+    const console2 = (P, x, z, id) => { box(P, 1.7, 0.05, 0.46, K.marble, x, 0.86, z + 0.25); box(P, 1.56, 0.13, 0.4, K.gold, x, 0.77, z + 0.24); for (const s of [-1, 1]) { const l = cyl(P, 0.03, 0.05, 0.72, K.gold, x + s * 0.7, 0.36, z + 0.3, 10); l.rotation.z = s * 0.08; } box(P, 1.5, 0.04, 0.3, K.gold, x, 0.12, z + 0.25);
+      painting(P, x, 2.5, z, 1.45, 1.45, id); vase(P, x, 0.885, z + 0.25, 0.8); flower(P, x, 1.3, z + 0.25, 0.22, 16, FL);
+      for (const s of [-1, 1]) { cyl(P, 0.07, 0.08, 0.03, K.gold, x + s * 0.6, 0.9, z + 0.25, 12); cyl(P, 0.012, 0.012, 0.3, K.gold, x + s * 0.6, 1.05, z + 0.25, 6); cyl(P, 0.06, 0.1, 0.14, K.shade, x + s * 0.6, 1.25, z + 0.25, 16); glow(P, x + s * 0.6, 1.26, z + 0.25, 0.8); } };
+    const palm = (P, x, z) => { urnPlant0(P, x, z); const n = 9; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + rnd() * 0.3, t = 0.55 + rnd() * 0.35; const lf = sph(P, 0.5, K.leaf, x + Math.cos(a) * 0.42, 2.05 - t * 0.25, z + Math.sin(a) * 0.42, 0.22, 0.05, 1.0); lf.rotation.set(0, -a + Math.PI / 2, 0); lf.rotateX(t); } cyl(P, 0.05, 0.07, 1.3, K.walnut, x, 1.3, z, 8); };
+    const urnPlant0 = (P, x, z) => { const pts = []; for (let i = 0; i <= 12; i++) { const s = i / 12; pts.push(new T.Vector2(0.2 + 0.16 * Math.sin(Math.PI * Math.min(1, s * 1.05)), s * 0.75)); } mesh(P, new T.LatheGeometry(pts, 22), K.cream, x, 0, z); mesh(P, new T.TorusGeometry(0.23, 0.028, 8, 24), K.gold, x, 0.75, z).rotation.x = Math.PI / 2; cyl(P, 0.21, 0.21, 0.03, K.walnutD, x, 0.72, z, 16); };
+    const settee = (P, x, z, ry) => { const S2 = new T.Group(); S2.position.set(x, 0, z); S2.rotation.y = ry; P.add(S2);
+      box(S2, 1.75, 0.14, 0.74, K.walnutD, 0, 0.33, 0); box(S2, 1.6, 0.15, 0.62, K.velvet, 0, 0.47, 0.03); box(S2, 1.66, 0.6, 0.14, K.velvet, 0, 0.78, -0.31); box(S2, 1.7, 0.05, 0.16, K.gold, 0, 1.1, -0.31);
+      for (const s of [-1, 1]) { box(S2, 0.13, 0.3, 0.7, K.velvet, s * 0.82, 0.58, 0); box(S2, 0.15, 0.04, 0.72, K.gold, s * 0.82, 0.74, 0); for (const zz of [-0.3, 0.3]) cone(S2, 0.035, 0.26, K.gold, s * 0.78, 0.13, zz).rotation.x = Math.PI; } };
+    const floralTable = (P, x, z, r) => { const pts = []; for (let i = 0; i <= 10; i++) { const s = i / 10; pts.push(new T.Vector2(0.1 + 0.18 * Math.pow(1 - s, 2.2) + (s > 0.9 ? 0.06 : 0), s * 0.74)); } mesh(P, new T.LatheGeometry(pts, 24), K.gold, x, 0, z); cyl(P, r, r, 0.06, K.marble, x, 0.77, z, 40); mesh(P, new T.TorusGeometry(r, 0.025, 6, 40), K.gold, x, 0.77, z).rotation.x = Math.PI / 2;
+      vase(P, x, 0.8, z, 1.25 * Math.max(0.8, r / 0.82)); flower(P, x, 1.25 + r * 0.42, z, r * 0.68, Math.round(80 * r), FL); };
+    // -- 뒤쪽 벽난로 + 소파 자리 --
+    { const G = new T.Group(); G.position.set(0, Y, H.z0); hallG.add(G);
+      for (const c of [-11.2, 11.2]) {
+        box(G, 3.3, 0.06, 0.95, K.marble, c, 0.03, 0.48);
+        for (const s of [-1, 1]) { box(G, 0.42, 1.55, 0.36, K.marble, c + s * 1.28, 0.78, 0.19); box(G, 0.46, 0.08, 0.4, K.gold, c + s * 1.28, 1.52, 0.2); }
+        box(G, 3.0, 0.42, 0.38, K.marble, c, 1.75, 0.2); box(G, 2.2, 0.05, 0.02, K.gold, c, 1.75, 0.395); box(G, 3.45, 0.08, 0.56, K.marble, c, 2.0, 0.28);
+        box(G, 2.14, 1.34, 0.12, soot, c, 0.67, 0.07); box(G, 2.6, 0.04, 0.04, K.gold, c, 0.1, 0.9);
+        for (const [dx, a] of [[-0.25, 0.3], [0.2, -0.25], [0, 0]]) { const lg = cyl(G, 0.07, 0.07, 0.75, K.walnutD, c + dx, 0.14 + (a === 0 ? 0.11 : 0), 0.35, 10); lg.rotation.z = Math.PI / 2; lg.rotation.y = a; }
+        for (const [dx, k] of [[-0.25, 0.85], [0.05, 1.1], [0.32, 0.8]]) { const f = new T.Sprite(flameM); f.position.set(c + dx, 0.42 * k, 0.38); f.scale.set(0.34 * k, 0.6 * k, 1); G.add(f); hallFlames.push({ s: f, w: 0.34 * k, h: 0.6 * k, ph: rnd() * 9 }); }
+        glow(G, c, 0.45, 0.6, 2.4);
+        painting(G, c, 3.7, 0, 2.2, 2.2, c < 0 ? 'b01' : 'b02');
+        candle(G, c - 1.4, 2.04, 0.28); candle(G, c + 1.4, 2.04, 0.28);
+        box(G, 0.34, 0.42, 0.18, K.walnutD, c, 2.25, 0.28); mesh(G, new T.CircleGeometry(0.12, 24), K.page, c, 2.29, 0.372); box(G, 0.38, 0.04, 0.2, K.gold, c, 2.47, 0.28);
+        vase(G, c - 0.75, 2.04, 0.3, 0.55); vase(G, c + 0.75, 2.04, 0.3, 0.55);
+        solid(G, c - 1.75, c + 1.75, 0, 1.0);
+        // 소파 자리: 크림 러그 · 마주 보는 소파 2개 · 대리석 탁자
+        { const rg = new T.Mesh(new T.PlaneGeometry(4.8, 3.9), std({ map: rugTex('#efe3c8', '#bf9440'), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); rg.rotation.x = -Math.PI / 2; rg.position.set(c, 0.012, 3.3); G.add(rg); }
+        settee(G, c - 1.6, 3.3, Math.PI / 2); settee(G, c + 1.6, 3.3, -Math.PI / 2);
+        box(G, 1.2, 0.05, 0.7, K.marble, c, 0.46, 3.3); box(G, 1.1, 0.06, 0.6, K.gold, c, 0.41, 3.3); for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(G, 0.025, 0.025, 0.4, K.gold, c + sx * 0.5, 0.2, 3.3 + sz * 0.26, 6);
+        vase(G, c, 0.485, 3.3, 0.5); flower(G, c, 0.78, 3.3, 0.14, 12, FL);
+        solid(G, c - 2.1, c + 2.1, 2.8, 3.8);
+      }
+      // 바깥쪽 벽 칸: 콘솔 테이블 + 거울, 구석 야자 화분
+      for (const x of [-16.8, 16.8]) { console2(G, x, 0, x < 0 ? 'b09' : 'b13'); solid(G, x - 0.9, x + 0.9, 0, 0.55); }
+      for (const x of [-21.3, 21.3]) { palm(G, x, 0.75); solid(G, x - 0.4, x + 0.4, 0.35, 1.15); }
+    }
+    // -- 계단 양옆 깃발 (성조기 · PetStarway 깃발) --
+    { const usT = canvasTex(380, 200, (g, w, h) => { for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#b22234'; g.fillRect(0, i * h / 13, w, h / 13 + 1); } g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, w * 0.4, h * 7 / 13); g.fillStyle = '#fff'; for (let r = 0; r < 9; r++) for (let c = 0; c < (r % 2 ? 5 : 6); c++) star(g, (c * 2 + (r % 2 ? 2 : 1)) * w * 0.4 / 12, (r + 1) * h * 7 / 13 / 10, 4.5, '#fff'); });
+      const psT = canvasTex(380, 200, (g, w, h) => { g.fillStyle = '#172650'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d9b45a'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); star(g, w / 2, h / 2 - 8, 58, '#e3bf62'); paw(g, w / 2, h / 2 - 4, 24, '#172650'); g.fillStyle = '#f2d58e'; g.font = '700 22px Georgia, serif'; g.textAlign = 'center'; g.fillText('PETSTARWAY', w / 2, h - 26); });
+      const flagGeo = () => { const g = new T.PlaneGeometry(1.35, 0.85, 18, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) + 0.675, y = p.getY(i); p.setZ(i, Math.sin(x * 5.2) * 0.07 * (x / 1.35)); p.setY(i, y - x * x * 0.28); } g.translate(0.675, 0, 0); g.computeVertexNormals(); return g; };
+      for (const [sx, tx] of [[-1, usT], [1, psT]]) { const x = sx * 6.3, z = -40.3;
+        cyl(hallG, 0.28, 0.32, 0.08, K.gold, x, Y + 0.04, z, 20); cyl(hallG, 0.12, 0.2, 0.25, K.gold, x, Y + 0.2, z, 16); cyl(hallG, 0.025, 0.025, 3.1, K.gold, x, Y + 1.85, z, 8); sph(hallG, 0.06, K.gold, x, Y + 3.45, z); cone(hallG, 0.05, 0.16, K.gold, x, Y + 3.58, z);
+        const f = new T.Mesh(flagGeo(), std({ map: tx, side: T.DoubleSide, roughness: 0.85 })); f.position.set(x, Y + 2.9, z); f.rotation.y = sx < 0 ? Math.PI + 0.35 : -0.35; hallG.add(f);
+        hallRects.push([x - 0.35, x + 0.35, z - 0.35, z + 0.35]); } }
+    // -- 가운데 샹들리에 아래 꽃 원탁 · 앞쪽 오른편 작은 꽃 탁자 --
+    { const P = new T.Group(); P.position.set(0, Y, 0); hallG.add(P); floralTable(P, 0, -31.44, 0.82); hallRects.push([-0.95, 0.95, -32.39, -30.49]); }
+    // -- 앞쪽 왼편 그랜드 피아노 --
+    { const P = new T.Group(); P.position.set(-12.6, Y, -24.0); P.rotation.y = Math.PI * 0.78; hallG.add(P);
+      const outline = (() => { const s = new T.Shape(); s.moveTo(-0.76, 0); s.lineTo(-0.76, 1.95); s.bezierCurveTo(-0.76, 2.15, -0.25, 2.2, -0.12, 1.95); s.bezierCurveTo(0.05, 1.55, 0.2, 1.05, 0.76, 0.85); s.lineTo(0.76, 0); s.closePath(); return s; })();
+      const ex = (d) => { const g = new T.ExtrudeGeometry(outline, { depth: d, bevelEnabled: false, curveSegments: 18 }); g.rotateX(-Math.PI / 2); return g; };
+      mesh(P, ex(0.32), lacq, 0, 0.62, 0); mesh(P, ex(0.02), K.gold, 0, 0.935, 0).scale.set(0.985, 1, 0.985);
+      { const lid = new T.Mesh(ex(0.03), lacq); lid.geometry.translate(0.76, 0, 0); lid.position.set(-0.76, 0.96, 0); lid.rotation.z = 0.62; P.add(lid); }
+      cyl(P, 0.012, 0.012, 0.62, K.gold, 0.25, 1.27, -1.1, 6);
+      const keysT = canvasTex(512, 64, (g, w, h) => { g.fillStyle = '#f7f3ea'; g.fillRect(0, 0, w, h); g.strokeStyle = '#9a948a'; g.lineWidth = 1; const n = 52; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * w / n, 0); g.lineTo(i * w / n, h); g.stroke(); } g.fillStyle = '#111'; for (let i = 0; i < n - 1; i++) { if ([2, 6].includes(i % 7)) continue; g.fillRect((i + 0.68) * w / n, 0, w / n * 0.64, h * 0.6); } }, 1, 1);
+      box(P, 1.44, 0.05, 0.26, std({ map: keysT, roughness: 0.4 }), 0, 0.8, 0.12); for (const s of [-1, 1]) box(P, 0.08, 0.16, 0.3, lacq, s * 0.76, 0.8, 0.12); box(P, 1.6, 0.06, 0.32, lacq, 0, 0.74, 0.12);
+      { const md = box(P, 1.0, 0.3, 0.02, lacq, 0, 1.12, -0.12); md.rotation.x = -0.25; box(P, 0.5, 0.36, 0.005, K.page, 0, 1.13, -0.105).rotation.x = -0.25; }
+      for (const [x, z] of [[-0.62, -0.05], [0.62, -0.05], [-0.5, -1.75]]) { cyl(P, 0.06, 0.045, 0.62, lacq, x, 0.31, -z * -1, 12); sph(P, 0.04, K.gold, x, 0.03, -z * -1); }
+      box(P, 0.22, 0.4, 0.06, lacq, 0, 0.22, 0.5 * -1 + 0.2); for (const dx of [-0.05, 0, 0.05]) box(P, 0.025, 0.012, 0.09, K.gold, dx, 0.06, -0.15);
+      // 의자
+      box(P, 0.9, 0.08, 0.36, lacq, 0, 0.5, 0.72); box(P, 0.84, 0.05, 0.3, K.velvet, 0, 0.56, 0.72); for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(P, 0.025, 0.02, 0.46, lacq, sx * 0.38, 0.23, 0.72 + sz * 0.13, 6);
+      solid(P, -0.85, 0.85, -2.1, 0.95); }
+    // -- 서 · 동쪽 벽 남는 칸: 콘솔 테이블 + 거울, 앞 구석 야자 --
+    { const G = station(-1); console2(G, 8.57, 0, 'b18'); painting(G, -8.57, 2.75, 0, 1.9, 1.9, 'b11'); solid(G, 7.7, 9.45, 0, 0.55); palm(G, -13.9, 0.8); solid(G, -14.3, -13.5, 0.4, 1.2); }
+    { const G = station(1); console2(G, -8.57, 0, 'b19'); painting(G, 8.57, 2.75, 0, 1.9, 1.9, 'b36'); solid(G, -9.45, -7.7, 0, 0.55); palm(G, 13.9, 0.8); solid(G, 13.5, 14.3, 0.4, 1.2); }
+    { const G = new T.Group(); G.position.set(0, Y, 0); hallG.add(G); floralTable(G, 15.6, -23.4, 0.55); hallRects.push([15.0, 16.2, -24.0, -22.8]); }
 
     mergeHall();
   }
@@ -2008,6 +2094,7 @@ const SIGNS = {
         for (const fl2 of phFlames) { const k = 0.85 + Math.sin(t * 9 + fl2.userData.ph) * 0.1 + Math.sin(t * 23 + fl2.userData.ph * 2) * 0.05; fl2.scale.set(0.3 * k, 0.48 * k, 1); }
       }
     }
+    if (!phInside && hallFlames.length && Math.abs(player.x) < 40 && player.z < 0) for (const f of hallFlames) { const k = 0.88 + Math.sin(t * 9 + f.ph) * 0.08 + Math.sin(t * 23 + f.ph * 2) * 0.05; f.s.scale.set(f.w * (1.9 - k), f.h * k, 1); }
     setWhere(whereName());
     // 전광판: 홍보 그림 · 영상 갱신 (ledUpdate)
     if (ledCanvases.length && !phInside) ledUpdate(t);
