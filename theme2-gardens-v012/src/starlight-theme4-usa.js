@@ -474,14 +474,18 @@ const SIGNS = {
   function pEnd(g, w, h, t, lt, key) {
     const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0d1240'); gr.addColorStop(1, '#3a1658'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 26; i++) { const a = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.7 + i * 1.3)); g.fillStyle = `rgba(255,240,210,${a})`; g.fillRect((i * 0.381 % 1) * w, (i * 0.617 % 1) * h, 2, 2); }
+    // 별 · 로고 · 문구 · 주소를 위아래로 쌓아서 가운데 정렬 (칸 모양마다 겹치지 않게)
     const m = Math.min(w, h), k = Math.min(1, lt / 0.6), wide = w > h * 1.3;
-    const cy = wide ? h * 0.32 : h * 0.3;
-    g.save(); g.translate(w / 2, cy); g.rotate(Math.sin(t) * 0.08); g.shadowColor = '#ffcf6e'; g.shadowBlur = 18; star(g, 0, 0, m * 0.15 * (0.6 + 0.4 * k), '#ffd36e'); g.restore();
+    const tf = Math.round(Math.min(m * (wide ? 0.2 : 0.17), w * 0.16)), fs = Math.round(Math.min(m * (wide ? 0.08 : 0.072), w * 0.075)), uf = Math.round(fs * 0.8), sr = m * (wide ? 0.11 : 0.1);
+    g.font = `700 ${fs}px "Pretendard", system-ui, sans-serif`; const lines = pWrap(g, pTxt(key), w * 0.86).slice(0, 3);
+    const gap = fs * 0.5, total = sr * 2 + gap + tf + gap + lines.length * fs * 1.25 + gap + uf; let y = Math.max(fs * 0.4, (h - total) / 2);
+    g.save(); g.translate(w / 2, y + sr); g.rotate(Math.sin(t) * 0.08); g.shadowColor = '#ffcf6e'; g.shadowBlur = 18; star(g, 0, 0, sr * (0.6 + 0.4 * k), '#ffd36e'); g.restore();
+    y += sr * 2 + gap;
     g.globalAlpha = k; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#fff'; g.font = `900 ${Math.round(m * (wide ? 0.2 : 0.17))}px Georgia, "Pretendard", serif`; g.fillText('PetStarway', w / 2, cy + m * (wide ? 0.33 : 0.3), w * 0.92);
-    const fs = Math.round(m * (wide ? 0.085 : 0.075)); g.font = `700 ${fs}px "Pretendard", system-ui, sans-serif`; g.fillStyle = '#f3d9a8';
-    pWrap(g, pTxt(key), w * 0.88).slice(0, 3).forEach((ln, i) => g.fillText(ln, w / 2, cy + m * (wide ? 0.55 : 0.5) + i * fs * 1.25));
-    g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `600 ${Math.round(fs * 0.85)}px "Pretendard", system-ui, sans-serif`; g.fillText('petstarway.com', w / 2, h - fs * 1.1);
+    g.fillStyle = '#fff'; g.font = `900 ${tf}px Georgia, "Pretendard", serif`; g.fillText('PetStarway', w / 2, y + tf / 2, w * 0.92); y += tf + gap;
+    g.font = `700 ${fs}px "Pretendard", system-ui, sans-serif`; g.fillStyle = '#f3d9a8';
+    lines.forEach((ln) => { g.fillText(ln, w / 2, y + fs * 0.62); y += fs * 1.25; }); y += gap;
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `600 ${uf}px "Pretendard", system-ui, sans-serif`; g.fillText('petstarway.com', w / 2, y + uf / 2);
     g.globalAlpha = 1; g.textAlign = 'left';
   }
   function drawClip(g, w, h, t, clip) {
@@ -499,8 +503,9 @@ const SIGNS = {
   function drawPhoto(g, w, h, t, list) {
     const D = 9, n = list.length, i = Math.floor(t / D), lt = t - i * D, id = list[((i % n) + n) % n], prev = list[(((i - 1) % n) + n) % n];
     pShot(g, w, h, id, lt, D, i);
-    if (lt < 0.8) { g.globalAlpha = 1 - lt / 0.8; pShot(g, w, h, prev, lt + D, D, i - 1); g.globalAlpha = 1; }
-    pCaption(g, w, h, pTxt(PROMO_CAP[id]), 1, 0); pBadge(g, w, h, false);
+    const f = Math.min(1, lt / 0.8);
+    if (f < 1) { g.globalAlpha = 1 - f; pShot(g, w, h, prev, lt + D, D, i - 1); g.globalAlpha = 1; pCaption(g, w, h, pTxt(PROMO_CAP[prev]), 1 - f, 0); }
+    pCaption(g, w, h, pTxt(PROMO_CAP[id]), f, 0); pBadge(g, w, h, false);
   }
   function leds(root) {
     promoLoad();
