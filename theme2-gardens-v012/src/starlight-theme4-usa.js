@@ -1435,7 +1435,8 @@ const SIGNS = {
           float flick = 0.93 + 0.07 * sin(uT * 31.0) * sin(uT * 7.3);
           float gl = step(0.97, fract(sin(floor(uT * 5.0) * 91.7) * 4375.5)) * step(0.6, fract(sin(floor(vW.y * 0.8) * 12.9 + floor(uT * 5.0)) * 437.5));
           float under = mix(0.18, 1.0, step(-0.5, vNo.y));
-          float a = (0.035 + fr * 0.42 + windows * 0.75 + scan * 0.6 + sweep * 0.35 + gl * 0.25) * flick * under;
+          float roof = step(0.5, vNo.y) * 0.16;
+          float a = (0.06 + roof + fr * 0.6 + windows * 1.1 + scan * 0.7 + sweep * 0.45 + gl * 0.25) * flick * under;
           vec3 col = mix(vec3(0.16, 0.5, 1.0), vec3(0.72, 0.96, 1.0), clamp(fr + windows * 0.8 + sweep, 0.0, 1.0)) * (1.0 + sweep * 0.7);
           gl_FragColor = vec4(col * a, a);
         }`,
@@ -1459,8 +1460,10 @@ const SIGNS = {
   function pentHolo() {
     const p = U.pentagon, R = 52, Y = p.h + 12, VS = 2;
     const g = new T.Group(); g.position.set(p.x, Y, p.z); scene.add(g);
-    const spin = new T.Group(); g.add(spin);
-    holo = { g, spin, rings: [], pts: null, p, Y };
+    // 아래에서 올려다보면 바닥면만 보여서, 모형을 보는 사람 쪽으로 26° 기울이고 천천히 따라 돌게 함 (윗면 5겹 고리가 보임)
+    const tilt = new T.Group(); tilt.rotation.order = 'YXZ'; tilt.position.y = 6; g.add(tilt);
+    const spin = new T.Group(); tilt.add(spin);
+    holo = { g, tilt, spin, rings: [], pts: null, p, Y, yaw: null };
     const pent = (r) => Array.from({ length: 5 }, (_, k) => { const a = -(p.rot + 2 * Math.PI * k / 5); return new T.Vector2(Math.cos(a) * r, Math.sin(a) * r); });
     // 투사대: 빛 원반 + 천천히 도는 가는 오각 고리 2개
     { const m = new T.Mesh(new T.CircleGeometry(R * 1.2, 64), new T.MeshBasicMaterial({ map: glowTex(), transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.y = -1.0; m.renderOrder = 4; g.add(m); }
@@ -1482,7 +1485,7 @@ const SIGNS = {
     // 펜타곤 모형 → 홀로그램 재질 + 윤곽선. 꼭짓점 방향을 아래 건물과 맞춤
     loadModel('holo', 'pentagon-holo-v1.glb', (s) => {
       const base = fitModel(s, R * 2.12, 'len'); base.scale.y = VS; base.rotation.y = -Math.PI / 2 - p.rot;
-      const surf = holoSurfMat(), line = holoLineMat(0.3);
+      const surf = holoSurfMat(), line = holoLineMat(0.5);
       const meshes = []; base.traverse((o) => { if (o.isMesh) meshes.push(o); });
       // 먼저 깊이만 그려서(색 없음) 앞쪽 면만 빛나게 함 — 겹친 벽이 전부 더해져 하얗게 타는 것 방지
       const depthM = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
@@ -1496,7 +1499,9 @@ const SIGNS = {
     if (!holo) return;
     holoU.uT.value = t;
     holo.g.position.y = holo.Y + Math.sin(t * 0.6) * 0.5;
-    holo.spin.rotation.y = Math.sin(t * 0.05) * 0.35;
+    { const want = Math.atan2(camera.position.x - holo.g.position.x, camera.position.z - holo.g.position.z);
+      if (holo.yaw == null) holo.yaw = want; let d = want - holo.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); holo.yaw += d * Math.min(1, dt * 0.8);
+      holo.tilt.rotation.y = holo.yaw; holo.tilt.rotation.x = 0.45; holo.spin.rotation.y = -holo.yaw + Math.sin(t * 0.05) * 0.3; }
     for (const [r, sp] of holo.rings) r.rotation.y = t * sp;
     const P = holo.pts; if (P) { const a = P.pts.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + P.sp[i] * Math.min(dt, 0.1) * 1.6; if (y > 21) y -= 22; a.setY(i, y); } a.needsUpdate = true; }
   }
