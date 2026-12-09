@@ -21,3 +21,12 @@ No existing artwork, brand or logo is copied; styles are only period references 
 - p16.jpg: black cat with yellow eyes, Venetian Renaissance, in the style of Titian; gold brocade doge robe with ermine collar and a horned doge cap
 - p17.jpg: border collie dog, French Second Empire; black tailcoat, white waistcoat, top hat in paw, monocle on a chain
 - p18.jpg: calico cat, French Rococo, in the style of Elisabeth Vigee Le Brun; straw hat with flowers and ribbons, white muslin dress with blue sash
+
+## Stained glass windows (colombarium hall altars)
+
+Generated 2026-12-09 with Tripo Studio image generation (Nano Banana 2) from our own prompts.
+
+- sg1.jpg: hall 1, a noble golden retriever dog sitting proudly (deep sapphire blue and ruby red)
+- sg2.jpg: hall 2, an elegant white and grey cat sitting gracefully with its tail curled (emerald green and amethyst purple)
+- sg3.jpg: hall 3, a gentle lop-eared rabbit sitting among flowers (rose pink and turquoise)
+- sg4.jpg: hall 4, a majestic scarlet macaw parrot perched on a flowering branch (amber gold and cobalt blue)
