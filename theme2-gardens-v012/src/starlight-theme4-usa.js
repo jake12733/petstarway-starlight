@@ -2604,7 +2604,9 @@ const SIGNS = {
   }
   function ovLabels() {
     if (ovLbl) return ovLbl;
-    ovLbl = new T.Group(); ovLbl.visible = false; scene.add(ovLbl);
+    ovLbl = new T.Group(); ovLbl.visible = false;
+    // 펜타곤 실내 묶음(phGroup) 안에 넣어야 실내 전환 · 문 그리기(setOutdoor)가 숨기거나 바깥에서 다시 켜지 않음. 좌표는 그대로 월드 기준
+    if (phGroup) { ovLbl.position.set(-PHL.x, 0, -PHL.z); phGroup.add(ovLbl); } else scene.add(ovLbl);
     const L = (k, fn, x, y, z, s = 34) => ovLbl.add(ovLabel(k, fn, x, y, z, s));
     // 펜타곤 내부를 위에서 (지붕 · 천장은 잘라서 안 그림). 이름표도 자르는 높이(4.9m)보다 아래에 둠
     L('rot', () => OV_TXT.rot[langIdx()], PHL.x, 4.3, PHL.z + PH_DIM.cz + 1, 24);
