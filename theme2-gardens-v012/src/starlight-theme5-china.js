@@ -8,6 +8,7 @@
 // 좌표: x 동쪽, y 위, z 남쪽(+z = 남쪽, 천안문 광장 쪽). 단위 m.
 import { makeVisitor, measuredCharacter } from './actors.js';
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
+import { Water } from '../vendor/jsm/objects/Water.js';
 
 export const CHINA = {
   ver: 'v2',
@@ -126,7 +127,8 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     if (z < -150) return 0;
     const d = hillD(x, z); if (d <= HILL.d0 || d >= HILL.d1) return 0;
     const t = (d - HILL.d0) / (HILL.d1 - HILL.d0), n = fbm2(x / 90 + 2.3, z / 90 - 4.1), n2 = fbm2(x / 28 - 1, z / 28 + 7);
-    return Math.pow(Math.sin(Math.PI * t), 1.5) * (40 + 84 * n + 14 * n2) * sstep(-140, -96, z);
+    const rg = 1 - Math.abs(fbm2(x / 62 + 9.1, z / 62 - 2.3) * 2 - 1), n3 = fbm2(x / 19 + 4.4, z / 19 + 1.9);
+    return Math.pow(Math.sin(Math.PI * t), 1.5) * (36 + 80 * n + 14 * n2 + 22 * rg * rg * rg + 6 * (n3 - 0.5)) * sstep(-140, -96, z);
   }
   function groundAt(x, z) { if (Math.hypot(x, z) >= MT.r0) return mountH(x, z); if (z < RIVER.z1 && z > RIVER.z0 && (z < -128 || Math.abs(x) > 112)) return -2.2; return hillH(x, z); }
   function makePath(raw, step, passes = 4) {
@@ -299,7 +301,26 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     M.lattice2 = new T.MeshStandardMaterial({ map: latticeTex2(), emissive: 0xffffff, roughness: 0.7 }); M.lattice2.emissiveMap = M.lattice2.map; M.lattice2.emissiveIntensity = 0.55;
     M.earth = new T.MeshStandardMaterial({ map: earthTex(), roughness: 1 });
     M.terra = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true });
-    M.water = new T.MeshStandardMaterial({ color: 0x0f1c26, roughness: 0.28, metalness: 0.5, envMapIntensity: 0.18 });
+    M.water = new T.MeshStandardMaterial({ color: 0x03090c, roughness: 0.04, metalness: 0, envMapIntensity: 1.7 });
+    {
+      const wn = loadTex(texUrl3('waternormals.jpg'), 1, false);
+      M.water.customProgramCacheKey = () => 't5-water';
+      M.water.onBeforeCompile = (s) => {
+        s.uniforms.tWN = { value: wn }; s.uniforms.wT = WT;
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tWN;uniform float wT;varying vec3 vWP;')
+          .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+            {
+              float wd=length(vWP-cameraPosition);
+              vec2 uA=vWP.xz/9.+vec2(wT*.018,wT*.011),uB=vWP.xz/3.7+vec2(-wT*.014,wT*.021),uC=vWP.xz/1.3+vec2(wT*.03,-wT*.02);
+              vec3 nA=texture2D(tWN,uA).rgb*2.-1.,nB=texture2D(tWN,uB).rgb*2.-1.,nC=texture2D(tWN,uC).rgb*2.-1.;
+              float k=mix(.2,.05,smoothstep(15.,220.,wd));
+              vec2 dn=(nA.xy+nB.xy*.8+nC.xy*.35)*k;
+              vec3 nw=normalize(vec3(dn.x,1.,dn.y));
+              normal=normalize((viewMatrix*vec4(nw,0.)).xyz);
+            }`);
+      };
+    }
     M.basin = new T.MeshStandardMaterial({ color: 0x1c2a2c, roughness: 1 });
     M.city = cityMat();
     M.cityGround = new T.MeshStandardMaterial({ color: 0x4c4744, roughness: 1 });
@@ -398,6 +419,55 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   // ---------- 지형 메쉬 ----------
   // 가까운 땅: 잔디 · 바위 질감을 경사에 따라 섞음 (세계 좌표 uv), 숲 색은 정점 색. 먼 산: 정점 색만
   let terrainMat = null;
+  const WT = { value: 0 };
+  const NOISE_GLSL = `
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.;a*=.5;}return s;}
+float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));vec2 c=o+vec2(h21(i+o),h21(i+o+7.1))*.8+.1;float r=.5+.4*h21(i+o+3.3);m=min(m,length(f-c)/r);}return 1.-clamp(m,0.,1.);}
+`;
+  // 산: 숲(나무 수관 무늬) · 풀밭 · 흙 · 바위(가파른 곳)를 섞고, 수관 · 바위 굴곡을 빛에 반영
+  const hillMats = {};
+  function hillMaterial(far) {
+    if (hillMats[far ? 1 : 0]) return hillMats[far ? 1 : 0];
+    const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0 });
+    const g = loadTex(texUrl3('grass-color.jpg'), 1), d = loadTex(texUrl3('dirt-color.jpg'), 1), r = loadTex(texUrl5('gw-rock-color.jpg'), 1);
+    mat.customProgramCacheKey = () => 't5-hill-' + (far ? 1 : 0);
+    mat.onBeforeCompile = (s) => {
+      s.uniforms.tG = { value: g }; s.uniforms.tD = { value: d }; s.uniforms.tR = { value: r };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying vec3 vWN;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG;uniform sampler2D tD;uniform sampler2D tR;varying vec3 vWP;varying vec3 vWN;' + NOISE_GLSL)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float hDist=length(vWP-cameraPosition);
+          float hNear=1.-smoothstep(60.,320.,hDist);
+          float hSlope=1.-clamp(vWN.y,0.,1.);
+          float hMac=fb(vWP.xz/110.);
+          float hRock=smoothstep(.34,.56,hSlope+(fb(vWP.xz/16.)-.5)*.42+(hMac-.5)*.18);
+          float hForest=smoothstep(.36,.58,fb(vWP.xz/46.+3.)+(.5-hSlope)*.25)*(1.-hRock);
+          float hCr=crown(vWP.xz/${far ? '9.0' : '3.4'});
+          float hCr2=crown(vWP.xz/${far ? '23.0' : '7.9'}+11.);
+          float hCan=max(hCr,hCr2*.85);
+          vec3 forestC=mix(vec3(.018,.034,.016),mix(vec3(.06,.1,.035),vec3(.085,.11,.04),hMac),hCan)*(.75+.5*fb(vWP.xz/13.));
+          vec3 rockTex=texture2D(tR,vec2(vWP.x+vWP.z,vWP.y)/10.).rgb;
+          vec3 rockC=mix(vec3(.2,.19,.17),rockTex*vec3(.62,.6,.58),hNear*.8)*(.45+.95*fb(vWP.xz/5.+vec2(0.,vWP.y/3.)));
+          vec3 grassC=mix(vec3(.08,.1,.04),texture2D(tG,vWP.xz/6.).rgb*vec3(.55,.6,.42),hNear);
+          vec3 dirtC=mix(vec3(.12,.1,.07),texture2D(tD,vWP.xz/8.).rgb*.7,hNear);
+          vec3 hCol=mix(grassC,dirtC,smoothstep(.55,.82,fb(vWP.xz/22.+5.))*.6);
+          hCol=mix(hCol,forestC,hForest);
+          hCol=mix(hCol,rockC,hRock);
+          hCol*=mix(.55,1.,smoothstep(-8.,40.,vWP.y));
+          diffuseColor.rgb=hCol*1.15;`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          {
+            float hb=(hForest*hCan*${far ? '2.2' : '0.4'}+hRock*(rockTex.g*2.2+fb(vWP.xz/4.+vec2(0.,vWP.y/2.))*1.2));
+            vec3 sX=dFdx(-vViewPosition),sY=dFdy(-vViewPosition);vec3 vN=normal;
+            vec3 R1=cross(sY,vN),R2=cross(vN,sX);float fD=dot(sX,R1)*faceDirection;
+            vec3 vG=sign(fD)*(dFdx(hb)*R1+dFdy(hb)*R2);
+            normal=normalize(mix(vN,normalize(abs(fD)*vN-vG),${far ? '0.8' : '0.9*(1.-smoothstep(150.,600.,hDist))'}));
+          }`);
+    };
+    return (hillMats[far ? 1 : 0] = mat);
+  }
   function terrainMaterial(detail) {
     const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
     if (!detail) return mat;
@@ -1518,13 +1588,13 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     for (const [a, b] of [[-1000, HOLE_C.x0], [HOLE_C.x1, 1000]]) concB.quad([a, -2.4, RIV.z1], [b, -2.4, RIV.z1], [b, -0.1, RIV.z1], [a, -0.1, RIV.z1], [0, 0, -1]);
     // 언덕 띠 (만리장성 능선)
     {
-      const st = 5, x0 = -440, x1 = 440, z0 = -150, z1 = 440, nx = (x1 - x0) / st, nz = (z1 - z0) / st, hp = [], hh = [], hi = [];
+      const st = 4, x0 = -440, x1 = 440, z0 = -150, z1 = 440, nx = (x1 - x0) / st, nz = (z1 - z0) / st, hp = [], hh = [], hi = [];
       for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + i * st, z = z0 + j * st, h = hillH(x, z); hh.push(h); hp.push(x, h > 0.05 ? h : 0.02, z); }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c2 = a + nx + 1, d = c2 + 1; if (Math.max(hh[a], hh[b], hh[c2], hh[d]) <= 0.05) { const cx = x0 + (i + 0.5) * st, cz = z0 + (j + 0.5) * st; if (cz < RIV.z1 + 3 || hillD(cx, cz) >= HILL.d1 || (cx > HOLE_C.x0 - 2 && cx < HOLE_C.x1 + 2 && cz < HOLE_C.z1 + 2)) continue; } hi.push(a, c2, b, b, c2, d); }
       const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(hp, 3)); hg.setIndex(hi); hg.computeVertexNormals();
       const hn = hg.attributes.normal.array, hcol = []; for (let k = 0; k < hp.length / 3; k++) { const tc = terrainColor(hp[k * 3 + 1] * 0.8, hn[k * 3 + 1], hp[k * 3], hp[k * 3 + 2]); hcol.push(tc[0] * 0.6, tc[1] * 0.58, tc[2] * 0.68); }
       hg.setAttribute('color', new T.Float32BufferAttribute(hcol, 3));
-      const hm = new T.Mesh(hg, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); hm.name = 't5-hills'; scene.add(hm);
+      const hm = new T.Mesh(hg, hillMaterial(false)); hm.receiveShadow = true; hm.name = 't5-hills'; scene.add(hm);
     }
     // 먼 산 (가운데는 땅 아래로)
     const N = 120, S = 6800 / N, pos = [], col = [], idx = [];
@@ -1533,7 +1603,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const nr = g.attributes.normal.array; for (let k = 0; k < pos.length / 3; k++) { const cc = terrainColor(pos[k * 3 + 1] - 60, nr[k * 3 + 1], pos[k * 3], pos[k * 3 + 2]); col.push(cc[0] * 0.5, cc[1] * 0.5, cc[2] * 0.6); }
     g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-    const fm = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); fm.name = 't5-mountains'; scene.add(fm);
+    const fm = new T.Mesh(g, hillMaterial(true)); fm.name = 't5-mountains'; scene.add(fm);
   }
   // ---- 성곽 안 땅 (풀밭 · 연못 · 갱 자리는 구멍) ----
   function compoundGround() {
@@ -2053,7 +2123,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
           const arr = VE[t]; if (!arr.length) continue;
           const nNear = arr.filter((a) => !a[7]).length;
           const mats = new Float32Array(arr.length * 16), cols = new Float32Array(arr.length * 3), cols2 = new Float32Array(arr.length * 3);
-          arr.forEach(([x, y, z, sx, sy, ry, h], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); s.set(sx, sy, sx); m4.compose(v, q, s); m4.toArray(mats, i * 16); const tt = 0.9 + h * 0.18; c.setRGB(tt * (0.94 + h * 0.08), tt, tt * (0.9 + (1 - h) * 0.1)); c.toArray(cols, i * 3); c.multiplyScalar(1.12); c.toArray(cols2, i * 3); });
+          arr.forEach(([x, y, z, sx, sy, ry, h], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); s.set(sx, sy, sx); m4.compose(v, q, s); m4.toArray(mats, i * 16); const tt = 0.9 + h * 0.18; c.setRGB(tt * (0.94 + h * 0.08), tt, tt * (0.9 + (1 - h) * 0.1)); c.toArray(cols, i * 3); c.multiplyScalar(0.72); c.toArray(cols2, i * 3); });
           const hm = PM[t].material; hm.roughness = 0.92; hm.metalness = 0; windify(hm);
           const hi = new T.InstancedMesh(PM[t].geometry, hm, Math.max(1, nNear)); hi.instanceColor = new T.InstancedBufferAttribute(new Float32Array(Math.max(1, nNear) * 3), 3); hi.castShadow = true; hi.receiveShadow = true; hi.name = 't5-trees'; hi.frustumCulled = false; scene.add(hi);
           const cd = new T.InstancedMesh(cardGeo(t), cardMat, arr.length); cd.instanceColor = new T.InstancedBufferAttribute(new Float32Array(arr.length * 3), 3); cd.castShadow = false; cd.receiveShadow = false; cd.name = 't5-trees-card'; cd.frustumCulled = false; scene.add(cd);
@@ -2113,7 +2183,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   // ---------- 세계 짓기 ----------
   function finishBuilders() {
     const add = (b, mat, parent = scene, shadow = true, name = '') => { if (b.empty) return null; const m = new T.Mesh(b.geo(), mat); m.castShadow = shadow; m.receiveShadow = true; m.name = name; parent.add(m); return m; };
-    if (!M.gwStone) { M.gwStone = M.stone.clone(); M.gwStone.color.setHex(0xfff4e6); M.gwStone.emissive = new T.Color(0xb89870); M.gwStone.emissiveMap = M.stone.map; M.gwStone.emissiveIntensity = 1.05; M.gwFloor = M.floor.clone(); M.gwFloor.emissive = new T.Color(0xa07a4c); M.gwFloor.emissiveMap = M.floor.map; M.gwFloor.emissiveIntensity = 0.8; }
+    if (!M.gwStone) { M.gwStone = M.stone.clone(); M.gwStone.color.setHex(0xfff4e6); M.gwStone.emissive = new T.Color(0xb89870); M.gwStone.emissiveMap = M.stone.map; M.gwStone.emissiveIntensity = 1.05; M.gwFloor = M.floor.clone(); M.gwFloor.emissive = new T.Color(0xa07a4c); M.gwFloor.emissiveMap = M.floor.map; M.gwFloor.emissiveIntensity = 0.8; gwReal(); }
     add(gwStoneB, M.gwStone, scene, false, 't5-gw-stone'); add(gwFloorB, M.gwFloor, scene, false, 't5-gw-deck');
     add(stoneB, M.stone, scene, true, 't5-wall-stone'); add(floorB, M.floor, scene, false, 't5-wall-deck'); add(redB, M.red); add(goldB, M.gold, scene, false); add(darkB, M.stoneDark); add(pavB, M.plazaFloor, scene, false, 't5-plaza-floor'); add(woodB, M.wood);
     add(marbleB, M.marble, scene, true, 't5-marble'); add(plasterB, M.plaster, scene, true, 't5-plaster'); add(granB, M.granite, scene, false, 't5-granite'); add(earthB, M.earth, scene, true, 't5-earth');
@@ -2131,7 +2201,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     };
     roofOf(roofParts, scene); roofOf(fRoofs, FG);
     lanternMeshes(lanternPts, scene); lanternMeshes(fLanterns, FG);
-    glowPts.length && glowPoints(glowPts, 2.2, scene, 't5-glow'); if (LAY.gwGlow) glowPoints(LAY.gwGlow, 9, scene, 't5-gw-glow'); glowPoints(bulbPts, 0.55, scene, 't5-bulbs'); glowPoints(fGlow, 2.4, FG, 't5-fort-glow');
+    glowPts.length && glowPoints(glowPts, 2.2, scene, 't5-glow'); if (LAY.gwGlow) glowPoints(LAY.gwGlow, 5.5, scene, 't5-gw-glow'); glowPoints(bulbPts, 0.55, scene, 't5-bulbs'); glowPoints(fGlow, 2.4, FG, 't5-fort-glow');
     const far = []; for (const D of DECOR) for (let i = 2; i < D.n; i += 3) { const sg = (i >> 2) % 2 ? 1 : -1; far.push(D.X[i] - D.TZ[i] * sg * (C.half + 0.2), D.W[i] + 1.4, D.Z[i] + D.TX[i] * sg * (C.half + 0.2)); }
     glowPoints(far, 7, scene, 't5-far-glow');
     for (const f of flags) flagMesh(f, scene); for (const f of fFlags) flagMesh(f, FG);
@@ -2270,7 +2340,61 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       fp.needsUpdate = true;
     }
     if (AMB.glints) AMB.glints.material.uniforms.time.value = t;
+    WT.value = t; if (AMB.water) for (const w of AMB.water) w.material.uniforms.time.value = t * 0.5;
     for (const bm of AMB.beams) { bm.piv.rotation.set(0.42 + Math.sin(t * 0.13 + bm.ph) * 0.18, t * 0.11 + bm.ph, 0, 'YXZ'); }
+  }
+  function gwReal() {
+    const S0 = M.gwStone, F0 = M.gwFloor;
+    S0.color.setHex(0xd2cec6); S0.emissive.setHex(0x7a7264); S0.emissiveIntensity = 0.62; S0.normalScale = new T.Vector2(1.7, 1.7); S0.roughness = 1;
+    F0.color.setHex(0xd8d2c8); F0.emissive.setHex(0x6e6658); F0.emissiveIntensity = 0.58; F0.normalScale = new T.Vector2(1.4, 1.4);
+    for (const [m, key] of [[S0, 'wall'], [F0, 'deck']]) {
+      m.customProgramCacheKey = () => 't5-gw-' + key;
+      m.onBeforeCompile = (s) => {
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;' + NOISE_GLSL)
+          .replace('#include <color_fragment>', `#include <color_fragment>
+            float gS=vn(vec2((vWP.x+vWP.z)*.45,vWP.y*.07));
+            float gM=fb(vWP.xz*.035+vec2(vWP.y*.02));
+            float gB=fb(vec2(vWP.x-vWP.z,vWP.y)*.6);
+            float gP=fb(vec2(vWP.x+vWP.z,vWP.y*1.6)*.22);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),.35);
+            vec3 gTint=mix(vec3(.8,.8,.8),vec3(1.08,1.04,.97),gM)*mix(.78,1.12,gP);
+            diffuseColor.rgb*=gTint*mix(.62,1.08,gS*.55+gB*.45);
+            diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.72,.5),smoothstep(.58,.82,gM)*smoothstep(.4,.7,gB)*.6);`)
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n            totalEmissiveRadiance*=mix(.5,1.05,gS*.35+gB*.3+gP*.35);');
+      };
+      m.needsUpdate = true;
+    }
+  }
+  // 이화원 호수: 평면 반사 수면 (폰은 해상도 절반 · 2프레임에 1번)
+  function lakeReflect() {
+    let best = null, ba = 0;
+    for (const o of scene.children) { if (!o.isMesh || o.name !== 't5-water') continue; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox, a = (b.max.x - b.min.x) * (b.max.z - b.min.z) * o.scale.x * o.scale.z; if (a > ba) { ba = a; best = o; } }
+    if (!best) return;
+    best.updateMatrixWorld(true);
+    const g = best.geometry.clone().applyMatrix4(best.matrixWorld); g.computeBoundingBox(); const y = (g.boundingBox.min.y + g.boundingBox.max.y) / 2;
+    g.translate(0, -y, 0); g.rotateX(Math.PI / 2);
+    const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, res = mob ? 384 : 768;
+    const wn = new T.TextureLoader(LM).load(texUrl3('waternormals.jpg')); wn.wrapS = wn.wrapT = T.RepeatWrapping;
+    const sd = sun ? sun.position.clone().sub(sun.target.position).normalize() : new T.Vector3(0.48, 0.62, 0.62).normalize();
+    const w = new Water(g, { textureWidth: res, textureHeight: res, waterNormals: wn, sunDirection: sd, sunColor: 0xa8b8e0, waterColor: 0x03161a, distortionScale: 0.38, fog: !!scene.fog, alpha: 1.0 });
+    w.material.uniforms.size.value = 0.9;
+    w.material.fragmentShader = w.material.fragmentShader.replace('float rf0 = 0.3;', 'float rf0 = 0.1;')
+      .replace('( vec3( 0.1 ) + reflectionSample * 0.9 + reflectionSample * specularLight )', '( vec3( 0.006, 0.014, 0.016 ) + reflectionSample * vec3( 0.86, 0.93, 0.95 ) + reflectionSample * specularLight )')
+      .replace('( sunColor * diffuseLight * 0.3 + scatter )', '( sunColor * diffuseLight * 0.06 + scatter * 0.6 )');
+    w.rotation.x = -Math.PI / 2; w.position.y = y; w.name = 't5-lake';
+    // 반사 장면에선 호수에 비치지 않는 무거운 것(병마용 · 계림 봉우리 · 바위 · 땅 · 산 · 만리장성)을 잠시 숨김
+    const skipRe = /^t5-(terracotta|karst|rocks|ground|hills|mountains|earth|gw-|granite|concrete|city-red|river)/;
+    let skipList = [], skipN = 0;
+    const ob0 = w.onBeforeRender;
+    w.onBeforeRender = function (...a) {
+      if (skipN-- <= 0) { skipList = []; scene.traverse((o) => { if (o !== w && skipRe.test(o.name || '')) skipList.push(o); }); skipN = 90; }
+      const hid = []; for (const o of skipList) if (o.visible) { o.visible = false; hid.push(o); }
+      try { ob0.apply(this, a); } finally { for (const o of hid) o.visible = true; }
+    };
+    if (mob) { const ob = w.onBeforeRender; let f = 0; w.onBeforeRender = function (...a) { if ((f++ & 1) === 0) ob.apply(this, a); }; }
+    best.parent.remove(best); scene.add(w);
+    (AMB.water ||= []).push(w); LAY.lake = true;
   }
   function buildWorld() {
     materials2();
@@ -2294,6 +2418,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     finishBuilders();
     trees();
     try { ambient(); } catch (e) { console.warn('[theme5] ambient', e); }
+    try { lakeReflect(); } catch (e) { console.warn('[theme5] lake', e); }
     mist();
     gridBuild();
     for (const sp of CHINA_SPOTS) if (sp.fort === 'in') { const [x, z] = fWorld(0, 7.6); const [lx, lz] = fWorld(0, ALTAR.z); sp.x = x; sp.z = z; sp.look = [lx, lz]; }
