@@ -2037,7 +2037,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     }
     if (z > TAM.z0 - 1 && z < MOAT.z1 && Math.abs(x) < TAM.x1) return 'tiananmen';
     if (Math.abs(x) < FC.x && z > FC.z0 && z < FC.z1) return 'fc';
-    if (x > TH.x0 && x < TH.x1 && z > TH.z0 && z < TH.z1) return 'temple';
+    if (x > TH.x0 && x < TH.x1 && z > TH.z0 && z < TH.z1 + 10) return 'temple';
     if (x > PIT.x0 - 5 && x < PIT.x1 + 5 && z > PIT.z0 - 5 && z < PIT.z1 + 5) return 'terracotta';
     if (z < -104) return 'bund';
     if (x > FC.x && z < -16) return 'summer';
