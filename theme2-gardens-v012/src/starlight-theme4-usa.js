@@ -1964,7 +1964,7 @@ const SIGNS = {
       wall(-PG_HW, ZE, PG_HW, ZE, PG_H, CH, MM.plaster, 1.6, 1.6); rail(-5, ZE, 5, ZE, CH - 0.18, 0, -1, 0.3);
       box(4.4, 0.42, 0.24, MM.gold, 0, PG_H + 0.2, ZE - 0.1); for (const s2 of [-1, 1]) box(0.38, PG_H + 0.4, 0.24, MM.gold, s2 * (PG_HW + 0.19), (PG_H + 0.4) / 2, ZE - 0.1);
       pgInBox = add(new T.Mesh(new T.BoxGeometry(PG_HW * 2 - 0.03, PG_H - 0.04, 0.8), pgMat())); pgInBox.position.set(0, PG_H / 2, ZE + 0.4); // 벽 · 문틀과 겹치지 않게 살짝 작게
-      const sg = signSprite(() => PH_SIGNS.exit[langIdx()], 3.6); sg.position.set(0, PG_H + 1.0, ZE - 0.4); add(sg); pickables.push({ mesh: sg, kind: 'phexit' });
+      // 출구 위 '펜타곤 광장으로 나가기' 이름표는 뺌 (2026-12-11 요청)
     }
 
     // ---- 귀족 초상화 액자 (2026-12-09): 귀족 옷을 입고 사람처럼 포즈 잡은 동물 초상 18점 (모두 다른 그림, Tripo 이미지 생성, assets/theme4/art/CREDITS.md)
