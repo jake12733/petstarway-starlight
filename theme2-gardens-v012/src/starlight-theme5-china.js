@@ -118,7 +118,16 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     const ridge = 1 - Math.abs(n * 2 - 1);
     return -0.5 + rise * fall * (50 + 340 * ridge * ridge + 80 * n2);
   }
-  function groundAt(x, z) { if (Math.hypot(x, z) >= MT.r0) return mountH(x, z); if (z < RIVER.z1 && z > RIVER.z0 && (z < -128 || Math.abs(x) > 112)) return -2.2; return 0; }
+  // 성곽 바로 바깥 언덕 띠: 능선 위로 만리장성이 지나가고, 그 뒤로 대도시. 북쪽 강 쪽으로 갈수록 낮아짐
+  const HILL = { x: 118, z1: 122, d0: 42, d1: 300 };
+  const hillD = (x, z) => Math.hypot(Math.max(0, Math.abs(x) - HILL.x), Math.max(0, z - HILL.z1));
+  function hillH(x, z) {
+    if (z < -150) return 0;
+    const d = hillD(x, z); if (d <= HILL.d0 || d >= HILL.d1) return 0;
+    const t = (d - HILL.d0) / (HILL.d1 - HILL.d0), n = fbm2(x / 90 + 2.3, z / 90 - 4.1), n2 = fbm2(x / 28 - 1, z / 28 + 7);
+    return Math.pow(Math.sin(Math.PI * t), 1.5) * (40 + 84 * n + 14 * n2) * sstep(-140, -96, z);
+  }
+  function groundAt(x, z) { if (Math.hypot(x, z) >= MT.r0) return mountH(x, z); if (z < RIVER.z1 && z > RIVER.z0 && (z < -128 || Math.abs(x) > 112)) return -2.2; return hillH(x, z); }
   function makePath(raw, step, passes = 4) {
     let p = []; for (let i = 0; i < raw.length; i += 2) p.push([raw[i], raw[i + 1]]);
     for (let k = 0; k < passes; k++) { const q = [p[0]]; for (let i = 1; i < p.length - 1; i++) q.push([(p[i - 1][0] + 2 * p[i][0] + p[i + 1][0]) / 4, (p[i - 1][1] + 2 * p[i][1] + p[i + 1][1]) / 4]); q.push(p[p.length - 1]); p = q; }
@@ -1274,6 +1283,24 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       tw.forEach((t, j) => buildTower(D, t, { pavilion: j % 3 === 0 }));
     });
   }
+  function greatWallRing() {
+    const dC = 172, pts = [];
+    for (let z = -92; z < HILL.z1; z += 6) pts.push([-HILL.x - dC, z, -1, 0]);
+    for (let a = Math.PI; a > Math.PI / 2; a -= 0.03) pts.push([-HILL.x + Math.cos(a) * dC, HILL.z1 + Math.sin(a) * dC, Math.cos(a), Math.sin(a)]);
+    for (let x = -HILL.x; x < HILL.x; x += 6) pts.push([x, HILL.z1 + dC, 0, 1]);
+    for (let a = Math.PI / 2; a > 0; a -= 0.03) pts.push([HILL.x + Math.cos(a) * dC, HILL.z1 + Math.sin(a) * dC, Math.cos(a), Math.sin(a)]);
+    for (let z = HILL.z1; z > -92; z -= 6) pts.push([HILL.x + dC, z, 1, 0]);
+    const raw = [];
+    for (const [x, z, nx, nz] of pts) { let bs = 0, bh = -1; for (let s = -44; s <= 44; s += 4) { const h = hillH(x + nx * s, z + nz * s); if (h > bh) { bh = h; bs = s; } } raw.push(x + nx * bs * 0.65, z + nz * bs * 0.65); }
+    const D = makePath(raw, 4, 8);
+    for (let i = 0; i < D.n; i++) D.G[i] = groundAt(D.X[i], D.Z[i]);
+    const sm = smooth(D.G, 4); for (let i = 0; i < D.n; i++) D.W[i] = Math.max(sm[i], D.G[i]) + C.wallH;
+    const tw = [{ s: 4.6, end: true }]; for (let s = 70; s < D.len - 40; s += 78) tw.push({ s }); tw.push({ s: D.len - 4.6, end: true });
+    for (const t of tw) flattenTower(D, t.s);
+    buildWall(D, 0, D.n - 1, { lanterns: 26, towers: tw, deck: true, merlons: true, far: true });
+    tw.forEach((t, j) => buildTower(D, t, { pavilion: j % 3 === 1 }));
+    LAY.gwPath = D; LAY.gwTowers = tw.length;
+  }
   // ---- 대도시 (창문 불빛 셰이더 · 인스턴스 한 번에) ----
   const RIV = { z0: -246, z1: -126.2 };
   const HOLE_C = { x0: -PER_X - WO - 1, x1: PER_X + WO + 1, z0: RIV.z1, z1: PER_Z1 + WO + 1 };
@@ -1285,11 +1312,11 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       if (r > 930) continue;
       if (z > RIV.z0 - 60 && z < RIV.z1 + 12) continue;
       if (z < RIV.z0 && Math.hypot(x - 40, z + 318) < 70) continue;
-      if (x > HOLE_C.x0 - 26 && x < HOLE_C.x1 + 26 && z > RIV.z1 && z < HOLE_C.z1 + 30) continue;
+      if (z > RIV.z1 - 4 && hillD(x, z) < HILL.d1 + 6) continue;
       if (Math.abs(gx % 136) < 1 || Math.abs(gz % 136) < 1) continue; // 큰길
       const pud = z < RIV.z0, dEdge = Math.max(0, Math.abs(x) - 112, z - 115);
-      let h = pud ? 25 + rnd() * 70 + (Math.abs(x - 80) < 360 && z > -620 && rnd() < 0.35 ? 40 + rnd() * 110 : 0) : 14 + rnd() * 50 + (rnd() < 0.12 ? 60 + rnd() * 70 : 0);
-      if (!pud) h *= 0.45 + 0.55 * Math.min(1, dEdge / 260);
+      let h = pud ? 25 + rnd() * 70 + (Math.abs(x - 80) < 360 && z > -620 && rnd() < 0.35 ? 40 + rnd() * 110 : 0) : 70 + rnd() * 90 + (rnd() < 0.3 ? 80 + rnd() * 170 : 0);
+      void dEdge;
       const w = 13 + rnd() * 13, d = 13 + rnd() * 13;
       list.push([x, z, w, d, h, PAL[Math.floor(rnd() * PAL.length)]]);
       if (rnd() < 0.35 && h > 40) list.push([x, z, w * 0.62, d * 0.62, h + 10 + rnd() * 30, PAL[Math.floor(rnd() * PAL.length)]]);
@@ -1314,6 +1341,16 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     const wg = new T.PlaneGeometry(2000, RIV.z1 - RIV.z0); wg.rotateX(-Math.PI / 2); const wm = meshAdd(wg, M.water, 0, -1.3, (RIV.z0 + RIV.z1) / 2, scene, false); wm.name = 't5-river';
     concB.quad([-1000, -2.4, RIV.z0], [1000, -2.4, RIV.z0], [1000, -0.1, RIV.z0], [-1000, -0.1, RIV.z0], [0, 0, 1]);
     for (const [a, b] of [[-1000, HOLE_C.x0], [HOLE_C.x1, 1000]]) concB.quad([a, -2.4, RIV.z1], [b, -2.4, RIV.z1], [b, -0.1, RIV.z1], [a, -0.1, RIV.z1], [0, 0, -1]);
+    // 언덕 띠 (만리장성 능선)
+    {
+      const st = 5, x0 = -440, x1 = 440, z0 = -150, z1 = 440, nx = (x1 - x0) / st, nz = (z1 - z0) / st, hp = [], hh = [], hi = [];
+      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + i * st, z = z0 + j * st, h = hillH(x, z); hh.push(h); hp.push(x, h > 0.05 ? h : -0.04, z); }
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c2 = a + nx + 1, d = c2 + 1; if (Math.max(hh[a], hh[b], hh[c2], hh[d]) <= 0.05) { const cx = x0 + (i + 0.5) * st, cz = z0 + (j + 0.5) * st; if (cz < RIV.z1 + 3 || hillD(cx, cz) >= HILL.d1 || (cx > HOLE_C.x0 - 2 && cx < HOLE_C.x1 + 2 && cz < HOLE_C.z1 + 2)) continue; } hi.push(a, c2, b, b, c2, d); }
+      const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(hp, 3)); hg.setIndex(hi); hg.computeVertexNormals();
+      const hn = hg.attributes.normal.array, hcol = []; for (let k = 0; k < hp.length / 3; k++) hcol.push(...terrainColor(hp[k * 3 + 1] * 0.8, hn[k * 3 + 1], hp[k * 3], hp[k * 3 + 2]));
+      hg.setAttribute('color', new T.Float32BufferAttribute(hcol, 3));
+      const hm = new T.Mesh(hg, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); hm.name = 't5-hills'; scene.add(hm);
+    }
     // 먼 산 (가운데는 땅 아래로)
     const N = 120, S = 6800 / N, pos = [], col = [], idx = [];
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = -3400 + i * S, z = -3400 + j * S, r = Math.hypot(x, z); pos.push(x, r < 940 ? -6 : mountH(x, z), z); }
@@ -1498,7 +1535,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     FG = new T.Group(); FG.name = 't5-fortress'; FG.position.set(LAY.FX, Y, LAY.FZ); FG.rotation.y = LAY.fYaw; scene.add(FG); FG.updateMatrixWorld(true);
     const g = -Y;
     // 붉은 벽 (문 = +z 가운데, 네모 문)
-    fMarble.box([0, 0, 0], t0, hf * 2 + 0.4, hf * 2 + 0.4, 0.5, 0);
+    fMarble.box([0, 0, 0], t0, hf * 2 + 0.4, hf * 2 + 0.4, 0.5, -0.505);
     fPlaster.box([0, 0, -(hf + I) / 2], t0, hf * 2, hf - I, h1, 0); fPlaster.box([-(hf + I) / 2, 0, 0], t0, hf - I, I * 2, h1, 0); fPlaster.box([(hf + I) / 2, 0, 0], t0, hf - I, I * 2, h1, 0);
     const dw = F.door, dh = 4.6, zf = (hf + I) / 2;
     for (const s of [-1, 1]) fPlaster.box([s * (dw + (hf - dw)) / 2, 0, zf], t0, hf - dw, hf - I, h1, 0);
@@ -1514,9 +1551,9 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     fLat.quad([-hf + 1, h1 - 3.6, -hf - 0.03], [hf - 1, h1 - 3.6, -hf - 0.03], [hf - 1, h1 - 1.5, -hf - 0.03], [-hf + 1, h1 - 1.5, -hf - 0.03], [0, 0, -1]);
     // 벽 기둥 (바깥 둘레, 붉은 옻칠)
     for (let k = 0; k <= 8; k++) { const a = -hf + (k * hf * 2) / 8; for (const [x, z] of [[a, -hf - 0.2], [-hf - 0.2, a], [hf + 0.2, a]]) fRed.box([x, 0, z], t0, 0.6, 0.6, h1 - 0.3, 0); }
-    // 앞 회랑 (기둥 9개 · 천장)
+    // 앞 회랑 (기둥 8개 · 문 앞은 비움 · 천장)
     const pz = hf + 3.4;
-    for (let k = 0; k <= 8; k++) { const x = -hf + 1.5 + (k * (hf * 2 - 3)) / 8; fRed.box([x, 0, pz], t0, 0.64, 0.64, h1 - 0.3, 0); fGold.box([x, 0, pz], t0, 0.86, 0.86, 0.2, 0); circ(LAY.FX + x, LAY.FZ + pz, 0.42, Y + h1, Y - 0.5); }
+    for (const x of [-13.5, -10, -6.5, -3.1, 3.1, 6.5, 10, 13.5]) { fRed.box([x, 0, pz], t0, 0.64, 0.64, h1 - 0.3, 0); fGold.box([x, 0, pz], t0, 0.86, 0.86, 0.2, 0); circ(LAY.FX + x, LAY.FZ + pz, 0.42, Y + h1, Y - 0.5); }
     fDanc.box([0, 0, pz], t0, hf * 2 - 2.4, 0.7, 1.0, h1 - 1.3);
     fDark.box([0, 0, hf + 1.8], t0, hf * 2 - 2, 3.8, 0.3, h1 - 0.3);
     for (const x of [-9, -3, 3, 9]) { fLanterns.push({ x, y: h1 - 2.3, z: hf + 1.9, s: 1.25 }); fGlow.push(x, h1 - 2.35, hf + 1.9); fGold.box([x, 0, hf + 1.9], t0, 0.03, 0.03, 1.0, h1 - 1.6); }
@@ -1778,11 +1815,17 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       (x > 40 && z > -5 ? (rnd() < 0.6 ? L.small : L.broad) : n > 0.3 ? L.pine : L.broad).push([x, 0, z, 0.75 + rnd() * 0.45]);
     }
     // 성벽 바깥 녹지 띠
-    for (let k = 0; k < 1100; k++) {
+    for (let k = 0; k < 700; k++) {
       const side = Math.floor(rnd() * 3), d = 9 + rnd() * 22;
       const [x, z] = side === 0 ? [-PER_X - WO - d, RIV.z1 + 8 + rnd() * (PER_Z1 + 40 - RIV.z1)] : side === 1 ? [PER_X + WO + d, RIV.z1 + 8 + rnd() * (PER_Z1 + 40 - RIV.z1)] : [-PER_X - 40 + rnd() * (PER_X * 2 + 80), PER_Z1 + WO + d];
       L.outer.push([x, -0.1, z, 1.0 + rnd() * 0.8]);
     }
+    { const gw = LAY.gwPath; for (let k = 0, made = 0; k < 9000 && made < 1500; k++) {
+      const x = -425 + rnd() * 850, z = -135 + rnd() * 565, h = hillH(x, z);
+      if (h < 3 || fbm2(x / 55 + 9, z / 55 - 2) < 0.43) continue;
+      if (gw) { const q = gw.nearest(x, z); if (q && Math.abs(q.u) < 9) continue; }
+      L.outer.push([x, h - 0.5, z, 1.1 + rnd() * 0.9]); made++;
+    } }
     for (let k = 0; k < 500; k++) { const x = -700 + rnd() * 1400, z = RIV.z0 - 6 - rnd() * 44; if (Math.hypot(x - 40, z + 318) < 40) continue; L.outer.push([x, -0.1, z, 1.1 + rnd() * 0.7]); }
     for (const b of bigPines) L.pine.push([b[0], b[1], b[2], b[3] * 0.85]);
     const mat = treeMat(), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3(), c = new T.Color();
@@ -1838,7 +1881,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     materials2();
     grounds();
     perimeter();
-    ridgePaths();
+    greatWallRing();
     city();
     square();
     tiananmen();
@@ -1930,7 +1973,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     const [lx, lz] = fLocal(x, z);
     if (inFortBox(lx, lz, forCam ? 0.1 : 0.35)) {
       const yl = y - LAY.FY;
-      if (Math.abs(lx) < F.door - r && lz > F.inner - 0.4 && lz < F.half + 2) return forCam ? yl > 4.3 : false;
+      if (Math.abs(lx) < F.door - r && lz > F.inner - r - 0.6 && lz < F.half + 2) return forCam ? yl > 4.3 : false;
       if (Math.abs(lx) < F.inner - 0.3 - r && Math.abs(lz) < F.inner - 0.3 - r) {
         if (forCam) return yl > F.ceil - 0.2;
         for (const [cx, cz, cr] of fortCircles) if (Math.hypot(lx - cx, lz - cz) < cr + r) return true;
