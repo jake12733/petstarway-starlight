@@ -7,6 +7,7 @@
 // 모두 이 파일에서 코드로 만듦(Poly Haven CC0 질감 + 캔버스 그림). 실제 상표 · 로고 · 글자 그림 없음.
 // 좌표: x 동쪽, y 위, z 남쪽(+z = 남쪽, 천안문 광장 쪽). 단위 m.
 import { makeVisitor, measuredCharacter } from './actors.js';
+import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 
 export const CHINA = {
   ver: 'v2',
@@ -1088,7 +1089,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   }
 
   // ================= 병마용 갱 (서남) =================
-  const PIT = { x0: -29.5, x1: -12.5, z0: -19, z1: 17, d: 0.75 };
+  const PIT = { x0: -29.5, x1: -12.5, z0: -19, z1: 17, d: 1.1 };
   function soldierGeo() {
     const parts = [], col = [];
     const add = (g, c) => { const ng = g.index ? g.toNonIndexed() : g; parts.push(ng); const n = ng.attributes.position.count; for (let i = 0; i < n; i++) col.push(...c); };
@@ -1116,28 +1117,68 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     const g = mergeSimple(parts); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); return g;
   }
   function terracotta() {
-    // 자금성 서쪽 뜰을 파서 만든 갱. 병사는 아바타 키에 맞춰 0.62배
-    const P = PIT, y = -P.d, t0 = [1, 0], SS = 0.62;
+    // 자금성 서쪽 뜰을 파서 만든 갱. 병사 = 실제 병마용 3D 스캔(CC BY 4.0, John Fino · Sketchfab) 4종 + 말
+    // 스캔을 불러오기 전(또는 실패하면)에는 상자 병사를 잠깐 보여줌
+    const P = PIT, y = -P.d, t0 = [1, 0], HS = 1.25, SS = HS / 1.95;
     HOLES.push(P);
     earthB.quad([P.x0, y, P.z0], [P.x1, y, P.z0], [P.x1, y, P.z1], [P.x0, y, P.z1], [0, 1, 0]);
     earthB.quad([P.x0, y, P.z0], [P.x1, y, P.z0], [P.x1, 0.03, P.z0], [P.x0, 0.03, P.z0], [0, 0, 1]);
     earthB.quad([P.x0, y, P.z1], [P.x1, y, P.z1], [P.x1, 0.03, P.z1], [P.x0, 0.03, P.z1], [0, 0, -1]);
     earthB.quad([P.x0, y, P.z0], [P.x0, y, P.z1], [P.x0, 0.03, P.z1], [P.x0, 0.03, P.z0], [1, 0, 0]);
     earthB.quad([P.x1, y, P.z0], [P.x1, y, P.z1], [P.x1, 0.03, P.z1], [P.x1, 0.03, P.z0], [-1, 0, 0]);
-    // 흙 칸막이 (동서 방향, 낮고 얇게)
-    const nR = 11, span = P.z1 - P.z0, pitch = span / nR, wx0 = P.x0 + 1.0, wx1 = P.x1 - 4.4;
-    for (let k = 1; k < nR; k++) { const z = P.z0 + k * pitch; earthB.box([(wx0 + wx1) / 2, 0, z], t0, wx1 - wx0, 0.28, 0.45, y); }
-    // 병사 (동쪽 = 가운데 어도 쪽을 바라봄) · 말 · 전차
-    const sol = [], hor = [], cart = [];
+    // 흙 칸막이 (동서 방향 9줄, 낮고 얇게) — 실제 1호갱처럼 병사가 긴 복도에 줄지어 섬
+    const nR = 10, span = P.z1 - P.z0, pitch = span / nR, wx0 = P.x0 + 0.9, wx1 = P.x1 - 4.2;
+    for (let k = 1; k < nR; k++) { const z = P.z0 + k * pitch; earthB.box([(wx0 + wx1) / 2, 0, z], t0, wx1 - wx0, 0.28, 0.5, y); }
+    // 배치: [종류, x, z, 크기, 방향]. 모두 동쪽(+x, 가운데 어도 쪽)을 봄
+    const hsh = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
+    const items = [], cart = [];
     for (let m = 0; m < nR; m++) {
       const zc = P.z0 + (m + 0.5) * pitch, chariot = m === 5;
-      for (const off of [-0.6, 0.6]) for (let x = wx0 + 0.55; x < wx1 - 0.3; x += 0.98) { if (chariot && x > wx1 - 4.6) continue; sol.push([x, zc + off, SS * (0.94 + ((Math.round(x * 7) + m) % 5) * 0.025)]); }
-      if (chariot) { for (const off of [-0.66, -0.22, 0.22, 0.66]) hor.push([wx1 - 1.0, zc + off]); cart.push([wx1 - 2.9, zc]); }
+      for (const off of [-0.62, 0.62]) for (let x = wx0 + 0.6; x < wx1 - 0.4; x += 1.5) {
+        if (chariot && x > wx1 - 4.6) continue;
+        const h = hsh(x, zc + off); items.push(['w' + (1 + Math.floor(h * 3)), x + (hsh(zc, x) - 0.5) * 0.12, zc + off, HS * (0.97 + h * 0.07), Math.PI / 2 + (hsh(x + 3, zc) - 0.5) * 0.09]);
+      }
+      if (chariot) { for (const off of [-0.84, -0.28, 0.28, 0.84]) items.push(['horse', wx1 - 1.0, zc + off, HS * 1.02, Math.PI / 2]); cart.push([wx1 - 3.0, zc]); }
     }
-    for (let r = 0; r < 3; r++) for (let z = P.z0 + 0.9; z < P.z1 - 0.5; z += 0.82) sol.push([P.x1 - 3.3 + r * 1.15, z, SS * 0.96]);
-    const m4 = new T.Matrix4(), q = new T.Quaternion().setFromEuler(new T.Euler(0, 0, 0)), v = new T.Vector3(), sc = new T.Vector3(), c = new T.Color();
-    { const im = new T.InstancedMesh(soldierGeo(), M.terra, sol.length); sol.forEach(([x, z, s], i) => { v.set(x, y, z); sc.setScalar(s); m4.compose(v, q, sc); im.setMatrixAt(i, m4); c.setHSL(0.07, 0.2 + ((i * 37) % 10) * 0.012, 0.8 + ((i * 13) % 7) * 0.025); im.setColorAt(i, c); }); im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; im.name = 't5-terracotta'; scene.add(im); LODS.push({ o: im, x: (P.x0 + P.x1) / 2, z: (P.z0 + P.z1) / 2, r: 170 }); }
-    { const im = new T.InstancedMesh(horseGeo(), M.terra, hor.length); hor.forEach(([x, z], i) => { v.set(x, y, z); sc.setScalar(SS); m4.compose(v, q, sc); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); LODS.push({ o: im, x: (P.x0 + P.x1) / 2, z: (P.z0 + P.z1) / 2, r: 170 }); }
+    // 앞줄(동쪽 끝): 무릎 꿇은 궁수 1열 + 선 병사 2열
+    for (let r = 0; r < 3; r++) for (let z = P.z0 + 0.8; z < P.z1 - 0.5; z += 1.3) {
+      const h = hsh(z, r); items.push(r === 0 ? ['w5', P.x1 - 0.9, z, HS * 0.7 * (0.98 + h * 0.04), Math.PI / 2] : ['w' + (1 + Math.floor(h * 3)), P.x1 - 2.1 - (r - 1) * 1.2, z + (r === 2 ? 0.65 : 0), HS * (0.97 + h * 0.07), Math.PI / 2 + (h - 0.5) * 0.08]);
+    }
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), e3 = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(), c = new T.Color();
+    const cx = (P.x0 + P.x1) / 2, cz = (P.z0 + P.z1) / 2;
+    // (임시) 상자 병사 · 말
+    const tmp = [];
+    { const sol = items.filter((it) => it[0] !== 'horse'), im = new T.InstancedMesh(soldierGeo(), M.terra, sol.length); sol.forEach(([k, x, z, s], i) => { const ks = k === 'w5' ? 0.7 : 1; v.set(x, y, z); sc.set(SS * s / HS, SS * ks * s / HS, SS * s / HS); m4.compose(v, q.identity(), sc); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); tmp.push(im); }
+    { const hor = items.filter((it) => it[0] === 'horse'), im = new T.InstancedMesh(horseGeo(), M.terra, hor.length); hor.forEach(([, x, z], i) => { v.set(x, y, z); sc.setScalar(SS); m4.compose(v, q.identity(), sc); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); tmp.push(im); }
+    for (const im of tmp) LODS.push({ o: im, x: cx, z: cz, r: 170 });
+    // 실사 스캔 불러오기: 가까운 병사(13m 안)는 자세한 모양(약 2천 면), 먼 병사는 가벼운 모양(약 6백 면)
+    const glbUrl = (globalThis.__glbMap || {})['terracotta-real.glb'] || `${assetBase}theme5/terracotta-real.glb?v=1`;
+    new GLTFLoader(LM).load(glbUrl, (g) => {
+      const parts = {}; g.scene.traverse((o) => { if (o.isMesh) parts[o.name] = o; });
+      const groups = {}; for (const it of items) (groups[it[0]] ||= []).push(it);
+      const sets = [];
+      for (const [k, arr] of Object.entries(groups)) {
+        const hiM = parts[k], loM = parts[k + '_lo']; if (!hiM || !loM) return;
+        const mat = hiM.material; mat.roughness = 0.92; mat.metalness = 0; mat.emissive = new T.Color(0xffe6c8); mat.emissiveMap = mat.map; mat.emissiveIntensity = 0.05;
+        const mats = new Float32Array(arr.length * 16), cols = new Float32Array(arr.length * 3);
+        arr.forEach(([, x, z, s, ry], i) => { v.set(x, y, z); q.setFromEuler(e3.set(0, ry, 0)); sc.setScalar(s); m4.compose(v, q, sc); m4.toArray(mats, i * 16); const h = hsh(x * 3, z * 5); c.setRGB(0.8 + h * 0.12, 0.69 + h * 0.1, 0.58 + h * 0.08); c.toArray(cols, i * 3); });
+        const mk = (geo, nm) => { const im = new T.InstancedMesh(geo, mat, arr.length); im.name = nm; im.instanceMatrix.array.set(mats); im.instanceColor = new T.InstancedBufferAttribute(cols.slice(), 3); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = false; im.receiveShadow = true; scene.add(im); LODS.push({ o: im, x: cx, z: cz, r: 120 }); return im; };
+        sets.push({ arr, mats, cols, hi: mk(hiM.geometry, 't5-terracotta-' + k), lo: mk(loM.geometry, 't5-terracotta-' + k + '-lo') });
+      }
+      for (const im of tmp) { scene.remove(im); const i = LODS.findIndex((q2) => q2.o === im); if (i >= 0) LODS.splice(i, 1); }
+      const near = 8 * 8;
+      const relod = () => {
+        for (const S5 of sets) {
+          let nh = 0, nl = 0; const hm = S5.hi.instanceMatrix.array, lm = S5.lo.instanceMatrix.array, hc = S5.hi.instanceColor.array, lc = S5.lo.instanceColor.array;
+          S5.arr.forEach((it, i) => { const dx = it[1] - player.x, dz = it[2] - player.z, isNear = dx * dx + dz * dz < near; if (isNear) { hm.set(S5.mats.subarray(i * 16, i * 16 + 16), nh * 16); hc.set(S5.cols.subarray(i * 3, i * 3 + 3), nh * 3); nh++; } else { lm.set(S5.mats.subarray(i * 16, i * 16 + 16), nl * 16); lc.set(S5.cols.subarray(i * 3, i * 3 + 3), nl * 3); nl++; } });
+          if (S5.hi.count !== nh || nh) { S5.hi.count = nh; S5.hi.instanceMatrix.needsUpdate = true; S5.hi.instanceColor.needsUpdate = true; }
+          if (S5.lo.count !== nl || nl) { S5.lo.count = nl; S5.lo.instanceMatrix.needsUpdate = true; S5.lo.instanceColor.needsUpdate = true; }
+        }
+      };
+      let lastK = '';
+      LODF.push(() => { const k = Math.round(player.x) + ',' + Math.round(player.z); if (k === lastK) return; lastK = k; relod(); });
+      relod();
+    }, undefined, (err) => console.warn('[theme5] terracotta scan', err));
     for (const [x, z] of cart) { woodB.box([x, 0, z], t0, 2.0 * SS, 1.7 * SS, 0.5 * SS, y + 0.75 * SS); for (const s of [-1, 1]) meshAdd(new T.TorusGeometry(0.7 * SS, 0.07 * SS, 6, 16), M.wood, x, y + 0.72 * SS, z + s * 1.0 * SS); woodB.box([x + 1.6 * SS, 0, z], t0, 2.4 * SS, 0.1, 0.1, y + 0.9 * SS); }
     // 둘레 관람로 (화강암) + 철 난간
     const W = 2.6;
@@ -1149,10 +1190,10 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     const e = 0.3; rail(P.x0 - e, P.z0 - e, P.x1 + e, P.z0 - e); rail(P.x0 - e, P.z1 + e, P.x1 + e, P.z1 + e); rail(P.x0 - e, P.z0 - e, P.x0 - e, P.z1 + e); rail(P.x1 + e, P.z0 - e, P.x1 + e, P.z1 + e);
     obs(P.x0 - 0.45, P.x1 + 0.45, P.z0 - 0.45, P.z1 + 0.45, 1.1, -20);
     // 갱 안 조명 (따뜻한 빛 점)
-    for (let x = P.x0 + 2; x < P.x1; x += 4) for (const z of [P.z0 + 0.5, P.z1 - 0.5]) glowPts.push(x, y + 1.0, z);
-    for (let z = P.z0 + 3; z < P.z1; z += 6) for (const x of [P.x0 + 0.5, P.x1 - 0.5]) glowPts.push(x, y + 1.0, z);
-    signPost((P.x0 + P.x1) / 2, P.z0 - 1.5, 0, 'terracotta');
-    infoBox('terracotta', (P.x0 + P.x1) / 2, y + 1.2, (P.z0 + P.z1) / 2, P.x1 - P.x0, 2.4, P.z1 - P.z0);
+    for (let x = P.x0 + 2; x < P.x1; x += 4) for (const z of [P.z0 + 0.5, P.z1 - 0.5]) glowPts.push(x, y + 1.3, z);
+    for (let z = P.z0 + 3; z < P.z1; z += 6) for (const x of [P.x0 + 0.5, P.x1 - 0.5]) glowPts.push(x, y + 1.3, z);
+    signPost(cx, P.z0 - 1.5, 0, 'terracotta');
+    infoBox('terracotta', cx, y + 1.2, cz, P.x1 - P.x0, 2.4, P.z1 - P.z0);
   }
   // ================= 이화원 (동북): 호수 · 섬 정자 · 십칠공교 · 장랑 · 불향각 · 석방 =================
   const SP = { cx: 74, cz: -49, rx: 20.5, rz: 23, isl: [79, -55, 5.5] };
@@ -1894,7 +1935,8 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   }
   // 멀면 숨기는 것 (병마용 · 봉안당 실내). 안내데스크 지도 보기 중에는 항상 보임
   const LODS = []; let lodN = 0;
-  function lodTick() { if (++lodN % 8) return; for (const q of LODS) { const v = !!ov || Math.hypot(player.x - q.x, player.z - q.z) < q.r; if (q.o.visible !== v) q.o.visible = v; } }
+  const LODF = [];
+  function lodTick() { if (++lodN % 8) return; for (const f of LODF) f(); for (const q of LODS) { const v = !!ov || Math.hypot(player.x - q.x, player.z - q.z) < q.r; if (q.o.visible !== v) q.o.visible = v; } }
   let treeIMs = [];
   function trees() {
     const B = C.bounds;
