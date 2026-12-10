@@ -12,7 +12,7 @@ import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261211t5y';
 import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261211ap1';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261211ap1';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261211zf1';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261211ap1';
 
 

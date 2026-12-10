@@ -1943,7 +1943,8 @@ const SIGNS = {
     const plane = (w, h, m, su = 1, sv = 1) => { const g = new T.PlaneGeometry(w, h); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv); return new T.Mesh(g, m); };
     // 벽 한 조각 (a→b, 높이 y0~y1). 질감 단위 uw × uh 미터
     const wall = (ax, az, bx, bz, y0, y1, m, uw, uh) => { const L = Math.hypot(bx - ax, bz - az), p = add(plane(L, y1 - y0, m, L / uw, (y1 - y0) / uh)); p.position.set((ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2); p.rotation.y = Math.atan2(-(bz - az), bx - ax); return p; };
-    const rail = (ax, az, bx, bz, y, nx, nz, hgt = 0.14) => { const L = Math.hypot(bx - ax, bz - az); box(L, hgt, 0.1, MM.gold, (ax + bx) / 2 + nx * 0.05, y, (az + bz) / 2 + nz * 0.05, Math.atan2(-(bz - az), bx - ax)); };
+    // 금 몰딩: 뒷면이 벽면과 딱 겹치면(0.05) 벽 반대편(봉안당 관 문 옆)에서 금띠가 깜빡거림 → 벽에서 6mm 띄움 (2026-12-11)
+    const rail = (ax, az, bx, bz, y, nx, nz, hgt = 0.14) => { const L = Math.hypot(bx - ax, bz - az); box(L, hgt, 0.1, MM.gold, (ax + bx) / 2 + nx * 0.056, y, (az + bz) / 2 + nz * 0.056, Math.atan2(-(bz - az), bx - ax)); };
     const CH = PH_DIM.ch, RH = PH_DIM.rh, cz = PH_DIM.cz, RR = PH_DIM.R, A = PH_DIM.a, ZS = cz + A, ZE = PH_DIM.zEnd;
     const V = [0, 1, 2, 3, 4].map((k) => { const a = -Math.PI / 2 + 2 * Math.PI * k / 5; return [Math.cos(a) * RR, cz + Math.sin(a) * RR]; });
     const pentShape = (r, hole = 0) => { const s = new T.Shape(); for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + 2 * Math.PI * k / 5, x = Math.cos(a) * r, y = -Math.sin(a) * r; k ? s.lineTo(x, y) : s.moveTo(x, y); } s.closePath(); if (hole) { const hp = new T.Path(); hp.absarc(0, 0, hole, 0, Math.PI * 2, true); s.holes.push(hp); } return s; };
