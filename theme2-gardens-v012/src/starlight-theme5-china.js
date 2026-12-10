@@ -242,7 +242,8 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     M.wood = new T.MeshStandardMaterial({ color: 0x4a2c1c, roughness: 0.65 });
     M.green = new T.MeshStandardMaterial({ color: 0x1f5a4c, roughness: 0.6 });
     M.bronze = new T.MeshStandardMaterial({ color: 0x6e5a36, roughness: 0.42, metalness: 0.8 });
-    M.paving = new T.MeshStandardMaterial({ map: loadTex(texUrl3('paving-color.jpg'), 1), normalMap: loadTex(texUrl3('paving-normal.jpg'), 1, false), roughnessMap: loadTex(texUrl3('paving-rough.jpg'), 1, false), color: 0xd8d0c4 });
+    // 광장 바닥: 성벽 위 박석과 같은 판석 (조금 밝게)
+    M.plazaFloor = pbr('gw-floor', 1, { color: 0xfff2e4 });
     M.lantern = new T.MeshStandardMaterial({ color: 0xd8321e, emissive: 0xff4a1c, emissiveIntensity: 1.25, roughness: 0.6 });
     M.cloth = new T.MeshStandardMaterial({ color: 0xc8281c, roughness: 0.8, side: T.DoubleSide });
     M.clothY = new T.MeshStandardMaterial({ color: 0xe0a62a, roughness: 0.8, side: T.DoubleSide });
@@ -326,8 +327,16 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const nrm = g.attributes.normal.array, col = new Float32Array(n * n * 3);
     for (let k = 0; k < n * n; k++) { const c = terrainColor(pos[k * 3 + 1], nrm[k * 3 + 1], pos[k * 3], pos[k * 3 + 2]); col[k * 3] = c[0]; col[k * 3 + 1] = c[1]; col[k * 3 + 2] = c[2]; }
+    // 가까운 지형 가장자리 16칸은 먼 산 메쉬 색으로 서서히 맞춤 (경계선이 보이지 않게)
+    if (detail) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const ed = Math.min(i, j, n - 1 - i, n - 1 - j); if (ed >= 16) continue;
+      const k = j * n + i, x = pos[k * 3], z = pos[k * 3 + 2], e = FB.step, hx = (hFar(x + e, z) - hFar(x - e, z)) / (2 * e), hz = (hFar(x, z + e) - hFar(x, z - e)) / (2 * e);
+      const fc = terrainColor(hFar(x, z), 1 / Math.hypot(1, hx, hz), x, z), w = 1 - ed / 16;
+      for (let q = 0; q < 3; q++) col[k * 3 + q] = col[k * 3 + q] * (1 - w) + fc[q] * w;
+    }
     g.setAttribute('color', new T.BufferAttribute(col, 3));
-    const m = new T.Mesh(g, detail ? (terrainMat = terrainMaterial(true)) : terrainMaterial(false)); m.receiveShadow = !!detail; m.name = detail ? 't5-terrain-near' : 't5-terrain-far';
+    // 먼 산도 같은 재질(풀 · 바위 무늬가 거리에 따라 똑같이 옅어짐) → 가까운 지형과 이음매가 안 보임
+    const m = new T.Mesh(g, terrainMat || (terrainMat = terrainMaterial(true))); m.receiveShadow = !!detail; m.name = detail ? 't5-terrain-near' : 't5-terrain-far';
     scene.add(m); return m;
   }
 
@@ -364,59 +373,84 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   const stoneB = new GB(2.4), floorB = new GB(1.6), redB = new GB(1.2), goldB = new GB(1), roofParts = [], darkB = new GB(2.4);
   const lanternPts = [], glowPts = [], bulbPts = [];
   function buildWall(P, i0, i1, opt = {}) {
-    const half = opt.half ?? C.half, t = C.para, ph = 1.15, mh = 0.62, step = P.step;
-    const towerAt = (s) => (opt.towers || []).find((q) => Math.abs(s - q.s) < 4.9);
-    const edge = (i, u) => [P.X[i] + -P.TZ[i] * u, P.Z[i] + P.TX[i] * u];
+    const half = opt.half ?? C.half, t = C.para, ph = 1.15, mh = 0.62, step = P.step, TCL = 4.1, bat = 0.07;
+    const tws = opt.towers || [];
+    const towerAt = (s, pad = 0) => tws.find((q) => Math.abs(s - q.s) < TCL + pad);
+    // 길 방향(보간) · 길에서 u만큼 옆 점 · 성벽 위 높이 — 몸통 · 여장 · 바닥이 모두 같은 함수를 써서 굽은 곳에서도 어긋나지 않게
+    const tan = (s) => { const f = Math.max(0, Math.min(P.n - 1.0001, s / step)), i = Math.floor(f), k = f - i; const x = P.TX[i] * (1 - k) + P.TX[i + 1] * k, z = P.TZ[i] * (1 - k) + P.TZ[i + 1] * k, L = Math.hypot(x, z) || 1; return [x / L, z / L]; };
+    const pt = (s, u) => { const [tx, tz] = tan(s); return [P.at(P.X, s) - tz * u, P.at(P.Z, s) + tx * u]; };
+    const wy = (s) => P.at(P.W, s);
+    const gAt = (s, sg) => { const [ox, oz] = pt(s, sg * (half + t)); return Math.min(groundAt(ox, oz), groundAt(P.at(P.X, s), P.at(P.Z, s))) - 2.5; };
+    // 구간: 망루 가운데에서 4.1m 안쪽만 빼고 그림 → 성벽 끝이 망루 벽 두께 안으로 들어가 틈이 안 생김
+    const segs = [];
     for (let i = i0; i < i1; i++) {
-      const j = i + 1, sMid = (i + 0.5) * step;
-      if (towerAt(sMid)) continue;
-      const yi = P.W[i], yj = P.W[j];
-      for (const sg of [-1, 1]) {
-        const ui = sg * half, uo = sg * (half + t);
-        const [aix, aiz] = edge(i, ui), [ajx, ajz] = edge(j, ui), [aox, aoz] = edge(i, uo), [box, boz] = edge(j, uo);
-        const gi = Math.min(groundAt(aox, aoz), groundAt(P.X[i], P.Z[i])) - 2.5, gj = Math.min(groundAt(box, boz), groundAt(P.X[j], P.Z[j])) - 2.5;
-        const bat = 0.07, [aox2, aoz2] = edge(i, uo + sg * bat * (yi - gi) * 0.3), [box2, boz2] = edge(j, uo + sg * bat * (yj - gj) * 0.3);
-        const out = [-P.TZ[i] * sg, 0, P.TX[i] * sg];
-        stoneB.quad([aox, yi + ph, aoz], [box, yj + ph, boz], [box2, gj, boz2], [aox2, gi, aoz2], out);
-        stoneB.quad([aix, yi + ph, aiz], [ajx, yj + ph, ajz], [box, yj + ph, boz], [aox, yi + ph, aoz], [0, 1, 0]);
-        stoneB.quad([aix, yi - 0.25, aiz], [ajx, yj - 0.25, ajz], [ajx, yj + ph, ajz], [aix, yi + ph, aiz], [-out[0], 0, -out[2]]);
-      }
+      let parts = [[i * step, (i + 1) * step]];
+      for (const q of tws) { const lo = q.s - TCL, hi = q.s + TCL, nx = []; for (const [a, b] of parts) { if (b <= lo || a >= hi) { nx.push([a, b]); continue; } if (a < lo) nx.push([a, lo]); if (b > hi) nx.push([hi, b]); } parts = nx; }
+      for (const p of parts) if (p[1] - p[0] > 0.02) segs.push(p);
     }
-    // 여장 위 성가퀴 (2m마다)
+    // 구간 끝 마감: 몸통 단면(땅 ~ 바닥) + 양쪽 여장 단면. 걷는 길(가운데)은 막지 않음
+    const cap = (s, dir) => {
+      const [tx, tz] = tan(s), y = wy(s), nrm = [tx * dir, 0, tz * dir], uo = half + t;
+      const gL = gAt(s, -1), gR = gAt(s, 1);
+      const A = pt(s, -(uo + bat * (y - gL) * 0.3)), B = pt(s, uo + bat * (y - gR) * 0.3), Ao = pt(s, -uo), Bo = pt(s, uo), Ai = pt(s, -half), Bi = pt(s, half);
+      stoneB.quad([A[0], gL, A[1]], [B[0], gR, B[1]], [Bo[0], y - 0.02, Bo[1]], [Ao[0], y - 0.02, Ao[1]], nrm);
+      stoneB.quad([Ao[0], y - 0.04, Ao[1]], [Ai[0], y - 0.04, Ai[1]], [Ai[0], y + ph, Ai[1]], [Ao[0], y + ph, Ao[1]], nrm);
+      stoneB.quad([Bi[0], y - 0.04, Bi[1]], [Bo[0], y - 0.04, Bo[1]], [Bo[0], y + ph, Bo[1]], [Bi[0], y + ph, Bi[1]], nrm);
+    };
+    let prevB = null;
+    for (const [a, b] of segs) {
+      if (prevB == null || Math.abs(a - prevB) > 0.01) { if (prevB != null) cap(prevB, 1); cap(a, -1); }
+      const ya = wy(a), yb = wy(b), [tx, tz] = tan((a + b) / 2);
+      for (const sg of [-1, 1]) {
+        const ui = sg * half, uo = sg * (half + t), ga = gAt(a, sg), gb = gAt(b, sg);
+        const Ai = pt(a, ui), Bi = pt(b, ui), Ao = pt(a, uo), Bo = pt(b, uo), Ao2 = pt(a, uo + sg * bat * (ya - ga) * 0.3), Bo2 = pt(b, uo + sg * bat * (yb - gb) * 0.3);
+        const out = [-tz * sg, 0, tx * sg];
+        stoneB.quad([Ao[0], ya + ph, Ao[1]], [Bo[0], yb + ph, Bo[1]], [Bo2[0], gb, Bo2[1]], [Ao2[0], ga, Ao2[1]], out);
+        stoneB.quad([Ai[0], ya + ph, Ai[1]], [Bi[0], yb + ph, Bi[1]], [Bo[0], yb + ph, Bo[1]], [Ao[0], ya + ph, Ao[1]], [0, 1, 0]);
+        stoneB.quad([Ai[0], ya - 0.25, Ai[1]], [Bi[0], yb - 0.25, Bi[1]], [Bi[0], yb + ph, Bi[1]], [Ai[0], ya + ph, Ai[1]], [-out[0], 0, -out[2]]);
+      }
+      prevB = b;
+    }
+    if (prevB != null) cap(prevB, 1);
+    // 여장 위 성가퀴 (2m마다). 비탈에서는 아래쪽 끝까지 내려 붙여서 떠 보이지 않게
     const sA = i0 * step, sB = i1 * step;
     for (let s = sA + 1; s < sB - 0.6; s += 2.0) {
-      if (towerAt(s)) continue;
-      const y = P.at(P.W, s), i = Math.round(s / step), tg = [P.TX[i], P.TZ[i]];
-      for (const sg of [-1, 1]) { const u = sg * (half + t / 2), x = P.at(P.X, s) + -P.TZ[i] * u, z = P.at(P.Z, s) + P.TX[i] * u; stoneB.box([x, 0, z], tg, 1.15, t, mh, y + ph); }
+      if (towerAt(s, 0.75)) continue;
+      const ya = wy(s - 0.58), yb = wy(s + 0.58), y0 = Math.min(ya, yb), y1 = Math.max(ya, yb), tg = tan(s);
+      for (const sg of [-1, 1]) { const [x, z] = pt(s, sg * (half + t / 2)); stoneB.box([x, 0, z], tg, 1.15, t, y1 - y0 + mh + 0.02, y0 + ph - 0.02); }
     }
-    // 바닥: 기울기가 크면 계단 (단 높이 0.2m 이하)
+    // 바닥: 기울기가 크면 계단 (단 높이 0.2m 이하). 여장 안쪽 면 밑으로 살짝 들어가게(0.02m)
     if (opt.deck !== false) {
       const pieces = [];
-      for (let i = i0; i < i1; i++) {
-        const sMid = (i + 0.5) * step; if (towerAt(sMid) && !opt.towerFloor) continue;
-        const dy = P.W[i + 1] - P.W[i], k = Math.abs(dy) / step < 0.09 ? 0 : Math.max(1, Math.ceil(Math.abs(dy) / 0.2));
-        if (!k) pieces.push({ a: i * step, b: (i + 1) * step, ya: P.W[i], yb: P.W[i + 1] });
-        else for (let q = 0; q < k; q++) { const y = P.W[i] + dy * (q + 0.5) / k; pieces.push({ a: (i + q / k) * step, b: (i + (q + 1) / k) * step, ya: y, yb: y }); }
+      for (const [a0, b0] of segs) {
+        const y0 = wy(a0), dy = wy(b0) - y0, len = b0 - a0, k = Math.abs(dy) / len < 0.09 ? 0 : Math.max(1, Math.ceil(Math.abs(dy) / 0.2));
+        if (!k) pieces.push({ a: a0, b: b0, ya: y0, yb: y0 + dy });
+        else for (let q = 0; q < k; q++) { const y = y0 + dy * (q + 0.5) / k; pieces.push({ a: a0 + len * q / k, b: a0 + len * (q + 1) / k, ya: y, yb: y }); }
       }
-      const at = (s, u) => { const i = Math.min(P.n - 1, Math.max(0, Math.round(s / step))); return [P.at(P.X, s) + -P.TZ[i] * u, P.at(P.Z, s) + P.TX[i] * u]; };
+      const hw = half + 0.02;
       let prev = null;
       for (const pc of pieces) {
-        const [a0x, a0z] = at(pc.a, -half), [a1x, a1z] = at(pc.a, half), [b0x, b0z] = at(pc.b, -half), [b1x, b1z] = at(pc.b, half);
-        floorB.quad([a0x, pc.ya, a0z], [a1x, pc.ya, a1z], [b1x, pc.yb, b1z], [b0x, pc.yb, b0z], [0, 1, 0], [[0, pc.a / 1.6], [half * 2 / 1.6, pc.a / 1.6], [half * 2 / 1.6, pc.b / 1.6], [0, pc.b / 1.6]]);
+        const A0 = pt(pc.a, -hw), A1 = pt(pc.a, hw), B0 = pt(pc.b, -hw), B1 = pt(pc.b, hw);
+        floorB.quad([A0[0], pc.ya, A0[1]], [A1[0], pc.ya, A1[1]], [B1[0], pc.yb, B1[1]], [B0[0], pc.yb, B0[1]], [0, 1, 0], [[0, pc.a / 1.6], [hw * 2 / 1.6, pc.a / 1.6], [hw * 2 / 1.6, pc.b / 1.6], [0, pc.b / 1.6]]);
         if (prev && Math.abs(prev.yb - pc.ya) > 0.01 && Math.abs(prev.b - pc.a) < 0.01) {
-          const lo = Math.min(prev.yb, pc.ya), hi = Math.max(prev.yb, pc.ya), i = Math.round(pc.a / step), fw = (pc.ya > prev.yb ? -1 : 1);
-          stoneB.quad([a0x, lo, a0z], [a1x, lo, a1z], [a1x, hi, a1z], [a0x, hi, a0z], [P.TX[i] * fw, 0, P.TZ[i] * fw]);
+          const lo = Math.min(prev.yb, pc.ya), hi = Math.max(prev.yb, pc.ya), [tx, tz] = tan(pc.a), fw = (pc.ya > prev.yb ? -1 : 1);
+          stoneB.quad([A0[0], lo, A0[1]], [A1[0], lo, A1[1]], [A1[0], hi, A1[1]], [A0[0], hi, A0[1]], [tx * fw, 0, tz * fw]);
         }
         prev = pc;
       }
     }
     // 등불: 안쪽 여장 위, 양쪽 번갈아
     if (opt.lanterns) for (let s = sA + 4, k = 0; s < sB - 2; s += opt.lanterns, k++) {
-      if (towerAt(s)) continue;
-      const i = Math.round(s / step), sg = k % 2 ? 1 : -1, u = sg * (half + 0.12), x = P.at(P.X, s) + -P.TZ[i] * u, z = P.at(P.Z, s) + P.TX[i] * u, y = P.at(P.W, s) + ph;
-      if (opt.lanternMesh) { lanternPts.push({ x, y: y + 1.35, z, s: 0.75 }); goldB.box([x, 0, z], [P.TX[i], P.TZ[i]], 0.08, 0.08, 1.75, y); goldB.box([x - P.TZ[i] * -sg * 0.25, 0, z + P.TX[i] * -sg * 0.25], [-P.TZ[i] * -sg, P.TX[i] * -sg], 0.6, 0.06, 0.06, y + 1.7); }
-      glowPts.push(x - P.TZ[i] * -sg * (opt.lanternMesh ? 0.45 : 0), y + (opt.lanternMesh ? 1.3 : 0.9), z + P.TX[i] * -sg * (opt.lanternMesh ? 0.45 : 0));
+      if (towerAt(s, 2.2)) continue;
+      const [tx, tz] = tan(s), sg = k % 2 ? 1 : -1, [x, z] = pt(s, sg * (half + 0.12)), y = wy(s) + ph;
+      if (opt.lanternMesh) { lanternPts.push({ x, y: y + 1.35, z, s: 0.75 }); goldB.box([x, 0, z], [tx, tz], 0.08, 0.08, 1.75, y); goldB.box([x - tz * -sg * 0.25, 0, z + tx * -sg * 0.25], [-tz * -sg, tx * -sg], 0.6, 0.06, 0.06, y + 1.7); }
+      glowPts.push(x - tz * -sg * (opt.lanternMesh ? 0.45 : 0), y + (opt.lanternMesh ? 1.3 : 0.9), z + tx * -sg * (opt.lanternMesh ? 0.45 : 0));
     }
+  }
+  // 망루 자리 성벽 높이를 평평하게 (망루 바닥 · 문턱과 맞추기)
+  function flattenTower(P, s) {
+    const ic = Math.max(0, Math.min(P.n - 1, Math.round(s / P.step))), y = P.W[ic], r = Math.ceil(9.5 / P.step);
+    for (let k = -r; k <= r; k++) { const j = ic + k; if (j < 0 || j >= P.n) continue; const d = Math.abs(k) * P.step, a = d <= 5.4 ? 1 : Math.max(0, 1 - (d - 5.4) / 4); P.W[j] = P.W[j] * (1 - a) + y * a; }
   }
   // 망루: 성벽 위 9×9m 돌 망루. 길 방향으로 아치 문이 뚫려 있어 지나갈 수 있음, 지붕 위엔 성가퀴 + (몇 개는) 작은 누각
   function buildTower(P, tw, opt = {}) {
@@ -432,7 +466,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     for (const sa of [-1, 1]) {
       const a = sa * (Lh - wt / 2);
       for (const sb of [-1, 1]) { const bw = Wh - aw - wt, [x, z] = P2(a, sb * (aw + bw / 2)); stoneB.box([x, 0, z], tg, wt, bw, top - g, g); }
-      { const [x, z] = P2(a, 0); stoneB.box([x, 0, z], tg, wt, aw * 2, y - g, g); stoneB.box([x, 0, z], tg, wt, aw * 2, top - (y + ah), y + ah); }
+      { const [x, z] = P2(a, 0); stoneB.box([x, 0, z], tg, wt, aw * 2, y - 0.03 - g, g); stoneB.box([x, 0, z], tg, wt, aw * 2, top - (y + ah), y + ah); }
       // 아치 곡선 (반원을 작은 상자 조각으로)
       for (let k = 0; k < 8; k++) { const bx = -aw + (k + 0.5) * aw / 4, hc = y + ah - aw + Math.sqrt(Math.max(0, aw * aw - bx * bx)), [x, z] = P2(a, bx); stoneB.box([x, 0, z], tg, wt + 0.02, aw / 4 + 0.01, (y + ah) - hc + 0.02, hc); }
       { const [x, z] = P2(sa * (Lh + 0.02), 0); goldB.box([x, 0, z], tg, 0.05, aw * 2 + 0.3, 0.12, y + ah + 0.05); lanternPts.push({ x: x + tg[0] * sa * 0.35, y: y + ah - 0.55, z: z + tg[1] * sa * 0.35, s: 0.9 }); glowPts.push(x + tg[0] * sa * 0.35, y + ah - 0.6, z + tg[1] * sa * 0.35); }
@@ -457,7 +491,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   const flags = [];
 
   // ---------- 관문 광장 ----------
-  const pavB = new GB(1.7), plazaRects = [], plazaCircles = [], pavRects = [];
+  const pavB = new GB(2.1), plazaRects = [], plazaCircles = [], pavRects = [];
   const staffList = [];
   function plaqueTex(textArr, opt = {}) {
     return canvasTex(opt.w || 1024, opt.h || 256, (g, w, h) => {
@@ -570,7 +604,13 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     para(PL.x0 - e, PL.z0 - e, PL.x0 - e, PL.z1 + e);
     LAY.plazaGapZ = [zE - gap + 0.6, zE + gap - 0.6];
     // 바닥 무늬: 가운데 둥근 판석 + 길
-    const ring = new T.Mesh(new T.RingGeometry(2.2, 3.4, 48), new T.MeshStandardMaterial({ color: 0x9a8a78, roughness: 0.8 })); ring.rotation.x = -Math.PI / 2; ring.position.set(C.burner.x, Y + 0.025, C.burner.z); ring.receiveShadow = true; scene.add(ring);
+    // 향로 둘레 판석 고리 (석재 무늬) + 바깥 경계석
+    {
+      const rg = new T.RingGeometry(2.2, 3.4, 48, 2), uv = rg.attributes.uv, ps = rg.attributes.position;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i) / 1.6, ps.getY(i) / 1.6);
+      const ring = new T.Mesh(rg, M.stoneDark); ring.rotation.x = -Math.PI / 2; ring.position.set(C.burner.x, Y + 0.025, C.burner.z); ring.receiveShadow = true; scene.add(ring);
+      for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2, r = 3.5; stoneB.box([C.burner.x + Math.cos(a) * r, 0, C.burner.z + Math.sin(a) * r], [-Math.sin(a), Math.cos(a)], 0.74, 0.24, 0.1, Y); }
+    }
     // 향로 (청동 솥 · 다리 3개)
     {
       const G = new T.Group(); G.position.set(C.burner.x, Y, C.burner.z); scene.add(G);
@@ -963,6 +1003,13 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       (n > 0.1 ? pine : broad).push([x, y - 0.2, z, 0.9 + rnd() * 0.75]);
       if (pine.length + broad.length > 2600) break;
     }
+    // 가까운 지형 밖으로 이어지는 성벽 둘레에도 숲 (먼 구간에 나무가 끊기지 않게)
+    for (const D of [P, ...DECOR]) for (let s = 0; s < D.len; s += 1.6) {
+      const u = (rnd() < 0.5 ? -1 : 1) * (C.half + C.para + 4 + Math.pow(rnd(), 1.5) * 120), x = D.at(D.X, s) - D.at(D.TZ, s) * u, z = D.at(D.Z, s) + D.at(D.TX, s) * u;
+      if (hNear(x, z) != null || slopeAt(x, z) > 1.1 || !ok(x, z, 2.2)) continue;
+      const y = groundAt(x, z), n = Math.sin(x * 0.045) + Math.sin(z * 0.052 + 1.3);
+      (n > -0.2 ? pine : broad).push([x, y - 0.3, z, 1.0 + rnd() * 0.8]);
+    }
     for (let k = 0; k < 160; k++) { const x = -150 + rnd() * 420, z = -170 + rnd() * 260; if (!ok(x, z, 0.6)) continue; rocks.push([x, groundAt(x, z), z, 0.5 + rnd() * 1.3]); }
     for (const b of bigPines) pine.push([b[0], b[1], b[2], b[3] * 0.85]);
     const mat = treeMat(), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3(), c = new T.Color();
@@ -1006,7 +1053,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   // ---------- 세계 짓기 ----------
   function finishBuilders() {
     const add = (b, mat, parent = scene, shadow = true, name = '') => { if (b.empty) return null; const m = new T.Mesh(b.geo(), mat); m.castShadow = shadow; m.receiveShadow = true; m.name = name; parent.add(m); return m; };
-    add(stoneB, M.stone, scene, true, 't5-wall-stone'); add(floorB, M.floor, scene, false, 't5-wall-deck'); add(redB, M.red); add(goldB, M.gold, scene, false); add(darkB, M.stoneDark); add(pavB, M.paving, scene, false, 't5-plaza-floor'); add(woodB, M.wood);
+    add(stoneB, M.stone, scene, true, 't5-wall-stone'); add(floorB, M.floor, scene, false, 't5-wall-deck'); add(redB, M.red); add(goldB, M.gold, scene, false); add(darkB, M.stoneDark); add(pavB, M.plazaFloor, scene, false, 't5-plaza-floor'); add(woodB, M.wood);
     add(fStone, M.stone, FG, true, 't5-fort-stone'); add(fFloor, M.floor, FG, false); add(fRed, M.red, FG); add(fGold, M.gold, FG, false); add(fWood, M.wood, FG); add(fDark, M.stoneDark, FG);
     const roofOf = (list, parent) => { if (!list.length) return; const geos = list.map((r) => { const g = r.geo.clone(); const m4 = new T.Matrix4().compose(new T.Vector3(r.x, r.y, r.z), new T.Quaternion().setFromEuler(new T.Euler(0, r.ry || 0, 0)), new T.Vector3(1, 1, 1)); g.applyMatrix4(m4); return g; }); const P = [], N = [], U = []; for (const g of geos) { P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array); } const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); bg.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); bg.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); const m = new T.Mesh(bg, M.roof); m.castShadow = true; m.receiveShadow = true; parent.add(m); };
     roofOf(roofParts, scene); roofOf(fRoofs, FG);
@@ -1023,15 +1070,18 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     terrainMesh(HN, NB, null, true); terrainMesh(HF, FB, FAR_HOLE, false);
     const P = MAIN, iPw = Math.round(LAY.sPw / P.step), iPe = Math.round(LAY.sPe / P.step), iF = Math.round(LAY.sF / P.step), fh = FT.half;
     const iGate = P.idxX(PL.x0 - 8.6);
-    buildWall(P, 0, Math.max(1, iGate), { lanterns: 9, lanternMesh: true, towers: [] });
+    // 장식 망루(걸어 다니지 않는 구간)도 성벽 구간에 넘겨서 성벽과 망루가 틈 없이 맞물리게
+    const westT = [30, 92].filter((s) => s < LAY.sPw - 20).map((s) => ({ s, deco: true })), eastT = [P.len - 60, P.len - 160].filter((s) => s > LAY.sF + 30).map((s) => ({ s, deco: true }));
+    for (const t of [...westT, ...eastT]) flattenTower(P, t.s);
+    buildWall(P, 0, Math.max(1, iGate), { lanterns: 9, lanternMesh: true, towers: westT });
     buildWall(P, iPe, Math.round((LAY.sF - fh + 0.6) / P.step), { lanterns: 7, lanternMesh: true, towers: LAY.towers });
-    buildWall(P, Math.round((LAY.sF + fh - 0.6) / P.step), P.n - 1, { lanterns: 9, lanternMesh: true, towers: [] });
+    buildWall(P, Math.round((LAY.sF + fh - 0.6) / P.step), P.n - 1, { lanterns: 9, lanternMesh: true, towers: eastT });
     LAY.towers.forEach((tw, k) => buildTower(P, tw, { pavilion: k % 2 === 0, flag: true }));
-    // 큰 길 끝 너머 망루 (장식)
-    for (const s of [P.len - 60, P.len - 160]) if (s > LAY.sF + 30) buildTower(P, { s }, { pavilion: true, flag: true });
-    for (const s of [30, 92]) if (s < LAY.sPw - 20) buildTower(P, { s }, { pavilion: s === 30, flag: true });
+    for (const t of eastT) buildTower(P, t, { pavilion: true, flag: true });
+    for (const t of westT) buildTower(P, t, { pavilion: t.s === 30, flag: true });
     DECOR.forEach((D, k) => {
       const tw = []; for (let s = 50 + k * 13; s < D.len - 20; s += 75) tw.push({ s });
+      for (const t of tw) flattenTower(D, t.s);
       buildWall(D, 0, D.n - 1, { lanterns: 0, towers: tw, deck: true });
       tw.forEach((t, j) => buildTower(D, t, { pavilion: j % 3 === 0 }));
     });
