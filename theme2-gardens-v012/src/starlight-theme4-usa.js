@@ -2395,6 +2395,8 @@ const SIGNS = {
     const rect = cv.getBoundingClientRect();
     ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
+    // 안내데스크 지도 보기 중: 이름표(관 · 장소)만 누를 수 있음
+    if (ov) { if (ovLbl && ovLbl.visible) { const lh = raycaster.intersectObjects(ovLbl.children, false)[0]; if (lh) ovPick?.(lh.object.userData.key); } return true; }
     const hits = raycaster.intersectObjects(pickables.map((p) => p.mesh), true);
     for (const h of hits) {
       let o = h.object, p = null; while (o && !(p = pickables.find((q) => q.mesh === o))) o = o.parent;
@@ -2481,7 +2483,7 @@ const SIGNS = {
     if (Math.abs(camera.aspect - w / h) > 1e-3) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
     const t = now * 0.001;
     { // 이동
-      let f = input.f, s = input.s; const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
+      let f = ov ? 0 : input.f, s = ov ? 0 : input.s; const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
       if (len > 0.01) {
         const yaw = input.yaw, sp = input.speed * dt;
         const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp, dz = (-Math.cos(yaw) * f - Math.sin(yaw) * s) * sp;
@@ -2519,14 +2521,23 @@ const SIGNS = {
       // 명예의 전당(지도 밖 구석에 지은 실내) 안에서는 200m까지만 그림. 예전엔 2400m라 도시 쪽을 보면 벽 뒤 도시 전체(약 2000개 · 150만 삼각형)를 같이 그려서 렉이 심했음
       const far = phInside ? 200 : 2400; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
     }
+    if (ov) { // 안내데스크 지도 보기: 화면 카메라만 목표 위치로 부드럽게 이동
+      ovT = Math.min(1, ovT + dt * 1.25); const k = 1 - Math.pow(1 - ovT, 3);
+      camera.position.lerpVectors(ovFrom.p, ov.p, k); ovLook.lerpVectors(ovFrom.l, ov.l, k); camera.up.set(0, 1, 0); camera.lookAt(ovLook);
+      const fov = 2 * Math.atan(Math.tan(ov.fov * Math.PI / 360) * Math.max(1, 0.75 / camera.aspect)) * 180 / Math.PI;
+      if (Math.abs(camera.fov - fov) > 0.01) camera.fov = fov;
+      camera.far = ov.inside ? 200 : 2400;
+      const ins = ovInset ? ovInset() : null;
+      if (ins && (ins.r || ins.b)) camera.setViewOffset(w, h, (ins.r || 0) / 2, (ins.b || 0) / 2, w, h); else { if (camera.view) camera.clearViewOffset(); camera.updateProjectionMatrix(); }
+    }
     if (!phInside) { holoTick(t, dt); fountainFx?.(t); treeWind.value = t; }
     if (phGroup) { // 펜타곤 내부: 들어가고 나오는 문 · 실내 조명 전환 · 별 · 촛불
       // 카메라가 문 평면을 넘으면 캐릭터 · 카메라를 반대편으로 그대로 옮김 (보이는 화면은 같음)
       // 방금 넘어온 직후(0.7초)에는 되돌아가려면 0.6m 더 넘어가야 함 → 문턱에서 안팎을 매 프레임 왔다 갔다 하며 캐릭터가 도는 현상 방지
-      const need = t - pgJumpT < 0.7 ? 0.6 : 0.04;
+      const need = ov ? 1e9 : t - pgJumpT < 0.7 ? 0.6 : 0.04;
       if (!inPH(player.x, player.z)) { const [ca, cb] = pgAB(camPos.x, camPos.z); if (cb > need && cb < 8 && Math.abs(ca) < PG_HW + 1.5) { portalJump(pgM, pgQIn, -PG_TH); pgJumpT = t; if (t - pgNoteT > 30) { pgNoteT = t; notify(PH_SIGNS.title[langIdx()]); } } }
       else { const dz = camPos.z - PHL.z - PH_DIM.zEnd; if (dz > need && dz < 8 && Math.abs(camPos.x - PHL.x) < PG_HW + 1.5) { portalJump(pgMi, pgQOut, PG_TH); pgJumpT = t; } }
-      const inside = inPH(player.x, player.z); if (inside !== phInside) phSet(inside);
+      const inside = ov ? ov.inside : inPH(player.x, player.z); if (inside !== phInside) phSet(inside);
       if (!phInside && pgNearDoor() !== pgDoorLit) { pgDoorLit = !pgDoorLit; lightMode(false, pgDoorLit); }
       phGroup.visible = phInside;
       if (phInside) {
@@ -2558,7 +2569,82 @@ const SIGNS = {
     setLook(Math.atan2(-(s.look[0] - s.x), -(s.look[1] - s.z)), 0);
     return true;
   }
+  // ---------- 안내데스크 지도 보기 (2026-12-10) ----------
+  // 테마1 안내데스크처럼: 데스크를 누르면 카메라가 맵 전체 → 봉안당 관 안 → 고른 자리 순으로 날아가 보여 줌.
+  // 걷는 카메라(camPos)와 캐릭터는 그대로 두고 화면 카메라만 덮어씀 → 닫으면 원래 자리로 돌아옴
+  let ov = null, ovT = 1, ovPick = null, ovInset = null, ovLbl = null, ovFog = null;
+  const ovFrom = { p: new T.Vector3(), l: new T.Vector3() }, ovLook = new T.Vector3(), ovDir = new T.Vector3();
+  const OV_TXT = {
+    desk: ['💁 안내데스크 · 지금 여기', '💁 Info Desk · You are here', '💁 案内デスク・現在地', '💁 服务台 · 当前位置', '💁 服務台 · 目前位置', '💁 Información · Estás aquí', '💁 Accueil · Vous êtes ici', '💁 Info-Schalter · Sie sind hier', '💁 Quầy thông tin · Bạn ở đây'],
+    shop: ['🧸 추억 공방', '🧸 Memory Workshop', '🧸 思い出工房', '🧸 回忆工坊', '🧸 回憶工坊', '🧸 Taller de recuerdos', '🧸 Atelier souvenirs', '🧸 Erinnerungswerkstatt', '🧸 Xưởng kỷ niệm'],
+    wh: ['🏛️ 백악관 별빛 기념관', '🏛️ White House Starlight Memorial', '🏛️ ホワイトハウス星明かり記念館', '🏛️ 白宫星光纪念馆', '🏛️ 白宮星光紀念館', '🏛️ Memorial Casa Blanca', '🏛️ Mémorial Maison-Blanche', '🏛️ Gedenkhalle Weißes Haus', '🏛️ Nhà tưởng niệm Nhà Trắng'],
+    hall: [(n) => `🕯️ 펜타곤 봉안당 ${n}관`, (n) => `🕯️ Pentagon Columbarium ${n}`, (n) => `🕯️ ペンタゴン納骨堂 第${n}館`, (n) => `🕯️ 五角大楼灵骨堂 第${n}馆`, (n) => `🕯️ 五角大廈靈骨堂 第${n}館`, (n) => `🕯️ Columbario Pentágono ${n}`, (n) => `🕯️ Columbarium Pentagone ${n}`, (n) => `🕯️ Pentagon-Kolumbarium ${n}`, (n) => `🕯️ Nhà lưu tro Ngũ Giác ${n}`],
+    bay: ['🗽 바닷가 산책로', '🗽 Seaside Promenade', '🗽 海辺の遊歩道', '🗽 海滨步道', '🗽 海濱步道', '🗽 Paseo marítimo', '🗽 Promenade en bord de mer', '🗽 Strandpromenade', '🗽 Đường dạo bờ biển'],
+    br: ['🌉 펜타곤 별빛 다리', '🌉 Pentagon Starlight Bridge', '🌉 ペンタゴン星明かり橋', '🌉 五角大楼星光桥', '🌉 五角大廈星光橋', '🌉 Puente de la Luz Estelar', '🌉 Pont de lumière stellaire', '🌉 Sternenlicht-Brücke', '🌉 Cầu Ánh Sao'],
+  };
+  function ovLabel(key, textFn, x, y, z, s) {
+    const c = document.createElement('canvas'); c.width = 768; c.height = 144; const g = c.getContext('2d');
+    const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
+    sp.renderOrder = 999; sp.position.set(x, y, z); sp.scale.set(s, s * 144 / 768, 1); sp.userData = { key, on: false };
+    const draw = () => {
+      const t = textFn(), on = sp.userData.on; g.clearRect(0, 0, 768, 144);
+      let fs = 54; g.font = `700 ${fs}px "Pretendard", system-ui, sans-serif`; while (g.measureText(t).width > 660 && fs > 26) { fs -= 2; g.font = `700 ${fs}px "Pretendard", system-ui, sans-serif`; }
+      const w = Math.min(750, g.measureText(t).width + 76), x0 = (768 - w) / 2;
+      g.fillStyle = on ? 'rgba(248,210,124,.97)' : 'rgba(16,22,46,.88)'; g.strokeStyle = on ? '#fff6dc' : 'rgba(243,217,164,.9)'; g.lineWidth = 6;
+      g.beginPath(); g.roundRect(x0, 18, w, 108, 54); g.fill(); g.stroke();
+      g.fillStyle = on ? '#22264a' : '#fff3dc'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 384, 74); tx.needsUpdate = true;
+    };
+    sp.userData.draw = draw; draw(); LANG_REDRAW.push(draw); return sp;
+  }
+  function ovLabels() {
+    if (ovLbl) return ovLbl;
+    ovLbl = new T.Group(); ovLbl.visible = false; scene.add(ovLbl);
+    const L = (k, fn, x, y, z, s = 34) => ovLbl.add(ovLabel(k, fn, x, y, z, s));
+    L('wh', () => OV_TXT.wh[langIdx()], 0, 36, -30, 40);
+    L('desk', () => OV_TXT.desk[langIdx()], -21, 21, -34, 34);
+    L('shop', () => OV_TXT.shop[langIdx()], 21, 21, -34, 30);
+    L('bay', () => OV_TXT.bay[langIdx()], 46, 12, 2, 30);
+    L('br', () => OV_TXT.br[langIdx()], (BR_WALK.a[0] + BR_WALK.b[0]) / 2, 14, (BR_WALK.a[1] + BR_WALK.b[1]) / 2, 32);
+    for (const w of PH_WINGS) { const m = phW2L(w, 0, 26), o = pgOut(PHL.x + m[0], PHL.z + m[1]); L('hall' + w.side, () => OV_TXT.hall[langIdx()](w.side), o[0], 24, o[1], 36); }
+    return ovLbl;
+  }
+  function markSeat(n) { if (phSel && n) { phSel.position.set(n.lx + n.fx * 0.18, n.y, n.lz + n.fz * 0.18); phSel.rotation.y = n.ry; phSel.visible = true; } }
+  // v: null(닫기) | {mode:'all', hall} | {mode:'hall', hall} | {mode:'seat', id}. opt: {onPick(key), inset() => {r, b}} (패널에 가린 만큼 화면 가운데를 옮김)
+  function deskView(v, opt = {}) {
+    if (!built) return false;
+    if (opt.onPick) ovPick = opt.onPick; if (opt.inset) ovInset = opt.inset;
+    if (!v) {
+      if (ov) { ov = null; camInit = false; if (camera.view) camera.clearViewOffset(); if (ovFog && scene.fog) { scene.fog.near = ovFog[0]; scene.fog.far = ovFog[1]; } ovFog = null; if (ovLbl) ovLbl.visible = false; }
+      return true;
+    }
+    let to = null; const P = PHL;
+    if (v.mode === 'all') to = { p: [26, 178, 222], l: [86, 0, 50], fov: 50, inside: false };
+    else if (v.mode === 'hall') { const w = PH_WINGS.find((q) => q.side === String(v.hall)) || PH_WINGS[0], a = phW2L(w, 0, 0.4), b = phW2L(w, 0, 26); to = { p: [P.x + a[0], 4.6, P.z + a[1]], l: [P.x + b[0], 1.4, P.z + b[1]], fov: 64, inside: true }; }
+    else if (v.mode === 'seat') { const n = phNiches.find((q) => q.id === v.id); if (!n) return false; to = { p: [P.x + n.lx + n.fx * 3.4, n.y + 0.5, P.z + n.lz + n.fz * 3.4], l: [P.x + n.lx, n.y - 0.05, P.z + n.lz], fov: 54, inside: true }; markSeat(n); }
+    if (!to) return false;
+    const prevIn = ov ? ov.inside : phInside;
+    if (ov) { ovFrom.p.copy(camera.position); ovFrom.l.copy(ovLook); }
+    else { ovFrom.p.copy(camera.position); camera.getWorldDirection(ovDir); ovFrom.l.copy(camera.position).addScaledVector(ovDir, 10); }
+    ov = { p: new T.Vector3(...to.p), l: new T.Vector3(...to.l), fov: to.fov, inside: to.inside, mode: v.mode };
+    // 바깥 ↔ 봉안당(지도 밖에 지은 실내) 사이는 멀어서 그냥 날면 이상함 → 도착 지점 근처에서 짧게 내려앉기
+    if (prevIn !== to.inside) { ovFrom.p.copy(ov.p).add(new T.Vector3(0, to.inside ? 2.5 : 70, to.inside ? 0 : 60)); ovFrom.l.copy(ov.l); }
+    ovT = 0;
+    if (!ovFog && scene.fog) { ovFog = [scene.fog.near, scene.fog.far]; scene.fog.near = 420; scene.fog.far = 1700; }
+    const lb = ovLabels(); lb.visible = v.mode === 'all';
+    for (const sp of lb.children) { const on = sp.userData.key === 'hall' + v.hall || sp.userData.key === 'desk'; if (on !== sp.userData.on) { sp.userData.on = on; sp.userData.draw(); } }
+    return true;
+  }
+  function seatList() { return phNiches.map((n) => { const k = (n.col - 1) % 25; return { id: n.id, hall: n.hall, col: n.col, row: n.row, wall: n.col <= 25 ? 'L' : 'R', bay: Math.floor(k / 5) + 1, c: (k % 5) + 1 }; }); }
+  // 고른 자리 앞으로 순간이동 (칸을 바라보게)
+  function goSeat(id) {
+    const n = phNiches.find((q) => q.id === id); if (!n) return false;
+    deskView(null);
+    player.x = PHL.x + n.lx + n.fx * 2.6; player.z = PHL.z + n.lz + n.fz * 2.6; player.y = 0; camInit = false;
+    setLook(Math.atan2(n.fx, n.fz), 0.08); phSet(true); markSeat(n); return true;
+  }
+
   function topView(on) { if (!built) return; if (on) { camera.position.set(0, 160, 0); camera.up.set(0, 0, -1); camera.lookAt(0, 0, 0); } else camera.up.set(0, 1, 0); }
 
-  return { get active() { return active; }, setActive, whenReady, spots: USA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, get hallMergeInfo() { return hallMergeInfo; }, hallRects, layout: USA, surfaceAt, blocked, topView, renderOnly: () => built && renderer.render(scene, camera), modelState, get scene() { return scene; }, get phMergeInfo() { return phMergeInfo; }, get camera() { return camera; }, player };
+  return { get active() { return active; }, setActive, whenReady, spots: USA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, get hallMergeInfo() { return hallMergeInfo; }, hallRects, layout: USA, surfaceAt, blocked, topView, deskView, seatList, goSeat, get deskMode() { return ov ? ov.mode : null; }, renderOnly: () => built && renderer.render(scene, camera), modelState, get scene() { return scene; }, get phMergeInfo() { return phMergeInfo; }, get camera() { return camera; }, player };
 }
