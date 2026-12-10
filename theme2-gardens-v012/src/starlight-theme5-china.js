@@ -27,7 +27,7 @@ export const CHINA = {
   burner: { x: -2, z: 0, r: 1.5 },
   wallH: 4.2, half: 2.6, para: 0.6,
   fort: { half: 15, wall: 1.2, inner: 13.8, door: 1.8, h1: 10, ceil: 7.9 },
-  spawn: { x: -2, z: 9.5 },
+  spawn: { x: -4, z: -3 },
 };
 const NICHE = { cw: 1.3, ch: 0.59, pitch: 1.36, rp: 0.65, y0: 0.85, rows: 5, D: 0.26, bayGap: 0.44 };
 // 봉안장(가운데 섬) 4개: 문(남쪽, +z)에서 볼 때 왼쪽 앞 · 왼쪽 뒤 · 오른쪽 앞 · 오른쪽 뒤
@@ -62,7 +62,7 @@ const WALL_EN = { W: 'West wall', N: 'North wall', E: 'East wall', S: 'South wal
 
 // 텔레포트 장소 (테마5가 켜져 있을 때 goSpot). 성벽 위 장소는 길(s)로 찾아서 build 뒤에 좌표를 채움
 export const CHINA_SPOTS = [
-  { id: 'entry', label: '🚪 만리장성 관문 광장', x: -2, z: 9.5, look: [12, -2] },
+  { id: 'entry', label: '🚪 만리장성 관문 광장', x: -4, z: -3, look: [14, -1.5] },
   { id: 'desk', label: '💁 만리장성 안내데스크', x: -9, z: 4.2, look: [-9, 9] },
   { id: 'shop', label: '🧸 만리장성 추억 공방', x: 5, z: 4.2, look: [5, 9] },
   { id: 'tower1', label: '🏮 첫째 망루', wall: 0 },
@@ -232,9 +232,9 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
 
   const M = {};
   function materials() {
-    M.stone = pbr('gw-wall', 1, { color: 0xc9bfb2, normalScale: new T.Vector2(0.9, 0.9) });
-    M.stoneDark = pbr('gw-wall', 1, { color: 0x8f877e });
-    M.floor = pbr('gw-floor', 1, { color: 0xd8cfc4 });
+    M.stone = pbr('gw-wall', 1, { color: 0xfff8f0, normalScale: new T.Vector2(0.9, 0.9) });
+    M.stoneDark = pbr('gw-wall', 1, { color: 0xb3aaa0 });
+    M.floor = pbr('gw-floor', 1, { color: 0xfff6ec });
     M.roof = pbr('gw-roof', 1, { color: 0x6f7378, side: T.DoubleSide });
     M.red = new T.MeshStandardMaterial({ color: 0x9e2a1e, roughness: 0.55, metalness: 0.05 });
     M.redDark = new T.MeshStandardMaterial({ color: 0x5a1a14, roughness: 0.7 });
@@ -242,7 +242,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     M.wood = new T.MeshStandardMaterial({ color: 0x4a2c1c, roughness: 0.65 });
     M.green = new T.MeshStandardMaterial({ color: 0x1f5a4c, roughness: 0.6 });
     M.bronze = new T.MeshStandardMaterial({ color: 0x6e5a36, roughness: 0.42, metalness: 0.8 });
-    M.paving = new T.MeshStandardMaterial({ map: loadTex(texUrl3('paving-color.jpg'), 1), normalMap: loadTex(texUrl3('paving-normal.jpg'), 1, false), roughnessMap: loadTex(texUrl3('paving-rough.jpg'), 1, false), color: 0xe8e0d4 });
+    M.paving = new T.MeshStandardMaterial({ map: loadTex(texUrl3('paving-color.jpg'), 1), normalMap: loadTex(texUrl3('paving-normal.jpg'), 1, false), roughnessMap: loadTex(texUrl3('paving-rough.jpg'), 1, false), color: 0xd8d0c4 });
     M.lantern = new T.MeshStandardMaterial({ color: 0xd8321e, emissive: 0xff4a1c, emissiveIntensity: 1.25, roughness: 0.6 });
     M.cloth = new T.MeshStandardMaterial({ color: 0xc8281c, roughness: 0.8, side: T.DoubleSide });
     M.clothY = new T.MeshStandardMaterial({ color: 0xe0a62a, roughness: 0.8, side: T.DoubleSide });
@@ -362,7 +362,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   // ---------- 성벽 ----------
   // P 길의 i0~i1 구간. 몸통(돌) · 여장(성가퀴) · 바닥(벽돌, 가파른 곳은 계단)을 따로 모아 재질별로 한 번에 그림
   const stoneB = new GB(2.4), floorB = new GB(1.6), redB = new GB(1.2), goldB = new GB(1), roofParts = [], darkB = new GB(2.4);
-  const lanternPts = [], glowPts = [];
+  const lanternPts = [], glowPts = [], bulbPts = [];
   function buildWall(P, i0, i1, opt = {}) {
     const half = opt.half ?? C.half, t = C.para, ph = 1.15, mh = 0.62, step = P.step;
     const towerAt = (s) => (opt.towers || []).find((q) => Math.abs(s - q.s) < 4.9);
@@ -457,7 +457,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   const flags = [];
 
   // ---------- 관문 광장 ----------
-  const pavB = new GB(3), plazaRects = [], plazaCircles = [], pavRects = [];
+  const pavB = new GB(1.7), plazaRects = [], plazaCircles = [], pavRects = [];
   const staffList = [];
   function plaqueTex(textArr, opt = {}) {
     return canvasTex(opt.w || 1024, opt.h || 256, (g, w, h) => {
@@ -528,6 +528,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       const cab = (x0, z0, along, len, dep, shelves, per) => {
         const t = along === 'x' ? [1, 0] : [0, 1];
         woodB.box([x0, 0, z0], t, len, dep, 0.3, Y + b); woodB.box([x0, 0, z0], t, len + 0.06, dep + 0.06, 0.12, Y + b + 2.35);
+        { const bk = along === 'x' ? [0, 1] : [x0 > cx ? 1 : -1, 0]; woodB.box([x0 + bk[0] * (dep / 2 - 0.03), 0, z0 + bk[1] * (dep / 2 - 0.03)], t, len, 0.06, 2.35, Y + b); }
         const ex = along === 'x' ? 1 : 0, ez = along === 'x' ? 0 : 1;
         for (const s of [-1, 1]) woodB.box([x0 + ex * s * (len / 2 - 0.04), 0, z0 + ez * s * (len / 2 - 0.04)], t, 0.08, dep, 2.35, Y + b);
         for (let k = 0; k < shelves; k++) {
@@ -594,7 +595,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     }
     for (let k = 0; k < poles.length - 1; k++) {
       const [ax, az] = poles[k], [bx, bz] = poles[k + 1]; if (Math.hypot(bx - ax, bz - az) > 14) continue;
-      for (let q = 1; q < 10; q++) { const t = q / 10; glowPts.push(ax + (bx - ax) * t, Y + 4.45 - Math.sin(t * Math.PI) * 0.8, az + (bz - az) * t); }
+      for (let q = 1; q < 10; q++) { const t = q / 10; bulbPts.push(ax + (bx - ax) * t, Y + 4.45 - Math.sin(t * Math.PI) * 0.8, az + (bz - az) * t); }
     }
     // 소나무 화분
     for (const [x, z] of [[-15.6, -6.5], [11.6, -6.6], [-15.4, 13.6], [11.4, 13.8], [-1.8, 13.8]]) {
@@ -932,7 +933,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     const parts = [], col = [];
     const add = (g, c) => { const ng = g.index ? g.toNonIndexed() : g; parts.push(ng); const n = ng.attributes.position.count; for (let i = 0; i < n; i++) col.push(...c); };
     const tr = new T.CylinderGeometry(0.14, 0.24, 2.4, 6); tr.translate(0, 1.2, 0); add(tr, [0.3, 0.22, 0.15]);
-    for (const [x, y, z, r, c] of [[0, 3.0, 0, 1.55, [0.22, 0.38, 0.15]], [0.8, 2.6, 0.3, 1.05, [0.26, 0.42, 0.17]], [-0.7, 2.7, -0.3, 1.1, [0.2, 0.34, 0.14]], [0.1, 3.8, 0.2, 0.95, [0.28, 0.45, 0.18]]]) { const s = new T.IcosahedronGeometry(r, 1); s.scale(1, 0.8, 1); s.translate(x, y, z); add(s, c); }
+    for (const [x, y, z, r, c] of [[0, 3.0, 0, 1.55, [0.22, 0.38, 0.15]], [0.8, 2.6, 0.3, 1.05, [0.26, 0.42, 0.17]], [-0.7, 2.7, -0.3, 1.1, [0.2, 0.34, 0.14]], [0.1, 3.8, 0.2, 0.95, [0.28, 0.45, 0.18]]]) { const s = new T.IcosahedronGeometry(r, 0); s.scale(1, 0.8, 1); s.translate(x, y, z); add(s, c); }
     const g = mergeSimple(parts); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); return g;
   }
   const treeWind = { value: 0 };
@@ -977,8 +978,8 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   }
   // 골짜기 안개 (얇은 판 몇 장)
   function mist() {
-    const tx = canvasTex(256, 256, (g, w, h) => { for (let k = 0; k < 60; k++) { const x = Math.random() * w, y = Math.random() * h, r = 20 + Math.random() * 60, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,236,230,.16)'); gr.addColorStop(1, 'rgba(255,236,230,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); } });
-    const mat = new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, opacity: 0.85, fog: true, color: 0xffe0d8 });
+    const tx = canvasTex(256, 256, (g, w, h) => { for (let k = 0; k < 70; k++) { const a = Math.random() * 6.28, d = Math.random() * w * 0.32, x = w / 2 + Math.cos(a) * d, y = h / 2 + Math.sin(a) * d, r = 18 + Math.random() * 46, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,236,230,.14)'); gr.addColorStop(1, 'rgba(255,236,230,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); } g.globalCompositeOperation = 'destination-in'; const m = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(0.6, 'rgba(0,0,0,.6)'); m.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = m; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }); tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping;
+    const mat = new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, opacity: 0.55, fog: true, color: 0xffe0d8 });
     for (const [x, y, z, s] of [[0, -70, -260, 900], [300, -90, 150, 900], [-300, -100, 200, 800], [-200, -60, -500, 900]]) { const m = new T.Mesh(new T.PlaneGeometry(s, s), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.renderOrder = 3; scene.add(m); }
   }
 
@@ -1010,7 +1011,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     const roofOf = (list, parent) => { if (!list.length) return; const geos = list.map((r) => { const g = r.geo.clone(); const m4 = new T.Matrix4().compose(new T.Vector3(r.x, r.y, r.z), new T.Quaternion().setFromEuler(new T.Euler(0, r.ry || 0, 0)), new T.Vector3(1, 1, 1)); g.applyMatrix4(m4); return g; }); const P = [], N = [], U = []; for (const g of geos) { P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array); } const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); bg.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); bg.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); const m = new T.Mesh(bg, M.roof); m.castShadow = true; m.receiveShadow = true; parent.add(m); };
     roofOf(roofParts, scene); roofOf(fRoofs, FG);
     lanternMeshes(lanternPts, scene); lanternMeshes(fLanterns, FG);
-    glowPts.length && glowPoints(glowPts, 2.2, scene, 't5-glow'); glowPoints(fGlow, 2.4, FG, 't5-fort-glow');
+    glowPts.length && glowPoints(glowPts, 2.2, scene, 't5-glow'); glowPoints(bulbPts, 0.55, scene, 't5-bulbs'); glowPoints(fGlow, 2.4, FG, 't5-fort-glow');
     // 먼 장식 성벽의 등불 (작은 빛 점이 능선을 따라 이어짐)
     const far = []; for (const D of DECOR) for (let i = 2; i < D.n; i += 4) { const sg = (i >> 2) % 2 ? 1 : -1; far.push(D.X[i] - D.TZ[i] * sg * (C.half + 0.2), D.W[i] + 1.4, D.Z[i] + D.TX[i] * sg * (C.half + 0.2)); }
     glowPoints(far, 5, scene, 't5-far-glow');
@@ -1043,7 +1044,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     for (const sp of CHINA_SPOTS) {
       if (sp.wall != null) { const tw = LAY.towers[sp.wall] || LAY.towers[0]; if (!tw) continue; const s = tw.s - 9, i = Math.round(s / P.step); sp.x = P.X[i]; sp.z = P.Z[i]; const j = Math.min(P.n - 1, i + 14); sp.look = [P.X[j], P.Z[j]]; }
       if (sp.fort === 'gate') { const [x, z] = fWorld(0, FT.half + 7); const [lx, lz] = fWorld(0, 0); sp.x = x; sp.z = z; sp.look = [lx, lz]; }
-      if (sp.fort === 'in') { const [x, z] = fWorld(0, FT.inner - 2.2); const [lx, lz] = fWorld(0, ALTAR.z); sp.x = x; sp.z = z; sp.look = [lx, lz]; }
+      if (sp.fort === 'in') { const [x, z] = fWorld(0, 7.6); const [lx, lz] = fWorld(0, ALTAR.z); sp.x = x; sp.z = z; sp.look = [lx, lz]; }
     }
     // 불빛 (점광원은 적게: 광장 1 · 요새 문 1 · 실내 2 · 별 1)
     const pl = (col, I, d, x, y, z, parent = scene) => { const l = new T.PointLight(col, I, d, 1.6); l.position.set(x, y, z); parent.add(l); return l; };
@@ -1072,7 +1073,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     scene.fog = new T.Fog(FOG, 260, 3000);
     camera = new T.PerspectiveCamera(61, 1, 0.1, 6000);
     materials(); const sk = skyMesh = sky();
-    hemi = new T.HemisphereLight(0x9a86c8, 0x3a3020, 0.72); scene.add(hemi);
+    hemi = new T.HemisphereLight(0xb4a0d8, 0x5a4a34, 1.0); scene.add(hemi);
     sun = new T.DirectionalLight(0xffb27a, 2.1); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
     const sc = sun.shadow.camera; sc.left = -48; sc.right = 48; sc.top = 48; sc.bottom = -48; sc.near = 10; sc.far = 400; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
     scene.add(sun, sun.target); placeSun(0, 0);
@@ -1458,6 +1459,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     get active() { return active; }, setActive, whenReady, spots: CHINA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: LAY, surfaceAt, blocked, topView, deskView, seatList, goSeat,
     refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; },
     renderOnly: () => built && renderer.render(scene, camera), get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
+    pathPoint: (s) => [MAIN.at(MAIN.X, s), MAIN.at(MAIN.Z, s), MAIN.at(MAIN.W, s)], pathNear: (x, z) => MAIN.nearest(x, z),
     debug: () => ({ towers: LAY.towers.map((t) => Math.round(t.s)), sPe: LAY.sPe, sF: LAY.sF, PY: LAY.PY, FY: LAY.FY, F: [LAY.FX, LAY.FZ, LAY.fYaw], trees: LAY.treeCount, niches: NICHES.length, slots: showSlots.length, len: MAIN.len }),
   };
 }
