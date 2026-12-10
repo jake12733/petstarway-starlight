@@ -21,7 +21,7 @@ Unmodified copy of lroc_color_poles_1k.jpg from the NASA CGI Moon Kit.
 
 Rendered by PetStarway from its own theme 5 3D scene (no text, no brand or logo).
 
-## terracotta-real.glb (병마용 실사 3D 스캔)
+## terracotta-real.glb (병마용 실사 3D 스캔) — t5p에서만 사용, t5q부터 미사용
 
 - 원작자: John Fino (tauricity), Sketchfab
 - 라이선스: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
@@ -32,3 +32,9 @@ Rendered by PetStarway from its own theme 5 3D scene (no text, no brand or logo)
   - Terracotta Warrior 5 (kneeling archer): https://sketchfab.com/3d-models/f75627d057694d40b0189c069e36cdd2
   - Terracotta Horse: https://sketchfab.com/3d-models/d19f348e381f4ffebac97b1296aa9a23
 - 변경 사항: 면 수 줄임(근거리 약 2천 면, 원거리 약 6백 면 두 단계), 텍스처를 한 장으로 합치고 회갈색 점토 색으로 다시 칠함, 크기·방향 정규화, 5개 모델을 파일 하나로 묶음.
+
+## terracotta-tripo.glb (병마용 5종: 보병 · 선 궁수 · 군관 · 무릎 꿇은 궁수 · 말)
+
+- 자체 제작: 컨셉 이미지(Tripo Studio 이미지 생성) → Tripo Studio H3.5 이미지→3D 생성(지오메트리+텍스처), 팀 계정으로 생성 (2026-12-10)
+- 가공: 면 수 줄임(근거리 약 5천 면 / 원거리 약 1.2천 면, 말 6천 / 1.5천), 텍스처 1024 JPEG, 높이 1로 정규화, 말 방향 회전, 5종을 파일 하나로 묶음
+- 실제 브랜드·로고 없음
