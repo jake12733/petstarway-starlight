@@ -873,7 +873,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   const flowerPts = [];
 
   // ================= 천안문 (성문 · 다섯 문 · 2층 겹처마 누각) =================
-  const TAM = { z0: 24, z1: 40, H: 12, x1: 40 };
+  const TAM = { z0: 24, z1: 40, H: 12, x1: 25 };
   function tiananmen() {
     const t0 = [1, 0], { z0, z1, H, x1 } = TAM, zc = (z0 + z1) / 2, dz = z1 - z0;
     const AR = [[-21, 1.6, 5.4], [-12, 2.0, 6.4], [0, 3.0, 8.2], [12, 2.0, 6.4], [21, 1.6, 5.4]];
@@ -904,7 +904,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     plaque({ add: (m) => scene.add(m) }, TXT2.tiananmen, 0, H - 3.4, z1 + 0.05, 0, 7.2, { w: 1024, h: 240, bg: '#2a1712' });
     infoBox('tiananmen', 0, H + 8, zc, 52, 14, 12);
     // 밤 조명: 성벽 아래 노란 투광 느낌 (빛 점)
-    for (let xx = -38; xx <= 38; xx += 4) glowPts.push(xx, 0.6, z1 + 0.8);
+    for (let xx = -24; xx <= 24; xx += 4) glowPts.push(xx, 0.6, z1 + 0.8);
   }
   // 노란 기와 덮개 (담장 · 성벽 위)
   function yellowCoping(ax, az, bx, bz, y, mat = 'roofY', d = 1.8, h = 0.7) {
@@ -953,9 +953,9 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     const t0 = [1, 0], H = FC.H, th = FC.th;
     const wall = (ax, az, bx, bz) => {
       const L = Math.hypot(bx - ax, bz - az); if (L < 0.4) return; const tx = (bx - ax) / L, tz = (bz - az) / L, cx = (ax + bx) / 2, cz = (az + bz) / 2;
-      marbleB.box([cx, 0, cz], [tx, tz], L, th + 0.4, 0.8, 0); plasterB.box([cx, 0, cz], [tx, tz], L, th, H - 0.8, 0.8);
-      yellowCoping(ax, az, bx, bz, H, 'roofY', th + 1.2, 0.9);
-      const nx = -tz, nz = tx; obs(Math.min(ax, bx) - Math.abs(nx) * th / 2, Math.max(ax, bx) + Math.abs(nx) * th / 2, Math.min(az, bz) - Math.abs(nz) * th / 2, Math.max(az, bz) + Math.abs(nz) * th / 2, H + 2);
+      const lth = th * 0.5, LH = 2.6; marbleB.box([cx, 0, cz], [tx, tz], L, lth + 0.4, 0.8, 0); plasterB.box([cx, 0, cz], [tx, tz], L, lth, LH - 0.8, 0.8);
+      yellowCoping(ax, az, bx, bz, LH, 'roofY', lth + 0.9, 0.5);
+      const nx = -tz, nz = tx; obs(Math.min(ax, bx) - Math.abs(nx) * th / 2, Math.max(ax, bx) + Math.abs(nx) * th / 2, Math.min(az, bz) - Math.abs(nz) * th / 2, Math.max(az, bz) + Math.abs(nz) * th / 2, 3.4);
     };
     const [g0, g1] = FC.sideGate;
     for (const s of [-1, 1]) { const x = s * FC.x; wall(x, FC.z1, x, g1); wall(x, g0, x, FC.z0 + 3.5); }
@@ -1018,8 +1018,8 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     // 파란 기와 덮인 붉은 담장 (남 · 동에 문)
     const lowWall = (ax, az, bx, bz) => {
       const L = Math.hypot(bx - ax, bz - az); if (L < 0.4) return; const tx = (bx - ax) / L, tz = (bz - az) / L;
-      plasterB.box([(ax + bx) / 2, 0, (az + bz) / 2], [tx, tz], L, 1.0, 2.6, 0); yellowCoping(ax, az, bx, bz, 2.6, 'roofB', 1.9, 0.55);
-      obs(Math.min(ax, bx) - (tz ? 0.6 : 0), Math.max(ax, bx) + (tz ? 0.6 : 0), Math.min(az, bz) - (tx ? 0.6 : 0), Math.max(az, bz) + (tx ? 0.6 : 0), 3.4);
+      plasterB.box([(ax + bx) / 2, 0, (az + bz) / 2], [tx, tz], L, 0.8, 1.3, 0); yellowCoping(ax, az, bx, bz, 1.3, 'roofB', 1.5, 0.4);
+      obs(Math.min(ax, bx) - (tz ? 0.6 : 0), Math.max(ax, bx) + (tz ? 0.6 : 0), Math.min(az, bz) - (tx ? 0.6 : 0), Math.max(az, bz) + (tx ? 0.6 : 0), 2.0);
     };
     lowWall(TH.x0, TH.z0, TH.x1, TH.z0); lowWall(TH.x0, TH.z0, TH.x0, TH.z1);
     lowWall(TH.x0, TH.z1, cx - 4.5, TH.z1); lowWall(cx + 4.5, TH.z1, TH.x1, TH.z1);
@@ -1079,7 +1079,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   }
 
   // ================= 병마용 갱 (서남) =================
-  const PIT = { x0: -97, x1: -52, z0: 6, z1: 52, d: 3.4 };
+  const PIT = { x0: -97, x1: -52, z0: 6, z1: 52, d: 1.0 };
   function soldierGeo() {
     const parts = [], col = [];
     const add = (g, c) => { const ng = g.index ? g.toNonIndexed() : g; parts.push(ng); const n = ng.attributes.position.count; for (let i = 0; i < n; i++) col.push(...c); };
@@ -1117,8 +1117,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     // 흙 칸막이 벽 (동서 방향 9줄) + 위에 걸친 통나무
     const span = P.z1 - P.z0, pitch = span / 10, wx0 = P.x0 + 4, wx1 = P.x1 - 8.5;
     for (let k = 1; k <= 9; k++) {
-      const z = P.z0 + k * pitch; earthB.box([(wx0 + wx1) / 2, 0, z], t0, wx1 - wx0, 1.3, 2.6, y);
-      for (let x = wx0 + 0.6; x < wx1; x += 2.2) woodB.box([x, 0, z], [0, 1], 1.6, 0.22, 0.2, y + 2.6);
+      const z = P.z0 + k * pitch; earthB.box([(wx0 + wx1) / 2, 0, z], t0, wx1 - wx0, 0.4, 0.7, y);
     }
     // 병사 (동쪽을 바라봄) · 말 · 전차
     const sol = [], hor = [], cart = [];
@@ -1129,8 +1128,8 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     }
     for (let r = 0; r < 3; r++) for (let z = P.z0 + 1.6; z < P.z1 - 1.0; z += 1.3) sol.push([P.x1 - 6.6 + r * 2.0, z, 0.96]);
     const m4 = new T.Matrix4(), q = new T.Quaternion().setFromEuler(new T.Euler(0, 0, 0)), v = new T.Vector3(), sc = new T.Vector3(), c = new T.Color();
-    { const im = new T.InstancedMesh(soldierGeo(), M.terra, sol.length); sol.forEach(([x, z, s], i) => { v.set(x, y, z); sc.setScalar(s); m4.compose(v, q, sc); im.setMatrixAt(i, m4); c.setHSL(0.07, 0.2 + ((i * 37) % 10) * 0.012, 0.8 + ((i * 13) % 7) * 0.025); im.setColorAt(i, c); }); im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; scene.add(im); LODS.push({ o: im, x: (P.x0 + P.x1) / 2, z: (P.z0 + P.z1) / 2, r: 85 }); }
-    { const im = new T.InstancedMesh(horseGeo(), M.terra, hor.length); hor.forEach(([x, z], i) => { v.set(x, y, z); sc.setScalar(1); m4.compose(v, q, sc); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); LODS.push({ o: im, x: (P.x0 + P.x1) / 2, z: (P.z0 + P.z1) / 2, r: 85 }); }
+    { const im = new T.InstancedMesh(soldierGeo(), M.terra, sol.length); sol.forEach(([x, z, s], i) => { v.set(x, y, z); sc.setScalar(s); m4.compose(v, q, sc); im.setMatrixAt(i, m4); c.setHSL(0.07, 0.2 + ((i * 37) % 10) * 0.012, 0.8 + ((i * 13) % 7) * 0.025); im.setColorAt(i, c); }); im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; scene.add(im); LODS.push({ o: im, x: (P.x0 + P.x1) / 2, z: (P.z0 + P.z1) / 2, r: 170 }); }
+    { const im = new T.InstancedMesh(horseGeo(), M.terra, hor.length); hor.forEach(([x, z], i) => { v.set(x, y, z); sc.setScalar(1); m4.compose(v, q, sc); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); LODS.push({ o: im, x: (P.x0 + P.x1) / 2, z: (P.z0 + P.z1) / 2, r: 170 }); }
     for (const [x, z] of cart) { woodB.box([x, 0, z], t0, 2.0, 1.7, 0.5, y + 0.75); for (const s of [-1, 1]) { const w = meshAdd(new T.TorusGeometry(0.7, 0.07, 6, 16), M.wood, x, y + 0.72, z + s * 1.0); void w; } woodB.box([x + 1.6, 0, z], t0, 2.4, 0.12, 0.12, y + 0.9); }
     // 둘레 관람로 (화강암) + 철 난간
     const W = 4.6;
@@ -1142,7 +1141,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     const e = 0.3; rail(P.x0 - e, P.z0 - e, P.x1 + e, P.z0 - e); rail(P.x0 - e, P.z1 + e, P.x1 + e, P.z1 + e); rail(P.x0 - e, P.z0 - e, P.x0 - e, P.z1 + e); rail(P.x1 + e, P.z0 - e, P.x1 + e, P.z1 + e);
     obs(P.x0 - 0.45, P.x1 + 0.45, P.z0 - 0.45, P.z1 + 0.45, 1.1, -20);
     // 갱 안 조명 (따뜻한 빛 점)
-    for (let x = P.x0 + 3; x < P.x1; x += 6) for (const z of [P.z0 + 0.6, P.z1 - 0.6]) glowPts.push(x, y + 2.4, z);
+    for (let x = P.x0 + 3; x < P.x1; x += 6) for (const z of [P.z0 + 0.6, P.z1 - 0.6]) glowPts.push(x, y + 1.5, z);
     signPost(P.x1 + 2.6, P.z1 + 2.4, -Math.PI / 2, 'terracotta');
     infoBox('terracotta', (P.x0 + P.x1) / 2, y + 1.5, (P.z0 + P.z1) / 2, P.x1 - P.x0, 3.2, P.z1 - P.z0);
   }
@@ -1826,7 +1825,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     // 길 · 포장된 곳 (나무 안 심음)
     const PAVE = [[SQ.x0 - 2, SQ.x1 + 2, SQ.z0 - 8, SQ.z1 + 2], [-FC.x - 2, FC.x + 2, FC.z0 - 4, FC.z1], [FC.x, 104.2, FC.sideGate[0] - 3, FC.sideGate[1] + 3], [-104.2, -FC.x, FC.sideGate[0] - 3, FC.sideGate[1] + 3],
       [37, 45, -6, 104.2], [37, 101, 55, 62], [-104.2, 104.2, -126, -104], [PIT.x0 - 6, PIT.x1 + 6, PIT.z0 - 6, PIT.z1 + 6], [-48, -32, 40, 104.2], [-40, -35, -100, 24], [34, 50, -104, 40],
-      [TH.cx - 4.5, TH.cx + 4.5, TH.cz, TH.z1 + 6], [TH.cx, TH.x1 + 5, TH.cz - 4.5, TH.cz + 4.5], [62, 88, -106, -84], [49, 101, -84, -77]];
+      [TH.cx - 4.5, TH.cx + 4.5, TH.cz, TH.z1 + 6], [TH.cx, TH.x1 + 5, TH.cz - 4.5, TH.cz + 4.5], [62, 88, -106, -84], [49, 101, -84, -77], [-96, -28, 36, 84]];
     for (const sp of CHINA_SPOTS) if (sp.x != null) PAVE.push([sp.x - 7, sp.x + 7, sp.z - 7, sp.z + 7]);
     const paved = (x, z, p) => PAVE.some((q) => x > q[0] - p && x < q[1] + p && z > q[2] - p && z < q[3] + p);
     const freeAt = (x, z, p) => {
