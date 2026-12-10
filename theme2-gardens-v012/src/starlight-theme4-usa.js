@@ -73,7 +73,7 @@ export const USA_SPOTS = [
   { id: 'bridge', label: '🌉 금문교 전망', x: 39.6, z: 8, look: [245, -210] },
 ];
 
-export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '4층', nickname = null, onFacility = () => {} }) {
+export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '4층', nickname = null, onFacility = () => {}, onSeat = () => false }) {
   const U = USA;
   let built = false, active = false, scene, camera, visitor = null, sun = null, hemi = null, prevR = null, saved = null, playerTag = null;
   const player = { x: U.spawn.x, y: 0, z: U.spawn.z };
@@ -2474,12 +2474,15 @@ const SIGNS = {
         const n = NICHES.find((v) => v.inst === h.instanceId); if (!n) return false;
         selected = NICHES.indexOf(n);
         selMarker.position.set(n.x + n.nx * 0.12, n.y, n.z + n.nz * 0.12); selMarker.rotation.y = Math.atan2(n.nx, n.nz); selMarker.visible = true;
+        if (onSeat(n.id)) return true;
         notify(`🏮 ${n.label} (${n.id}) · 빈 자리`); return true;
       }
       if (p.kind === 'pniche') {
         if (h.distance > 18) return false;
         const n = phNiches.find((v) => v.inst === h.instanceId); if (!n || !phSel) return false;
         phSel.position.set(n.lx + n.fx * 0.18, n.y, n.lz + n.fz * 0.18); phSel.rotation.y = n.ry; phSel.visible = true; selMarker && (selMarker.visible = false);
+        // 칸을 누르면 바로 자리 등록 · 결제 패널 (안내데스크와 같은 결제 길)
+        if (onSeat(n.id)) return true;
         notify(MSG_PNICHE[langIdx()](n)); return true;
       }
       if (p.kind === 'desk') { if (h.distance > 22) return false; onFacility('desk'); return true; }

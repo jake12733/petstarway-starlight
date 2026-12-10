@@ -3,7 +3,7 @@
 // 마당 양옆 행각 회랑 벽에 추모 자리(칸)가 줄지어 있음. 지금은 코드로 만든 블록아웃 모형(3D 파일 없음).
 // 좌표: 남(+z)=대문, 북(-z)=정전, 단위 m. 캐릭터 이동·카메라는 테마2(등대)와 같은 방식.
 import { makeVisitor, measuredCharacter } from './actors.js';
-import { GLTFLoader } from './gltf-loader.js?v=20261210pf1';
+import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { Water } from '../vendor/jsm/objects/Water.js';
 
 // Tripo AI로 만든 3D 모델 (assets/theme3/models/<이름>-v1.glb). fit = 자리에 맞출 크기(m), rot = 모델 앞면 보정(라디안)
@@ -134,7 +134,7 @@ function cmap(x, z) {
   return { x: x * k, z: CMP.cz + dz * k, s: 1, band: r <= Bo }; // band: 접힌 옛 평지(마을 자리)
 }
 
-export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '궁궐 마당', nickname = null, samplePhotos = false, useModels = true, getBoardFaces = () => null, onBoard = () => {}, onFacility = () => {} }) {
+export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '궁궐 마당', nickname = null, samplePhotos = false, useModels = true, getBoardFaces = () => null, onBoard = () => {}, onFacility = () => {}, onSeat = () => false }) {
   const P = PALACE;
   let built = false, active = false, scene, camera, visitor = null, sun = null, prevShadow = null, saved = null;
   const player = { x: P.spawn.x, y: 0, z: P.spawn.z };
@@ -2069,6 +2069,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     if (!n) return false;
     selected = NICHES.indexOf(n);
     { const o = n.back ? -n.back + 0.02 : 0.05; selMarker.position.set(n.x + n.nx * o, n.y, n.z + (n.nz || 0) * o); } selMarker.rotation.y = Math.atan2(n.nx, n.nz || 0) - Math.PI / 2; selMarker.scale.set(1, (n.h || P.niche.h) / P.niche.h, (n.w || P.niche.w) / P.niche.w); selMarker.visible = true;
+    // 칸을 누르면 바로 자리 등록 · 결제 패널 (안내데스크와 같은 결제 길)
+    if (onSeat(n.id)) return true;
     notify(`🏮 ${n.label || `${n.side} 행각 ${n.bay}칸 · ${n.row}단 ${n.col}번 자리`} (${n.id}) · 빈 자리`);
     return true;
   }

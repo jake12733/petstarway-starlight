@@ -218,6 +218,14 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
     void liveMode().then((v) => { st.live = v; });
     el.classList.add('on'); draw(); view('all');
   }
+  // 봉안당 칸을 직접 눌렀을 때: 카메라는 그대로 두고 그 칸의 등록 · 결제 화면(내 자리면 자리 카드)을 바로 엶
+  function openSeat(id) {
+    const s = seats().find((q) => q.id === id); if (!s) return false;
+    if (st.busy) return true;
+    refreshMine(); void liveMode().then((v) => { st.live = v; });
+    st.hall = s.hall; st.wall = s.wall; st.bay = s.bay; st.seat = id; st.view = 'seat'; st.step = mine.has(id) ? 'pick' : 'pay';
+    el.classList.add('on'); draw(); return true;
+  }
   function close() { if (!isOpen()) return; el.classList.remove('on'); usa.deskView(null); }
-  return { open, close, get isOpen() { return isOpen(); } };
+  return { open, openSeat, close, get isOpen() { return isOpen(); } };
 }
