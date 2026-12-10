@@ -10,8 +10,9 @@ import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { SOCIAL_KO_MAP } from './starlight-social-i18n.js?v=20261130bd';
 import { THEME_KO_MAP } from './starlight-themes-i18n.js?v=20261130bd';
-import { MORE_KO_MAP, NAME_TOKENS } from './starlight-more-i18n.js?v=20261209t4n55';
-import { PALACE_KO_MAP, PALACE_RULES, nameTokens } from './starlight-palace-i18n.js?v=20261209t4n55';
+import { MORE_KO_MAP, NAME_TOKENS } from './starlight-more-i18n.js?v=20261210t5b';
+import { PALACE_KO_MAP, PALACE_RULES, nameTokens } from './starlight-palace-i18n.js?v=20261210t5b';
+import { CHINA_KO_MAP, CHINA_RULES } from './starlight-china-i18n.js?v=20261210t5b';
 
 export const EXTRA_KO_MAP = {
   // ── 장소 · 간판 ──
@@ -235,12 +236,12 @@ const RULES = [
   [/^결제는 됐지만 자리 저장에 실패했어요: (.*)$/, (m, i) => [`Payment went through, but saving the spot failed: ${m[1]}`, `決済は完了しましたが、区画の保存に失敗しました: ${m[1]}`, `已付款，但保存位置失败：${m[1]}`, `已付款，但儲存位置失敗：${m[1]}`, `El pago se realizó, pero no se pudo guardar: ${m[1]}`, `Paiement effectué, mais enregistrement échoué : ${m[1]}`, `Bezahlt, aber Speichern fehlgeschlagen: ${m[1]}`, `Đã thanh toán nhưng lưu chỗ thất bại: ${m[1]}`][i]],
 ];
 // 2026-12-09: 테마3·텔레포트·노을 언덕·알림 문장 규칙을 먼저 찾음
-const ALL_RULES = [...PALACE_RULES, ...RULES];
+const ALL_RULES = [...CHINA_RULES, ...PALACE_RULES, ...RULES];
 const LANG_IDX = { en: 0, ja: 1, 'zh-CN': 2, 'zh-TW': 3, es: 4, fr: 5, de: 6, vi: 7 };
 
 const HANGUL = /[가-힣]/;
 // 모든 번역표를 한 번에 찾음 (2026-12-06: 사이트 전체 어디서든 같은 문장이면 같은 번역)
-const MAPS = [PALACE_KO_MAP, EXTRA_KO_MAP, MORE_KO_MAP, CORE_KO_MAP, MODALS_KO_MAP, SOCIAL_KO_MAP, THEME_KO_MAP];
+const MAPS = [PALACE_KO_MAP, CHINA_KO_MAP, EXTRA_KO_MAP, MORE_KO_MAP, CORE_KO_MAP, MODALS_KO_MAP, SOCIAL_KO_MAP, THEME_KO_MAP];
 const lookup = (s) => { for (const m of MAPS) { const e = m[s]; if (e) return e; } return null; };
 const SEP = /( · | ｜ | \| | — | – |\n|: )/;
 // 같은 조각을 여러 번 찾지 않도록 기억 (깊이 제한으로 실패한 값은 기억하지 않음)
