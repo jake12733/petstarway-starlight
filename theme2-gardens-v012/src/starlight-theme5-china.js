@@ -82,7 +82,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   const raycaster = new T.Raycaster(), ndc = new T.Vector2();
   const LM = new T.LoadingManager(); let lmPend = 0, lmDone = 0;
   { const s0 = LM.itemStart.bind(LM), e0 = LM.itemEnd.bind(LM); LM.itemStart = (u) => { lmPend++; s0(u); }; LM.itemEnd = (u) => { lmDone++; e0(u); }; LM.itemError = (u) => { lmDone++; console.warn('[theme5] load fail', u); }; }
-  const texUrl5 = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme5/tex/${f}`;
+  const texUrl5 = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme5/tex/${f}?v=2`;
   const texUrl3 = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme3/tex/${f}`;
   const pickables = [];
   const rnd = (() => { let s = 20261210; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
