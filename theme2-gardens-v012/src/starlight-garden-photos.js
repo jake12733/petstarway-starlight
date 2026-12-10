@@ -9,7 +9,7 @@
 import { toWorld } from './layout.js';
 import { sourceSlot, gardenMatrix } from './world-scale.js';
 import { SOMANG_SEAT_ID, drawCoverPhotoWithMotion } from './starlight-pet-albums.js';
-import { getCurrentFloor, buildFloorGardenRisingRoster, getFloorHeroWallShowcase } from './starlight-floors.js';
+import { getCurrentFloor, buildFloorGardenRisingRoster, getFloorHeroWallShowcase } from './starlight-floors.js?v=20261211t5y';
 import { t, trMap } from './starlight-i18n.js?v=20261130bd';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 

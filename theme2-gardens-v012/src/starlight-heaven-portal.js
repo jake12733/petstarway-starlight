@@ -18,7 +18,7 @@ import {
   setCurrentFloor,
   getCustomPetsForFloor,
   toThumbAsset,
-} from './starlight-floors.js';
+} from './starlight-floors.js?v=20261211t5y';
 
 export const PORTAL_POS = Object.freeze({ x: 0, z: 6.35 });
 const INTERACT_RADIUS = 6.4;
