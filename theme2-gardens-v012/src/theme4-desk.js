@@ -7,7 +7,8 @@
 //  - GitHub 프리뷰: preview-pay-config.json 의 토스 테스트 클라이언트 키(test_ck_)로 카드 결제창. 실제 청구 없음.
 const AMOUNT = 2900, ORDER_NAME = '추모 자리 1개월 이용권';
 const REG_KEY = 'petstarway_t4_seats_v1', PEND_KEY = 'petstarway.t4.testpay';
-const SEAT_RE = /^PT-[1-4]-\d{2}-[1-5]$/;
+// 테마4 펜타곤 봉안당(PT-관-열-단) · 테마3 별빛전(T3-H층벽구역-단-번)
+export const SEAT_RE = /^(PT-[1-4]-\d{2}-[1-5]|T3-H[1-3](?:N|W|E|IN|IS)[12]-\d-\d{1,2})$/;
 
 export function readUsaSeats() {
   try { const a = JSON.parse(localStorage.getItem(REG_KEY) || '[]'); return Array.isArray(a) ? a.filter((r) => SEAT_RE.test(r?.seat || '')) : []; } catch { return []; }
@@ -35,14 +36,14 @@ function sdk() {
     document.head.append(s);
   });
 }
-async function liveMode() {
+export async function liveMode() {
   if (!window.petstarwaySeats) return false;
   try { return (await import('./account-auth.js')).deployment?.mode === 'cognito'; } catch { return false; }
 }
 const cleanUrl = () => { const u = new URL(location.href); for (const k of ['t4pay', 'paymentKey', 'orderId', 'amount', 'paymentType', 'code', 'message']) u.searchParams.delete(k); return u; };
 
 // 프리뷰: 토스 테스트 키로 카드 결제창 (PC = 결제창 결과를 바로 받음, 모바일 = 결제 후 이 페이지로 돌아옴)
-async function payTest(seat, pet) {
+export async function payTest(seat, pet) {
   const cfg = await fetch('preview-pay-config.json?r=' + Date.now()).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   const ck = /^test_ck_[A-Za-z0-9]+$/.test(cfg?.clientKey || '') ? cfg.clientKey : null;
   if (!ck) throw Error('결제 키가 아직 설정되지 않았어요. (preview-pay-config.json 의 토스 클라이언트 키)');
@@ -81,48 +82,49 @@ export function finishUsaPay(notify = () => {}) {
 }
 
 const CSS = `
-#t4Desk{position:fixed;top:12px;right:12px;bottom:12px;width:min(392px,calc(100vw - 24px));z-index:2400;display:none;flex-direction:column;border-radius:20px;background:linear-gradient(180deg,rgba(24,29,56,.97),rgba(15,18,38,.97));border:1px solid rgba(232,196,140,.5);box-shadow:0 24px 70px rgba(4,6,20,.55);color:#f7efe3;font-family:"Pretendard",system-ui,sans-serif;overflow:hidden}
-#t4Desk.on{display:flex;animation:t4dIn .25s ease}
+.psw-desk{position:fixed;top:12px;right:12px;bottom:12px;width:min(392px,calc(100vw - 24px));z-index:2400;display:none;flex-direction:column;border-radius:20px;background:linear-gradient(180deg,rgba(24,29,56,.97),rgba(15,18,38,.97));border:1px solid rgba(232,196,140,.5);box-shadow:0 24px 70px rgba(4,6,20,.55);color:#f7efe3;font-family:"Pretendard",system-ui,sans-serif;overflow:hidden}
+.psw-desk.on{display:flex;animation:t4dIn .25s ease}
 @keyframes t4dIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
-#t4Desk .t4d-head{display:flex;gap:10px;align-items:flex-start;padding:16px 16px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
-#t4Desk .t4d-k{margin:0;font-size:10.5px;letter-spacing:.22em;font-weight:700;color:#e2bd84}
-#t4Desk h2{margin:3px 0 2px;font-size:19px;font-weight:800;color:#fff6ea}
-#t4Desk .t4d-sub{margin:0;font-size:12.5px;color:#c9c3d6;line-height:1.45}
-#t4Desk .t4d-x{margin-left:auto;flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font-size:14px;cursor:pointer}
-#t4Desk .t4d-body{flex:1;overflow:auto;padding:12px 16px 16px}
-#t4Desk .t4d-sec{margin:0 0 14px}
-#t4Desk .t4d-l{margin:0 0 7px;font-size:12.5px;font-weight:700;color:#f3d9a4}
-#t4Desk .t4d-l span{font-weight:500;color:#aaa4bd;font-size:11.5px}
-#t4Desk .t4d-row{display:flex;gap:6px;flex-wrap:wrap}
-#t4Desk button.t4d-b{flex:1;min-width:0;padding:8px 6px;border-radius:10px;border:1px solid rgba(232,196,140,.35);background:rgba(255,255,255,.05);color:#f7efe3;font:600 12.5px/1.3 inherit;cursor:pointer}
-#t4Desk button.t4d-b small{display:block;font-weight:500;font-size:10.5px;color:#b7b0c8;margin-top:2px}
-#t4Desk button.t4d-b.on{background:#f3d9a4;color:#22264a;border-color:#fff3cf}
-#t4Desk button.t4d-b.on small{color:#4a4560}
-#t4Desk .t4d-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-#t4Desk .t4d-grid button{padding:7px 2px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#efe8db;font:600 11px/1.25 inherit;cursor:pointer}
-#t4Desk .t4d-grid button b{display:block;font-size:13px}
-#t4Desk .t4d-grid button.mine{background:rgba(120,200,160,.25);border-color:#8fe0b4}
-#t4Desk .t4d-grid button.taken{opacity:.45;cursor:not-allowed}
-#t4Desk .t4d-grid button.sel{background:#ffd98a;color:#22264a;border-color:#fff}
-#t4Desk .t4d-card{border-radius:14px;padding:12px;background:rgba(243,217,164,.1);border:1px solid rgba(243,217,164,.4)}
-#t4Desk .t4d-card p{margin:0 0 8px;font-size:13px;line-height:1.45}
-#t4Desk .t4d-card code{font-size:11.5px;color:#e2bd84}
-#t4Desk .t4d-go{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:0;background:#3182f6;color:#fff;font:700 14.5px/1.2 inherit;cursor:pointer}
-#t4Desk .t4d-go:disabled{background:#5a6585;cursor:not-allowed}
-#t4Desk .t4d-in{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(232,196,140,.45);background:rgba(255,255,255,.08);color:#fff;font:600 14px inherit}
-#t4Desk .t4d-chk{display:flex;gap:8px;align-items:flex-start;margin:10px 0 2px;font-size:12px;color:#d9d3e4;line-height:1.45}
-#t4Desk .t4d-sum{display:flex;justify-content:space-between;font-size:13px;margin:0 0 6px;color:#d9d3e4}
-#t4Desk .t4d-sum b{color:#fff;font-size:16px}
-#t4Desk .t4d-msg{display:none;margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(255,160,90,.15);color:#ffd2b0;font-size:12.5px;line-height:1.45}
-#t4Desk .t4d-msg.on{display:block}
-#t4Desk .t4d-note{margin:10px 0 0;font-size:11.5px;color:#9f99b3;line-height:1.5}
-#t4Desk .t4d-foot{padding:10px 16px 14px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:6px}
-@media (max-width:760px){#t4Desk{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58vh;border-radius:18px 18px 0 0}#t4Desk.on{animation:none}#t4Desk .t4d-head{padding:12px 14px 8px}#t4Desk h2{font-size:17px}#t4Desk .t4d-sub{display:none}}
+.psw-desk .t4d-head{display:flex;gap:10px;align-items:flex-start;padding:16px 16px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.psw-desk .t4d-k{margin:0;font-size:10.5px;letter-spacing:.22em;font-weight:700;color:#e2bd84}
+.psw-desk h2{margin:3px 0 2px;font-size:19px;font-weight:800;color:#fff6ea}
+.psw-desk .t4d-sub{margin:0;font-size:12.5px;color:#c9c3d6;line-height:1.45}
+.psw-desk .t4d-x{margin-left:auto;flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font-size:14px;cursor:pointer}
+.psw-desk .t4d-body{flex:1;overflow:auto;padding:12px 16px 16px}
+.psw-desk .t4d-sec{margin:0 0 14px}
+.psw-desk .t4d-l{margin:0 0 7px;font-size:12.5px;font-weight:700;color:#f3d9a4}
+.psw-desk .t4d-l span{font-weight:500;color:#aaa4bd;font-size:11.5px}
+.psw-desk .t4d-row{display:flex;gap:6px;flex-wrap:wrap}
+.psw-desk button.t4d-b{flex:1;min-width:0;padding:8px 6px;border-radius:10px;border:1px solid rgba(232,196,140,.35);background:rgba(255,255,255,.05);color:#f7efe3;font:600 12.5px/1.3 inherit;cursor:pointer}
+.psw-desk button.t4d-b small{display:block;font-weight:500;font-size:10.5px;color:#b7b0c8;margin-top:2px}
+.psw-desk button.t4d-b.on{background:#f3d9a4;color:#22264a;border-color:#fff3cf}
+.psw-desk button.t4d-b.on small{color:#4a4560}
+.psw-desk .t4d-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.psw-desk .t4d-grid button{padding:7px 2px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#efe8db;font:600 11px/1.25 inherit;cursor:pointer}
+.psw-desk .t4d-grid button b{display:block;font-size:13px}
+.psw-desk .t4d-grid button.mine{background:rgba(120,200,160,.25);border-color:#8fe0b4}
+.psw-desk .t4d-grid button.taken{opacity:.45;cursor:not-allowed}
+.psw-desk .t4d-grid button.sel{background:#ffd98a;color:#22264a;border-color:#fff}
+.psw-desk .t4d-card{border-radius:14px;padding:12px;background:rgba(243,217,164,.1);border:1px solid rgba(243,217,164,.4)}
+.psw-desk .t4d-card p{margin:0 0 8px;font-size:13px;line-height:1.45}
+.psw-desk .t4d-card code{font-size:11.5px;color:#e2bd84}
+.psw-desk .t4d-go{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:0;background:#3182f6;color:#fff;font:700 14.5px/1.2 inherit;cursor:pointer}
+.psw-desk .t4d-go:disabled{background:#5a6585;cursor:not-allowed}
+.psw-desk .t4d-in{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(232,196,140,.45);background:rgba(255,255,255,.08);color:#fff;font:600 14px inherit}
+.psw-desk .t4d-chk{display:flex;gap:8px;align-items:flex-start;margin:10px 0 2px;font-size:12px;color:#d9d3e4;line-height:1.45}
+.psw-desk .t4d-sum{display:flex;justify-content:space-between;font-size:13px;margin:0 0 6px;color:#d9d3e4}
+.psw-desk .t4d-sum b{color:#fff;font-size:16px}
+.psw-desk .t4d-msg{display:none;margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(255,160,90,.15);color:#ffd2b0;font-size:12.5px;line-height:1.45}
+.psw-desk .t4d-msg.on{display:block}
+.psw-desk .t4d-note{margin:10px 0 0;font-size:11.5px;color:#9f99b3;line-height:1.5}
+.psw-desk .t4d-foot{padding:10px 16px 14px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:6px}
+@media (max-width:760px){.psw-desk{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58vh;border-radius:18px 18px 0 0}.psw-desk.on{animation:none}.psw-desk .t4d-head{padding:12px 14px 8px}.psw-desk h2{font-size:17px}.psw-desk .t4d-sub{display:none}}
 `;
 
+export function ensureDeskCss() { if (!document.getElementById('t4DeskCss')) { const st = document.createElement('style'); st.id = 't4DeskCss'; st.textContent = CSS; document.head.append(st); } }
 export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }) {
-  if (!document.getElementById('t4DeskCss')) { const st = document.createElement('style'); st.id = 't4DeskCss'; st.textContent = CSS; document.head.append(st); }
-  const el = document.createElement('aside'); el.id = 't4Desk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '백악관 안내데스크');
+  ensureDeskCss();
+  const el = document.createElement('aside'); el.id = 't4Desk'; el.className = 'psw-desk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '백악관 안내데스크');
   document.body.append(el);
   // 패널 안에서 글자를 쳐도 캐릭터가 움직이지 않게
   for (const ev of ['keydown', 'keyup']) el.addEventListener(ev, (e) => { if (e.key !== 'Escape') e.stopPropagation(); });

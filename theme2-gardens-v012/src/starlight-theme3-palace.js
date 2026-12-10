@@ -157,6 +157,9 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   const place = (k, p) => { if (p.raw) { (placements[k] || (placements[k] = [])).push(p); return; } const m = cmap(p.x, p.z); if (m.band) return; /* 옛 평지(마을 자리)에 있던 나무·소품은 없앰 — 담장 밖 숲띠(forestRing)로 대신 */ (placements[k] || (placements[k] = [])).push(m.s === 1 && m.x === p.x && m.z === p.z ? p : { ...p, x: m.x, z: m.z, s: (p.s ?? 1) * m.s }); }; // 배치 좌표는 축소 지도(cmap)로
   let selMarker = null, selected = -1, playerTag = null;
   let inside = null; // 지금 들어가 있는 실내 (desk · shop)
+  // 안내데스크 지도 보기 (2026-12-10): 별빛전 층을 위에서 잘라 보기 · 자리 앞 보기
+  let ov = null, ovT = 1, ovPick = null, ovInset = null, ovLbl = null, ovLv = null, hallCut = null, ovCutSave = null, ovRoom = false;
+  const ovFrom = { p: new T.Vector3(), l: new T.Vector3() }, ovLook = new T.Vector3(), ovDir = new T.Vector3();
   const raycaster = new T.Raycaster(), ndc = new T.Vector2();
 
   // ---------- 높이 · 충돌 ----------
@@ -614,6 +617,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const H = P.hall, y0 = P.terrace2.y, zC = H.zC, xs = H.xs, ys = H.ys;
     const F1 = y0 + H.floors[0], F2 = y0 + H.floors[1], F3 = y0 + H.floors[2], C1 = y0 + 4.6, C2 = y0 + 8.2, C2c = y0 + 9.2, C3 = y0 + 12.38;
     const Z = (ly) => zC - ly, P0 = P_();
+    hallCut = { F: [F1, F2, F3], C: [C1 - 0.06, C2 - 0.06, F3 + 2.5], zC }; // 안내데스크 위에서 보기: 층마다 이 높이 위(천장 · 윗층)를 잘라 냄
     // ---------- 재질: 모던 + 우드 (한옥 박물관 느낌) ----------
     const oakTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#c9a47a'; g.fillRect(0, 0, w, h); let sd = 3; const rn = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
       for (let r = 0; r < 8; r++) { const y = r * 32, off = rn() * w; g.fillStyle = 'hsl(' + (28 + rn() * 6) + ',' + (38 + rn() * 10) + '%,' + (58 + rn() * 8) + '%)'; g.fillRect(0, y, w, 32); for (let k = 0; k < 14; k++) { g.strokeStyle = 'rgba(110,70,40,' + (0.06 + rn() * 0.1) + ')'; g.lineWidth = 1; g.beginPath(); const yy = y + 3 + rn() * 26; g.moveTo(0, yy); g.bezierCurveTo(w * 0.3, yy + rn() * 4 - 2, w * 0.6, yy + rn() * 4 - 2, w, yy); g.stroke(); }
@@ -917,7 +921,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const LP = [[[-5, F1 + 3.2, 0.5, 15], [5, F1 + 3.2, 0.5, 15], [0, F1 + 2.8, 3.6, 12]], [[-6, F2 + 2.6, 0, 15], [6, F2 + 2.6, 0, 15], [0, F2 + 3.2, 0, 12]], [[-3.5, F3 + 2.2, 0, 10], [3.5, F3 + 2.2, 0, 10], [0, F3 + 2.2, -1, 8]]];
     const lights = (mob ? [0, 1] : [0, 1, 2]).map(() => { const L = new T.PointLight(0xffdcae, 12, 14, 1.4); P0.add(L); return L; });
     let lastLv = -1;
-    hallLightTick = () => { const ly = zC - player.z, inside = Math.abs(player.x) < xs[5] + 3 && Math.abs(ly) < ys[3] + 3; const lv = !inside ? 0 : player.y > F3 - 0.6 ? 2 : player.y > F2 - 0.6 ? 1 : 0; if (lv === lastLv) return; lastLv = lv;
+    hallLightTick = () => { const ly = zC - player.z, inside = Math.abs(player.x) < xs[5] + 3 && Math.abs(ly) < ys[3] + 3; const lv = ovLv != null ? ovLv : !inside ? 0 : player.y > F3 - 0.6 ? 2 : player.y > F2 - 0.6 ? 1 : 0; if (lv === lastLv) return; lastLv = lv;
       lights.forEach((L, i) => { const p = LP[lv][i]; L.position.set(p[0], p[1], Z(p[2])); L.intensity = p[3] * (mob && i === 0 ? 1.6 : 1); }); };
     hallLightTick();
     // ---------- 충돌: 바깥 벽 · 출입구(2·3층은 막음) · 높은 기둥 · 3층 벽 ----------
@@ -2007,6 +2011,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const rect = cv.getBoundingClientRect();
     ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
+    if (ov) { if (ovLbl && ovLbl.visible) { const lh = raycaster.intersectObjects(ovLbl.children.filter((c) => c.visible), false)[0]; if (lh) ovPick?.(lh.object.userData.key); } return true; }
     if (inside) { const h = raycaster.intersectObjects(roomHits, false)[0]; if (!h || h.distance > 25) return false; const a = h.object.userData.action; if (a === 'exit') exitRoom(); else { roomStaff[a]?.nod?.(); onFacility(a); } return true; }
     if (skyBoardHits.length && raycaster.intersectObjects(skyBoardHits, false)[0]) { window.__pswBillboard?.open?.(); return true; }
     const hit = raycaster.intersectObjects(nicheMeshes, false)[0];
@@ -2144,7 +2149,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const t = now * 0.001;
     skyBoardsTick(dt, now); if (ridgeCreditEl) ridgeCreditEl.hidden = !active || !!inside;
     { // 이동
-      let f = input.f, s = input.s; const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
+      let f = ov ? 0 : input.f, s = ov ? 0 : input.s; const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
       if (len > 0.01) {
         const yaw = input.yaw, sp = input.speed * dt;
         const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp, dz = (-Math.cos(yaw) * f - Math.sin(yaw) * s) * sp;
@@ -2175,6 +2180,16 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, 0.65 / camera.aspect)) * 180 / Math.PI;
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     }
+    if (ov) { // 안내데스크 지도 보기: 화면 카메라만 목표 위치로 부드럽게 이동
+      ovT = Math.min(1, ovT + dt * 1.25); const k = 1 - Math.pow(1 - ovT, 3);
+      const pk = ov.mode === 'floor' && camera.aspect < 1.2 ? Math.min(2.0, 1.2 / camera.aspect) : 1; ovDir.copy(ov.p).sub(ov.l).multiplyScalar(pk).add(ov.l);
+      camera.position.lerpVectors(ovFrom.p, ovDir, k); ovLook.lerpVectors(ovFrom.l, ov.l, k); camera.up.set(0, 1, 0); camera.lookAt(ovLook);
+      const fov = pk > 1 ? ov.fov : 2 * Math.atan(Math.tan(ov.fov * Math.PI / 360) * Math.max(1, 0.75 / camera.aspect)) * 180 / Math.PI;
+      if (Math.abs(camera.fov - fov) > 0.01) camera.fov = fov;
+      ovCut(ov.cut); if (ovLbl) for (const c of ovLbl.children) c.visible = ov.mode === 'floor' && c.userData.floor === ov.floor; if (ovLbl) ovLbl.visible = ov.mode === 'floor';
+      const ins = ovInset ? ovInset() : null;
+      if (ins && (ins.r || ins.b)) camera.setViewOffset(w, h, (ins.r || 0) / 2, (ins.b || 0) / 2, w, h); else { if (camera.view) camera.clearViewOffset(); camera.updateProjectionMatrix(); }
+    }
     setWhere(whereName()); hallLightTick && hallLightTick();
     const fl = 0.78 + Math.sin(t * 2.3) * 0.06; for (const g of glowMats) g.opacity = fl;
     { // 해 그림자는 내 캐릭터 둘레 80m만 (넓어진 마을 어디서나 그림자가 보이게)
@@ -2197,8 +2212,90 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     return true;
   }
 
+  // ---------- 안내데스크: 별빛전 봉안당 지도 보기 · 자리 고르기 (2026-12-10) ----------
+  // 테마1 · 테마4 안내데스크처럼 카메라가 별빛전 층을 위에서(윗층 · 천장은 잘라서) 보여 주고, 고른 칸 앞으로 날아감.
+  // 걷는 카메라(camPos) · 캐릭터는 그대로 두고 화면 카메라만 덮어씀. 안내데스크 방(실내) 안에서 열면 잠깐 바깥을 보이게 했다가 닫으면 되돌림
+  const OV_LANGS = ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'];
+  const ovLang = () => { try { const i = OV_LANGS.indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko'); return i < 0 ? 0 : i; } catch (e) { return 0; } };
+  const OV_WALL = {
+    N1: ['북쪽 벽 · 왼쪽', 'North wall · left', '北の壁・左', '北墙 · 左', '北牆 · 左', 'Muro norte · izq.', 'Mur nord · gauche', 'Nordwand · links', 'Tường bắc · trái'],
+    N2: ['북쪽 벽 · 오른쪽', 'North wall · right', '北の壁・右', '北墙 · 右', '北牆 · 右', 'Muro norte · der.', 'Mur nord · droite', 'Nordwand · rechts', 'Tường bắc · phải'],
+    W1: ['서쪽 벽', 'West wall', '西の壁', '西墙', '西牆', 'Muro oeste', 'Mur ouest', 'Westwand', 'Tường tây'],
+    E1: ['동쪽 벽', 'East wall', '東の壁', '东墙', '東牆', 'Muro este', 'Mur est', 'Ostwand', 'Tường đông'],
+    IN1: ['가운데 봉안장 · 북면', 'Center cabinet · north', '中央の棚・北面', '中央灵位柜 · 北面', '中央靈位櫃 · 北面', 'Armario central · norte', 'Armoire centrale · nord', 'Mittelschrank · Nord', 'Tủ giữa · mặt bắc'],
+    IS1: ['가운데 봉안장 · 남면', 'Center cabinet · south', '中央の棚・南面', '中央灵位柜 · 南面', '中央靈位櫃 · 南面', 'Armario central · sur', 'Armoire centrale · sud', 'Mittelschrank · Süd', 'Tủ giữa · mặt nam'],
+  };
+  const ovGroupOf = (n) => { const m = /^T3-H(\d)([A-Z]+)(\d)-/.exec(n.id); return m ? { floor: +m[1], tag: m[2], bay: +m[3], key: m[2] + m[3] } : null; };
+  function ovLabel(key, textFn, x, y, z, s, floor) {
+    const c = document.createElement('canvas'); c.width = 640; c.height = 128; const g = c.getContext('2d');
+    const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
+    sp.renderOrder = 999; sp.position.set(x, y, z); sp.scale.set(s, s * 128 / 640, 1); sp.userData = { key, floor, on: false };
+    const draw = () => {
+      const t = textFn(), on = sp.userData.on; g.clearRect(0, 0, 640, 128);
+      let fs = 46; g.font = `700 ${fs}px "Pretendard", system-ui, sans-serif`; while (g.measureText(t).width > 560 && fs > 24) { fs -= 2; g.font = `700 ${fs}px "Pretendard", system-ui, sans-serif`; }
+      const w = Math.min(630, g.measureText(t).width + 64), x0 = (640 - w) / 2;
+      g.fillStyle = on ? 'rgba(248,210,124,.97)' : 'rgba(40,24,14,.88)'; g.strokeStyle = on ? '#fff6dc' : 'rgba(232,197,106,.9)'; g.lineWidth = 5;
+      g.beginPath(); g.roundRect(x0, 16, w, 96, 48); g.fill(); g.stroke();
+      g.fillStyle = on ? '#3a2314' : '#fff0d4'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 320, 66); tx.needsUpdate = true;
+    };
+    sp.userData.draw = draw; draw(); return sp;
+  }
+  function ovLabels() {
+    if (ovLbl) return ovLbl;
+    ovLbl = new T.Group(); ovLbl.visible = false; scene.add(ovLbl);
+    const groups = {};
+    for (const n of NICHES) { const gr = ovGroupOf(n); if (!gr) continue; const k = gr.floor + ':' + gr.key; const o = groups[k] || (groups[k] = { ...gr, x: 0, z: 0, nx: n.nx, nz: n.nz || 0, c: 0 }); o.x += n.x; o.z += n.z; o.c++; }
+    for (const k in groups) {
+      const o = groups[k], x = o.x / o.c + o.nx * 1.6, z = o.z / o.c + o.nz * 1.6, y = hallCut ? hallCut.C[o.floor - 1] - 0.5 : 4;
+      ovLbl.add(ovLabel('g:' + o.key, () => (OV_WALL[o.key] || OV_WALL.W1)[ovLang()], x, y, z, 5.2, o.floor));
+    }
+    globalThis.addEventListener?.('petstarway-lang-change', () => { for (const c of ovLbl.children) c.userData.draw(); });
+    return ovLbl;
+  }
+  const OV_CLIP = [new T.Plane(new T.Vector3(0, -1, 0), 100)];
+  function ovCut(y) {
+    if (y != null) { if (!ovCutSave) ovCutSave = { clip: renderer.clippingPlanes }; OV_CLIP[0].constant = y; if (renderer.clippingPlanes !== OV_CLIP) renderer.clippingPlanes = OV_CLIP; }
+    else if (ovCutSave) { renderer.clippingPlanes = ovCutSave.clip || []; ovCutSave = null; }
+  }
+  function ovMark(n) { if (!selMarker || !n) return; const o = n.back ? -n.back + 0.02 : 0.05; selMarker.position.set(n.x + n.nx * o, n.y, n.z + (n.nz || 0) * o); selMarker.rotation.y = Math.atan2(n.nx, n.nz || 0) - Math.PI / 2; selMarker.scale.set(1, (n.h || P.niche.h) / P.niche.h, (n.w || P.niche.w) / P.niche.w); selMarker.visible = true; }
+  // 안내데스크 방 안에서 열었으면: 방을 잠깐 숨기고 바깥(궁궐 · 별빛전)을 보이게 / 닫으면 되돌림
+  function ovRoomView(open) {
+    if (open && inside && !ovRoom) { ovRoom = true; if (roomRoot) roomRoot.visible = false; for (const o of roomHidden) o.visible = true; }
+    else if (!open && ovRoom) { ovRoom = false; if (inside) { if (roomRoot) roomRoot.visible = true; for (const o of roomHidden) o.visible = false; } }
+  }
+  // v: null(닫기) | {mode:'floor', floor, wall} | {mode:'seat', id}. opt: {onPick(key), inset() => {r, b}}
+  function deskView(v, opt = {}) {
+    if (!built) return false;
+    if (opt.onPick) ovPick = opt.onPick; if (opt.inset) ovInset = opt.inset;
+    if (!v) {
+      if (ov) { ov = null; ovLv = null; ovCut(null); if (camera.view) camera.clearViewOffset(); if (ovLbl) ovLbl.visible = false; if (selMarker) selMarker.visible = false; ovRoomView(false); camInit = false; renderer.shadowMap.needsUpdate = true; }
+      return true;
+    }
+    if (!hallCut) return false;
+    let to = null; const zC = hallCut.zC;
+    if (v.mode === 'floor') { const f = Math.min(3, Math.max(1, v.floor | 0)), F = hallCut.F[f - 1]; to = { p: [0, F + 25, zC + 14.5], l: [0, F, zC - 0.6], fov: 50, cut: hallCut.C[f - 1], lv: f - 1, floor: f }; if (selMarker) selMarker.visible = false; }
+    else if (v.mode === 'seat') { const n = NICHES.find((q) => q.id === v.id); if (!n) return false; const nz = n.nz || 0; to = { p: [n.x + n.nx * 3.2, n.y + 0.45, n.z + nz * 3.2], l: [n.x, n.y - 0.05, n.z], fov: 54, cut: hallCut.C[n.floor - 1], lv: n.floor - 1, floor: n.floor }; ovMark(n); }
+    if (!to) return false;
+    ovRoomView(true);
+    if (ov) { ovFrom.p.copy(camera.position); ovFrom.l.copy(ovLook); }
+    else { ovFrom.p.copy(camera.position); camera.getWorldDirection(ovDir); ovFrom.l.copy(camera.position).addScaledVector(ovDir, 10); if (inside) { ovFrom.p.set(to.p[0], to.p[1] + 30, to.p[2] + 25); ovFrom.l.set(...to.l); } }
+    ov = { p: new T.Vector3(...to.p), l: new T.Vector3(...to.l), fov: to.fov, cut: to.cut, mode: v.mode, floor: to.floor };
+    ovT = 0; ovLv = to.lv; renderer.shadowMap.needsUpdate = true;
+    const lb = ovLabels(); for (const sp of lb.children) { const on = sp.userData.floor === to.floor && sp.userData.key === 'g:' + (v.wall || ''); if (on !== sp.userData.on) { sp.userData.on = on; sp.userData.draw(); } }
+    return true;
+  }
+  function seatList() { return NICHES.map((n) => { const gr = ovGroupOf(n) || { floor: n.floor, tag: 'W', bay: 1, key: 'W1' }; return { id: n.id, floor: gr.floor, wall: gr.key, row: n.row, col: n.col, label: n.label }; }); }
+  // 고른 자리 앞으로 순간이동 (칸을 바라보게)
+  function goSeat(id) {
+    const n = NICHES.find((q) => q.id === id); if (!n || !hallCut) return false;
+    deskView(null); if (inside) exitRoom(true);
+    const nz = n.nz || 0; player.x = n.x + n.nx * 2.3; player.z = n.z + nz * 2.3; player.y = hallCut.F[n.floor - 1]; player.y = surfaceAt(player.x, player.z); camInit = false;
+    setLook(Math.atan2(n.nx, nz), 0.05); ovMark(n); renderer.shadowMap.needsUpdate = true; return true;
+  }
+
   // 위에서 내려다보기 (배치 확인용)
   function topView(on) { if (!built) return; if (on) { camera.position.set(0, 120, -6); camera.up.set(0, 0, -1); camera.lookAt(0, 0, -6); } else camera.up.set(0, 1, 0); }
 
-  return { get active() { return active; }, setActive, spots: PALACE_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: PALACE, boxes, surfaceAt, blocked, placements, get collision() { return { baked, GC, GX0, GZ0, GNX, GNZ, walkH, solid }; }, rebake: () => bakeCollision(), enterRoom, exitRoom, get inside() { return inside; }, ROOMS, get player() { return player; }, get camera() { return camera; }, get scene() { return scene; }, topView, renderOnly: () => drawFrame(), warm, whenReady, loadProgress, get models() { return { ...modelState }; } };
+  return { get active() { return active; }, setActive, spots: PALACE_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: PALACE, boxes, surfaceAt, blocked, placements, get collision() { return { baked, GC, GX0, GZ0, GNX, GNZ, walkH, solid }; }, rebake: () => bakeCollision(), enterRoom, exitRoom, get inside() { return inside; }, ROOMS, get player() { return player; }, get camera() { return camera; }, get scene() { return scene; }, topView, deskView, seatList, goSeat, get deskMode() { return ov ? ov.mode : null; }, renderOnly: () => drawFrame(), warm, whenReady, loadProgress, get models() { return { ...modelState }; } };
 }
