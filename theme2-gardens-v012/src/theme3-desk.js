@@ -2,7 +2,7 @@
 // 테마1 · 테마4 안내데스크처럼: 데스크(안내 직원)를 누르면 카메라가 별빛전 봉안당 층을 위에서(윗층 · 천장은 잘라서) 보여 주고,
 // 오른쪽(모바일은 아래) 패널에서 층 → 벽 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마4 안내데스크와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
-import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261210t5u';
+import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261210t5v';
 
 const FLOORS = [
   { n: 1, name: '1층 추모홀' },
@@ -111,6 +111,14 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
     void liveMode().then((v) => { st.live = v; });
     el.classList.add('on'); draw(); floorView();
   }
+  // 봉안당 칸을 직접 눌렀을 때: 카메라는 그대로 두고 그 칸의 등록 · 결제 화면(내 자리면 자리 카드)을 바로 엶
+  function openSeat(id) {
+    const s = seats().find((q) => q.id === id); if (!s) return false;
+    if (st.busy) return true;
+    refreshMine(); void liveMode().then((v) => { st.live = v; });
+    st.floor = s.floor; st.wall = s.wall; st.seat = id; st.step = mine.has(id) ? 'pick' : 'pay';
+    el.classList.add('on'); draw(); return true;
+  }
   function close() { if (!isOpen()) return; el.classList.remove('on'); palace.deskView(null); }
-  return { open, close, get isOpen() { return isOpen(); } };
+  return { open, openSeat, close, get isOpen() { return isOpen(); } };
 }

@@ -3,7 +3,7 @@
 // 오른쪽(모바일은 아래) 패널에서 벽 → 구역 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마3·4와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
 // 자리 번호: CN-벽-열-단 (예: CN-N-07-3). 벽 = W 서 · N 북 · E 동 · S 남(문 양옆) · I 가운데 봉안장
-import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261210t5u';
+import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261210t5v';
 
 const WALLS = [
   { k: 'W', name: '서쪽 벽', bays: 3 },
@@ -108,6 +108,14 @@ export function createChinaDesk({ china, notify = () => {}, openLegacyGuide = nu
     void liveMode().then((v) => { st.live = v; });
     el.classList.add('on'); draw(); view('all');
   }
+  // 봉안당 칸을 직접 눌렀을 때: 카메라는 그대로 두고 그 칸의 등록 · 결제 화면(내 자리면 자리 카드)을 바로 엶
+  function openSeat(id) {
+    const s = seats().find((q) => q.id === id); if (!s) return false;
+    if (st.busy) return true;
+    refreshMine(); void liveMode().then((v) => { st.live = v; });
+    st.wall = s.wall; st.bay = s.bay; st.seat = id; st.view = 'seat'; st.step = mine.has(id) ? 'pick' : 'pay';
+    el.classList.add('on'); draw(); return true;
+  }
   function close() { if (!isOpen()) return; el.classList.remove('on'); china.deskView(null); }
-  return { open, close, get isOpen() { return isOpen(); } };
+  return { open, openSeat, close, get isOpen() { return isOpen(); } };
 }
