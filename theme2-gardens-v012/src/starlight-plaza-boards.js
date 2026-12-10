@@ -68,12 +68,8 @@ function loadAnnivHearts() {
   } catch {
     // ignore
   }
-  return {
-    'ma-somang': 24,
-    'ma-bori': 19,
-    'ma-coco': 15,
-    'ma-mongsil': 12,
-  };
+  // 예전엔 예시 숫자(24 · 19 · 15 · 12)를 넣었음 → 실제로 누른 것만 (2026-12-11)
+  return {};
 }
 
 function saveAnnivHearts(map) {

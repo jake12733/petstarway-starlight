@@ -463,7 +463,7 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
 
     <div class="sl-tabs" role="tablist">
       <button type="button" class="sl-tab is-selected" id="slTabPreset" role="tab">🎨 무료 프리셋 (80조합)</button>
-      <button type="button" class="sl-tab" id="slTabCustom" role="tab">✨ 직접 커스텀 <span class="sl-price-pill">2,900원</span></button>
+      <button type="button" class="sl-tab" id="slTabCustom" role="tab">✨ 직접 커스텀 <span class="sl-price-pill">결제 준비 중</span></button>
     </div>
 
     <!-- Tab 1: 무료 프리셋 -->
@@ -519,7 +519,7 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
       <div class="sl-ai-theme-box" id="slAiThemeBox">
         <div class="sl-ai-head">
           <strong>🤖 Gemini AI로 캐릭터 · 방향키 · 테마 통합 만들기</strong>
-          <span class="sl-ai-quota-pill" id="slAiQuotaPill">Gemini AI 활성</span>
+          <span class="sl-ai-quota-pill" id="slAiQuotaPill">내장 조합형 AI</span>
         </div>
         <details class="sl-gemini-key-details" id="slGeminiKeyDetails">
           <summary id="slGeminiKeySummary">🔑 Gemini API 연결 설정 (gemini-4-hydrogen · 선택 입력)</summary>
@@ -716,13 +716,13 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
         <div class="sl-pass-head">
           <div>
             <strong>✨ 나만의 UI 테마 · 방향키 · 캐릭터 커스텀 영구 이용권</strong>
-            <small id="slCustomPassDesc">단건 결제 2,900원 · 자동결제 없음 · 결제 후 언제든 무제한 수정 가능</small>
+            <small id="slCustomPassDesc">결제 연결 준비 중 · 지금은 결제 없이 이 브라우저에만 저장돼요</small>
           </div>
           <span class="sl-pass-price" id="slCustomPassPrice">2,900원</span>
         </div>
         <div class="sl-btn-row">
           <button type="button" class="sl-secondary" id="slCustomPreviewBtn">👀 무료 미리보기 적용</button>
-          <button type="button" class="sl-primary" id="slCustomUnlockBtn">💳 2,900원 결제하고 영구 저장</button>
+          <button type="button" class="sl-primary" id="slCustomUnlockBtn">💾 이 브라우저에 저장 (결제 없음)</button>
         </div>
       </div>
     </div>
@@ -1192,7 +1192,7 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
       const engineTag =
         String(data.engine || '').startsWith('google-gemini')
           ? `Google Gemini (${data.engine.replace('google-', '')})`
-          : 'Gemini AI 통합 파츠 생성 엔진';
+          : '내장 조합형 AI 엔진';
       aiResultBanner.hidden = false;
       aiResultBanner.className = 'sl-ai-result';
       aiResultBanner.replaceChildren();
@@ -1422,8 +1422,8 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
     } else {
       passPrice.textContent = `${CUSTOM_PASS_PRICE.toLocaleString()}원`;
       passPrice.classList.remove('is-owned');
-      passDesc.textContent = '단건 결제 2,900원 · 자동결제 없음 · 결제 후 언제든 무제한 커스텀 영구 저장';
-      unlockBtn.textContent = '💳 2,900원 결제하고 영구 저장';
+      passDesc.textContent = '결제 연결 준비 중 · 지금은 결제 없이 이 브라우저에만 저장돼요';
+      unlockBtn.textContent = '💾 이 브라우저에 저장 (결제 없음)';
     }
   }
 
@@ -1615,7 +1615,7 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
       applyPrefs({ persist: true });
       renderCustomStudio();
       dialog.close();
-      notify('💳 [로컬 시연] 2,900원 커스텀 이용권이 활성화되어 AI 생성 10회 + 커스텀 테마·방향키가 영구 저장되었어요! ✨');
+      notify('💾 커스텀 테마·방향키를 이 브라우저에 저장했어요 (결제는 진행되지 않았어요)');
     } else {
       applyPrefs({ persist: true });
       dialog.close();

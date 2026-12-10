@@ -10,7 +10,7 @@
 import { t, drawFittedCanvasText, applyKoMapToTree, getLang, I18N_FONT_STACK } from './starlight-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
-import { GLTFLoader } from './gltf-loader.js?v=20261210pf1';
+import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { analyzePetPhoto, resolvePetPlan, buildCustomPet, describePlan, CUSTOM_PET_SPECIES, buildPhotoPet } from './starlight-custom-pet.js?v=20261207cp3';
 
 const HILL_CENTER = Object.freeze({ x: 0, y: 0, z: -240 });
@@ -85,7 +85,7 @@ const FAREWELL_PRESETS = [
 ];
 
 const DEFAULT_MEMORY_PHOTOS = [
-  'assets/hd/maltese-sunset.webp',
+  'assets/hd/maltese-sunset.png',
   'assets/hd/somang-1.webp',
   'assets/hd/somang-2.webp',
   'assets/hd/somang-3.webp',
@@ -558,12 +558,12 @@ export function createSunsetHillTheme({
   sunSprite.position.set(sunDisc.position.x + 4, SUN_HORIZON_Y + SUN_SCALE * 0.1, sunDisc.position.z);
   sunSprite.renderOrder = -5;
   root.add(sunSprite);
-  new T.TextureLoader().load('assets/sunset/sunset-sun-v2.webp', (tx) => {
+  new T.TextureLoader().load('assets/sunset/sunset-sun-v2.png', (tx) => {
     tx.colorSpace = T.SRGBColorSpace;
     sunSprite.material.map = tx; sunSprite.material.opacity = 1; sunSprite.material.needsUpdate = true;
     sunDisc.visible = false; sunHalo.visible = false;
   });
-  // 해가 언덕에 비치는 빛 (해 방향으로 언덕 끝에서 앞으로 길게 번지는 금빛 줄, Blender 렌더 텍스처 assets/sunset/sunset-glint-v1.webp)
+  // 해가 언덕에 비치는 빛 (해 방향으로 언덕 끝에서 앞으로 길게 번지는 금빛 줄, Blender 렌더 텍스처 assets/sunset/sunset-glint-v1.png)
   {
     const viewZ = HILL_CENTER.z + 13.5; // 입장 위치에서 해를 바라보는 방향
     const dx = sunSprite.position.x - HILL_CENTER.x, dz = sunSprite.position.z - viewZ, dl = Math.hypot(dx, dz);
@@ -575,7 +575,7 @@ export function createSunsetHillTheme({
     glint.position.set(HILL_CENTER.x + ux * tMid, 0.03, viewZ + uz * tMid);
     glint.renderOrder = 2;
     root.add(glint);
-    new T.TextureLoader().load('assets/sunset/sunset-glint-v1.webp', (tx) => { tx.colorSpace = T.SRGBColorSpace; glintMat.map = tx; glintMat.opacity = 1; glintMat.color.setRGB(1.6, 1.35, 1.1); glintMat.needsUpdate = true; }); // 비스듬히 보여 옅어지는 만큼 밝게
+    new T.TextureLoader().load('assets/sunset/sunset-glint-v1.png', (tx) => { tx.colorSpace = T.SRGBColorSpace; glintMat.map = tx; glintMat.opacity = 1; glintMat.color.setRGB(1.6, 1.35, 1.1); glintMat.needsUpdate = true; }); // 비스듬히 보여 옅어지는 만큼 밝게
   }
 
   // 노을 전용 따뜻한 조명 (root.visible=false일 땐 숨겨 성능/기존 씬 무영향)
@@ -729,17 +729,17 @@ export function createSunsetHillTheme({
       subtitle: '“아이의 생김새와 이름을 담아 재회하고, 다정한 대화와 쓰다듬기로 따뜻한 교감을 나눠요.”',
     },
     {
-      imgUrl: 'assets/promo/promo-scene3-walk.webp',
+      imgUrl: 'assets/promo/promo-scene3-walk.png',
       headline: '📸 걸음마다 피어나는 추억의 사진 회랑',
       subtitle: '“무지개 다리를 향해 함께 걸어갈 때마다, 우리만의 소중한 순간들이 길 양옆에 펼쳐집니다.”',
     },
     {
-      imgUrl: 'assets/promo/promo-scene4-cafe.webp',
+      imgUrl: 'assets/promo/promo-scene4-cafe.png',
       headline: '🏡 외롭지 않게, 행복하게 머무는 천국의 집',
       subtitle: '“좋아하던 간식과 장난감, 포근한 카페와 넓은 마당에서 아이와 즐거운 시간을 보내세요.”',
     },
     {
-      imgUrl: 'assets/promo/promo-scene5-farewell.webp',
+      imgUrl: 'assets/promo/promo-scene5-farewell.png',
       headline: '✨ 이별이 아닌, 가장 따뜻한 배웅',
       subtitle: '“그동안 감사했고 너무 즐거웠어요, 사랑해요 — 지금 무지개 문 너머 아이를 만나러 가보세요.”',
     },
@@ -1330,7 +1330,7 @@ export function createSunsetHillTheme({
     }
   }
   window.addEventListener('petstarway-lang-change', applySunsetLanguage);
-  updateFarewellZoneSign('보리');
+  updateFarewellZoneSign('우리 아이');
   const farewellZoneSignGrp = new T.Group();
   farewellZoneSignGrp.position.set(HILL_CENTER.x, 2.25, HILL_CENTER.z - 6.8);
   const farewellZoneSignMesh = new T.Mesh(
@@ -1762,7 +1762,7 @@ export function createSunsetHillTheme({
   let active = false;
   let durationSec = 300;
   let elapsedSec = 0;
-  let petName = '보리';
+  let petName = '우리 아이';
   let petSpecies = 'maltese';
   let bridgeCompleted = false;
   let choiceShown = false;
@@ -1860,7 +1860,7 @@ export function createSunsetHillTheme({
     <div class="sl-sunset-form">
       <label class="sl-sunset-label">
         <span>🐾 아이 이름</span>
-        <input type="text" id="slSunsetPetName" maxlength="16" value="보리" placeholder="예: 보리, 소망이, 코코">
+        <input type="text" id="slSunsetPetName" maxlength="16" value="" placeholder="예: 보리, 소망이, 코코">
       </label>
       <div class="sl-sunset-field">
         <span class="sl-sunset-label-text">🐶 함께할 아이 모습</span>
@@ -1914,7 +1914,7 @@ export function createSunsetHillTheme({
     <div class="sl-sunset-top-pill">
       <div class="sl-sunset-top-info">
         <span class="sl-sunset-badge">개인 맞춤형 공간</span>
-        <strong id="slSunsetTitle">🌅 노을 언덕 · 보리와 함께</strong>
+        <strong id="slSunsetTitle">🌅 노을 언덕</strong>
       </div>
       <div class="sl-sunset-timer-wrap">
         <span class="sl-sunset-timer" id="slSunsetTimerText">⏱ 남은 시간 05:00</span>
@@ -1933,7 +1933,7 @@ export function createSunsetHillTheme({
     </div>
     <div class="sl-sunset-bubble is-user" id="slSunsetUserBubble" hidden></div>
     <div class="sl-sunset-bubble is-pet" id="slSunsetPetBubble" hidden></div>
-    <div class="sl-sunset-pet-nametag" id="slSunsetPetNameTag" hidden>🐾 보리</div>
+    <div class="sl-sunset-pet-nametag" id="slSunsetPetNameTag" hidden>🐾</div>
     <div class="sl-sunset-song-pill" id="slSunsetSongPill" hidden>🎵 맞춤 노래 재생 중</div>
     <div class="sl-sunset-bottom-dock" id="slSunsetActionBar">
       <div class="sl-sunset-chat-chips" id="slSunsetChatChips">
@@ -2187,8 +2187,8 @@ export function createSunsetHillTheme({
     chatDialog.querySelector('#slChatDialogTitle').textContent = `💬 ${petName}와의 AI 대화`;
   }
 
-  function enterSunsetHill({ name = '보리', species = 'maltese', duration = 300, prompt = '' } = {}) {
-    petName = String(name || '보리').trim().slice(0, 16) || '보리';
+  function enterSunsetHill({ name = '우리 아이', species = 'maltese', duration = 300, prompt = '' } = {}) {
+    petName = String(name || '우리 아이').trim().slice(0, 16) || '우리 아이';
     petPromptText = String(prompt || '').trim().slice(0, 160);
     const parsedPrompt = parsePetPrompt(petPromptText, species);
     petSpecies = PET_SPECIES_PRESETS[parsedPrompt.species] ? parsedPrompt.species : 'maltese';
