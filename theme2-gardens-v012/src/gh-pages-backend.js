@@ -1317,7 +1317,7 @@ window.fetch = async function patchedGhFetch(input, init = {}) {
   if (route.startsWith('/social/')) {
     return jsonResp(200, { ok: true, ceremonies: db.ceremonies || [], candles: db.candles || [] });
   }
-  if (u.pathname.startsWith('/api/site/stats')) {
+  if (u.pathname.startsWith('/api/site/stats') || route.startsWith('/api/site/stats')) {
     // GitHub 프리뷰에는 여러 사람 접속을 셀 서버가 없음 → 숫자를 지어내지 않고 '집계 없음'으로 답함 (2026-12-11)
     return jsonResp(200, { unavailable: 'preview' });
   }
