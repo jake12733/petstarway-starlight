@@ -11,16 +11,16 @@
  */
 
 import { mountStarlightSocial } from './starlight-social.js?v=20261206npc1';
-import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261210pf1';
+import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261206bb1';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261206th1';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261206ld1';
-import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261210pf1';
+import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261207s3d21';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { SOMANG_PROFILE } from './starlight-pet-albums.js';
-import { tx as trX } from './starlight-extra-i18n.js?v=20261209t4n55';
+import { tx as trX } from './starlight-extra-i18n.js?v=20261210t5b';
 
 const STORAGE_KEY = 'petstarway_starlight_addons_v1';
 const ONLINE_THRESHOLD = 15;
@@ -2035,7 +2035,7 @@ export function mountStarlightAddons({
   statusBar.append(dock);
 
   let lobbyBgmWasPlaying = false;
-  const makeSunsetHill = () => createSunsetHillTheme({
+  const sunsetHill = createSunsetHillTheme({
     T,
     scene,
     renderCamera,
@@ -2057,16 +2057,6 @@ export function mountStarlightAddons({
       }
     },
   });
-  // 노을 언덕은 처음 열 때 만듦 (2026-12-10 모바일 경량화: 테마1 첫 입장 때 노을 언덕 3D 모델·사진 약 30MB를 미리 받지 않음)
-  let sunsetHillReal = null;
-  const sunsetHillGet = () => (sunsetHillReal ||= makeSunsetHill());
-  const sunsetHill = {
-    openSetup: () => sunsetHillGet().openSetup(),
-    enterSunsetHill: (...a) => sunsetHillGet().enterSunsetHill(...a),
-    exitSunsetHill: (...a) => sunsetHillReal?.exitSunsetHill(...a),
-    update: (dt, now) => { if (sunsetHillReal) sunsetHillReal.update(dt, now); },
-    isActive: () => !!sunsetHillReal && sunsetHillReal.isActive(),
-  };
 
   // ===== 캐릭터 상시 3D 스프라이트 이름표 (NPC '달빛산책'과 완전히 동일한 크기·배치·디자인) + 닉네임 변경 =====
   const NICKNAME_KEY = 'petstarway_player_nickname_v1';
