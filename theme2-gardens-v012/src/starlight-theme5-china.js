@@ -104,6 +104,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   const pickables = [];
   const rnd = (() => { let s = 20261210; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const LANG_REDRAW = [];
+  const GW_TITLE = ['萬里長城 · 만리장성', '萬里長城 · The Great Wall', '萬里長城 · 万里の長城', '萬里長城 · 万里长城', '萬里長城', '萬里長城 · La Gran Muralla', '萬里長城 · La Grande Muraille', '萬里長城 · Die Große Mauer', '萬里長城 · Vạn Lý Trường Thành'];
 
   // ---------- 땅 높이 (성곽 · 도시 = 평지, 먼 산맥 = 절차 지형) ----------
   const hash2 = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -606,15 +607,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     }
   }
   // 망루 자리 성벽 높이를 평평하게 (망루 바닥 · 문턱과 맞추기)
-  function flattenTower(P, s) {
-    const ic = Math.max(0, Math.min(P.n - 1, Math.round(s / P.step))), y = P.W[ic], r = Math.ceil(9.5 / P.step);
-    for (let k = -r; k <= r; k++) { const j = ic + k; if (j < 0 || j >= P.n) continue; const d = Math.abs(k) * P.step, a = d <= 5.4 ? 1 : Math.max(0, 1 - (d - 5.4) / 4); P.W[j] = P.W[j] * (1 - a) + y * a; }
+  function flattenTower(P, s, rr = 5.4) {
+    const ic = Math.max(0, Math.min(P.n - 1, Math.round(s / P.step))), y = P.W[ic], r = Math.ceil((rr + 4.1) / P.step);
+    for (let k = -r; k <= r; k++) { const j = ic + k; if (j < 0 || j >= P.n) continue; const d = Math.abs(k) * P.step, a = d <= rr ? 1 : Math.max(0, 1 - (d - rr) / 4); P.W[j] = P.W[j] * (1 - a) + y * a; }
   }
   // 망루: 성벽 위 9×9m 돌 망루. 길 방향으로 아치 문이 뚫려 있어 지나갈 수 있음, 지붕 위엔 성가퀴 + (몇 개는) 작은 누각
   function buildTower(P, tw, opt = {}) {
     const stoneB = opt.gw ? gwStoneB : stoneB0, floorB = opt.gw ? gwFloorB : floorB0;
     const i = Math.min(P.n - 1, Math.round(tw.s / P.step)), c = [P.X[i], 0, P.Z[i]], tg = [P.TX[i], P.TZ[i]], nx = -tg[1], nz = tg[0];
-    const y = opt.y ?? P.W[i], Lh = 4.5, Wh = 4.5, H1 = 4.6, top = y + 5.2;
+    const y = opt.y ?? P.W[i], Lh = opt.big ? 6.6 : 4.5, Wh = opt.big ? 6.6 : 4.5, H1 = opt.big ? 5.8 : 4.6, top = y + (opt.big ? 6.6 : 5.2);
     let g = 1e9; for (const a of [-1, 1]) for (const b of [-1, 1]) g = Math.min(g, groundAt(c[0] + tg[0] * Lh * a + nx * Wh * b, c[2] + tg[1] * Lh * a + nz * Wh * b)); g -= 3;
     const P2 = (a, b) => [c[0] + tg[0] * a + nx * b, c[2] + tg[1] * a + nz * b];
     const wt = 0.8;
@@ -1518,6 +1519,121 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       tw.forEach((t, j) => buildTower(D, t, { pavilion: j % 3 === 0 }));
     });
   }
+  // ---- 만리장성 과시 연출 ----
+  const GWL = { tex: { value: null }, o: { value: new T.Vector2(-340, -130) }, sz: { value: new T.Vector2(680, 470) }, I: { value: 0 } };
+  const GWFX = { fire: null, smoke: null, fireGlow: null, comets: [], cometPts: null, beams: [], D: null, tick: null };
+  const heroRedB = new GB(1.2), heroGoldB = new GB(1), heroWallB = new GB(2.2);
+  function gwLightData(D, tw) {
+    // 성벽 위 높이 · 등불 위상(7m 간격)을 위에서 내려다본 텍스처에 구워 둠 → 성벽 셰이더가 벽면에 빛 웅덩이를 그림
+    const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    const W = mob ? 512 : 1024, H = Math.round(W * GWL.sz.value.y / GWL.sz.value.x), ox = GWL.o.value.x, oz = GWL.o.value.y, cs = GWL.sz.value.x / W;
+    const best = new Float32Array(W * H).fill(1e9), data = new Uint16Array(W * H * 4), hf = T.DataUtils.toHalfFloat;
+    const twAt = (s) => tw.find((q) => Math.abs(q.s - s) < (q.hero ? 8.5 : 6));
+    const R = 10, rr = Math.ceil(R / cs);
+    for (let s = 0; s <= D.len; s += 0.5) {
+      const x = D.at(D.X, s), z = D.at(D.Z, s), y = D.at(D.W, s), ph = (s - 3) / 7 * Math.PI * 2, t = twAt(s);
+      const kind = t ? (t.hero ? 3 : 2) : 1, top = t ? (t.top ?? y + 5.2) : y;
+      const cx = Math.floor((x - ox) / cs), cz = Math.floor((z - oz) / cs);
+      for (let b = -rr; b <= rr; b++) for (let a = -rr; a <= rr; a++) {
+        const i = cx + a, j = cz + b; if (i < 0 || j < 0 || i >= W || j >= H) continue;
+        const wx = ox + (i + 0.5) * cs, wz = oz + (j + 0.5) * cs, d = (wx - x) ** 2 + (wz - z) ** 2; if (d > R * R) continue;
+        const k = j * W + i; if (d >= best[k]) continue; best[k] = d;
+        data[k * 4] = hf(t ? top : y); data[k * 4 + 1] = hf(Math.cos(ph)); data[k * 4 + 2] = hf(Math.sin(ph)); data[k * 4 + 3] = hf(kind);
+      }
+    }
+    const tex = new T.DataTexture(data, W, H, T.RGBAFormat, T.HalfFloatType); tex.minFilter = tex.magFilter = T.LinearFilter; tex.needsUpdate = true;
+    GWL.tex.value = tex; GWL.I.value = 1;
+  }
+  function flameMat() {
+    return new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, uniforms: { time: WT },
+      vertexShader: 'attribute float fSeed;varying vec2 vUv;varying float vS;void main(){vUv=uv;vS=fSeed;vec4 c=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float sx=length(instanceMatrix[0].xyz),sy=length(instanceMatrix[1].xyz);c.xy+=vec2(position.x*sx,position.y*sy);gl_Position=projectionMatrix*c;}',
+      fragmentShader: 'uniform float time;varying vec2 vUv;varying float vS;' + NOISE_GLSL + 'void main(){float t=time*2.6+vS*13.;float n=fb(vec2(vUv.x*3.2+vS*5.,vUv.y*2.4-t));float n2=vn(vec2(vUv.x*7.,vUv.y*6.-t*1.6));float x=(vUv.x-.5)*2.+(n-.5)*.55*vUv.y;float w=(1.-vUv.y)*.92+.06;float sh=1.-smoothstep(.0,1.,abs(x)/w);float body=sh*smoothstep(1.02,.05,vUv.y+n*.55+n2*.12);body=clamp(body*1.6,0.,1.);vec3 col=mix(vec3(.95,.18,.02),vec3(1.,.62,.16),smoothstep(.15,.6,body));col=mix(col,vec3(1.,.93,.7),smoothstep(.72,1.,body));float a=body*smoothstep(0.,.06,vUv.y);gl_FragColor=vec4(col*a*1.7,a);}' });
+  }
+  function smokeMat() {
+    return new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { time: { value: 0 } }]),
+      vertexShader: 'attribute float fSeed;varying vec2 vUv;varying float vS;\n#include <fog_pars_vertex>\nvoid main(){vUv=uv;vS=fSeed;vec4 c=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float sx=length(instanceMatrix[0].xyz),sy=length(instanceMatrix[1].xyz);float bend=uv.y*uv.y*3.;c.xy+=vec2(position.x*sx*(.5+uv.y*1.3)+bend,position.y*sy);vec4 mvPosition=c;gl_Position=projectionMatrix*c;\n#include <fog_vertex>\n}',
+      fragmentShader: 'uniform float time;varying vec2 vUv;varying float vS;\n#include <fog_pars_fragment>\n' + NOISE_GLSL + 'void main(){float t=time*.32+vS*9.;float n=fb(vec2(vUv.x*2.6+vS*3.,vUv.y*3.-t));float x=abs(vUv.x-.5)*2.;float a=(1.-smoothstep(.25,.95,x+(n-.5)*.6))*smoothstep(0.,.12,vUv.y)*(1.-smoothstep(.45,1.,vUv.y))*smoothstep(.3,.75,n);vec3 col=mix(vec3(.62,.38,.2),vec3(.24,.24,.27),smoothstep(.05,.5,vUv.y));gl_FragColor=vec4(col,a*.42);\n#include <fog_fragment>\n}' });
+  }
+  function billboards(list, mat, w, h, name, order) {
+    const geo = new T.PlaneGeometry(1, 1); geo.translate(0, 0.5, 0);
+    const im = new T.InstancedMesh(geo, mat, list.length), seed = new Float32Array(list.length), m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), s = new T.Vector3();
+    list.forEach((p, i) => { v.set(p.x, p.y, p.z); s.set(w * (p.k || 1), h * (p.k || 1), 1); m4.compose(v, q, s); im.setMatrixAt(i, m4); seed[i] = rnd(); });
+    geo.setAttribute('fSeed', new T.InstancedBufferAttribute(seed, 1)); im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; im.renderOrder = order; im.name = name; scene.add(im); return im;
+  }
+  function gwShow(D, tw) {
+    GWFX.D = D;
+    gwLightData(D, tw);
+    const fires = [], glow = [];
+    // 봉화대: 망루 지붕 위 화로 + 불꽃 (누각이 있는 망루는 바깥 모서리)
+    tw.forEach((q, j) => {
+      const i = Math.min(D.n - 1, Math.round(q.s / D.step)), cx = D.X[i], cz = D.Z[i], tg = [D.TX[i], D.TZ[i]], nx = -tg[1], nz = tg[0], top = q.top;
+      const spots = q.hero ? [[5.2, 5.2], [-5.2, 5.2], [5.2, -5.2], [-5.2, -5.2]] : (j % 3 === 1 ? [[2.9, 2.9]] : [[0, 0]]);
+      for (const [a, b] of spots) {
+        const x = cx + tg[0] * a + nx * b, z = cz + tg[1] * a + nz * b, k = q.hero ? 1.15 : 1;
+        gwStoneB.box([x, 0, z], tg, 1.9 * k, 1.9 * k, 0.75, top); heroGoldB.box([x, 0, z], tg, 2.1 * k, 2.1 * k, 0.16, top + 0.72);
+        fires.push({ x, y: top + 0.8, z, k }); glow.push(x, top + 2.8 * k, z);
+      }
+    });
+    GWFX.fire = billboards(fires, flameMat(), 3.6, 6.8, 't5-gw-fire', 6);
+    GWFX.smoke = billboards(fires.map((f) => ({ x: f.x, y: f.y + 3.2, z: f.z, k: f.k })), smokeMat(), 7, 36, 't5-gw-smoke', 4);
+    GWFX.fireGlow = glowPoints(glow, 22, scene, 't5-gw-fire-glow'); if (GWFX.fireGlow) { GWFX.fireGlow.material.color.setHex(0xff8a30); GWFX.fireGlow.frustumCulled = false; }
+    // 대관문 누각
+    const H = tw.find((q) => q.hero);
+    if (H) {
+      const i = Math.min(D.n - 1, Math.round(H.s / D.step)), cx = D.X[i], cz = D.Z[i], tg = [D.TX[i], D.TZ[i]], nx = -tg[1], nz = tg[0], top = H.top, ry = Math.atan2(tg[0], tg[1]);
+      const P2 = (a, b) => [cx + tg[0] * a + nx * b, cz + tg[1] * a + nz * b];
+      const L1 = 4.6, h1 = 4.4;
+      for (let a = -L1; a <= L1 + 0.01; a += L1 * 2 / 3) for (const b of [-L1, L1]) { const [x, z] = P2(a, b); heroRedB.box([x, 0, z], tg, 0.55, 0.55, h1, top); heroGoldB.box([x, 0, z], tg, 0.75, 0.75, 0.22, top); }
+      for (const a of [-L1, L1]) for (const b of [-L1 / 3, L1 / 3]) { const [x, z] = P2(a, b); heroRedB.box([x, 0, z], tg, 0.55, 0.55, h1, top); }
+      { const [x, z] = P2(0, 0); heroGoldB.box([x, 0, z], tg, L1 * 2 + 0.9, L1 * 2 + 0.9, 0.42, top + h1 - 0.42); heroWallB.box([x, 0, z], tg, L1 * 2 - 1.6, L1 * 2 - 1.6, h1 - 0.5, top); gwFloorB.box([x, 0, z], tg, L1 * 2 + 1.2, L1 * 2 + 1.2, 0.24, top);
+        roofParts.push({ geo: roofGeo(L1 * 2 + 5.2, L1 * 2 + 5.2, 2.2, { tMax: 0.48, lift: 1.4 }), x, y: top + h1, z, ry, mat: 'roofHero' });
+        const y2 = top + h1 + 1.15, L2 = 3.3, h2 = 3.4;
+        heroWallB.box([x, 0, z], tg, L2 * 2, L2 * 2, h2, y2);
+        for (const a of [-L2, L2]) for (const b of [-L2, L2]) { const [x2, z2] = P2(a, b); heroRedB.box([x2, 0, z2], tg, 0.48, 0.48, h2, y2); }
+        heroGoldB.box([x, 0, z], tg, L2 * 2 + 0.7, L2 * 2 + 0.7, 0.36, y2 + h2 - 0.3);
+        roofParts.push({ geo: roofGeo(L2 * 2 + 4.4, L2 * 2 + 4.4, 3.4, { ridge: 1.4, lift: 1.25 }), x, y: y2 + h2, z, ry, mat: 'roofHero' });
+        meshAdd(new T.SphereGeometry(0.55, 12, 10), M.gold, x, y2 + h2 + 3.6, z);
+        // 현판: 성곽(가운데) 쪽을 보게
+        const fx = -cx, fz = -cz, fl = Math.hypot(fx, fz) || 1, ux = fx / fl, uz = fz / fl;
+        plaque(scene, GW_TITLE, x + ux * (L2 + 0.42), y2 + h2 * 0.52, z + uz * (L2 + 0.42), Math.atan2(ux, uz), 6.4, { bg: '#5a1410' });
+        plaque(scene, GW_TITLE, x - ux * (L2 + 0.42), y2 + h2 * 0.52, z - uz * (L2 + 0.42), Math.atan2(-ux, -uz), 6.4, { bg: '#5a1410' });
+        for (const [a, b] of [[L1 + 1.9, L1 + 1.9], [-L1 - 1.9, L1 + 1.9], [L1 + 1.9, -L1 - 1.9], [-L1 - 1.9, -L1 - 1.9]]) { const [x3, z3] = P2(a, b); lanternPts.push({ x: x3, y: top + h1 - 0.9, z: z3, s: 1.35 }); }
+        for (const [a, b] of [[L1, L1], [-L1, L1], [L1, -L1], [-L1, -L1]]) { const [x3, z3] = P2(a * 0.75, b * 0.75); glowPts.push(x3, top + 2.2, z3); }
+        // 하늘로 솟는 황금 빛기둥 2개 (천천히 흔들림)
+        const bm = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false, uniforms: { col: { value: new T.Color(0xffc060) }, time: WT },
+          vertexShader: 'varying float vY;void main(){vY=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+          fragmentShader: 'uniform vec3 col;uniform float time;varying float vY;void main(){float a=pow(1.-vY,1.35)*(.5+.08*sin(time*1.7));gl_FragColor=vec4(col*a,a);}' });
+        const bg = new T.CylinderGeometry(9, 0.9, 620, 16, 1, true); bg.translate(0, 310, 0);
+        for (const sg of [-1, 1]) { const piv = new T.Group(); const [bx, bz] = P2(0, sg * 2.2); piv.position.set(bx, y2 + h2 + 1, bz); const m = new T.Mesh(bg, bm); m.frustumCulled = false; m.name = 't5-gw-beam'; piv.add(m); scene.add(piv); GWFX.beams.push({ piv, sg, ax: new T.Vector3(tg[0], 0, tg[1]) }); }
+      }
+      LAY.gwHero = [Math.round(cx), Math.round(top), Math.round(cz)];
+    }
+    // 성벽 위 황금 불빛 행렬 (빛 꼬리 2개)
+    const TAIL = 34, NC = 2, pos = new Float32Array(TAIL * NC * 3), col = new Float32Array(TAIL * NC * 3);
+    for (let c = 0; c < NC; c++) GWFX.comets.push({ s: (D.len / NC) * c, sp: 16 + c * 3 });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
+    const cp = new T.Points(g, new T.PointsMaterial({ map: glowTex(), size: 4.2, sizeAttenuation: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexColors: true, fog: true }));
+    cp.frustumCulled = false; cp.renderOrder = 6; cp.name = 't5-gw-comets'; scene.add(cp); GWFX.cometPts = cp;
+    let n = 0;
+    GWFX.tick = (t, dt) => {
+      if (GWFX.fireGlow) GWFX.fireGlow.material.opacity = 0.82 + 0.18 * Math.sin(t * 9.1) * Math.sin(t * 5.3 + 1.2);
+      if (GWFX.smoke) GWFX.smoke.material.uniforms.time.value = t;
+      for (const b of GWFX.beams) b.piv.quaternion.setFromAxisAngle(b.ax, 0.13 * b.sg + Math.sin(t * 0.21 + b.sg) * 0.05);
+      if ((n++ & 1) === 0) {
+        const P = cp.geometry.attributes.position, C2 = cp.geometry.attributes.color, L = D.len;
+        GWFX.comets.forEach((c, ci) => {
+          c.s = (c.s + c.sp * dt * 2) % L;
+          for (let k = 0; k < TAIL; k++) {
+            const s = ((c.s - k * 1.15) % L + L) % L, idx = ci * TAIL + k, f = 1 - k / TAIL;
+            P.setXYZ(idx, D.at(D.X, s), D.at(D.W, s) + 2.9, D.at(D.Z, s));
+            const hb = f * f * (k === 0 ? 2.2 : 1);
+            C2.setXYZ(idx, hb, hb * (0.55 + 0.4 * f), hb * 0.22 * f);
+          }
+        });
+        P.needsUpdate = true; C2.needsUpdate = true;
+      }
+    };
+  }
   function greatWallRing() {
     const dC = 172, pts = [];
     for (let z = -92; z < HILL.z1; z += 6) pts.push([-HILL.x - dC, z, -1, 0]);
@@ -1531,9 +1647,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (let i = 0; i < D.n; i++) D.G[i] = groundAt(D.X[i], D.Z[i]);
     const sm = smooth(D.G, 4); for (let i = 0; i < D.n; i++) D.W[i] = Math.max(sm[i], D.G[i]) + C.wallH + 4;
     const tw = [{ s: 4.6, end: true }]; for (let s = 70; s < D.len - 40; s += 78) tw.push({ s }); tw.push({ s: D.len - 4.6, end: true });
-    for (const t of tw) flattenTower(D, t.s);
+    // 대관문: 남쪽 성벽 가운데(천안문 축 x = 0)에 가장 가까운 자리. 근처 보통 망루는 빼서 혼자 우뚝 서게
+    { let bi = 0, bd = 1e18; for (let i = 0; i < D.n; i++) { const d = D.X[i] ** 2 + (D.Z[i] - (HILL.z1 + dC)) ** 2; if (d < bd) { bd = d; bi = i; } }
+      const hs = bi * D.step; for (let k = tw.length - 1; k >= 0; k--) if (!tw[k].end && Math.abs(tw[k].s - hs) < 46) tw.splice(k, 1);
+      tw.push({ s: hs, hero: true, cl: 6.2 }); tw.sort((a, b) => a.s - b.s); }
+    for (const t of tw) flattenTower(D, t.s, t.hero ? 7.6 : 5.4);
     buildWall(D, 0, D.n - 1, { lanterns: 26, towers: tw, deck: true, merlons: true, far: true, gw: true, half: 3.4 });
-    tw.forEach((t, j) => buildTower(D, t, { pavilion: j % 3 === 1, gw: true }));
+    tw.forEach((t, j) => buildTower(D, t, { pavilion: !t.hero && j % 3 === 1, gw: true, big: !!t.hero }));
+    try { gwShow(D, tw); } catch (e) { console.warn('[theme5] gw show', e); }
     // 성벽 위 불빛 줄 (양쪽 여장 위, 7m마다): 밤에 멀리서도 능선을 따라 성벽 선이 보이게
     const gl = [];
     for (let s = 3; s < D.len - 3; s += 7) {
@@ -2185,6 +2306,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const add = (b, mat, parent = scene, shadow = true, name = '') => { if (b.empty) return null; const m = new T.Mesh(b.geo(), mat); m.castShadow = shadow; m.receiveShadow = true; m.name = name; parent.add(m); return m; };
     if (!M.gwStone) { M.gwStone = M.stone.clone(); M.gwStone.color.setHex(0xfff4e6); M.gwStone.emissive = new T.Color(0xb89870); M.gwStone.emissiveMap = M.stone.map; M.gwStone.emissiveIntensity = 1.05; M.gwFloor = M.floor.clone(); M.gwFloor.emissive = new T.Color(0xa07a4c); M.gwFloor.emissiveMap = M.floor.map; M.gwFloor.emissiveIntensity = 0.8; gwReal(); }
     add(gwStoneB, M.gwStone, scene, false, 't5-gw-stone'); add(gwFloorB, M.gwFloor, scene, false, 't5-gw-deck');
+    if (!M.heroRed) { M.heroRed = M.red.clone(); M.heroRed.emissive = new T.Color(0x7a1408); M.heroRed.emissiveIntensity = 1.0; M.heroGold = M.gold.clone(); M.heroGold.emissive = new T.Color(0xb07818); M.heroGold.emissiveIntensity = 1.0; M.heroWall = M.plaster.clone(); M.heroWall.emissive = new T.Color(0x6a1a10); M.heroWall.emissiveIntensity = 0.9; M.roofHero = M.roofY.clone(); M.roofHero.emissive = new T.Color(0x9a6a1c); M.roofHero.emissiveIntensity = 0.85; }
+    add(heroRedB, M.heroRed, scene, false, 't5-gwh-red'); add(heroGoldB, M.heroGold, scene, false, 't5-gwh-gold'); add(heroWallB, M.heroWall, scene, false, 't5-gwh-wall');
     add(stoneB, M.stone, scene, true, 't5-wall-stone'); add(floorB, M.floor, scene, false, 't5-wall-deck'); add(redB, M.red); add(goldB, M.gold, scene, false); add(darkB, M.stoneDark); add(pavB, M.plazaFloor, scene, false, 't5-plaza-floor'); add(woodB, M.wood);
     add(marbleB, M.marble, scene, true, 't5-marble'); add(plasterB, M.plaster, scene, true, 't5-plaster'); add(granB, M.granite, scene, false, 't5-granite'); add(earthB, M.earth, scene, true, 't5-earth');
     add(tileYB, M.tileY); add(tileBB, M.tileB); add(dancB, M.dancheong, scene, false); add(latB, M.lattice2, scene, false); add(ironB, M.iron); add(concB, M.concrete, scene, false, 't5-concrete');
@@ -2340,6 +2463,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       fp.needsUpdate = true;
     }
     if (AMB.glints) AMB.glints.material.uniforms.time.value = t;
+    if (GWFX.tick) GWFX.tick(t, dt);
     WT.value = t; if (AMB.water) for (const w of AMB.water) w.material.uniforms.time.value = t * 0.5;
     for (const bm of AMB.beams) { bm.piv.rotation.set(0.42 + Math.sin(t * 0.13 + bm.ph) * 0.18, t * 0.11 + bm.ph, 0, 'YXZ'); }
   }
@@ -2348,10 +2472,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     S0.color.setHex(0xd2cec6); S0.emissive.setHex(0x7a7264); S0.emissiveIntensity = 0.62; S0.normalScale = new T.Vector2(1.7, 1.7); S0.roughness = 1;
     F0.color.setHex(0xd8d2c8); F0.emissive.setHex(0x6e6658); F0.emissiveIntensity = 0.58; F0.normalScale = new T.Vector2(1.4, 1.4);
     for (const [m, key] of [[S0, 'wall'], [F0, 'deck']]) {
-      m.customProgramCacheKey = () => 't5-gw-' + key;
+      m.customProgramCacheKey = () => 't5-gwy-' + key;
       m.onBeforeCompile = (s) => {
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;' + NOISE_GLSL)
+        s.uniforms.gwData = GWL.tex; s.uniforms.gwO = GWL.o; s.uniforms.gwSz = GWL.sz; s.uniforms.gwI = GWL.I;
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;uniform sampler2D gwData;uniform vec2 gwO,gwSz;uniform float gwI;' + NOISE_GLSL)
           .replace('#include <color_fragment>', `#include <color_fragment>
             float gS=vn(vec2((vWP.x+vWP.z)*.45,vWP.y*.07));
             float gM=fb(vWP.xz*.035+vec2(vWP.y*.02));
@@ -2361,7 +2486,17 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
             vec3 gTint=mix(vec3(.8,.8,.8),vec3(1.08,1.04,.97),gM)*mix(.78,1.12,gP);
             diffuseColor.rgb*=gTint*mix(.62,1.08,gS*.55+gB*.45);
             diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.72,.5),smoothstep(.58,.82,gM)*smoothstep(.4,.7,gB)*.6);`)
-          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n            totalEmissiveRadiance*=mix(.5,1.05,gS*.35+gB*.3+gP*.35);');
+          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+            totalEmissiveRadiance*=mix(.5,1.05,gS*.35+gB*.3+gP*.35);
+            if(gwI>0.){vec4 gd=texture2D(gwData,(vWP.xz-gwO)/gwSz);float kd=gd.a;
+              if(kd>.5){float rel=gd.r+2.-vWP.y;float rp=max(rel,0.);float dd=atan(gd.b,gd.g)/6.2832*7.;float sg=.5+rp*.24;
+                float pool=exp(-dd*dd/(2.*sg*sg))*exp(-rp/4.2)*(1.-smoothstep(-.6,.4,-rel)*.6);
+                float band=.05*exp(-rp/7.);
+                float twr=smoothstep(1.5,2.5,kd);float tl=(.2+.25*smoothstep(4.,-1.,rel))*exp(-max(rel-4.,0.)/9.);
+                float hero=smoothstep(2.5,3.,kd)*.22;
+                float w=mix(pool*1.35+band,tl+hero,twr)*clamp(kd,0.,1.);
+                totalEmissiveRadiance+=vec3(1.,.56,.22)*w*1.6*gwI*diffuseColor.rgb;}}
+            `);
       };
       m.needsUpdate = true;
     }
@@ -2858,6 +2993,6 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; },
     renderOnly: () => { if (!built) return; skyFollow(performance.now() * 0.001); renderer.render(scene, camera); }, get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
     zoneAt, floorAt: surfaceAt,
-    debug: () => ({ ver: C.ver, towers: LAY.towers.length, FY: LAY.FY, F: [LAY.FX, LAY.FZ, LAY.fYaw], trees: LAY.treeCount, city: LAY.cityCount, lotus: LAY.lotus, lotusFlowers: LAY.lotusFlowers, boats: AMB.boats.length, skyLanterns: AMB.L.length, fireflies: AMB.F.length, niches: NICHES.length, slots: showSlots.length, obs: OBS.length, circ: CIRC.length, floors: FLOORS.length, water: WATER.length }),
+    debug: () => ({ gwHero: LAY.gwHero, ver: C.ver, towers: LAY.towers.length, FY: LAY.FY, F: [LAY.FX, LAY.FZ, LAY.fYaw], trees: LAY.treeCount, city: LAY.cityCount, lotus: LAY.lotus, lotusFlowers: LAY.lotusFlowers, boats: AMB.boats.length, skyLanterns: AMB.L.length, fireflies: AMB.F.length, niches: NICHES.length, slots: showSlots.length, obs: OBS.length, circ: CIRC.length, floors: FLOORS.length, water: WATER.length }),
   };
 }
