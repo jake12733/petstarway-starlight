@@ -22,5 +22,5 @@ function fail(e){
  console.warn('Garden startup interrupted',{stage,asset:e?.asset||null,httpStatus:e?.status||null});
 }
 const timer=setTimeout(()=>fail({}),90000);
-try{const{requirePrelaunchLogin}=await import('./prelaunch-access.js?v=20261210t5k');if(await requirePrelaunchLogin())await import('./app.js?v=20261210t5k');try{sessionStorage.removeItem('petstarway_startup_autoretry_v1');}catch{}if(!finished){finished=true;clearTimeout(timer);}}catch(e){fail(e);}
+try{const{requirePrelaunchLogin}=await import('./prelaunch-access.js?v=20261210t5l');if(await requirePrelaunchLogin())await import('./app.js?v=20261210t5l');try{sessionStorage.removeItem('petstarway_startup_autoretry_v1');}catch{}if(!finished){finished=true;clearTimeout(timer);}}catch(e){fail(e);}
 
