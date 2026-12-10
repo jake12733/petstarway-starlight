@@ -1049,8 +1049,8 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     const clay = [0.34, 0.21, 0.13], dark = [0.23, 0.14, 0.09], light = [0.42, 0.28, 0.18];
     const b = (w, h, d, x, y, z, c) => { const g = new T.BoxGeometry(w, h, d); g.translate(x, y, z); add(g, c); };
     b(0.62, 0.12, 0.62, 0, 0.06, 0, dark);
-    b(0.15, 0.62, 0.17, 0, 0.43, -0.12, clay); b(0.15, 0.62, 0.17, 0, 0.43, 0.12, clay);
-    { const g = new T.CylinderGeometry(0.24, 0.31, 0.5, 7); g.translate(0, 0.95, 0); add(g, light); }
+    b(0.15, 0.62, 0.41, 0, 0.43, 0, clay);
+    b(0.5, 0.5, 0.56, 0, 0.95, 0, light);
     b(0.3, 0.46, 0.44, 0, 1.38, 0, clay); b(0.32, 0.36, 0.48, 0.02, 1.4, 0, dark);
     b(0.12, 0.5, 0.12, 0.08, 1.28, -0.3, clay); b(0.12, 0.5, 0.12, 0.12, 1.3, 0.3, clay);
     { const g = new T.IcosahedronGeometry(0.15, 0); g.scale(1, 1.15, 0.95); g.translate(0.02, 1.76, 0); add(g, light); }
@@ -1092,8 +1092,8 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     }
     for (let r = 0; r < 3; r++) for (let z = P.z0 + 1.6; z < P.z1 - 1.0; z += 1.3) sol.push([P.x1 - 6.6 + r * 2.0, z, 0.96]);
     const m4 = new T.Matrix4(), q = new T.Quaternion().setFromEuler(new T.Euler(0, 0, 0)), v = new T.Vector3(), sc = new T.Vector3(), c = new T.Color();
-    { const im = new T.InstancedMesh(soldierGeo(), M.terra, sol.length); sol.forEach(([x, z, s], i) => { v.set(x, y, z); sc.setScalar(s); m4.compose(v, q, sc); im.setMatrixAt(i, m4); c.setHSL(0.07, 0.2 + ((i * 37) % 10) * 0.012, 0.8 + ((i * 13) % 7) * 0.025); im.setColorAt(i, c); }); im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; scene.add(im); }
-    { const im = new T.InstancedMesh(horseGeo(), M.terra, hor.length); hor.forEach(([x, z], i) => { v.set(x, y, z); sc.setScalar(1); m4.compose(v, q, sc); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; scene.add(im); }
+    { const im = new T.InstancedMesh(soldierGeo(), M.terra, sol.length); sol.forEach(([x, z, s], i) => { v.set(x, y, z); sc.setScalar(s); m4.compose(v, q, sc); im.setMatrixAt(i, m4); c.setHSL(0.07, 0.2 + ((i * 37) % 10) * 0.012, 0.8 + ((i * 13) % 7) * 0.025); im.setColorAt(i, c); }); im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; scene.add(im); LODS.push({ o: im, x: (P.x0 + P.x1) / 2, z: (P.z0 + P.z1) / 2, r: 85 }); }
+    { const im = new T.InstancedMesh(horseGeo(), M.terra, hor.length); hor.forEach(([x, z], i) => { v.set(x, y, z); sc.setScalar(1); m4.compose(v, q, sc); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); LODS.push({ o: im, x: (P.x0 + P.x1) / 2, z: (P.z0 + P.z1) / 2, r: 85 }); }
     for (const [x, z] of cart) { woodB.box([x, 0, z], t0, 2.0, 1.7, 0.5, y + 0.75); for (const s of [-1, 1]) { const w = meshAdd(new T.TorusGeometry(0.7, 0.07, 6, 16), M.wood, x, y + 0.72, z + s * 1.0); void w; } woodB.box([x + 1.6, 0, z], t0, 2.4, 0.12, 0.12, y + 0.9); }
     // 둘레 관람로 (화강암) + 철 난간
     const W = 4.6;
@@ -1315,7 +1315,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     concB.quad([-1000, -2.4, RIV.z0], [1000, -2.4, RIV.z0], [1000, -0.1, RIV.z0], [-1000, -0.1, RIV.z0], [0, 0, 1]);
     for (const [a, b] of [[-1000, HOLE_C.x0], [HOLE_C.x1, 1000]]) concB.quad([a, -2.4, RIV.z1], [b, -2.4, RIV.z1], [b, -0.1, RIV.z1], [a, -0.1, RIV.z1], [0, 0, -1]);
     // 먼 산 (가운데는 땅 아래로)
-    const N = 180, S = 6800 / N, pos = [], col = [], idx = [];
+    const N = 120, S = 6800 / N, pos = [], col = [], idx = [];
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = -3400 + i * S, z = -3400 + j * S, r = Math.hypot(x, z); pos.push(x, r < 940 ? -6 : mountH(x, z), z); }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, c2 = a + N + 1, d = c2 + 1; const x = -3400 + (i + 0.5) * S, z = -3400 + (j + 0.5) * S; if (Math.hypot(x, z) < 880) continue; idx.push(a, c2, b, b, c2, d); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
@@ -1575,7 +1575,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     for (const [wall, cx, cz, nx, nz] of [['W', -wb, 0, 1, 0], ['N', 0, -wb, 0, 1], ['E', wb, 0, -1, 0]]) for (const s of [-1, 1]) { const off = s * (3 * nb.pitch + nb.bayGap / 2), Lx = -nz, Lz = nx; fRed.box([cx + Lx * off + nx * 0.15, 0, cz + Lz * off + nz * 0.15], [nx, nz], 0.3, 0.34, 4.25, 0); void wall; }
     const geo = cubbyGeo(nb.cw, nb.ch, nb.D, 0.05), CM = cubbyMaterials();
     nicheMesh = new T.InstancedMesh(geo, CM.mats, list.length); nicheMesh.name = 't5-niches';
-    const um = new T.InstancedMesh(new T.LatheGeometry(URN_PROFILE.map(([x, y]) => new T.Vector2(x, y)), 10), CM.urn, list.length);
+    const um = new T.InstancedMesh(new T.LatheGeometry(URN_PROFILE.map(([x, y]) => new T.Vector2(x, y)), 6), CM.urn, list.length);
     const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), one = new T.Vector3(1, 1, 1), uS = new T.Vector3(0.42, 0.42, 0.42), off = new T.Vector3();
     const bayOf = (n) => (n.wall === 'I' ? Math.floor((n.col - 1) / 6) + 1 : n.wall === 'S' ? Math.floor((n.col - 1) / 6) + 1 : Math.floor((n.col - 1) / 6) + 1);
     list.forEach((n, i) => {
@@ -1589,6 +1589,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       NICHES.push(n);
     });
     for (const m of [nicheMesh, um]) { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); m.receiveShadow = true; FG.add(m); }
+    LODS.push({ o: nicheMesh, x: LAY.FX, z: LAY.FZ, r: 48 }, { o: um, x: LAY.FX, z: LAY.FZ, r: 34 });
     pickables.push({ mesh: nicheMesh, kind: 'niche' });
     // 칸 사이 금빛 선반줄
     for (let r = 0; r <= nb.rows; r++) {
@@ -1620,10 +1621,10 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   const fFlags = [];
   // ---------- 등불 · 빛 번짐 · 깃발 ----------
   function lanternGeo() {
-    const body = new T.SphereGeometry(0.3, 14, 10); body.scale(1, 0.82, 1);
-    const top = new T.CylinderGeometry(0.13, 0.15, 0.08, 10); top.translate(0, 0.27, 0);
-    const bot = new T.CylinderGeometry(0.15, 0.12, 0.07, 10); bot.translate(0, -0.27, 0);
-    const tas = new T.CylinderGeometry(0.02, 0.05, 0.28, 6); tas.translate(0, -0.44, 0);
+    const body = new T.SphereGeometry(0.3, 10, 7); body.scale(1, 0.82, 1);
+    const top = new T.CylinderGeometry(0.13, 0.15, 0.08, 6); top.translate(0, 0.27, 0);
+    const bot = new T.CylinderGeometry(0.15, 0.12, 0.07, 6); bot.translate(0, -0.27, 0);
+    const tas = new T.CylinderGeometry(0.02, 0.05, 0.28, 4); tas.translate(0, -0.44, 0);
     return { body, caps: [top, bot, tas] };
   }
   function mergeSimple(geos) {
@@ -1729,6 +1730,16 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2, r = 1.25 + (k % 2) * 0.35, c = new T.ConeGeometry(0.42, 2.6, 5); c.rotateX(Math.PI); c.translate(Math.cos(a) * r, 2.1, Math.sin(a) * r); add(c, [0.46 + (k % 3) * 0.03, 0.6, 0.22]); }
     const g = mergeSimple(parts); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); return g;
   }
+  function lowTreeGeo() {
+    const parts = [], col = [];
+    const add = (g, c) => { const ng = g.index ? g.toNonIndexed() : g; parts.push(ng); const n = ng.attributes.position.count; for (let i = 0; i < n; i++) col.push(...c); };
+    const tr = new T.CylinderGeometry(0.14, 0.22, 2.4, 5, 1, true); tr.translate(0, 1.2, 0); add(tr, [0.3, 0.22, 0.15]);
+    const s = new T.IcosahedronGeometry(1.7, 0); s.scale(1, 0.85, 1); s.translate(0, 3.2, 0); add(s, [0.22, 0.38, 0.15]);
+    const g = mergeSimple(parts); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); return g;
+  }
+  // 멀면 숨기는 것 (병마용 · 봉안당 실내). 안내데스크 지도 보기 중에는 항상 보임
+  const LODS = []; let lodN = 0;
+  function lodTick() { if (++lodN % 8) return; for (const q of LODS) { const v = !!ov || Math.hypot(player.x - q.x, player.z - q.z) < q.r; if (q.o.visible !== v) q.o.visible = v; } }
   let treeIMs = [];
   function trees() {
     const B = C.bounds;
@@ -1747,7 +1758,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       if (HOLES.some((h) => x > h.x0 - p && x < h.x1 + p && z > h.z0 - p && z < h.z1 + p)) return false;
       return true;
     };
-    const L = treeLists;
+    const L = treeLists; L.outer = [];
     // 성벽 안쪽 둘레 (측백 · 소나무 줄)
     for (let k = 0; k < 900; k++) {
       const side = Math.floor(rnd() * 3), d = 2.5 + rnd() * 5;
@@ -1770,17 +1781,17 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     for (let k = 0; k < 1100; k++) {
       const side = Math.floor(rnd() * 3), d = 9 + rnd() * 22;
       const [x, z] = side === 0 ? [-PER_X - WO - d, RIV.z1 + 8 + rnd() * (PER_Z1 + 40 - RIV.z1)] : side === 1 ? [PER_X + WO + d, RIV.z1 + 8 + rnd() * (PER_Z1 + 40 - RIV.z1)] : [-PER_X - 40 + rnd() * (PER_X * 2 + 80), PER_Z1 + WO + d];
-      (rnd() < 0.7 ? L.broad : L.pine).push([x, -0.1, z, 1.0 + rnd() * 0.8]);
+      L.outer.push([x, -0.1, z, 1.0 + rnd() * 0.8]);
     }
-    for (let k = 0; k < 500; k++) { const x = -700 + rnd() * 1400, z = RIV.z0 - 6 - rnd() * 44; if (Math.hypot(x - 40, z + 318) < 40) continue; L.broad.push([x, -0.1, z, 1.1 + rnd() * 0.7]); }
+    for (let k = 0; k < 500; k++) { const x = -700 + rnd() * 1400, z = RIV.z0 - 6 - rnd() * 44; if (Math.hypot(x - 40, z + 318) < 40) continue; L.outer.push([x, -0.1, z, 1.1 + rnd() * 0.7]); }
     for (const b of bigPines) L.pine.push([b[0], b[1], b[2], b[3] * 0.85]);
     const mat = treeMat(), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3(), c = new T.Color();
     let total = 0;
-    for (const [list, geo, hue] of [[L.pine, pineGeo(), 0.27], [L.broad, broadGeo(), 0.25], [L.cypress, cypressGeo(), 0.3], [L.willow, willowGeo(), 0.2], [L.small, broadGeo(), 0.26]]) {
+    for (const [list, geo, hue] of [[L.pine, pineGeo(), 0.27], [L.broad, broadGeo(), 0.25], [L.cypress, cypressGeo(), 0.3], [L.willow, willowGeo(), 0.2], [L.small, broadGeo(), 0.26], [L.outer, lowTreeGeo(), 0.25]]) {
       if (!list.length) continue;
       const im = new T.InstancedMesh(geo, mat, list.length);
       list.forEach(([x, y, z, sc], i) => { const k = list === L.small ? 0.55 : 1; e.set(0, rnd() * 6.28, 0); q.setFromEuler(e); v.set(x, y, z); s.set(sc * k, sc * k * (0.85 + rnd() * 0.4), sc * k); m4.compose(v, q, s); im.setMatrixAt(i, m4); c.setHSL(hue + rnd() * 0.05, 0.35 + rnd() * 0.2, 0.75 + rnd() * 0.35); im.setColorAt(i, c); });
-      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; im.name = 't5-trees'; scene.add(im); treeIMs.push(im); total += list.length;
+      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = list !== L.outer; im.receiveShadow = list !== L.outer; im.name = list === L.outer ? 't5-trees-far' : 't5-trees'; scene.add(im); treeIMs.push(im); total += list.length;
     }
     // 바위 (정원 장식)
     { const rg = new T.DodecahedronGeometry(1, 0); const pos = rg.attributes.position; for (let i = 0; i < pos.count; i++) { pos.setY(i, pos.getY(i) * 0.7); pos.setX(i, pos.getX(i) * (1 + Math.sin(i) * 0.15)); } rg.computeVertexNormals();
@@ -2157,6 +2168,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     // 실내(봉안당)에 있으면 바깥 해 그림자 · 안개 줄이고 실내 등을 밝힘
     { const [lx, lz] = fLocal(player.x, player.z); const ins = ov ? ov.mode !== 'gate' : inFortBox(lx, lz, -0.5); if (ins !== insideNow) { insideNow = ins; lights.in1 && (lights.in1.intensity = ins ? 46 : 8); lights.in2 && (lights.in2.intensity = ins ? 46 : 8); } }
     treeWind.value = t;
+    lodTick();
     if (skyMesh) skyMesh.material.uniforms.time.value = t;
     if (starMesh) { starMesh.rotation.y = t * 0.6; starMesh.position.y = 2.9 + Math.sin(t * 1.3) * 0.12; }
     waveFlags(t);
