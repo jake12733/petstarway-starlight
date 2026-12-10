@@ -12,7 +12,7 @@
 
 import { mountStarlightSocial } from './starlight-social.js?v=20261211t5y';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261206bb1';
-import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261211t5y';
+import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261211ap1';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261211t5y';
 import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261211t5y';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';

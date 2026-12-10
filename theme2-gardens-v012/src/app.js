@@ -6,8 +6,8 @@ import {readLaunchAccess,launchPeriodText} from './launch-access.js';
 import {mountSurfaceProbe} from './surface-probe.js';
 import {seatArrivalMessage,seatBlockedMessage} from './owned-toy-controls.js';
 import {mountMyPage} from './my-page.js?v=20261211t5y';
-import {mountStarlightAddons} from './starlight-addons.js?v=20261211t5y';
-import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261211t5y';
+import {mountStarlightAddons} from './starlight-addons.js?v=20261211ap1';
+import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261211ap1';
 import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.js?v=20261211t5y';
 import {PORTAL_POS} from './starlight-heaven-portal.js?v=20261211t5y';
 import {WORLD_CHARACTER_SCALE} from './world-character-units.js';
@@ -18,7 +18,7 @@ import {worldDetailViews} from './world-detail-views.js';
 
 import {mapGardenPlacements,signLocal,restoreWorldPose} from './world-scale.js';
 
-import {makeWorkshopFlow} from './workshop-flow.js';import {makeWorkshopStaff} from './workshop-staff.js';
+import {makeWorkshopFlow} from './workshop-flow.js';import {makeWorkshopStaff} from './workshop-staff.js?v=20261211ap1';
 import {mountShopToys} from './shop-toys.js';
 import {readRegistrationIntent,validRegistrationNavigation} from './registration-auth.js';
 import {createJoystick} from './touch-joystick.js?v=joy1';
@@ -30,7 +30,7 @@ import {makeMaterials as makePreviousMaterials} from './materials-v007.js';
 import {makeStarlights as makeChampagneLights} from './starlights.js';import {makeStarlights as makePreviousLights} from './starlights-v007.js';import {OccupancyState} from './occupancy-state.js';
 import {eveningLights} from '../src/scene-lighting.js';import {configureLanternBake} from './lantern-bake.js';
 import {floralPlan,makeFloralClusters} from './floral-clusters.js';
-import {makeVisitor,measuredCharacter} from './actors.js';import {facilityBlock,facilityGround,facilityLocal} from './facilities.js';import {openDemo,client,localRecords,occupancy,refreshOccupancy,testOccupancyFailure,development} from './local-demo.js';import {makeDemoFlow} from './demo-flow.js?v=20261211t5y';
+import {makeVisitor,measuredCharacter} from './actors.js?v=20261211ap1';import {facilityBlock,facilityGround,facilityLocal} from './facilities.js';import {openDemo,client,localRecords,occupancy,refreshOccupancy,testOccupancyFailure,development} from './local-demo.js';import {makeDemoFlow} from './demo-flow.js?v=20261211t5y';
 import * as T from '../vendor/three.module.js';import {createLayout,toWorld,toLocal,slotCamera,makeCollision,ringPoint} from './layout.js';import {profile,SAMPLE_CHILD_ID} from './demo-data.js?v=20261211t5y';import {makeMaterials,roundedBox} from './materials.js';import {createGardenFactory,instanceGardens} from './garden.js?v=20261211t5y';import {plantingPlan,lanternPlan,makeLandscape,makeForest} from './landscape.js';import {makeHydrangeas,makeHydrangeaFlowerGeo} from './hydrangea.js';import {makeCherry} from './tree.js?v=20261202cherry';import {makeShop} from './model.js';import {makeDesk} from './desk.js?v=20261211t5y';import {batchStatic} from './batch.js';import {createCharacter} from './ongi/character.js';import {guideRoute,detour,focusBezier,shortestAngle} from './route.js';
 const $=id=>document.getElementById(id),params=viewParameters(location.search,development),canvas=$('scene'),notice=$('notice'),debug=$('debug'),mode=development?(params.get('mode')||'visit'):'visit',blockout=mode==='blockout',load=mode==='load',review=development&&(params.has('review')||params.has('debug')||mode!=='visit');document.body.classList.toggle('review',review);$('reviewTools').hidden=!review;let thirdPerson=true,staffWelcomed=false,pickPurpose='visit',demo=null,memorial=null,nicheDetail=null;let demoBootDone=false;const demoBoot=openDemo().catch(()=>console.warn('Account server unavailable; no local data imported')).finally(()=>{demoBootDone=true;});if(params.has('capture'))document.body.classList.add('capture');debug.hidden=!review||!params.has('debug');
 canvas.tabIndex=0;

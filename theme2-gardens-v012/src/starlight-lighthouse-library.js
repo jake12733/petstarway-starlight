@@ -8,12 +8,12 @@
  */
 
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
-import { measuredCharacter, makeVisitor } from './actors.js';
+import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261211t5y';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261210t5w';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261211t5x';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261211t5x';
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261211ap1';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261211ap1';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261211ap1';
 
 
 const MODEL_URL = 'assets/theme2/lighthouse-v36.glb'; // v35: 핵심 공간만 모은 작은 섬 (정자 제거 · 꽃밭/잔디 띠 압축 · 섬 반경 55→41.3m); // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
