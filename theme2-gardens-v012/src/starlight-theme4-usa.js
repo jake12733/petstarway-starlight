@@ -2529,7 +2529,7 @@ const SIGNS = {
       camera.position.lerpVectors(ovFrom.p, ovDir, k); ovLook.lerpVectors(ovFrom.l, ov.l, k); camera.up.set(0, 1, 0); camera.lookAt(ovLook);
       const fov = pk > 1 ? ov.fov : 2 * Math.atan(Math.tan(ov.fov * Math.PI / 360) * Math.max(1, 0.75 / camera.aspect)) * 180 / Math.PI;
       if (Math.abs(camera.fov - fov) > 0.01) camera.fov = fov;
-      camera.far = ov.cut ? 420 : ov.inside ? 200 : 2400; ovCut(ov.cut);
+      camera.far = ov.cut ? 420 : ov.inside ? 200 : 2400; ovCut(ov.cut); if (ovLbl) ovLbl.visible = ov.mode === 'all'; // 실내 전환(setOutdoor)이 바깥 물체로 보고 숨겨서 매 프레임 다시 켬
       const ins = ovInset ? ovInset() : null;
       if (ins && (ins.r || ins.b)) camera.setViewOffset(w, h, (ins.r || 0) / 2, (ins.b || 0) / 2, w, h); else { if (camera.view) camera.clearViewOffset(); camera.updateProjectionMatrix(); }
     }
