@@ -455,8 +455,10 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   // ---------- 성벽 ----------
   // P 길의 i0~i1 구간. 몸통(돌) · 여장(성가퀴) · 바닥(벽돌, 가파른 곳은 계단)을 따로 모아 재질별로 한 번에 그림
   const stoneB = new GB(2.4), floorB = new GB(1.6), redB = new GB(1.2), goldB = new GB(1), roofParts = [], darkB = new GB(2.4);
+  const stoneB0 = stoneB, floorB0 = floorB, gwStoneB = new GB(2.4), gwFloorB = new GB(1.6);
   const lanternPts = [], glowPts = [], bulbPts = [];
   function buildWall(P, i0, i1, opt = {}) {
+    const stoneB = opt.gw ? gwStoneB : stoneB0, floorB = opt.gw ? gwFloorB : floorB0;
     const half = opt.half ?? C.half, t = C.para, ph = 1.15, mh = 0.62, step = P.step, TCL = 4.1, bat = 0.07;
     const tws = opt.towers || [];
     const towerAt = (s, pad = 0) => tws.find((q) => Math.abs(s - q.s) < (q.cl ?? TCL) + pad);
@@ -538,6 +540,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   }
   // 망루: 성벽 위 9×9m 돌 망루. 길 방향으로 아치 문이 뚫려 있어 지나갈 수 있음, 지붕 위엔 성가퀴 + (몇 개는) 작은 누각
   function buildTower(P, tw, opt = {}) {
+    const stoneB = opt.gw ? gwStoneB : stoneB0, floorB = opt.gw ? gwFloorB : floorB0;
     const i = Math.min(P.n - 1, Math.round(tw.s / P.step)), c = [P.X[i], 0, P.Z[i]], tg = [P.TX[i], P.TZ[i]], nx = -tg[1], nz = tg[0];
     const y = opt.y ?? P.W[i], Lh = 4.5, Wh = 4.5, H1 = 4.6, top = y + 5.2;
     let g = 1e9; for (const a of [-1, 1]) for (const b of [-1, 1]) g = Math.min(g, groundAt(c[0] + tg[0] * Lh * a + nx * Wh * b, c[2] + tg[1] * Lh * a + nz * Wh * b)); g -= 3;
@@ -1319,11 +1322,20 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     for (const [x, z, nx, nz] of pts) { let bs = 0, bh = -1; for (let s = -44; s <= 44; s += 4) { const h = hillH(x + nx * s, z + nz * s); if (h > bh) { bh = h; bs = s; } } raw.push(x + nx * bs * 0.65, z + nz * bs * 0.65); }
     const D = makePath(raw, 4, 8);
     for (let i = 0; i < D.n; i++) D.G[i] = groundAt(D.X[i], D.Z[i]);
-    const sm = smooth(D.G, 4); for (let i = 0; i < D.n; i++) D.W[i] = Math.max(sm[i], D.G[i]) + C.wallH;
+    const sm = smooth(D.G, 4); for (let i = 0; i < D.n; i++) D.W[i] = Math.max(sm[i], D.G[i]) + C.wallH + 4;
     const tw = [{ s: 4.6, end: true }]; for (let s = 70; s < D.len - 40; s += 78) tw.push({ s }); tw.push({ s: D.len - 4.6, end: true });
     for (const t of tw) flattenTower(D, t.s);
-    buildWall(D, 0, D.n - 1, { lanterns: 26, towers: tw, deck: true, merlons: true, far: true });
-    tw.forEach((t, j) => buildTower(D, t, { pavilion: j % 3 === 1 }));
+    buildWall(D, 0, D.n - 1, { lanterns: 26, towers: tw, deck: true, merlons: true, far: true, gw: true, half: 3.4 });
+    tw.forEach((t, j) => buildTower(D, t, { pavilion: j % 3 === 1, gw: true }));
+    // 성벽 위 불빛 줄 (양쪽 여장 위, 7m마다): 밤에 멀리서도 능선을 따라 성벽 선이 보이게
+    const gl = [];
+    for (let s = 3; s < D.len - 3; s += 7) {
+      const i = Math.min(D.n - 2, Math.floor(s / D.step)), tx = D.TX[i], tz = D.TZ[i], x = D.at(D.X, s), z = D.at(D.Z, s), y = D.at(D.W, s);
+      if (tw.some((q) => Math.abs(q.s - s) < 5)) continue;
+      for (const sg of [-1, 1]) gl.push(x - tz * sg * (C.half + 0.3), y + 1.95, z + tx * sg * (C.half + 0.3));
+    }
+    for (const q of tw) { const i = Math.min(D.n - 1, Math.round(q.s / D.step)); gl.push(D.X[i], D.W[i] + 6.4, D.Z[i]); }
+    LAY.gwGlow = gl;
     LAY.gwPath = D; LAY.gwTowers = tw.length;
   }
   // ---- 대도시 (창문 불빛 셰이더 · 인스턴스 한 번에) ----
@@ -1342,6 +1354,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       const pud = z < RIV.z0, dEdge = Math.max(0, Math.abs(x) - 112, z - 115);
       let h = pud ? 25 + rnd() * 70 + (Math.abs(x - 80) < 360 && z > -620 && rnd() < 0.35 ? 40 + rnd() * 110 : 0) : 70 + rnd() * 90 + (rnd() < 0.3 ? 80 + rnd() * 170 : 0);
       void dEdge;
+      if (z > RIV.z1 - 4) { const dd = hillD(x, z) - HILL.d1; h *= 0.25 + 0.75 * sstep(20, 340, dd); }
       const w = 13 + rnd() * 13, d = 13 + rnd() * 13;
       list.push([x, z, w, d, h, PAL[Math.floor(rnd() * PAL.length)]]);
       if (rnd() < 0.35 && h > 40) list.push([x, z, w * 0.62, d * 0.62, h + 10 + rnd() * 30, PAL[Math.floor(rnd() * PAL.length)]]);
@@ -1537,7 +1550,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     HT.tiers.forEach(([hx, zb, zf], k) => {
       const y0 = k * HT.th, cz = Z + (zf - zb) / 2, d = zf + zb;
       marbleB.box([X, 0, cz], t0, hx * 2, d, HT.th, y0);
-      darkB.box([X, 0, cz], t0, hx * 2 + 0.12, d + 0.12, 0.14, y0 + HT.th - 0.14);
+      { const yb = y0 + HT.th - 0.17; darkB.box([X, 0, Z - zb + 0.09], t0, hx * 2 + 0.12, 0.3, 0.12, yb); darkB.box([X, 0, Z + zf - 0.09], t0, hx * 2 + 0.12, 0.3, 0.12, yb); darkB.box([X - hx + 0.09, 0, cz], t0, 0.3, d + 0.12, 0.12, yb); darkB.box([X + hx - 0.09, 0, cz], t0, 0.3, d + 0.12, 0.12, yb); }
       FLOORS.push({ k: 'rect', x0: X - hx, x1: X + hx, z0: Z - zb, z1: Z + zf, y: y0 + HT.th });
       const y = y0 + HT.th, e = 0.3, sw = HT.stairW + 0.35;
       balustrade(X - hx + e, Z - zb + e, X + hx - e, Z - zb + e, y, { h: 0.9 });
@@ -1565,7 +1578,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     FG = new T.Group(); FG.name = 't5-fortress'; FG.position.set(LAY.FX, Y, LAY.FZ); FG.rotation.y = LAY.fYaw; scene.add(FG); FG.updateMatrixWorld(true);
     const g = -Y;
     // 붉은 벽 (문 = +z 가운데, 네모 문)
-    fMarble.box([0, 0, 0], t0, hf * 2 + 0.4, hf * 2 + 0.4, 0.5, -0.505);
+    { const ri = I - 0.1, ro = hf + 0.2, wr = ro - ri, rc = (ro + ri) / 2; fMarble.box([0, 0, -rc], t0, ro * 2, wr, 0.535, -0.505); fMarble.box([0, 0, rc], t0, ro * 2, wr, 0.535, -0.505); fMarble.box([-rc, 0, 0], t0, wr, ri * 2, 0.535, -0.505); fMarble.box([rc, 0, 0], t0, wr, ri * 2, 0.535, -0.505); }
     fPlaster.box([0, 0, -(hf + I) / 2], t0, hf * 2, hf - I, h1, 0); fPlaster.box([-(hf + I) / 2, 0, 0], t0, hf - I, I * 2, h1, 0); fPlaster.box([(hf + I) / 2, 0, 0], t0, hf - I, I * 2, h1, 0);
     const dw = F.door, dh = 4.6, zf = (hf + I) / 2;
     for (const s of [-1, 1]) fPlaster.box([s * (dw + (hf - dw)) / 2, 0, zf], t0, hf - dw, hf - I, h1, 0);
@@ -1886,6 +1899,8 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   // ---------- 세계 짓기 ----------
   function finishBuilders() {
     const add = (b, mat, parent = scene, shadow = true, name = '') => { if (b.empty) return null; const m = new T.Mesh(b.geo(), mat); m.castShadow = shadow; m.receiveShadow = true; m.name = name; parent.add(m); return m; };
+    if (!M.gwStone) { M.gwStone = M.stone.clone(); M.gwStone.color.setHex(0xfff4e6); M.gwStone.emissive = new T.Color(0xb89870); M.gwStone.emissiveMap = M.stone.map; M.gwStone.emissiveIntensity = 1.05; M.gwFloor = M.floor.clone(); M.gwFloor.emissive = new T.Color(0xa07a4c); M.gwFloor.emissiveMap = M.floor.map; M.gwFloor.emissiveIntensity = 0.8; }
+    add(gwStoneB, M.gwStone, scene, false, 't5-gw-stone'); add(gwFloorB, M.gwFloor, scene, false, 't5-gw-deck');
     add(stoneB, M.stone, scene, true, 't5-wall-stone'); add(floorB, M.floor, scene, false, 't5-wall-deck'); add(redB, M.red); add(goldB, M.gold, scene, false); add(darkB, M.stoneDark); add(pavB, M.plazaFloor, scene, false, 't5-plaza-floor'); add(woodB, M.wood);
     add(marbleB, M.marble, scene, true, 't5-marble'); add(plasterB, M.plaster, scene, true, 't5-plaster'); add(granB, M.granite, scene, false, 't5-granite'); add(earthB, M.earth, scene, true, 't5-earth');
     add(tileYB, M.tileY); add(tileBB, M.tileB); add(dancB, M.dancheong, scene, false); add(latB, M.lattice2, scene, false); add(ironB, M.iron); add(concB, M.concrete, scene, false, 't5-concrete');
@@ -1902,7 +1917,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     };
     roofOf(roofParts, scene); roofOf(fRoofs, FG);
     lanternMeshes(lanternPts, scene); lanternMeshes(fLanterns, FG);
-    glowPts.length && glowPoints(glowPts, 2.2, scene, 't5-glow'); glowPoints(bulbPts, 0.55, scene, 't5-bulbs'); glowPoints(fGlow, 2.4, FG, 't5-fort-glow');
+    glowPts.length && glowPoints(glowPts, 2.2, scene, 't5-glow'); if (LAY.gwGlow) glowPoints(LAY.gwGlow, 9, scene, 't5-gw-glow'); glowPoints(bulbPts, 0.55, scene, 't5-bulbs'); glowPoints(fGlow, 2.4, FG, 't5-fort-glow');
     const far = []; for (const D of DECOR) for (let i = 2; i < D.n; i += 3) { const sg = (i >> 2) % 2 ? 1 : -1; far.push(D.X[i] - D.TZ[i] * sg * (C.half + 0.2), D.W[i] + 1.4, D.Z[i] + D.TX[i] * sg * (C.half + 0.2)); }
     glowPoints(far, 7, scene, 't5-far-glow');
     for (const f of flags) flagMesh(f, scene); for (const f of fFlags) flagMesh(f, FG);
