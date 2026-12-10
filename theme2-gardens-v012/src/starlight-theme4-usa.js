@@ -940,14 +940,14 @@ const SIGNS = {
       for (let i = 0; i < 4; i++) { const t = cyl(G, 0.01, 0.01, 0.24, K.walnutD, 0.2 + i * 0.1, BY + 0.055, BZ + 0.42, 6); t.rotation.z = Math.PI / 2; t.rotation.y = 0.25 * i; }
       { cyl(G, 0.1, 0.12, 0.03, K.gold, 1.45, BY + 0.06, BZ + 0.35); const a1 = cyl(G, 0.014, 0.014, 0.5, K.gold, 1.45, BY + 0.3, BZ + 0.35, 8); a1.rotation.z = 0.25; cyl(G, 0.05, 0.11, 0.14, K.shade, 1.36, BY + 0.58, BZ + 0.35, 18); glow(G, 1.36, BY + 0.55, BZ + 0.35, 1.0); }
       for (const sx of [-1, 1]) { const x = sx * 0.85, z = BZ + 1.15; cyl(G, 0.22, 0.22, 0.08, K.velvet, x, 0.66, z, 20); mesh(G, new T.TorusGeometry(0.22, 0.02, 6, 24), K.gold, x, 0.62, z).rotation.x = Math.PI / 2; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.6, l = cyl(G, 0.018, 0.018, 0.62, K.gold, x + Math.cos(a) * 0.15, 0.31, z + Math.sin(a) * 0.15, 6); l.rotation.set(Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12); } solid(G, x - 0.28, x + 0.28, z - 0.28, z + 0.28); }
-      // 유리 진열장 6개 (2026-12-10 태현님 요청: 테마2처럼 손님이 만든 장난감을 전시)
-      // 작업대 양옆으로 3줄씩, 가운데는 작업대로 가는 통로. 진열장마다 3칸(가운데 받침 위 1 + 양옆 2) → 18칸
-      // 그 다음 뒷벽 호두나무 선반 2단(6칸 × 2개 × 2단 = 24칸) → 최대 40칸 (테마2와 같음). showSlots = 월드 좌표
+      // 유리 진열장 8개 (2026-12-10 태현님 요청: 테마2처럼 손님이 만든 장난감을 전시, 테마2도 8개)
+      // 남쪽(+lx)은 가운데 통로에서 공방으로 들어오는 빨간 카펫이라 비워 두고 2개만 나란히, 북쪽(-lx) 빈 바닥에 2열 × 3줄
+      // 진열장마다 3칸(가운데 받침 위 1 + 양옆 2) → 24칸, 그 다음 뒷벽 호두나무 선반 2단(24칸) → 최대 40칸만 씀. showSlots = 월드 좌표
       const slotAt = (lx, y, lz, max, k) => { G.updateMatrixWorld(true); const p = new T.Vector3(lx, y, lz).applyMatrix4(G.matrixWorld); showSlots.push({ x: p.x, y: p.y, z: p.z, max, k, ry: -Math.PI / 2 }); };
-      for (const vz of [3.15, 5.25, 7.35]) for (const sx of [-1, 1]) { const vx = sx * 4.25;
+      for (const [vx, vz] of [[-4.25, 3.15], [4.25, 3.15], [-6.45, 3.15], [6.45, 3.15], [-4.25, 5.25], [-6.45, 5.25], [-4.25, 7.35], [-6.45, 7.35]]) { const sx = Math.sign(vx);
         box(G, 1.5, 0.82, 0.92, K.walnutD, vx, 0.41, vz); box(G, 1.56, 0.04, 0.98, K.marble, vx, 0.84, vz);
         box(G, 1.52, 0.03, 0.94, K.gold, vx, 0.13, vz);
-        box(G, 0.02, 0.14, 0.46, K.gold, vx - sx * 0.756, 0.6, vz);
+        box(G, 0.46, 0.14, 0.02, K.gold, vx, 0.6, vz + 0.466);
         const gl = box(G, 1.42, 0.78, 0.84, glass, vx, 1.25, vz); gl.renderOrder = 3;
         for (const ox of [-0.71, 0.71]) for (const oz of [-0.42, 0.42]) box(G, 0.03, 0.8, 0.03, K.gold, vx + ox, 1.25, vz + oz);
         box(G, 1.5, 0.05, 0.92, K.walnutD, vx, 1.665, vz);
