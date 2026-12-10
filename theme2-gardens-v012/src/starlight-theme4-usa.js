@@ -352,7 +352,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     const pc = ld('usa-sky-pole.jpg'); pc.anisotropy = st.anisotropy;
     const mat = new T.ShaderMaterial({
       side: T.BackSide, depthWrite: false, fog: false,
-      uniforms: { stars: { value: st }, pole: { value: pc }, moonDir: { value: USA_MOON }, gain: { value: lowRes ? 0.62 : 0.55 }, rot: { value: 2.35 }, capR: { value: 32 * Math.PI / 180 }, fogC: { value: new T.Color(0x161b38) }, hzF: { value: 1.9 }, warmA: { value: 0.32 }, fogA: { value: 0.55 }, tint: { value: new T.Vector3(0.80, 0.91, 1.16) } },
+      uniforms: { stars: { value: st }, pole: { value: pc }, moonDir: { value: USA_MOON }, gain: { value: lowRes ? 0.62 : 0.55 }, rot: { value: 2.35 }, capR: { value: 32 * Math.PI / 180 }, fogC: { value: new T.Color(0x161b38) }, hzF: { value: 1.9 }, warmA: { value: 0.22 }, fogA: { value: 0.55 }, tint: { value: new T.Vector3(0.80, 0.91, 1.16) } },
       vertexShader: 'varying vec3 vDir;void main(){vDir=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
       fragmentShader: `uniform sampler2D stars,pole;uniform vec3 moonDir,fogC;uniform float gain,rot,capR,hzF,warmA,fogA;uniform vec3 tint;varying vec3 vDir;
         void main(){vec3 d=normalize(vDir);float h=d.y;
@@ -367,7 +367,8 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
           float hz=smoothstep(.0,.35,h);
           vec3 bg=vec3(.115,.105,.11)*mix(hzF,.92,hz);
           vec3 col=max(s-bg,0.)*gain*mix(.55,1.,hz)+s*s*.035;
-          col*=tint;
+          // 지평선 쪽 사진의 붉은 대기광은 채도를 빼서 회청색 도시 불빛으로
+          col=mix(vec3(dot(col,vec3(.3,.55,.15))),col,mix(.25,1.,smoothstep(.0,.3,h)));col*=tint;
           // 지평선 · 도시 불빛 (워싱턴의 밝은 밤 · 안개색과 이어짐)
           vec3 fl=vec3(fogC);
           col+=vec3(.15,.10,.085)*exp(-max(h,0.)*20.)*warmA+fl*exp(-max(h,0.)*6.)*fogA;
