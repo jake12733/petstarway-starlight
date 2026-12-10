@@ -20,3 +20,15 @@ Unmodified copy of lroc_color_poles_1k.jpg from the NASA CGI Moon Kit.
 ## Elevator and loading images (elevator-china.jpg, loading-china-tall.jpg, loading-china-wide.jpg)
 
 Rendered by PetStarway from its own theme 5 3D scene (no text, no brand or logo).
+
+## terracotta-real.glb (병마용 실사 3D 스캔)
+
+- 원작자: John Fino (tauricity), Sketchfab
+- 라이선스: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- 원본:
+  - Terracotta Warrior 1: https://sketchfab.com/3d-models/627df26d1e8c4594aa3a7f5b26970bab
+  - Terracotta Warrior 2: https://sketchfab.com/3d-models/16e93a9edb5f40e1b4e9db8fbbf2a667
+  - Terracotta Warrior 3: https://sketchfab.com/3d-models/239b405e97384b92936f4ef57dc6a0a7
+  - Terracotta Warrior 5 (kneeling archer): https://sketchfab.com/3d-models/f75627d057694d40b0189c069e36cdd2
+  - Terracotta Horse: https://sketchfab.com/3d-models/d19f348e381f4ffebac97b1296aa9a23
+- 변경 사항: 면 수 줄임(근거리 약 2천 면, 원거리 약 6백 면 두 단계), 텍스처를 한 장으로 합치고 회갈색 점토 색으로 다시 칠함, 크기·방향 정규화, 5개 모델을 파일 하나로 묶음.
