@@ -38,14 +38,14 @@
   font-weight: 400;
   font-style: normal;
   font-display: swap;
-  src: url('assets/fonts/GowunBatang-Regular.woff') format('woff');
+  src: url('assets/fonts/GowunBatang-Regular.woff2') format('woff2'), url('assets/fonts/GowunBatang-Regular.woff') format('woff');
 }
 @font-face {
   font-family: 'Gowun Batang';
   font-weight: 700;
   font-style: normal;
   font-display: swap;
-  src: url('assets/fonts/GowunBatang-Bold.woff') format('woff');
+  src: url('assets/fonts/GowunBatang-Bold.woff2') format('woff2'), url('assets/fonts/GowunBatang-Bold.woff') format('woff');
 }
 
 :root {
