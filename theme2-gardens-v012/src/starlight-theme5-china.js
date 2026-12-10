@@ -79,10 +79,10 @@ export const CHINA_SPOTS = [
   { id: 'tiananmen', label: '🏯 천안문', x: 0, z: 53, look: [0, 30] },
   { id: 'gate', label: '🏯 자금성 봉안당 앞', x: 0, z: -20, look: [0, -62] },
   { id: 'ossuary', label: '🕯️ 자금성 봉안당 (실내)', fort: 'in' },
-  { id: 'temple', label: '⛩️ 천단 기년전', x: -68, z: -17, look: [-68, -58] },
-  { id: 'terracotta', label: '🗿 병마용', x: -49.6, z: 31, look: [-75, 31] },
-  { id: 'summer', label: '🌊 이화원', x: 62, z: -17, look: [76, -50] },
-  { id: 'karst', label: '⛰️ 계림 · 장가계', x: 58, z: 4, look: [74, 34] },
+  { id: 'temple', label: '⛩️ 천단 기년전', x: -27, z: -43, look: [-26, -57] },
+  { id: 'terracotta', label: '🗿 병마용', x: -4.5, z: 3, look: [-21, 0] },
+  { id: 'summer', label: '🌊 이화원', x: 4.5, z: 3, look: [21, -8] },
+  { id: 'karst', label: '⛰️ 계림 · 장가계', x: 25.5, z: -35, look: [26, -62] },
   { id: 'bund', label: '🌃 와이탄 · 동방명주', x: 22, z: -114, look: [45, -300] },
 ];
 
@@ -183,8 +183,9 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   function shorePoly(cx, cz, rx, rz, n = 72, wob = 0.12, seed = 1) { const P = []; for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2, f = 1 + wob * (Math.sin(a * 3 + seed) * 0.6 + Math.sin(a * 7 + seed * 2.3) * 0.4); P.push([cx + Math.cos(a) * rx * f, cz + Math.sin(a) * rz * f]); } return P; }
   // ---------- 도형 만들기 도우미 ----------
   // 면마다 법선을 직접 넣는 단순한 빌더. uv는 세계 좌표(m)를 uvS로 나눈 값 (벽은 가로 = 벽 방향, 세로 = 높이)
+  const GBS = [];
   class GB {
-    constructor(uvS = 2.4) { this.p = []; this.n = []; this.u = []; this.s = uvS; }
+    constructor(uvS = 2.4) { this.p = []; this.n = []; this.u = []; this.s = uvS; GBS.push(this); }
     tri3(a, b, c, nh, ua, ub, uc) {
       const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ac = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
       let n = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]];
@@ -791,6 +792,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   }
   // 이름판 기둥 + 누르면 설명
   function signPost(x, z, ry, key) {
+    if (XF.on) { XF.signs.push([x, z, ry, key]); return; }
     const t = [Math.cos(ry), -Math.sin(ry)];
     woodB.box([x - t[0] * 1.2, 0, z - t[1] * 1.2], t, 0.18, 0.18, 2.9, 0); woodB.box([x + t[0] * 1.2, 0, z + t[1] * 1.2], t, 0.18, 0.18, 2.9, 0);
     redB.box([x, 0, z], t, 2.9, 0.12, 0.9, 1.75); darkB.box([x, 0, z], t, 3.2, 0.5, 0.14, 2.75);
@@ -968,6 +970,9 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       roofParts.push({ geo: roofGeo(g1 - g0 + 5, th + 4.4, 2.4, { ridge: g1 - g0 + 1, lift: 0.6 }), x, y: H + 0.6, z: zc, ry: Math.PI / 2, mat: 'roofY' });
       obs(x - th / 2 - 0.4, x + th / 2 + 0.4, g0, g1, H + 4, 5.2);
       granB.quad([x - th / 2 - 0.4, 0.025, g0], [x + th / 2 + 0.4, 0.025, g0], [x + th / 2 + 0.4, 0.025, g1], [x - th / 2 - 0.4, 0.025, g1], [0, 1, 0]);
+      // 명소가 모두 담 안으로 들어와서 옆문은 닫힌 붉은 문짝
+      redB.box([x, 0, zc], [0, 1], g1 - g0, 0.36, 5.5, 0); for (let k = 0; k < 4; k++) for (let q = -3; q <= 3; q++) goldB.box([x - s * 0.2, 0, zc + q * 1.0], [0, 1], 0.12, 0.06, 0.12, 0.9 + k * 1.1);
+      obs(x - 0.6, x + 0.6, g0, g1, 8);
     }
     // 북문 (신무문 느낌): 문 위 작은 누각
     {
@@ -988,11 +993,11 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       roofParts.push({ geo: roofGeo(4.2, 4.2, 2.0, { lift: 0.5 }), x, y: top + 4.7, z, ry: Math.PI / 4, mat: 'roofY' });
     }
     // 뜰 바닥 (화강암) + 가운데 어도(대리석)
-    granB.quad([-FC.x + th / 2, 0.02, FC.z0], [FC.x - th / 2, 0.02, FC.z0], [FC.x - th / 2, 0.02, FC.z1], [-FC.x + th / 2, 0.02, FC.z1], [0, 1, 0]);
+    // 뜰 바닥은 fcFloor()에서 깔아요 (갱 · 연못 · 정원 자리는 비움)
     marbleB.quad([-3, 0.03, -26], [3, 0.03, -26], [3, 0.03, FC.z1], [-3, 0.03, FC.z1], [0, 1, 0]);
     // 청동 항아리 한 쌍 · 돌등 줄 · 청동 학
     for (const s of [-1, 1]) {
-      const x = s * 15, z = -18;
+      const x = s * 6.9, z = -34.5;
       marbleB.box([x, 0, z], t0, 3.0, 3.0, 0.5, 0);
       const prof = [[0, 0], [1.0, 0.05], [1.25, 0.5], [1.3, 1.3], [1.15, 1.75], [1.28, 1.85], [0, 1.85]].map(([a, b]) => new T.Vector2(a, b));
       meshAdd(new T.LatheGeometry(prof, 28), M.bronze, x, 0.5, z);
@@ -1021,9 +1026,11 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       plasterB.box([(ax + bx) / 2, 0, (az + bz) / 2], [tx, tz], L, 0.8, 1.3, 0); yellowCoping(ax, az, bx, bz, 1.3, 'roofB', 1.5, 0.4);
       obs(Math.min(ax, bx) - (tz ? 0.6 : 0), Math.max(ax, bx) + (tz ? 0.6 : 0), Math.min(az, bz) - (tx ? 0.6 : 0), Math.max(az, bz) + (tx ? 0.6 : 0), 2.0);
     };
+    if (!TH.compact) {
     lowWall(TH.x0, TH.z0, TH.x1, TH.z0); lowWall(TH.x0, TH.z0, TH.x0, TH.z1);
     lowWall(TH.x0, TH.z1, cx - 4.5, TH.z1); lowWall(cx + 4.5, TH.z1, TH.x1, TH.z1);
     lowWall(TH.x1, TH.z0, TH.x1, cz - 4.5); lowWall(TH.x1, cz + 4.5, TH.x1, TH.z1);
+    }
     // 흰 돌 문 (영성문 느낌): 기둥 4 + 들보
     const gate = (x, z, along) => {
       const t = along === 'x' ? [1, 0] : [0, 1];
@@ -1031,11 +1038,13 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       marbleB.box([x, 0, z], t, 9.2, 0.5, 0.5, 4.7); marbleB.box([x, 0, z], t, 9.8, 0.7, 0.25, 5.2);
       for (const o of [0, -2.75, 2.75]) { redB.box([x + t[0] * o, 0, z + t[1] * o], t, o ? 2.3 : 2.4, 0.3, 0.3, 4.2); goldB.box([x + t[0] * o, 0, z + t[1] * o], t, 0.5, 0.34, 0.5, 4.1); }
     };
-    gate(cx, TH.z1, 'x'); gate(TH.x1, cz, 'z');
+    if (!TH.compact) { gate(cx, TH.z1, 'x'); gate(TH.x1, cz, 'z'); }
     // 안쪽: 화강암 원형 마당 + 길
-    { const g = new T.CircleGeometry(24, 64); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv, ps = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i) / 4.8, ps.getZ(i) / 4.8); meshAdd(g, M.granite, cx, 0.02, cz, scene, false); }
+    { const g = new T.CircleGeometry(TH.compact ? 20 : 24, 64); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv, ps = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i) / 4.8, ps.getZ(i) / 4.8); meshAdd(g, M.granite, cx, 0.02, cz, scene, false); }
+    if (!TH.compact) {
     granB.quad([cx - 3.5, 0.022, cz + 23], [cx + 3.5, 0.022, cz + 23], [cx + 3.5, 0.022, TH.z1 + 1], [cx - 3.5, 0.022, TH.z1 + 1], [0, 1, 0]);
     granB.quad([cx + 23, 0.022, cz - 3.5], [TH.x1 + 1, 0.022, cz - 3.5], [TH.x1 + 1, 0.022, cz + 3.5], [cx + 23, 0.022, cz + 3.5], [0, 1, 0]);
+    }
     // 3단 둥근 대리석 기단
     TH.R.forEach((r, i) => {
       const y0 = i * TH.th;
@@ -1079,7 +1088,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   }
 
   // ================= 병마용 갱 (서남) =================
-  const PIT = { x0: -97, x1: -52, z0: 6, z1: 52, d: 1.0 };
+  const PIT = { x0: -29.5, x1: -12.5, z0: -19, z1: 17, d: 0.75 };
   function soldierGeo() {
     const parts = [], col = [];
     const add = (g, c) => { const ng = g.index ? g.toNonIndexed() : g; parts.push(ng); const n = ng.attributes.position.count; for (let i = 0; i < n; i++) col.push(...c); };
@@ -1107,32 +1116,31 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     const g = mergeSimple(parts); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); return g;
   }
   function terracotta() {
-    const P = PIT, y = -P.d, t0 = [1, 0];
+    // 자금성 서쪽 뜰을 파서 만든 갱. 병사는 아바타 키에 맞춰 0.62배
+    const P = PIT, y = -P.d, t0 = [1, 0], SS = 0.62;
     HOLES.push(P);
     earthB.quad([P.x0, y, P.z0], [P.x1, y, P.z0], [P.x1, y, P.z1], [P.x0, y, P.z1], [0, 1, 0]);
     earthB.quad([P.x0, y, P.z0], [P.x1, y, P.z0], [P.x1, 0.03, P.z0], [P.x0, 0.03, P.z0], [0, 0, 1]);
     earthB.quad([P.x0, y, P.z1], [P.x1, y, P.z1], [P.x1, 0.03, P.z1], [P.x0, 0.03, P.z1], [0, 0, -1]);
     earthB.quad([P.x0, y, P.z0], [P.x0, y, P.z1], [P.x0, 0.03, P.z1], [P.x0, 0.03, P.z0], [1, 0, 0]);
     earthB.quad([P.x1, y, P.z0], [P.x1, y, P.z1], [P.x1, 0.03, P.z1], [P.x1, 0.03, P.z0], [-1, 0, 0]);
-    // 흙 칸막이 벽 (동서 방향 9줄) + 위에 걸친 통나무
-    const span = P.z1 - P.z0, pitch = span / 10, wx0 = P.x0 + 4, wx1 = P.x1 - 8.5;
-    for (let k = 1; k <= 9; k++) {
-      const z = P.z0 + k * pitch; earthB.box([(wx0 + wx1) / 2, 0, z], t0, wx1 - wx0, 0.4, 0.7, y);
-    }
-    // 병사 (동쪽을 바라봄) · 말 · 전차
+    // 흙 칸막이 (동서 방향, 낮고 얇게)
+    const nR = 11, span = P.z1 - P.z0, pitch = span / nR, wx0 = P.x0 + 1.0, wx1 = P.x1 - 4.4;
+    for (let k = 1; k < nR; k++) { const z = P.z0 + k * pitch; earthB.box([(wx0 + wx1) / 2, 0, z], t0, wx1 - wx0, 0.28, 0.45, y); }
+    // 병사 (동쪽 = 가운데 어도 쪽을 바라봄) · 말 · 전차
     const sol = [], hor = [], cart = [];
-    for (let m = 0; m < 10; m++) {
-      const zc = P.z0 + (m + 0.5) * pitch, chariot = m === 4 || m === 5;
-      for (const off of [-0.85, 0.85]) for (let x = wx0 + 0.9; x < wx1 - 0.4; x += 1.55) { if (chariot && x > wx1 - 7.5) continue; sol.push([x, zc + off, 0.94 + ((x * 7 + m) % 5) * 0.025]); }
-      if (chariot) { for (const off of [-1.05, -0.35, 0.35, 1.05]) hor.push([wx1 - 1.6, zc + off * 0.75]); cart.push([wx1 - 4.6, zc]); }
+    for (let m = 0; m < nR; m++) {
+      const zc = P.z0 + (m + 0.5) * pitch, chariot = m === 5;
+      for (const off of [-0.6, 0.6]) for (let x = wx0 + 0.55; x < wx1 - 0.3; x += 0.98) { if (chariot && x > wx1 - 4.6) continue; sol.push([x, zc + off, SS * (0.94 + ((Math.round(x * 7) + m) % 5) * 0.025)]); }
+      if (chariot) { for (const off of [-0.66, -0.22, 0.22, 0.66]) hor.push([wx1 - 1.0, zc + off]); cart.push([wx1 - 2.9, zc]); }
     }
-    for (let r = 0; r < 3; r++) for (let z = P.z0 + 1.6; z < P.z1 - 1.0; z += 1.3) sol.push([P.x1 - 6.6 + r * 2.0, z, 0.96]);
+    for (let r = 0; r < 3; r++) for (let z = P.z0 + 0.9; z < P.z1 - 0.5; z += 0.82) sol.push([P.x1 - 3.3 + r * 1.15, z, SS * 0.96]);
     const m4 = new T.Matrix4(), q = new T.Quaternion().setFromEuler(new T.Euler(0, 0, 0)), v = new T.Vector3(), sc = new T.Vector3(), c = new T.Color();
-    { const im = new T.InstancedMesh(soldierGeo(), M.terra, sol.length); sol.forEach(([x, z, s], i) => { v.set(x, y, z); sc.setScalar(s); m4.compose(v, q, sc); im.setMatrixAt(i, m4); c.setHSL(0.07, 0.2 + ((i * 37) % 10) * 0.012, 0.8 + ((i * 13) % 7) * 0.025); im.setColorAt(i, c); }); im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; scene.add(im); LODS.push({ o: im, x: (P.x0 + P.x1) / 2, z: (P.z0 + P.z1) / 2, r: 170 }); }
-    { const im = new T.InstancedMesh(horseGeo(), M.terra, hor.length); hor.forEach(([x, z], i) => { v.set(x, y, z); sc.setScalar(1); m4.compose(v, q, sc); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); LODS.push({ o: im, x: (P.x0 + P.x1) / 2, z: (P.z0 + P.z1) / 2, r: 170 }); }
-    for (const [x, z] of cart) { woodB.box([x, 0, z], t0, 2.0, 1.7, 0.5, y + 0.75); for (const s of [-1, 1]) { const w = meshAdd(new T.TorusGeometry(0.7, 0.07, 6, 16), M.wood, x, y + 0.72, z + s * 1.0); void w; } woodB.box([x + 1.6, 0, z], t0, 2.4, 0.12, 0.12, y + 0.9); }
+    { const im = new T.InstancedMesh(soldierGeo(), M.terra, sol.length); sol.forEach(([x, z, s], i) => { v.set(x, y, z); sc.setScalar(s); m4.compose(v, q, sc); im.setMatrixAt(i, m4); c.setHSL(0.07, 0.2 + ((i * 37) % 10) * 0.012, 0.8 + ((i * 13) % 7) * 0.025); im.setColorAt(i, c); }); im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; im.name = 't5-terracotta'; scene.add(im); LODS.push({ o: im, x: (P.x0 + P.x1) / 2, z: (P.z0 + P.z1) / 2, r: 170 }); }
+    { const im = new T.InstancedMesh(horseGeo(), M.terra, hor.length); hor.forEach(([x, z], i) => { v.set(x, y, z); sc.setScalar(SS); m4.compose(v, q, sc); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); LODS.push({ o: im, x: (P.x0 + P.x1) / 2, z: (P.z0 + P.z1) / 2, r: 170 }); }
+    for (const [x, z] of cart) { woodB.box([x, 0, z], t0, 2.0 * SS, 1.7 * SS, 0.5 * SS, y + 0.75 * SS); for (const s of [-1, 1]) meshAdd(new T.TorusGeometry(0.7 * SS, 0.07 * SS, 6, 16), M.wood, x, y + 0.72 * SS, z + s * 1.0 * SS); woodB.box([x + 1.6 * SS, 0, z], t0, 2.4 * SS, 0.1, 0.1, y + 0.9 * SS); }
     // 둘레 관람로 (화강암) + 철 난간
-    const W = 4.6;
+    const W = 2.6;
     granB.quad([P.x0 - W, 0.022, P.z0 - W], [P.x1 + W, 0.022, P.z0 - W], [P.x1 + W, 0.022, P.z0], [P.x0 - W, 0.022, P.z0], [0, 1, 0]);
     granB.quad([P.x0 - W, 0.022, P.z1], [P.x1 + W, 0.022, P.z1], [P.x1 + W, 0.022, P.z1 + W], [P.x0 - W, 0.022, P.z1 + W], [0, 1, 0]);
     granB.quad([P.x0 - W, 0.022, P.z0], [P.x0, 0.022, P.z0], [P.x0, 0.022, P.z1], [P.x0 - W, 0.022, P.z1], [0, 1, 0]);
@@ -1141,9 +1149,10 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     const e = 0.3; rail(P.x0 - e, P.z0 - e, P.x1 + e, P.z0 - e); rail(P.x0 - e, P.z1 + e, P.x1 + e, P.z1 + e); rail(P.x0 - e, P.z0 - e, P.x0 - e, P.z1 + e); rail(P.x1 + e, P.z0 - e, P.x1 + e, P.z1 + e);
     obs(P.x0 - 0.45, P.x1 + 0.45, P.z0 - 0.45, P.z1 + 0.45, 1.1, -20);
     // 갱 안 조명 (따뜻한 빛 점)
-    for (let x = P.x0 + 3; x < P.x1; x += 6) for (const z of [P.z0 + 0.6, P.z1 - 0.6]) glowPts.push(x, y + 1.5, z);
-    signPost(P.x1 + 2.6, P.z1 + 2.4, -Math.PI / 2, 'terracotta');
-    infoBox('terracotta', (P.x0 + P.x1) / 2, y + 1.5, (P.z0 + P.z1) / 2, P.x1 - P.x0, 3.2, P.z1 - P.z0);
+    for (let x = P.x0 + 2; x < P.x1; x += 4) for (const z of [P.z0 + 0.5, P.z1 - 0.5]) glowPts.push(x, y + 1.0, z);
+    for (let z = P.z0 + 3; z < P.z1; z += 6) for (const x of [P.x0 + 0.5, P.x1 - 0.5]) glowPts.push(x, y + 1.0, z);
+    signPost((P.x0 + P.x1) / 2, P.z0 - 1.5, 0, 'terracotta');
+    infoBox('terracotta', (P.x0 + P.x1) / 2, y + 1.2, (P.z0 + P.z1) / 2, P.x1 - P.x0, 2.4, P.z1 - P.z0);
   }
   // ================= 이화원 (동북): 호수 · 섬 정자 · 십칠공교 · 장랑 · 불향각 · 석방 =================
   const SP = { cx: 74, cz: -49, rx: 20.5, rz: 23, isl: [79, -55, 5.5] };
@@ -1199,7 +1208,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       }
     }
     // 남쪽 산책길 (자금성 동문 → 이화원 · 계림)
-    granB.quad([FC.x + FC.th / 2, 0.022, FC.sideGate[0] - 1], [104.2, 0.022, FC.sideGate[0] - 1], [104.2, 0.022, FC.sideGate[1] + 1], [FC.x + FC.th / 2, 0.022, FC.sideGate[1] + 1], [0, 1, 0]);
+    if (!SP.compact) granB.quad([FC.x + FC.th / 2, 0.022, FC.sideGate[0] - 1], [104.2, 0.022, FC.sideGate[0] - 1], [104.2, 0.022, FC.sideGate[1] + 1], [FC.x + FC.th / 2, 0.022, FC.sideGate[1] + 1], [0, 1, 0]);
     // 물가 버드나무
     for (let k = 0; k < pts.length; k += 3) { const [px, pz] = pts[k], dx = px - SP.cx, dz = pz - SP.cz, L = Math.hypot(dx, dz), x = px + (dx / L) * 4.2, z = pz + (dz / L) * 4.2; if (z < -76 || x > 100 || (Math.abs(z - iz) < 4 && x > ix)) continue; if (z > -24 && z < -4) continue; treeLists.willow.push([x, 0, z, 0.9 + ((k * 7) % 5) * 0.06]); }
     signPost(64, -19.5, 0, 'summer');
@@ -1228,23 +1237,19 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     return topC;
   }
   function karst() {
-    const [nx, nz, nrx, nrz] = KA.n, [sx, sz, srx, srz] = KA.s;
-    const pn = shorePoly(nx, nz, nrx, nrz, 64, 0.15, 5), ps = shorePoly(sx, sz, srx, srz, 64, 0.12, 8);
-    waterBody(pn, {}); waterBody(ps, {});
-    for (const [x, z, R, H] of [[66, 24, 3.0, 22], [77, 20, 2.4, 29], [86, 31, 3.3, 19], [70, 37, 2.6, 15], [60, 32, 2.0, 11], [82, 41, 2.8, 25], [91, 22, 2.1, 17], [75, 29, 1.8, 13]]) rockColumn(x, z, R, H);
-    for (const [x, z, R, H] of [[100.5, 8, 3.6, 34], [100.5, 26, 3.4, 30], [100.8, 44, 3.6, 38], [98.5, 16, 2.4, 22]]) { rockColumn(x, z, R, H, { y: -0.3 }); circ(x, z, R * 1.15, H); }
-    for (const [x, z, R, H] of [[60, 78, 5.5, 13], [72, 72, 6.5, 17], [84, 84, 6, 14], [94, 74, 5.2, 12], [66, 90, 4.8, 10], [99.5, 96, 5.5, 18], [99.5, 62, 4.5, 15]]) { const onLand = !inPoly(x, z, ps); rockColumn(x, z, R, H, { gl: true, y: onLand ? -0.3 : -1.2 }); if (onLand) circ(x, z, R * 1.0, H); }
+    // 축소판 (자금성 동쪽 뜰): 돌기둥 봉우리 연못(북) + 둥근 봉우리 연못(남)
+    const pn = shorePoly(26, -67, 4.3, 10, 56, 0.13, 5), ps = shorePoly(26, -44.5, 4.1, 5.4, 48, 0.12, 8);
+    waterBody(pn, { rim: 1.1, depth: 1.0 }); waterBody(ps, { rim: 1.1, depth: 1.0 });
+    for (const [x, z, R, H] of [[24.3, -73.5, 1.15, 11], [27.7, -70.5, 0.95, 14], [25.3, -64.5, 1.25, 9], [28.2, -60.5, 0.85, 7.5], [23.9, -59.5, 0.75, 6], [26.6, -76.2, 0.95, 10], [26.4, -68, 0.65, 5.5]]) rockColumn(x, z, R, H, { y: -0.9 });
+    for (const [x, z, R, H] of [[32.6, -73, 1.25, 16], [32.6, -62, 1.2, 13], [32.5, -51, 1.1, 11.5]]) { rockColumn(x, z, R, H, { y: -0.3 }); circ(x, z, R * 1.15, H); }
+    for (const [x, z, R, H] of [[24.4, -46, 1.8, 6], [27.9, -42.6, 2.0, 7], [25.4, -41, 1.3, 4.4]]) { const onLand = !inPoly(x, z, ps); rockColumn(x, z, R, H, { gl: true, y: onLand ? -0.3 : -0.9 }); if (onLand) circ(x, z, R, H); }
     // 대나무 뗏목 + 작은 등
-    { const x = 78, z = 86; for (let k = -4; k <= 4; k++) woodB.box([x, 0, z + k * 0.24], [1, 0], 5.6, 0.22, 0.2, -0.42); lanternPts.push({ x: x + 2.2, y: 1.2, z, s: 0.5 }); glowPts.push(x + 2.2, 1.2, z); woodB.box([x + 2.2, 0, z], [1, 0], 0.06, 0.06, 1.1, -0.2); }
-    // 서쪽 물가 정자 (전망)
-    roundPavilion(47.5, 30, 2.3, 3.0, 0.3, { n: 6, mat: 'roofG', h: 2.2 });
-    // 물가 길 (서쪽)
-    granB.quad([38, 0.022, -5], [44, 0.022, -5], [44, 0.022, 104], [38, 0.022, 104], [0, 1, 0]);
-    granB.quad([38, 0.022, 56], [100, 0.022, 56], [100, 0.022, 61], [38, 0.022, 61], [0, 1, 0]);
-    // 안개 (돌기둥 사이)
-    mistAt(74, 30, 6, 46, 0.5); mistAt(76, 28, 12, 40, 0.35); mistAt(72, 80, 4, 50, 0.4);
-    signPost(41, 8, -Math.PI / 2, 'karst');
-    infoBox('karst', 77, 12, 25, 26, 24, 22);
+    { const x = 27.4, z = -48.6; for (let k = -3; k <= 3; k++) woodB.box([x, 0, z + k * 0.13], [1, 0], 2.2, 0.12, 0.1, -0.36); lanternPts.push({ x: x + 0.9, y: 0.55, z, s: 0.32 }); glowPts.push(x + 0.9, 0.55, z); woodB.box([x + 0.9, 0, z], [1, 0], 0.04, 0.04, 0.6, -0.3); }
+    // 두 연못 사이 작은 정자
+    roundPavilion(21.4, -53.6, 1.25, 2.0, 0.25, { n: 6, mat: 'roofG', h: 1.3, over: 0.8 });
+    mistAt(26, -67, 3.2, 20, 0.45); mistAt(26, -44.5, 2.2, 13, 0.32);
+    signPost(22.4, -35.6, 0, 'karst');
+    infoBox('karst', 26, 6, -58, 12, 14, 42);
   }
   let mistMat = null;
   function mistAt(x, y, z0, s, op) {
@@ -1252,6 +1257,71 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     if (!mistMat) { const tx = canvasTex(256, 256, (g, w, h) => { for (let k = 0; k < 70; k++) { const a = Math.random() * 6.28, d = Math.random() * w * 0.32, px = w / 2 + Math.cos(a) * d, py = h / 2 + Math.sin(a) * d, r = 18 + Math.random() * 46, gr = g.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(255,240,236,.16)'); gr.addColorStop(1, 'rgba(255,240,236,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); } g.globalCompositeOperation = 'destination-in'; const m = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(0.6, 'rgba(0,0,0,.6)'); m.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = m; g.fillRect(0, 0, w, h); }); tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping; mistMat = new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, opacity: 1, fog: true, color: 0xffe6e0 }); }
     const m = new T.Mesh(new T.PlaneGeometry(s, s), mistMat.clone()); m.material.opacity = op; m.rotation.x = -Math.PI / 2; m.position.set(x, z0, y); m.renderOrder = 3; scene.add(m);
     const ph = x * 0.1; TICKS.push((t) => { m.rotation.z = t * 0.01 + ph; });
+  }
+  // ================= 명소 축소 배치 =================
+  // 명소 하나를 원래 좌표로 만든 뒤, 새로 생긴 정점 · 메쉬 · 충돌 · 바닥 · 물 · 장식 목록을 (cx,cz) 기준 s배로 줄여 (ox,oz)로 옮김
+  const XF = { on: false, signs: [] };
+  function xfBuild(fn, cx, cz, s, ox, oz) {
+    const P = (x, z) => [ox + (x - cx) * s, oz + (z - cz) * s];
+    // 땅에 붙은 얇은 판(|y| < 6cm)은 높이를 그대로 둬서 겹침 깜빡임을 막음
+    const Y = (y) => (y > -0.06 && y < 0.06 ? y : y * s);
+    const gbMark = GBS.map((b) => b.p.length);
+    const nSc = scene.children.length, nO = OBS.length, nC = CIRC.length, nF = FLOORS.length, nW = WATER.length, nP = PASS.length, nH = HOLES.length;
+    const nG = glowPts.length, nL = lanternPts.length, nB = bulbPts.length, nR = roofParts.length, nRk = rockParts.p.length, nLu = rockLumps.length, nFl = flowerPts.length, nLo = LODS.length, nBp = bigPines.length;
+    const nT = {}; for (const k in treeLists) nT[k] = treeLists[k].length;
+    XF.on = true; XF.signs = [];
+    try { fn(); } finally { XF.on = false; }
+    GBS.forEach((b, i) => { const p = b.p; for (let j = gbMark[i] ?? 0; j < p.length; j += 3) { const [x, z] = P(p[j], p[j + 2]); p[j] = x; p[j + 1] = Y(p[j + 1]); p[j + 2] = z; } });
+    for (let i = nSc; i < scene.children.length; i++) { const o = scene.children[i], [x, z] = P(o.position.x, o.position.z); o.position.set(x, Y(o.position.y), z); o.scale.multiplyScalar(s); }
+    for (let i = nO; i < OBS.length; i++) { const o = OBS[i], a = P(o[0], o[2]), b = P(o[1], o[3]); o[0] = a[0]; o[2] = a[1]; o[1] = b[0]; o[3] = b[1]; o[4] = Y(o[4]); o[5] = Y(o[5]); }
+    for (let i = nC; i < CIRC.length; i++) { const c = CIRC[i], a = P(c[0], c[1]); c[0] = a[0]; c[1] = a[1]; c[2] *= s; c[3] = Y(c[3]); c[4] = Y(c[4]); }
+    for (let i = nF; i < FLOORS.length; i++) {
+      const f = FLOORS[i];
+      if (f.k === 'circle') { const a = P(f.x, f.z); f.x = a[0]; f.z = a[1]; f.r *= s; } else { const a = P(f.x0, f.z0), b = P(f.x1, f.z1); f.x0 = a[0]; f.z0 = a[1]; f.x1 = b[0]; f.z1 = b[1]; }
+      for (const k of ['y', 'y0', 'y1']) if (f[k] != null) f[k] = Y(f[k]);
+      if (f.h != null) f.h *= s;
+    }
+    for (let i = nW; i < WATER.length; i++) {
+      const w = WATER[i];
+      if (w.pts) w.pts = w.pts.map(([x, z]) => P(x, z)); else { const a = P(w.x0, w.z0), b = P(w.x1, w.z1); w.x0 = a[0]; w.z0 = a[1]; w.x1 = b[0]; w.z1 = b[1]; }
+      if (w.isl) w.isl = w.isl.map(([x, z, r]) => [...P(x, z), r * s]);
+      if (w.y != null) w.y = Y(w.y);
+      if (w.pts) { const xs = w.pts.map((p) => p[0]), zs = w.pts.map((p) => p[1]); w.bb = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; } else w.bb = [w.x0, w.x1, w.z0, w.z1];
+    }
+    for (let i = nP; i < PASS.length; i++) { const p = PASS[i], a = P(p[0], p[2]), b = P(p[1], p[3]); p[0] = a[0]; p[2] = a[1]; p[1] = b[0]; p[3] = b[1]; }
+    for (let i = nH; i < HOLES.length; i++) { const h = HOLES[i], a = P(h.x0, h.z0), b = P(h.x1, h.z1); h.x0 = a[0]; h.z0 = a[1]; h.x1 = b[0]; h.z1 = b[1]; if (h.d != null) h.d = Y(h.d); }
+    const xyz = (arr, from, st) => { for (let j = from; j < arr.length; j += st) { const [x, z] = P(arr[j], arr[j + 2]); arr[j] = x; arr[j + 1] = Y(arr[j + 1]); arr[j + 2] = z; } };
+    xyz(glowPts, nG, 3); xyz(bulbPts, nB, 3); xyz(rockParts.p, nRk, 3); xyz(flowerPts, nFl, 4);
+    for (let i = nL; i < lanternPts.length; i++) { const l = lanternPts[i], a = P(l.x, l.z); l.x = a[0]; l.z = a[1]; l.y = Y(l.y); l.s = (l.s || 1) * s; }
+    for (let i = nR; i < roofParts.length; i++) { const r = roofParts[i], a = P(r.x, r.z); r.geo = r.geo.clone(); r.geo.scale(s, s, s); r.x = a[0]; r.z = a[1]; r.y = Y(r.y); }
+    const tl = (L, from) => { for (let i = from; i < L.length; i++) { const t = L[i], a = P(t[0], t[2]); t[0] = a[0]; t[2] = a[1]; t[1] = Y(t[1]); t[3] *= s; } };
+    for (const k in treeLists) tl(treeLists[k], nT[k] || 0);
+    tl(bigPines, nBp);
+    for (let i = nLu; i < rockLumps.length; i++) { const r = rockLumps[i], a = P(r[0], r[1]); r[0] = a[0]; r[1] = a[1]; r[2] *= s; }
+    for (let i = nLo; i < LODS.length; i++) { const a = P(LODS[i].x, LODS[i].z); LODS[i].x = a[0]; LODS[i].z = a[1]; }
+    for (const [x, z, ry, key] of XF.signs) { const a = P(x, z); signPost(a[0], a[1], ry, key); }
+  }
+  // 정원(풀밭)으로 남길 곳: 천단 뜰(서) · 계림 뜰(동) · 이화원 뜰(동남)
+  const GARDEN5 = [[-33.4, -18.8, -81, -38], [18.8, 33.4, -81, -33], [8.6, 33.4, -30.2, 23.4]];
+  // 명소별 구역 (이름 표시 · 반딧불)
+  const ZN5 = { temple: [-33.5, -18.8, -81, -36], karst: [18.8, 33.5, -81, -33], summer: [8.5, 33.5, -31, 23.5], terracotta: [-33.5, -8.5, -23, 21] };
+  // 자금성 뜰 바닥: 0.5m 칸으로 나눠 갱 · 연못 · 정원 자리는 비움 (정원은 아래 성곽 풀밭이 보임)
+  function fcFloor() {
+    const st = 0.5, x0 = -FC.x + FC.th / 2, x1 = FC.x - FC.th / 2, z0 = FC.z0, z1 = FC.z1, nx = Math.ceil((x1 - x0) / st - 1e-6), nz = Math.ceil((z1 - z0) / st - 1e-6);
+    const open = (x, z) => !HOLES.some((h) => x > h.x0 && x < h.x1 && z > h.z0 && z < h.z1) && !inWater(x, z) && !GARDEN5.some((g) => x > g[0] && x < g[1] && z > g[2] && z < g[3]);
+    for (let j = 0; j < nz; j++) {
+      const za = z0 + j * st, zb = Math.min(z1, za + st); let run = -1;
+      for (let i = 0; i <= nx; i++) {
+        const xa = x0 + i * st, ok = i < nx && open(Math.min(x1, xa + st / 2), (za + zb) / 2);
+        if (ok && run < 0) run = i;
+        if (!ok && run >= 0) { const ra = x0 + run * st, rb = Math.min(x1, xa); granB.quad([ra, 0.02, za], [rb, 0.02, za], [rb, 0.02, zb], [ra, 0.02, zb], [0, 1, 0]); run = -1; }
+      }
+    }
+  }
+  // 천단 둘레 측백 (축소 천단 북쪽 정원)
+  function templeTrees() {
+    for (let x = -31.8; x <= -20.2; x += 2.9) for (const z of [-79.6, -76.7, -73.8, -70.9]) treeLists.cypress.push([x + (rnd() - 0.5) * 0.8, 0, z + (rnd() - 0.5) * 0.8, 0.5 + rnd() * 0.15]);
+    for (const x of [-31.8, -29.2]) for (const z of [-47, -44, -41]) treeLists.cypress.push([x, 0, z, 0.5 + rnd() * 0.12]);
   }
   // ================= 바깥: 성곽 둘레 만리장성 · 대도시 · 강 · 푸둥 · 먼 산 능선 성벽 =================
   // 둘레 성벽 길: 서쪽 강가 → 남쪽 → 동쪽 강가 (북쪽은 와이탄 강변이라 열려 있음)
@@ -1405,7 +1475,13 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     const holeAt = (x, z) => HOLES.some((h) => x > h.x0 && x < h.x1 && z > h.z0 && z < h.z1) || !!inWater(x, z);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const xa = x0 + (i * (x1 - x0)) / nx, za = z0 + (j * (z1 - z0)) / nz, xb = xa + (x1 - x0) / nx, zb = za + (z1 - z0) / nz;
-      if (holeAt((xa + xb) / 2, (za + zb) / 2) || holeAt(xa, za) || holeAt(xb, za) || holeAt(xa, zb) || holeAt(xb, zb)) continue;
+      const nh = [holeAt((xa + xb) / 2, (za + zb) / 2), holeAt(xa, za), holeAt(xb, za), holeAt(xa, zb), holeAt(xb, zb)].filter(Boolean).length;
+      if (nh === 5) continue;
+      if (nh) {
+        const sub = 8, dx = (xb - xa) / sub, dz = (zb - za) / sub;
+        for (let q2 = 0; q2 < sub; q2++) for (let p2 = 0; p2 < sub; p2++) { const sx = xa + p2 * dx, sz = za + q2 * dz; if (holeAt(sx + dx / 2, sz + dz / 2)) continue; const base = pos.length / 3; for (const [vx, vz] of [[sx, sz], [sx + dx, sz], [sx, sz + dz], [sx + dx, sz + dz]]) { pos.push(vx, 0, vz); const n = 0.5 + 0.5 * Math.sin(vx * 0.11 + vz * 0.07) * Math.sin(vx * 0.05 - vz * 0.09); col.push(0.3 + n * 0.06, 0.4 + n * 0.06, 0.18 + n * 0.03); } idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3); }
+        continue;
+      }
       const a = j * (nx + 1) + i, b = a + 1, c2 = a + nx + 1, d = c2 + 1; idx.push(a, c2, b, b, c2, d);
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(new Array(pos.length).fill(0).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
@@ -1543,7 +1619,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   let FG = null, nicheMesh = null, selMarker = null, starMesh = null, fortInfo = null;
   const NICHES = [], fortRects = [], fortCircles = [];
   const fStone = new GB(2.4), fFloor = new GB(1.6), fRed = new GB(1.2), fGold = new GB(1), fWood = new GB(1.4), fDark = new GB(2.4), fPlaster = new GB(2.2), fMarble = new GB(1.6), fDanc = new GB(4), fLat = new GB(2.2), fRoofs = [], fLanterns = [], fGlow = [];
-  const HT = { tiers: [[22.5, 22.5, 25], [20, 20, 22.5], [18, 18, 20.5]], th: 1.6, stairW: 3.6, stairL: 12 };
+  const HT = { tiers: [[18.8, 18.8, 21.3], [17.8, 17.8, 20.3], [16.8, 16.8, 19.3]], th: 1.6, stairW: 3.6, stairL: 12 };
   function hallTerrace() {
     const X = LAY.FX, Z = LAY.FZ, t0 = [1, 0];
     HT.tiers.forEach(([hx, zb, zf], k) => {
@@ -1823,9 +1899,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   function trees() {
     const B = C.bounds;
     // 길 · 포장된 곳 (나무 안 심음)
-    const PAVE = [[SQ.x0 - 2, SQ.x1 + 2, SQ.z0 - 8, SQ.z1 + 2], [-FC.x - 2, FC.x + 2, FC.z0 - 4, FC.z1], [FC.x, 104.2, FC.sideGate[0] - 3, FC.sideGate[1] + 3], [-104.2, -FC.x, FC.sideGate[0] - 3, FC.sideGate[1] + 3],
-      [37, 45, -6, 104.2], [37, 101, 55, 62], [-104.2, 104.2, -126, -104], [PIT.x0 - 6, PIT.x1 + 6, PIT.z0 - 6, PIT.z1 + 6], [-48, -32, 40, 104.2], [-40, -35, -100, 24], [34, 50, -104, 40],
-      [TH.cx - 4.5, TH.cx + 4.5, TH.cz, TH.z1 + 6], [TH.cx, TH.x1 + 5, TH.cz - 4.5, TH.cz + 4.5], [62, 88, -106, -84], [49, 101, -84, -77], [-96, -28, 36, 84]];
+    const PAVE = [[SQ.x0 - 2, SQ.x1 + 2, SQ.z0 - 8, SQ.z1 + 2], [-FC.x - 2, FC.x + 2, FC.z0 - 4, FC.z1], [-104.2, 104.2, -126, -104], [-40, -35, -100, 24], [35, 40, -104, 40]];
     for (const sp of CHINA_SPOTS) if (sp.x != null) PAVE.push([sp.x - 7, sp.x + 7, sp.z - 7, sp.z + 7]);
     const paved = (x, z, p) => PAVE.some((q) => x > q[0] - p && x < q[1] + p && z > q[2] - p && z < q[3] + p);
     const freeAt = (x, z, p) => {
@@ -1846,9 +1920,9 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       (rnd() < 0.55 ? L.cypress : L.pine).push([x, 0, z, 0.9 + rnd() * 0.5]);
     }
     // 천단 측백 숲
-    for (let k = 0; k < 1400; k++) { const x = TH.x0 + 2 + rnd() * (TH.x1 - TH.x0 - 4), z = TH.z0 + 2 + rnd() * (TH.z1 - TH.z0 - 4); if (Math.hypot(x - TH.cx, z - TH.cz) < 26) continue; if (!freeAt(x, z, 2.0)) continue; L.cypress.push([x, 0, z, 0.95 + rnd() * 0.45]); }
+    for (let k = 0; k < 480; k++) { const x = TH.x0 + 2 + rnd() * (TH.x1 - TH.x0 - 4), z = TH.z0 + 2 + rnd() * (TH.z1 - TH.z0 - 4); if (!freeAt(x, z, 2.0)) continue; L.cypress.push([x, 0, z, 0.95 + rnd() * 0.45]); }
     // 남서 정원 · 병마용 둘레 · 자금성 뒤뜰 · 이화원 언덕 · 계림 물가 · 빈 잔디
-    for (let k = 0; k < 1700; k++) {
+    for (let k = 0; k < 820; k++) {
       const x = B.x0 + 2 + rnd() * (B.x1 - B.x0 - 4), z = B.z0 + 2 + rnd() * (B.z1 - B.z0 - 4);
       if (x > -FC.x - 2 && x < FC.x + 2 && z > FC.z0 && z < -86) { if (rnd() < 0.5 && freeAt(x, z, 2.4)) L.pine.push([x, 0, z, 0.85 + rnd() * 0.3]); continue; }
       if (x > TH.x0 && x < TH.x1 && z > TH.z0 && z < TH.z1) continue;
@@ -2068,10 +2142,12 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     moat();
     forbiddenCity();
     fortress();
-    templeHeaven();
+    // 명소는 모두 자금성 황금 담 안에 축소해서 넣음 (김민찬 대표 피드백 2026-12-11)
+    TH.compact = true; xfBuild(templeHeaven, TH.cx, TH.cz, 0.35, -26, -57); templeTrees();
     terracotta();
-    summerPalace();
+    SP.compact = true; xfBuild(summerPalace, 75, -63, 0.48, 20.85, -9.6);
     karst();
+    fcFloor();
     bund();
     compoundGround();
     finishBuilders();
@@ -2187,12 +2263,9 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       return 'square';
     }
     if (z > TAM.z0 - 1 && z < MOAT.z1 && Math.abs(x) < TAM.x1) return 'tiananmen';
+    for (const k in ZN5) { const r = ZN5[k]; if (x > r[0] && x < r[1] && z > r[2] && z < r[3]) return k; }
     if (Math.abs(x) < FC.x && z > FC.z0 && z < FC.z1) return 'fc';
-    if (x > TH.x0 && x < TH.x1 && z > TH.z0 && z < TH.z1 + 10) return 'temple';
-    if (x > PIT.x0 - 5 && x < PIT.x1 + 5 && z > PIT.z0 - 5 && z < PIT.z1 + 5) return 'terracotta';
     if (z < -104) return 'bund';
-    if (x > FC.x && z < -16) return 'summer';
-    if (x > 38 && z > -5) return 'karst';
     return 'lawn';
   }
   function whereName() { return `${wherePrefix} · ${ZONE_KO[zoneAt(player.x, player.z)]}`; }
