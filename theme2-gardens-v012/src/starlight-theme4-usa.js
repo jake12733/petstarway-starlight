@@ -2529,7 +2529,7 @@ const SIGNS = {
       camera.position.lerpVectors(ovFrom.p, ovDir, k); ovLook.lerpVectors(ovFrom.l, ov.l, k); camera.up.set(0, 1, 0); camera.lookAt(ovLook);
       const fov = pk > 1 ? ov.fov : 2 * Math.atan(Math.tan(ov.fov * Math.PI / 360) * Math.max(1, 0.75 / camera.aspect)) * 180 / Math.PI;
       if (Math.abs(camera.fov - fov) > 0.01) camera.fov = fov;
-      camera.far = ov.inside ? 200 : 2400;
+      camera.far = ov.cut ? 420 : ov.inside ? 200 : 2400; ovCut(ov.cut);
       const ins = ovInset ? ovInset() : null;
       if (ins && (ins.r || ins.b)) camera.setViewOffset(w, h, (ins.r || 0) / 2, (ins.b || 0) / 2, w, h); else { if (camera.view) camera.clearViewOffset(); camera.updateProjectionMatrix(); }
     }
@@ -2583,6 +2583,8 @@ const SIGNS = {
     wh: ['🏛️ 백악관 별빛 기념관', '🏛️ White House Starlight Memorial', '🏛️ ホワイトハウス星明かり記念館', '🏛️ 白宫星光纪念馆', '🏛️ 白宮星光紀念館', '🏛️ Memorial Casa Blanca', '🏛️ Mémorial Maison-Blanche', '🏛️ Gedenkhalle Weißes Haus', '🏛️ Nhà tưởng niệm Nhà Trắng'],
     hall: [(n) => `🕯️ 펜타곤 봉안당 ${n}관`, (n) => `🕯️ Pentagon Columbarium ${n}`, (n) => `🕯️ ペンタゴン納骨堂 第${n}館`, (n) => `🕯️ 五角大楼灵骨堂 第${n}馆`, (n) => `🕯️ 五角大廈靈骨堂 第${n}館`, (n) => `🕯️ Columbario Pentágono ${n}`, (n) => `🕯️ Columbarium Pentagone ${n}`, (n) => `🕯️ Pentagon-Kolumbarium ${n}`, (n) => `🕯️ Nhà lưu tro Ngũ Giác ${n}`],
     bay: ['🗽 바닷가 산책로', '🗽 Seaside Promenade', '🗽 海辺の遊歩道', '🗽 海滨步道', '🗽 海濱步道', '🗽 Paseo marítimo', '🗽 Promenade en bord de mer', '🗽 Strandpromenade', '🗽 Đường dạo bờ biển'],
+    rot: ['🛡️ 명예의 전당', '🛡️ Hall of Honor', '🛡️ 名誉の殿堂', '🛡️ 荣誉殿堂', '🛡️ 榮譽殿堂', '🛡️ Salón de Honor', '🛡️ Panthéon d’honneur', '🛡️ Ehrenhalle', '🛡️ Điện Vinh Danh'],
+    gate: ['🚪 입구 · 별빛 다리 쪽', '🚪 Entrance · to the bridge', '🚪 入口・橋側', '🚪 入口 · 通往星光桥', '🚪 入口 · 通往星光橋', '🚪 Entrada · hacia el puente', '🚪 Entrée · côté pont', '🚪 Eingang · zur Brücke', '🚪 Lối vào · phía cầu'],
     br: ['🌉 펜타곤 별빛 다리', '🌉 Pentagon Starlight Bridge', '🌉 ペンタゴン星明かり橋', '🌉 五角大楼星光桥', '🌉 五角大廈星光橋', '🌉 Puente de la Luz Estelar', '🌉 Pont de lumière stellaire', '🌉 Sternenlicht-Brücke', '🌉 Cầu Ánh Sao'],
   };
   function ovLabel(key, textFn, x, y, z, s) {
@@ -2604,13 +2606,17 @@ const SIGNS = {
     if (ovLbl) return ovLbl;
     ovLbl = new T.Group(); ovLbl.visible = false; scene.add(ovLbl);
     const L = (k, fn, x, y, z, s = 34) => ovLbl.add(ovLabel(k, fn, x, y, z, s));
-    L('wh', () => OV_TXT.wh[langIdx()], 0, 36, -62, 62);
-    L('desk', () => OV_TXT.desk[langIdx()], -34, 21, -30, 56);
-    L('shop', () => OV_TXT.shop[langIdx()], 30, 21, -30, 44);
-    L('bay', () => OV_TXT.bay[langIdx()], 58, 12, 8, 46);
-    L('br', () => OV_TXT.br[langIdx()], (BR_WALK.a[0] + BR_WALK.b[0]) / 2, 14, (BR_WALK.a[1] + BR_WALK.b[1]) / 2, 48);
-    for (const w of PH_WINGS) { const m = phW2L(w, 0, 26), o = pgOut(PHL.x + m[0], PHL.z + m[1]); L('hall' + w.side, () => OV_TXT.hall[langIdx()](w.side), o[0], 24, o[1], 58); }
+    // 펜타곤 내부를 위에서 (지붕 · 천장은 잘라서 안 그림)
+    L('rot', () => OV_TXT.rot[langIdx()], PHL.x, 9, PHL.z + PH_DIM.cz + 1, 24);
+    L('gate', () => OV_TXT.gate[langIdx()], PHL.x, 8, PHL.z + PH_DIM.zEnd - 5, 24);
+    for (const w of PH_WINGS) { const m = phW2L(w, 0, 27); L('hall' + w.side, () => OV_TXT.hall[langIdx()](w.side), PHL.x + m[0], 9, PHL.z + m[1], 28); }
     return ovLbl;
+  }
+  // 위에서 볼 때: y 4.9m 위(천장 · 지붕)를 잘라 내고, 배경 · 밝기를 잠깐 바꿈. 닫으면 원래대로
+  const OV_CLIP = [new T.Plane(new T.Vector3(0, -1, 0), 4.9)]; let ovCutSave = null;
+  function ovCut(on) {
+    if (on && !ovCutSave) { ovCutSave = { clip: renderer.clippingPlanes, exp: renderer.toneMappingExposure, bg: scene.background }; renderer.clippingPlanes = OV_CLIP; renderer.toneMappingExposure = 1.35; scene.background = new T.Color(0x0c1026); }
+    else if (!on && ovCutSave) { renderer.clippingPlanes = ovCutSave.clip || []; renderer.toneMappingExposure = ovCutSave.exp; scene.background = ovCutSave.bg; ovCutSave = null; }
   }
   function markSeat(n) { if (phSel && n) { phSel.position.set(n.lx + n.fx * 0.18, n.y, n.lz + n.fz * 0.18); phSel.rotation.y = n.ry; phSel.visible = true; } }
   // v: null(닫기) | {mode:'all', hall} | {mode:'hall', hall} | {mode:'seat', id}. opt: {onPick(key), inset() => {r, b}} (패널에 가린 만큼 화면 가운데를 옮김)
@@ -2618,20 +2624,20 @@ const SIGNS = {
     if (!built) return false;
     if (opt.onPick) ovPick = opt.onPick; if (opt.inset) ovInset = opt.inset;
     if (!v) {
-      if (ov) { ov = null; camInit = false; if (camera.view) camera.clearViewOffset(); if (ovFog && scene.fog) { scene.fog.near = ovFog[0]; scene.fog.far = ovFog[1]; } ovFog = null; if (ovLbl) ovLbl.visible = false; }
+      if (ov) { ov = null; ovCut(false); camInit = false; if (camera.view) camera.clearViewOffset(); if (ovFog && scene.fog) { scene.fog.near = ovFog[0]; scene.fog.far = ovFog[1]; } ovFog = null; if (ovLbl) ovLbl.visible = false; }
       return true;
     }
     let to = null; const P = PHL;
-    if (v.mode === 'all') to = { p: [76, 292, 122], l: [76, 0, 34], fov: 50, inside: false };
+    if (v.mode === 'all') to = { p: [P.x, 128, P.z + 26], l: [P.x, 0, P.z - 29], fov: 50, inside: true, cut: true };
     else if (v.mode === 'hall') { const w = PH_WINGS.find((q) => q.side === String(v.hall)) || PH_WINGS[0], a = phW2L(w, 0, 0.4), b = phW2L(w, 0, 26); to = { p: [P.x + a[0], 4.6, P.z + a[1]], l: [P.x + b[0], 1.4, P.z + b[1]], fov: 64, inside: true }; }
     else if (v.mode === 'seat') { const n = phNiches.find((q) => q.id === v.id); if (!n) return false; to = { p: [P.x + n.lx + n.fx * 3.4, n.y + 0.5, P.z + n.lz + n.fz * 3.4], l: [P.x + n.lx, n.y - 0.05, P.z + n.lz], fov: 54, inside: true }; markSeat(n); }
     if (!to) return false;
     const prevIn = ov ? ov.inside : phInside;
     if (ov) { ovFrom.p.copy(camera.position); ovFrom.l.copy(ovLook); }
     else { ovFrom.p.copy(camera.position); camera.getWorldDirection(ovDir); ovFrom.l.copy(camera.position).addScaledVector(ovDir, 10); }
-    ov = { p: new T.Vector3(...to.p), l: new T.Vector3(...to.l), fov: to.fov, inside: to.inside, mode: v.mode };
+    ov = { p: new T.Vector3(...to.p), l: new T.Vector3(...to.l), fov: to.fov, inside: to.inside, cut: !!to.cut, mode: v.mode };
     // 바깥 ↔ 봉안당(지도 밖에 지은 실내) 사이는 멀어서 그냥 날면 이상함 → 도착 지점 근처에서 짧게 내려앉기
-    if (prevIn !== to.inside) { ovFrom.p.copy(ov.p).add(new T.Vector3(0, to.inside ? 2.5 : 70, to.inside ? 0 : 60)); ovFrom.l.copy(ov.l); }
+    if (prevIn !== to.inside) { ovFrom.p.copy(ov.p).add(new T.Vector3(0, to.inside ? (to.cut ? 45 : 2.5) : 70, to.inside ? 0 : 60)); ovFrom.l.copy(ov.l); }
     ovT = 0;
     if (!ovFog && scene.fog) { ovFog = [scene.fog.near, scene.fog.far]; scene.fog.near = 900; scene.fog.far = 2200; }
     const lb = ovLabels(); lb.visible = v.mode === 'all';

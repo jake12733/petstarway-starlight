@@ -142,7 +142,7 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
 
   function draw() {
     const all = seats(), cur = all.find((s) => s.id === st.seat);
-    const head = `<div class="t4d-head"><div><p class="t4d-k">WHITE HOUSE · INFO DESK</p><h2>💁 백악관 안내데스크</h2><p class="t4d-sub">맵 전체를 둘러보고 아이가 머물 자리를 골라 주세요. 펜타곤 봉안당 4개 관 · 1,000석</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
+    const head = `<div class="t4d-head"><div><p class="t4d-k">WHITE HOUSE · INFO DESK</p><h2>💁 백악관 안내데스크</h2><p class="t4d-sub">펜타곤 봉안당 안을 위에서 보면서 아이가 머물 자리를 골라 주세요. 4개 관 · 1,000석</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
     let body = '';
     if (st.step === 'pay' && cur) {
       const pet = (() => { try { return localStorage.getItem('petstarway_t4_petname') || ''; } catch { return ''; } })();
@@ -163,7 +163,7 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
         const m = mine.has(s.id), cls = [m ? 'mine' : '', st.seat === s.id ? 'sel' : ''].join(' ').trim();
         grid.push(`<button type="button" class="${cls}" data-a="seat" data-v="${s.id}" title="${s.id}${m ? ' · 내 자리' : ' · 빈자리'}"><b>${m ? '★' : '○'}</b>${s.col}열 ${r}단</button>`);
       }
-      body = `<div class="t4d-sec"><div class="t4d-row"><button type="button" class="t4d-b${st.view === 'all' ? ' on' : ''}" data-a="view" data-v="all">🗺️ 맵 전체 보기</button><button type="button" class="t4d-b${st.view === 'hall' ? ' on' : ''}" data-a="view" data-v="hall">🏛️ ${st.hall}관 안 보기</button></div></div>
+      body = `<div class="t4d-sec"><div class="t4d-row"><button type="button" class="t4d-b${st.view === 'all' ? ' on' : ''}" data-a="view" data-v="all">🗺️ 봉안당 전체 보기</button><button type="button" class="t4d-b${st.view === 'hall' ? ' on' : ''}" data-a="view" data-v="hall">🏛️ ${st.hall}관 안 보기</button></div></div>
         <div class="t4d-sec"><p class="t4d-l">① 봉안당 관 <span>관마다 250석 · 지도 이름표를 눌러도 돼요</span></p><div class="t4d-row">${['1', '2', '3', '4'].map(hallBtn).join('')}</div></div>
         <div class="t4d-sec"><p class="t4d-l">② 벽 · 구역 <span>관 입구에서 안쪽을 볼 때 기준</span></p><div class="t4d-row" style="margin-bottom:6px"><button type="button" class="t4d-b${st.wall === 'L' ? ' on' : ''}" data-a="wall" data-v="L">왼쪽 벽<small>1~25열</small></button><button type="button" class="t4d-b${st.wall === 'R' ? ' on' : ''}" data-a="wall" data-v="R">오른쪽 벽<small>26~50열</small></button></div>
         <div class="t4d-row">${[1, 2, 3, 4, 5].map((b) => `<button type="button" class="t4d-b${st.bay === b ? ' on' : ''}" data-a="bay" data-v="${b}">구역 ${b}</button>`).join('')}</div></div>
