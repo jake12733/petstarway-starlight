@@ -2606,10 +2606,10 @@ const SIGNS = {
     if (ovLbl) return ovLbl;
     ovLbl = new T.Group(); ovLbl.visible = false; scene.add(ovLbl);
     const L = (k, fn, x, y, z, s = 34) => ovLbl.add(ovLabel(k, fn, x, y, z, s));
-    // 펜타곤 내부를 위에서 (지붕 · 천장은 잘라서 안 그림)
-    L('rot', () => OV_TXT.rot[langIdx()], PHL.x, 9, PHL.z + PH_DIM.cz + 1, 24);
-    L('gate', () => OV_TXT.gate[langIdx()], PHL.x, 8, PHL.z + PH_DIM.zEnd - 5, 24);
-    for (const w of PH_WINGS) { const m = phW2L(w, 0, 27); L('hall' + w.side, () => OV_TXT.hall[langIdx()](w.side), PHL.x + m[0], 9, PHL.z + m[1], 28); }
+    // 펜타곤 내부를 위에서 (지붕 · 천장은 잘라서 안 그림). 이름표도 자르는 높이(4.9m)보다 아래에 둠
+    L('rot', () => OV_TXT.rot[langIdx()], PHL.x, 4.3, PHL.z + PH_DIM.cz + 1, 24);
+    L('gate', () => OV_TXT.gate[langIdx()], PHL.x, 4.3, PHL.z + PH_DIM.zEnd - 5, 24);
+    for (const w of PH_WINGS) { const m = phW2L(w, 0, 27); L('hall' + w.side, () => OV_TXT.hall[langIdx()](w.side), PHL.x + m[0], 4.3, PHL.z + m[1], 28); }
     return ovLbl;
   }
   // 위에서 볼 때: y 4.9m 위(천장 · 지붕)를 잘라 내고, 배경 · 밝기를 잠깐 바꿈. 닫으면 원래대로
