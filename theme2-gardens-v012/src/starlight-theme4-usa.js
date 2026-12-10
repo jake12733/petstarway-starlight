@@ -2442,6 +2442,7 @@ const SIGNS = {
       if (saved) setLook(saved.yaw, saved.pitch);
       if (prevR) { renderer.shadowMap.enabled = prevR.enabled; renderer.shadowMap.type = prevR.type; renderer.shadowMap.autoUpdate = true; renderer.toneMapping = prevR.tm; renderer.toneMappingExposure = prevR.exp; }
       selMarker && (selMarker.visible = false);
+      facBarSet('');
     }
     active = !!on;
     document.body.classList.toggle('lh-theme4-on', active);
@@ -2551,6 +2552,7 @@ const SIGNS = {
     }
     if (!phInside && hallFlames.length && Math.abs(player.x) < 40 && player.z < 0) for (const f of hallFlames) { const k = 0.88 + Math.sin(t * 9 + f.ph) * 0.08 + Math.sin(t * 23 + f.ph * 2) * 0.05; f.s.scale.set(f.w * (1.9 - k), f.h * k, 1); }
     setWhere(whereName());
+    facBarSet(facNear());
     // 전광판: 홍보 그림 · 영상 갱신 (ledUpdate)
     if (ledCanvases.length && !phInside) ledUpdate(t);
     const fl = 0.85 + Math.sin(t * 2.1) * 0.08; for (const l of lightsInside) l.intensity = 40 * fl; if (pgDoorLit && !phInside && lightsInside.length) lightsInside[lightsInside.length - 1].intensity = 5 * fl; // 문 앞 빌린 등은 은은하게
@@ -2576,6 +2578,29 @@ const SIGNS = {
   // ---------- 안내데스크 지도 보기 (2026-12-10) ----------
   // 테마1 안내데스크처럼: 데스크를 누르면 카메라가 맵 전체 → 봉안당 관 안 → 고른 자리 순으로 날아가 보여 줌.
   // 걷는 카메라(camPos)와 캐릭터는 그대로 두고 화면 카메라만 덮어씀 → 닫으면 원래 자리로 돌아옴
+  // 백악관 안내데스크 · 추억 공방 앞에 서면 위쪽 가운데 버튼 (테마2·3 실내 버튼과 같은 모양, 2026-12-10)
+  const FAC_BTN = {
+    shop: ['🧸 장난감 만들기', '🧸 Make a Toy', '🧸 おもちゃを作る', '🧸 制作玩具', '🧸 製作玩具', '🧸 Crear juguete', '🧸 Créer un jouet', '🧸 Spielzeug bauen', '🧸 Làm đồ chơi'],
+    desk: ['💁 안내 받기', '💁 Get Help', '💁 案内を受ける', '💁 咨询服务', '💁 諮詢服務', '💁 Pedir ayuda', '💁 Demander de l’aide', '💁 Hilfe erhalten', '💁 Nhận hướng dẫn'],
+  };
+  let facBar = null, facKey = '';
+  function facBarSet(id) {
+    const k = id ? id + langIdx() : '';
+    if (k === facKey) return;
+    facKey = k;
+    if (!facBar && id) {
+      const st = document.createElement('style');
+      st.textContent = '#t4FacBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:30;display:flex;gap:8px}#t4FacBar[hidden]{display:none}#t4FacBar button{padding:9px 16px;border-radius:999px;border:1px solid #f3d9a4;background:#f3d9a4;color:#2a2d48;font:600 13px/1.2 "Pretendard",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(10,12,30,.35)}';
+      document.head.append(st);
+      facBar = document.createElement('div'); facBar.id = 't4FacBar'; facBar.hidden = true; facBar.innerHTML = '<button type="button"></button>';
+      facBar.addEventListener('click', (e) => { e.stopPropagation(); const f = facBar.dataset.id; if (f) onFacility(f); });
+      document.body.append(facBar);
+    }
+    if (!facBar) return;
+    facBar.hidden = !id; facBar.dataset.id = id || '';
+    if (id) facBar.firstChild.textContent = FAC_BTN[id][langIdx()] || FAC_BTN[id][0];
+  }
+  const facNear = () => (!ov && !phInside && inHall(player.x, player.z) && Math.abs(player.z + 33.82) < 6 && Math.abs(player.x) > 11 && !document.querySelector('dialog[open], .psw-desk.on') ? (player.x > 0 ? 'shop' : 'desk') : '');
   let ov = null, ovT = 1, ovPick = null, ovInset = null, ovLbl = null, ovFog = null;
   const ovFrom = { p: new T.Vector3(), l: new T.Vector3() }, ovLook = new T.Vector3(), ovDir = new T.Vector3();
   const OV_TXT = {
