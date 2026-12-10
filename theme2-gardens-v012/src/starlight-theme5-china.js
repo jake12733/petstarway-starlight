@@ -636,7 +636,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     plaque(G, TXT[kind], 0, b + ch - 0.05 - 0.38, -pd / 2 + 0.12, Math.PI, 2.6, { w: 1024, h: 300, bg: kind === 'desk' ? '#2a2350' : '#3d1d1a' });
     const hitBox = (w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), M.hit); m.position.set(x, y, z); G.add(m); pickables.push({ mesh: m, kind }); };
     const staff = (color, x, z, lab) => {
-      try { const st = measuredCharacter(1.65 * 0.9, color); G.add(st.g); st.place(x, b, z); st.update?.(0, 0, 0, 0); G.updateMatrixWorld(true); st.anchorFeet?.(Y + b); st.g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); const tg = nameSprite(() => lab[langIdx()] || lab[0]); tg.material.depthTest = true; st.g.add(tg); staffList.push(st); } catch (e) { console.warn('[theme5] staff', e); }
+      try { const st = measuredCharacter(1.65 * 0.9, color); G.add(st.g); st.place(x, b, z); st.update?.(0, 0, 0, 0); G.updateMatrixWorld(true); st.anchorFeet?.(Y + b); st.g.rotation.y = Math.PI; st.g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); const tg = nameSprite(() => lab[langIdx()] || lab[0]); tg.material.depthTest = true; st.g.add(tg); staffList.push(st); } catch (e) { console.warn('[theme5] staff', e); }
     };
     if (kind === 'desk') {
       bx(redB, 0, 0.2, tX, 3.8, 0.75, 0.82, Y + b); bx(goldB, 0, 0.2, tX, 4.0, 0.95, 0.08, Y + b + 0.82); bx(goldB, 0, -0.18, tX, 3.8, 0.02, 0.06, Y + b + 0.5);
@@ -829,6 +829,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       G.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       burnerMesh = G; pickables.push({ mesh: G, kind: 'burner' }); circ(bx, bz, C.burner.r, 2.6);
     }
+    const decoTmp = [], lionSpots = [], bedSpots = [];
     // 화표(흰 돌기둥) 한 쌍 + 돌사자 한 쌍
     for (const s of [-1, 1]) {
       const x = s * 12, z = 52.5;
@@ -841,8 +842,9 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       const lx = s * 5.6, lz = 51.2;
       marbleB.box([lx, 0, lz], t0, 1.6, 2.4, 1.0, 0); marbleB.box([lx, 0, lz], t0, 1.9, 2.7, 0.2, 0.9);
       const body = meshAdd(new T.SphereGeometry(0.62, 12, 10), M.bronze, lx, 1.8, lz + 0.1); body.scale.set(0.9, 1.15, 1.1);
-      meshAdd(new T.SphereGeometry(0.48, 12, 10), M.bronze, lx, 2.65, lz + 0.42);
-      meshAdd(new T.SphereGeometry(0.22, 8, 6), M.gold, lx + s * -0.55, 1.35, lz + 0.6);
+      const head = meshAdd(new T.SphereGeometry(0.48, 12, 10), M.bronze, lx, 2.65, lz + 0.42);
+      const ball = meshAdd(new T.SphereGeometry(0.22, 8, 6), M.gold, lx + s * -0.55, 1.35, lz + 0.6);
+      decoTmp.push(body, head, ball); lionSpots.push([lx, lz, s]);
       circ(lx, lz, 1.4, 3.2);
     }
     // 등불 기둥 (광장 양옆) + 깃발 + 전구 줄
@@ -859,10 +861,32 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     for (const s of [-1, 1]) {
       const x = s * 15, z = 66, fr = 3.4;
       const ring = meshAdd(new T.CylinderGeometry(fr + 0.3, fr + 0.4, 0.5, 40), M.marble, x, 0.25, z);
-      const soil = meshAdd(new T.CylinderGeometry(fr, fr, 0.05, 40), new T.MeshStandardMaterial({ color: 0x3a5a24, roughness: 1 }), x, 0.52, z, scene, false); void ring; void soil;
+      const soil = meshAdd(new T.CylinderGeometry(fr, fr, 0.05, 40), new T.MeshStandardMaterial({ color: 0x3a5a24, roughness: 1 }), x, 0.52, z, scene, false); decoTmp.push(ring, soil); bedSpots.push([x, z, fr + 0.4]);
       for (let k = 0; k < 260; k++) { const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * (fr - 0.2); flowerPts.push(x + Math.cos(a) * rr, 0.62 + Math.random() * 0.12, z + Math.sin(a) * rr, rr < fr * 0.45 ? 1 : 0); }
       circ(x, z, fr + 0.4, 0.6);
       bigPines.push([x, 0.55, z, 0.9]);
+    }
+    // 사자 · 화단 모델 (Tripo 자체 제작): 수컷(서쪽, 공) · 암컷(동쪽, 새끼) 청동 사자, 국화 · 모란 원형 화단
+    {
+      const decoUrl = (globalThis.__glbMap || {})['deco-v1.glb'] || `${assetBase}theme5/deco-v1.glb?v=1`;
+      new GLTFLoader(LM).load(decoUrl, (g) => {
+        const PM = {}; g.scene.traverse((o) => { if (o.isMesh) PM[o.name] = o; });
+        if (!PM.lionM || !PM.lionF || !PM.bed) { console.warn('[theme5] deco parts missing'); return; }
+        for (const m of decoTmp) if (m.parent) m.parent.remove(m);
+        const fl = scene.getObjectByName('t5-flowers'); if (fl && fl.parent) fl.parent.remove(fl);
+        for (const k of ['lionM', 'lionF']) { const mt = PM[k].material; mt.roughness = 0.5; mt.metalness = 0.35; }
+        PM.bed.material.roughness = 0.85; PM.bed.material.metalness = 0;
+        for (const [lx, lz, s] of lionSpots) {
+          const src = PM[s < 0 ? 'lionM' : 'lionF'], m = new T.Mesh(src.geometry, src.material);
+          m.position.set(lx, 1.1, lz); m.scale.setScalar(2.5); if (s > 0) m.scale.x = -2.5; m.castShadow = true; m.receiveShadow = true; m.name = 't5-lion'; scene.add(m);
+        }
+        PM.bed.geometry.computeBoundingBox(); const bb = PM.bed.geometry.boundingBox, bw = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+        for (const [x, z, r] of bedSpots) {
+          const m = new T.Mesh(PM.bed.geometry, PM.bed.material), k = (2 * r) / bw;
+          m.position.set(x, 0, z); m.scale.set(k, 0.95, k); m.rotation.y = x > 0 ? 1.3 : 0; m.receiveShadow = true; m.castShadow = true; m.name = 't5-flowerbed'; scene.add(m);
+        }
+        renderer.shadowMap.needsUpdate = true;
+      }, undefined, (err) => console.warn('[theme5] deco model', err));
     }
     // 소나무 화분 (정자 옆)
     for (const [x, z] of [[-24, 70.5], [-24, 89.5], [24, 70.5], [24, 89.5]]) {
@@ -2006,7 +2030,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     // ---- 새 나무 · 바위: 모델 파일이 오면 단순 나무/바위를 바꿔 끼움 ----
     {
       const VH = { pine: 6.0, sch: 5.0, cyp: 6.2, willow: 4.6 };
-      const CARD = { pine: [0, 0.25, 1.1482, 1.1482], willow: [0.25, 0.5, 1.03, 1.03], sch: [0.5, 0.75, 1.1003, 1.1003], cyp: [0.75, 0.875, 0.515, 1.03] };
+      const CARD = { pine: [0, 0.25, 1.1643, 1.1643], willow: [0.25, 0.5, 1.03, 1.03], sch: [0.5, 0.75, 1.1001, 1.1001], cyp: [0.75, 0.875, 0.515, 1.03] };
       const VE = { pine: [], sch: [], cyp: [], willow: [] };
       const addE = (list, t, k, far) => { for (const [x, y, z, sc] of list) { const sx = sc * k * VH[t]; VE[t].push([x, y, z, sx, sx * (0.9 + rnd() * 0.25), rnd() * 6.283, rnd(), far]); } };
       addE(L.pine, 'pine', 1, false); addE(L.broad, 'sch', 1, false); addE(L.cypress, 'cyp', 1, false); addE(L.willow, 'willow', 1, false); addE(L.small, 'sch', 0.55, false);
@@ -2016,8 +2040,8 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       const windify = (m) => { m.onBeforeCompile = (sh) => { sh.uniforms.tW = vegWind; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float tW;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3][0]*.13+instanceMatrix[3][2]*.07;\n#else\nfloat ph=0.;\n#endif\nfloat sw=max(0.,position.y-.25)*.025;transformed.x+=sin(tW*1.3+ph)*sw;transformed.z+=cos(tW*1.1+ph)*sw*.6;'); }; m.customProgramCacheKey = () => 'veg-wind'; return m; };
       const cardGeo = (t) => { const [u0, u1, cw, ch] = CARD[t], P = [], U = [], N = [], I = []; for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3, ax = Math.cos(a) * cw / 2, az = Math.sin(a) * cw / 2, b = P.length / 3; P.push(-ax, 0, -az, ax, 0, az, ax, ch, az, -ax, ch, -az); U.push(u0, 0, u1, 0, u1, 1, u0, 1); for (let j = 0; j < 4; j++) N.push(0, 1, 0); I.push(b, b + 1, b + 2, b, b + 2, b + 3); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I); return g; };
       const vegUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme5/${f}?v=1`;
-      const cardTex = new T.TextureLoader(LM).load(vegUrl('veg-cards-v1.webp')); cardTex.colorSpace = T.SRGBColorSpace; cardTex.anisotropy = 4;
-      new GLTFLoader(LM).load(vegUrl('veg-v1.glb'), (g) => {
+      const cardTex = new T.TextureLoader(LM).load(vegUrl('veg-cards-v2.webp')); cardTex.colorSpace = T.SRGBColorSpace; cardTex.anisotropy = 4;
+      new GLTFLoader(LM).load(vegUrl('veg-v2.glb'), (g) => {
         const PM = {}; g.scene.traverse((o) => { if (o.isMesh) PM[o.name] = o; });
         if (!PM.pine || !PM.cyp || !PM.sch || !PM.willow) { console.warn('[theme5] veg parts missing'); return; }
         // 나무
