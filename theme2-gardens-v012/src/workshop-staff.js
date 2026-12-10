@@ -1,6 +1,6 @@
 import {characterHeight,WORLD_CHARACTER_SCALE,counterHeight} from './world-character-units.js';
 import {WORKSHOP as P} from './workshop-plan.js';
-import * as T from '../vendor/three.module.js';import {measuredCharacter} from './actors.js';import {roundedBox} from './materials.js';
+import * as T from '../vendor/three.module.js';import {measuredCharacter} from './actors.js?v=20261211ap1';import {roundedBox} from './materials.js';
 export function makeWorkshopStaff(scene,c){
  const navy=new T.MeshStandardMaterial({color:0x263858,roughness:.9}),gold=new T.MeshStandardMaterial({color:0xeac275,metalness:.2,roughness:.5}),hair=new T.MeshStandardMaterial({color:0x493c33,roughness:.9});
  const actor=measuredCharacter(characterHeight(c),'#f1eadf',base=>{

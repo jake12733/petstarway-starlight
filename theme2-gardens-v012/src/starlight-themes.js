@@ -10,6 +10,7 @@
 
 import * as T from '../vendor/three.module.js';
 import { createCharacter } from './ongi/character.js';
+import { appearanceFromCustom } from './actors.js?v=20261211ap1';
 import { applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
 import { THEME_KO_MAP } from './starlight-themes-i18n.js?v=20261130bd';
 
@@ -360,6 +361,9 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
 
   let previewChar3d = null;
   function buildAppearancePayload(c = prefs.custom) {
+    // 모든 테마 공통 규칙 (actors.js appearanceFromCustom) 사용
+    return appearanceFromCustom(c);
+    // eslint-disable-next-line no-unreachable
     return {
       cloth: c.charCloth || '#8d9b80',
       clothPattern: c.charClothPattern || 'solid',
