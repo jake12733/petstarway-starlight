@@ -57,3 +57,10 @@ Rendered by PetStarway from its own theme 5 3D scene (no text, no brand or logo)
 - 자체 제작: 컨셉 이미지(Tripo Studio 이미지 생성) → Tripo Studio H3.5 이미지→3D, 팀 계정으로 생성 (2026-12-11)
 - 가공: 면 수 줄임(사자 약 1.4만 면, 화단 약 1.2만 면), 텍스처 2048, 크기·방향 정규화, 3개를 파일 하나로 묶음
 - 실제 브랜드·로고 없음
+
+## 물 · 산 · 만리장성 질감 (2026-12-11, t5u)
+
+- 새 파일 없음. 코드(셰이더)로 처리
+- 물결 노멀: theme3/tex/waternormals.jpg 다시 씀 (three.js 예제 텍스처, MIT)
+- 산 풀밭 · 흙: theme3/tex/grass-color.jpg · dirt-color.jpg 다시 씀 (Poly Haven, CC0), 바위: theme5/tex/gw-rock-color.jpg (Poly Haven, CC0)
+- 이화원 호수 반사: three.js Water (vendor/jsm/objects/Water.js, MIT)
