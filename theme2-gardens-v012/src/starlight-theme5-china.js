@@ -1126,9 +1126,8 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     earthB.quad([P.x0, y, P.z1], [P.x1, y, P.z1], [P.x1, 0.03, P.z1], [P.x0, 0.03, P.z1], [0, 0, -1]);
     earthB.quad([P.x0, y, P.z0], [P.x0, y, P.z1], [P.x0, 0.03, P.z1], [P.x0, 0.03, P.z0], [1, 0, 0]);
     earthB.quad([P.x1, y, P.z0], [P.x1, y, P.z1], [P.x1, 0.03, P.z1], [P.x1, 0.03, P.z0], [-1, 0, 0]);
-    // 흙 칸막이 (실제 1호갱처럼 두껍고 어깨 높이) → 병사가 긴 복도에 줄지어 섬
+    // 줄 배치 (중간 흙 칸막이는 없앰: 2026-12-11 요청)
     const nR = 8, span = P.z1 - P.z0, pitch = span / nR, wx0 = P.x0 + 0.8, wx1 = P.x1 - 5.4;
-    for (let k = 1; k < nR; k++) { const z = P.z0 + k * pitch; earthB.box([(wx0 + wx1) / 2, 0, z], t0, wx1 - wx0, 0.9, 0.95, y); }
     // 배치: [종류, x, z, 키(m), 방향]. 모두 동쪽(+x, 가운데 어도 쪽)을 봄
     const hsh = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
     const items = [], cart = [], face = Math.PI / 2;
