@@ -79,6 +79,7 @@ export function finishUsaPay(notify = () => {}) {
   const msg = q.get('message') || '';
   history.replaceState(null, '', cleanUrl().toString());
   setTimeout(() => notify(ok ? `💳 ${p.seat} 자리 등록이 끝났어요. (테스트 결제 · 실제 청구 없음)` : r === 'success' ? '💳 결제 정보를 확인하지 못해 자리를 등록하지 않았어요.' : '💳 결제가 완료되지 않았어요' + (msg ? ' · ' + msg : '') + '.'), 2500);
+  return ok ? p.seat : null;
 }
 
 const CSS = `

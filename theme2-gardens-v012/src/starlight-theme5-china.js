@@ -784,7 +784,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       const top = new T.CircleGeometry(ir, 40); top.rotateX(-Math.PI / 2); meshAdd(top, terrainMat || (terrainMat = terrainMaterial(true)), ix, 0.0, iz, scene, false).geometry.setAttribute('color', new T.Float32BufferAttribute(new Array(top.attributes.position.count).fill(0).flatMap(() => [0.36, 0.46, 0.22]), 3));
       const rg = new T.RingGeometry(ir - 1.3, ir + 0.05, 40); rg.rotateX(-Math.PI / 2); const uv = rg.attributes.uv, ps = rg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i) / 4.8, ps.getZ(i) / 4.8); meshAdd(rg, M.granite, ix, 0.04, iz, scene, false);
     }
-    return addWater({ pts, isl: o.isl });
+    return addWater({ pts, isl: o.isl, y: lvl });
   }
   // 이름판 기둥 + 누르면 설명
   function signPost(x, z, ry, key) {
@@ -1418,7 +1418,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       obs(x - w / 2 - 0.5, x + w / 2 + 0.5, z + 1.5 - d / 2 - 0.6, z + 1.5 + d / 2, 13);
     }
     // 강 위 배 몇 척 (불 켠 유람선)
-    for (const [x, z, L] of [[-120, -170, 26], [60, -205, 34], [210, -160, 22]]) { concB.box([x, 0, z], t0, L, L * 0.22, 2.0, -1.6); concB.box([x, 0, z], t0, L * 0.6, L * 0.16, 2.2, 0.4); for (let k = 0; k < 8; k++) glowPts.push(x - L * 0.28 + k * L * 0.08, 1.6, z + L * 0.09); }
+    // (움직이는 유람선은 ambient() 에서)
     // 동방명주: 기둥 3개 + 큰 구 · 작은 구 · 가는 탑
     { const x = 40, z = -318, base = -0.1;
       for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2; meshAdd(new T.CylinderGeometry(3.2, 3.6, 92, 12), M.concrete, x + Math.cos(a) * 7, base + 46, z + Math.sin(a) * 7, scene, false); const leg = meshAdd(new T.CylinderGeometry(1.6, 2.2, 42, 8), M.concrete, x + Math.cos(a) * 16, base + 17, z + Math.sin(a) * 16, scene, false); leg.rotation.set(-Math.sin(a) * 0.42, 0, Math.cos(a) * 0.42); }
@@ -1907,6 +1907,142 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     glowPoints(far, 7, scene, 't5-far-glow');
     for (const f of flags) flagMesh(f, scene); for (const f of fFlags) flagMesh(f, FG);
   }
+  // ---------- 밤 분위기 (움직이는 것들): 풍등 · 유람선 · 연꽃 · 반딧불 · 탐조등 ----------
+  const AMB = { lanterns: null, lanternGlow: null, L: [], boats: [], flies: null, F: [], beams: [], n: 0 };
+  function ambient() {
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), s = new T.Vector3(), e = new T.Euler(), c = new T.Color();
+    try { riverGlints(); } catch (err) { console.warn('[theme5] glints', err); }
+    // 1) 풍등: 도시와 성곽 위로 천천히 떠오름 (위로 올라가 사라지면 아래에서 다시)
+    {
+      const N = 150, geo = new T.CylinderGeometry(0.46, 0.34, 1.0, 6, 1, false);
+      const mat = new T.MeshBasicMaterial({ color: 0xffffff, fog: true });
+      const im = new T.InstancedMesh(geo, mat, N); im.name = 't5-sky-lanterns'; im.frustumCulled = false;
+      const pts = [];
+      for (let i = 0; i < N; i++) {
+        const a = rnd() * Math.PI * 2, r = 40 + Math.pow(rnd(), 0.7) * 620;
+        const L = { x: Math.cos(a) * r, z: Math.sin(a) * r - 20, y: 12 + rnd() * 300, sp: 0.7 + rnd() * 0.9, sz: 1.8 + rnd() * 1.3, ph: rnd() * 6.28 };
+        AMB.L.push(L); pts.push(L.x, L.y, L.z);
+        c.setHSL(0.07 + rnd() * 0.04, 1, 0.58 + rnd() * 0.12); im.setColorAt(i, c);
+      }
+      im.instanceColor.needsUpdate = true; scene.add(im); AMB.lanterns = im;
+      AMB.lanternGlow = glowPoints(pts, 9, scene, 't5-sky-lantern-glow'); if (AMB.lanternGlow) { AMB.lanternGlow.material.color.setHex(0xffa850); AMB.lanternGlow.frustumCulled = false; }
+    }
+    // 2) 유람선: 불 켠 배가 강을 따라 오감 (강 수면 -1.3)
+    {
+      const hullM = new T.MeshStandardMaterial({ color: 0x1b2230, roughness: 0.6, metalness: 0.3 });
+      const winT = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#20283a'; g.fillRect(0, 0, w, h); for (let k = 0; k < 16; k++) { g.fillStyle = k % 5 === 3 ? '#3a4560' : '#ffd88e'; g.fillRect(k * 16 + 3, 18, 10, 26); } });
+      const cabM = new T.MeshStandardMaterial({ map: winT, emissiveMap: winT, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.5 });
+      const roofM = new T.MeshStandardMaterial({ color: 0xb8281e, roughness: 0.5, emissive: 0x3a0806, emissiveIntensity: 0.6 });
+      for (const [z, dir, L, x0, sp] of [[-150, 1, 30, -500, 5.5], [-176, -1, 24, 300, 4.2], [-200, 1, 36, 100, 3.6], [-226, -1, 28, -250, 4.8], [-188, 1, 20, 600, 6.2]]) {
+        const g = new T.Group(); g.name = 't5-boat';
+        meshAdd(new T.BoxGeometry(L, 1.7, L * 0.24), hullM, 0, 0, 0, g, false);
+        meshAdd(new T.BoxGeometry(L * 0.18, 1.7, L * 0.17), hullM, (L * 0.5 + L * 0.06) * 1, 0.2, 0, g, false).rotation.y = Math.PI / 4;
+        meshAdd(new T.BoxGeometry(L * 0.62, 2.1, L * 0.17), cabM, -L * 0.04, 1.9, 0, g, false);
+        meshAdd(new T.BoxGeometry(L * 0.66, 0.25, L * 0.2), roofM, -L * 0.04, 3.05, 0, g, false);
+        if (L > 25) { meshAdd(new T.BoxGeometry(L * 0.34, 1.6, L * 0.13), cabM, -L * 0.1, 3.95, 0, g, false); meshAdd(new T.BoxGeometry(L * 0.38, 0.22, L * 0.16), roofM, -L * 0.1, 4.85, 0, g, false); }
+        const gl = []; for (let k = 0; k <= 12; k++) { const x = -L * 0.45 + (k / 12) * L * 0.9, y = 3.4 + Math.sin((k / 12) * Math.PI) * 2.2; gl.push(x, y, L * 0.1, x, y, -L * 0.1); }
+        const p = glowPoints(gl, 2.4, g, 't5-boat-lights'); if (p) p.material.color.setHex(0xffe0a0);
+        g.position.set(x0, -0.95, z); g.rotation.y = dir > 0 ? 0 : Math.PI; scene.add(g);
+        AMB.boats.push({ g, dir, sp, ph: rnd() * 6.28 });
+      }
+    }
+    // 3) 연잎 · 연꽃: 이화원 · 계림 연못 (물 높이에 띄움)
+    {
+      const pads = [], flowers = [];
+      for (const w of WATER) {
+        if (!w.pts || w.y == null) continue;
+        const [x0, x1, z0, z1] = w.bb, area = (x1 - x0) * (z1 - z0), want = Math.min(140, Math.round(area / 9));
+        for (let k = 0, made = 0; k < want * 8 && made < want; k++) {
+          const cx = x0 + rnd() * (x1 - x0), cz = z0 + rnd() * (z1 - z0);
+          if (fbm2(cx / 9 + 3, cz / 9 - 5) < 0.47) continue;
+          if (inWater(cx, cz, 1.2) !== w) continue;
+          pads.push([cx, w.y + 0.03, cz, 0.5 + rnd() * 0.5, rnd() * 6.28]); made++;
+          if (rnd() < 0.18) flowers.push([cx + 0.15, w.y + 0.03, cz - 0.1, 0.8 + rnd() * 0.4]);
+        }
+      }
+      if (pads.length) {
+        const pg = new T.CircleGeometry(1, 14, 0.35, Math.PI * 2 - 0.35); pg.rotateX(-Math.PI / 2);
+        const pm = new T.MeshStandardMaterial({ color: 0x2f6a34, roughness: 0.7, side: T.DoubleSide });
+        const im = new T.InstancedMesh(pg, pm, pads.length); im.name = 't5-lotus-pads';
+        pads.forEach(([x, y, z, r, a], i) => { v.set(x, y, z); q.setFromEuler(e.set(0, a, 0)); s.set(r, 1, r); m4.compose(v, q, s); im.setMatrixAt(i, m4); c.setHSL(0.3 + rnd() * 0.04, 0.45, 0.22 + rnd() * 0.08); im.setColorAt(i, c); });
+        im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; scene.add(im);
+      }
+      if (flowers.length) {
+        const fg = new T.ConeGeometry(0.22, 0.34, 7, 1, true); fg.translate(0, 0.17, 0); fg.rotateX(Math.PI);  fg.translate(0, 0.34, 0);
+        const fm = new T.MeshStandardMaterial({ color: 0xf6b4cc, roughness: 0.5, emissive: 0x6a2a40, emissiveIntensity: 0.55, side: T.DoubleSide });
+        const im = new T.InstancedMesh(fg, fm, flowers.length); im.name = 't5-lotus-flowers';
+        flowers.forEach(([x, y, z, k], i) => { v.set(x, y, z); q.identity(); s.set(k, k, k); m4.compose(v, q, s); im.setMatrixAt(i, m4); });
+        im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im);
+        const p = glowPoints(flowers.flatMap(([x, y, z]) => [x, y + 0.3, z]), 0.9, scene, 't5-lotus-glow'); if (p) p.material.color.setHex(0xffb8d0);
+      }
+      LAY.lotus = pads.length; LAY.lotusFlowers = flowers.length;
+    }
+    // 4) 반딧불: 성곽 안 정원 · 숲 위를 떠다님
+    {
+      const pts = [];
+      for (let k = 0, made = 0; k < 6000 && made < 320; k++) {
+        const x = -100 + rnd() * 200, z = -120 + rnd() * 220, zn = zoneAt(x, z);
+        if (!['lawn', 'summer', 'karst', 'temple'].includes(zn)) continue;
+        const f = { x, z, y: 0.6 + rnd() * 2.2, a: rnd() * 6.28, b: rnd() * 6.28, sp: 0.3 + rnd() * 0.5 };
+        AMB.F.push(f); pts.push(x, f.y, z); made++;
+      }
+      AMB.flies = glowPoints(pts, 0.75, scene, 't5-fireflies'); if (AMB.flies) { AMB.flies.material.color.setHex(0xd8ff80); AMB.flies.frustumCulled = false; }
+    }
+    // 5) 대도시 탐조등: 언덕 너머 빌딩 옥상에서 하늘을 천천히 훑는 빛기둥
+    {
+      const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false,
+        uniforms: { col: { value: new T.Color(0xbfd4ff) } },
+        vertexShader: 'varying float vY;void main(){vY=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader: 'uniform vec3 col;varying float vY;void main(){float a=pow(1.-vY,1.6)*.42;gl_FragColor=vec4(col*a,a);}' });
+      const geo = new T.CylinderGeometry(20, 1.2, 760, 18, 1, true); geo.translate(0, 350, 0);
+      for (const [x, z, y, ph] of [[-430, 240, 150, 0], [410, 300, 170, 2.1], [-360, -420, 160, 4.2], [300, -470, 190, 1.1]]) {
+        const piv = new T.Group(); piv.position.set(x, y, z); const m = new T.Mesh(geo, mat); m.name = 't5-searchlight'; m.frustumCulled = false; piv.add(m); scene.add(piv);
+        AMB.beams.push({ piv, ph });
+      }
+    }
+  }
+  // 6) 강물에 비친 도시 불빛 (세로로 길게 일렁이는 빛줄기)
+  function riverGlints() {
+    const N = 170, geo = new T.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+    const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false,
+      uniforms: { time: { value: 0 } },
+      vertexShader: 'attribute vec3 gCol;attribute float gSeed;varying vec2 vUv;varying vec3 vC;varying float vS;void main(){vUv=uv;vC=gCol;vS=gSeed;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+      fragmentShader: 'uniform float time;varying vec2 vUv;varying vec3 vC;varying float vS;void main(){float x=abs(vUv.x-.5)*2.;float y=vUv.y;float rip=.55+.45*sin(y*46.+time*(1.6+vS)+vS*20.)*sin(y*13.-time*.9+vS*7.);float a=(1.-x*x)*smoothstep(0.,.25,y)*smoothstep(1.,.55,y)*rip*.55;gl_FragColor=vec4(vC*a,a);}' });
+    const im = new T.InstancedMesh(geo, mat, N); im.name = 't5-river-glints'; im.frustumCulled = false;
+    const col = new Float32Array(N * 3), seed = new Float32Array(N), m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), s = new T.Vector3();
+    for (let i = 0; i < N; i++) {
+      const x = -700 + rnd() * 1400, far = rnd() < 0.72, w = 1.5 + rnd() * 3.5, L = 22 + rnd() * 50;
+      const z = far ? RIV.z0 + L * 0.5 + rnd() * 6 : RIV.z1 - L * 0.5 - rnd() * 6;
+      v.set(x, -1.24, z); s.set(w, 1, L); m4.compose(v, q, s); im.setMatrixAt(i, m4);
+      const warm = rnd() < 0.62; col.set(warm ? [1, 0.72, 0.42] : [0.62, 0.78, 1], i * 3); seed[i] = rnd();
+    }
+    if (true) { for (let k = 0; k < 4; k++) { const i = k; v.set(40 + (k - 1.5) * 4, -1.24, RIV.z0 + 30); s.set(5, 1, 60); m4.compose(v, q, s); im.setMatrixAt(i, m4); col.set([1, 0.45, 0.75], i * 3); } }
+    geo.setAttribute('gCol', new T.InstancedBufferAttribute(col, 3)); geo.setAttribute('gSeed', new T.InstancedBufferAttribute(seed, 1));
+    im.instanceMatrix.needsUpdate = true; im.renderOrder = 2; scene.add(im); AMB.glints = im;
+  }
+  function ambientTick(t, dt) {
+    if (!AMB.lanterns) return;
+    AMB.n++;
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), s = new T.Vector3(), e = new T.Euler();
+    if (AMB.n % 2 === 0) {
+      const gp = AMB.lanternGlow?.geometry.attributes.position, d2 = dt * 2;
+      AMB.L.forEach((L, i) => {
+        L.y += L.sp * d2; L.x += 0.5 * d2 + Math.sin(t * 0.3 + L.ph) * 0.15 * d2; L.z -= 0.25 * d2;
+        if (L.y > 330) { const a = rnd() * Math.PI * 2, r = 40 + Math.pow(rnd(), 0.7) * 620; L.x = Math.cos(a) * r; L.z = Math.sin(a) * r - 20; L.y = 8 + rnd() * 12; }
+        v.set(L.x, L.y, L.z); q.setFromEuler(e.set(Math.sin(t * 0.8 + L.ph) * 0.08, 0, Math.cos(t * 0.7 + L.ph) * 0.08)); s.setScalar(L.sz); m4.compose(v, q, s); AMB.lanterns.setMatrixAt(i, m4);
+        if (gp) gp.setXYZ(i, L.x, L.y + 0.1 * L.sz, L.z);
+      });
+      AMB.lanterns.instanceMatrix.needsUpdate = true; if (gp) gp.needsUpdate = true;
+    }
+    for (const b of AMB.boats) { b.g.position.x += b.dir * b.sp * dt; if (b.g.position.x > 820) b.g.position.x = -820; if (b.g.position.x < -820) b.g.position.x = 820; b.g.position.y = -0.95 + Math.sin(t * 0.9 + b.ph) * 0.06; b.g.rotation.z = Math.sin(t * 0.7 + b.ph) * 0.012; }
+    if (AMB.flies && AMB.n % 3 === 0) {
+      const fp = AMB.flies.geometry.attributes.position;
+      AMB.F.forEach((f, i) => fp.setXYZ(i, f.x + Math.sin(t * f.sp + f.a) * 1.4, f.y + Math.sin(t * f.sp * 1.7 + f.b) * 0.5, f.z + Math.cos(t * f.sp * 0.8 + f.b) * 1.4));
+      fp.needsUpdate = true;
+    }
+    if (AMB.glints) AMB.glints.material.uniforms.time.value = t;
+    for (const bm of AMB.beams) { bm.piv.rotation.set(0.42 + Math.sin(t * 0.13 + bm.ph) * 0.18, t * 0.11 + bm.ph, 0, 'YXZ'); }
+  }
   function buildWorld() {
     materials2();
     grounds();
@@ -1926,6 +2062,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     compoundGround();
     finishBuilders();
     trees();
+    try { ambient(); } catch (e) { console.warn('[theme5] ambient', e); }
     mist();
     gridBuild();
     for (const sp of CHINA_SPOTS) if (sp.fort === 'in') { const [x, z] = fWorld(0, 7.6); const [lx, lz] = fWorld(0, ALTAR.z); sp.x = x; sp.z = z; sp.look = [lx, lz]; }
@@ -2242,6 +2379,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     { const [lx, lz] = fLocal(player.x, player.z); const ins = ov ? ov.mode !== 'gate' : inFortBox(lx, lz, -0.5); if (ins !== insideNow) { insideNow = ins; lights.in1 && (lights.in1.intensity = ins ? 46 : 8); lights.in2 && (lights.in2.intensity = ins ? 46 : 8); } }
     treeWind.value = t;
     lodTick();
+    ambientTick(t, dt);
     skyFollow(t);
     if (starMesh) { starMesh.rotation.y = t * 0.6; starMesh.position.y = 2.9 + Math.sin(t * 1.3) * 0.12; }
     waveFlags(t);
@@ -2349,6 +2487,6 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; },
     renderOnly: () => { if (!built) return; skyFollow(performance.now() * 0.001); renderer.render(scene, camera); }, get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
     zoneAt, floorAt: surfaceAt,
-    debug: () => ({ ver: C.ver, towers: LAY.towers.length, FY: LAY.FY, F: [LAY.FX, LAY.FZ, LAY.fYaw], trees: LAY.treeCount, city: LAY.cityCount, niches: NICHES.length, slots: showSlots.length, obs: OBS.length, circ: CIRC.length, floors: FLOORS.length, water: WATER.length }),
+    debug: () => ({ ver: C.ver, towers: LAY.towers.length, FY: LAY.FY, F: [LAY.FX, LAY.FZ, LAY.fYaw], trees: LAY.treeCount, city: LAY.cityCount, lotus: LAY.lotus, lotusFlowers: LAY.lotusFlowers, boats: AMB.boats.length, skyLanterns: AMB.L.length, fireflies: AMB.F.length, niches: NICHES.length, slots: showSlots.length, obs: OBS.length, circ: CIRC.length, floors: FLOORS.length, water: WATER.length }),
   };
 }
