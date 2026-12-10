@@ -1,4 +1,4 @@
-import './gh-pages-backend.js?v=20261211t5w';
+import './gh-pages-backend.js?v=20261211t5y';
 // Runs before the application module graph, including import/config failures.
 const box=document.getElementById('loading'),stageText=document.getElementById('loadingStageText'),barFill=document.getElementById('loadingBarFill');let stage='MODULES',finished=false;
 const labels={MODULES:'화면 코드를 불러옵니다…',ACCOUNT:'계정 연결을 확인합니다…',LAYOUT:'정원 배치를 준비합니다…',CHERRY:'중앙 벚꽃 모델을 준비합니다…',FOREST:'숲 모델을 준비합니다…',BUILD:'정원 화면을 구성합니다…'};
@@ -22,5 +22,5 @@ function fail(e){
  console.warn('Garden startup interrupted',{stage,asset:e?.asset||null,httpStatus:e?.status||null});
 }
 const timer=setTimeout(()=>fail({}),90000);
-try{const{requirePrelaunchLogin}=await import('./prelaunch-access.js?v=20261210t5w');if(await requirePrelaunchLogin())await import('./app.js?v=20261211t5x');try{sessionStorage.removeItem('petstarway_startup_autoretry_v1');}catch{}if(!finished){finished=true;clearTimeout(timer);}}catch(e){fail(e);}
+try{const{requirePrelaunchLogin}=await import('./prelaunch-access.js?v=20261211t5y');if(await requirePrelaunchLogin())await import('./app.js?v=20261211t5y');try{sessionStorage.removeItem('petstarway_startup_autoretry_v1');}catch{}if(!finished){finished=true;clearTimeout(timer);}}catch(e){fail(e);}
 
