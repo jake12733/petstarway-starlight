@@ -365,12 +365,12 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
           if(pw>0.){float cl0=acos(clamp(c.y,-1.,1.));float az=atan(c.z,c.x);vec2 pu=.5+cl0/capR*.5*vec2(cos(az),sin(az));s=mix(s,texture2D(pole,pu).rgb,pw);}
           // 사진 하늘 → 밤 노출: 하늘빛 바닥을 눌러 어둡게, 별 · 은하수는 살림
           float hz=smoothstep(.0,.35,h);
-          vec3 bg=vec3(.115,.105,.11)*mix(1.25,.92,hz);
+          vec3 bg=vec3(.115,.105,.11)*mix(1.9,.92,hz);
           vec3 col=max(s-bg,0.)*gain*mix(.55,1.,hz)+s*s*.035;
-          col*=vec3(.86,.93,1.12);
+          col*=vec3(.80,.91,1.16);
           // 지평선 · 도시 불빛 (워싱턴의 밝은 밤 · 안개색과 이어짐)
           vec3 fl=vec3(fogC);
-          col+=vec3(.20,.13,.10)*exp(-max(h,0.)*14.)*.55+fl*exp(-max(h,0.)*5.)*.6;
+          col+=vec3(.15,.10,.085)*exp(-max(h,0.)*20.)*.32+fl*exp(-max(h,0.)*6.)*.55;
           // 달무리
           float md=max(dot(d,moonDir),0.);
           col+=vec3(.42,.5,.7)*(pow(md,60.)*.12+pow(md,8.)*.025);
@@ -380,7 +380,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
           #include <colorspace_fragment>
         }`,
     });
-    skyU.gain = mat.uniforms.gain; skyU.rot = mat.uniforms.rot;
+    skyU.gain = mat.uniforms.gain; skyU.rot = mat.uniforms.rot; skyU.mat = mat;
     const s = new T.Mesh(new T.SphereGeometry(1400, 48, 24), mat); s.renderOrder = -10; s.frustumCulled = false; s.name = 't4-sky';
     s.onBeforeRender = (r, sc, cam) => { s.position.copy(cam.position); s.updateMatrixWorld(); };
     scene.add(s);
@@ -394,7 +394,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
       fragmentShader: 'uniform sampler2D map;uniform vec3 sunL;varying vec2 vUv;varying vec3 vN;void main(){vec3 a=texture2D(map,vUv).rgb;float l=dot(normalize(vN),sunL);float lit=smoothstep(-.02,.12,l)*(.55+.45*max(l,0.));vec3 c=a*(lit*2.3+.035)*vec3(1.,.98,.93);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
     mm.name = 't4-moon'; mm.renderOrder = -9; mm.frustumCulled = false;
     mm.onBeforeRender = (r, sc, cam) => { mm.position.copy(cam.position).addScaledVector(USA_MOON, 1200); mm.lookAt(cam.position); mm.rotateY(-Math.PI / 2); mm.updateMatrixWorld(); };
-    scene.add(mm);
+    scene.add(mm); skyU.moon = mm;
     if (typeof window !== 'undefined') window.__t4sky = skyU;
   }
   function mob4() { return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches; }
