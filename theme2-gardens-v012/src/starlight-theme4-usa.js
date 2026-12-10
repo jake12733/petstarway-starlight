@@ -310,9 +310,10 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
       M_wh_white: std({ color: 0xffffff, roughness: 0.8, emissive: 0xfff6e8, emissiveIntensity: 0.3 }),
       M_wh_trim: std({ color: 0xffffff, roughness: 0.65, emissive: 0xfff6e8, emissiveIntensity: 0.36 }),
       M_win: std({ color: 0x2f3746, roughness: 0.18, metalness: 0.4, emissive: 0xffc890, emissiveIntensity: 0.9 }),
-      M_int_wall: std({ color: 0xfaf5ea, roughness: 0.85, emissive: 0xfff4e2, emissiveIntensity: 0.12 }),
-      M_int_floor: std({ map: marbleTex(), roughness: 0.25, metalness: 0.05 }),
-      M_carpet: std({ color: 0x9a1018, roughness: 1 }),
+      // 2026-12-09 실내 고급화: 실크 다마스크 벽지 · 흑백 체크 대리석 바닥(Poly Haven CC0 floor_tiles_06) · 다마스크 레드 카펫(velour_velvet 결)
+      M_int_wall: (() => { const t = artTex('wh-silk-d.jpg', true, 0.8), n = artTex('wh-silk-n.jpg', false, 2.2); return std({ map: t, normalMap: n, normalScale: new T.Vector2(0.35, 0.35), color: 0xfff8f0, roughness: 0.55, emissive: 0xfff2dc, emissiveMap: t, emissiveIntensity: 0.1 }); })(),
+      M_int_floor: (() => { const t = artTex('wh-floor-d.jpg', true, 0.27), n = artTex('wh-floor-n.jpg', false, 0.27), r = artTex('wh-floor-r.jpg', false, 0.27); return std({ map: t, normalMap: n, roughnessMap: r, roughness: 0.42, metalness: 0.0, envMapIntensity: 1.3 }); })(),
+      M_carpet: (() => { const t = artTex('wh-carpet-d.jpg', true, 0.45), n = artTex('wh-velvet-n.jpg', false, 3); return std({ map: t, normalMap: n, normalScale: new T.Vector2(0.6, 0.6), color: 0xffffff, roughness: 0.95, emissive: 0x3a0610, emissiveMap: t, emissiveIntensity: 0.25 }); })(),
       M_gold: std({ color: 0xd4ab52, roughness: 0.32, metalness: 0.85 }),
       M_ceiling: std({ map: coffer(), roughness: 0.9, side: T.DoubleSide }),
       M_tower_a: std({ map: fa.map, emissiveMap: fa.em, emissive: 0xffffff, emissiveIntensity: 1.25, roughness: 0.45, metalness: 0.25 }),
@@ -947,12 +948,14 @@ const SIGNS = {
     };
     const mirror = (P, x, y, z, w, h) => { box(P, w, h, 0.08, K.gold, x, y, z + 0.04); box(P, w - 0.16, h - 0.16, 0.02, mirrorM, x, y, z + 0.085); box(P, w * 0.3, 0.16, 0.06, K.gold, x, y + h / 2 + 0.06, z + 0.05); sph(P, 0.07, K.gold, x, y + h / 2 + 0.2, z + 0.05); };
     const candle = (P, x, y, z) => { cyl(P, 0.06, 0.08, 0.03, K.gold, x, y + 0.015, z, 12); cyl(P, 0.014, 0.02, 0.24, K.gold, x, y + 0.15, z, 8); cyl(P, 0.03, 0.03, 0.02, K.gold, x, y + 0.28, z, 10); cyl(P, 0.018, 0.018, 0.14, K.page, x, y + 0.36, z, 8); const f = new T.Sprite(flameM); f.position.set(x, y + 0.46, z); f.scale.set(0.05, 0.09, 1); P.add(f); hallFlames.push({ s: f, w: 0.05, h: 0.09, ph: rnd() * 9 }); glow(P, x, y + 0.46, z, 0.35); };
-    const console2 = (P, x, z, id) => { box(P, 1.7, 0.05, 0.46, K.marble, x, 0.86, z + 0.25); box(P, 1.56, 0.13, 0.4, K.gold, x, 0.77, z + 0.24); for (const s of [-1, 1]) { const l = cyl(P, 0.03, 0.05, 0.72, K.gold, x + s * 0.7, 0.36, z + 0.3, 10); l.rotation.z = s * 0.08; } box(P, 1.5, 0.04, 0.3, K.gold, x, 0.12, z + 0.25);
-      painting(P, x, 2.5, z, 1.45, 1.45, id); vase(P, x, 0.885, z + 0.25, 0.8); flower(P, x, 1.3, z + 0.25, 0.22, 16, FL);
-      for (const s of [-1, 1]) { cyl(P, 0.07, 0.08, 0.03, K.gold, x + s * 0.6, 0.9, z + 0.25, 12); cyl(P, 0.012, 0.012, 0.3, K.gold, x + s * 0.6, 1.05, z + 0.25, 6); cyl(P, 0.06, 0.1, 0.14, K.shade, x + s * 0.6, 1.25, z + 0.25, 16); glow(P, x + s * 0.6, 1.26, z + 0.25, 0.8); } };
+    const console2 = (P, x, z, id) => { const dy = 0.09;
+      hallSlot(P, 'console', x, 0, z + 0.3, 0, 1.0, () => { box(P, 1.7, 0.05, 0.46, K.marble, x, 0.95, z + 0.25); box(P, 1.56, 0.13, 0.4, K.gold, x, 0.86, z + 0.24); for (const s of [-1, 1]) { const l = cyl(P, 0.03, 0.05, 0.81, K.gold, x + s * 0.7, 0.4, z + 0.3, 10); l.rotation.z = s * 0.08; } });
+      painting(P, x, 2.6, z, 1.45, 1.45, id); vase(P, x, 0.885 + dy, z + 0.28, 0.8); flower(P, x, 1.3 + dy, z + 0.28, 0.22, 16, FL);
+      for (const s of [-1, 1]) { cyl(P, 0.07, 0.08, 0.03, K.gold, x + s * 0.6, 0.9 + dy, z + 0.28, 12); cyl(P, 0.012, 0.012, 0.3, K.gold, x + s * 0.6, 1.05 + dy, z + 0.28, 6); cyl(P, 0.06, 0.1, 0.14, K.shade, x + s * 0.6, 1.25 + dy, z + 0.28, 16); glow(P, x + s * 0.6, 1.26 + dy, z + 0.28, 0.8); } };
     const palm = (P, x, z) => { urnPlant0(P, x, z); const n = 9; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + rnd() * 0.3, t = 0.55 + rnd() * 0.35; const lf = sph(P, 0.5, K.leaf, x + Math.cos(a) * 0.42, 2.05 - t * 0.25, z + Math.sin(a) * 0.42, 0.22, 0.05, 1.0); lf.rotation.set(0, -a + Math.PI / 2, 0); lf.rotateX(t); } cyl(P, 0.05, 0.07, 1.3, K.walnut, x, 1.3, z, 8); };
     const urnPlant0 = (P, x, z) => { const pts = []; for (let i = 0; i <= 12; i++) { const s = i / 12; pts.push(new T.Vector2(0.2 + 0.16 * Math.sin(Math.PI * Math.min(1, s * 1.05)), s * 0.75)); } mesh(P, new T.LatheGeometry(pts, 22), K.cream, x, 0, z); mesh(P, new T.TorusGeometry(0.23, 0.028, 8, 24), K.gold, x, 0.75, z).rotation.x = Math.PI / 2; cyl(P, 0.21, 0.21, 0.03, K.walnutD, x, 0.72, z, 16); };
-    const settee = (P, x, z, ry) => { const S2 = new T.Group(); S2.position.set(x, 0, z); S2.rotation.y = ry; P.add(S2);
+    const settee = (P, x, z, ry) => hallSlot(P, 'sofa', x, 0, z, ry, 1.1, () => settee0(P, x, z, ry));
+    const settee0 = (P, x, z, ry) => { const S2 = new T.Group(); S2.position.set(x, 0, z); S2.rotation.y = ry; P.add(S2);
       box(S2, 1.75, 0.14, 0.74, K.walnutD, 0, 0.33, 0); box(S2, 1.6, 0.15, 0.62, K.velvet, 0, 0.47, 0.03); box(S2, 1.66, 0.6, 0.14, K.velvet, 0, 0.78, -0.31); box(S2, 1.7, 0.05, 0.16, K.gold, 0, 1.1, -0.31);
       for (const s of [-1, 1]) { box(S2, 0.13, 0.3, 0.7, K.velvet, s * 0.82, 0.58, 0); box(S2, 0.15, 0.04, 0.72, K.gold, s * 0.82, 0.74, 0); for (const zz of [-0.3, 0.3]) cone(S2, 0.035, 0.26, K.gold, s * 0.78, 0.13, zz).rotation.x = Math.PI; } };
     const floralTable = (P, x, z, r) => { const pts = []; for (let i = 0; i <= 10; i++) { const s = i / 10; pts.push(new T.Vector2(0.1 + 0.18 * Math.pow(1 - s, 2.2) + (s > 0.9 ? 0.06 : 0), s * 0.74)); } mesh(P, new T.LatheGeometry(pts, 24), K.gold, x, 0, z); cyl(P, r, r, 0.06, K.marble, x, 0.77, z, 40); mesh(P, new T.TorusGeometry(r, 0.025, 6, 40), K.gold, x, 0.77, z).rotation.x = Math.PI / 2;
@@ -970,14 +973,15 @@ const SIGNS = {
         painting(G, c, 3.7, 0, 2.2, 2.2, c < 0 ? 'b01' : 'b02');
         candle(G, c - 1.4, 2.04, 0.28); candle(G, c + 1.4, 2.04, 0.28);
         box(G, 0.34, 0.42, 0.18, K.walnutD, c, 2.25, 0.28); mesh(G, new T.CircleGeometry(0.12, 24), K.page, c, 2.29, 0.372); box(G, 0.38, 0.04, 0.2, K.gold, c, 2.47, 0.28);
-        vase(G, c - 0.75, 2.04, 0.3, 0.55); vase(G, c + 0.75, 2.04, 0.3, 0.55);
+        for (const dx of [-0.8, 0.8]) hallSlot(G, 'vase', c + dx, 2.04, 0.3, 0, 0.75, () => vase(G, c + dx, 2.04, 0.3, 0.55));
         solid(G, c - 1.75, c + 1.75, 0, 1.0);
         // 소파 자리: 크림 러그 · 마주 보는 소파 2개 · 대리석 탁자
         { const rg = new T.Mesh(new T.PlaneGeometry(4.8, 3.9), std({ map: rugTex('#efe3c8', '#bf9440'), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); rg.rotation.x = -Math.PI / 2; rg.position.set(c, 0.012, 3.3); G.add(rg); }
         settee(G, c - 1.6, 3.3, Math.PI / 2); settee(G, c + 1.6, 3.3, -Math.PI / 2);
+        hallSlot(G, 'armchair', c, 0, 5.05, Math.PI, 1.05);
         box(G, 1.2, 0.05, 0.7, K.marble, c, 0.46, 3.3); box(G, 1.1, 0.06, 0.6, K.gold, c, 0.41, 3.3); for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(G, 0.025, 0.025, 0.4, K.gold, c + sx * 0.5, 0.2, 3.3 + sz * 0.26, 6);
         vase(G, c, 0.485, 3.3, 0.5); flower(G, c, 0.78, 3.3, 0.14, 12, FL);
-        solid(G, c - 2.1, c + 2.1, 2.8, 3.8);
+        solid(G, c - 2.1, c + 2.1, 2.8, 3.8); solid(G, c - 0.5, c + 0.5, 4.6, 5.5);
       }
       // 바깥쪽 벽 칸: 콘솔 테이블 + 거울, 구석 야자 화분
       for (const x of [-16.8, 16.8]) { console2(G, x, 0, x < 0 ? 'b09' : 'b13'); solid(G, x - 0.9, x + 0.9, 0, 0.55); }
@@ -1013,7 +1017,69 @@ const SIGNS = {
     { const G = station(1); console2(G, -8.57, 0, 'b19'); painting(G, 8.57, 2.75, 0, 1.9, 1.9, 'b36'); solid(G, -9.45, -7.7, 0, 0.55); palm(G, 13.9, 0.8); solid(G, 13.5, 14.3, 0.4, 1.2); }
     { const G = new T.Group(); G.position.set(0, Y, 0); hallG.add(G); floralTable(G, 15.6, -23.4, 0.55); hallRects.push([15.0, 16.2, -24.0, -22.8]); }
 
+    // -- 바닥: 맵 실내 바닥 면이 아래를 보고 있어 바깥 흰 바닥이 보였음 → 체크 대리석 바닥 판을 새로 깖 (UV = 미터) --
+    { const ge = new T.PlaneGeometry(H.x1 - H.x0, H.z1 - H.z0); ge.rotateX(-Math.PI / 2); const p = ge.attributes.position, uv = ge.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i), -p.getZ(i));
+      const fl = new T.Mesh(ge, M.M_int_floor); fl.position.set((H.x0 + H.x1) / 2, Y + 0.012, (H.z0 + H.z1) / 2); fl.receiveShadow = true; hallG.add(fl); }
+    // -- 대리석 받침대 + 흉상 (입구 쪽 2 · 계단 앞 2) --
+    { const G = new T.Group(); G.position.set(0, Y, 0); hallG.add(G);
+      const prof = [[0.32, 0], [0.32, 0.1], [0.27, 0.14], [0.27, 0.18], [0.2, 0.24], [0.17, 0.32], [0.16, 0.9], [0.19, 0.96], [0.25, 1.0], [0.27, 1.06], [0.27, 1.12], [0, 1.12]].map(([r, y]) => new T.Vector2(r, y));
+      const pg = new T.LatheGeometry(prof, 24);
+      for (const [x, z] of [[-3.4, -23.6], [3.4, -23.6], [-3.6, -37.6], [3.6, -37.6]]) {
+        mesh(G, pg, K.marble, x, 0, z); const r1 = mesh(G, new T.TorusGeometry(0.17, 0.018, 6, 24), K.gold, x, 0.92, z); r1.rotation.x = Math.PI / 2; const r2 = mesh(G, new T.TorusGeometry(0.28, 0.016, 6, 24), K.gold, x, 0.13, z); r2.rotation.x = Math.PI / 2;
+        hallSlot(G, 'bust', x, 1.12, z, x < 0 ? 0.5 : -0.5, 1.55); hallRects.push([x - 0.36, x + 0.36, z - 0.36, z + 0.36]);
+      } }
+    // -- 계단 양옆 뒷벽 괘종시계 --
+    { const G = new T.Group(); G.position.set(0, Y, H.z0); hallG.add(G); for (const x of [-7.1, 7.1]) { hallSlot(G, 'clock', x, 0, 0.32, 0, 1.15); hallRects.push([x - 0.45, x + 0.45, H.z0, H.z0 + 0.7]); } }
+    // -- 정면 큰 아치 2곳: 진홍 벨벳 커튼(금 술 끈으로 묶음) + 금 커튼봉 + 늘어진 휘장 --
+    { const velT = artTex('wh-velvet-d.jpg', true, 1), velN = artTex('wh-velvet-n.jpg', false, 1);
+      const VEL = std({ map: velT, normalMap: velN, color: 0x9c1424, roughness: 0.9, side: T.DoubleSide, emissive: 0x2a0408, emissiveIntensity: 0.4 });
+      const zw = H.z1 - 0.06, top = 11.75, Yt = top;
+      // 한 폭: outer = 벽 쪽 가장자리 x, dir = 열린 쪽 방향(+1/-1). 묶은 높이에서 폭이 줄고 아래로 다시 퍼짐 + 주름
+      const panel = (outer, dir, w, h) => {
+        const NU = 28, NV = 40, pos = [], uv = [], idx = [], ty = 3.0;
+        for (let j = 0; j <= NV; j++) { const y = h * j / NV;
+          const f = y > ty ? 0.32 + 0.68 * Math.pow((y - ty) / (h - ty), 0.85) : 0.32 + 0.4 * Math.pow(1 - y / ty, 1.6);
+          for (let i = 0; i <= NU; i++) { const u = i / NU, x = outer + dir * u * w * f; const fold = (0.05 + 0.1 * (1 - f)) * (0.5 + 0.5 * Math.sin(u * Math.PI * 2 * 7 + y * 0.05)); pos.push(x, Y + y, zw - 0.08 - fold); uv.push(u * w * 1.2, y * 0.8); } }
+        for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * (NU + 1) + i, b = a + NU + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+        const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals();
+        hallG.add(new T.Mesh(ge, VEL));
+        // 금 술 끈 + 술
+        const tx = outer + dir * w * 0.32 * 0.5; const tb = new T.Mesh(new T.TorusGeometry(0.2, 0.035, 6, 16), K.gold); tb.position.set(tx, Y + ty, zw - 0.2); tb.scale.set(1.6, 0.5, 1); hallG.add(tb);
+        cyl(hallG, 0.05, 0.09, 0.32, K.gold, tx + dir * 0.28, Y + ty - 0.3, zw - 0.28, 10);
+      };
+      // 휘장: 아치 위를 가로지르며 가운데가 늘어진 천
+      const swag = (a, b) => { const NU = 40, NV = 6, pos = [], uv = [], idx = [], W = b - a;
+        for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const u = i / NU, v = j / NV, sag = 0.45 * Math.abs(Math.sin(Math.PI * 2 * u)) + 0.25 * Math.sin(Math.PI * u); const y = Yt - 0.1 - (1 - v) * (0.55 + sag); pos.push(a + u * W, y, zw - 0.14 - 0.12 * Math.sin(Math.PI * u) * (1 - v) - 0.04 * Math.sin(u * 60)); uv.push(u * W, v); }
+        for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const p0 = j * (NU + 1) + i, p1 = p0 + NU + 1; idx.push(p0, p0 + 1, p1, p0 + 1, p1 + 1, p1); }
+        const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals(); hallG.add(new T.Mesh(ge, VEL)); };
+      for (const [a, b] of [[-19.88, -12.04], [12.04, 19.88]]) {
+        const rod = cyl(hallG, 0.045, 0.045, b - a + 2.0, K.gold, (a + b) / 2, Y + Yt, zw - 0.12, 10); rod.rotation.z = Math.PI / 2;
+        for (const e of [a - 1.0, b + 1.0]) { sph(hallG, 0.11, K.gold, e, Y + Yt, zw - 0.12); cone(hallG, 0.07, 0.2, K.gold, e + Math.sign(e - (a + b) / 2) * 0.16, Y + Yt, zw - 0.12).rotation.z = -Math.sign(e - (a + b) / 2) * Math.PI / 2; }
+        panel(a - 0.85, 1, 1.75, Yt - 0.05); panel(b + 0.85, -1, 1.75, Yt - 0.05); swag(a - 0.9, b + 0.9);
+      } }
+
     mergeHall();
+    hallProps();
+  }
+  // 실내 실사 가구 (2026-12-09, Poly Haven CC0: Sofa_01 · ArmChair_01 · ClassicConsole_01 · vintage_grandfather_clock_01 · marble_bust_01 · antique_ceramic_vase_01)
+  // hallSlot = 자리만 적어 두고, mergeHall 뒤에 종류별 InstancedMesh 하나로 그림. 모델을 못 받으면 fb(옛 상자 가구)를 만듦
+  const hallSlots = [];
+  function hallSlot(P, kind, x, y, z, ry = 0, k = 1, fb = null) { hallSlots.push({ P, kind, x, y, z, ry, k, fb }); }
+  const HALL_GLB = { sofa: 'wh-sofa-v1.glb', armchair: 'wh-armchair-v1.glb', console: 'wh-console-v1.glb', clock: 'wh-clock-v1.glb', bust: 'wh-bust-v1.glb', vase: 'wh-vase-v1.glb' };
+  function hallProps() {
+    hallG.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(hallG.matrixWorld).invert(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
+    const kinds = [...new Set(hallSlots.map((s) => s.kind))];
+    modelState.hallProps = 'loading'; let left = kinds.length, bad = 0;
+    for (const kind of kinds) {
+      const list = hallSlots.filter((s) => s.kind === kind);
+      ldGlb(HALL_GLB[kind]).then((g) => {
+        const parts = glbParts(g);
+        for (const p of parts) { const m = p.mat; if (m.map) { m.emissive = new T.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = kind === 'bust' ? 0.12 : 0.08; } m.envMapIntensity = 1.2; if (kind === 'sofa' || kind === 'armchair') { if (/wood|frame/i.test(p.name) === false) m.color = new T.Color(0xfff0d8); } if (/glass/i.test(p.name)) { m.transparent = true; m.opacity = 0.25; m.depthWrite = false; } }
+        const mats = list.map((s) => { s.P.updateMatrixWorld(true); return new T.Matrix4().multiplyMatrices(inv, s.P.matrixWorld).multiply(new T.Matrix4().compose(v.set(s.x, s.y, s.z), q.setFromEuler(e.set(0, s.ry, 0)), sc.set(s.k, s.k, s.k))); });
+        instAll(parts, mats, { parent: hallG, shadow: false });
+      }).catch((err) => { console.warn('[theme4] hall prop', kind, err); bad++; for (const s of list) s.fb?.(); }).finally(() => { if (--left === 0) modelState.hallProps = bad ? 'partial' : 'ok'; });
+    }
   }
   // 백악관 실내 가구를 재질별로 합침 (조각 수백 개 → 수십 개). 직원 · 유리 · 클릭 상자는 그대로 둠
   function mergeHall() {
