@@ -2524,8 +2524,10 @@ const SIGNS = {
     if (holo && holo.g.visible === !!(ov && !ov.inside)) holo.g.visible = !(ov && !ov.inside); // 위에서 볼 땐 펜타곤 홀로그램이 건물을 가려서 잠깐 숨김
     if (ov) { // 안내데스크 지도 보기: 화면 카메라만 목표 위치로 부드럽게 이동
       ovT = Math.min(1, ovT + dt * 1.25); const k = 1 - Math.pow(1 - ovT, 3);
-      camera.position.lerpVectors(ovFrom.p, ov.p, k); ovLook.lerpVectors(ovFrom.l, ov.l, k); camera.up.set(0, 1, 0); camera.lookAt(ovLook);
-      const fov = 2 * Math.atan(Math.tan(ov.fov * Math.PI / 360) * Math.max(1, 0.75 / camera.aspect)) * 180 / Math.PI;
+      // 세로 화면(모바일)에선 맵 전체가 들어오게 더 높이서 봄
+      const pk = ov.mode === 'all' && camera.aspect < 1.2 ? Math.min(2.2, 1.2 / camera.aspect) : 1; ovDir.copy(ov.p).sub(ov.l).multiplyScalar(pk).add(ov.l);
+      camera.position.lerpVectors(ovFrom.p, ovDir, k); ovLook.lerpVectors(ovFrom.l, ov.l, k); camera.up.set(0, 1, 0); camera.lookAt(ovLook);
+      const fov = pk > 1 ? ov.fov : 2 * Math.atan(Math.tan(ov.fov * Math.PI / 360) * Math.max(1, 0.75 / camera.aspect)) * 180 / Math.PI;
       if (Math.abs(camera.fov - fov) > 0.01) camera.fov = fov;
       camera.far = ov.inside ? 200 : 2400;
       const ins = ovInset ? ovInset() : null;
@@ -2631,7 +2633,7 @@ const SIGNS = {
     // 바깥 ↔ 봉안당(지도 밖에 지은 실내) 사이는 멀어서 그냥 날면 이상함 → 도착 지점 근처에서 짧게 내려앉기
     if (prevIn !== to.inside) { ovFrom.p.copy(ov.p).add(new T.Vector3(0, to.inside ? 2.5 : 70, to.inside ? 0 : 60)); ovFrom.l.copy(ov.l); }
     ovT = 0;
-    if (!ovFog && scene.fog) { ovFog = [scene.fog.near, scene.fog.far]; scene.fog.near = 420; scene.fog.far = 1700; }
+    if (!ovFog && scene.fog) { ovFog = [scene.fog.near, scene.fog.far]; scene.fog.near = 900; scene.fog.far = 2200; }
     const lb = ovLabels(); lb.visible = v.mode === 'all';
     for (const sp of lb.children) { const on = sp.userData.key === 'hall' + v.hall || sp.userData.key === 'desk'; if (on !== sp.userData.on) { sp.userData.on = on; sp.userData.draw(); } }
     return true;
