@@ -1263,7 +1263,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
 
   // ================= 계림 · 장가계 (동남): 돌기둥 봉우리 연못 + 둥근 봉우리 강 =================
   const KA = { n: [73, 30, 21, 16], s: [71, 80, 25, 15] };
-  const rockParts = { p: [], c: [] };
+  const rockParts = { p: [], c: [] }, karstPeaks = [];
   function rockColumn(x, z, R, H, o = {}) {
     // 둥근 봉우리(gl) 또는 돌기둥(zj): 층층이 흔들린 원통 + 꼭대기 숲색
     const segA = 11, segY = Math.max(8, Math.round(H / 2.2)), gl = !!o.gl, base = o.y ?? -1.2, seed = x * 0.37 + z * 0.21;
@@ -1277,8 +1277,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     }
     const topC = V[segY].reduce((s, p) => [s[0] + p[0] / (segA + 1), s[1] + p[1] / (segA + 1), s[2] + p[2] / (segA + 1)], [0, 0, 0]);
     for (let i = 0; i < segA; i++) { for (const p of [V[segY][i + 1], V[segY][i], [topC[0], topC[1] + R * 0.25, topC[2]]]) { rockParts.p.push(...p); rockParts.c.push(0.05, 0.11, 0.04); } }
-    if (!gl) { const nT = Math.max(1, Math.round(R * 0.9)); for (let k = 0; k < nT; k++) { const a = k * 2.4 + seed, r = R * 0.35 * Math.sqrt((k + 0.5) / nT); treeLists.small.push([topC[0] + Math.cos(a) * r, topC[1] - 0.3, topC[2] + Math.sin(a) * r, 0.42 + 0.12 * ((k * 3) % 3)]); } }
-    else for (let k = 0; k < 5; k++) { const a = k * 1.26 + seed; treeLists.small.push([x + Math.cos(a) * R * 0.45, base + H * 0.62, z + Math.sin(a) * R * 0.45, 0.5]); }
+    karstPeaks.push([x, z, R, H, gl, base]);
     return topC;
   }
   function karst() {
@@ -2001,9 +2000,81 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     // 바위 (정원 장식)
     { const rg = new T.DodecahedronGeometry(1, 0); const pos = rg.attributes.position; for (let i = 0; i < pos.count; i++) { pos.setY(i, pos.getY(i) * 0.7); pos.setX(i, pos.getX(i) * (1 + Math.sin(i) * 0.15)); } rg.computeVertexNormals();
       const rm = new T.MeshStandardMaterial({ map: loadTex(texUrl5('gw-rock-color.jpg'), 1), color: 0xb8b0a2, roughness: 0.95, flatShading: true });
-      const im = new T.InstancedMesh(rg, rm, rockLumps.length); rockLumps.forEach(([x, z, sc], i) => { e.set(rnd() * 0.4, rnd() * 6, rnd() * 0.3); q.setFromEuler(e); v.set(x, sc * 0.35, z); s.set(sc * 1.2, sc * 1.3, sc); m4.compose(v, q, s); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; scene.add(im); }
+      const im = new T.InstancedMesh(rg, rm, rockLumps.length); im.name = 't5-rocks-old'; rockLumps.forEach(([x, z, sc], i) => { e.set(rnd() * 0.4, rnd() * 6, rnd() * 0.3); q.setFromEuler(e); v.set(x, sc * 0.35, z); s.set(sc * 1.2, sc * 1.3, sc); m4.compose(v, q, s); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; scene.add(im); }
     // 계림 돌기둥 (정점 색 한 덩어리)
     if (rockParts.p.length) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(rockParts.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(rockParts.c, 3)); g.computeVertexNormals(); const m = new T.Mesh(g, M.rock); m.castShadow = true; m.receiveShadow = true; m.name = 't5-karst'; scene.add(m); }
+    // ---- 새 나무 · 바위: 모델 파일이 오면 단순 나무/바위를 바꿔 끼움 ----
+    {
+      const VH = { pine: 6.0, sch: 5.0, cyp: 6.2, willow: 4.6 };
+      const CARD = { pine: [0, 0.25, 1.1482, 1.1482], willow: [0.25, 0.5, 1.03, 1.03], sch: [0.5, 0.75, 1.1003, 1.1003], cyp: [0.75, 0.875, 0.515, 1.03] };
+      const VE = { pine: [], sch: [], cyp: [], willow: [] };
+      const addE = (list, t, k, far) => { for (const [x, y, z, sc] of list) { const sx = sc * k * VH[t]; VE[t].push([x, y, z, sx, sx * (0.9 + rnd() * 0.25), rnd() * 6.283, rnd(), far]); } };
+      addE(L.pine, 'pine', 1, false); addE(L.broad, 'sch', 1, false); addE(L.cypress, 'cyp', 1, false); addE(L.willow, 'willow', 1, false); addE(L.small, 'sch', 0.55, false);
+      for (const o of L.outer) addE([o], rnd() < 0.62 ? 'sch' : 'pine', 1, true);
+      // 바람 시계: 늘 유효한 숫자 (프레임 시간 값이 비는 경우가 있어 따로 둠)
+      const vegWind = { get value() { return (performance.now() * 0.001) % 3600; } };
+      const windify = (m) => { m.onBeforeCompile = (sh) => { sh.uniforms.tW = vegWind; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float tW;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3][0]*.13+instanceMatrix[3][2]*.07;\n#else\nfloat ph=0.;\n#endif\nfloat sw=max(0.,position.y-.25)*.025;transformed.x+=sin(tW*1.3+ph)*sw;transformed.z+=cos(tW*1.1+ph)*sw*.6;'); }; m.customProgramCacheKey = () => 'veg-wind'; return m; };
+      const cardGeo = (t) => { const [u0, u1, cw, ch] = CARD[t], P = [], U = [], N = [], I = []; for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3, ax = Math.cos(a) * cw / 2, az = Math.sin(a) * cw / 2, b = P.length / 3; P.push(-ax, 0, -az, ax, 0, az, ax, ch, az, -ax, ch, -az); U.push(u0, 0, u1, 0, u1, 1, u0, 1); for (let j = 0; j < 4; j++) N.push(0, 1, 0); I.push(b, b + 1, b + 2, b, b + 2, b + 3); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I); return g; };
+      const vegUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme5/${f}?v=1`;
+      const cardTex = new T.TextureLoader(LM).load(vegUrl('veg-cards-v1.webp')); cardTex.colorSpace = T.SRGBColorSpace; cardTex.anisotropy = 4;
+      new GLTFLoader(LM).load(vegUrl('veg-v1.glb'), (g) => {
+        const PM = {}; g.scene.traverse((o) => { if (o.isMesh) PM[o.name] = o; });
+        if (!PM.pine || !PM.cyp || !PM.sch || !PM.willow) { console.warn('[theme5] veg parts missing'); return; }
+        // 나무
+        for (const im of treeIMs) scene.remove(im);
+        treeIMs = [];
+        const cardMat = windify(new T.MeshStandardMaterial({ map: cardTex, alphaTest: 0.45, side: T.DoubleSide, roughness: 1, metalness: 0 }));
+        const sets = [];
+        for (const t of Object.keys(VE)) {
+          const arr = VE[t]; if (!arr.length) continue;
+          const nNear = arr.filter((a) => !a[7]).length;
+          const mats = new Float32Array(arr.length * 16), cols = new Float32Array(arr.length * 3), cols2 = new Float32Array(arr.length * 3);
+          arr.forEach(([x, y, z, sx, sy, ry, h], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); s.set(sx, sy, sx); m4.compose(v, q, s); m4.toArray(mats, i * 16); const tt = 0.9 + h * 0.18; c.setRGB(tt * (0.94 + h * 0.08), tt, tt * (0.9 + (1 - h) * 0.1)); c.toArray(cols, i * 3); c.multiplyScalar(1.12); c.toArray(cols2, i * 3); });
+          const hm = PM[t].material; hm.roughness = 0.92; hm.metalness = 0; windify(hm);
+          const hi = new T.InstancedMesh(PM[t].geometry, hm, Math.max(1, nNear)); hi.instanceColor = new T.InstancedBufferAttribute(new Float32Array(Math.max(1, nNear) * 3), 3); hi.castShadow = true; hi.receiveShadow = true; hi.name = 't5-trees'; hi.frustumCulled = false; scene.add(hi);
+          const cd = new T.InstancedMesh(cardGeo(t), cardMat, arr.length); cd.instanceColor = new T.InstancedBufferAttribute(new Float32Array(arr.length * 3), 3); cd.castShadow = false; cd.receiveShadow = false; cd.name = 't5-trees-card'; cd.frustumCulled = false; scene.add(cd);
+          treeIMs.push(hi, cd); sets.push({ arr, mats, cols, cols2, hi, cd });
+        }
+        const NEAR = 20 * 20;
+        const relod = () => {
+          for (const S6 of sets) {
+            let nh = 0, nc = 0; const ha = S6.hi.instanceMatrix.array, ca = S6.cd.instanceMatrix.array, hc = S6.hi.instanceColor.array, cc = S6.cd.instanceColor.array;
+            for (let i = 0; i < S6.arr.length; i++) { const it = S6.arr[i], dx = it[0] - player.x, dz = it[2] - player.z; if (!it[7] && dx * dx + dz * dz < NEAR) { ha.set(S6.mats.subarray(i * 16, i * 16 + 16), nh * 16); hc.set(S6.cols.subarray(i * 3, i * 3 + 3), nh * 3); nh++; } else { ca.set(S6.mats.subarray(i * 16, i * 16 + 16), nc * 16); cc.set(S6.cols2.subarray(i * 3, i * 3 + 3), nc * 3); nc++; } }
+            S6.hi.count = nh; S6.cd.count = nc;
+            for (const im of [S6.hi, S6.cd]) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
+          }
+          renderer.shadowMap.needsUpdate = true;
+        };
+        let lastK = '';
+        LODF.push(() => { const k = Math.round(player.x / 2) + ',' + Math.round(player.z / 2); if (k === lastK) return; lastK = k; relod(); });
+        relod();
+        // 계림 · 장가계 봉우리
+        if (PM.zhj && PM.gl && karstPeaks.length) {
+          const oldK = scene.getObjectByName('t5-karst'); if (oldK) scene.remove(oldK);
+          for (const [t, list] of [['zhj', karstPeaks.filter((p) => !p[4])], ['gl', karstPeaks.filter((p) => p[4])]]) {
+            if (!list.length) continue;
+            const src = PM[t]; src.geometry.computeBoundingBox(); const bb = src.geometry.boundingBox, wm = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+            src.material.roughness = 0.95; src.material.metalness = 0;
+            const im = new T.InstancedMesh(src.geometry, src.material, list.length);
+            list.forEach(([x, z, R, H, gl, base], i) => { const sxz = (2 * R * (gl ? 1.05 : 1.2)) / wm; e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, base, z); s.set(sxz, gl ? H * 0.82 : H + R * 0.3, sxz); m4.compose(v, q, s); im.setMatrixAt(i, m4); });
+            im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; im.name = 't5-karst-' + t; scene.add(im);
+          }
+        }
+        // 정원 바위: 태호석 · 바위 덩어리
+        if (PM.taihu && PM.bld && rockLumps.length) {
+          const oldR = scene.getObjectByName('t5-rocks-old'); if (oldR) scene.remove(oldR);
+          const rk = { taihu: [], bld: [] }; rockLumps.forEach((r, i) => (i % 2 ? rk.bld : rk.taihu).push(r));
+          for (const t of ['taihu', 'bld']) {
+            const list = rk[t]; if (!list.length) continue;
+            const src = PM[t]; src.material.roughness = 0.95; src.material.metalness = 0;
+            const im = new T.InstancedMesh(src.geometry, src.material, list.length);
+            list.forEach(([x, z, r], i) => { const sc = t === 'taihu' ? r * 2.3 : r * 1.0; e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, -0.05, z); s.set(sc, sc, sc); m4.compose(v, q, s); im.setMatrixAt(i, m4); });
+            im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; im.name = 't5-rocks-' + t; scene.add(im);
+          }
+        }
+        renderer.shadowMap.needsUpdate = true;
+      }, undefined, (err) => console.warn('[theme5] veg model', err));
+    }
     // 화단 꽃
     if (flowerPts.length) { const fp = [], fc = []; for (let i = 0; i < flowerPts.length; i += 4) { fp.push(flowerPts[i], flowerPts[i + 1], flowerPts[i + 2]); const red = flowerPts[i + 3]; fc.push(red ? 0.95 : 1.0, red ? 0.25 : 0.78, red ? 0.2 : 0.2); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(fp, 3)); g.setAttribute('color', new T.Float32BufferAttribute(fc, 3)); const p = new T.Points(g, new T.PointsMaterial({ size: 0.22, vertexColors: true, sizeAttenuation: true })); p.name = 't5-flowers'; scene.add(p); }
     LAY.treeCount = total; LAY.rockCount = rockLumps.length;
