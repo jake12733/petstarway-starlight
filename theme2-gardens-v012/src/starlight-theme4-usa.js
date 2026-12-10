@@ -3,7 +3,7 @@
 // 맵(땅·백악관·빌딩·다리)은 Blender(tmp/scripts/t4_map.py) → assets/theme4/models/map-v1.glb. 재질 이름(M_*)으로 여기서 질감을 입힘.
 // 여신상·분수·샹들리에·택시는 Tripo 3D 모델(assets/theme4/models/<이름>-v1.glb). 없으면 그냥 빼고 보여 줌.
 // 좌표: x 동쪽, y 위, z 남쪽(입구). 캐릭터 이동·카메라는 테마2·3과 같은 방식.
-import { makeVisitor, measuredCharacter } from './actors.js';
+import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { mergeGeometries } from '../vendor/jsm/utils/BufferGeometryUtils.js';

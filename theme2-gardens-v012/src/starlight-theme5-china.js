@@ -6,7 +6,7 @@
 // 바깥: 성곽 둘레 대도시(창문 불빛 셰이더) → 먼 산맥 능선 위 만리장성.
 // 모두 이 파일에서 코드로 만듦(Poly Haven CC0 질감 + 캔버스 그림). 실제 상표 · 로고 · 글자 그림 없음.
 // 좌표: x 동쪽, y 위, z 남쪽(+z = 남쪽, 천안문 광장 쪽). 단위 m.
-import { makeVisitor, measuredCharacter } from './actors.js';
+import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { Water } from '../vendor/jsm/objects/Water.js';
 
