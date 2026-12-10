@@ -733,6 +733,61 @@ const SIGNS = {
 
   // ---------- 백악관 실내 (2026-12-09 태현님 요청: 납골당 칸을 없애고 안내데스크 · 추억 공방) ----------
   // 서쪽 벽 = 안내데스크 (네이비 + 금테 반원 카운터, 별 문장 벽, 안내 직원)
+  // ---- 손님이 만든 장난감 전시 (백악관 추억 공방 유리 진열장 · 선반, 2026-12-10) ----
+  // 테마2 refreshShopToys와 같은 방식: 로그인한 사람의 장난감(/api/shop/mine)을 공방 앞에 오면 불러와 칸에 놓음
+  const showSlots = []; let toyMaker = null, showRoot = null, showKey = null, showBusy = false, showLast = 0, showNear = false, showHinted = false;
+  const SHOW_HINT = ['🧸 공방에서 장난감을 만들면 이 유리 진열장에 전시돼요.', '🧸 Toys you make in the workshop are displayed in these glass cases.', '🧸 工房で作ったおもちゃはこのガラスケースに展示されます。', '🧸 在工坊制作的玩具会展示在这些玻璃展柜里。', '🧸 在工坊製作的玩具會展示在這些玻璃展櫃裡。', '🧸 Los juguetes que hagas en el taller se exhiben en estas vitrinas.', '🧸 Les jouets créés à l’atelier sont exposés dans ces vitrines.', '🧸 In der Werkstatt gemachte Spielzeuge werden in diesen Vitrinen ausgestellt.', '🧸 Đồ chơi làm ở xưởng sẽ được trưng bày trong các tủ kính này.'];
+  function showClear() { if (showRoot) { showRoot.parent?.remove(showRoot); showRoot = null; } }
+  function showGroup(name) { showClear(); showRoot = new T.Group(); showRoot.name = name; (hallG || scene).add(showRoot); return showRoot; }
+  function placeShowToy(model, s) {
+    model.updateMatrixWorld(true);
+    const b = new T.Box3().setFromObject(model), size = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3());
+    const big = Math.max(size.x, size.y, size.z);
+    if (!(big > 0) || !Number.isFinite(big)) return null;
+    model.position.sub(new T.Vector3(c.x, b.min.y, c.z));
+    const inner = new T.Group(); inner.add(model); inner.scale.setScalar(s.max / big);
+    const g = new T.Group(); g.add(inner); g.position.set(s.x, s.y + 0.002, s.z); g.rotation.y = s.ry;
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+    return g;
+  }
+  async function refreshShowcase(force) {
+    if (showBusy || !hallG || !showSlots.length || showKey === 'demo') return null;
+    const now = performance.now();
+    if (!force && now - showLast < 15000) return null;
+    showLast = now; showBusy = true;
+    try {
+      const [{ client }, { loadToyModel }] = await Promise.all([import('./local-demo.js'), import('./toy-model.js')]);
+      let toys = [];
+      if (client.sub) { try { const j = await (await client.api('/api/shop/mine', { timeoutMs: 15000 })).json(); toys = Array.isArray(j?.toys) ? j.toys : []; } catch (e) { console.warn('[theme4] showcase list', e?.message || e); } }
+      const list = toys.slice(0, Math.min(40, showSlots.length));
+      const key = (client.sub || '') + ':' + list.map((t) => t.id).join(',');
+      if (key === showKey) return list.length;
+      showKey = key;
+      const root = showGroup('t4-showcase-toys'), api = { api: (p, o) => client.api(p, { timeoutMs: 15000, ...o }) };
+      for (let i = 0; i < list.length; i++) {
+        try { const m = await loadToyModel(api, list[i]); if (root !== showRoot) break; const g = placeShowToy(m, showSlots[i]); if (g) { g.userData.toyName = list[i].name; root.add(g); } }
+        catch (e) { console.warn('[theme4] toy load failed', list[i]?.id, e?.message || e); }
+      }
+      return list.length;
+    } catch (e) { console.warn('[theme4] showcase', e?.message || e); return null; }
+    finally { showBusy = false; }
+  }
+  // 미리보기 점검용: 칸마다 예시 장난감(절차 모형)을 놓아 배치 확인. 0이면 지움
+  function showcaseDemo(n = 40) {
+    if (!n) { showKey = null; showClear(); return 0; }
+    if (!hallG || !toyMaker) return 0;
+    showKey = 'demo'; const root = showGroup('t4-showcase-demo'), k = Math.min(n, showSlots.length);
+    for (let i = 0; i < k; i++) { const s = showSlots[i], P = new T.Group(); P.position.set(s.x, s.y, s.z); P.rotation.y = s.ry; P.scale.setScalar(s.max / 0.46); toyMaker(P, i % 6, 0, 0, 0, i); root.add(P); }
+    return k;
+  }
+  window.addEventListener('petstarway-account-ready', () => { if (showKey !== 'demo') { showKey = null; showLast = 0; } });
+  window.addEventListener('petstarway-account-clear', () => { if (showKey !== 'demo') { showKey = null; showClear(); } });
+  function showTick() {
+    if (facKey.startsWith('shop')) {
+      if (!showNear) { showNear = true; refreshShowcase(true).then((n) => { if (n === 0 && !showHinted) { showHinted = true; notify(SHOW_HINT[langIdx()] || SHOW_HINT[0]); } }); }
+      else refreshShowcase(false);
+    } else showNear = false;
+  }
   // 동쪽 벽 = 추억 공방 (호두나무 진열장 + 장난감, 작업대, 유리 진열장, 공방 직원)
   // 나머지 벽 = 흰 벽기둥 + 금테 몰딩 판 + 벽등, 앞쪽 오른편 = 방명록대. 다 만든 뒤 같은 재질끼리 합쳐 그리기 횟수를 줄임.
   function hallInterior() {
@@ -885,15 +940,24 @@ const SIGNS = {
       for (let i = 0; i < 4; i++) { const t = cyl(G, 0.01, 0.01, 0.24, K.walnutD, 0.2 + i * 0.1, BY + 0.055, BZ + 0.42, 6); t.rotation.z = Math.PI / 2; t.rotation.y = 0.25 * i; }
       { cyl(G, 0.1, 0.12, 0.03, K.gold, 1.45, BY + 0.06, BZ + 0.35); const a1 = cyl(G, 0.014, 0.014, 0.5, K.gold, 1.45, BY + 0.3, BZ + 0.35, 8); a1.rotation.z = 0.25; cyl(G, 0.05, 0.11, 0.14, K.shade, 1.36, BY + 0.58, BZ + 0.35, 18); glow(G, 1.36, BY + 0.55, BZ + 0.35, 1.0); }
       for (const sx of [-1, 1]) { const x = sx * 0.85, z = BZ + 1.15; cyl(G, 0.22, 0.22, 0.08, K.velvet, x, 0.66, z, 20); mesh(G, new T.TorusGeometry(0.22, 0.02, 6, 24), K.gold, x, 0.62, z).rotation.x = Math.PI / 2; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.6, l = cyl(G, 0.018, 0.018, 0.62, K.gold, x + Math.cos(a) * 0.15, 0.31, z + Math.sin(a) * 0.15, 6); l.rotation.set(Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12); } solid(G, x - 0.28, x + 0.28, z - 0.28, z + 0.28); }
-      // 유리 진열장 2개 (받침 + 금 모서리 + 안에 피규어)
-      for (const sx of [-1, 1]) { const vx = sx * 4.25, vz = 3.15;
+      // 유리 진열장 6개 (2026-12-10 태현님 요청: 테마2처럼 손님이 만든 장난감을 전시)
+      // 작업대 양옆으로 3줄씩, 가운데는 작업대로 가는 통로. 진열장마다 3칸(가운데 받침 위 1 + 양옆 2) → 18칸
+      // 그 다음 뒷벽 호두나무 선반 2단(6칸 × 2개 × 2단 = 24칸) → 최대 40칸 (테마2와 같음). showSlots = 월드 좌표
+      const slotAt = (lx, y, lz, max, k) => { G.updateMatrixWorld(true); const p = new T.Vector3(lx, y, lz).applyMatrix4(G.matrixWorld); showSlots.push({ x: p.x, y: p.y, z: p.z, max, k, ry: -Math.PI / 2 }); };
+      for (const vz of [3.15, 5.25, 7.35]) for (const sx of [-1, 1]) { const vx = sx * 4.25;
         box(G, 1.5, 0.82, 0.92, K.walnutD, vx, 0.41, vz); box(G, 1.56, 0.04, 0.98, K.marble, vx, 0.84, vz);
+        box(G, 1.52, 0.03, 0.94, K.gold, vx, 0.13, vz);
+        box(G, 0.02, 0.14, 0.46, K.gold, vx - sx * 0.756, 0.6, vz);
         const gl = box(G, 1.42, 0.78, 0.84, glass, vx, 1.25, vz); gl.renderOrder = 3;
         for (const ox of [-0.71, 0.71]) for (const oz of [-0.42, 0.42]) box(G, 0.03, 0.8, 0.03, K.gold, vx + ox, 1.25, vz + oz);
         box(G, 1.5, 0.05, 0.92, K.walnutD, vx, 1.665, vz);
+        box(G, 1.3, 0.012, 0.03, K.led, vx, 1.634, vz);
         box(G, 0.4, 0.1, 0.4, K.cream, vx, 0.91, vz);
-        glow(G, vx, 1.5, vz, 0.8);
-        solid(G, vx - 0.8, vx + 0.8, vz - 0.5, vz + 0.5); hit(G, 1.6, 1.7, 1.0, vx, 0.85, vz, 'shop'); }
+        glow(G, vx, 1.6, vz, 0.55);
+        solid(G, vx - 0.8, vx + 0.8, vz - 0.5, vz + 0.5); hit(G, 1.6, 1.7, 1.0, vx, 0.85, vz, 'shop');
+        slotAt(vx, 0.962, vz, 0.42, 'vitrine'); slotAt(vx - 0.47, 0.862, vz, 0.34, 'vitrine'); slotAt(vx + 0.47, 0.862, vz, 0.34, 'vitrine'); }
+      for (const y of [2.127, 3.277]) for (let i = 0; i < 6; i++) for (const o of [-0.4, 0.4]) slotAt(-W2 / 2 + W2 / 12 + i * W2 / 6 + o, y, Z0 + Dp / 2 + 0.03, 0.4, 'shelf');
+      toyMaker = toy;
       rug(G, 8.4, 4.4, 3.3, rugTex('#5b1a24', '#d4ab52'));
       staffAt(G, '#7a4a32', 0.15, 2.2, () => (SIGNS.staffShop[langIdx()] || SIGNS.staffShop[0]));
       solid(G, -5.95, 5.95, 0, 0.8); solid(G, -1.95, 1.95, 1.5, 4.08);
@@ -2553,6 +2617,7 @@ const SIGNS = {
     if (!phInside && hallFlames.length && Math.abs(player.x) < 40 && player.z < 0) for (const f of hallFlames) { const k = 0.88 + Math.sin(t * 9 + f.ph) * 0.08 + Math.sin(t * 23 + f.ph * 2) * 0.05; f.s.scale.set(f.w * (1.9 - k), f.h * k, 1); }
     setWhere(whereName());
     facBarSet(facNear());
+    showTick();
     // 전광판: 홍보 그림 · 영상 갱신 (ledUpdate)
     if (ledCanvases.length && !phInside) ledUpdate(t);
     const fl = 0.85 + Math.sin(t * 2.1) * 0.08; for (const l of lightsInside) l.intensity = 40 * fl; if (pgDoorLit && !phInside && lightsInside.length) lightsInside[lightsInside.length - 1].intensity = 5 * fl; // 문 앞 빌린 등은 은은하게
@@ -2683,5 +2748,5 @@ const SIGNS = {
 
   function topView(on) { if (!built) return; if (on) { camera.position.set(0, 160, 0); camera.up.set(0, 0, -1); camera.lookAt(0, 0, 0); } else camera.up.set(0, 1, 0); }
 
-  return { get active() { return active; }, setActive, whenReady, spots: USA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, get hallMergeInfo() { return hallMergeInfo; }, hallRects, layout: USA, surfaceAt, blocked, topView, deskView, seatList, goSeat, get deskMode() { return ov ? ov.mode : null; }, renderOnly: () => built && renderer.render(scene, camera), modelState, get scene() { return scene; }, get phMergeInfo() { return phMergeInfo; }, get camera() { return camera; }, player };
+  return { get active() { return active; }, setActive, whenReady, spots: USA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, get hallMergeInfo() { return hallMergeInfo; }, hallRects, layout: USA, surfaceAt, blocked, topView, deskView, seatList, goSeat, showcaseDemo, refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; }, renderOnly: () => built && renderer.render(scene, camera), modelState, get scene() { return scene; }, get phMergeInfo() { return phMergeInfo; }, get camera() { return camera; }, player };
 }
