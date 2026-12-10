@@ -88,7 +88,7 @@ export const CHINA_SPOTS = [
   { id: 'bund', label: '🌃 와이탄 · 동방명주', x: 22, z: -114, look: [45, -300] },
 ];
 
-export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '5층', nickname = null, onFacility = () => {} }) {
+export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '5층', nickname = null, onFacility = () => {}, onSeat = () => false }) {
   const C = CHINA, FT = C.fort;
   let built = false, active = false, scene, camera, visitor = null, sun = null, hemi = null, prevR = null, saved = null, playerTag = null;
   let mapReady = false, holdRender = false, terrainErr = null;
@@ -2551,7 +2551,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       if (p.kind === 'niche') {
         if (h.distance > 18) return false;
         const n = NICHES.find((v) => v.inst === h.instanceId); if (!n) return false;
-        selected = n; markSeat(n); notify(MSG.niche[langIdx()](n)); return true;
+        selected = n; markSeat(n);
+        // 칸을 누르면 바로 자리 등록 · 결제 패널 (안내데스크와 같은 결제 길)
+        if (onSeat(n.id)) return true;
+        notify(MSG.niche[langIdx()](n)); return true;
       }
       if (p.kind === 'desk' || p.kind === 'shop') { if (h.distance > 22) return false; onFacility(p.kind); return true; }
       if (p.kind === 'burner') { if (h.distance < 30) { notify(MSG.burner[langIdx()]); return true; } return false; }
