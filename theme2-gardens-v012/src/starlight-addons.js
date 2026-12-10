@@ -10,7 +10,7 @@
  * 8. SNS 공유 카드 저장 (실제 3D 정원 캡처 + 9:16/1:1 템플릿 PNG 다운로드)
  */
 
-import { mountStarlightSocial } from './starlight-social.js?v=20261210t5w';
+import { mountStarlightSocial } from './starlight-social.js?v=20261211t5w2';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261206bb1';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261206th1';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261206ld1';

@@ -1272,6 +1272,7 @@ export function mountStarlightSocial({
   // 빈자리를 누르면 바로 자리 등록(로그인 → 사진·이름 → 결제) 길로 (2026-12-11)
   const nicheRegBtn = nichePillWrap.querySelector('#slNicheRegBtn');
   let activeRegisterFn = null;
+  let activePillEmpty = false;
 
   let activePillSlot = null;
   let activePillPet = null;
@@ -1291,7 +1292,10 @@ export function mountStarlightSocial({
     activePillLocked = locked;
     activeOpenDetailFn = openDetail;
     activePillPet = resolvePetForSlot(slot, data);
-    nichePillWrap.querySelector('#slNichePillName').textContent = activePillPet.name;
+    activePillEmpty = emptySeat;
+    // 빈자리에는 샘플 아이 이름 대신 '빈자리' 표시 (2026-12-11)
+    nichePillWrap.querySelector('#slNichePillName').textContent = emptySeat ? '빈자리' : activePillPet.name;
+    nichePillWrap.querySelector('.sl-niche-pill-hint').textContent = emptySeat ? '등록 가능 ›' : '사진·촛불 ›';
     nicheDetailBtn.hidden = !openDetail;
     if (screenX !== null && screenY !== null) {
       nichePillWrap.classList.remove('is-anchored-center');
@@ -1326,6 +1330,12 @@ export function mountStarlightSocial({
   nicheNamePill.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!activePillPet) return;
+    if (activePillEmpty) {
+      const fn = activeRegisterFn || activeOpenDetailFn;
+      hideNicheNamePill();
+      if (fn) fn();
+      return;
+    }
     const targetPet = activePillPet;
     hideNicheNamePill();
     openMemorialGallery(targetPet);
