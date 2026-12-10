@@ -26,7 +26,7 @@
 <div id="toast"></div>
 <script type="module">
 import * as T from './vendor/three.module.js';
-import { createChinaWall, CHINA_SPOTS } from './src/starlight-theme5-china.js?v=20261210t5m';
+import { createChinaWall, CHINA_SPOTS } from './src/starlight-theme5-china.js?v=20261210t5n';
 const cv = document.getElementById('c');
 const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -38,9 +38,9 @@ const notify = (m) => { toast.textContent = m; toast.classList.add('on'); clearT
 const q = new URLSearchParams(location.search);
 const cn = createChinaWall({ T, renderer, canvas: cv, notify, getZoom: () => zoom, getLook: () => ({ yaw, pitch }), setLook: (y, p) => { yaw = y; pitch = p; }, setWhere: (t) => { const w = document.getElementById('where'); if (w.textContent !== t) w.textContent = t; }, onFacility: (id) => (id === 'shop' ? notify('🧸 추억 공방: 장난감 만들기는 본 사이트(테마 엘리베이터 5층)에서 열려요.') : openDesk()) });
 let desk = null, deskMod = null;
-const deskLoad = () => deskMod || (deskMod = import('./src/theme5-desk.js?v=20261210t5m'));
+const deskLoad = () => deskMod || (deskMod = import('./src/theme5-desk.js?v=20261210t5n'));
 function openDesk() { deskLoad().then((m) => { desk = desk || m.createChinaDesk({ china: cn, notify }); desk.open(); }).catch((e) => notify('안내데스크를 열지 못했어요: ' + (e?.message || e))); }
-if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20261210t5m').then((m) => m.finishUsaPay(notify));
+if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20261210t5n').then((m) => m.finishUsaPay(notify));
 cn.setActive(true);
 let ready = false;
 cn.whenReady((f) => { document.getElementById('where').textContent = '불러오는 중… ' + Math.round(f * 100) + '%'; }).then(() => { ready = true; cn.setActive(false); cn.setActive(true); if (q.has('spot')) cn.goSpot(q.get('spot')); if (q.get('desk') === '1') openDesk(); if (q.has('x')) { cn.player.x = +q.get('x'); cn.player.z = +q.get('z'); cn.player.y = cn.surfaceAt(cn.player.x, cn.player.z); yaw = +(q.get('yaw') || 0); pitch = +(q.get('pitch') || 0); } });
