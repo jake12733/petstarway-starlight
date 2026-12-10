@@ -10,7 +10,7 @@
  * 8. SNS 공유 카드 저장 (실제 3D 정원 캡처 + 9:16/1:1 템플릿 PNG 다운로드)
  */
 
-import { mountStarlightSocial } from './starlight-social.js?v=20261206npc1';
+import { mountStarlightSocial } from './starlight-social.js?v=20261210t5w';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261206bb1';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261206th1';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261206ld1';
@@ -20,7 +20,7 @@ import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, app
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { SOMANG_PROFILE } from './starlight-pet-albums.js';
-import { tx as trX } from './starlight-extra-i18n.js?v=20261210t5v';
+import { tx as trX } from './starlight-extra-i18n.js?v=20261210t5w';
 
 const STORAGE_KEY = 'petstarway_starlight_addons_v1';
 const ONLINE_THRESHOLD = 15;
