@@ -10,17 +10,17 @@
  * 8. SNS 공유 카드 저장 (실제 3D 정원 캡처 + 9:16/1:1 템플릿 PNG 다운로드)
  */
 
-import { mountStarlightSocial } from './starlight-social.js?v=20261211t5w2';
+import { mountStarlightSocial } from './starlight-social.js?v=20261211t5y';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261206bb1';
-import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261206th1';
-import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261206ld1';
-import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261207s3d21';
+import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261211t5y';
+import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261211t5y';
+import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261211t5y';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { SOMANG_PROFILE } from './starlight-pet-albums.js';
-import { tx as trX } from './starlight-extra-i18n.js?v=20261210t5w';
+import { tx as trX } from './starlight-extra-i18n.js?v=20261211t5y';
 
 const STORAGE_KEY = 'petstarway_starlight_addons_v1';
 const ONLINE_THRESHOLD = 15;
@@ -54,14 +54,14 @@ function validateLanternMessage(text) {
   return '';
 }
 
-const DEFAULT_WAITING_PETS = [
+const DEFAULT_WAITING_PETS_REMOVED = [
   { ...SOMANG_PROFILE, candles: 0, hugs: 5 },
   { id: 'w-coco', name: '코코', species: '코리안 숏헤어', gardenIndex: 3, slotLabel: '정원 04 · 수국 옆자리', quote: '창가 햇볕 아래서 골골송 불러주던 작은 천사', candles: 0, hugs: 1 },
   { id: 'w-maru', name: '마루', species: '시바견', gardenIndex: 5, slotLabel: '정원 06 · 벚꽃 전망', quote: '문 앞에서 항상 꼬리 치며 반겨주던 든든한 친구', candles: 2, hugs: 3 },
   { id: 'w-dubu', name: '두부', species: '비숑 프리제', gardenIndex: 7, slotLabel: '정원 08 · 등나무 아래', quote: '눈처럼 하얗고 포근했던 14년의 선물', candles: 0, hugs: 0 },
 ];
 
-const DEFAULT_NOTIFICATIONS = [
+const DEFAULT_NOTIFICATIONS_REMOVED = [
   { id: 'n-2', sender: '봄날의기억', petName: '코코', gardenIndex: 3, action: '따뜻한 포옹을 보내주었어요 🤗', time: '12분 전', visitedBack: false },
   { id: 'n-3', sender: '별하늘가족', petName: '마루', gardenIndex: 5, action: '분홍 벚꽃을 헌화했어요 🌸', time: '1시간 전', visitedBack: false },
 ];
@@ -76,9 +76,9 @@ function loadState() {
   const todayMonth = now.getMonth() + 1;
   const todayDay = now.getDate();
   const fallback = {
-    todayCandles: 128,
-    todayHugs: 27,
-    myCandles: 3,
+    todayCandles: 0,
+    todayHugs: 0,
+    myCandles: 0,
     candleLitUntil: null,
     selectedFlower: 'chrysanthemum',
     placedTributes: [],
@@ -106,6 +106,13 @@ function loadState() {
     // 예전 버전이 넣어 둔 예시 데이터 제거
     const SAMPLE_IDS = new Set(['a-1', 'a-2', 'n-1', 'n-2', 'n-3', 'lh-1', 'lh-2', 'f-2', 'w-coco', 'w-maru', 'w-dubu', 'w-somang', 'w-bori']);
     for (const k of ['anniversaries', 'notifications', 'lanternHistory', 'familyMembers', 'waitingPets']) if (Array.isArray(merged[k])) merged[k] = merged[k].filter((x) => !SAMPLE_IDS.has(x?.id));
+    if (!merged.realCountsV1) {
+      merged.realCountsV1 = true;
+      merged.todayCandles = 0;
+      merged.todayHugs = 0;
+      merged.myCandles = Array.isArray(merged.placedTributes) ? merged.placedTributes.filter((t) => t?.kind === 'candle').length : 0;
+      merged.presenceDemoHigh = false;
+    }
     merged.somangSeeded = true;
     if (!merged.somangSeeded) {
       merged.somangSeeded = true;
@@ -1715,7 +1722,8 @@ export function mountStarlightAddons({
   const presenceBtn = document.createElement('button');
   presenceBtn.type = 'button';
   presenceBtn.className = 'sl-presence-pill';
-  presenceBtn.title = '클릭하여 초반(촛불 모드) / 동시접속자 수 모드 미리보기 전환';
+  presenceBtn.title = '최근 90초 안에 접속한 실제 방문자 수 (서버 집계)';
+  window.addEventListener('petstarway-site-stats', () => renderPresence());
   presenceBtn.innerHTML = '<span class="sl-presence-dot" aria-hidden="true"></span><span id="slPresenceText"></span><span class="sl-presence-tag" id="slPresenceTag"></span>';
 
   const todayBanner = document.createElement('button');
@@ -1730,21 +1738,26 @@ export function mountStarlightAddons({
   const liveToast = document.createElement('div');
   liveToast.className = 'sl-live-toast';
   liveToast.id = 'slLiveToast';
-  liveToast.textContent = AMBIENT_TOASTS[0];
+  liveToast.textContent = '';
+  liveToast.hidden = true;
   document.body.append(liveToast);
 
   function renderPresence() {
     const textEl = document.getElementById('slPresenceText');
     const tagEl = document.getElementById('slPresenceTag');
-    const simulatedOnline = state.presenceDemoHigh ? 24 : 3;
-    const isOnlineMode = simulatedOnline >= ONLINE_THRESHOLD;
-    presenceBtn.classList.toggle('is-online', isOnlineMode);
-    if (isOnlineMode && getLang() === 'ko') {
-      textEl.textContent = `현재 ${simulatedOnline}명이 별빛 숲에 함께 머물고 있어요`;
-      tagEl.textContent = `촛불 ${state.todayCandles}`;
-    } else {
-      textEl.textContent = t('bannerTribute', state.todayCandles, state.todayHugs);
+    // 실제 접속자 수만 표시 (서버 /api/site/stats 집계, 최근 90초 활동 · 같은 브라우저 여러 탭은 1명)
+    const live = window.__petstarwaySiteStats;
+    const active = live && Number.isInteger(live.active) && live.active > 0 ? live.active : null;
+    presenceBtn.classList.toggle('is-online', active !== null);
+    presenceBtn.hidden = false;
+    if (active !== null) {
+      textEl.textContent = `현재 ${active}명이 별빛 숲에 함께 머물고 있어요`;
       tagEl.textContent = t('bannerLive');
+      tagEl.hidden = false;
+    } else {
+      textEl.textContent = '별빛 숲에서 아이를 기억해요';
+      tagEl.textContent = '';
+      tagEl.hidden = true;
     }
   }
 
@@ -1773,6 +1786,7 @@ export function mountStarlightAddons({
   }
 
   function pushLiveToast(msg) {
+    liveToast.hidden = false;
     liveToast.classList.add('is-fading');
     setTimeout(() => {
       liveToast.textContent = msg;
@@ -1780,21 +1794,10 @@ export function mountStarlightAddons({
     }, 260);
   }
 
-  let toastIdx = 1;
-  setInterval(() => {
-    pushLiveToast(AMBIENT_TOASTS[toastIdx % AMBIENT_TOASTS.length]);
-    toastIdx++;
-  }, 9500);
+  // 예전: 9.5초마다 꾸민 '실시간 활동' 문구를 돌려 보여 줬음 → 삭제 (2026-12-11, 실제 일어난 일만 표시)
 
   presenceBtn.addEventListener('click', () => {
-    state.presenceDemoHigh = !state.presenceDemoHigh;
-    saveState(state);
     renderPresence();
-    notify(
-      state.presenceDemoHigh
-        ? '동접자 15명 이상 시 자동 전환되는 "함께 머물고 있어요" 표시 모드입니다.'
-        : '초반 15명 미만 시 비어 보이지 않도록 "오늘 켜진 촛불·포옹" 표시 모드입니다.'
-    );
   });
 
   // ===== Zone D (우측 하단): 통합 별빛 기능 유리 독 (2×3 컴팩트 그리드 + 접기/펼치기) =====
@@ -2161,7 +2164,7 @@ export function mountStarlightAddons({
     renderPresence();
     spawnHugEffect(getPosition());
     const label = targetLabel ? `'${targetLabel}' 보호자님` : '별빛 숲 보호자님';
-    pushLiveToast(`🤗 ${label}께 따뜻한 포옹을 전했어요 (오늘 ${state.todayHugs}번째 위로)`);
+    pushLiveToast(`🤗 ${label}께 따뜻한 포옹을 전했어요`);
     notify(`${label}께 말 없는 따뜻한 포옹을 전했어요 🤗`);
   }
 
@@ -2852,7 +2855,7 @@ export function mountStarlightAddons({
     <p class="sl-sub">따뜻한 촛불을 밝히고, 아이에게 어울리는 꽃말의 꽃을 골라 정원에 놓아보세요.</p>
     <div class="sl-candle-box">
       <div>
-        <strong id="slCandleCountTitle">누적 촛불 3개</strong>
+        <strong id="slCandleCountTitle"></strong>
         <small id="slCandleTimerText">촛불을 켜면 24시간 동안 환하게 타올라요</small>
       </div>
       <button type="button" class="sl-mini-btn accent" id="slLightCandleNow">🕯️ 촛불 켜기</button>
@@ -2876,7 +2879,7 @@ export function mountStarlightAddons({
   document.body.append(tributeDialog);
 
   function renderTributeDialog() {
-    tributeDialog.querySelector('#slCandleCountTitle').textContent = `우리 자리 누적 촛불 ${state.myCandles}개 · 정원 전체 ${state.todayCandles}개`;
+    tributeDialog.querySelector('#slCandleCountTitle').textContent = `내가 켠 촛불 ${state.myCandles}개`;
     const timerEl = tributeDialog.querySelector('#slCandleTimerText');
     if (state.candleLitUntil && state.candleLitUntil > Date.now()) {
       const hrs = Math.max(1, Math.ceil((state.candleLitUntil - Date.now()) / 3600000));
@@ -2959,12 +2962,13 @@ export function mountStarlightAddons({
     saveState(state);
     renderPresence();
     renderTributeDialog();
-    pushLiveToast(`🕯️ 따뜻한 촛불을 밝혔어요 (오늘 ${state.todayCandles}번째 촛불)`);
+    pushLiveToast('🕯️ 따뜻한 촛불을 밝혔어요');
     notify('따뜻한 촛불이 24시간 동안 환하게 밝혀졌어요 🕯️ (아래 목록에서 언제든 없앨 수 있어요)');
   });
   tributeDialog.querySelector('#slOpenAltarGalleryBtn').addEventListener('click', () => {
     tributeDialog.close();
-    const firstPet = state.waitingPets[0] || { id: 'w-bori', name: '보리', species: '말티즈', gardenIndex: 1, slotLabel: '정원 02 · 별빛 자리' };
+    const firstPet = state.waitingPets[0];
+    if (!firstPet) { notify('정원에서 추모 자리를 눌러 사진관을 열어 주세요.'); return; }
     social.openMemorialGallery(firstPet);
   });
   tributeDialog.querySelector('#slPlaceFlowerBtn').addEventListener('click', () => {
@@ -3015,10 +3019,9 @@ export function mountStarlightAddons({
       empty.className = 'sl-empty-state';
       empty.innerHTML = `
         <span>현재 목록에 표시할 기다리는 아이가 없어요.</span>
-        <button type="button" class="sl-mini-btn accent" data-act="restore-waiting">↺ 기본 추천 목록 다시 불러오기</button>
       `;
-      empty.querySelector('[data-act="restore-waiting"]').addEventListener('click', () => {
-        state.waitingPets = DEFAULT_WAITING_PETS.map((p) => ({ ...p }));
+      empty.querySelector('[data-act="restore-waiting"]')?.addEventListener('click', () => {
+        state.waitingPets = [];
         saveState(state);
         renderWaitingDialog();
         notify('🐾 촛불 기다리는 아이 기본 목록을 다시 불러왔어요.');

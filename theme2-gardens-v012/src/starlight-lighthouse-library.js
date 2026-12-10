@@ -10,7 +10,7 @@
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
-import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261210t5w';
+import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261211t5y';
 import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261210t5w';
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261211t5x';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261211t5x';
@@ -1460,7 +1460,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       <button type="button" class="ev-card" data-ev="t2"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme2.jpg')"><span class="ev-badge">지금 여기</span><span class="ev-no">2F · 테마2</span></div>
         <div class="ev-body"><p class="ev-t">🗼 테마2 · 등대 별빛 서고</p><p class="ev-d">노을빛 바다 언덕 위 하얀 등대 안, 10층 서가 1,000칸에 추모 자리가 있어요. 해변 산책로와 정원, 대관람차도 함께 즐길 수 있어요.</p><span class="ev-go">테마2로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t3p"><div class="ev-img" style="background-image:url('assets/theme3/elevator-palace.jpg?v=20261210t5w')"><span class="ev-badge">지금 여기</span><span class="ev-no">3F · 테마3</span></div>
-        <div class="ev-body"><p class="ev-t">🏯 테마3 · 별빛 궁궐 마당</p><p class="ev-d">산자락 아래 한옥 궁궐, 박석 마당 양옆 행각 480칸에 추모 자리가 있어요. 석등 길을 따라 월대와 별빛전까지 걸어 보세요.</p><span class="ev-go">테마3으로 이동 →</span></div></button>
+        <div class="ev-body"><p class="ev-t">🏯 테마3 · 별빛 궁궐 마당</p><p class="ev-d">산자락 아래 한옥 궁궐, 별빛전 봉안당 안에 추모 자리가 있어요. 석등 길을 따라 월대와 별빛전까지 걸어 보세요.</p><span class="ev-go">테마3으로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t4u"><div class="ev-img" style="background-image:url('assets/theme4/elevator-usa.jpg?v=20261210t5w')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">4F · 테마4</span></div>
         <div class="ev-body"><p class="ev-t">🗽 테마4 · 백악관 별빛 기념관</p><p class="ev-d">전광판이 빛나는 빌딩 숲 한가운데 백악관, 그 안 기념관 벽에 추모 자리가 있어요. 바닷가 산책로에서 자유의 여신상과 금문교도 볼 수 있어요.</p><span class="ev-go">테마4로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t5c"><div class="ev-img" style="background-image:url('assets/theme5/elevator-china.jpg?v=20261210t5w')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">5F · 테마5</span></div>

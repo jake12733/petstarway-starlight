@@ -15,7 +15,7 @@ import {
   removePhotoFromPetAlbum,
   drawCoverPhotoWithMotion,
 } from './starlight-pet-albums.js';
-import { getCurrentFloor, getFloorHeroWallShowcase } from './starlight-floors.js';
+import { getCurrentFloor, getFloorHeroWallShowcase } from './starlight-floors.js?v=20261211t5y';
 
 function getRealisticPhotoForSpecies(species = '', petId = '') {
   const s = `${species} ${petId}`;
@@ -417,8 +417,8 @@ export function mountStarlightSocial({
   ceremonyBanner.innerHTML = `
     <img class="sl-cer-thumb" id="slCerThumb" alt="">
     <div class="sl-cer-info">
-      <strong id="slCerTitle">🕯️ 보리와(과) 함께한 순간</strong>
-      <small id="slCerSub">지금 함께 추모 중 · 참여 4명</small>
+      <strong id="slCerTitle"></strong>
+      <small id="slCerSub"></small>
     </div>
     <button type="button" class="sl-cer-join" id="slCerJoinBtn">✨ 함께하기</button>
     <button type="button" class="sl-cer-bell" id="slCerBellBtn">🔔 알림 받기</button>
@@ -440,7 +440,7 @@ export function mountStarlightSocial({
   `;
   document.body.append(hugNotiBanner);
 
-  let latestHugPair = { myName: '나', partnerName: '달빛산책', petName: '보리' };
+  let latestHugPair = { myName: '나', partnerName: '', petName: '' };
   let hugNotiTimer = null;
 
   function showHugNotification({ fromName, toName, petName, isIncoming }) {
@@ -453,7 +453,7 @@ export function mountStarlightSocial({
       : `🤗 '${toName}'님과 따뜻한 포옹을 나누었어요!`;
     hugNotiBanner.querySelector('#slHugNotiSub').textContent = isIncoming
       ? '알림을 눌러 두 캐릭터가 포옹하는 모션 동영상 카드를 간직해 보세요'
-      : '상대방 화면에도 실시간 포옹 알림과 모션이 전달되었어요 · 동영상 카드로 간직해 보세요';
+      : '포옹 모션을 동영상 카드로 간직해 보세요';
     hugNotiBanner.hidden = false;
     clearTimeout(hugNotiTimer);
     hugNotiTimer = setTimeout(() => { hugNotiBanner.hidden = true; }, 14000);
@@ -1235,12 +1235,14 @@ export function mountStarlightSocial({
       return { ...SOMANG_PROFILE };
     }
     const liveData = data || (typeof profile === 'function' ? profile(slot.id) : null);
-    const sample = GARDEN_SAMPLE_PETS[(slot.garden - 1) % GARDEN_SAMPLE_PETS.length];
-    const waitingMatch = state.waitingPets.find((p) => p.gardenIndex === slot.garden - 1);
+    // 예전: 이름을 모르는 자리(비공개 · 확인 중)에 해피 · 보리 같은 예시 이름을 붙였음 → 실제 정보만 (2026-12-11)
+    const sample = { name: liveData?.redacted ? '비공개 자리' : (liveData && liveData.occupied === false && !liveData.stateUnknown ? '빈자리' : '확인 중인 자리'), species: '', quote: '' };
+    const waitingMatch = null;
     const hasRealName = Boolean(liveData?.occupied && liveData?.name && !liveData?.redacted);
     const name = hasRealName ? liveData.name : sample.name;
     return {
-      id: hasRealName ? `slot-${slot.id}` : (sample.id || waitingMatch?.id || `slot-${slot.id}`),
+      id: `slot-${slot.id}`,
+      unnamed: !hasRealName,
       slotId: slot.id,
       name,
       species: hasRealName ? '등록된 반려친구' : sample.species,
@@ -1295,7 +1297,7 @@ export function mountStarlightSocial({
     activePillEmpty = emptySeat;
     // 빈자리에는 샘플 아이 이름 대신 '빈자리' 표시 (2026-12-11)
     nichePillWrap.querySelector('#slNichePillName').textContent = emptySeat ? '빈자리' : activePillPet.name;
-    nichePillWrap.querySelector('.sl-niche-pill-hint').textContent = emptySeat ? '등록 가능 ›' : '사진·촛불 ›';
+    nichePillWrap.querySelector('.sl-niche-pill-hint').textContent = emptySeat ? '등록 가능 ›' : (activePillPet.unnamed ? '자리 상세 ›' : '사진·촛불 ›');
     nicheDetailBtn.hidden = !openDetail;
     if (screenX !== null && screenY !== null) {
       nichePillWrap.classList.remove('is-anchored-center');
@@ -1337,6 +1339,12 @@ export function mountStarlightSocial({
       return;
     }
     const targetPet = activePillPet;
+    if (targetPet.unnamed) {
+      const fn = activeOpenDetailFn;
+      hideNicheNamePill();
+      if (fn) fn();
+      return;
+    }
     hideNicheNamePill();
     openMemorialGallery(targetPet);
   });
@@ -1715,7 +1723,7 @@ export function mountStarlightSocial({
       }
     } catch {}
     pushLiveToast(`🕯️ ${hostName}님이 '${pet.name}' 공동 추모를 시작했어요 · 함께해 주세요!`);
-    notify(`🕯️ '${pet.name}' 공동 추모가 시작되어 다른 보호자들에게 실시간 알림이 전달되었어요!`);
+    notify(`🕯️ '${pet.name}' 공동 추모를 시작했어요`);
   }
 
   // ===== 6. 실시간 SSE 연결 (다중 탭 / 다른 보호자 실시간 동기화) =====
