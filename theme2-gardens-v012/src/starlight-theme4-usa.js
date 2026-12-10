@@ -4,7 +4,7 @@
 // 여신상·분수·샹들리에·택시는 Tripo 3D 모델(assets/theme4/models/<이름>-v1.glb). 없으면 그냥 빼고 보여 줌.
 // 좌표: x 동쪽, y 위, z 남쪽(입구). 캐릭터 이동·카메라는 테마2·3과 같은 방식.
 import { makeVisitor, measuredCharacter } from './actors.js';
-import { GLTFLoader } from './gltf-loader.js?v=20261210pf1';
+import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { mergeGeometries } from '../vendor/jsm/utils/BufferGeometryUtils.js';
 
@@ -1629,27 +1629,29 @@ const SIGNS = {
     }
   }
   // 지붕 위 성조기 (실제 백악관처럼). 캔버스로 그린 깃발을 바람에 흔들리게
+  // 2026-12-11 태현님 요청: 성조기를 전광판 크기(가로 약 22m · 세로 11.6m, 전광판 15~20m급)로 키움. 깃대도 30m로
   let flagGeo = null, flagBase = null;
+  const FW = 22, FH = 11.6;
   function flag() {
-    const roofY = wy(12.05), fz = wz(-24.5), px = 0, PH = 12;
-    const pole = new T.Mesh(new T.CylinderGeometry(0.08, 0.12, PH, 8), new T.MeshStandardMaterial({ color: 0xdedede, metalness: 0.7, roughness: 0.35 }));
+    const roofY = wy(12.05), fz = wz(-24.5), px = 0, PH = 30;
+    const pole = new T.Mesh(new T.CylinderGeometry(0.22, 0.38, PH, 12), new T.MeshStandardMaterial({ color: 0xdedede, metalness: 0.7, roughness: 0.35 }));
     pole.position.set(px, roofY + PH / 2, fz); pole.castShadow = true; scene.add(pole);
-    const knob = new T.Mesh(new T.SphereGeometry(0.16, 10, 8), M.M_gold); knob.position.set(px, roofY + PH + 0.05, fz); scene.add(knob);
-    const tex = canvasTex(512, 270, (g, w, h) => {
+    const knob = new T.Mesh(new T.SphereGeometry(0.55, 14, 10), M.M_gold); knob.position.set(px, roofY + PH + 0.2, fz); scene.add(knob);
+    const tex = canvasTex(1024, 540, (g, w, h) => {
       for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#b22234'; g.fillRect(0, i * h / 13, w, h / 13 + 1); }
       const cw = w * 0.4, ch = h * 7 / 13; g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, cw, ch);
       g.fillStyle = '#ffffff';
-      for (let r = 0; r < 9; r++) { const n = r % 2 ? 5 : 6; for (let k = 0; k < n; k++) { const x = cw * ((k + (r % 2 ? 1 : 0.5)) / 6), y = ch * (r + 1) / 10; star(g, x, y, 5.5, '#ffffff'); } }
+      for (let r = 0; r < 9; r++) { const n = r % 2 ? 5 : 6; for (let k = 0; k < n; k++) { const x = cw * ((k + (r % 2 ? 1 : 0.5)) / 6), y = ch * (r + 1) / 10; star(g, x, y, 11, '#ffffff'); } }
     });
-    tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping; tex.repeat.set(1, 1);
-    flagGeo = new T.PlaneGeometry(5.6, 2.95, 24, 10); flagGeo.translate(2.8, 0, 0);
+    tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping; tex.repeat.set(1, 1); tex.anisotropy = 4;
+    flagGeo = new T.PlaneGeometry(FW, FH, 40, 16); flagGeo.translate(FW / 2, 0, 0);
     flagBase = flagGeo.attributes.position.array.slice();
     const fm = new T.Mesh(flagGeo, new T.MeshStandardMaterial({ map: tex, side: T.DoubleSide, roughness: 0.8 }));
-    fm.position.set(px + 0.08, roofY + PH - 1.6, fz); fm.rotation.y = -0.5; fm.castShadow = true; scene.add(fm);
+    fm.position.set(px + 0.3, roofY + PH - 0.6 - FH / 2, fz); fm.rotation.y = -0.5; fm.castShadow = true; scene.add(fm);
   }
   function waveFlag(t) {
     if (!flagGeo) return; const p = flagGeo.attributes.position.array;
-    for (let i = 0; i < p.length; i += 3) { const x = flagBase[i], y = flagBase[i + 1], k = x / 5.6; p[i + 2] = Math.sin(x * 1.5 - t * 3.2 + y * 0.4) * 0.28 * k; p[i + 1] = y - k * k * 0.15; }
+    const sc = FW / 5.6; for (let i = 0; i < p.length; i += 3) { const x = flagBase[i], y = flagBase[i + 1], k = x / FW, xs = x / sc, ys = y / sc; p[i + 2] = Math.sin(xs * 1.5 - t * 2.4 + ys * 0.4) * 0.28 * sc * k; p[i + 1] = y - k * k * 0.15 * sc; }
     flagGeo.attributes.position.needsUpdate = true; flagGeo.computeVertexNormals();
   }
   // ---------- 안내 표지 ----------
