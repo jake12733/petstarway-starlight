@@ -10,10 +10,10 @@
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { measuredCharacter, makeVisitor } from './actors.js';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
-import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261210t5d';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261210t5d';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261210t5d';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261210t5d';
+import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261210t5e';
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261210t5e';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261210t5e';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261210t5e';
 
 
 const MODEL_URL = 'assets/theme2/lighthouse-v36.glb'; // v35: 핵심 공간만 모은 작은 섬 (정자 제거 · 꽃밭/잔디 띠 압축 · 섬 반경 55→41.3m); // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
@@ -1459,12 +1459,12 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         <div class="ev-body"><p class="ev-t">🌸 테마1 · 별빛 벚꽃 정원</p><p class="ev-d">밤하늘 아래 커다란 벚꽃나무와 원형 산책로를 따라 정원 10곳에 추모 자리가 있어요. 안내데스크·추억 공방·노을 언덕도 함께 둘러볼 수 있어요.</p><span class="ev-go">테마1로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t2"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme2.jpg')"><span class="ev-badge">지금 여기</span><span class="ev-no">2F · 테마2</span></div>
         <div class="ev-body"><p class="ev-t">🗼 테마2 · 등대 별빛 서고</p><p class="ev-d">노을빛 바다 언덕 위 하얀 등대 안, 10층 서가 1,000칸에 추모 자리가 있어요. 해변 산책로와 정원, 대관람차도 함께 즐길 수 있어요.</p><span class="ev-go">테마2로 이동 →</span></div></button>
-      <button type="button" class="ev-card" data-ev="t3p"><div class="ev-img" style="background-image:url('assets/theme3/elevator-palace.jpg?v=20261210t5d')"><span class="ev-badge">지금 여기</span><span class="ev-no">3F · 테마3</span></div>
+      <button type="button" class="ev-card" data-ev="t3p"><div class="ev-img" style="background-image:url('assets/theme3/elevator-palace.jpg?v=20261210t5e')"><span class="ev-badge">지금 여기</span><span class="ev-no">3F · 테마3</span></div>
         <div class="ev-body"><p class="ev-t">🏯 테마3 · 별빛 궁궐 마당</p><p class="ev-d">산자락 아래 한옥 궁궐, 박석 마당 양옆 행각 480칸에 추모 자리가 있어요. 석등 길을 따라 월대와 별빛전까지 걸어 보세요.</p><span class="ev-go">테마3으로 이동 →</span></div></button>
-      <button type="button" class="ev-card" data-ev="t4u"><div class="ev-img" style="background-image:url('assets/theme4/elevator-usa.jpg?v=20261210t5d')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">4F · 테마4</span></div>
+      <button type="button" class="ev-card" data-ev="t4u"><div class="ev-img" style="background-image:url('assets/theme4/elevator-usa.jpg?v=20261210t5e')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">4F · 테마4</span></div>
         <div class="ev-body"><p class="ev-t">🗽 테마4 · 백악관 별빛 기념관</p><p class="ev-d">전광판이 빛나는 빌딩 숲 한가운데 백악관, 그 안 기념관 벽에 추모 자리가 있어요. 바닷가 산책로에서 자유의 여신상과 금문교도 볼 수 있어요.</p><span class="ev-go">테마4로 이동 →</span></div></button>
-      <button type="button" class="ev-card" data-ev="t5c"><div class="ev-img" style="background-image:url('assets/theme5/elevator-china.jpg?v=20261210t5d')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">5F · 테마5</span></div>
-        <div class="ev-body"><p class="ev-t">🏯 테마5 · 만리장성 별빛 망루</p><p class="ev-d">노을 진 산 능선을 따라 굽이치는 만리장성, 꼭대기 망루 요새 안 봉안당에 추모 자리가 있어요. 관문 광장에서 안내데스크와 추억 공방도 만나요.</p><span class="ev-go">테마5로 이동 →</span></div></button>
+      <button type="button" class="ev-card" data-ev="t5c"><div class="ev-img" style="background-image:url('assets/theme5/elevator-china.jpg?v=20261210t5e')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">5F · 테마5</span></div>
+        <div class="ev-body"><p class="ev-t">🏯 테마5 · 중국 명소 성곽</p><p class="ev-d">만리장성이 둘러싼 성곽 안에 천안문 · 자금성 · 천단 · 병마용 · 이화원 · 계림 · 와이탄을 모았어요. 자금성 정전 안 별빛 봉안당에 추모 자리가 있어요.</p><span class="ev-go">테마5로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t3"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme3.jpg?v=20261208ev3')"><span class="ev-tag">개인 맞춤</span><span class="ev-badge">지금 여기</span><span class="ev-no">6F · 노을 언덕</span></div>
         <div class="ev-body"><p class="ev-t">🌅 노을 언덕 · 나만의 배웅 공간</p><p class="ev-d">우리 아이 이름과 사진으로 꾸미는 나만의 배웅 공간이에요. 노을 지는 언덕과 무지개다리를 아이와 함께 걸으며 마지막 인사를 나눠요.</p><span class="ev-go">노을 언덕으로 이동 →</span></div></button>
     </div></div>`;
@@ -1485,7 +1485,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   let palaceDesk = null;
   function openPalaceDesk() {
     if (palaceDesk) return palaceDesk.open();
-    import('./theme3-desk.js?v=20261210t5d').then((m) => { palaceDesk = palaceDesk || m.createPalaceDesk({ palace: getPalace(), notify, openLegacyGuide: () => openGuide() }); palaceDesk.open(); }).catch((e) => { console.warn('[theme3] desk', e); guide(); });
+    import('./theme3-desk.js?v=20261210t5e').then((m) => { palaceDesk = palaceDesk || m.createPalaceDesk({ palace: getPalace(), notify, openLegacyGuide: () => openGuide() }); palaceDesk.open(); }).catch((e) => { console.warn('[theme3] desk', e); guide(); });
   }
   window.__lhPalace = () => ({ palace, desk: openPalaceDesk, shop: () => openWorkshop() });
   function leavePalace() {
@@ -1502,9 +1502,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   function openUsaDesk() {
     lobbyStaff?.nod?.(); deskStaff?.nod?.();
     if (usaDesk) return usaDesk.open();
-    import('./theme4-desk.js?v=20261210t5d').then((m) => { usaDesk = usaDesk || m.createUsaDesk({ usa: getUsa(), notify, openLegacyGuide: () => openGuide() }); usaDesk.open(); }).catch((e) => { console.warn('[theme4] desk', e); guide(); });
+    import('./theme4-desk.js?v=20261210t5e').then((m) => { usaDesk = usaDesk || m.createUsaDesk({ usa: getUsa(), notify, openLegacyGuide: () => openGuide() }); usaDesk.open(); }).catch((e) => { console.warn('[theme4] desk', e); guide(); });
   }
-  if (/[?&]t4pay=/.test(location.search)) import('./theme4-desk.js?v=20261210t5d').then((m) => m.finishUsaPay(notify)).catch(() => {});
+  if (/[?&]t4pay=/.test(location.search)) import('./theme4-desk.js?v=20261210t5e').then((m) => m.finishUsaPay(notify)).catch(() => {});
   // 미리보기 점검용 (테마4 안내데스크 · 추억 공방 열기)
   window.__lhUsa = () => ({ usa, desk: openUsaDesk, shop: () => openWorkshop() });
   function leaveUsa() {
@@ -1520,7 +1520,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   function openChinaDesk() {
     lobbyStaff?.nod?.(); deskStaff?.nod?.();
     if (chinaDesk) return chinaDesk.open();
-    import('./theme5-desk.js?v=20261210t5d').then((m) => { chinaDesk = chinaDesk || m.createChinaDesk({ china: getChina(), notify, openLegacyGuide: () => openGuide() }); chinaDesk.open(); }).catch((e) => { console.warn('[theme5] desk', e); guide(); });
+    import('./theme5-desk.js?v=20261210t5e').then((m) => { chinaDesk = chinaDesk || m.createChinaDesk({ china: getChina(), notify, openLegacyGuide: () => openGuide() }); chinaDesk.open(); }).catch((e) => { console.warn('[theme5] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마5 안내데스크 · 추억 공방 열기)
   window.__lhChina = () => ({ china, desk: openChinaDesk, shop: () => openWorkshop() });
@@ -1653,7 +1653,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   window.__lhRideUsa = rideUsa;
   function rideChina() {
     closeElevator();
-    if (chinaOn && !inSunsetHill()) { notify('🏯 지금 테마5 · 만리장성에 있어요.'); return; }
+    if (chinaOn && !inSunsetHill()) { notify('🏯 지금 테마5 · 중국 명소 성곽에 있어요.'); return; }
     if (evBusy) return;
     evBusy = true;
     if (inSunsetHill()) { try { window.__slSunsetHill.exit(); } catch (e) { console.warn('[theme5] sunset exit', e); } }
@@ -1669,8 +1669,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         document.body.classList.add('lh-theme2-on', 'lh-theme5-on');
       } catch (e) { console.warn('[theme5] elevator', e); }
       try { if (c?.whenReady) await c.whenReady((f, p) => t5LoaderSet(f, p)); c?.setActive(false); c?.setActive(true); } catch (e) { console.warn('[theme5] ready', e); }
-      t5LoaderSet(1, null, '준비 완료! 만리장성으로 들어갑니다');
-      setTimeout(() => { t5LoaderHide(); evBusy = false; notify('🏯 5층 · 만리장성 관문 광장으로 이동했어요.'); }, 380);
+      t5LoaderSet(1, null, '준비 완료! 중국 명소 성곽으로 들어갑니다');
+      setTimeout(() => { t5LoaderHide(); evBusy = false; notify('🏯 5층 · 천안문 광장으로 이동했어요.'); }, 380);
     }, 240);
   }
   window.__lhRideChina = rideChina;
@@ -1748,7 +1748,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         { key: 't2', title: '🗼 2층 · 등대 별빛 서고', here: active && !hill && !pal && !us && !cn, spots: TP_T2 },
         { key: 't3', title: '🏯 3층 · 별빛 궁궐 마당', here: pal, spots: PALACE_SPOTS.map((s) => ({ id: 't3-' + s.id, label: s.label })) },
         { key: 'u4', title: '🗽 4층 · 백악관 광장', here: us, spots: USA_SPOTS.map((s) => ({ id: 'u4-' + s.id, label: s.label })) },
-        { key: 'c5', title: '🏯 5층 · 만리장성', here: cn, spots: CHINA_SPOTS.map((s) => ({ id: 'c5-' + s.id, label: s.label })) },
+        { key: 'c5', title: '🏯 5층 · 중국 명소 성곽', here: cn, spots: CHINA_SPOTS.map((s) => ({ id: 'c5-' + s.id, label: s.label })) },
         { key: 't4', title: '🌅 6층 · 노을 언덕', here: hill, spots: [{ id: 't4-hill', label: '🌅 노을 언덕 열기' }] },
       ].map((g) => ({ ...g, spots: (TP_PICK[g.key] ? TP_PICK[g.key].map((id) => g.spots.find((s) => s.id === id)).filter(Boolean) : g.spots).map(({ id, label }) => ({ id, label, chip: false })) }));
     },
@@ -1812,15 +1812,15 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   document.head.append(t5Style);
   const t5Loader = t3Loader.cloneNode(true);
   t5Loader.id = 'lhT5Loader';
-  t5Loader.querySelector('.sl-load-title').textContent = '만리장성 · 별빛 망루 봉안당';
-  t5Loader.querySelector('.sl-load-stage').textContent = '만리장성을 불러오는 중입니다…';
-  t5Loader.querySelector('.sl-load-caption').textContent = '능선을 따라 이어진 성벽에 등불을 밝히고 있습니다';
+  t5Loader.querySelector('.sl-load-title').textContent = '중국 명소 성곽 · 자금성 별빛 봉안당';
+  t5Loader.querySelector('.sl-load-stage').textContent = '중국 명소 성곽을 불러오는 중입니다…';
+  t5Loader.querySelector('.sl-load-caption').textContent = '성곽 안 명소에 등불을 밝히고 있습니다';
   document.body.append(t5Loader);
   let t5Timer = 0, t5Prog = 0;
   function t5LoaderShow() {
     clearTimeout(t5Timer); t5Prog = 0;
     const fill = t5Loader.querySelector('.sl-load-fill'); fill.style.transition = 'none'; fill.style.transform = 'scaleX(0.04)';
-    t5Loader.querySelector('.sl-load-stage').textContent = '만리장성을 불러오는 중입니다…';
+    t5Loader.querySelector('.sl-load-stage').textContent = '중국 명소 성곽을 불러오는 중입니다…';
     t5Loader.classList.add('is-on');
     requestAnimationFrame(() => { t5Loader.classList.add('is-vis'); fill.style.transition = ''; });
   }

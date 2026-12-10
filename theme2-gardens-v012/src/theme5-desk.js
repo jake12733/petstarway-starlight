@@ -1,9 +1,9 @@
-// 테마5 만리장성 안내데스크 (2026-12-10)
+// 테마5 중국 명소 성곽 안내데스크 (2026-12-10, v2: 봉안당 = 자금성 정전)
 // 테마3·4 안내데스크와 같은 방식: 관문 광장 안내데스크(직원)를 누르면 카메라가 꼭대기 별빛 망루 봉안당을 위에서(지붕 · 천장은 잘라서) 보여 주고,
 // 오른쪽(모바일은 아래) 패널에서 벽 → 구역 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마3·4와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
 // 자리 번호: CN-벽-열-단 (예: CN-N-07-3). 벽 = W 서 · N 북 · E 동 · S 남(문 양옆) · I 가운데 봉안장
-import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261210t5d';
+import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261210t5e';
 
 const WALLS = [
   { k: 'W', name: '서쪽 벽', bays: 3 },
@@ -14,11 +14,11 @@ const WALLS = [
 ];
 const wallName = (k) => (WALLS.find((w) => w.k === k) || WALLS[0]).name;
 const bayName = (w, b) => (w === 'I' ? `봉안장 ${Math.ceil(b / 2)} · ${b % 2 ? '바깥면' : '안쪽면'}` : w === 'S' ? (b === 1 ? '문 오른쪽' : '문 왼쪽') : `${b}구역`);
-const seatLabel = (s) => `별빛 망루 봉안당 · ${wallName(s.wall)} · ${bayName(s.wall, s.bay)} · ${s.c}번 ${s.row}단`;
+const seatLabel = (s) => `자금성 별빛 봉안당 · ${wallName(s.wall)} · ${bayName(s.wall, s.bay)} · ${s.c}번 ${s.row}단`;
 
 export function createChinaDesk({ china, notify = () => {}, openLegacyGuide = null }) {
   ensureDeskCss();
-  const el = document.createElement('aside'); el.id = 't5Desk'; el.className = 'psw-desk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '만리장성 안내데스크');
+  const el = document.createElement('aside'); el.id = 't5Desk'; el.className = 'psw-desk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '중국 명소 성곽 안내데스크');
   document.body.append(el);
   for (const ev of ['keydown', 'keyup']) el.addEventListener(ev, (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   const st = { wall: 'N', bay: 1, seat: null, view: 'all', step: 'pick', busy: false, live: false };
@@ -36,7 +36,7 @@ export function createChinaDesk({ china, notify = () => {}, openLegacyGuide = nu
   }
   function draw() {
     const all = seats(), cur = all.find((s) => s.id === st.seat);
-    const head = `<div class="t4d-head"><div><p class="t4d-k">GREAT WALL · INFO DESK</p><h2>💁 만리장성 안내데스크</h2><p class="t4d-sub">꼭대기 별빛 망루 봉안당 안을 위에서 보면서 아이가 머물 자리를 골라 주세요. 5개 구역 · ${all.length.toLocaleString()}석</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
+    const head = `<div class="t4d-head"><div><p class="t4d-k">CHINA · INFO DESK</p><h2>💁 중국 명소 성곽 안내데스크</h2><p class="t4d-sub">자금성 별빛 봉안당 안을 위에서 보면서 아이가 머물 자리를 골라 주세요. 5개 구역 · ${all.length.toLocaleString()}석</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
     let body = '';
     if (st.step === 'pay' && cur) {
       const pet = (() => { try { return localStorage.getItem('petstarway_t4_petname') || ''; } catch { return ''; } })();
