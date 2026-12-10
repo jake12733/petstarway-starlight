@@ -1382,7 +1382,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     // 언덕 띠 (만리장성 능선)
     {
       const st = 5, x0 = -440, x1 = 440, z0 = -150, z1 = 440, nx = (x1 - x0) / st, nz = (z1 - z0) / st, hp = [], hh = [], hi = [];
-      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + i * st, z = z0 + j * st, h = hillH(x, z); hh.push(h); hp.push(x, h > 0.05 ? h : -0.04, z); }
+      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + i * st, z = z0 + j * st, h = hillH(x, z); hh.push(h); hp.push(x, h > 0.05 ? h : 0.02, z); }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c2 = a + nx + 1, d = c2 + 1; if (Math.max(hh[a], hh[b], hh[c2], hh[d]) <= 0.05) { const cx = x0 + (i + 0.5) * st, cz = z0 + (j + 0.5) * st; if (cz < RIV.z1 + 3 || hillD(cx, cz) >= HILL.d1 || (cx > HOLE_C.x0 - 2 && cx < HOLE_C.x1 + 2 && cz < HOLE_C.z1 + 2)) continue; } hi.push(a, c2, b, b, c2, d); }
       const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(hp, 3)); hg.setIndex(hi); hg.computeVertexNormals();
       const hn = hg.attributes.normal.array, hcol = []; for (let k = 0; k < hp.length / 3; k++) { const tc = terrainColor(hp[k * 3 + 1] * 0.8, hn[k * 3 + 1], hp[k * 3], hp[k * 3 + 2]); hcol.push(tc[0] * 0.6, tc[1] * 0.58, tc[2] * 0.68); }
@@ -2094,7 +2094,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     built = true;
     scene = new T.Scene();
     scene.fog = new T.Fog(FOG, 300, 3200);
-    camera = new T.PerspectiveCamera(61, 1, 0.1, 7000);
+    camera = new T.PerspectiveCamera(61, 1, 0.2, 7000);
     materials(); const sk = skyMesh = sky();
     hemi = new T.HemisphereLight(0x7a8cc0, 0x2c2824, 0.95); scene.add(hemi);
     sun = new T.DirectionalLight(0xb8c8f2, 1.15); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
