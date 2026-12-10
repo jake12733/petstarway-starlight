@@ -297,7 +297,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     M.lattice2 = new T.MeshStandardMaterial({ map: latticeTex2(), emissive: 0xffffff, roughness: 0.7 }); M.lattice2.emissiveMap = M.lattice2.map; M.lattice2.emissiveIntensity = 0.55;
     M.earth = new T.MeshStandardMaterial({ map: earthTex(), roughness: 1 });
     M.terra = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true });
-    M.water = new T.MeshStandardMaterial({ color: 0x2c4a56, roughness: 0.12, metalness: 0.7, envMapIntensity: 0.75 });
+    M.water = new T.MeshStandardMaterial({ color: 0x0f1c26, roughness: 0.28, metalness: 0.5, envMapIntensity: 0.18 });
     M.basin = new T.MeshStandardMaterial({ color: 0x1c2a2c, roughness: 1 });
     M.city = cityMat();
     M.cityGround = new T.MeshStandardMaterial({ color: 0x4c4744, roughness: 1 });
@@ -335,37 +335,62 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     return m;
   }
   // ---------- 하늘 · 빛 ----------
-  const SUN_DIR = new T.Vector3(-0.86, 0.11, -0.5).normalize();
-  const FOG = 0xc49a9a;
+  // 밤하늘: 실제 별 지도 (NASA/GSFC SVS Deep Star Maps 2020 · Hipparcos-2 · Tycho-2 · Gaia DR2 별의 실제 위치 · 밝기 · 색)
+  // 북위 40도(베이징)에서 본 하늘로 기울이고 아주 천천히 일주운동. 달 = NASA LRO LROC 색 지도
+  const MOON_DIR = new T.Vector3(0.42, 0.66, 0.62).normalize();
+  const SUN_DIR = MOON_DIR;
+  const FOG = 0x161c2c;
+  const SKY_LAT = 40 * Math.PI / 180, STAR_PH0 = 2.2;
+  let moonMesh = null;
+  function skyTex(file) { const tx = new T.TextureLoader(LM).load(`${assetBase}theme5/${file}?v=1`); tx.colorSpace = T.SRGBColorSpace; return tx; }
   function sky() {
+    const lowRes = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || Math.min(screen.width || 9999, screen.height || 9999) < 700;
+    const st = skyTex(lowRes ? 'night-sky-2k.jpg' : 'night-sky-4k.jpg'); st.generateMipmaps = true; st.minFilter = T.LinearMipmapLinearFilter; st.magFilter = T.LinearFilter; st.wrapS = T.RepeatWrapping; st.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1);
+    const pc = skyTex('night-sky-pole.jpg'); pc.anisotropy = st.anisotropy;
     const geo = new T.SphereGeometry(3400, 48, 24);
     const mat = new T.ShaderMaterial({
       side: T.BackSide, depthWrite: false, fog: false,
-      uniforms: { sunDir: { value: SUN_DIR }, time: { value: 0 } },
+      uniforms: { moonDir: { value: MOON_DIR }, time: { value: 0 }, stars: { value: st }, pole: { value: pc }, capR: { value: 32 * Math.PI / 180 }, cA: { value: Math.sin(SKY_LAT) }, sA: { value: Math.cos(SKY_LAT) }, ph: { value: STAR_PH0 }, gain: { value: lowRes ? 2.1 : 1.8 }, boost: { value: 1 } },
       vertexShader: 'varying vec3 vDir;void main(){vDir=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
-      fragmentShader: `uniform vec3 sunDir;uniform float time;varying vec3 vDir;
+      fragmentShader: `uniform vec3 moonDir;uniform float time,cA,sA,ph,gain,boost,capR;uniform sampler2D stars,pole;varying vec3 vDir;
         float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
         float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
         float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
         void main(){vec3 d=normalize(vDir);float h=d.y;
-          vec3 hor=vec3(1.0,.64,.46),mid=vec3(.78,.52,.66),zen=vec3(.20,.22,.46);
-          vec3 col=mix(hor,mid,smoothstep(.0,.16,h));col=mix(col,zen,smoothstep(.12,.62,h));
-          float sd=max(dot(d,sunDir),0.);
-          col+=vec3(1.,.55,.28)*pow(sd,6.)*.55+vec3(1.,.78,.5)*pow(sd,60.)*.6+vec3(1.,.92,.75)*smoothstep(.9993,.9997,sd)*3.;
-          vec2 cp=d.xz/(max(h,0.)+.09)*1.6+vec2(time*.004,0.);
-          float n=fbm(cp)*.8+fbm(cp*3.1)*.3;
-          float cl=smoothstep(.62,.95,n)*smoothstep(.02,.1,h)*(1.-smoothstep(.35,.7,h));
-          vec3 cc=mix(vec3(.86,.45,.55),vec3(1.,.72,.42),pow(sd,2.));cc*=.75+.6*pow(sd,3.);
-          col=mix(col,cc,cl*.85);
-          float st=step(.9975,h21(floor(d.xz/(h+.0001)*90.)))*smoothstep(.35,.8,h);col+=vec3(st*.7);
-          if(h<0.)col=mix(hor*.86,vec3(.46,.38,.48),clamp(-h*5.,0.,1.));
-          gl_FragColor=vec4(col,1.);
+          vec3 zen=vec3(.004,.007,.02),mid=vec3(.014,.02,.048),hor=vec3(.13,.09,.085);
+          vec3 col=mix(hor,mid,smoothstep(0.,.2,h));col=mix(col,zen,smoothstep(.16,.75,h));
+          vec3 c=vec3(d.x,d.y*cA-d.z*sA,d.y*sA+d.z*cA);
+          float cp=cos(ph),sp=sin(ph);c=vec3(c.x*cp-c.z*sp,c.y,c.x*sp+c.z*cp);
+          vec2 uv=vec2(atan(c.z,c.x)*.1591549+.5,asin(clamp(c.y,-1.,1.))*.3183099+.5);
+          vec2 gx=dFdx(uv),gy=dFdy(uv);gx.x-=floor(gx.x+.5);gy.x-=floor(gy.x+.5);
+          vec3 st=max(textureGrad(stars,uv,gx,gy).rgb-vec3(.007),0.)*gain;
+          float pw=smoothstep(cos(capR*.94),cos(capR*.8),c.y);
+          if(pw>0.){float cl0=acos(clamp(c.y,-1.,1.));float az=atan(c.z,c.x);vec2 pu=.5+cl0/capR*.5*vec2(cos(az),sin(az));st=mix(st,max(texture2D(pole,pu).rgb-vec3(.007),0.)*gain,pw);}
+          float md=max(dot(d,moonDir),0.);
+          float vis=smoothstep(.0,.36,h)*(1.-.6*pow(md,5.));
+          vec2 q=d.xz/(max(h,0.)+.12)*1.4+vec2(time*.003,0.);
+          float n=fbm(q)*.8+fbm(q*3.1)*.3;
+          float cl=smoothstep(.68,1.,n)*smoothstep(.03,.12,h)*(1.-smoothstep(.4,.75,h));
+          col+=st*vis*(1.-cl*.85);
+          col+=vec3(.5,.58,.78)*(pow(md,28.)*.2+pow(md,5.)*.03);
+          vec3 cc=vec3(.04,.05,.075)+vec3(.32,.35,.42)*pow(md,6.);
+          col=mix(col,cc,cl*.65);
+          if(h<0.)col=mix(hor*.8,vec3(.02,.02,.03),clamp(-h*5.,0.,1.));
+          gl_FragColor=vec4(col*boost,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
     });
     const m = new T.Mesh(geo, mat); m.renderOrder = -10; m.frustumCulled = false; m.name = 't5-sky'; scene.add(m);
+    // 달 (멀리 · 카메라를 따라감)
+    const mm = new T.Mesh(new T.SphereGeometry(66, 40, 20), new T.MeshBasicMaterial({ map: skyTex('moon-lroc-1k.jpg'), fog: false })); mm.material.color.setRGB(2.1, 2.05, 1.95);
+    mm.name = 't5-moon'; mm.renderOrder = -9; mm.frustumCulled = false; scene.add(mm); moonMesh = mm;
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: 0x8a9cd0, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, opacity: 0.7 })); halo.scale.set(520, 520, 1); halo.renderOrder = -8; mm.add(halo);
     return m;
+  }
+  function skyFollow(t) {
+    if (skyMesh) { skyMesh.material.uniforms.time.value = t; skyMesh.material.uniforms.ph.value = STAR_PH0 + t * 0.0004; }
+    if (moonMesh && camera) { moonMesh.position.copy(camera.position).addScaledVector(MOON_DIR, 3000); moonMesh.lookAt(camera.position); moonMesh.rotateY(-Math.PI / 2); }
   }
 
   // ---------- 지형 메쉬 ----------
@@ -1347,7 +1372,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + i * st, z = z0 + j * st, h = hillH(x, z); hh.push(h); hp.push(x, h > 0.05 ? h : -0.04, z); }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c2 = a + nx + 1, d = c2 + 1; if (Math.max(hh[a], hh[b], hh[c2], hh[d]) <= 0.05) { const cx = x0 + (i + 0.5) * st, cz = z0 + (j + 0.5) * st; if (cz < RIV.z1 + 3 || hillD(cx, cz) >= HILL.d1 || (cx > HOLE_C.x0 - 2 && cx < HOLE_C.x1 + 2 && cz < HOLE_C.z1 + 2)) continue; } hi.push(a, c2, b, b, c2, d); }
       const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(hp, 3)); hg.setIndex(hi); hg.computeVertexNormals();
-      const hn = hg.attributes.normal.array, hcol = []; for (let k = 0; k < hp.length / 3; k++) hcol.push(...terrainColor(hp[k * 3 + 1] * 0.8, hn[k * 3 + 1], hp[k * 3], hp[k * 3 + 2]));
+      const hn = hg.attributes.normal.array, hcol = []; for (let k = 0; k < hp.length / 3; k++) { const tc = terrainColor(hp[k * 3 + 1] * 0.8, hn[k * 3 + 1], hp[k * 3], hp[k * 3 + 2]); hcol.push(tc[0] * 0.6, tc[1] * 0.58, tc[2] * 0.68); }
       hg.setAttribute('color', new T.Float32BufferAttribute(hcol, 3));
       const hm = new T.Mesh(hg, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); hm.name = 't5-hills'; scene.add(hm);
     }
@@ -1356,7 +1381,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = -3400 + i * S, z = -3400 + j * S, r = Math.hypot(x, z); pos.push(x, r < 940 ? -6 : mountH(x, z), z); }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, c2 = a + N + 1, d = c2 + 1; const x = -3400 + (i + 0.5) * S, z = -3400 + (j + 0.5) * S; if (Math.hypot(x, z) < 880) continue; idx.push(a, c2, b, b, c2, d); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const nr = g.attributes.normal.array; for (let k = 0; k < pos.length / 3; k++) { const cc = terrainColor(pos[k * 3 + 1] - 60, nr[k * 3 + 1], pos[k * 3], pos[k * 3 + 2]); col.push(...cc); }
+    const nr = g.attributes.normal.array; for (let k = 0; k < pos.length / 3; k++) { const cc = terrainColor(pos[k * 3 + 1] - 60, nr[k * 3 + 1], pos[k * 3], pos[k * 3 + 2]); col.push(cc[0] * 0.5, cc[1] * 0.5, cc[2] * 0.6); }
     g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
     const fm = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); fm.name = 't5-mountains'; scene.add(fm);
   }
@@ -1407,10 +1432,15 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       const p = glowPoints(pts, 6, scene, 't5-pearl-ring'); if (p) p.material.color.setHex(0xff7ab8);
     }
     // 푸둥 마천루 (상표 없는 모양): 위로 갈수록 좁아지는 높은 탑 · 계단식 탑 · 꼭대기에 구멍 난 판 모양 탑
-    { const tall = (x, z, r0, r1, h, seg) => { const m = meshAdd(new T.CylinderGeometry(r1, r0, h, seg), M.city, x, h / 2 - 0.1, z, scene, false); m.rotation.y = 0.3; return m; };
+    { // 밤 유리창 (짙은 유리 + 켜진 창 몇 개)
+      const wtx = canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#0e1522'; g.fillRect(0, 0, w, h); for (let y = 0; y < 16; y++) for (let x = 0; x < 8; x++) { const r = Math.random(); g.fillStyle = r < 0.34 ? (r < 0.08 ? '#a8c4f0' : '#f0c890') : r < 0.6 ? '#1b2639' : '#121a29'; g.fillRect(x * 32 + 5, y * 32 + 7, 22, 18); } });
+      wtx.wrapS = wtx.wrapT = T.RepeatWrapping; wtx.colorSpace = T.SRGBColorSpace;
+      const glassMat = (rx, ry) => { const t = wtx.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return new T.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.7, roughness: 0.4, metalness: 0.3 }); };
+      const gbox = (x, z, w, d, h, y0) => meshAdd(new T.BoxGeometry(w, h, d), glassMat(Math.max(1, Math.round(w / 16)), Math.max(1, Math.round(h / 16))), x, y0 + h / 2, z, scene, false);
+      const tall = (x, z, r0, r1, h, seg) => { const m = meshAdd(new T.CylinderGeometry(r1, r0, h, seg, 1, true), glassMat(seg, Math.round(h / 16)), x, h / 2 - 0.1, z, scene, false); m.rotation.y = 0.3; return m; };
       tall(150, -330, 22, 12, 236, 9); meshAdd(new T.ConeGeometry(12, 18, 9), M.concrete, 150, 236 + 9, -330, scene, false);
-      for (let k = 0; k < 9; k++) { const s = 1 - k * 0.09; concB.box([90, 0, -372], [1, 0], 34 * s, 34 * s, 22, k * 22); } meshAdd(new T.ConeGeometry(5, 26, 8), M.gold, 90, 9 * 22 + 13, -372, scene, false);
-      { const x = 128, z = -405, w = 40, d = 30, h = 210; concB.box([x, 0, z], [1, 0], w, d, h - 34, 0); for (const s of [-1, 1]) concB.box([x + s * (w / 2 - 5), 0, z], [1, 0], 10, d, 34, h - 34); concB.box([x, 0, z], [1, 0], w, d, 8, h - 8); }
+      for (let k = 0; k < 9; k++) { const s = 1 - k * 0.09; gbox(90, -372, 34 * s, 34 * s, 22, k * 22); } meshAdd(new T.ConeGeometry(5, 26, 8), M.gold, 90, 9 * 22 + 13, -372, scene, false);
+      { const x = 128, z = -405, w = 40, d = 30, h = 210; gbox(x, z, w, d, h - 34, 0); for (const s of [-1, 1]) gbox(x + s * (w / 2 - 5), z, 10, d, 34, h - 34); gbox(x, z, w, d, 8, h - 8); }
       const gl = []; for (const [x, z, h] of [[150, -330, 236], [90, -372, 198], [128, -405, 210]]) for (let y = 30; y < h; y += 30) gl.push(x, y, z + 24);
       const p = glowPoints(gl, 7, scene, 't5-pudong-glow'); if (p) p.material.color.setHex(0xa8d0ff);
     }
@@ -1849,7 +1879,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   // 먼 산 골짜기 안개
   function mist() {
     const tx = canvasTex(256, 256, (g, w, h) => { for (let k = 0; k < 70; k++) { const a = Math.random() * 6.28, d = Math.random() * w * 0.32, x = w / 2 + Math.cos(a) * d, y = h / 2 + Math.sin(a) * d, r = 18 + Math.random() * 46, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,236,230,.14)'); gr.addColorStop(1, 'rgba(255,236,230,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); } g.globalCompositeOperation = 'destination-in'; const m = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(0.6, 'rgba(0,0,0,.6)'); m.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = m; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }); tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping;
-    const mat = new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, opacity: 0.6, fog: true, color: 0xffe0d8 });
+    const mat = new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, opacity: 0.3, fog: true, color: 0x8a9ac0 });
     for (const [x, y, z, s] of [[0, 40, -1300, 1100], [1250, 50, 200, 1000], [-1250, 45, 300, 1000], [-700, 35, -1100, 900], [800, 40, 1100, 1000], [-600, 30, 1150, 900]]) { const m = new T.Mesh(new T.PlaneGeometry(s, s), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.renderOrder = 3; scene.add(m); }
   }
 
@@ -1914,11 +1944,11 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     scene.fog = new T.Fog(FOG, 300, 3200);
     camera = new T.PerspectiveCamera(61, 1, 0.1, 7000);
     materials(); const sk = skyMesh = sky();
-    hemi = new T.HemisphereLight(0xb4a0d8, 0x5a4a34, 1.0); scene.add(hemi);
-    sun = new T.DirectionalLight(0xffb27a, 2.1); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
+    hemi = new T.HemisphereLight(0x7a8cc0, 0x2c2824, 0.95); scene.add(hemi);
+    sun = new T.DirectionalLight(0xb8c8f2, 1.15); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
     const sc = sun.shadow.camera; sc.left = -48; sc.right = 48; sc.top = 48; sc.bottom = -48; sc.near = 10; sc.far = 400; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
     scene.add(sun, sun.target); placeSun(0, 0);
-    try { const es = new T.Scene(); es.add(sk.clone()); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.75; pm.dispose(); } catch (e) { console.warn('[theme5] env', e); }
+    try { const es = new T.Scene(); const ek = sk.clone(); ek.material = sk.material.clone(); ek.material.uniforms.stars.value = null; ek.material.uniforms.boost.value = 3.2; es.add(ek); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 1.2; pm.dispose(); } catch (e) { console.warn('[theme5] env', e); }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     if (nickname) { playerTag = nameSprite(() => nickname()); visitor.g.add(playerTag); }
@@ -1926,7 +1956,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     setTimeout(() => { try { buildWorld(); } catch (e) { terrainErr = e; console.warn('[theme5] build', e); mapReady = true; } }, 30);
   }
   // 빛 방향은 하늘의 해보다 조금 높게
-  const LIGHT_DIR = new T.Vector3(-0.78, 0.36, -0.5).normalize();
+  const LIGHT_DIR = new T.Vector3(0.48, 0.62, 0.62).normalize();
   function placeSun(px, pz) { const sx = Math.round(px / 4) * 4, sz = Math.round(pz / 4) * 4, sy = Math.round(player.y / 4) * 4; sun.target.position.set(sx, sy, sz); sun.position.set(sx + LIGHT_DIR.x * 180, sy + LIGHT_DIR.y * 180, sz + LIGHT_DIR.z * 180); sun.target.updateMatrixWorld(); }
 
   // ---------- 높이 · 충돌 ----------
@@ -2050,7 +2080,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
       else setLook(Math.atan2(-14, 11.5), 0);
       if (playerTag && nickname) playerTag.userData.setText(nickname());
       prevR = { enabled: renderer.shadowMap.enabled, type: renderer.shadowMap.type, tm: renderer.toneMapping, exp: renderer.toneMappingExposure };
-      renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+      renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     } else if (!on && active) {
       if (saved) setLook(saved.yaw, saved.pitch);
@@ -2212,7 +2242,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     { const [lx, lz] = fLocal(player.x, player.z); const ins = ov ? ov.mode !== 'gate' : inFortBox(lx, lz, -0.5); if (ins !== insideNow) { insideNow = ins; lights.in1 && (lights.in1.intensity = ins ? 46 : 8); lights.in2 && (lights.in2.intensity = ins ? 46 : 8); } }
     treeWind.value = t;
     lodTick();
-    if (skyMesh) skyMesh.material.uniforms.time.value = t;
+    skyFollow(t);
     if (starMesh) { starMesh.rotation.y = t * 0.6; starMesh.position.y = 2.9 + Math.sin(t * 1.3) * 0.12; }
     waveFlags(t);
     setWhere(whereName());
@@ -2317,7 +2347,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   return {
     get active() { return active; }, setActive, whenReady, spots: CHINA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: LAY, surfaceAt, blocked, topView, deskView, seatList, goSeat,
     refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; },
-    renderOnly: () => built && renderer.render(scene, camera), get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
+    renderOnly: () => { if (!built) return; skyFollow(performance.now() * 0.001); renderer.render(scene, camera); }, get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
     zoneAt, floorAt: surfaceAt,
     debug: () => ({ ver: C.ver, towers: LAY.towers.length, FY: LAY.FY, F: [LAY.FX, LAY.FZ, LAY.fYaw], trees: LAY.treeCount, city: LAY.cityCount, niches: NICHES.length, slots: showSlots.length, obs: OBS.length, circ: CIRC.length, floors: FLOORS.length, water: WATER.length }),
   };
