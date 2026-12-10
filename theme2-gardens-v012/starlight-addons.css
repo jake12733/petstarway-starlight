@@ -2189,7 +2189,8 @@ dialog.sl-gallery-dialog {
   .sl-cer-bell {
     display: none;
   }
-  #slZoomControl {
+  /* 휴대폰: 하단 메뉴(둘러보기 · 안내)와 겹치지 않게 위로 (아래 기본 규칙보다 우선) */
+  body #slZoomControl {
     right: max(12px, env(safe-area-inset-right, 0px));
     bottom: calc(env(safe-area-inset-bottom, 0px) + 124px);
   }
