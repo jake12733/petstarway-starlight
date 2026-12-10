@@ -26,7 +26,7 @@
 <div id="toast"></div>
 <script type="module">
 import * as T from './vendor/three.module.js';
-import { createUsaPlaza, USA, USA_SPOTS } from './src/starlight-theme4-usa.js?v=20261209t4n48';
+import { createUsaPlaza, USA, USA_SPOTS } from './src/starlight-theme4-usa.js?v=20261209t4n49';
 const cv = document.getElementById('c');
 const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -38,7 +38,7 @@ const notify = (m) => { toast.textContent = m; toast.classList.add('on'); clearT
 const q = new URLSearchParams(location.search);
 const usa = createUsaPlaza({ T, renderer, canvas: cv, notify, getZoom: () => zoom, getLook: () => ({ yaw, pitch }), setLook: (y, p) => { yaw = y; pitch = p; }, setWhere: (t) => { const w = document.getElementById('where'); if (w.textContent !== t) w.textContent = t; }, onFacility: (id) => (id === 'shop' ? notify('🧸 추억 공방: 장난감 만들기는 본 사이트(테마 엘리베이터 4층)에서 열려요.') : openDesk()) });
 let desk = null, deskMod = null;
-const deskLoad = () => deskMod || (deskMod = import('./src/theme4-desk.js?v=20261209t4n48'));
+const deskLoad = () => deskMod || (deskMod = import('./src/theme4-desk.js?v=20261209t4n49'));
 function openDesk() { deskLoad().then((m) => { desk = desk || m.createUsaDesk({ usa, notify }); desk.open(); }).catch((e) => notify('안내데스크를 열지 못했어요: ' + (e?.message || e))); }
 if (/[?&]t4pay=/.test(location.search)) deskLoad().then((m) => m.finishUsaPay(notify));
 usa.setActive(true);
