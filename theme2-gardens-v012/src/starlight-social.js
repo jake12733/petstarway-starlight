@@ -1263,11 +1263,15 @@ export function mountStarlightSocial({
       <span class="sl-niche-pill-hint">사진·촛불 ›</span>
     </button>
     <button type="button" id="slNicheDetailBtn" class="sl-niche-detail-btn" hidden>📝 자리 상세·등록</button>
+    <button type="button" id="slNicheRegBtn" class="sl-niche-detail-btn" hidden style="background:#f2c14a;color:#2a1a08;font-weight:700">✨ 이 자리 등록하기</button>
   `;
   document.body.append(nichePillWrap);
 
   const nicheNamePill = nichePillWrap.querySelector('#slNicheNamePill');
   const nicheDetailBtn = nichePillWrap.querySelector('#slNicheDetailBtn');
+  // 빈자리를 누르면 바로 자리 등록(로그인 → 사진·이름 → 결제) 길로 (2026-12-11)
+  const nicheRegBtn = nichePillWrap.querySelector('#slNicheRegBtn');
+  let activeRegisterFn = null;
 
   let activePillSlot = null;
   let activePillPet = null;
@@ -1278,8 +1282,11 @@ export function mountStarlightSocial({
   const projectVec = new T.Vector3();
   let lastHoverCheck = 0;
 
-  function showNicheNamePill(slot, data = null, { locked = false, screenX = null, screenY = null, openDetail = null } = {}) {
+  function showNicheNamePill(slot, data = null, { locked = false, screenX = null, screenY = null, openDetail = null, register = null } = {}) {
     if (!slot) return;
+    const emptySeat = !!data && data.occupied === false && !data.stateUnknown && !(slot.id === SOMANG_SEAT_ID && getCurrentFloor() === 1);
+    activeRegisterFn = emptySeat ? register : null;
+    nicheRegBtn.hidden = !activeRegisterFn;
     activePillSlot = slot;
     activePillLocked = locked;
     activeOpenDetailFn = openDetail;
@@ -1305,8 +1312,16 @@ export function mountStarlightSocial({
     activePillPet = null;
     activePillLocked = false;
     activeOpenDetailFn = null;
+    activeRegisterFn = null;
     nichePillWrap.hidden = true;
   }
+
+  nicheRegBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const fn = activeRegisterFn;
+    hideNicheNamePill();
+    if (fn) fn();
+  });
 
   nicheNamePill.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -1325,10 +1340,10 @@ export function mountStarlightSocial({
 
   // 3D 정원 벽면 묘지 클릭 시 Light a Paw처럼 벽면 위 바로 그 위치에 '🕯️ [이름]' 클릭 말풍선 표시!
   window.addEventListener('petstarway-wall-niche-click', (e) => {
-    const { slot, data, clientX, clientY, openDetail } = e.detail || {};
+    const { slot, data, clientX, clientY, openDetail, register } = e.detail || {};
     if (!slot) return;
     e.preventDefault();
-    showNicheNamePill(slot, data, { locked: true, screenX: clientX, screenY: clientY, openDetail });
+    showNicheNamePill(slot, data, { locked: true, screenX: clientX, screenY: clientY, openDetail, register });
   });
 
   document.addEventListener('pointerdown', (e) => {

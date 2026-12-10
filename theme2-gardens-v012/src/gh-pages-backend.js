@@ -1222,6 +1222,16 @@ window.fetch = async function patchedGhFetch(input, init = {}) {
     const rid = decodeURIComponent(route.slice('/api/requests/'.length));
     return jsonResp(200, db.requests[rid] || { state: 'NONE' });
   }
+  // 정원 단위 공개 자리 목록 (2026-12-11): 없으면 빈자리 상세가 'map' 오류로 멈춤
+  if (route === '/api/spaces' && method === 'GET') {
+    const garden = String(u.searchParams.get('garden') || '');
+    const list = db.memorials
+      .filter((m) => String(m.seatId || '').split('-')[1] === garden)
+      .map((m) => ({ ...m, mine: !!db.sessionUser && m.ownerId === db.sessionUser.id }))
+      .filter((m) => m.mine || m.visibility === 'public')
+      .map((m) => ({ memorial: m, firstAvailable: !!m.description, lettersPublic: true }));
+    return jsonResp(200, { spaces: list, nextCursor: null });
+  }
   if (route.startsWith('/api/spaces/')) {
     const rest = route.slice('/api/spaces/'.length);
     if (rest.endsWith('/photo')) {
