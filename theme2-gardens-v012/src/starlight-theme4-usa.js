@@ -374,7 +374,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
           col+=vec3(.15,.10,.085)*exp(-max(h,0.)*20.)*warmA+fl*exp(-max(h,0.)*6.)*fogA;
           // 달무리
           float md=max(dot(d,moonDir),0.);
-          col+=vec3(.42,.5,.7)*(pow(md,60.)*.12+pow(md,8.)*.025);
+          col+=vec3(.42,.5,.7)*(pow(md,300.)*.16+pow(md,30.)*.03+pow(md,8.)*.02);
           if(h<0.)col=mix(col,fl*.9,clamp(-h*8.,0.,1.));
           gl_FragColor=vec4(col,1.);
           #include <tonemapping_fragment>
@@ -386,13 +386,15 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     s.onBeforeRender = (r, sc, cam) => { s.position.copy(cam.position); s.updateMatrixWorld(); };
     scene.add(s);
     // 초승달: NASA LRO LROC 색 지도(테마5 파일 재사용), 해는 달 뒤쪽 옆에서 → 오른쪽 아래가 밝은 가는 초승달, 어두운 쪽은 지구조로 아주 희미하게
-    const side = new T.Vector3().crossVectors(USA_MOON, new T.Vector3(0, 1, 0)).normalize().multiplyScalar(-1).addScaledVector(new T.Vector3(0, -1, 0), 0.35).normalize();
-    const sunL = new T.Vector3().copy(USA_MOON).multiplyScalar(0.62).addScaledVector(side, 0.78).normalize();
+    const side = new T.Vector3().crossVectors(USA_MOON, new T.Vector3(0, 1, 0)).normalize().multiplyScalar(-1).addScaledVector(new T.Vector3(0, -1, 0), 0.9);
+    side.addScaledVector(USA_MOON, -side.dot(USA_MOON)).normalize();
+    // 해는 지평선 아래 → 아래쪽이 밝은 초승달 (약 25% 밝음)
+    const sunL = new T.Vector3().copy(USA_MOON).multiplyScalar(0.5).addScaledVector(side, 0.866).normalize();
     const mtx = new T.TextureLoader(LM).load((globalThis.__glbMap || {})['moon-lroc-1k.jpg'] || `${assetBase}theme5/moon-lroc-1k.jpg?v=1`); mtx.colorSpace = T.SRGBColorSpace;
-    const mm = new T.Mesh(new T.SphereGeometry(19, 40, 20), new T.ShaderMaterial({ fog: false, depthWrite: false,
+    const mm = new T.Mesh(new T.SphereGeometry(26, 40, 20), new T.ShaderMaterial({ fog: false, depthWrite: false,
       uniforms: { map: { value: mtx }, sunL: { value: sunL } },
       vertexShader: 'varying vec2 vUv;varying vec3 vN;void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p;}',
-      fragmentShader: 'uniform sampler2D map;uniform vec3 sunL;varying vec2 vUv;varying vec3 vN;void main(){vec3 a=texture2D(map,vUv).rgb;float l=dot(normalize(vN),sunL);float lit=smoothstep(-.02,.12,l)*(.55+.45*max(l,0.));vec3 c=a*(lit*2.3+.035)*vec3(1.,.98,.93);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
+      fragmentShader: 'uniform sampler2D map;uniform vec3 sunL;varying vec2 vUv;varying vec3 vN;void main(){vec3 a=texture2D(map,vUv).rgb;float l=dot(normalize(vN),sunL);float lit=smoothstep(-.02,.12,l)*(.55+.45*max(l,0.));vec3 c=a*(lit*2.3+.07)*vec3(1.,.98,.93);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
     mm.name = 't4-moon'; mm.renderOrder = -9; mm.frustumCulled = false;
     mm.onBeforeRender = (r, sc, cam) => { mm.position.copy(cam.position).addScaledVector(USA_MOON, 1200); mm.lookAt(cam.position); mm.rotateY(-Math.PI / 2); mm.updateMatrixWorld(); };
     scene.add(mm); skyU.moon = mm;
