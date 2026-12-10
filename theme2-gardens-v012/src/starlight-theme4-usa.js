@@ -352,9 +352,9 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     const pc = ld('usa-sky-pole.jpg'); pc.anisotropy = st.anisotropy;
     const mat = new T.ShaderMaterial({
       side: T.BackSide, depthWrite: false, fog: false,
-      uniforms: { stars: { value: st }, pole: { value: pc }, moonDir: { value: USA_MOON }, gain: { value: lowRes ? 0.62 : 0.55 }, rot: { value: 2.35 }, capR: { value: 32 * Math.PI / 180 }, fogC: { value: new T.Color(0x161b38) } },
+      uniforms: { stars: { value: st }, pole: { value: pc }, moonDir: { value: USA_MOON }, gain: { value: lowRes ? 0.62 : 0.55 }, rot: { value: 2.35 }, capR: { value: 32 * Math.PI / 180 }, fogC: { value: new T.Color(0x161b38) }, hzF: { value: 1.9 }, warmA: { value: 0.32 }, fogA: { value: 0.55 }, tint: { value: new T.Vector3(0.80, 0.91, 1.16) } },
       vertexShader: 'varying vec3 vDir;void main(){vDir=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
-      fragmentShader: `uniform sampler2D stars,pole;uniform vec3 moonDir,fogC;uniform float gain,rot,capR;varying vec3 vDir;
+      fragmentShader: `uniform sampler2D stars,pole;uniform vec3 moonDir,fogC;uniform float gain,rot,capR,hzF,warmA,fogA;uniform vec3 tint;varying vec3 vDir;
         void main(){vec3 d=normalize(vDir);float h=d.y;
           float cr=cos(rot),sr=sin(rot);vec3 c=vec3(d.x*cr-d.z*sr,d.y,d.x*sr+d.z*cr);
           float el=asin(clamp(c.y,-1.,1.));
@@ -365,12 +365,12 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
           if(pw>0.){float cl0=acos(clamp(c.y,-1.,1.));float az=atan(c.z,c.x);vec2 pu=.5+cl0/capR*.5*vec2(cos(az),sin(az));s=mix(s,texture2D(pole,pu).rgb,pw);}
           // 사진 하늘 → 밤 노출: 하늘빛 바닥을 눌러 어둡게, 별 · 은하수는 살림
           float hz=smoothstep(.0,.35,h);
-          vec3 bg=vec3(.115,.105,.11)*mix(1.9,.92,hz);
+          vec3 bg=vec3(.115,.105,.11)*mix(hzF,.92,hz);
           vec3 col=max(s-bg,0.)*gain*mix(.55,1.,hz)+s*s*.035;
-          col*=vec3(.80,.91,1.16);
+          col*=tint;
           // 지평선 · 도시 불빛 (워싱턴의 밝은 밤 · 안개색과 이어짐)
           vec3 fl=vec3(fogC);
-          col+=vec3(.15,.10,.085)*exp(-max(h,0.)*20.)*.32+fl*exp(-max(h,0.)*6.)*.55;
+          col+=vec3(.15,.10,.085)*exp(-max(h,0.)*20.)*warmA+fl*exp(-max(h,0.)*6.)*fogA;
           // 달무리
           float md=max(dot(d,moonDir),0.);
           col+=vec3(.42,.5,.7)*(pow(md,60.)*.12+pow(md,8.)*.025);
