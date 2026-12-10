@@ -829,13 +829,14 @@ const SIGNS = {
 
     // ===== 서쪽: 안내데스크 =====
     { const G = station(-1);
-      box(G, 10.4, 6.0, 0.24, K.navy, 0, 3.0, 0.3);
-      frame(G, -4.95, 4.95, 0.5, 5.85, K.gold, 0.07, 0.45);
+      // 네이비 벽판 앞면이 맵 벽(벽지)과 같은 면(0.42)에 있어서 문장 아래가 줄무늬로 깜빡였음(z-fighting) → 벽판 · 장식을 8cm 앞으로
+      box(G, 10.4, 6.0, 0.32, K.navy, 0, 3.0, 0.34);
+      frame(G, -4.95, 4.95, 0.5, 5.85, K.gold, 0.07, 0.53);
       for (const sx of [-1, 1]) column(G, sx * 5.5, 0.38, 6.4);
       box(G, 11.9, 0.34, 0.86, K.cream, 0, 6.57, 0.43); box(G, 11.6, 0.07, 0.8, K.gold, 0, 6.37, 0.43); box(G, 10.4, 0.24, 0.42, K.cream, 0, 0.12, 0.45);
-      { mesh(G, new T.CircleGeometry(1.25, 56), lit(sealTex, 0.22), 0, 3.4, 0.43); mesh(G, new T.TorusGeometry(1.29, 0.07, 10, 64), K.gold, 0, 3.4, 0.44); }
-      { const tx = plaqueTex(nm(SIGNS.desk), 'INFORMATION'); box(G, 4.78, 1.15, 0.05, K.gold, 0, 5.12, 0.44); mesh(G, new T.PlaneGeometry(4.6, 0.99), lit(tx, 0.3), 0, 5.12, 0.475); }
-      for (const sx of [-1, 1]) sconce(G, sx * 3.25, 3.3, 0.42);
+      { mesh(G, new T.CircleGeometry(1.25, 56), lit(sealTex, 0.22), 0, 3.4, 0.515); mesh(G, new T.TorusGeometry(1.29, 0.07, 10, 64), K.gold, 0, 3.4, 0.525); }
+      { const tx = plaqueTex(nm(SIGNS.desk), 'INFORMATION'); box(G, 4.78, 1.15, 0.05, K.gold, 0, 5.12, 0.525); mesh(G, new T.PlaneGeometry(4.6, 0.99), lit(tx, 0.3), 0, 5.12, 0.56); }
+      for (const sx of [-1, 1]) sconce(G, sx * 3.25, 3.3, 0.5);
       // 반원 카운터: 호두나무 굽 · 네이비 몸통 · 금띠 · 대리석 상판 · 세로 금줄 · 별 문장
       const CZ = 0.7, A = 1.1, arc = (ro, ri, a, h, m, y) => mesh(G, arcGeo(ro, ri, a, h), m, 0, y, CZ);
       arc(2.6, 2.15, A, 0.12, K.walnutD, 0); arc(2.65, 2.1, A, 0.84, K.navy, 0.12);
