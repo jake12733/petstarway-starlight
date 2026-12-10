@@ -2521,6 +2521,7 @@ const SIGNS = {
       // 명예의 전당(지도 밖 구석에 지은 실내) 안에서는 200m까지만 그림. 예전엔 2400m라 도시 쪽을 보면 벽 뒤 도시 전체(약 2000개 · 150만 삼각형)를 같이 그려서 렉이 심했음
       const far = phInside ? 200 : 2400; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
     }
+    if (holo && holo.g.visible === !!(ov && !ov.inside)) holo.g.visible = !(ov && !ov.inside); // 위에서 볼 땐 펜타곤 홀로그램이 건물을 가려서 잠깐 숨김
     if (ov) { // 안내데스크 지도 보기: 화면 카메라만 목표 위치로 부드럽게 이동
       ovT = Math.min(1, ovT + dt * 1.25); const k = 1 - Math.pow(1 - ovT, 3);
       camera.position.lerpVectors(ovFrom.p, ov.p, k); ovLook.lerpVectors(ovFrom.l, ov.l, k); camera.up.set(0, 1, 0); camera.lookAt(ovLook);
@@ -2619,7 +2620,7 @@ const SIGNS = {
       return true;
     }
     let to = null; const P = PHL;
-    if (v.mode === 'all') to = { p: [26, 178, 222], l: [86, 0, 50], fov: 50, inside: false };
+    if (v.mode === 'all') to = { p: [76, 292, 122], l: [76, 0, 34], fov: 50, inside: false };
     else if (v.mode === 'hall') { const w = PH_WINGS.find((q) => q.side === String(v.hall)) || PH_WINGS[0], a = phW2L(w, 0, 0.4), b = phW2L(w, 0, 26); to = { p: [P.x + a[0], 4.6, P.z + a[1]], l: [P.x + b[0], 1.4, P.z + b[1]], fov: 64, inside: true }; }
     else if (v.mode === 'seat') { const n = phNiches.find((q) => q.id === v.id); if (!n) return false; to = { p: [P.x + n.lx + n.fx * 3.4, n.y + 0.5, P.z + n.lz + n.fz * 3.4], l: [P.x + n.lx, n.y - 0.05, P.z + n.lz], fov: 54, inside: true }; markSeat(n); }
     if (!to) return false;
