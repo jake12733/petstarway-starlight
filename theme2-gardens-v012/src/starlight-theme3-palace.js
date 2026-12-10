@@ -2247,7 +2247,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const groups = {};
     for (const n of NICHES) { const gr = ovGroupOf(n); if (!gr) continue; const k = gr.floor + ':' + gr.key; const o = groups[k] || (groups[k] = { ...gr, x: 0, z: 0, nx: n.nx, nz: n.nz || 0, c: 0 }); o.x += n.x; o.z += n.z; o.c++; }
     for (const k in groups) {
-      const o = groups[k], x = o.x / o.c + o.nx * 1.6, z = o.z / o.c + o.nz * 1.6, y = hallCut ? hallCut.C[o.floor - 1] - 0.5 : 4;
+      const o = groups[k], off = o.tag === 'IN' ? 0.35 : o.tag === 'IS' ? 1.1 : 1.6, x = o.x / o.c + o.nx * off - (o.tag === 'IN' ? 1.4 : 0), z = o.z / o.c + o.nz * off, y = hallCut ? hallCut.C[o.floor - 1] - 0.5 : 4;
       ovLbl.add(ovLabel('g:' + o.key, () => (OV_WALL[o.key] || OV_WALL.W1)[ovLang()], x, y, z, 5.2, o.floor));
     }
     globalThis.addEventListener?.('petstarway-lang-change', () => { for (const c of ovLbl.children) c.userData.draw(); });
@@ -2274,8 +2274,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     }
     if (!hallCut) return false;
     let to = null; const zC = hallCut.zC;
-    if (v.mode === 'floor') { const f = Math.min(3, Math.max(1, v.floor | 0)), F = hallCut.F[f - 1]; to = { p: [0, F + 25, zC + 14.5], l: [0, F, zC - 0.6], fov: 50, cut: hallCut.C[f - 1], lv: f - 1, floor: f }; if (selMarker) selMarker.visible = false; }
-    else if (v.mode === 'seat') { const n = NICHES.find((q) => q.id === v.id); if (!n) return false; const nz = n.nz || 0; to = { p: [n.x + n.nx * 3.2, n.y + 0.45, n.z + nz * 3.2], l: [n.x, n.y - 0.05, n.z], fov: 54, cut: hallCut.C[n.floor - 1], lv: n.floor - 1, floor: n.floor }; ovMark(n); }
+    if (v.mode === 'floor') { const f = Math.min(3, Math.max(1, v.floor | 0)), F = hallCut.F[f - 1]; to = { p: f === 3 ? [0, F + 16, zC + 9.5] : [0, F + 25, zC + 14.5], l: [0, F, zC - 0.6], fov: 50, cut: hallCut.C[f - 1], lv: f - 1, floor: f }; if (selMarker) selMarker.visible = false; }
+    else if (v.mode === 'seat') { const n = NICHES.find((q) => q.id === v.id); if (!n) return false; const nz = n.nz || 0; to = { p: [n.x + n.nx * 2.3, n.y + 0.4, n.z + nz * 2.3], l: [n.x, n.y - 0.05, n.z], fov: 58, cut: null, lv: n.floor - 1, floor: n.floor }; ovMark(n); }
     if (!to) return false;
     ovRoomView(true);
     if (ov) { ovFrom.p.copy(camera.position); ovFrom.l.copy(ovLook); }
