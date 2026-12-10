@@ -5,7 +5,7 @@
  * - 384px WebP 썸네일 LOD(장당 ~18KB)를 로드하여 초기 네트워크 전송량을 96% 이상 절감
  */
 
-import { getCurrentFloor, buildFloorSkyHologramSpecs, toThumbAsset } from './starlight-floors.js';
+import { getCurrentFloor, buildFloorSkyHologramSpecs, toThumbAsset } from './starlight-floors.js?v=20261211t5y';
 
 const ATLAS_SIZE = 2048;
 const ATLAS_GRID = 5; // 최대 25종 고유 반려동물 홀로그램 패킹 (층당 최대 22종 사용)
