@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>테마 5 · 만리장성 별빛 망루 (미리보기)</title>
+<title>테마 5 · 중국 명소 성곽 (미리보기)</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#2a1c24;font-family:"Pretendard",system-ui,sans-serif}
   canvas#c{display:block;width:100vw;height:100vh;touch-action:none}
@@ -19,14 +19,14 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="badge">테마 5 · 만리장성 · 실제 지형 + 코드 모델</div>
-<div id="where">만리장성</div>
+<div id="badge">테마 5 · 중국 명소 성곽 · 코드 모델</div>
+<div id="where">중국 명소 성곽</div>
 <canvas id="map" width="400" height="400"></canvas>
 <div id="help">WASD/방향키 이동 · Shift 달리기 · 마우스 끌기 둘러보기 · 휠 확대<br>안내데스크 클릭 = 봉안당 보기 · 자리 선택 · 1~7 순간이동 · T 위에서 보기</div>
 <div id="toast"></div>
 <script type="module">
 import * as T from './vendor/three.module.js';
-import { createChinaWall, CHINA_SPOTS } from './src/starlight-theme5-china.js?v=20261210t5d';
+import { createChinaWall, CHINA_SPOTS } from './src/starlight-theme5-china.js?v=20261210t5e';
 const cv = document.getElementById('c');
 const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -38,9 +38,9 @@ const notify = (m) => { toast.textContent = m; toast.classList.add('on'); clearT
 const q = new URLSearchParams(location.search);
 const cn = createChinaWall({ T, renderer, canvas: cv, notify, getZoom: () => zoom, getLook: () => ({ yaw, pitch }), setLook: (y, p) => { yaw = y; pitch = p; }, setWhere: (t) => { const w = document.getElementById('where'); if (w.textContent !== t) w.textContent = t; }, onFacility: (id) => (id === 'shop' ? notify('🧸 추억 공방: 장난감 만들기는 본 사이트(테마 엘리베이터 5층)에서 열려요.') : openDesk()) });
 let desk = null, deskMod = null;
-const deskLoad = () => deskMod || (deskMod = import('./src/theme5-desk.js?v=20261210t5d'));
+const deskLoad = () => deskMod || (deskMod = import('./src/theme5-desk.js?v=20261210t5e'));
 function openDesk() { deskLoad().then((m) => { desk = desk || m.createChinaDesk({ china: cn, notify }); desk.open(); }).catch((e) => notify('안내데스크를 열지 못했어요: ' + (e?.message || e))); }
-if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20261210t5d').then((m) => m.finishUsaPay(notify));
+if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20261210t5e').then((m) => m.finishUsaPay(notify));
 cn.setActive(true);
 let ready = false;
 cn.whenReady((f) => { document.getElementById('where').textContent = '불러오는 중… ' + Math.round(f * 100) + '%'; }).then(() => { ready = true; cn.setActive(false); cn.setActive(true); if (q.has('spot')) cn.goSpot(q.get('spot')); if (q.get('desk') === '1') openDesk(); if (q.has('x')) { cn.player.x = +q.get('x'); cn.player.z = +q.get('z'); cn.player.y = cn.surfaceAt(cn.player.x, cn.player.z); yaw = +(q.get('yaw') || 0); pitch = +(q.get('pitch') || 0); } });
@@ -53,14 +53,15 @@ cv.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clie
 cv.addEventListener('pointerup', (e) => { if (drag && drag.moved < 6) cn.pickAt(e.clientX, e.clientY); drag = null; });
 cv.addEventListener('wheel', (e) => { zoom = Math.max(0.65, Math.min(2.2, zoom * (e.deltaY < 0 ? 1.08 : 0.93))); e.preventDefault(); }, { passive: false });
 const mp = document.getElementById('map'), mg = mp.getContext('2d');
-const X0 = -60, X1 = 220, Z0 = -170, Z1 = 110, sc = 400 / (X1 - X0), toMap = (x, z) => [(x - X0) * sc, (z - Z0) * sc];
+const X0 = -122, X1 = 122, Z0 = -132, Z1 = 112, sc = 400 / (X1 - X0), toMap = (x, z) => [(x - X0) * sc, (z - Z0) * sc];
 function drawMap() {
   mg.clearRect(0, 0, 400, 400);
   const L = cn.layout;
-  if (cn.ready && L.FX) {
-    mg.fillStyle = 'rgba(245,226,200,.9)'; { const [a, b] = toMap(-18, -12), [c, d] = toMap(14, 16); mg.fillRect(a, b, c - a, d - b); }
+  if (cn.ready) {
+    const R = (x0, z0, x1, z1, c) => { const [a, b] = toMap(x0, z0), [c2, d] = toMap(x1, z1); mg.fillStyle = c; mg.fillRect(a, b, c2 - a, d - b); };
+    R(-104, -125, 104, 108, 'rgba(90,110,60,.55)'); R(-32, 46.6, 32, 104, 'rgba(245,226,200,.9)'); R(-34, -100, 34, 24, 'rgba(160,40,30,.75)'); R(-40, 24, 40, 40, 'rgba(200,60,40,.9)'); R(-104, -125, 104, -106, 'rgba(200,200,210,.6)');
     mg.fillStyle = '#d6743a'; { const [a, b] = toMap(L.FX, L.FZ); mg.beginPath(); mg.arc(a, b, 10, 0, 7); mg.fill(); }
-    mg.fillStyle = '#fff3dc'; mg.font = '700 18px sans-serif'; mg.textAlign = 'center'; mg.fillText('광장', ...toMap(-2, 26)); mg.fillText('봉안당', ...toMap(L.FX, L.FZ - 16));
+    mg.fillStyle = '#fff3dc'; mg.font = '700 15px sans-serif'; mg.textAlign = 'center'; for (const [s, x, z] of [['광장', 0, 88], ['봉안당', 0, -80], ['천단', -68, -60], ['병마용', -74, 30], ['이화원', 74, -50], ['계림', 72, 50], ['와이탄', 0, -114]]) mg.fillText(s, ...toMap(x, z));
   }
   const p = cn.player, [px, pz] = toMap(p.x, p.z);
   mg.fillStyle = '#5ee0ff'; mg.beginPath(); mg.arc(px, pz, 7, 0, 7); mg.fill();
