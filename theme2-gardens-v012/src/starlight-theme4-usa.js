@@ -931,7 +931,7 @@ const SIGNS = {
       for (const sx of [-1, 1]) column(G, sx * 5.55, 0.38, 6.9);
       box(G, 11.9, 0.34, 0.86, K.cream, 0, 7.07, 0.43); box(G, 11.6, 0.07, 0.8, K.gold, 0, 6.87, 0.43);
       { box(G, 5.0, 1.24, 0.1, K.navy, 0, 6.3, 0.36); const tx = plaqueTex(nm(SIGNS.shop), 'MEMORY WORKSHOP'); box(G, 4.78, 1.15, 0.05, K.gold, 0, 6.3, 0.42); mesh(G, new T.PlaneGeometry(4.6, 0.99), lit(tx, 0.3), 0, 6.3, 0.452); }
-      // 가운데 작업대 (주문도 여기서) + 돌림판 위 강아지 피규어 + 작업등 + 의자 2개
+      // 가운데 작업대 (주문도 여기서) + 빈 돌림판 + 작업등 + 의자 2개 (예시 피규어 없음)
       const BZ = 3.35, BY = 0.92;
       box(G, 3.5, 0.09, 1.35, K.walnut, 0, BY, BZ); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(G, 0.1, BY - 0.05, 0.1, K.cream, sx * 1.62, (BY - 0.05) / 2, BZ + sz * 0.56); box(G, 3.3, 0.04, 1.15, K.walnutD, 0, 0.26, BZ);
       box(G, 3.52, 0.025, 0.02, K.gold, 0, BY - 0.03, BZ + 0.68);

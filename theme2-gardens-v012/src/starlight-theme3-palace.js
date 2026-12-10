@@ -157,6 +157,55 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   const place = (k, p) => { if (p.raw) { (placements[k] || (placements[k] = [])).push(p); return; } const m = cmap(p.x, p.z); if (m.band) return; /* 옛 평지(마을 자리)에 있던 나무·소품은 없앰 — 담장 밖 숲띠(forestRing)로 대신 */ (placements[k] || (placements[k] = [])).push(m.s === 1 && m.x === p.x && m.z === p.z ? p : { ...p, x: m.x, z: m.z, s: (p.s ?? 1) * m.s }); }; // 배치 좌표는 축소 지도(cmap)로
   let selMarker = null, selected = -1, playerTag = null;
   let inside = null; // 지금 들어가 있는 실내 (desk · shop)
+  // ---- 추억 공방 전시 (2026-12-10 태현님 요청: 예시 장난감은 없애고 사람들이 실제로 만든 것만) ----
+  // 테마2 · 테마4와 같은 방식: 로그인한 사람의 장난감(/api/shop/mine)을 공방에 들어오면 불러와 유리 진열장 → 사방탁자 선반 순서로 놓음 (최대 40칸)
+  let shopG = null, showRoot = null, showKey = null, showBusy = false, showLast = 0, showNear = false, showHinted = false; const showSlots = [];
+  const SHOW_HINT = ['🧸 공방에서 장난감을 만들면 이 유리 진열장과 선반에 전시돼요.', '🧸 Toys you make in the workshop are displayed in these glass cases and shelves.', '🧸 工房で作ったおもちゃはこのガラスケースと棚に展示されます。', '🧸 在工坊制作的玩具会展示在这些玻璃展柜和架子上。', '🧸 在工坊製作的玩具會展示在這些玻璃展櫃和架子上。', '🧸 Los juguetes que hagas en el taller se exhiben en estas vitrinas y estantes.', '🧸 Les jouets créés à l’atelier sont exposés dans ces vitrines et étagères.', '🧸 In der Werkstatt gemachte Spielzeuge werden in diesen Vitrinen und Regalen ausgestellt.', '🧸 Đồ chơi làm ở xưởng sẽ được trưng bày trong các tủ kính và kệ này.'];
+  const showLang = () => { try { const i = ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'].indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko'); return i < 0 ? 0 : i; } catch (e) { return 0; } };
+  function showClear() { if (showRoot) { showRoot.parent?.remove(showRoot); showRoot = null; } }
+  function placeShowToy(model, s) {
+    model.updateMatrixWorld(true);
+    const b = new T.Box3().setFromObject(model), size = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3());
+    const big = Math.max(size.x, size.y, size.z);
+    if (!(big > 0) || !Number.isFinite(big)) return null;
+    model.position.sub(new T.Vector3(c.x, b.min.y, c.z));
+    const inner = new T.Group(); inner.add(model); inner.scale.setScalar(s.max / big);
+    const g = new T.Group(); g.add(inner); g.position.set(s.x, s.y + 0.002, s.z); g.rotation.y = s.ry;
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+    return g;
+  }
+  async function refreshShowcase(force) {
+    if (showBusy || !shopG || !showSlots.length) return null;
+    const now = performance.now();
+    if (!force && now - showLast < 15000) return null;
+    showLast = now; showBusy = true;
+    try {
+      const [{ client }, { loadToyModel }] = await Promise.all([import('./local-demo.js'), import('./toy-model.js')]);
+      let toys = [];
+      if (client.sub) { try { const j = await (await client.api('/api/shop/mine', { timeoutMs: 15000 })).json(); toys = Array.isArray(j?.toys) ? j.toys : []; } catch (e) { console.warn('[theme3] showcase list', e?.message || e); } }
+      const list = toys.slice(0, Math.min(40, showSlots.length));
+      const key = (client.sub || '') + ':' + list.map((t) => t.id).join(',');
+      if (key === showKey) return list.length;
+      showKey = key; showClear();
+      const root = showRoot = new T.Group(); root.name = 't3-showcase-toys'; shopG.add(root);
+      const api = { api: (p, o) => client.api(p, { timeoutMs: 15000, ...o }) };
+      for (let i = 0; i < list.length; i++) {
+        try { const m = await loadToyModel(api, list[i]); if (root !== showRoot) break; const g = placeShowToy(m, showSlots[i]); if (g) { g.userData.toyName = list[i].name; root.add(g); } }
+        catch (e) { console.warn('[theme3] toy load failed', list[i]?.id, e?.message || e); }
+      }
+      renderer.shadowMap.needsUpdate = true;
+      return list.length;
+    } catch (e) { console.warn('[theme3] showcase', e?.message || e); return null; }
+    finally { showBusy = false; }
+  }
+  window.addEventListener('petstarway-account-ready', () => { showKey = null; showLast = 0; });
+  window.addEventListener('petstarway-account-clear', () => { showKey = null; showClear(); });
+  function showTick() {
+    if (inside === 'shop') {
+      if (!showNear) { showNear = true; refreshShowcase(true).then((n) => { if (n === 0 && !showHinted) { showHinted = true; notify(SHOW_HINT[showLang()] || SHOW_HINT[0]); } }); }
+      else refreshShowcase(false);
+    } else showNear = false;
+  }
   // 안내데스크 지도 보기 (2026-12-10): 별빛전 층을 위에서 잘라 보기 · 자리 앞 보기
   let ov = null, ovT = 1, ovPick = null, ovInset = null, ovLbl = null, ovLv = null, hallCut = null, ovCutSave = null, ovRoom = false;
   const ovFrom = { p: new T.Vector3(), l: new T.Vector3() }, ovLook = new T.Vector3(), ovDir = new T.Vector3();
@@ -1905,14 +1954,15 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     { const r = ROOMS.shop, { W, D, H } = r, { G, rug } = shell('shop', [-W / 2 + 0.12, -4.55, 4.55, W / 2 - 0.12], [-2.2, 2.2]);
       for (const sx of [-1, 1]) { for (const z of [-4.1, 0, 4.1]) win(2.9, 1.75, sx * (W / 2 - 0.03), 1.78, z, -sx * Math.PI / 2, G); win(2.6, 1.75, sx * 6.25, 1.78, D / 2 - 0.03, Math.PI, G); win(2.4, 1.75, sx * 2.75, 1.78, D / 2 - 0.03, Math.PI, G); }
       rug.scale.set(5.2, 3.4, 1); rug.position.set(0, 0.006, 0.4);
-      const figSlots = [];
+      shopG = G;
       // 가운데 작업대
       ub(3.6, 0.1, 1.6, K.light, 0, 0.9, 0.4, G); for (const sx of [-1, 1]) for (const sz of [-1, 1]) ub(0.12, 0.85, 0.12, K.dark, sx * 1.65, 0.425, 0.4 + sz * 0.68, G); ub(3.3, 0.05, 1.3, K.wood, 0, 0.25, 0.4, G);
       for (const [x, z, w, d, c] of [[-1.2, 0.15, 0.3, 0.22, K.clay], [-0.85, 0.35, 0.2, 0.2, K.clay], [1.25, 0.6, 0.42, 0.3, K.cream], [0.9, 0.05, 0.26, 0.16, K.wood]]) ub(w, 0.1, d, c, x, 1.0, z, G);
       for (let i = 0; i < 4; i++) { const t = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.26, 6), K.dark[0]); t.rotation.z = Math.PI / 2; t.rotation.y = 0.3 * i; t.position.set(-0.4 + i * 0.12, 0.965, 0.8); G.add(t); }
-      { const tt = new T.Mesh(new T.CylinderGeometry(0.24, 0.26, 0.05, 32), K.dark[0]); tt.position.set(0.2, 0.975, 0.35); tt.castShadow = true; G.add(tt); figSlots.push([0.2, 1.0, 0.35, 0.42, 0.4]); }
+      { const tt = new T.Mesh(new T.CylinderGeometry(0.24, 0.26, 0.05, 32), K.dark[0]); tt.position.set(0.2, 0.975, 0.35); tt.castShadow = true; G.add(tt); }
       r.rects.push([-1.85, 1.85, -0.45, 1.25]);
-      // 뒷벽 사방탁자 3개 (나무 장난감 · 옹기 · 책 · 피규어)
+      // 뒷벽 사방탁자 3개: 예시 소품(옹기 · 책 · 나무 장난감)은 뺐음 (2026-12-10) → 손님이 만든 장난감 전시 칸 (진열장 다음 순서)
+      const shelfSlots = [];
       const jarM = new T.MeshPhysicalMaterial({ color: 0x4a2a1a, roughness: 0.35, clearcoat: 0.45, clearcoatRoughness: 0.25 });
       const jarG = (() => { const pts = []; for (let i = 0; i <= 12; i++) { const s = i / 12; pts.push(new T.Vector2(0.05 + 0.07 * Math.sin(Math.PI * Math.min(1, s * 1.1)), s * 0.24)); } pts.push(new T.Vector2(0.06, 0.25), new T.Vector2(0.055, 0.24)); return new T.LatheGeometry(pts, 20); })();
       const C5 = [0xc0392b, 0x2c5aa0, 0xe0b232, 0xf2ece0, 0x2f6a4a];
@@ -1928,18 +1978,19 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
         const z0 = -D / 2 + 0.28, w = 2.6, h = 2.7;
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) ub(0.09, h, 0.09, K.wood, ux + sx * (w / 2 - 0.045), h / 2, z0 + sz * 0.19, G);
         ub(w, 0.06, 0.48, K.wood, ux, h - 0.03, z0, G); ub(w - 0.1, h - 0.1, 0.02, K.dark, ux, h / 2, z0 - 0.21, G);
-        for (let s = 0; s < 4; s++) { const y = 0.12 + s * 0.66; ub(w - 0.1, 0.045, 0.44, K.light, ux, y, z0, G); for (let k = 0; k < 4; k++) prop((s * 3 + k + Math.round(ux)) % 6, ux - 0.9 + k * 0.6, y + 0.02, z0, s * 4 + k); }
+        for (let s = 0; s < 4; s++) { const y = 0.12 + s * 0.66; ub(w - 0.1, 0.045, 0.44, K.light, ux, y, z0, G); for (let k = 0; k < 4; k++) shelfSlots.push({ x: ux - 0.9 + k * 0.6, y: y + 0.023, z: z0, max: s === 3 ? 0.36 : 0.4, k: 'shelf', ry: 0 }); }
       }
       { const pl = new T.Mesh(new T.PlaneGeometry(2.2, 0.66), std({ map: plaque('추억 공방', 380), roughness: 0.5 })); pl.position.set(0, 3.45, -D / 2 + 0.02); G.add(pl); }
       r.rects.push([-4.3, 4.3, -D / 2, -D / 2 + 0.6]);
-      // 유리 진열장 (왼쪽 3개 · 오른쪽 앞 1개)
+      // 유리 진열장 (왼쪽 3개 · 오른쪽 앞 1개): 진열장마다 3칸 (가운데 받침 위 1 + 양옆 2), 방 가운데를 보게 놓음
       const glass = new T.MeshPhysicalMaterial({ color: 0xeef6f8, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false, side: T.DoubleSide });
       for (const [vx, vz] of [[-5.6, -2.6], [-5.6, 0.4], [-5.6, 3.4], [4.6, 3.9]]) {
         ub(1.75, 0.8, 0.95, K.dark, vx, 0.4, vz, G); ub(1.8, 0.04, 1.0, K.light, vx, 0.82, vz, G);
         const gl = new T.Mesh(new T.BoxGeometry(1.7, 0.78, 0.9), glass); gl.position.set(vx, 1.23, vz); gl.renderOrder = 3; G.add(gl);
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) ub(0.035, 0.8, 0.035, K.brass, vx + sx * 0.85, 1.23, vz + sz * 0.45, G, false);
         ub(1.76, 0.035, 0.96, K.dark, vx, 1.63, vz, G);
-        ub(0.3, 0.08, 0.3, K.cream, vx - 0.4, 0.88, vz, G); figSlots.push([vx - 0.4, 0.92, vz, 0.42, 0]); prop(2, vx + 0.25, 0.84, vz - 0.15, Math.round(vx * 3 + vz)); prop(3, vx + 0.4, 0.84, vz + 0.2, 1);
+        ub(0.34, 0.08, 0.34, K.cream, vx, 0.88, vz, G);
+        { const ry = Math.atan2(0 - vx, 0.4 - vz); showSlots.push({ x: vx, y: 0.92, z: vz, max: 0.42, k: 'vitrine', ry }, { x: vx - 0.56, y: 0.84, z: vz, max: 0.34, k: 'vitrine', ry }, { x: vx + 0.56, y: 0.84, z: vz, max: 0.34, k: 'vitrine', ry }); }
         r.rects.push([vx - 0.9, vx + 0.9, vz - 0.5, vz + 0.5]);
         hit(1.8, 1.7, 1.0, vx, 0.85, vz, 'shop', r);
       }
@@ -1961,14 +2012,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       for (const sx of [-1, 1]) { planter(sx * (W / 2 - 0.6), -D / 2 + 0.7, G); r.rects.push([sx * (W / 2 - 0.6) - 0.35, sx * (W / 2 - 0.6) + 0.35, -D / 2 + 0.35, -D / 2 + 1.05]); }
       for (const [x, z] of [[-3.2, 2.2], [3.2, 2.2], [-3.2, -2.6], [2.4, -2.6]]) lantern(x, H - 1.1, z, G, H);
       { const pd = new T.Mesh(new T.CylinderGeometry(0.34, 0.5, 0.36, 24, 1, true), std({ color: 0xeedcb8, emissive: 0xffcf90, emissiveIntensity: 0.45, side: T.DoubleSide, roughness: 0.8 })); pd.position.set(0, H - 1.25, 0.4); G.add(pd); const cd = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 1.05), K.dark[0]); cd.position.set(0, H - 0.55, 0.4); G.add(cd); const pl = new T.PointLight(0xffd6a0, 14, 7, 2); pl.position.set(0, H - 1.45, 0.4); G.add(pl); }
-      // 피규어 (한복 소녀 + 말티즈 · Tripo) 를 작업대 돌림판 · 진열장 · 선반에
-      const fu = (globalThis.__glbMap || {})['hanbok-figure-v1.glb'] || assetBase + 'theme3/models/hanbok-figure-v1.glb';
-      new GLTFLoader(LM).load(fu, (g) => {
-        const src = g.scene, bb = new T.Box3().setFromObject(src), sz = bb.getSize(new T.Vector3()), c = bb.getCenter(new T.Vector3());
-        src.traverse((m) => { if (m.isMesh) { m.castShadow = true; for (const mt of [].concat(m.material)) if ('metalness' in mt) mt.metalness = 0; } });
-        for (const [x, y, z, hgt, ry] of figSlots) { const k = src.clone(true), inner = new T.Group(); k.position.set(-c.x, -bb.min.y, -c.z); inner.add(k); inner.scale.setScalar(hgt / sz.y); inner.position.set(x, y, z); inner.rotation.y = ry || Math.PI; G.add(inner); }
-        renderer.shadowMap.needsUpdate = true;
-      }, undefined, () => {});
+      // 예시 피규어(한복 소녀 + 말티즈)는 뺐음 (2026-12-10) — 진열장 · 선반에는 손님이 만든 장난감만
+      showSlots.push(...shelfSlots);
     }
   }
   function roomBarEl() {
@@ -2190,7 +2235,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       const ins = ovInset ? ovInset() : null;
       if (ins && (ins.r || ins.b)) camera.setViewOffset(w, h, (ins.r || 0) / 2, (ins.b || 0) / 2, w, h); else { if (camera.view) camera.clearViewOffset(); camera.updateProjectionMatrix(); }
     }
-    setWhere(whereName()); hallLightTick && hallLightTick();
+    setWhere(whereName()); hallLightTick && hallLightTick(); showTick();
     const fl = 0.78 + Math.sin(t * 2.3) * 0.06; for (const g of glowMats) g.opacity = fl;
     { // 해 그림자는 내 캐릭터 둘레 80m만 (넓어진 마을 어디서나 그림자가 보이게)
       const sx = Math.round(player.x / 4) * 4, sz = Math.round(player.z / 4) * 4;
@@ -2297,5 +2342,5 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   // 위에서 내려다보기 (배치 확인용)
   function topView(on) { if (!built) return; if (on) { camera.position.set(0, 120, -6); camera.up.set(0, 0, -1); camera.lookAt(0, 0, -6); } else camera.up.set(0, 1, 0); }
 
-  return { get active() { return active; }, setActive, spots: PALACE_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: PALACE, boxes, surfaceAt, blocked, placements, get collision() { return { baked, GC, GX0, GZ0, GNX, GNZ, walkH, solid }; }, rebake: () => bakeCollision(), enterRoom, exitRoom, get inside() { return inside; }, ROOMS, get player() { return player; }, get camera() { return camera; }, get scene() { return scene; }, topView, deskView, seatList, goSeat, get deskMode() { return ov ? ov.mode : null; }, renderOnly: () => drawFrame(), warm, whenReady, loadProgress, get models() { return { ...modelState }; } };
+  return { get active() { return active; }, setActive, spots: PALACE_SPOTS, get showSlots() { return showSlots; }, refreshShowcase: () => refreshShowcase(true), get shopRoom() { return shopG; }, goSpot, render, drive, pickAt: pick, NICHES, layout: PALACE, boxes, surfaceAt, blocked, placements, get collision() { return { baked, GC, GX0, GZ0, GNX, GNZ, walkH, solid }; }, rebake: () => bakeCollision(), enterRoom, exitRoom, get inside() { return inside; }, ROOMS, get player() { return player; }, get camera() { return camera; }, get scene() { return scene; }, topView, deskView, seatList, goSeat, get deskMode() { return ov ? ov.mode : null; }, renderOnly: () => drawFrame(), warm, whenReady, loadProgress, get models() { return { ...modelState }; } };
 }

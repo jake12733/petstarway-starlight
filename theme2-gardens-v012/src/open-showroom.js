@@ -25,14 +25,7 @@ export function addOpenShowroom({root,box,mesh,block,wood,dark,trim,H,C,floor,wo
   light.name='Front display sample light';light.castShadow=false;
   light.position.set(x,2.62,H+.08);light.target.position.set(x,1.40,H-.32);
   fixtures.add(light,light.target);
-  // Static reference-sheet decoration: never registered as customer creations.
-  const frame=box(x-.48,2.20,H-.46,.48,.49,.07,trim,fixtures);
-  frame.name='Decorative wooden display frame';
-  box(x-.48,2.20,H-.415,.35,.36,.012,new T.MeshStandardMaterial({color:0xe0c49e,roughness:1}),fixtures);
-  const pot=mesh(new T.CylinderGeometry(.14,.11,.22,12),shelfBack,x+.47,1.97,H-.36,fixtures);
-  pot.name='Decorative display plant';
-  const leaves=new T.MeshStandardMaterial({color:0x829057,roughness:1});
-  for(let i=0;i<5;i++)mesh(new T.SphereGeometry(.10,8,6),leaves,x+.47+Math.sin(i*2.4)*.10,2.15+(i%2)*.09,H-.36+Math.cos(i*2.4)*.06,fixtures);
+  // 2026-12-10: 예시 액자 · 화분은 뺐음 (진열 선반에는 손님이 만든 장난감만)
  }
  // Left wall shelving balances the existing right-hand owned-toy shelf.
  for(const y of [.43,1.08,1.73]){
@@ -58,15 +51,7 @@ export function addOpenShowroom({root,box,mesh,block,wood,dark,trim,H,C,floor,wo
  const entranceStone=new T.MeshStandardMaterial({color:0xc5b9a8,roughness:.95});
  const ramp=mesh(geo,entranceStone,0,0,0,fixtures);ramp.name='Continuous stone-to-wood entrance ramp';ramp.userData.surfaceProbe='ramp';if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('surfaceProbe')==='1')ramp.userData.preserveBatch=true;
  batchStatic(fixtures);
- // Reuse the existing handmade carrot reference, never a customer's private model.
- const api={api:(url)=>fetch('showroom-example/'+url.split('/web/')[1])};
- const ready=loadToyModel(api,{id:'public-handmade-carrot-example'}).then(model=>{
-  model.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
-  model.position.set(-center.x,-bounds.min.y,-center.z);
-  for(const sign of [-1,1]){
-   const holder=new T.Group();holder.add(model.clone(true));holder.scale.setScalar(Math.min(.64/Math.max(size.x,size.y,size.z),.56/size.y));holder.position.set(sign*3.04,1.17,H-.24);holder.rotation.y=sign*.18;holder.name='Developer handmade carrot example - not customer inventory';fixtures.add(holder);
-  }
- }).catch(()=>{console.warn('Showroom example unavailable; existing account toys are unchanged');});
- root.userData.showroomExampleReady=ready;
+ // 2026-12-10: 개발자 당근 예시 장난감은 뺐음 (사람들이 실제로 만든 것만 전시)
+ root.userData.showroomExampleReady=Promise.resolve();
  return fixtures;
 }
