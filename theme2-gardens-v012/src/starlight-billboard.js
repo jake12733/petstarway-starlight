@@ -139,7 +139,7 @@ export function createSkyPurposeBillboard({
 
   // 전광판 전용 감성 동영상 (assets/billboard-empathy.mp4) + 폴백 이미지 사전 로드
   const bgVideo = document.createElement('video');
-  bgVideo.src = 'assets/billboard-empathy.mp4?v=20261202animals';
+  bgVideo.src = 'assets/billboard-empathy-v2.mp4';
   bgVideo.muted = true;
   bgVideo.loop = true;
   bgVideo.playsInline = true;
