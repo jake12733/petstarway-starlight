@@ -365,7 +365,8 @@ export function resolveFloorSlotProfile(slotId, baseProfile, floor = activeFloor
   }
 
   const spec = getFloorSpec(floor);
-  const preset = spec.residents.find((r) => r.slotId === slotId);
+  // 예전: 층마다 해피 · 코코 등 꾸민 아이를 '등록된 자리'로 보여 줬음 → 1층 소망이 대표 자리만 남김 (2026-12-11)
+  const preset = floor === 1 ? spec.residents.find((r) => r.slotId === slotId && r.name === '소망이') : null;
   if (preset) {
     return {
       name: preset.name,
