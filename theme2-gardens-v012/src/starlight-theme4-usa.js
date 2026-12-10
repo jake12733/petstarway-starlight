@@ -2602,12 +2602,12 @@ const SIGNS = {
     if (ovLbl) return ovLbl;
     ovLbl = new T.Group(); ovLbl.visible = false; scene.add(ovLbl);
     const L = (k, fn, x, y, z, s = 34) => ovLbl.add(ovLabel(k, fn, x, y, z, s));
-    L('wh', () => OV_TXT.wh[langIdx()], 0, 36, -30, 40);
-    L('desk', () => OV_TXT.desk[langIdx()], -21, 21, -34, 34);
-    L('shop', () => OV_TXT.shop[langIdx()], 21, 21, -34, 30);
-    L('bay', () => OV_TXT.bay[langIdx()], 46, 12, 2, 30);
-    L('br', () => OV_TXT.br[langIdx()], (BR_WALK.a[0] + BR_WALK.b[0]) / 2, 14, (BR_WALK.a[1] + BR_WALK.b[1]) / 2, 32);
-    for (const w of PH_WINGS) { const m = phW2L(w, 0, 26), o = pgOut(PHL.x + m[0], PHL.z + m[1]); L('hall' + w.side, () => OV_TXT.hall[langIdx()](w.side), o[0], 24, o[1], 36); }
+    L('wh', () => OV_TXT.wh[langIdx()], 0, 36, -62, 62);
+    L('desk', () => OV_TXT.desk[langIdx()], -34, 21, -30, 56);
+    L('shop', () => OV_TXT.shop[langIdx()], 30, 21, -30, 44);
+    L('bay', () => OV_TXT.bay[langIdx()], 58, 12, 8, 46);
+    L('br', () => OV_TXT.br[langIdx()], (BR_WALK.a[0] + BR_WALK.b[0]) / 2, 14, (BR_WALK.a[1] + BR_WALK.b[1]) / 2, 48);
+    for (const w of PH_WINGS) { const m = phW2L(w, 0, 26), o = pgOut(PHL.x + m[0], PHL.z + m[1]); L('hall' + w.side, () => OV_TXT.hall[langIdx()](w.side), o[0], 24, o[1], 58); }
     return ovLbl;
   }
   function markSeat(n) { if (phSel && n) { phSel.position.set(n.lx + n.fx * 0.18, n.y, n.lz + n.fz * 0.18); phSel.rotation.y = n.ry; phSel.visible = true; } }
