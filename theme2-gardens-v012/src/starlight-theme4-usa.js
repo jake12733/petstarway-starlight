@@ -1647,7 +1647,7 @@ const SIGNS = {
     flagGeo = new T.PlaneGeometry(FW, FH, 40, 16); flagGeo.translate(FW / 2, 0, 0);
     flagBase = flagGeo.attributes.position.array.slice();
     const fm = new T.Mesh(flagGeo, new T.MeshStandardMaterial({ map: tex, side: T.DoubleSide, roughness: 0.8 }));
-    fm.position.set(px + 0.3, roofY + PH - 0.6 - FH / 2, fz); fm.rotation.y = -0.5; fm.castShadow = true; scene.add(fm);
+    fm.position.set(px + 0.3, roofY + PH - 0.6 - FH / 2, fz); fm.rotation.y = -0.18; fm.castShadow = true; scene.add(fm);
   }
   function waveFlag(t) {
     if (!flagGeo) return; const p = flagGeo.attributes.position.array;
