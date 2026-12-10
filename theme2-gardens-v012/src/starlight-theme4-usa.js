@@ -341,15 +341,63 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   }
 
   // ---------- 하늘 · 바다 ----------
+  // 밤하늘 (2026-12-11 · 실사): Poly Haven 'Qwantani Night (Pure Sky)' CC0 실제 은하수 사진 (중국 테마는 NASA 별 지도 + 보름달 → 여기는 사진 하늘 + 초승달)
+  // 위쪽 반구만 잘라 4k 띠(-3°~90°) + 천정 원판. 지평선은 도시 불빛에 물든 빛, 달은 NASA LRO 지도에 햇빛 방향을 줘서 초승달 + 지구조
+  const USA_MOON = new T.Vector3(0.30, 0.46, -0.84).normalize();
+  const skyU = { gain: null, rot: null };
   function sky() {
-    const g = new T.SphereGeometry(1400, 32, 16);
-    const m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: {}, vertexShader: 'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'varying vec3 vP;void main(){vec3 d=normalize(vP);float h=clamp(d.y,0.,1.);vec3 top=vec3(.012,.018,.055),mid=vec3(.04,.06,.15),hor=vec3(.20,.13,.30);vec3 c=mix(hor,mid,smoothstep(0.,.14,h));c=mix(c,top,smoothstep(.14,.7,h));vec3 q=floor(d*300.);float r=fract(sin(dot(q,vec3(12.9898,78.233,45.164)))*43758.5453);c+=vec3(.9,.92,1.)*step(.9982,r)*smoothstep(.04,.3,h)*(.45+.55*fract(r*97.));float md=dot(d,normalize(vec3(.30,.46,-.84)));c+=vec3(1.,.98,.9)*smoothstep(.99935,.99955,md)*1.4+vec3(.55,.62,.85)*(pow(max(md,0.),300.)*.5+pow(max(md,0.),14.)*.07);gl_FragColor=vec4(c,1.);}' });
-    const s = new T.Mesh(g, m); s.renderOrder = -10; scene.add(s);
-    const cl = canvasTex(256, 128, (gx) => { for (let i = 0; i < 14; i++) { const x = 40 + rnd() * 176; const gr = gx.createRadialGradient(x, 60 + rnd() * 20, 2, x, 64, 30 + rnd() * 26); gr.addColorStop(0, 'rgba(255,226,214,.8)'); gr.addColorStop(1, 'rgba(255,220,210,0)'); gx.fillStyle = gr; gx.fillRect(0, 0, 256, 128); } });
-    const cm = new T.SpriteMaterial({ map: cl, transparent: true, depthWrite: false, fog: false, opacity: 0.22, color: 0x7080b0 });
-    for (const [x, y, z, s2] of [[300, 170, -700, 260], [-200, 220, -800, 300], [700, 140, -300, 240], [600, 200, 300, 260]]) { const c = new T.Sprite(cm); c.renderOrder = -10; c.position.set(x, y, z); c.scale.set(s2, s2 * 0.42, 1); scene.add(c); }
+    const lowRes = mob4() || Math.min(screen.width || 9999, screen.height || 9999) < 700;
+    const ld = (f) => { const tx = new T.TextureLoader(LM).load((globalThis.__glbMap || {})[f] || `${assetBase}theme4/sky/${f}?v=1`); tx.colorSpace = T.SRGBColorSpace; return tx; };
+    const st = ld(lowRes ? 'usa-sky-2k.jpg' : 'usa-sky-4k.jpg'); st.generateMipmaps = true; st.minFilter = T.LinearMipmapLinearFilter; st.magFilter = T.LinearFilter; st.wrapS = T.RepeatWrapping; st.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1);
+    const pc = ld('usa-sky-pole.jpg'); pc.anisotropy = st.anisotropy;
+    const mat = new T.ShaderMaterial({
+      side: T.BackSide, depthWrite: false, fog: false,
+      uniforms: { stars: { value: st }, pole: { value: pc }, moonDir: { value: USA_MOON }, gain: { value: lowRes ? 0.62 : 0.55 }, rot: { value: 2.35 }, capR: { value: 32 * Math.PI / 180 }, fogC: { value: new T.Color(0x161b38) } },
+      vertexShader: 'varying vec3 vDir;void main(){vDir=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
+      fragmentShader: `uniform sampler2D stars,pole;uniform vec3 moonDir,fogC;uniform float gain,rot,capR;varying vec3 vDir;
+        void main(){vec3 d=normalize(vDir);float h=d.y;
+          float cr=cos(rot),sr=sin(rot);vec3 c=vec3(d.x*cr-d.z*sr,d.y,d.x*sr+d.z*cr);
+          float el=asin(clamp(c.y,-1.,1.));
+          vec2 uv=vec2(atan(c.z,c.x)*.1591549+.5,clamp((el+.05236)/1.62316,0.,1.));
+          vec2 gx=dFdx(uv),gy=dFdy(uv);gx.x-=floor(gx.x+.5);gy.x-=floor(gy.x+.5);
+          vec3 s=textureGrad(stars,uv,gx,gy).rgb;
+          float pw=smoothstep(cos(capR*.94),cos(capR*.8),c.y);
+          if(pw>0.){float cl0=acos(clamp(c.y,-1.,1.));float az=atan(c.z,c.x);vec2 pu=.5+cl0/capR*.5*vec2(cos(az),sin(az));s=mix(s,texture2D(pole,pu).rgb,pw);}
+          // 사진 하늘 → 밤 노출: 하늘빛 바닥을 눌러 어둡게, 별 · 은하수는 살림
+          float hz=smoothstep(.0,.35,h);
+          vec3 bg=vec3(.115,.105,.11)*mix(1.25,.92,hz);
+          vec3 col=max(s-bg,0.)*gain*mix(.55,1.,hz)+s*s*.035;
+          col*=vec3(.86,.93,1.12);
+          // 지평선 · 도시 불빛 (워싱턴의 밝은 밤 · 안개색과 이어짐)
+          vec3 fl=vec3(fogC);
+          col+=vec3(.20,.13,.10)*exp(-max(h,0.)*14.)*.55+fl*exp(-max(h,0.)*5.)*.6;
+          // 달무리
+          float md=max(dot(d,moonDir),0.);
+          col+=vec3(.42,.5,.7)*(pow(md,60.)*.12+pow(md,8.)*.025);
+          if(h<0.)col=mix(col,fl*.9,clamp(-h*8.,0.,1.));
+          gl_FragColor=vec4(col,1.);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    });
+    skyU.gain = mat.uniforms.gain; skyU.rot = mat.uniforms.rot;
+    const s = new T.Mesh(new T.SphereGeometry(1400, 48, 24), mat); s.renderOrder = -10; s.frustumCulled = false; s.name = 't4-sky';
+    s.onBeforeRender = (r, sc, cam) => { s.position.copy(cam.position); s.updateMatrixWorld(); };
+    scene.add(s);
+    // 초승달: NASA LRO LROC 색 지도(테마5 파일 재사용), 해는 달 뒤쪽 옆에서 → 오른쪽 아래가 밝은 가는 초승달, 어두운 쪽은 지구조로 아주 희미하게
+    const side = new T.Vector3().crossVectors(USA_MOON, new T.Vector3(0, 1, 0)).normalize().multiplyScalar(-1).addScaledVector(new T.Vector3(0, -1, 0), 0.35).normalize();
+    const sunL = new T.Vector3().copy(USA_MOON).multiplyScalar(0.62).addScaledVector(side, 0.78).normalize();
+    const mtx = new T.TextureLoader(LM).load((globalThis.__glbMap || {})['moon-lroc-1k.jpg'] || `${assetBase}theme5/moon-lroc-1k.jpg?v=1`); mtx.colorSpace = T.SRGBColorSpace;
+    const mm = new T.Mesh(new T.SphereGeometry(19, 40, 20), new T.ShaderMaterial({ fog: false, depthWrite: false,
+      uniforms: { map: { value: mtx }, sunL: { value: sunL } },
+      vertexShader: 'varying vec2 vUv;varying vec3 vN;void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p;}',
+      fragmentShader: 'uniform sampler2D map;uniform vec3 sunL;varying vec2 vUv;varying vec3 vN;void main(){vec3 a=texture2D(map,vUv).rgb;float l=dot(normalize(vN),sunL);float lit=smoothstep(-.02,.12,l)*(.55+.45*max(l,0.));vec3 c=a*(lit*2.3+.035)*vec3(1.,.98,.93);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
+    mm.name = 't4-moon'; mm.renderOrder = -9; mm.frustumCulled = false;
+    mm.onBeforeRender = (r, sc, cam) => { mm.position.copy(cam.position).addScaledVector(USA_MOON, 1200); mm.lookAt(cam.position); mm.rotateY(-Math.PI / 2); mm.updateMatrixWorld(); };
+    scene.add(mm);
+    if (typeof window !== 'undefined') window.__t4sky = skyU;
   }
+  function mob4() { return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches; }
   function bay() {
     const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, res = mob ? 256 : 512;
     const wn = new T.TextureLoader(LM).load(texUrl('waternormals.jpg')); wn.wrapS = wn.wrapT = T.RepeatWrapping;
