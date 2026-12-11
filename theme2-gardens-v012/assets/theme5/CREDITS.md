@@ -95,3 +95,20 @@ Rendered by PetStarway from its own theme 5 3D scene (no text, no brand or logo)
 | art/seal.glb | 백옥 옥새(바닥 무각) | 6c0fbb6b-bb55-4a1e-bc71-8b1a061e0e65 | 7800 | 803456 | 2026-12-12 |
 | art/crown.glb | 명 봉관 | cd26b817-2709-41b9-8460-26986988ae52 | 7998 | 1379540 | 2026-12-12 |
 | art/throne.glb | 청 용상 [C] | 26677ba2-7e6b-4803-bc17-ab1043e94495 | 11158 | 1332292 | 2026-12-12 |
+
+## 2026-12-12 갤러리 유물 추가 8종 (art/*.glb, 5층 병마용 대체) — generated with Tripo for PetStarway
+- 자체 제작: 컨셉 이미지(Tripo Studio 이미지 생성, Nano Banana 2, 무료 할당량) → Tripo Studio 이미지→3D (지오메트리+텍스처, PBR), 팀 계정으로 생성
+- 설정: Ultra 끔, PBR 켬, 텍스처 켬, 면 상한 8k(일반) / 12k([C]), 텍스처 1k로 내보내기
+- jadesuit.glb: 생성 결과가 약 44° 기울어져 있어 X축 회전으로 눕힌 뒤 재정규화(최대 변 1.0, y=0, 중앙), 텍스처 JPEG 재압축(품질 0.82)
+- 실제 글자·브랜드·로고·깃발 없음
+
+| file | 내용 | Tripo task id | faces | size (bytes) | date |
+|---|---|---|---|---|---|
+| art/zun.glb | 상 사양방준(네 양머리 청동 술그릇) [C] | 72d63efd-cbf5-445b-90ff-7547b6625b9c | 11764 | 1383344 | 2026-12-12 |
+| art/bronzetree.glb | 삼성퇴 청동 신수(새가 앉은 신목) [C] | 81a3646c-8777-464b-b2f4-103b4e8d07aa | 11566 | 1376728 | 2026-12-12 |
+| art/goldmask.glb | 삼성퇴 금면 청동 인두상 | 8a0a8480-c82f-495b-98c5-fb03f61adf5e | 7968 | 1147368 | 2026-12-12 |
+| art/jadesuit.glb | 한 금루옥의(옥 수의, 누운 자세) [C] | 7002319c-7254-4bc2-9116-8f0791f11021 | 11336 | 832060 | 2026-12-12 |
+| art/sword.glb | 춘추시대 청동검(마름모 무늬, 터키석 상감, 명문 없음) | 874f86c8-ab25-45e5-86bf-bc7ded41e53e | 6972 | 1078108 | 2026-12-12 |
+| art/jadedragon.glb | 홍산문화 C자형 옥룡(저룡) | 9df9b05b-5834-432e-a50b-62be00268fd6 | 7978 | 741492 | 2026-12-12 |
+| art/guqin.glb | 고금(7현 칠기 금, 자개 휘) | 7aa645b7-3440-4721-82fa-bc9ef0a44fc1 | 6284 | 1234572 | 2026-12-12 |
+| art/ivoryball.glb | 상아 투각 동심구(작은 일체형 받침 포함) | 7b7cec66-0063-48cf-b54d-bc9899041fec | 7700 | 1304876 | 2026-12-12 |
