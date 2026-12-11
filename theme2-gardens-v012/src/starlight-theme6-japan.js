@@ -473,11 +473,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           float sFlat=1.-smoothstep(.42,.7,hSlope+(sNz-.5)*.3);
           float sLine=${far ? '125.' : '46.'}+(fb(vWP.xz/70.+2.)-.5)*${far ? '90.' : '34.'};
           float sHigh=smoothstep(sLine-6.,sLine+14.,vWP.y);
-          float sCov=sFlat*mix(.22*smoothstep(-2.,4.,vWP.y)*(1.-hForest*.6),1.,sHigh);
+          float sCov=sFlat*mix(.88*smoothstep(-3.,1.,vWP.y)*(1.-hForest*.3),1.,sHigh);
           sCov=max(sCov,smoothstep(sLine+60.,sLine+190.,vWP.y)*(1.-hRock*.6));
           sCov*=1.-smoothstep(.5,.85,hSlope+(fb(vWP.xz/9.+vec2(vWP.y/14.,0.))-.5)*.5)*.85;
           vec3 snowC=vec3(.8,.84,.92)*(.8+.3*fb(vWP.xz/6.+vec2(3.,1.)));
-          hCol=mix(hCol,snowC,clamp(sCov*(1.-hForest*hCan*mix(.85,.35,sHigh)),0.,1.));
+          hCol=mix(hCol,snowC,clamp(sCov*(1.-hForest*hCan*.4),0.,1.));
           hCol*=mix(.55,1.,smoothstep(-8.,40.,vWP.y));
           diffuseColor.rgb=hCol*1.15;`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -498,14 +498,18 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     mat.onBeforeCompile = (s) => {
       s.uniforms.tG = { value: g }; s.uniforms.tR = { value: r };
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying vec3 vWN;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG;uniform sampler2D tR;varying vec3 vWP;varying vec3 vWN;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG;uniform sampler2D tR;varying vec3 vWP;varying vec3 vWN;' + NOISE_GLSL)
         .replace('#include <color_fragment>', `#include <color_fragment>
           float slope=1.-clamp(vWN.y,0.,1.);
           vec3 gC=texture2D(tG,vWP.xz/5.).rgb*.5+texture2D(tG,vWP.xz/23.).rgb*.5;
           vec3 rC=texture2D(tR,vec2(vWP.x+vWP.z,vWP.y)/7.).rgb;
           float dist=length(vWP-cameraPosition);float fade=1.-smoothstep(80.,260.,dist);
           vec3 tex=mix(gC*1.6,rC*1.25,smoothstep(.42,.62,slope));
-          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*tex*1.25,fade*.85);`);
+          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*tex*1.25,fade*.85);
+          float sN=fb(vWP.xz/11.)*.6+fb(vWP.xz/2.7+4.)*.4;
+          float sC=smoothstep(.27,.4,sN)*(1.-smoothstep(.55,.75,slope));
+          vec3 snowG=vec3(.8,.84,.92)*(.84+.22*fb(vWP.xz/1.2))+vec3(.06,.05,.03)*(1.-smoothstep(.36,.5,sN));
+          diffuseColor.rgb=mix(diffuseColor.rgb,snowG,sC*.96);`);
     };
     return mat;
   }
