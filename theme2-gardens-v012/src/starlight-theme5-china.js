@@ -1960,8 +1960,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function coilDragon(lz, TI) {
     const tx = dragonTex(), dU = { uT: { value: 0 } };
     const mat = new T.MeshStandardMaterial({ map: tx.t, bumpMap: tx.b, bumpScale: 4, metalness: 0.72, roughness: 0.34, emissive: 0x4a2a04, emissiveIntensity: 0.55 });
-    mat.onBeforeCompile = (sh) => { sh.uniforms.uT = dU.uT; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += objectNormal * sin(uv.y * 5.0 - uT * 1.7) * 0.1;'); };
-    const finMat = new T.MeshStandardMaterial({ color: 0xc8401a, roughness: 0.5, metalness: 0.25, emissive: 0x6a1404, emissiveIntensity: 0.7, side: T.DoubleSide });
+    // 테두리 금빛(림 라이트): 보는 방향과 비스듬한 면일수록 금빛이 번짐 → 몸에서 기운이 나오는 느낌
+    const RIM = 'float rimF = 1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0); totalEmissiveRadiance += vec3(1.0, 0.6, 0.16) * pow(rimF, 2.4) * (1.1 + 0.35 * sin(uT * 1.3));';
+    const rimify = (m, wave) => { m.onBeforeCompile = (sh) => { sh.uniforms.uT = dU.uT; sh.vertexShader = 'uniform float uT;\n' + (wave ? sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += objectNormal * sin(uv.y * 5.0 - uT * 1.7) * 0.1;') : sh.vertexShader); sh.fragmentShader = 'uniform float uT;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n ' + RIM); }; m.customProgramCacheKey = () => 'rim' + (wave ? 1 : 0); };
+    rimify(mat, true);
+    const legMat = mat.clone(); rimify(legMat, false);
+    const finMat = new T.MeshStandardMaterial({ color: 0xc8401a, roughness: 0.5, metalness: 0.25, emissive: 0x8a1c04, emissiveIntensity: 0.9, side: T.DoubleSide });
     const clawMat = new T.MeshStandardMaterial({ color: 0xf2e6c8, roughness: 0.4, metalness: 0.1 });
     const G = new T.Group(); G.name = 't5-dragons'; FG.add(G);
     const Rb = 1.4, rad = (t) => t < 0.08 ? 0.1 + (Rb * 0.88 - 0.1) * Math.pow(t / 0.08, 0.8) : t > 0.94 ? Rb * 0.88 - (t - 0.94) * 4.5 : Rb * (0.88 + 0.12 * Math.sin(Math.PI * (t - 0.08) / 0.86));
@@ -1977,16 +1981,28 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       }
       return [qx, qz];
     };
-    const top = TI[TI.length - 1], turns = 3.5, thEnd = Math.PI / 2 - 0.62, yS = TI[0].ey + 1.9, yE = top.ey + 0.9, NP = Math.round(turns * 72);
-    const Y = [], QX = [], QZ = [], TH = [];
-    for (let i = 0; i <= NP; i++) { const u = i / NP, y = yS + (yE - yS) * u + Math.sin(u * Math.PI * 14) * 0.3, q = req(y, Rb); Y.push(y); QX.push(q[0]); QZ.push(q[1]); TH.push(thEnd - turns * Math.PI * 2 * (1 - u)); }
+    // 2026-12-11 3차: 일정한 띠처럼 묶인 느낌 → 진짜 용처럼 불규칙하게
+    //   감는 속도가 빨라졌다 느려졌다 · 몸이 크게 오르내리며 층을 비스듬히 가로지름 · 몇 군데는 건물에서 떨어져 허공으로 휘었다 돌아옴
+    const top = TI[TI.length - 1], turns = 3.2, thEnd = Math.PI / 2 - 0.62, yS = TI[0].ey + 1.9, yE = top.ey + 0.9, NP = Math.round(turns * 80);
+    const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const Y = [], QX = [], QZ = [], TH = [], EX = [];
+    for (let i = 0; i <= NP; i++) {
+      const u = i / NP, amp = 2.8 * (0.45 + 0.55 * Math.sin(Math.PI * u)) * sm(0, 0.12, u) * (1 - sm(0.86, 1, u));
+      const y = yS + (yE - yS) * Math.pow(u, 1.08) + amp * Math.sin(u * Math.PI * 9.0 + 0.7) + 0.6 * Math.sin(u * Math.PI * 23.0);
+      const q = req(y, Rb); Y.push(y); QX.push(q[0]); QZ.push(q[1]);
+      TH.push(thEnd - turns * Math.PI * 2 * (1 - u) + 0.5 * Math.sin(u * Math.PI * 6.5) * (1 - sm(0.85, 1, u)));
+      EX.push(4.2 * Math.pow(Math.max(0, Math.sin(u * Math.PI * 7.0 + 1.3)), 3) * sm(0.05, 0.15, u) * (1 - sm(0.82, 0.95, u)) + 0.5 * Math.sin(u * Math.PI * 17.0) + 0.5);
+    }
     // 갑자기 튀지 않게: 반폭이 줄어드는 속도 제한 (앞 · 뒤 두 번)
-    for (const A of [QX, QZ]) { for (let i = 1; i <= NP; i++) A[i] = Math.max(A[i], A[i - 1] - 0.32); for (let i = NP - 1; i >= 0; i--) A[i] = Math.max(A[i], A[i + 1] - 0.32); }
+    for (const A of [QX, QZ]) { for (let i = 1; i <= NP; i++) A[i] = Math.max(A[i], A[i - 1] - 0.3); for (let i = NP - 1; i >= 0; i--) A[i] = Math.max(A[i], A[i + 1] - 0.3); }
     const pts = [];
-    for (let i = 0; i <= NP; i++) { const c = Math.cos(TH[i]), s = Math.sin(TH[i]), e = 0.25; pts.push(new T.Vector3(QX[i] * Math.sign(c) * Math.pow(Math.abs(c), e), Y[i], lz + QZ[i] * Math.sign(s) * Math.pow(Math.abs(s), e))); }
-    // 끝: 맨 위 처마 앞 모서리 밖에서 고개를 쳐듦
+    for (let i = 0; i <= NP; i++) { const c = Math.cos(TH[i]), s = Math.sin(TH[i]), e = 0.25, qx = QX[i] + EX[i], qz = QZ[i] + EX[i]; pts.push(new T.Vector3(qx * Math.sign(c) * Math.pow(Math.abs(c), e), Y[i], lz + qz * Math.sign(s) * Math.pow(Math.abs(s), e))); }
+    // 꼬리: 아래 처마 밖으로 흘러내려 말림
+    { const f0 = pts[0], o0 = new T.Vector3(f0.x, 0, f0.z - lz).normalize(), tg0 = pts[0].clone().sub(pts[3]).setY(0).normalize();
+      pts.unshift(f0.clone().addScaledVector(o0, 3.6).addScaledVector(tg0, 2.2).setY(f0.y - 3.4), f0.clone().addScaledVector(o0, 3.0).addScaledVector(tg0, 3.6).setY(f0.y - 2.6), f0.clone().addScaledVector(o0, 1.6).addScaledVector(tg0, 2.5).setY(f0.y - 1.2)); }
+    // 끝: 맨 위 처마 앞 모서리 밖으로 크게 몸을 빼며 고개를 쳐듦
     const last = pts[pts.length - 1], o = new T.Vector3(last.x, 0, last.z - lz).normalize();
-    pts.push(last.clone().addScaledVector(o, 0.9).setY(yE + 2.3), last.clone().addScaledVector(o, 1.3).setY(yE + 4.6));
+    pts.push(last.clone().addScaledVector(o, 1.8).setY(yE + 2.6), last.clone().addScaledVector(o, 3.0).setY(yE + 5.2));
     const curve = new T.CatmullRomCurve3(pts, false, 'centripetal'), L = curve.getLength(), N = Math.round(L / 0.55), RS = 16;
     const P = [], NN = [], U = [], I = [], F = [], fr = [];
     for (let i = 0; i <= N; i++) {
@@ -2003,6 +2019,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (let i = 0; i < N; i++) for (let k = 0; k < RS; k++) { const a = i * (RS + 1) + k, b = a + RS + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
     const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); bg.setAttribute('normal', new T.Float32BufferAttribute(NN, 3)); bg.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); bg.setIndex(I);
     const body = new T.Mesh(bg, mat); body.castShadow = true; body.receiveShadow = true; body.name = 't5-dragon-body'; G.add(body);
+    // 기운(아우라) 1: 몸을 감싸는 금빛 빛 껍질 (뒷면만, 더하기 혼합, 천천히 맥동)
+    const shell = new T.Mesh(bg, new T.ShaderMaterial({ uniforms: { uT: dU.uT }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.BackSide,
+      vertexShader: 'uniform float uT; varying float vI; void main(){ vec3 p = position + normal * (0.85 + 0.15 * sin(uv.y * 5.0 - uT * 1.7)); vec4 mv = modelViewMatrix * vec4(p, 1.0); vec3 n = normalize(normalMatrix * normal); vI = pow(abs(dot(n, normalize(-mv.xyz))), 2.2) * 0.75; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform float uT; varying float vI; void main(){ gl_FragColor = vec4(vec3(1.0, 0.62, 0.2) * vI * (0.9 + 0.25 * sin(uT * 1.3)), 1.0); }' }));
+    shell.name = 't5-dragon-aura'; shell.renderOrder = 5; G.add(shell);
     // 등지느러미 (바깥쪽) + 꼬리 불꽃
     for (let i = 8; i < N - 12; i += 3) {
       const f = fr[i], h = 0.25 + f.r * 0.55, tp = f.p.clone().addScaledVector(f.n, -(f.r + h)).addScaledVector(f.tg, -h * 0.7);
@@ -2020,8 +2041,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const f = fr[Math.round(tt * N)], root = f.p.clone().addScaledVector(f.n, f.r * 0.4).addScaledVector(f.b, side * f.r * 0.55);
       const dirL = f.n.clone().multiplyScalar(0.7).addScaledVector(f.b, side * 0.35).add(new T.Vector3(0, -0.6, 0)).addScaledVector(f.tg, 0.2).normalize();
       const len = 2.3, mid = root.clone().addScaledVector(dirL, len / 2), end = root.clone().addScaledVector(dirL, len);
-      const leg = new T.Mesh(new T.CylinderGeometry(0.2, 0.36, len, 8), mat); leg.position.copy(mid); leg.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dirL.clone().negate()); G.add(leg);
-      const paw = new T.Mesh(new T.SphereGeometry(0.33, 10, 8), mat); paw.position.copy(end); G.add(paw);
+      const leg = new T.Mesh(new T.CylinderGeometry(0.2, 0.36, len, 8), legMat); leg.position.copy(mid); leg.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dirL.clone().negate()); G.add(leg);
+      const paw = new T.Mesh(new T.SphereGeometry(0.33, 10, 8), legMat); paw.position.copy(end); G.add(paw);
       for (let k = 0; k < 4; k++) {
         const a = (k / 4) * Math.PI * 2 + 0.4, cd = dirL.clone().addScaledVector(f.tg, Math.cos(a) * 0.9).addScaledVector(f.b, Math.sin(a) * 0.9).normalize();
         const cl = new T.Mesh(new T.ConeGeometry(0.09, 0.6, 6), clawMat); cl.position.copy(end).addScaledVector(cd, 0.42); cl.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), cd); G.add(cl);
@@ -2029,7 +2050,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     }
     // 머리: 앞(광장) 쪽, 살짝 가운데로 · 앞에 여의주
     const hp = fr[N].p.clone(), hd = new T.Vector3(-0.4, 0, 1).normalize(), heads = [{ p: hp, dx: hd.x, dz: hd.z }];
-    const pearl = hp.clone().addScaledVector(hd, 6.2); pearl.y += 3.4;
+    const pearl = hp.clone().addScaledVector(hd, 7.0); pearl.y += 1.8;
     const codeHeads = new T.Group(); G.add(codeHeads);
     { const g = new T.Group(); g.position.copy(hp); g.position.y += 1.6; g.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), hd); codeHeads.add(g);
       const sk = new T.Mesh(new T.SphereGeometry(1, 16, 12), mat); sk.scale.set(1.1, 0.95, 2.1); sk.position.z = 1.4; g.add(sk);
@@ -2050,10 +2071,33 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       bx = bn ? bx / bn : 0; bz = bn ? bz / bn : 0;
       geo.translate(-bx, -0.03, -bz); geo.scale(DRAGON_HEAD.h, DRAGON_HEAD.h, DRAGON_HEAD.h);
       const hm = src.material; hm.metalness = 0.6; hm.roughness = 0.38; if (hm.map) { hm.emissiveMap = hm.map; hm.emissive = new T.Color(0xffffff); hm.emissiveIntensity = 0.2; }
-      for (const h of heads) { const m = new T.Mesh(geo, hm); m.castShadow = true; m.name = 't5-dragon-head'; m.position.copy(h.p); m.rotation.y = Math.atan2(h.dz, -h.dx); G.add(m); }
+      rimify(hm, false);
+      // 주둥이를 광장 쪽으로 살짝 숙임
+      for (const h of heads) { const m = new T.Mesh(geo, hm); m.castShadow = true; m.name = 't5-dragon-head'; m.position.copy(h.p); m.quaternion.setFromEuler(new T.Euler(0, Math.atan2(h.dz, -h.dx), 0.22, 'YXZ')); G.add(m); }
       codeHeads.visible = false;
     }, undefined, () => {});
-    dragonTick = (t) => { if (!G.visible) return; dU.uT.value = t; pg.rotation.y = t * 0.6; const s = 1 + Math.sin(t * 2.3) * 0.08; gl1.scale.setScalar(4.2 * s); gl2.scale.setScalar(7 / s); };
+    // 기운(아우라) 2: 몸을 따라 흐르는 금빛 불티 (꼬리 → 머리)
+    const NSP = 520, spP = new Float32Array(NSP * 3), sp = [];
+    for (let k = 0; k < NSP; k++) sp.push({ s: Math.random(), a: Math.random() * Math.PI * 2, r: 1.1 + Math.random() * 1.6, v: 0.012 + Math.random() * 0.02, w: (Math.random() - 0.5) * 2.5 });
+    const spG = new T.BufferGeometry(); spG.setAttribute('position', new T.BufferAttribute(spP, 3));
+    const spM = new T.PointsMaterial({ map: glowTex(), color: 0xffcf6a, size: 0.8, sizeAttenuation: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+    const spark = new T.Points(spG, spM); spark.frustumCulled = false; spark.name = 't5-dragon-sparks'; G.add(spark);
+    // 기운(아우라) 3: 몸 주변에 감도는 상서로운 구름(엷은 빛 안개)
+    const clouds = [], cM = new T.SpriteMaterial({ map: glowTex(), color: 0xfff0d8, transparent: true, depthWrite: false, opacity: 0.16, fog: true });
+    for (let k = 0; k < 26; k++) { const f = fr[Math.round(((k + 0.5) / 26) * N * 0.96)], c = new T.Sprite(cM); const out = f.p.clone().addScaledVector(f.n, -(f.r + 1.2)).addScaledVector(f.b, (Math.random() - 0.5) * 3); c.position.copy(out); c.scale.setScalar(5 + Math.random() * 5); c.userData = { o: out, ph: Math.random() * 6.28 }; G.add(c); clouds.push(c); }
+    let lastT = null;
+    dragonTick = (t) => {
+      if (!G.visible) return;
+      const dt = lastT == null ? 0 : Math.min(0.1, t - lastT); lastT = t;
+      dU.uT.value = t; pg.rotation.y = t * 0.6; const s = 1 + Math.sin(t * 2.3) * 0.08; gl1.scale.setScalar(4.2 * s); gl2.scale.setScalar(7 / s);
+      for (let k = 0; k < NSP; k++) {
+        const q = sp[k]; q.s += q.v * dt; if (q.s > 1) q.s -= 1; q.a += q.w * dt;
+        const f = fr[Math.min(N, Math.floor(q.s * N))], ca = Math.cos(q.a), sa = Math.sin(q.a), r = f.r + q.r * (0.6 + 0.4 * Math.sin(t * 2 + k));
+        spP[k * 3] = f.p.x + (f.n.x * ca + f.b.x * sa) * r; spP[k * 3 + 1] = f.p.y + (f.n.y * ca + f.b.y * sa) * r; spP[k * 3 + 2] = f.p.z + (f.n.z * ca + f.b.z * sa) * r;
+      }
+      spG.attributes.position.needsUpdate = true;
+      for (const c of clouds) { const u = c.userData; c.position.set(u.o.x + Math.sin(t * 0.21 + u.ph) * 1.2, u.o.y + Math.sin(t * 0.33 + u.ph) * 0.6, u.o.z + Math.cos(t * 0.19 + u.ph) * 1.2); }
+    };
   }
   let dragonTick = null;
   const DRAGON_HEAD = { h: 6.0 };
