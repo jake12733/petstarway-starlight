@@ -891,15 +891,56 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return addWater({ pts, isl: o.isl, y: lvl });
   }
   // 이름판 기둥 + 누르면 설명
+  // 안내 표지판: 일본식 고찰(高札) 모양 (2026-12-11 태현님 요청: 중국 테마 붉은 · 금 간판과 다르게)
+  // 비바람에 바랜 삼나무 기둥 2개 + 돌 받침, 맨나무 판(나뭇결 · 판 이음매)에 먹색 붓글씨체 글자, 검은 나무 테, 위에 작은 기와 지붕
+  let signMats = null;
+  function signMatsGet() {
+    if (signMats) return signMats;
+    const grain = (g, w, h, base, dark, n) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { const y = Math.random() * h, a = 0.05 + Math.random() * 0.12; g.strokeStyle = 'rgba(' + dark + ',' + a + ')'; g.lineWidth = 1 + Math.random() * 2.5; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x * 0.012 + i) * 3 + (Math.random() - 0.5) * 2); g.stroke(); } };
+    const postTex = canvasTex(256, 256, (g, w, h) => grain(g, w, h, '#5b4535', '30,20,12', 70));
+    signMats = { post: new T.MeshStandardMaterial({ map: postTex, roughness: 0.85, metalness: 0 }) };
+    return signMats;
+  }
+  function signBoardTex(textArr) {
+    return canvasTex(1024, 300, (g, w, h) => {
+      const txt = textArr[langIdx()] || textArr[0];
+      let sd = 5; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+      const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#d7bc93'); bg.addColorStop(0.5, '#c9aa7c'); bg.addColorStop(1, '#bb9a6c'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      // 나뭇결 (가로) + 옹이 2개
+      for (let i = 0; i < 90; i++) { const y = r() * h, a = 0.04 + r() * 0.1; g.strokeStyle = 'rgba(90,60,30,' + a + ')'; g.lineWidth = 1 + r() * 2; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 24) g.lineTo(x, y + Math.sin(x * 0.01 + i * 1.7) * 4 * r() + Math.sin(x * 0.003 + i) * 3); g.stroke(); }
+      for (const [kx, ky] of [[w * 0.12, h * 0.7], [w * 0.86, h * 0.28]]) { for (let k = 0; k < 6; k++) { g.strokeStyle = 'rgba(100,62,30,' + (0.22 - k * 0.03) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(kx, ky, 8 + k * 7, 4 + k * 3, 0, 0, Math.PI * 2); g.stroke(); } }
+      // 판 이음매 2줄
+      for (const y of [h / 3, (2 * h) / 3]) { g.fillStyle = 'rgba(60,38,20,.35)'; g.fillRect(0, y - 1.5, w, 3); g.fillStyle = 'rgba(255,240,210,.18)'; g.fillRect(0, y + 1.5, w, 2); }
+      // 비바람에 바랜 가장자리
+      const vg = g.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, w * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(50,30,15,.38)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
+      // 먹 글씨 (붓글씨 느낌 명조체)
+      const fam = '"Nanum Myeongjo", "Noto Serif KR", "Noto Serif JP", "Batang", "Yu Mincho", serif';
+      let fs = h * 0.46; g.font = '800 ' + fs + 'px ' + fam; while (g.measureText(txt).width > w * 0.86 && fs > 18) { fs -= 2; g.font = '800 ' + fs + 'px ' + fam; }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(20,14,10,.18)'; g.fillText(txt, w / 2 + 2, h / 2 + 4);
+      g.fillStyle = '#1c140e'; g.fillText(txt, w / 2, h / 2 + 2);
+    });
+  }
   function signPost(x, z, ry, key) {
     if (XF.on) { XF.signs.push([x, z, ry, key]); return; }
-    const t = [Math.cos(ry), -Math.sin(ry)];
-    woodB.box([x - t[0] * 1.2, 0, z - t[1] * 1.2], t, 0.18, 0.18, 2.9, 0); woodB.box([x + t[0] * 1.2, 0, z + t[1] * 1.2], t, 0.18, 0.18, 2.9, 0);
-    redB.box([x, 0, z], t, 2.9, 0.12, 0.9, 1.75); darkB.box([x, 0, z], t, 3.2, 0.5, 0.14, 2.75);
-    const pl = plaque({ add: (m) => scene.add(m) }, TXT2[key], x + Math.sin(ry) * 0.07, 2.2, z + Math.cos(ry) * 0.07, ry, 2.6, { w: 1024, h: 300, bg: '#3a1712' });
-    const pl2 = plaque({ add: (m) => scene.add(m) }, TXT2[key], x - Math.sin(ry) * 0.07, 2.2, z - Math.cos(ry) * 0.07, ry + Math.PI, 2.6, { w: 1024, h: 300, bg: '#3a1712' });
-    pickables.push({ mesh: pl, kind: 'info', key }, { mesh: pl2, kind: 'info', key });
-    circ(x - t[0] * 1.2, z - t[1] * 1.2, 0.2, 3); circ(x + t[0] * 1.2, z + t[1] * 1.2, 0.2, 3);
+    const SM = signMatsGet(), t = [Math.cos(ry), -Math.sin(ry)], BW = 2.6, BH = BW * 300 / 1024, BY = 2.05;
+    const G = new T.Group(); G.position.set(x, 0, z); G.rotation.y = ry; G.name = 't6-sign'; scene.add(G);
+    // 기둥 · 테 · 가로대 (지역 좌표, 한 덩어리)
+    const parts = [], bx = (w, h, d, px, py, pz) => { const b = new T.BoxGeometry(w, h, d); b.translate(px, py, pz); parts.push(b.index ? b.toNonIndexed() : b); };
+    for (const s of [-1, 1]) { bx(0.17, 2.95, 0.17, s * (BW / 2 + 0.16), 1.475, 0); bx(0.2, 0.05, 0.2, s * (BW / 2 + 0.16), 2.97, 0); }
+    bx(BW + 0.12, 0.08, 0.16, 0, BY + BH / 2 + 0.04, 0); bx(BW + 0.12, 0.08, 0.16, 0, BY - BH / 2 - 0.04, 0);
+    bx(BW + 0.7, 0.1, 0.2, 0, 2.78, 0); bx(BW + 0.32, 0.09, 0.12, 0, 1.25, 0);
+    const wm = new T.Mesh(mergeSimple(parts), SM.post); wm.castShadow = true; wm.receiveShadow = true; G.add(wm);
+    // 판 (앞뒤로 글자)
+    const tx = signBoardTex(TXT2[key]); LANG_REDRAW.push(tx.userData.redraw); tx.anisotropy = 8;
+    const bm = new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.32, roughness: 0.85 });
+    const bd = new T.Mesh(new T.BoxGeometry(BW, BH, 0.06), [SM.post, SM.post, SM.post, SM.post, bm, bm]); bd.position.y = BY; G.add(bd);
+    // 작은 기와 지붕 + 용마루
+    roofParts.push({ geo: roofGeo(BW + 1.0, 0.95, 0.34, { lift: 0.1, seg: 3 }), x, y: 2.84, z, ry, mat: 'roofK' });
+    { const rd = new T.Mesh(new T.BoxGeometry(BW + 0.1, 0.09, 0.12), M.black); rd.position.y = 3.2; G.add(rd); }
+    // 돌 받침
+    for (const s of [-1, 1]) stoneB.box([x + t[0] * s * (BW / 2 + 0.16), 0, z + t[1] * s * (BW / 2 + 0.16)], t, 0.36, 0.36, 0.22, 0);
+    pickables.push({ mesh: bd, kind: 'info', key });
+    circ(x - t[0] * (BW / 2 + 0.16), z - t[1] * (BW / 2 + 0.16), 0.22, 3); circ(x + t[0] * (BW / 2 + 0.16), z + t[1] * (BW / 2 + 0.16), 0.22, 3);
   }
   function infoBox(key, x, y, z, w, h, d) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), M.hit); m.position.set(x, y, z); scene.add(m); pickables.push({ mesh: m, kind: 'info', key }); }
   // ================= 일본: 재질 · 도우미 =================
