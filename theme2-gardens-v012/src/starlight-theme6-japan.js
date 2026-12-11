@@ -1705,8 +1705,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     meshAdd(new T.ConeGeometry(0.42, 1.0, 8), M.gold, x, y + 7.4, z); meshAdd(new T.SphereGeometry(0.28, 10, 8), M.gold, x, y + 8.45, z);
     obs(x - 3.0, x + 3.0, z - 3.0, z + 3.0, y + 9, 0.9);
     for (const s of [-1, 1]) stoneLantern(x + s * 2.6, z + 8.6, 1.0);
-    // 표지판: 동쪽 담(이시가키)에 반쯤 묻혀 있던 것을 안쪽으로 (2026-12-11 태현님 요청)
-    signPost(x + 4.4, z + 8.6, 0, 'pagoda'); infoBox('pagoda', x, 12, z, 7, 24, 7);
+    // 표지판: 동쪽 담(이시가키)에 반쯤 묻혀 있던 것을 탑 마당 입구 왼쪽(담 밖)으로 (2026-12-11 태현님 요청)
+    signPost(x - 3.6, z + 21.0, 0, 'pagoda'); infoBox('pagoda', x, 12, z, 7, 24, 7);
     for (const [dx, dz] of [[-5.5, 6], [5.6, 6.5], [-5.8, -5], [5.8, -5.5]]) treeLists.pine.push([x + dx, 0, z + dz, 0.85]);
     SAKURA.push([x - 4.2, 0, z + 12.5, 0.9, 'sakura'], [x + 4.4, 0, z + 12.8, 0.85, 'sakura'], [x, 0, z - 9.5, 1.0, 'shidare']);
   }
