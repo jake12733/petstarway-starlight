@@ -1956,110 +1956,107 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const b = new T.CanvasTexture(c); b.wrapS = b.wrapT = T.RepeatWrapping;
     return (dragonTexC = { t, b });
   }
-  function twinDragons(lz) {
+  // 한 마리 용이 누각을 몸으로 칭칭 감고 오름: 층마다 난간 바로 밖 → 처마 밑을 지나 → 처마 끝을 넘어 지붕 위에 걸침 → 다음 층 (2026-12-11 2차)
+  function coilDragon(lz, TI) {
     const tx = dragonTex(), dU = { uT: { value: 0 } };
     const mat = new T.MeshStandardMaterial({ map: tx.t, bumpMap: tx.b, bumpScale: 4, metalness: 0.72, roughness: 0.34, emissive: 0x4a2a04, emissiveIntensity: 0.55 });
-    mat.onBeforeCompile = (sh) => { sh.uniforms.uT = dU.uT; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += objectNormal * sin(uv.y * 5.0 - uT * 1.7) * 0.14;'); };
+    mat.onBeforeCompile = (sh) => { sh.uniforms.uT = dU.uT; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += objectNormal * sin(uv.y * 5.0 - uT * 1.7) * 0.1;'); };
     const finMat = new T.MeshStandardMaterial({ color: 0xc8401a, roughness: 0.5, metalness: 0.25, emissive: 0x6a1404, emissiveIntensity: 0.7, side: T.DoubleSide });
     const clawMat = new T.MeshStandardMaterial({ color: 0xf2e6c8, roughness: 0.4, metalness: 0.1 });
     const G = new T.Group(); G.name = 't5-dragons'; FG.add(G);
-    const R0 = 25, y0 = 12.5, y1 = 33, turns = 1.0, pearl = new T.Vector3(0, y1 + 6.6, lz + R0 * 0.8);
-    const rad = (t) => t < 0.14 ? 0.08 + 1.1 * Math.pow(t / 0.14, 0.8) : t > 0.9 ? 1.2 - (t - 0.9) * 3.0 : 1.18 + 0.2 * Math.sin(Math.PI * (t - 0.14) / 0.76);
-    const heads = [];
-    for (const dir of [1, -1]) {
-      const thEnd = Math.PI / 2 + dir * 0.34, pts = [];
-      for (let i = 0; i <= 48; i++) {
-        const t = i / 48, th = thEnd - dir * turns * Math.PI * 2 * (1 - t);
-        const r = R0 + Math.sin(t * 13 + dir) * 1.2, y = y0 + (y1 - y0) * t + Math.sin(t * Math.PI * 6) * 1.5 * (1 - t * 0.6);
-        pts.push(new T.Vector3(Math.cos(th) * r, y, lz + Math.sin(th) * r));
-      }
-      const last = pts[pts.length - 1];
-      // 끝: 고개를 들어 올림 (머리 모델은 목이 아래로 뻗은 모양)
-      { const m1 = last.clone().lerp(pearl, 0.22); m1.y = y1 + 1.4; pts.push(m1); const m2 = last.clone().lerp(pearl, 0.27); m2.y = y1 + 3.6; pts.push(m2); }
-      const curve = new T.CatmullRomCurve3(pts, false, 'centripetal'), L = curve.getLength(), N = 380, RS = 14;
-      const P = [], NN = [], U = [], I = [], F = [];
-      const fr = [];
-      for (let i = 0; i <= N; i++) {
-        const t = i / N, p = curve.getPointAt(t), tg = curve.getTangentAt(t);
-        const inn = new T.Vector3(-p.x, 0, lz - p.z).normalize(); inn.addScaledVector(tg, -inn.dot(tg)).normalize();
-        const bn = new T.Vector3().crossVectors(tg, inn).normalize(), r = rad(t);
-        fr.push({ p, tg, n: inn, b: bn, r, t });
-        for (let k = 0; k <= RS; k++) {
-          const a = (k / RS) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), rr = r * (ca > 0 ? 1 - 0.2 * ca : 1);
-          const nx = inn.x * ca + bn.x * sa, ny = inn.y * ca + bn.y * sa, nz = inn.z * ca + bn.z * sa;
-          P.push(p.x + nx * rr, p.y + ny * rr, p.z + nz * rr); NN.push(nx, ny, nz); U.push(k / RS, (t * L) / 8.5);
+    const Rb = 1.4, rad = (t) => t < 0.08 ? 0.1 + (Rb * 0.88 - 0.1) * Math.pow(t / 0.08, 0.8) : t > 0.94 ? Rb * 0.88 - (t - 0.94) * 4.5 : Rb * (0.88 + 0.12 * Math.sin(Math.PI * (t - 0.08) / 0.86));
+    // 높이 y에서 몸통 가운데가 있어야 할 최소 반폭 (x, z)
+    const req = (y, R) => {
+      let qx = 0, qz = 0;
+      for (const L of TI) {
+        if (L.y0 != null && y + R > L.y0 && y - R < L.ey) { qx = Math.max(qx, L.bh + 0.3 + R); qz = Math.max(qz, L.bhz + 0.3 + R); }
+        if (y + R > L.ey - 0.55 && y - R < L.ey + L.rh * L.tm + 0.3) {
+          const zc = y - R - L.ey, f = zc <= 0 ? -1 : Math.pow(Math.min(1, zc / L.rh), 1 / 1.65);
+          qx = Math.max(qx, f < 0 ? L.eh + R * 0.85 : L.eh * (1 - f) + 0.25); qz = Math.max(qz, f < 0 ? L.ehz + R * 0.85 : L.ehz * (1 - f) + 0.25);
         }
       }
-      for (let i = 0; i < N; i++) for (let k = 0; k < RS; k++) { const a = i * (RS + 1) + k, b = a + RS + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
-      const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); bg.setAttribute('normal', new T.Float32BufferAttribute(NN, 3)); bg.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); bg.setIndex(I);
-      const body = new T.Mesh(bg, mat); body.castShadow = true; body.name = 't5-dragon-body'; G.add(body);
-      // 등지느러미 (바깥쪽 = -n), 꼬리 끝 불꽃 지느러미
-      for (let i = 10; i < N - 14; i += 3) {
-        const f = fr[i], h = 0.25 + f.r * 0.55, top = f.p.clone().addScaledVector(f.n, -(f.r + h)).addScaledVector(f.tg, -h * 0.7);
-        const a = f.p.clone().addScaledVector(f.n, -f.r * 0.85).addScaledVector(f.tg, 0.35), b = f.p.clone().addScaledVector(f.n, -f.r * 0.85).addScaledVector(f.tg, -0.55);
-        F.push(a.x, a.y, a.z, top.x, top.y, top.z, b.x, b.y, b.z);
+      return [qx, qz];
+    };
+    const top = TI[TI.length - 1], turns = 3.5, thEnd = Math.PI / 2 - 0.62, yS = TI[0].ey + 1.9, yE = top.ey + 0.9, NP = Math.round(turns * 72);
+    const Y = [], QX = [], QZ = [], TH = [];
+    for (let i = 0; i <= NP; i++) { const u = i / NP, y = yS + (yE - yS) * u + Math.sin(u * Math.PI * 14) * 0.3, q = req(y, Rb); Y.push(y); QX.push(q[0]); QZ.push(q[1]); TH.push(thEnd - turns * Math.PI * 2 * (1 - u)); }
+    // 갑자기 튀지 않게: 반폭이 줄어드는 속도 제한 (앞 · 뒤 두 번)
+    for (const A of [QX, QZ]) { for (let i = 1; i <= NP; i++) A[i] = Math.max(A[i], A[i - 1] - 0.32); for (let i = NP - 1; i >= 0; i--) A[i] = Math.max(A[i], A[i + 1] - 0.32); }
+    const pts = [];
+    for (let i = 0; i <= NP; i++) { const c = Math.cos(TH[i]), s = Math.sin(TH[i]), e = 0.25; pts.push(new T.Vector3(QX[i] * Math.sign(c) * Math.pow(Math.abs(c), e), Y[i], lz + QZ[i] * Math.sign(s) * Math.pow(Math.abs(s), e))); }
+    // 끝: 맨 위 처마 앞 모서리 밖에서 고개를 쳐듦
+    const last = pts[pts.length - 1], o = new T.Vector3(last.x, 0, last.z - lz).normalize();
+    pts.push(last.clone().addScaledVector(o, 0.9).setY(yE + 2.3), last.clone().addScaledVector(o, 1.3).setY(yE + 4.6));
+    const curve = new T.CatmullRomCurve3(pts, false, 'centripetal'), L = curve.getLength(), N = Math.round(L / 0.55), RS = 16;
+    const P = [], NN = [], U = [], I = [], F = [], fr = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, p = curve.getPointAt(t), tg = curve.getTangentAt(t);
+      const inn = new T.Vector3(-p.x, 0, lz - p.z).normalize(); inn.addScaledVector(tg, -inn.dot(tg)).normalize();
+      const bn = new T.Vector3().crossVectors(tg, inn).normalize(), r = rad(t);
+      fr.push({ p, tg, n: inn, b: bn, r });
+      for (let k = 0; k <= RS; k++) {
+        const a = (k / RS) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), rr = r * (ca > 0 ? 1 - 0.22 * ca : 1);
+        const nx = inn.x * ca + bn.x * sa, ny = inn.y * ca + bn.y * sa, nz = inn.z * ca + bn.z * sa;
+        P.push(p.x + nx * rr, p.y + ny * rr, p.z + nz * rr); NN.push(nx, ny, nz); U.push(k / RS, (t * L) / 8.5);
       }
-      for (let k = 0; k < 7; k++) {
-        const f = fr[2 + k * 3], s = 1.6 - k * 0.15, sp = (k - 3) * 0.45, tip = f.p.clone().addScaledVector(f.tg, -s * 1.4).addScaledVector(f.b, sp * s).addScaledVector(f.n, -0.3 * s);
-        const a = f.p.clone().addScaledVector(f.b, 0.15), b = f.p.clone().addScaledVector(f.b, -0.15);
-        F.push(a.x, a.y, a.z, tip.x, tip.y, tip.z, b.x, b.y, b.z);
-      }
-      const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.Float32BufferAttribute(F, 3)); fg.computeVertexNormals();
-      G.add(new T.Mesh(fg, finMat));
-      // 다리 4개 + 발톱 4개씩
-      for (const [tt, side] of [[0.3, 1], [0.34, -1], [0.7, 1], [0.74, -1]]) {
-        const f = fr[Math.round(tt * N)], root = f.p.clone().addScaledVector(f.b, side * f.r * 0.7);
-        const dirL = f.b.clone().multiplyScalar(side * 0.75).add(new T.Vector3(0, -0.55, 0)).addScaledVector(f.tg, 0.25).normalize();
-        const len = 2.4, mid = root.clone().addScaledVector(dirL, len / 2), end = root.clone().addScaledVector(dirL, len);
-        const leg = new T.Mesh(new T.CylinderGeometry(0.2, 0.36, len, 8), mat); leg.position.copy(mid); leg.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dirL.clone().negate()); G.add(leg);
-        const paw = new T.Mesh(new T.SphereGeometry(0.32, 10, 8), mat); paw.position.copy(end); G.add(paw);
-        for (let k = 0; k < 4; k++) {
-          const a = (k / 4) * Math.PI * 2 + 0.4, cd = dirL.clone().addScaledVector(f.tg, Math.cos(a) * 0.9).addScaledVector(f.n, Math.sin(a) * 0.9).normalize();
-          const cl = new T.Mesh(new T.ConeGeometry(0.09, 0.6, 6), clawMat); cl.position.copy(end).addScaledVector(cd, 0.42); cl.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), cd); G.add(cl);
-        }
-      }
-      const fe = fr[N], hp = fe.p.clone(), hd = pearl.clone().sub(hp).normalize(), hh = Math.hypot(hd.x, hd.z) || 1;
-      heads.push({ p: hp, d: hd, dir, dx: hd.x / hh, dz: hd.z / hh });
     }
-    // 코드 머리 (Tripo 모델 오기 전 · 실패 시)
+    for (let i = 0; i < N; i++) for (let k = 0; k < RS; k++) { const a = i * (RS + 1) + k, b = a + RS + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
+    const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); bg.setAttribute('normal', new T.Float32BufferAttribute(NN, 3)); bg.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); bg.setIndex(I);
+    const body = new T.Mesh(bg, mat); body.castShadow = true; body.receiveShadow = true; body.name = 't5-dragon-body'; G.add(body);
+    // 등지느러미 (바깥쪽) + 꼬리 불꽃
+    for (let i = 8; i < N - 12; i += 3) {
+      const f = fr[i], h = 0.25 + f.r * 0.55, tp = f.p.clone().addScaledVector(f.n, -(f.r + h)).addScaledVector(f.tg, -h * 0.7);
+      const a = f.p.clone().addScaledVector(f.n, -f.r * 0.85).addScaledVector(f.tg, 0.35), b = f.p.clone().addScaledVector(f.n, -f.r * 0.85).addScaledVector(f.tg, -0.55);
+      F.push(a.x, a.y, a.z, tp.x, tp.y, tp.z, b.x, b.y, b.z);
+    }
+    for (let k = 0; k < 7; k++) {
+      const f = fr[2 + k * 3], s = 1.6 - k * 0.15, sp = (k - 3) * 0.45, tp = f.p.clone().addScaledVector(f.tg, -s * 1.4).addScaledVector(f.b, sp * s).addScaledVector(f.n, -0.3 * s);
+      const a = f.p.clone().addScaledVector(f.b, 0.15), b = f.p.clone().addScaledVector(f.b, -0.15);
+      F.push(a.x, a.y, a.z, tp.x, tp.y, tp.z, b.x, b.y, b.z);
+    }
+    const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.Float32BufferAttribute(F, 3)); fg.computeVertexNormals(); G.add(new T.Mesh(fg, finMat));
+    // 다리 4개: 건물 쪽으로 뻗어 난간 · 지붕을 움켜쥠
+    for (const [tt, side] of [[0.36, 1], [0.39, -1], [0.7, 1], [0.73, -1]]) {
+      const f = fr[Math.round(tt * N)], root = f.p.clone().addScaledVector(f.n, f.r * 0.4).addScaledVector(f.b, side * f.r * 0.55);
+      const dirL = f.n.clone().multiplyScalar(0.7).addScaledVector(f.b, side * 0.35).add(new T.Vector3(0, -0.6, 0)).addScaledVector(f.tg, 0.2).normalize();
+      const len = 2.3, mid = root.clone().addScaledVector(dirL, len / 2), end = root.clone().addScaledVector(dirL, len);
+      const leg = new T.Mesh(new T.CylinderGeometry(0.2, 0.36, len, 8), mat); leg.position.copy(mid); leg.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dirL.clone().negate()); G.add(leg);
+      const paw = new T.Mesh(new T.SphereGeometry(0.33, 10, 8), mat); paw.position.copy(end); G.add(paw);
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * Math.PI * 2 + 0.4, cd = dirL.clone().addScaledVector(f.tg, Math.cos(a) * 0.9).addScaledVector(f.b, Math.sin(a) * 0.9).normalize();
+        const cl = new T.Mesh(new T.ConeGeometry(0.09, 0.6, 6), clawMat); cl.position.copy(end).addScaledVector(cd, 0.42); cl.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), cd); G.add(cl);
+      }
+    }
+    // 머리: 앞(광장) 쪽, 살짝 가운데로 · 앞에 여의주
+    const hp = fr[N].p.clone(), hd = new T.Vector3(-0.4, 0, 1).normalize(), heads = [{ p: hp, dx: hd.x, dz: hd.z }];
+    const pearl = hp.clone().addScaledVector(hd, 6.2); pearl.y += 3.4;
     const codeHeads = new T.Group(); G.add(codeHeads);
-    for (const h of heads) {
-      const g = new T.Group(); g.position.copy(h.p); g.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), h.d); codeHeads.add(g);
+    { const g = new T.Group(); g.position.copy(hp); g.position.y += 1.6; g.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), hd); codeHeads.add(g);
       const sk = new T.Mesh(new T.SphereGeometry(1, 16, 12), mat); sk.scale.set(1.1, 0.95, 2.1); sk.position.z = 1.4; g.add(sk);
       const jaw = new T.Mesh(new T.SphereGeometry(1, 12, 8), mat); jaw.scale.set(0.8, 0.35, 1.6); jaw.position.set(0, -0.75, 2.2); jaw.rotation.x = 0.25; g.add(jaw);
-      for (const s of [-1, 1]) {
-        const hn = new T.Mesh(new T.ConeGeometry(0.16, 2.2, 6), clawMat); hn.position.set(s * 0.55, 1.2, 0.4); hn.rotation.set(-1.0, 0, s * 0.35); g.add(hn);
-        const ey = new T.Mesh(new T.SphereGeometry(0.2, 10, 8), new T.MeshBasicMaterial({ color: 0xffe9a0 })); ey.position.set(s * 0.72, 0.35, 2.2); g.add(ey);
-        const wh = new T.Mesh(new T.CylinderGeometry(0.035, 0.012, 3.2, 5), finMat); wh.position.set(s * 0.9, -0.3, 3.6); wh.rotation.set(1.2, 0, s * 0.6); g.add(wh);
-      }
-    }
-    // 여의주: 빛나는 구슬 + 빛 번짐
+      for (const s of [-1, 1]) { const hn = new T.Mesh(new T.ConeGeometry(0.16, 2.2, 6), clawMat); hn.position.set(s * 0.55, 1.2, 0.4); hn.rotation.set(-1.0, 0, s * 0.35); g.add(hn); } }
     const pg = new T.Group(); pg.position.copy(pearl); G.add(pg);
     pg.add(new T.Mesh(new T.SphereGeometry(0.95, 24, 16), new T.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffc860, emissiveIntensity: 1.6, roughness: 0.15, metalness: 0.1 })));
     const glowM = new T.SpriteMaterial({ map: glowTex(), color: 0xffb040, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.9 });
     const gl1 = new T.Sprite(glowM); gl1.scale.setScalar(4.2); pg.add(gl1);
     const gl2 = new T.Sprite(glowM.clone()); gl2.material.color.setHex(0xff7a30); gl2.material.opacity = 0.35; gl2.scale.setScalar(7); pg.add(gl2);
-    // Tripo 머리
     const url = (globalThis.__glbMap || {})['dragonhead.glb'] || `${assetBase}theme5/dragonhead.glb?v=1`;
     new GLTFLoader(LM).load(url, (gl) => {
-      let src = null; gl.scene.traverse((o) => { if (o.isMesh && !src) src = o; });
+      let src = null; gl.scene.traverse((o2) => { if (o2.isMesh && !src) src = o2; });
       if (!src) return;
-      // 모델: 높이 1 · 바닥(y=0) = 목 잘린 면 · 주둥이 = -X. 목 바닥 가운데를 몸통 끝에 붙이고, 주둥이를 여의주 쪽(수평)으로
+      // 모델: 높이 1 · 바닥(y=0) = 목 잘린 면 · 주둥이 = -X. 목 바닥 가운데를 몸통 끝에 붙이고, 주둥이를 앞으로
       const geo = src.geometry.clone(), pa = geo.attributes.position; let bx = 0, bz = 0, bn = 0;
       for (let i = 0; i < pa.count; i++) if (pa.getY(i) < 0.04) { bx += pa.getX(i); bz += pa.getZ(i); bn++; }
       bx = bn ? bx / bn : 0; bz = bn ? bz / bn : 0;
       geo.translate(-bx, -0.03, -bz); geo.scale(DRAGON_HEAD.h, DRAGON_HEAD.h, DRAGON_HEAD.h);
       const hm = src.material; hm.metalness = 0.6; hm.roughness = 0.38; if (hm.map) { hm.emissiveMap = hm.map; hm.emissive = new T.Color(0xffffff); hm.emissiveIntensity = 0.2; }
-      for (const h of heads) {
-        const m = new T.Mesh(geo, hm); m.castShadow = true; m.name = 't5-dragon-head';
-        m.position.copy(h.p); m.rotation.y = Math.atan2(h.dz, -h.dx); G.add(m);
-      }
+      for (const h of heads) { const m = new T.Mesh(geo, hm); m.castShadow = true; m.name = 't5-dragon-head'; m.position.copy(h.p); m.rotation.y = Math.atan2(h.dz, -h.dx); G.add(m); }
       codeHeads.visible = false;
     }, undefined, () => {});
     dragonTick = (t) => { if (!G.visible) return; dU.uT.value = t; pg.rotation.y = t * 0.6; const s = 1 + Math.sin(t * 2.3) * 0.08; gl1.scale.setScalar(4.2 * s); gl2.scale.setScalar(7 / s); };
   }
   let dragonTick = null;
-  const DRAGON_HEAD = { h: 5.4 };
+  const DRAGON_HEAD = { h: 6.0 };
   function fortress() {
     const F = FT, Y = LAY.FY, h1 = F.h1, I = F.inner, hf = F.half, t0 = [1, 0];
     hallTerrace();
@@ -2110,7 +2107,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     //   맨 위: 팔작(우진각) 지붕 + 용마루 치미
     const lw = hf * 2 + 7.6, ld = hf * 2 + 3.4 + 7.6, lz = 1.7;
     roofT5(fRoofs, lw, ld, 4.2, { tMax: 0.46, lift: 1.7 }, 0, h1, lz, 'roofY', 0.5);
-    const TIERS5 = [[23, 24, 4.6, 1.4, 3.0, 3.0], [19.5, 20.5, 4.2, 1.2, 2.8, 2.8], [16, 17, 3.9, 1.1, 2.6, 2.6], [12.5, 13.5, 3.6, 1.0, 2.8, 6.5]];
+    // 2026-12-11 2차: 더 높게 — 1층 + 위 6개 층 = 7층 (꼭대기 약 52m)
+    const TIERS5 = [[23, 24, 4.8, 1.4, 3.0, 3.0], [20.5, 21.5, 4.5, 1.3, 2.9, 2.9], [18, 19, 4.3, 1.2, 2.8, 2.8], [15.5, 16.5, 4.1, 1.1, 2.7, 2.7], [13, 14, 3.9, 1.0, 2.6, 2.6], [10.5, 11.5, 3.7, 1.0, 2.8, 6.0]];
+    // 용이 건물을 따라 감을 수 있게 층마다 모양 기록 (bh = 툇마루 반폭, eh = 처마 반폭, tm = 지붕이 끝나는 높이 비율)
+    const TI = [{ y0: null, ey: h1, eh: lw / 2, ehz: ld / 2, rh: 4.2, tm: 0.277 }];
     let ty5 = h1 + 1.3;
     TIERS5.forEach(([w, d, h, bal, ov, rh], i) => {
       const y0 = ty5, last = i === TIERS5.length - 1, bw = w + bal * 2, bd = d + bal * 2;
@@ -2142,14 +2142,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       }
       // 처마 + 모서리 등
       const ew = bw + ov * 2, ed = bd + ov * 2, ey = y0 + h;
-      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = sx * (bw / 2 + 0.9), z = lz + sz * (bd / 2 + 0.9); fLanterns.push({ x, y: ey - 1.1, z, s: 0.8 }); fGlow.push(x, ey - 1.15, z); }
+      TI.push({ y0, ey, bh: bw / 2, bhz: bd / 2, eh: ew / 2, ehz: ed / 2, rh, tm: last ? 1 : 0.277 });
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = sx * (bw / 2 - 0.2), z = lz + sz * (bd / 2 - 0.2); fLanterns.push({ x, y: ey - 1.25, z, s: 0.7 }); fGlow.push(x, ey - 1.3, z); }
       if (!last) { roofT5(fRoofs, ew, ed, rh, { tMax: 0.46, lift: 1.5 }, 0, ey, lz, 'roofY', 0.45); ty5 = ey + 0.95; return; }
       const ridge = 5.5;
       roofT5(fRoofs, ew, ed, rh, { ridge, lift: 1.7 }, 0, ey, lz, 'roofY', 0.45);
       ridgeDeco(LAY.FX, LAY.FZ + lz, ridge, Y + ey + rh, 'roofY', 0);
       LAY.hallTop = Y + ey + rh; LAY.hallLz = lz;
     });
-    twinDragons(lz);
+    coilDragon(lz, TI);
     for (const [x, z] of [[-hf - 2.4, -hf - 2.4], [hf + 2.4, -hf - 2.4], [-hf - 2.4, hf + 5.8], [hf + 2.4, hf + 5.8]]) { fLanterns.push({ x, y: h1 - 1.0, z, s: 0.9 }); fGlow.push(x, h1 - 1.05, z); }
     // 실내 천장 판 + 우물반자
     fDark.box([0, 0, 0], t0, I * 2, I * 2, h1 - F.ceil, F.ceil);
