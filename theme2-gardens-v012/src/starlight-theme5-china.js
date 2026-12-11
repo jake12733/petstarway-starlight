@@ -3030,17 +3030,26 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   //   벽을 따라 칸(붉은 기둥 + 금 들보 + 옻칠 뒤판 + 등 띠)을 나누고 층마다 주제별 그림 · 유물 · 가운데엔 큰 대표 유물
   //   그림 = 코드로 그린 그림(글자 · 글씨 없음, 낙관은 빈 붉은 네모). 유물 = 코드 모양. 병마용만 기존 terracotta-tripo.glb 재사용
   //   그 층에 처음 갈 때 만들고 떠나면 지움(휴대폰 메모리) · 같은 재질은 한 덩어리로 합쳐 그리기 호출 줄임
-  const GAL = { cur: 0, lz: 0, TI: null, grp: null, fy: 0, picks: [], circ: [], sparks: [], side: -1, M: null, terraP: null, l0: null };
+  const GAL = { cur: 0, lz: 0, TI: null, grp: null, fy: 0, picks: [], circ: [], sparks: [], side: -1, M: null, terraP: null, l0: null, art: {}, artGen: 0 };
   const GAL_LX = 9.6;
   const GAL_FLOORS = [null, null,
     { name: ['서화관', 'Painting Hall', '書画館'], items: ['p:mountain', 'p:bamboo', 'h:wall', 'p:plum', 'p:crane', 'h:dragon', 'p:carp', 'p:peony', 'h:river', 'p:panda', 'p:orchid', 'p:lotus'], center: 'screen' },
-    { name: ['도자관', 'Porcelain Hall', '陶磁館'], items: ['v:bw', 'v:celadon', 'v:sancai', 'tea', 'v:bw2', 'v:red', 'v:bw3', 'v:white'], center: 'bigvase' },
-    { name: ['청동 · 옥 전시관', 'Bronze & Jade Hall', '青銅・玉の館'], items: ['ding', 'bi', 'bells', 'cong', 'mirror', 'ding2', 'jadecab', 'bi'], center: 'bigding' },
-    { name: ['병마용관', 'Terracotta Hall', '兵馬俑館'], items: ['t:0', 't:1', 't:2', 't:3'], center: 'thor' },
-    { name: ['발명 · 문방사우관', 'Inventions & Study Hall', '発明・文房四宝館'], items: ['compass', 'paper', 'print', 'fire', 'brush', 'abacus', 'silk', 'kite'], center: 'bigcompass' },
-    { name: ['황실 보물관', 'Imperial Treasures', '皇室の宝物館'], items: ['seal', 'robe', 'crown', 'ruyi', 'lantern', 'pearl'], center: 'bigseal' },
+    { name: ['도자 · 옥 공예관', 'Porcelain & Jade Hall', '陶磁・玉工芸館'], items: ['a:cloisonne', 'a:sancaihorse', 'bi', 'a:jadecab', 'a:celadon', 'cong'], center: 'bigvase' },
+    { name: ['청동관', 'Bronze Hall', '青銅器館'], items: ['a:mask', 'a:ding', 'a:flyhorse', 'a:bells', 'a:lamp', 'ding2', 'mirror'], center: 'bigding' },
+    { name: ['병마용관', 'Terracotta Hall', '兵馬俑館'], items: ['t:0', 't:1', 't:2', 't:3'], center: 'chariot' },
+    { name: ['발명 · 문방사우관', 'Inventions & Study Hall', '発明・文房四宝館'], items: ['a:seismo', 'paper', 'print', 'a:armillary', 'fire', 'brush', 'abacus', 'silk', 'kite'], center: 'bigcompass' },
+    { name: ['황실 보물관', 'Imperial Treasures', '皇室の宝物館'], items: ['a:seal', 'robe', 'a:crown', 'ruyi', 'lantern', 'pearl'], center: 'throne' },
   ];
   const GAL_INFO = {
+    sancaihorse: ['🐎 당삼채 말: 노랑 · 초록 · 흰 유약을 입힌 당나라 도자기 말이에요.', '🐎 Tang sancai horse: a glazed ceramic horse in amber, green and cream.', '🐎 唐三彩の馬:黄・緑・白の釉薬をかけた唐の陶馬です。'],
+    cloisonne: ['💠 경태람(칠보): 구리선으로 무늬를 나누고 색 유약을 채워 구운 공예품이에요.', '💠 Cloisonné: copper wires outline patterns filled with colored enamel.', '💠 景泰藍(七宝):銅線で区切った模様に色釉を詰めて焼いた工芸品です。'],
+    lamp: ['🪔 장신궁등: 시녀가 등을 든 모양의 금동 등잔이에요. 연기가 소매로 들어가 방이 깨끗했어요.', '🪔 Changxin Palace lamp: a gilt-bronze maid holding a lamp; the smoke drains through her sleeve.', '🪔 長信宮灯:侍女が灯を掲げる金銅の灯火具。煙は袖に吸い込まれます。'],
+    mask: ['🎭 삼성퇴 청동 가면: 툭 튀어나온 눈과 큰 귀가 특징인 고대 청동 가면이에요.', '🎭 Sanxingdui bronze mask with protruding eyes and large ears.', '🎭 三星堆の青銅仮面:飛び出た目と大きな耳が特徴です。'],
+    flyhorse: ['🐎 마답비연: 날아가는 제비를 밟고 달리는 청동 말이에요.', '🐎 Galloping Horse Treading on a Flying Swallow, a famous bronze.', '🐎 馬踏飛燕:飛ぶ燕を踏んで駆ける青銅の馬です。'],
+    chariot: ['🛞 진시황 청동 마차: 네 마리 말이 끄는 황제의 청동 수레예요. 이 층의 대표 유물이에요.', '🛞 Qin bronze chariot drawn by four horses, the highlight of this hall.', '🛞 秦の銅車馬:四頭の馬が引く皇帝の青銅の馬車。この階の目玉です。'],
+    seismo: ['🐸 후풍지동의: 땅이 흔들리면 용이 문 구슬이 두꺼비 입으로 떨어져 방향을 알려 줘요.', '🐸 Zhang Heng’s seismoscope: a ball drops from a dragon into a toad’s mouth to show a quake’s direction.', '🐸 候風地動儀:揺れると龍の玉が蛙の口に落ちて方角を知らせます。'],
+    armillary: ['🔭 혼천의: 고리들로 하늘의 움직임을 재던 천문 기구예요.', '🔭 Armillary sphere: rings that measured the motions of the sky.', '🔭 渾天儀:輪で天の動きを測った天文器具です。'],
+    throne: ['🐉 용상(황제의 옥좌): 용을 새긴 황제의 금빛 의자예요. 이 층의 대표 유물이에요.', '🐉 The emperor’s dragon throne, the highlight of this hall.', '🐉 皇帝の玉座(龍椅):龍を刻んだ金色の椅子。この階の目玉です。'],
     mountain: ['🖼️ 산수화: 안개 낀 산과 강을 먹으로 그린 중국 전통 풍경화예요.', '🖼️ Shanshui: an ink landscape of misty mountains and rivers.', '🖼️ 山水画:霧の山と川を墨で描いた中国の伝統的な風景画。'],
     bamboo: ['🎋 묵죽도: 휘어도 꺾이지 않는 대나무는 곧은 마음을 뜻해요.', '🎋 Ink bamboo: it bends but never breaks, a symbol of integrity.', '🎋 墨竹図:しなっても折れない竹は、まっすぐな心の象徴。'],
     plum: ['🌸 매화도: 추위 속에 가장 먼저 피는 매화는 끈기와 희망을 뜻해요.', '🌸 Plum blossoms: first to bloom in the cold, for perseverance and hope.', '🌸 梅花図:寒さの中で最初に咲く梅は、忍耐と希望の象徴。'],
@@ -3440,6 +3449,31 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (!GAL.terraP) GAL.terraP = new Promise((res) => new GLTFLoader().load((globalThis.__glbMap || {})['terracotta-tripo.glb'] || `${assetBase}theme5/terracotta-tripo.glb?v=1`, (g) => { const P = {}; g.scene.traverse((o) => { if (o.isMesh && !/_lo$/.test(o.name)) { P[o.name] = o; o.material.userData.shared = true; } }); res(P); }, undefined, () => res(null)));
     return GAL.terraP;
   }
+  // Tripo 유물 (2026-12-12): h = 높이, w = 최대 폭, ped = 받침대 위, ry = 돌림, fb = 불러오기 전 · 실패 시 코드 모양, info = 설명 키
+  const ART = {
+    bwvase: { h: 0.95, ped: 1, info: 'bw', fb: (GM, R) => GART.vase('bw', GM, R) }, celadon: { h: 0.85, ped: 1, fb: (GM, R) => GART.vase('celadon', GM, R) },
+    sancaihorse: { h: 0.85, w: 1.15, ped: 1, ry: 0.7 }, cloisonne: { h: 0.9, ped: 1 }, jadecab: { h: 0.75, ped: 1, fb: (GM, R) => GART.jadecab(GM, R) },
+    lamp: { h: 0.9, ped: 1 }, ding: { h: 0.85, ped: 1, fb: (GM, R) => GART.ding(GM, R) }, bells: { h: 2.0, w: 2.2, ped: 0, fb: (GM, R) => GART.bells(GM, R) },
+    mask: { h: 0.85, ped: 1 }, flyhorse: { h: 0.9, w: 1.15, ped: 1, ry: 0.7 }, seismo: { h: 1.0, ped: 1 }, armillary: { h: 1.9, w: 1.6, ped: 0 },
+    seal: { h: 0.6, ped: 1, fb: (GM) => GART.seal(GM) }, crown: { h: 0.72, ped: 1, fb: (GM, R) => (GART.crown ? GART.crown(GM, R) : new T.Group()) },
+  };
+  function galArt(name) {
+    if (GAL.art[name]) return GAL.art[name];
+    const gen = GAL.artGen, url = (globalThis.__glbMap || {})[name + '.glb'] || `${assetBase}theme5/art/${name}.glb?v=1`;
+    const kill = (sc) => sc.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) { for (const t of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) m[t]?.dispose(); m.dispose(); } } });
+    return (GAL.art[name] = new Promise((res) => new GLTFLoader().load(url, (g) => { if (gen !== GAL.artGen) { kill(g.scene); res(null); return; } g.scene.userData.kill = () => kill(g.scene); g.scene.traverse((o) => { if (o.isMesh) o.material.userData.shared = true; }); res(g.scene); }, undefined, () => res(null))));
+  }
+  // 코드 모양(fb) 자리에 Tripo 모델을 올림: 성공하면 코드 모양 숨김, 실패하면 코드 모양 그대로
+  function galArtSwap(fb, name, h, w, ry, n0) {
+    fb.traverse((k) => { k.userData.keep = 1; });
+    galArt(name).then((src) => {
+      if (!src || GAL.cur !== n0 || !fb.parent) return;
+      const o = src.clone(true); o.traverse((k) => { if (k.isMesh) { k.userData.noDispose = 1; k.userData.keep = 1; } });
+      const bb = new T.Box3().setFromObject(o), sz = bb.getSize(new T.Vector3()), s = Math.min(h / sz.y, w / Math.max(sz.x, sz.z, 1e-3));
+      o.scale.setScalar(s); o.position.set(-(bb.min.x + bb.max.x) / 2 * s, -bb.min.y * s, -(bb.min.z + bb.max.z) / 2 * s);
+      const piv = new T.Group(); piv.add(o); piv.position.copy(fb.position); piv.rotation.y = ry || 0; fb.parent.add(piv); fb.visible = false;
+    });
+  }
   // 같은 재질끼리 한 덩어리로 (그리기 호출 줄이기). 누르는 상자(M.hit) · 여러 재질 · 인스턴스 · 유리는 그대로
   function galMerge(root) {
     root.updateMatrixWorld(true);
@@ -3472,7 +3506,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const wtx = canvasTex(64, 256, (g) => { g.fillStyle = '#efe6d6'; g.fillRect(0, 0, 64, 256); g.fillStyle = '#8e2418'; g.fillRect(0, 200, 64, 56); g.fillStyle = '#d9a84a'; g.fillRect(0, 198, 64, 3); g.fillStyle = '#1f5a4c'; g.fillRect(0, 0, 64, 22); g.fillStyle = '#d9a84a'; g.fillRect(0, 22, 64, 3); });
     for (const [x, z, ry, len] of [[0, -hz, 0, w], [0, hz, Math.PI, w], [-hx, 0, Math.PI / 2, d], [hx, 0, -Math.PI / 2, d]]) { const t = wtx.clone(); t.needsUpdate = true; t.repeat.set(Math.round(len / 1.2), 1); add(new T.PlaneGeometry(len, ch), new T.MeshStandardMaterial({ map: t, roughness: 0.8, emissive: 0x1a1008, emissiveIntensity: 0.3 }), x, ch / 2, z, grp, ry); }
     // 칸 나누기: 벽마다 일정한 폭 · 모서리 1m 비움 · 남쪽 벽 가운데는 승강기
-    const bh = Math.min(2.75, ch - 0.25), BW = n >= 6 ? 2.8 : 3.1, LIFT = 2.8, slots = [];
+    const bh = Math.min(2.75, ch - 0.25), BW = n === 3 || n === 4 ? 3.8 : n >= 6 ? 2.8 : 3.1, LIFT = 2.8, slots = [];
     const run = (cx, cz, nx, nz, len, lift) => { const tx = -nz, tz = nx, segs = lift ? [[-len / 2 + 1.0, -LIFT / 2 - 0.25], [LIFT / 2 + 0.25, len / 2 - 1.0]] : [[-len / 2 + 1.0, len / 2 - 1.0]];
       for (const [a, b] of segs) { const k = Math.floor((b - a) / BW); if (k < 1) continue; const sp = (b - a) / k; for (let i = 0; i < k; i++) { const o = a + sp * (i + 0.5); slots.push({ x: cx + tx * o, z: cz + tz * o, ry: Math.atan2(nx, nz), bw: Math.min(sp - 0.1, 3.6) }); } } };
     run(0, -hz, 0, 1, w, false); run(-hx, 0, 1, 0, d, false); run(hx, 0, -1, 0, d, false); run(0, hz, 0, -1, w, true);
@@ -3503,8 +3537,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       add(new T.BoxGeometry(W2, 0.16, 0.5), GM.gold, 0, bh + 0.08, 0.25, B); add(new T.BoxGeometry(W2 - 0.4, 0.03, 0.06), GM.lamp, 0, bh - 0.02, 0.44, B);
       add(new T.BoxGeometry(W2 - 0.2, 0.12, 0.8), GM.wood, 0, 0.06, 0.4, B);
       const key = FD.items[i % FD.items.length], [ty, sub] = key.includes(':') ? key.split(':') : [key, ''], seed = n * 100 + i;
-      const ik = ty === 'p' || ty === 'h' || ty === 'v' ? sub : ty === 't' ? 't' : key;
-      if (ty === 'p') { const o = scroll(sub, seed); o.position.set(0, 0.12 + (bh - 0.12) / 2, 0.07); B.add(o); }
+      const ik = ty === 'p' || ty === 'h' || ty === 'v' ? sub : ty === 't' ? 't' : ty === 'a' ? (ART[sub].info || sub) : key;
+      if (ty === 'a') { const sp = ART[sub], fb = sp.fb ? sp.fb(GM, R) : new T.Group(); if (sp.ped) placeOn(B, fb, true); else { fb.position.set(0, 0.12, 0.42); B.add(fb); } galArtSwap(fb, sub, sp.h, sp.w || 0.9, sp.ry || 0, n); }
+      else if (ty === 'p') { const o = scroll(sub, seed); o.position.set(0, 0.12 + (bh - 0.12) / 2, 0.07); B.add(o); }
       else if (ty === 'h') { const o = framed(sub, seed, W2); o.position.set(0, bh * 0.56, 0.07); B.add(o); }
       else if (ty === 'v') placeOn(B, GART.vase(sub, GM, R), true);
       else if (ty === 't') terraPut(B, +sub + Math.floor(i / FD.items.length), false, Math.min(2.0, bh - 0.4));
@@ -3532,10 +3567,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         const ft = new T.Mesh(new T.BoxGeometry(0.1, 0.1, 0.4), GM.wood); ft.position.set(0, -H / 2 - 0.05, 0); P.add(ft);
       }
       cr = 2.6;
-    } else if (cen === 'bigvase') { const v = GART.vase('bw', GM, R); v.scale.setScalar(1.75); C.add(glassCase(1.3, Math.min(1.9, top - 0.95), v)); cr = 1.0; }
-    else if (cen === 'bigding') { const v = GART.ding(GM, R); v.scale.setScalar(2.0); C.add(glassCase(1.6, Math.min(1.6, top - 0.95), v, 0.6)); cr = 1.2; }
+    } else if (cen === 'bigvase') { const v = GART.vase('bw', GM, R); v.scale.setScalar(1.75); const hh = Math.min(1.9, top - 0.95); C.add(glassCase(1.3, hh, v)); galArtSwap(v, 'bwvase', Math.min(1.7, hh - 0.1), 1.15, 0, n); cr = 1.0; }
+    else if (cen === 'bigding') { const v = GART.ding(GM, R); v.scale.setScalar(2.0); const hh = Math.min(1.6, top - 0.95); C.add(glassCase(1.6, hh, v, 0.6)); galArtSwap(v, 'ding', Math.min(1.4, hh - 0.1), 1.45, 0, n); cr = 1.2; }
+    else if (cen === 'chariot') { add(new T.BoxGeometry(3.6, 0.25, 1.9), GM.wood, 0, 0.125, 0, C); add(new T.BoxGeometry(3.7, 0.04, 2.0), GM.gold, 0, 0.25, 0, C); const fb = new T.Group(); fb.position.y = 0.27; C.add(fb); galArtSwap(fb, 'chariot', Math.min(1.6, top - 0.5), 3.4, Math.PI / 2, n); cr = 2.0; }
+    else if (cen === 'throne') { add(new T.BoxGeometry(2.8, 0.3, 2.4), GM.woodR, 0, 0.15, 0, C); add(new T.BoxGeometry(2.9, 0.05, 2.5), GM.gold, 0, 0.32, 0, C); const fb = new T.Group(); fb.position.y = 0.345; C.add(fb); galArtSwap(fb, 'throne', Math.min(2.0, top - 0.6), 2.2, 0, n); cr = 1.5; }
     else if (cen === 'thor') { add(new T.BoxGeometry(3.2, 0.25, 1.6), GM.wood, 0, 0.125, 0, C); add(new T.BoxGeometry(3.3, 0.04, 1.7), GM.gold, 0, 0.25, 0, C); const B2 = new T.Group(); B2.position.y = 0.13; B2.rotation.y = Math.PI / 2; C.add(B2); terraPut(B2, 0, true, 1.75); cr = 1.9; }
-    else if (cen === 'bigcompass') { add(new T.BoxGeometry(1.7, 0.8, 1.7), GM.woodR, 0, 0.4, 0, C); add(new T.BoxGeometry(1.8, 0.05, 1.8), GM.gold, 0, 0.82, 0, C); const v = GART.compass(GM); v.scale.setScalar(2.4); v.position.y = 0.845; C.add(v); cr = 1.3; }
+    else if (cen === 'bigcompass') { add(new T.BoxGeometry(1.7, 0.8, 1.7), GM.woodR, 0, 0.4, 0, C); add(new T.BoxGeometry(1.8, 0.05, 1.8), GM.gold, 0, 0.82, 0, C); const v = GART.compass(GM); v.scale.setScalar(2.4); v.position.y = 0.845; C.add(v); galArtSwap(v, 'sinan', 0.8, 1.6, 0, n); cr = 1.3; }
     else if (cen === 'bigseal') { const v = GART.seal(GM); v.scale.setScalar(3.0); C.add(glassCase(1.1, Math.min(1.1, top - 0.95), v)); cr = 0.9; }
     pick(add(new T.BoxGeometry(cr * 2, Math.min(2.4, ch), cr * 2), M.hit, 0, 1.2, 0, C), { kind: 'exhibit', key: cen });
     GAL.circ = [[0, 0, cr]];
@@ -3560,6 +3597,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     GAL.grp.parent?.remove(GAL.grp); GAL.grp = null; GAL.sparks = [];
     for (const pe of GAL.picks) { const i = pickables.indexOf(pe); if (i >= 0) pickables.splice(i, 1); }
     GAL.picks = []; GAL.circ = [];
+    for (const k in GAL.art) GAL.art[k].then((sc) => sc && sc.userData.kill && sc.userData.kill());
+    GAL.art = {}; GAL.artGen++;
   }
   function galLights(n) {
     const a = lights.in1, b = lights.in2; if (!a || !b) return; if (!GAL.l0) GAL.l0 = [a.position.clone(), b.position.clone()];
