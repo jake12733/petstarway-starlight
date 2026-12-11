@@ -1484,7 +1484,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function jokoro() {
     const bx = C.burner.x, bz = C.burner.z, G = new T.Group(); G.position.set(bx, 0, bz); scene.add(G);
     // 둘레 돌 테: 곧은 돌 28개를 둥글게 놓아 모서리가 삐져나오던 것을 → 매끈한 둥근 띠(72칸)로 (2026-12-11 태현님 요청)
-    { const N = 72, r0 = 3.38, r1 = 3.62, h = 0.12, P = (r, a, y) => [bx + Math.cos(a) * r, y, bz + Math.sin(a) * r];
+    // 바깥 반지름을 벽돌 길 폭(±3.2m) 안으로 → 회색 돌판 위로 삐져나오지 않게 (2026-12-11 태현님 요청)
+    { const N = 72, r0 = 2.84, r1 = 3.08, h = 0.12, P = (r, a, y) => [bx + Math.cos(a) * r, y, bz + Math.sin(a) * r];
       for (let k = 0; k < N; k++) { const a0 = (k / N) * Math.PI * 2, a1 = ((k + 1) / N) * Math.PI * 2, am = (a0 + a1) / 2;
         stoneB.quad(P(r0, a0, h), P(r1, a0, h), P(r1, a1, h), P(r0, a1, h), [0, 1, 0]);
         stoneB.quad(P(r1, a0, 0), P(r1, a1, 0), P(r1, a1, h), P(r1, a0, h), [Math.cos(am), 0, Math.sin(am)]);
