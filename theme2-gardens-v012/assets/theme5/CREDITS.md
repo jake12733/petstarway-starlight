@@ -64,3 +64,9 @@ Rendered by PetStarway from its own theme 5 3D scene (no text, no brand or logo)
 - 물결 노멀: theme3/tex/waternormals.jpg 다시 씀 (three.js 예제 텍스처, MIT)
 - 산 풀밭 · 흙: theme3/tex/grass-color.jpg · dirt-color.jpg 다시 씀 (Poly Haven, CC0), 바위: theme5/tex/gw-rock-color.jpg (Poly Haven, CC0)
 - 이화원 호수 반사: three.js Water (vendor/jsm/objects/Water.js, MIT)
+
+
+## 2026-12-11 누각 용 (Tripo AI 생성, 계정 소유 · 상업 사용 가능 플랜)
+- dragonpillar.glb — 반룡주(붉은 기둥을 감아 오르는 금룡), Tripo task c9b47b53-9a2d-4ee8-822e-8e1f287adfe6, 11,940 faces
+- dragonhead.glb — 금룡 머리, Tripo task 510e8000-86cc-45f6-821a-c84e4848fe9e, 7,796 faces
+- 용 몸통 · 비늘 텍스처 · 여의주는 코드로 생성 (외부 자산 아님)
