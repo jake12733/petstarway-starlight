@@ -1169,10 +1169,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 가게 뼈대는 따로 모아 NKG 그룹에 (Tripo 가게 모델이 오면 숨김). 재질은 materialsJP 뒤 finishBuilders에서 붙임
   const NKG = new T.Group(); NKG.name = 't6-nakamise-proc';
   const nW = new GB(1.4), nWL = new GB(1.4), nP = new GB(2.2), nK = new GB(1.1), nBl = new GB(1.4), nS = new GB(2.4), nR = new GB(1.2), nLat = new GB(2.2), nBam = new GB(1);
-  const NK_SHOPS = [];
+  const NK_SHOPS = [], nkLan = [], nkGlow = [];
   function nakamiseFinish() {
     const add = (b, mat, shadow = true) => { if (b.empty) return; const m = new T.Mesh(b.geo(), mat); m.castShadow = shadow; m.receiveShadow = true; NKG.add(m); };
     add(nW, M.wood); add(nWL, M.woodL); add(nP, M.plaster); add(nK, M.roofK); add(nBl, M.black); add(nS, M.stone, false); add(nR, M.red, false); add(nLat, M.lattice2, false); add(nBam, M.bamboo, false);
+    lanternMeshes(nkLan, NKG); glowPoints(nkGlow, 2.0, NKG, 't6-nakamise-glow');
     scene.add(NKG);
   }
   function nakamise() {
@@ -1202,7 +1203,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       nW.box([x1, 0, zm], tz, L + 0.62, 0.07, 0.2, H - 0.24);
       nW.box([xo + s * 0.3, 0, zm], tz, L + 0.62, 0.07, 0.24, H + 0.78);
       nK.box([xo + s * 0.22, 0, zm], tz, L + 0.6, 0.32, 0.16, H + 0.95);
-      for (let z = za - 0.15; z <= zb + 0.15; z += 0.42) nW.box([xi - s * 0.47, 0, z], t0, 0.96, 0.08, 0.08, yRoof(xi - s * 0.05) - 0.1);
+      for (let z = za - 0.15; z <= zb + 0.15; z += 0.42) nW.box([xi - s * 0.44, 0, z], t0, 0.88, 0.08, 0.08, H - 0.2);
       // 5) 양 끝 벽: 판자벽 + 회벽 + 박공 삼각 + 기둥 · 보 + 바깥 장지창
       for (const [zE, out] of [[za + 0.1, -1], [zb - 0.1, 1]]) {
         nW.box([(xi + xo) / 2, 0, zE], t0, D, 0.24, 1.0, 0);
@@ -1263,7 +1264,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           along(4, cl - 0.5, (z, i) => { for (let j = 0; j < 3; j++) put('box', cX, cy + j * 0.055, z, 0.34, 0.05, 0.3, 0, 0.05 * (j - 1), 0, [0xb8322a, 0xe8dcc0, 0x2a4a7a, 0xd8a83a, 0x4a7a5a][(i + j) % 5]); });
         } else {
           // 공예 가게: 단에 작은 종이등, 판매대에 찻통
-          for (let q = 0; q < 3; q++) along(3, sl - 1.4, (z) => lanternPts.push({ x: tierX(q), y: tierY(q) + 0.13, z, s: 0.32 }));
+          for (let q = 0; q < 3; q++) along(3, sl - 1.4, (z) => nkLan.push({ x: tierX(q), y: tierY(q) + 0.13, z, s: 0.32 }));
           along(6, cl - 0.4, (z, i) => { put('cyl', cX, cy, z, 0.14, 0.17, 0.14, 0, 0, 0, [0x2f5a3a, 0x1a1410, 0xc8a040, 0x8a2a1a][i % 4]); put('cyl', cX, cy + 0.17, z, 0.145, 0.03, 0.145, 0, 0, 0, 0x2a2420); });
         }
         // 노렌 3폭 (바람에 살랑)
@@ -1272,7 +1273,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           const piv = new T.Group(); piv.position.set(xi - s * 0.17, H - 0.25, z0 + 0.2 + (q + 0.5) * (sl - 0.4) / 3); piv.rotation.y = -s * Math.PI / 2; NKG.add(piv);
           const m = new T.Mesh(norenGeo(pw, q), mat); m.castShadow = false; piv.add(m); norenPanels.push({ m, ph: rnd() * 6.28 });
         }
-        lanternPts.push({ x: xi - s * 0.36, y: H - 0.5, z: z0 + 0.45, s: 0.55 }); glowPts.push(xi - s * 0.36, H - 0.55, z0 + 0.45);
+        nkLan.push({ x: xi - s * 0.36, y: H - 0.5, z: z0 + 0.45, s: 0.55 }); nkGlow.push(xi - s * 0.36, H - 0.55, z0 + 0.45);
         ci++;
       }
       obs(Math.min(xi, xo) - 0.05, Math.max(xi, xo) + 0.05, za, zb, H + 1.5);
@@ -1291,6 +1292,33 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     }
     TICKS.push((t) => { for (const p of norenPanels) p.m.rotation.x = 0.05 * Math.sin(t * 1.1 + p.ph) + 0.025 * Math.sin(t * 2.3 + p.ph * 1.7); });
   }
+  // Tripo 가게 모델 2종 (2026-12-11 태현님 요청 "tripo로 작업해서 넣어줘"): A 화과자 가게 · B 우산과 부채 가게.
+  // 모델 앞(열린 쪽) = +Z, 용마루 = X축. 16칸에 A · B 번갈아 세우고, 모델이 오면 코드로 만든 가게(NKG)는 숨김. 못 불러오면 NKG가 그대로 보임
+  function nakamiseModels() {
+    if (!NK_SHOPS.length) return;
+    Promise.all([jpModel('nakamisea.glb'), jpModel('nakamiseb.glb')]).then(([a, b]) => {
+      const src = [a, b].filter(Boolean); if (!src.length) return;
+      const sets = src.map((m) => {
+        const g = m.geometry.clone(); g.computeBoundingBox(); const bb = g.boundingBox; g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); g.computeBoundingBox();
+        const mt = m.material; mt.roughness = 0.8; mt.metalness = 0; if (mt.map) { mt.emissiveMap = mt.map; mt.emissive = new T.Color(0xffffff); mt.emissiveIntensity = 0.3; } mt.side = T.DoubleSide;
+        const B = g.boundingBox; return { g, mt, sx: B.max.x - B.min.x, sz: B.max.z - B.min.z, list: [] };
+      });
+      NK_SHOPS.forEach((p, i) => sets[i % sets.length].list.push(p));
+      const m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+      for (const S of sets) {
+        if (!S.list.length) continue;
+        const im = new T.InstancedMesh(S.g, S.mt, S.list.length); im.name = 't6-nakamise-shop'; im.castShadow = true; im.receiveShadow = true;
+        S.list.forEach((p, j) => {
+          const kx = (p.sl - 0.06) / S.sx, kz = (p.D + 0.3) / S.sz, ky = Math.min(kx, kz * 1.15);
+          v.set((p.xi + p.xo) / 2 - p.s * 0.15, 0, p.zc); q.setFromAxisAngle(up, -p.s * Math.PI / 2); sc.set(kx, ky, kz); m4.compose(v, q, sc); im.setMatrixAt(j, m4);
+        });
+        im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im);
+      }
+      NKG.visible = false; NK_STATE.model = 'ok';
+      renderer.shadowMap.needsUpdate = true;
+    });
+  }
+  const NK_STATE = { model: 'loading' };
   function jokoro() {
     const bx = C.burner.x, bz = C.burner.z, G = new T.Group(); G.position.set(bx, 0, bz); scene.add(G);
     for (let k = 0; k < 28; k++) { const a = (k / 28) * Math.PI * 2; stoneB.box([bx + Math.cos(a) * 3.5, 0, bz + Math.sin(a) * 3.5], [-Math.sin(a), Math.cos(a)], 0.74, 0.24, 0.12, 0); }
@@ -2976,6 +3004,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     try { bambooMesh(); } catch (e) { console.warn('[theme6] bamboo', e); }
     try { sakuraBuild(); } catch (e) { console.warn('[theme6] sakura', e); }
     try { deerLoad(); } catch (e) { console.warn('[theme6] deer', e); }
+  try { nakamiseModels(); } catch (e) { console.warn('[theme6] nakamise models', e); }
     try { ambient(); } catch (e) { console.warn('[theme6] ambient', e); }
     try { lakeReflect(); } catch (e) { console.warn('[theme6] lake', e); }
     mist();
