@@ -906,6 +906,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const ishiB = new GB(3.2), blackB = new GB(1.4), verB = new GB(1.2), gravelB = new GB(3), goldLB = new GB(1), kawaraB = new GB(1.1), winB = new GB(1), woodLB = new GB(1.4), bronzeB = new GB(1), bambooB = new GB(1);
   const towerRB = new GB(4), towerWB = new GB(4);
   const fBlack = new GB(1.4), fKawara = new GB(1.1), fWin = new GB(1);
+  // 지붕 아래(전각 안)에는 눈 · 꽃잎이 보이지 않게: [x0, x1, z0, z1, 지붕 높이]
+  const ROOF_HIDE = [];
+  const roofHid = (x, y, z) => { for (const r of ROOF_HIDE) if (x > r[0] && x < r[1] && z > r[2] && z < r[3] && y < r[4]) return true; return false; };
   const NOTREE = [], SAKURA = [], SAKURA_FAR = [], FIR_NEAR = [], DEER = [], BAMBOO = [];
   const XF = { on: false, signs: [] };
   const rockLumps = [], rockParts = { p: [], c: [] }, karstPeaks = [];
@@ -1722,11 +1725,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (let k = 0; k < 3; k++) stoneB.box([cx, 0, cz + d / 2 + P + (k + 0.5) * 0.72], t0, 6, 0.72, b * (1 - k / 3), 0);
     obs(cx - w / 2 - P - 0.3, cx - 3.1, cz + d / 2 + P, cz + d / 2 + P + 0.3, b + 0.6, -1); obs(cx + 3.1, cx + w / 2 + P + 0.3, cz + d / 2 + P, cz + d / 2 + P + 0.3, b + 0.6, -1);
     const nx = 6, colX = (i) => cx - w / 2 + (i * w) / nx;
-    for (let i = 0; i <= nx; i++) for (const z of [cz - d / 2, cz + d / 2]) { woodB.box([colX(i), 0, z], t0, 0.6, 0.6, ch, b); circ(colX(i), z, 0.4, b + ch); }
+    // 앞쪽 가운데 기둥은 없음: 문 안 대불이 바로 보이게 (2026-12-11 태현님 요청)
+    for (let i = 0; i <= nx; i++) for (const z of [cz - d / 2, cz + d / 2]) { if (i === nx / 2 && z > cz) continue; woodB.box([colX(i), 0, z], t0, 0.6, 0.6, ch, b); circ(colX(i), z, 0.4, b + ch); }
     for (const zz of [cz - d / 6, cz + d / 6]) for (const s of [-1, 1]) { woodB.box([cx + (s * w) / 2, 0, zz], t0, 0.6, 0.6, ch, b); circ(cx + (s * w) / 2, zz, 0.4, b + ch); }
-    plasterB.box([cx, 0, cz - d / 2 + 0.15], t0, w, 0.3, ch, b); obs(cx - w / 2, cx + w / 2, cz - d / 2 - 0.2, cz - d / 2 + 0.5, b + ch + 1, b - 1);
-    for (const s of [-1, 1]) { plasterB.box([cx + s * (w / 2 - 0.15), 0, cz], [0, 1], d, 0.3, ch, b); obs(cx + s * (w / 2 - 0.15) - 0.35, cx + s * (w / 2 - 0.15) + 0.35, cz - d / 2, cz + d / 2, b + ch + 1, b - 1); }
-    woodB.box([cx, 0, cz - d / 2 + 0.35], t0, w - 0.4, 0.1, 1.2, b); for (const s of [-1, 1]) woodB.box([cx + s * (w / 2 - 0.35), 0, cz], [0, 1], d - 0.4, 0.1, 1.2, b);
+    plasterB.box([cx, 0, cz - d / 2 + 0.15], t0, w, 0.2, ch, b); obs(cx - w / 2, cx + w / 2, cz - d / 2 - 0.2, cz - d / 2 + 0.5, b + ch + 1, b - 1);
+    for (const s of [-1, 1]) { plasterB.box([cx + s * (w / 2 - 0.15), 0, cz], [0, 1], d - 0.04, 0.2, ch, b); obs(cx + s * (w / 2 - 0.15) - 0.35, cx + s * (w / 2 - 0.15) + 0.35, cz - d / 2, cz + d / 2, b + ch + 1, b - 1); }
+    woodB.box([cx, 0, cz - d / 2 + 0.37], t0, w - 0.42, 0.1, 1.2, b); for (const s of [-1, 1]) woodB.box([cx + s * (w / 2 - 0.37), 0, cz], [0, 1], d - 0.42, 0.1, 1.2, b);
     const openW = (2 * w) / nx;
     for (const s of [-1, 1]) {
       const xa = cx + (s * openW) / 2, xb = cx + (s * w) / 2, xc = (xa + xb) / 2, L = Math.abs(xb - xa), zf = cz + d / 2;
@@ -1754,16 +1758,17 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const ph = meshAdd(new T.SphereGeometry(2.2, 16, 12), M.bronze, bx, by + 3.6, bz); ph.scale.set(1.2, 1.25, 0.9);
     jpModel('buddha.glb').then((m) => {
       if (!m) return;
-      const g = normGeo(m, 8.4), mt = m.material; mt.roughness = 0.45; mt.metalness = 0.55; mt.envMapIntensity = 1.4;
+      const g = normGeo(m, 8.4), mt = m.material; mt.roughness = 0.5; mt.metalness = 0.3; mt.envMapIntensity = 1.4;
+      if (mt.map) { mt.emissiveMap = mt.map; mt.emissive = new T.Color(0xffd9a8); mt.emissiveIntensity = 0.85; }
       const bm = new T.Mesh(g, mt); bm.position.set(bx, by + 1.0, bz); bm.castShadow = true; bm.receiveShadow = true; bm.name = 't5-buddha'; scene.add(bm);
       ph.parent?.remove(ph); renderer.shadowMap.needsUpdate = true;
     });
     for (const s of [-1, 1]) { meshAdd(new T.CylinderGeometry(0.25, 0.3, 1.1, 8), M.bronze, bx + s * 2.2, by + 0.55, bz + 4.2); glowPts.push(bx + s * 2.2, by + 1.3, bz + 4.2); }
-    glowPts.push(bx, by + 6, bz + 2.6, bx - 2, by + 4, bz + 3, bx + 2, by + 4, bz + 3);
     // 앞 청동 팔각 등
     { const lx = cx, lz = cz + d / 2 + P + 4.6; stoneB.box([lx, 0, lz], t0, 1.6, 1.6, 0.5, 0); meshAdd(new T.CylinderGeometry(0.22, 0.26, 1.6, 8), M.bronze, lx, 1.3, lz); meshAdd(new T.CylinderGeometry(0.75, 0.75, 1.0, 8), M.bronze, lx, 2.6, lz); meshAdd(new T.ConeGeometry(1.15, 0.8, 8), M.bronze, lx, 3.5, lz); meshAdd(new T.SphereGeometry(0.2, 8, 6), M.gold, lx, 4.0, lz); glowPts.push(lx, 2.6, lz); circ(lx, lz, 1.0, 4.2); }
     signPost(cx - 9, cz + d / 2 + P + 5, 0, 'daibutsu'); infoBox('daibutsu', cx, 8, cz, w, 16, d);
     NOTREE.push([cx - w / 2 - 3, cx + w / 2 + 3, cz - d / 2 - 3, cz + d / 2 + 9]);
+    ROOF_HIDE.push([cx - w / 2 - 2.5, cx + w / 2 + 2.5, cz - d / 2 - 2.5, cz + d / 2 + 2.5, b + ch + 0.4]);
     // 사슴 (서 있는 · 누운)
     for (const [x, z, ry, t] of [[12.5, -3, 0.6, 'st'], [15, 2, -1.2, 'lie'], [18.2, 6.5, 2.2, 'st'], [24.5, 3.5, -2.6, 'lie'], [28.8, -2.5, 1.4, 'st'], [30.5, 8, -0.4, 'st'], [13.5, 12.5, 2.9, 'lie'], [21.5, 14.5, 0.3, 'st'], [27.5, 16.5, -1.9, 'lie'], [16.5, 19, 1.0, 'st'], [31, 20.5, 2.4, 'lie'], [11, 7.5, -2.2, 'st']]) DEER.push([x, z, ry, t]);
     for (const [x, z] of [[11.2, -8.5], [31.5, -8.6], [11.5, 21.5], [31.8, 13]]) SAKURA.push([x, 0, z, 0.95, 'sakura']);
@@ -3120,7 +3125,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           if (p.x - cx > 30) p.x -= 60; else if (p.x - cx < -30) p.x += 60;
           if (p.z - cz > 30) p.z -= 60; else if (p.z - cz < -30) p.z += 60;
           if (p.y - cy > 16) p.y = cy + rnd() * 12;
-          pa.setXYZ(i, p.x + Math.sin(t * 1.3 + p.ph) * 0.2, p.y, p.z);
+          pa.setXYZ(i, p.x + Math.sin(t * 1.3 + p.ph) * 0.2, roofHid(p.x, p.y, p.z) ? -999 : p.y, p.z);
         });
         pa.needsUpdate = true;
       }
@@ -3135,7 +3140,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           if (p.x - cx > 35) p.x -= 70; else if (p.x - cx < -35) p.x += 70;
           if (p.z - cz > 35) p.z -= 70; else if (p.z - cz < -35) p.z += 70;
           if (p.y - cy > 26) p.y = cy + rnd() * 20;
-          sa.setXYZ(i, p.x + Math.sin(t * 0.9 + p.ph) * 0.12, p.y, p.z);
+          sa.setXYZ(i, p.x + Math.sin(t * 0.9 + p.ph) * 0.12, roofHid(p.x, p.y, p.z) ? -999 : p.y, p.z);
         });
         sa.needsUpdate = true;
       }
