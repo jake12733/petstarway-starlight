@@ -469,10 +469,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           hCol=mix(hCol,forestC,hForest);
           hCol=mix(hCol,rockC,hRock);
           float sNz=fb(vWP.xz/26.+7.);
-          float sCov=(1.-smoothstep(.46,.74,hSlope+(sNz-.5)*.3))*smoothstep(-4.,5.,vWP.y);
-          sCov=max(sCov,smoothstep(120.,280.,vWP.y)*(1.-hRock*.45));
+          float sFlat=1.-smoothstep(.42,.7,hSlope+(sNz-.5)*.3);
+          float sLine=${far ? '125.' : '46.'}+(fb(vWP.xz/70.+2.)-.5)*${far ? '90.' : '34.'};
+          float sHigh=smoothstep(sLine-6.,sLine+14.,vWP.y);
+          float sCov=sFlat*mix(.22*smoothstep(-2.,4.,vWP.y)*(1.-hForest*.6),1.,sHigh);
+          sCov=max(sCov,smoothstep(sLine+60.,sLine+190.,vWP.y)*(1.-hRock*.35));
           vec3 snowC=vec3(.78,.84,.96)*(.86+.22*fb(vWP.xz/6.+vec2(3.,1.)));
-          hCol=mix(hCol,snowC,clamp(sCov*(1.-hForest*hCan*.55),0.,1.));
+          hCol=mix(hCol,snowC,clamp(sCov*(1.-hForest*hCan*mix(.85,.35,sHigh)),0.,1.));
           hCol*=mix(.55,1.,smoothstep(-8.,40.,vWP.y));
           diffuseColor.rgb=hCol*1.15;`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -2901,6 +2904,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const tx = canvasTex(32, 32, (cg, w, h) => { cg.clearRect(0, 0, w, h); cg.fillStyle = '#ffd8e6'; cg.beginPath(); cg.ellipse(w / 2, h / 2, w * 0.42, h * 0.24, 0.6, 0, Math.PI * 2); cg.fill(); });
       tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping;
       AMB.petals = new T.Points(g, new T.PointsMaterial({ map: tx, size: 0.2, sizeAttenuation: true, transparent: true, depthWrite: false, alphaTest: 0.15, color: 0xffd0e0, fog: true }));
+      AMB.petals.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\ngl_PointSize=min(gl_PointSize,9.);'); };
       AMB.petals.frustumCulled = false; AMB.petals.name = 't5-petals'; scene.add(AMB.petals);
     }
     // 1-2) 눈: 벚꽃잎과 섞여 천천히 내림 (휴대폰은 개수 절반 정도)
@@ -2911,6 +2915,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const tx = canvasTex(32, 32, (cg, w, h) => { cg.clearRect(0, 0, w, h); const gr = cg.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cg.fillStyle = gr; cg.fillRect(0, 0, w, h); });
       tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping;
       AMB.snow = new T.Points(g, new T.PointsMaterial({ map: tx, size: 0.15, sizeAttenuation: true, transparent: true, depthWrite: false, color: 0xf4f7ff, opacity: 0.95, fog: true }));
+      AMB.snow.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\ngl_PointSize=min(gl_PointSize,5.5);'); };
       AMB.snow.frustumCulled = false; AMB.snow.name = 't5-snow'; scene.add(AMB.snow);
     }
     // 2) 배: 불 켠 놀잇배가 바다를 천천히 오감
