@@ -550,6 +550,53 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     return g.toNonIndexed();
   }
+  // 처마 두께: 지붕 바깥 테두리(t = 0) 선을 따라 아래로 내려오는 띠 (roofGeo와 같은 식) → 지붕이 종이처럼 얇아 보이지 않게 (2026-12-11)
+  function eaveGeo(w, d, opt = {}, th = 0.5, y0 = 0) {
+    const lift = opt.lift ?? Math.min(w, d) * 0.07, segU = 16, P = [], N = [], U = [];
+    const E = [[[-w / 2, d / 2], [w / 2, d / 2]], [[w / 2, -d / 2], [-w / 2, -d / 2]], [[w / 2, d / 2], [w / 2, -d / 2]], [[-w / 2, -d / 2], [-w / 2, d / 2]]];
+    for (const [a, b] of E) {
+      const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+      let nx = dz / L, nz = -dx / L;
+      if (nx * mx + nz * mz < 0) { nx = -nx; nz = -nz; }
+      const pt = (u) => [a[0] + dx * u, y0 + lift * Math.pow(Math.abs(u - 0.5) * 2, 3), a[1] + dz * u];
+      for (let k = 0; k < segU; k++) {
+        const p = pt(k / segU), q = pt((k + 1) / segU), u0 = (L * k) / segU / 2, u1 = (L * (k + 1)) / segU / 2;
+        const v = [[p[0], p[1], p[2], u0, 0.5], [q[0], q[1], q[2], u1, 0.5], [q[0], q[1] - th, q[2], u1, 0], [p[0], p[1] - th, p[2], u0, 0]];
+        for (const i of [0, 3, 1, 1, 3, 2]) { P.push(v[i][0], v[i][1], v[i][2]); N.push(nx, 0, nz); U.push(v[i][3], v[i][4]); }
+      }
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+    return g;
+  }
+  // 두꺼운 처마 지붕 = 기와 지붕 + 처마 앞 띠 + 처마 밑면 (+ 선택: 처마 끝 금선)
+  function roofT(list, w, d, h, opt, x, y, z, ry, mat, th, soff, gold) {
+    list.push({ geo: roofGeo(w, d, h, opt), x, y, z, ry, mat });
+    list.push({ geo: eaveGeo(w, d, opt, th), x, y, z, ry, mat: soff });
+    list.push({ geo: roofGeo(w, d, h, opt), x, y: y - th, z, ry, mat: soff });
+    if (gold) list.push({ geo: eaveGeo(w + 0.04, d + 0.04, opt, 0.1, 0.03), x, y, z, ry, mat: gold });
+  }
+  // 가라하후 (곡선 박공): 가운데가 둥글게 솟고 양끝이 살짝 들린 작은 지붕 + 흰 박공 면 + 금 테. 앞 = +z
+  function karaHafu(list, x, y, z, w, dp, h, WB, GBd) {
+    const n = 24, zf = dp / 2, zb = -dp / 2;
+    const prof = (u) => { const a = Math.abs(u); return h * (0.5 + 0.5 * Math.cos(Math.PI * a)) + 0.18 * h * Math.pow(Math.max(0, a - 0.8) / 0.2, 2); };
+    const P = [], U = [];
+    for (let i = 0; i < n; i++) {
+      const u0 = -1 + (2 * i) / n, u1 = -1 + (2 * (i + 1)) / n, x0 = (u0 * w) / 2, x1 = (u1 * w) / 2, y0 = prof(u0), y1 = prof(u1);
+      const v = [[x0, y0, zf], [x1, y1, zf], [x1, y1, zb], [x0, y0, zb]];
+      for (const k of [0, 1, 2, 0, 2, 3]) { P.push(v[k][0], v[k][1], v[k][2]); U.push((v[k][0] + w / 2) / 1.1, (v[k][2] + zf) / 1.1); }
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.computeVertexNormals();
+    list.push({ geo: g, x, y, z, ry: 0, mat: 'roofK' });
+    const fz = z + zf - 0.35, ff = z + zf + 0.01;
+    for (let i = 0; i < n; i++) {
+      const u0 = -1 + (2 * i) / n, u1 = -1 + (2 * (i + 1)) / n, xa = x + (u0 * w) / 2, xb = x + (u1 * w) / 2, ya = y + prof(u0), yb = y + prof(u1);
+      WB.tri3([x, y - 0.6, fz], [x + u0 * w * 0.47, y + prof(u0) * 0.94 - 0.05, fz], [x + u1 * w * 0.47, y + prof(u1) * 0.94 - 0.05, fz], [0, 0, 1]);
+      WB.quad([xa, ya, ff], [xb, yb, ff], [xb, yb - 0.42, ff], [xa, ya - 0.42, ff], [0, 0, 1]);
+      GBd.quad([xa, ya + 0.02, ff + 0.02], [xb, yb + 0.02, ff + 0.02], [xb, yb - 0.1, ff + 0.02], [xa, ya - 0.1, ff + 0.02], [0, 0, 1]);
+    }
+    { const zB = z + zb + 0.3; WB.box([x, 0, (fz + zB) / 2], [1, 0], w * 0.84, fz - zB, 1.05, y - 1.0); }
+    GBd.box([x, 0, fz + 0.04], [1, 0], 0.7, 0.1, 0.55, y + h * 0.4);
+  }
 
   // ---------- 성벽 ----------
   // P 길의 i0~i1 구간. 몸통(돌) · 여장(성가퀴) · 바닥(벽돌, 가파른 곳은 계단)을 따로 모아 재질별로 한 번에 그림
@@ -1016,6 +1063,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     M.towerR = new T.MeshStandardMaterial({ color: 0xd8401c, roughness: 0.5, emissive: 0x6a1806, emissiveIntensity: 0.9 });
     M.towerW = new T.MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.5, emissive: 0x4a4038, emissiveIntensity: 0.7 });
     M.stoneR = M.stoneDark;
+    // 두꺼운 처마용 (양면): 흰 처마 밑(천수각) · 나무 처마 밑(금각사) · 처마 끝 금선
+    M.soffitW = M.plaster.clone(); M.soffitW.side = T.DoubleSide; M.soffitW.color.setRGB(0.8, 0.79, 0.77); M.soffitW.emissiveIntensity = 0.22;
+    M.soffitD = new T.MeshStandardMaterial({ color: 0x4a3322, roughness: 0.75, side: T.DoubleSide, emissive: 0x120a05, emissiveIntensity: 0.4 });
+    M.goldD = M.gold.clone(); M.goldD.side = T.DoubleSide;
     M.roofG = M.roofK; M.roofY = M.roofK; M.roofB = M.roofK; M.tileY = M.roofK; M.tileB = M.roofK;
     M.cityGround.color.setHex(0x8e9bb0); // 눈 덮인 평지
   }
@@ -1721,41 +1772,72 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const pts = shorePoly(-21, 1, 9.6, 10.6, 64, 0.1, 3);
     waterBody(pts, { rim: 1.2, depth: 1.2, isl: [[-16.2, 5.5, 1.5], [-25.4, 7.2, 1.1], [-19.5, 9.4, 0.8]], curb: false, rimB: stoneB });
     for (const [x, z, s] of [[-16.2, 5.5, 0.55], [-25.4, 7.2, 0.45], [-19.5, 9.4, 0.32]]) bigPines.push([x, 0, z, s]);
-    const x = -21, z = -10.6, t0 = [1, 0];
-    stoneB.box([x, 0, z], t0, 11.4, 9.0, 0.95, -0.8);
-    const w1 = 10, d1 = 7.4, h1 = 3.0;
-    woodLB.box([x, 0, z], t0, w1 + 1.2, d1 + 1.2, 0.15, 0.15);
-    for (let i = 0; i <= 5; i++) for (const s of [-1, 1]) woodLB.box([x - w1 / 2 + (i * w1) / 5, 0, z + (s * d1) / 2], t0, 0.26, 0.26, h1, 0.15);
-    for (let j = 1; j < 4; j++) for (const s of [-1, 1]) woodLB.box([x + (s * w1) / 2, 0, z - d1 / 2 + (j * d1) / 4], t0, 0.26, 0.26, h1, 0.15);
-    const iw = w1 - 1.0, id = d1 - 1.0;
-    plasterB.box([x, 0, z], t0, iw, id - 0.12, h1 - 0.3, 0.3);
-    latB.quad([x - iw / 2, 0.35, z + id / 2], [x + iw / 2, 0.35, z + id / 2], [x + iw / 2, h1 - 0.25, z + id / 2], [x - iw / 2, h1 - 0.25, z + id / 2], [0, 0, 1]);
-    for (const s of [-1, 1]) latB.quad([x + s * (iw / 2 + 0.01), 0.35, z - id / 2 + 0.2], [x + s * (iw / 2 + 0.01), 0.35, z + id / 2 - 0.2], [x + s * (iw / 2 + 0.01), h1 - 0.25, z + id / 2 - 0.2], [x + s * (iw / 2 + 0.01), h1 - 0.25, z - id / 2 + 0.2], [s, 0, 0]);
-    darkB.box([x, 0, z], t0, w1 + 0.4, d1 + 0.4, 0.2, h1 + 0.15);
-    roofParts.push({ geo: roofGeo(w1 + 2.8, d1 + 2.8, 1.4, { tMax: 0.45, lift: 0.4 }), x, y: h1 + 0.35, z, mat: 'roofS' });
-    const y2 = h1 + 0.75, w2 = 9.0, d2 = 6.6, h2 = 2.7;
-    goldLB.box([x, 0, z], t0, w2, d2, h2, y2); goldLB.box([x, 0, z], t0, w2 + 1.0, d2 + 1.0, 0.12, y2);
-    for (const s of [-1, 1]) { goldLB.box([x, 0, z + s * (d2 / 2 + 0.45)], t0, w2 + 1.0, 0.08, 0.08, y2 + 0.8); goldLB.box([x + s * (w2 / 2 + 0.45), 0, z], [0, 1], d2 + 1.0, 0.08, 0.08, y2 + 0.8); }
-    for (const s of [-1, 1]) winRow(winB, x, z + s * (d2 / 2 + 0.03), 'x', s, w2 - 1.6, y2 + 0.9, 4, 1.1, 1.1);
-    roofParts.push({ geo: roofGeo(w2 + 2.6, d2 + 2.6, 1.2, { tMax: 0.45, lift: 0.4 }), x, y: y2 + h2 + 0.1, z, mat: 'roofS' });
-    const y3 = y2 + h2 + 0.55, w3 = 5.4, h3 = 2.5;
+    // 2026-12-11 웅장하게 (태현님 요청): 약 1.4배 · 1층 툇마루(기둥이 벽 밖) · 2 · 3층 금박 + 둘레 금 난간 · 깊고 두꺼운 처마 + 서까래 끝 · 큰 봉황
+    const x = -21, d1 = 10.4, z = -6.9 - d1 / 2, t0 = [1, 0], w1 = 14, h1 = 4.0;
+    stoneB.box([x, 0, z], t0, w1 + 2.2, d1 + 2.2, 0.95, -0.8);
+    woodLB.box([x, 0, z], t0, w1 + 0.8, d1 + 0.8, 0.2, 0.15);
+    // 서까래 끝: 벽에서 처마 쪽으로 0.5m 간격 나무 각재
+    const rafters = (w, d, y, ov) => {
+      for (const [ax, az, L, alongX] of [[0, d / 2, w, 1], [0, -d / 2, w, 1], [w / 2, 0, d, 0], [-w / 2, 0, d, 0]]) {
+        const n = Math.round(L / 0.5);
+        for (let k = 0; k <= n; k++) { const o = -L / 2 + (k * L) / n; if (alongX) woodLB.box([x + o, 0, z + az + (Math.sign(az) * ov) / 2], [0, 1], ov, 0.13, 0.15, y); else woodLB.box([x + ax + (Math.sign(ax) * ov) / 2, 0, z + o], [1, 0], ov, 0.13, 0.15, y); }
+      }
+    };
+    // 둘레 툇마루 + 금 난간
+    const bal = (bw, bd, by) => {
+      woodLB.box([x, 0, z], t0, bw, bd, 0.16, by);
+      const nn = (L) => Math.max(2, Math.round(L / 1.1));
+      for (const s of [-1, 1]) {
+        for (const [yy, hh] of [[by + 1.0, 0.1], [by + 0.55, 0.07]]) { goldLB.box([x, 0, z + (s * bd) / 2], t0, bw, 0.1, hh, yy); goldLB.box([x + (s * bw) / 2, 0, z], [0, 1], bd, 0.1, hh, yy); }
+        for (let k = 0; k <= nn(bw); k++) goldLB.box([x - bw / 2 + (k * bw) / nn(bw), 0, z + (s * bd) / 2], t0, 0.13, 0.13, 0.95, by + 0.16);
+        for (let k = 1; k < nn(bd); k++) goldLB.box([x + (s * bw) / 2, 0, z - bd / 2 + (k * bd) / nn(bd)], t0, 0.13, 0.13, 0.95, by + 0.16);
+      }
+    };
+    // 1층: 기둥 7 x 5 · 머리 보 · 안쪽 벽(장지문)
+    for (let i = 0; i <= 6; i++) for (const s of [-1, 1]) woodLB.box([x - w1 / 2 + (i * w1) / 6, 0, z + (s * d1) / 2], t0, 0.34, 0.34, h1, 0.35);
+    for (let j = 1; j < 4; j++) for (const s of [-1, 1]) woodLB.box([x + (s * w1) / 2, 0, z - d1 / 2 + (j * d1) / 4], t0, 0.34, 0.34, h1, 0.35);
+    for (const s of [-1, 1]) { woodLB.box([x, 0, z + (s * d1) / 2], t0, w1 + 0.4, 0.3, 0.42, h1 - 0.1); woodLB.box([x + (s * w1) / 2, 0, z], [0, 1], d1 + 0.4, 0.3, 0.42, h1 - 0.1); }
+    const iw = w1 - 2.4, id = d1 - 2.4;
+    plasterB.box([x, 0, z], t0, iw, id - 0.12, h1 - 0.2, 0.35);
+    latB.quad([x - iw / 2, 0.45, z + id / 2], [x + iw / 2, 0.45, z + id / 2], [x + iw / 2, h1 - 0.1, z + id / 2], [x - iw / 2, h1 - 0.1, z + id / 2], [0, 0, 1]);
+    for (const s of [-1, 1]) latB.quad([x + s * (iw / 2 + 0.01), 0.45, z - id / 2 + 0.2], [x + s * (iw / 2 + 0.01), 0.45, z + id / 2 - 0.2], [x + s * (iw / 2 + 0.01), h1 - 0.1, z + id / 2 - 0.2], [x + s * (iw / 2 + 0.01), h1 - 0.1, z - id / 2 + 0.2], [s, 0, 0]);
+    darkB.box([x, 0, z], t0, w1 + 0.5, d1 + 0.5, 0.22, h1 + 0.3);
+    const ex1 = 2.7, ey1 = h1 + 0.5;
+    roofT(roofParts, w1 + ex1 * 2, d1 + ex1 * 2, 2.0, { tMax: 0.42, lift: 1.0 }, x, ey1, z, 0, 'roofS', 0.38, 'soffitD');
+    rafters(w1 + 0.5, d1 + 0.5, ey1 - 0.6, ex1 - 0.55);
+    // 2층 (금박): 둘레 툇마루 · 금 난간 · 위아래 검은 띠 · 창
+    const y2 = ey1 + 0.42, w2 = 12.4, d2 = 9.0, h2 = 3.6;
+    goldLB.box([x, 0, z], t0, w2, d2, h2, y2);
+    bal(w2 + 1.8, d2 + 1.8, y2);
+    blackB.box([x, 0, z], t0, w2 + 0.1, d2 + 0.1, 0.24, y2 + h2 - 0.45);
+    blackB.box([x, 0, z], t0, w2 + 0.1, d2 + 0.1, 0.18, y2 + 0.16);
+    for (const s of [-1, 1]) { winRow(winB, x, z + s * (d2 / 2 + 0.03), 'x', s, w2 - 1.6, y2 + 1.1, 5, 1.3, 1.5); winRow(winB, x + s * (w2 / 2 + 0.03), z, 'z', s, d2 - 1.6, y2 + 1.1, 3, 1.3, 1.5); }
+    const ex2 = 2.5, ey2 = y2 + h2 + 0.15;
+    roofT(roofParts, w2 + ex2 * 2, d2 + ex2 * 2, 1.9, { tMax: 0.55, lift: 1.0 }, x, ey2, z, 0, 'roofS', 0.36, 'soffitD');
+    rafters(w2 + 0.3, d2 + 0.3, ey2 - 0.58, ex2 - 0.55);
+    // 3층 (금박): 둘레 난간 · 창 · 큰 사모지붕 + 봉황
+    const y3 = ey2 + 0.62, w3 = 7.6, h3 = 3.3;
     goldLB.box([x, 0, z], t0, w3, w3, h3, y3);
-    for (const s of [-1, 1]) { winRow(winB, x, z + s * (w3 / 2 + 0.03), 'x', s, w3 - 1.4, y3 + 0.7, 2, 1.0, 1.2); winRow(winB, x + s * (w3 / 2 + 0.03), z, 'z', s, w3 - 1.4, y3 + 0.7, 2, 1.0, 1.2); }
-    const ry3 = y3 + h3 + 0.1;
-    roofParts.push({ geo: roofGeo(w3 + 3.4, w3 + 3.4, 2.6, { ridge: 0, lift: 0.6 }), x, y: ry3, z, mat: 'roofS' });
-    { // 봉황
-      const G = new T.Group(); G.position.set(x, ry3 + 2.6, z); scene.add(G);
+    bal(w3 + 1.6, w3 + 1.6, y3);
+    blackB.box([x, 0, z], t0, w3 + 0.1, w3 + 0.1, 0.22, y3 + h3 - 0.42);
+    for (const s of [-1, 1]) { winRow(winB, x, z + s * (w3 / 2 + 0.03), 'x', s, w3 - 1.6, y3 + 0.9, 2, 1.2, 1.6); winRow(winB, x + s * (w3 / 2 + 0.03), z, 'z', s, w3 - 1.6, y3 + 0.9, 2, 1.2, 1.6); }
+    const ry3 = y3 + h3 + 0.15, ex3 = 2.9, rh3 = 3.9;
+    roofT(roofParts, w3 + ex3 * 2, w3 + ex3 * 2, rh3, { ridge: 0, lift: 1.3 }, x, ry3, z, 0, 'roofS', 0.4, 'soffitD');
+    rafters(w3 + 0.3, w3 + 0.3, ry3 - 0.62, ex3 - 0.55);
+    { // 봉황 (1.7배) + 받침
+      const G = new T.Group(); G.position.set(x, ry3 + rh3 - 0.05, z); G.scale.setScalar(1.7); scene.add(G);
+      const ped = new T.Mesh(new T.CylinderGeometry(0.12, 0.2, 0.25, 8), M.goldLeaf); ped.position.y = 0.0; G.add(ped);
       const b = new T.Mesh(new T.SphereGeometry(0.28, 10, 8), M.goldLeaf); b.scale.set(1, 0.9, 1.6); b.position.y = 0.45; G.add(b);
       for (const s of [-1, 1]) { const wg = new T.Mesh(new T.BoxGeometry(0.9, 0.06, 0.4), M.goldLeaf); wg.position.set(s * 0.5, 0.6, -0.05); wg.rotation.z = s * 0.5; G.add(wg); }
       const tl = new T.Mesh(new T.ConeGeometry(0.16, 0.9, 6), M.goldLeaf); tl.position.set(0, 0.6, -0.6); tl.rotation.x = -1.1; G.add(tl);
       const st = new T.Mesh(new T.CylinderGeometry(0.06, 0.08, 0.3, 6), M.goldLeaf); st.position.y = 0.12; G.add(st);
     }
-    for (const [gx, gz] of [[-3, 3.6], [0, 3.6], [3, 3.6]]) glowPts.push(x + gx, 1.6, z + gz);
-    obs(x - w1 / 2 - 0.9, x + w1 / 2 + 0.9, z - d1 / 2 - 0.9, z + d1 / 2 + 0.9, 16, -2);
+    for (const gx of [-4.5, 0, 4.5]) glowPts.push(x + gx, 1.8, z + d1 / 2 + 0.6);
+    obs(x - w1 / 2 - 1.1, x + w1 / 2 + 1.1, z - d1 / 2 - 1.1, z + d1 / 2 + 1.1, 24, -2);
     for (const [rx, rz, r] of [[-12.8, -3.5, 0.9], [-29.5, -2.5, 1.0], [-28.5, 9.5, 0.8], [-13.5, 10.5, 0.7], [-22.5, 4.5, 0.6]]) { rockLumps.push([rx, rz, r]); if (!inWater(rx, rz)) circ(rx, rz, r * 1.1, r * 2); }
     for (const [px, pz, s] of [[-30.8, -6, 0.9], [-11.2, -1, 0.85], [-31, 10, 0.8], [-11.5, 13, 0.75]]) bigPines.push([px, 0, pz, s]);
     SAKURA.push([-31, 0, -19.5, 0.9, 'sakura'], [-11.5, 0, -19, 0.9, 'sakura'], [-31.5, 0, 18, 0.85, 'shidare']);
-    signPost(-29, 17, 0, 'kinkaku'); infoBox('kinkaku', x, 6, z, 11, 13, 9);
+    signPost(-29, 17, 0, 'kinkaku'); infoBox('kinkaku', x, 8.5, z, 15, 18, 12);
   }
   // ---- 천 개의 도리이 (구불구불한 주홍 문 터널) + 작은 신사 ----
   function foxStatue(x, z, ry, y0) {
@@ -2673,32 +2755,44 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { const pl = plaque(FG, TXT.fort, 0, 8.45, hf + 0.13, 0, 6.4, { w: 1024, h: 230, bg: '#1c1a18' }); pickables.push({ mesh: pl, kind: 'info', key: 'hall' }); }
     // 1층 처마 + 박공
     fDark.box([0, 0, 0], t0, hf * 2 + 0.6, hf * 2 + 0.6, 0.35, h1 - 0.3);
-    fRoofs.push({ geo: roofGeo(hf * 2 + 6, hf * 2 + 6, 3.6, { tMax: 0.46, lift: 1.2 }), x: 0, y: h1 - 0.2, z: 0, ry: 0, mat: 'roofK' });
+    roofT(fRoofs, hf * 2 + 6.4, hf * 2 + 6.4, 3.6, { tMax: 0.46, lift: 1.9 }, 0, h1 - 0.2, 0, 0, 'roofK', 0.6, 'soffitW', 'goldD');
     hafu(0, h1 + 0.5, hf + 1.4, 0, 10, 3.6, 2.4, fKawara, fPlaster, fGold);
     for (const s of [-1, 1]) hafu(s * (hf + 1.4), h1 + 0.5, 0, (s * Math.PI) / 2, 9, 3.4, 2.4, fKawara, fPlaster, fGold);
-    // 위층들
-    const tiers = [[24, 24, 5.0], [19.5, 19.5, 4.6], [15.5, 15.5, 4.2], [11.5, 9.5, 4.0]];
+    // 위층들 (2026-12-11 웅장하게, 태현님 요청): 4층 → 5층 · 층마다 더 높게 · 처마 더 깊고 두껍게(흰 처마 밑 + 처마 끝 금선) · 끝 더 들림
+    //   · 2층 앞 가라하후(곡선 박공) · 층마다 검은 띠 · 맨 위층 둘레 툇마루 + 검은 난간 · 샤치호코 더 크게
+    const tiers = [[25, 25, 5.4], [21, 21, 5.0], [17, 17, 4.8], [13.5, 13.5, 4.6], [10.5, 9, 4.4]];
     let ty = h1;
     tiers.forEach(([tw, td, th], i) => {
       const y0 = ty + 0.6, last = i === tiers.length - 1;
       fPlaster.box([0, 0, 0], t0, tw, td, th, y0);
       const nW = Math.max(2, Math.round(tw / 2.8)), nD = Math.max(2, Math.round(td / 2.8));
       for (const s of [-1, 1]) { winRow(fWin, 0, s * (td / 2 + 0.04), 'x', s, tw - 2, y0 + th * 0.4, nW, 1.0, 1.0); winRow(fWin, s * (tw / 2 + 0.04), 0, 'z', s, td - 2, y0 + th * 0.4, nD, 1.0, 1.0); }
+      fBlack.box([0, 0, 0], t0, tw + 0.12, td + 0.12, 0.26, y0 + th * 0.4 - 0.55);
       fDark.box([0, 0, 0], t0, tw + 0.4, td + 0.4, 0.25, y0 + th - 0.2);
       if (!last) {
-        fRoofs.push({ geo: roofGeo(tw + 5.2, td + 5.2, 3.0, { tMax: 0.46, lift: 1.0 }), x: 0, y: y0 + th - 0.1, z: 0, ry: 0, mat: 'roofK' });
-        if (i === 0) { hafu(0, y0 + th + 0.4, td / 2 + 1.6, 0, 8, 3.0, 2.2, fKawara, fPlaster, fGold); for (const s of [-1, 1]) hafu(s * (tw / 2 + 1.6), y0 + th + 0.4, 0, (s * Math.PI) / 2, 7, 2.8, 2.2, fKawara, fPlaster, fGold); }
-        if (i === 1) for (const s of [-1, 1]) { hafu(s * 4.2, y0 + th + 0.4, td / 2 + 1.6, 0, 5.6, 2.6, 2.0, fKawara, fPlaster, fGold); hafu(s * 4.2, y0 + th + 0.4, -td / 2 - 1.6, Math.PI, 5.6, 2.6, 2.0, fKawara, fPlaster, fGold); }
-        if (i === 2) { hafu(0, y0 + th + 0.4, td / 2 + 1.6, 0, 6, 2.6, 2.0, fKawara, fPlaster, fGold); for (const s of [-1, 1]) hafu(s * (tw / 2 + 1.6), y0 + th + 0.4, 0, (s * Math.PI) / 2, 5.4, 2.4, 2.0, fKawara, fPlaster, fGold); }
+        const ey = y0 + th - 0.1, ex = 3.2, hy = y0 + th + 0.4, hz = td / 2 + 1.6, hx = tw / 2 + 1.6, H = [fKawara, fPlaster, fGold];
+        roofT(fRoofs, tw + ex * 2, td + ex * 2, 3.4, { tMax: 0.46, lift: 1.7 }, 0, ey, 0, 0, 'roofK', 0.5, 'soffitW', 'goldD');
+        if (i === 0) { karaHafu(fRoofs, 0, ey + 0.55, td / 2 + 1.5, 8.2, 4.4, 2.1, fPlaster, fGold); for (const s of [-1, 1]) hafu(s * hx, hy, 0, (s * Math.PI) / 2, 8, 3.2, 2.2, ...H); }
+        if (i === 1) for (const s of [-1, 1]) { hafu(s * 4.4, hy, hz, 0, 6, 2.8, 2.0, ...H); hafu(s * 4.4, hy, -hz, Math.PI, 6, 2.8, 2.0, ...H); }
+        if (i === 2) { hafu(0, hy, hz, 0, 6.6, 2.8, 2.0, ...H); for (const s of [-1, 1]) hafu(s * hx, hy, 0, (s * Math.PI) / 2, 6, 2.6, 2.0, ...H); }
+        if (i === 3) for (const s of [-1, 1]) { hafu(s * 3.0, hy, hz, 0, 4.6, 2.2, 1.8, ...H); hafu(s * 3.0, hy, -hz, Math.PI, 4.6, 2.2, 1.8, ...H); }
         ty = y0 + th;
         return;
       }
-      const rw = tw + 5, rd = td + 5, rh = 5.4, ridge = rw - rd + 5, ry0 = y0 + th + 0.2;
-      fRoofs.push({ geo: roofGeo(rw, rd, rh, { ridge, lift: 1.2 }), x: 0, y: ry0, z: 0, ry: 0, mat: 'roofK' });
+      const rw = tw + 6, rd = td + 6, rh = 6.0, ridge = rw - rd + 5, ry0 = y0 + th + 0.2;
+      roofT(fRoofs, rw, rd, rh, { ridge, lift: 1.8 }, 0, ry0, 0, 0, 'roofK', 0.5, 'soffitW', 'goldD');
       for (const s of [-1, 1]) hafu(s * (ridge / 2 + 0.35), ry0 + rh * 0.42, 0, (s * Math.PI) / 2, rd * 0.42, rh * 0.56, 0.8, fKawara, fPlaster, fGold);
-      hafu(0, ry0 + 0.5, td / 2 + 1.9, 0, 5.4, 2.4, 2.0, fKawara, fPlaster, fGold);
+      hafu(0, ry0 + 0.5, td / 2 + 2.2, 0, 5.4, 2.4, 2.0, fKawara, fPlaster, fGold);
       fDark.box([0, 0, 0], t0, ridge + 0.6, 0.6, 0.6, ry0 + rh - 0.3);
-      for (const s of [-1, 1]) shachi(s * (ridge / 2 + 0.3), ry0 + rh + 0.05, 0, 1.25, s > 0 ? Math.PI / 2 : -Math.PI / 2, FG);
+      for (const s of [-1, 1]) shachi(s * (ridge / 2 + 0.3), ry0 + rh + 0.05, 0, 1.6, s > 0 ? Math.PI / 2 : -Math.PI / 2, FG);
+      // 맨 위층 둘레 툇마루 + 검은 난간
+      { const bw = tw + 2.0, bd = td + 2.0, by = y0 + 0.02, nn = (L) => Math.max(2, Math.round(L / 1.2));
+        fDark.box([0, 0, 0], t0, bw, bd, 0.18, by);
+        for (const s of [-1, 1]) {
+          for (const [yy, hh] of [[by + 1.05, 0.12], [by + 0.6, 0.08]]) { fBlack.box([0, 0, (s * bd) / 2], t0, bw, 0.12, hh, yy); fBlack.box([(s * bw) / 2, 0, 0], [0, 1], bd, 0.12, hh, yy); }
+          for (let k = 0; k <= nn(bw); k++) fBlack.box([-bw / 2 + (k * bw) / nn(bw), 0, (s * bd) / 2], t0, 0.15, 0.15, 1.0, by + 0.18);
+          for (let k = 1; k < nn(bd); k++) fBlack.box([(s * bw) / 2, 0, -bd / 2 + (k * bd) / nn(bd)], t0, 0.15, 0.15, 1.0, by + 0.18);
+        } }
       LAY.keepTop = Y + ry0 + rh;
     });
     // 처마 끝 · 현관 등
