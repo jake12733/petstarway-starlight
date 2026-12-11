@@ -11,6 +11,7 @@ Generated 2026-12-11 with Tripo Studio (image to 3D) from concept images we gene
 - buddha.glb: seated great Buddha statue (about 12,000 triangles, task 8b6fafb6-86a6-461b-ac1b-7f8ac253ae9e)
 - nakamisea.glb: Nakamise street shop stall A, wagashi sweets shop with indigo noren (12,000 triangles after Blender decimation, task 2a6e49f7-4f0f-449a-b8dc-ce335f1dd951). Concept image made in Tripo's image tab from our own prompt.
 - nakamiseb.glb: Nakamise street shop stall B, umbrella, fan and daruma shop with red-brown noren (12,000 triangles after Blender decimation, task ab56c940-fa66-4e26-94f0-99164800c578). Concept image made in Tripo's image tab from our own prompt.
+- jokoro.glb: bronze temple incense burner (jokoro) for the Nakamise square (15,000 triangles after Blender decimation, task 58b8ceae-5163-4810-9cf6-b672fcebaae2). Concept image made in Tripo's image tab from our own prompt.
 
 ## Pictures (made by us)
 
