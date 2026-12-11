@@ -1752,6 +1752,39 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     lanternPts.push({ x: sx - 1.2, y: 2.4, z: sz + 0.7, s: 0.6 }, { x: sx + 1.2, y: 2.4, z: sz + 0.7, s: 0.6 }); glowPts.push(sx - 1.2, 2.4, sz + 0.7, sx + 1.2, 2.4, sz + 0.7);
     signPost(px(z0) + 4.2, z0 + 2.4, 0, 'torii'); infoBox('torii', 26, 2, -55, 5, 4, 38);
   }
+  // 대불 앞 촛대 (2026-12-11 태현님 요청: 촛불 2개 퀄리티 상향)
+  // 청동 촛대(돌림 모양: 넓은 받침 · 마디 있는 가는 기둥 · 촛농 받이 접시) + 붉은 일본 초(와로소쿠, 위가 넓음) + 촛농 흘러내린 자국
+  // + 심지 + 카메라를 향해 일렁이는 불꽃(속은 희고 노랑 · 가장자리 주황 · 밑동은 푸름) + 작은 빛무리
+  const candleU = { uT: { value: 0 } };
+  function candleStand(x, y0, z, seed) {
+    const G = new T.Group(); G.position.set(x, y0, z); G.name = 't6-candle'; scene.add(G);
+    const prof = [[0, 0], [0.44, 0], [0.46, 0.03], [0.42, 0.07], [0.3, 0.12], [0.2, 0.2], [0.12, 0.3], [0.075, 0.36], [0.07, 0.5], [0.11, 0.54], [0.11, 0.58], [0.065, 0.62], [0.055, 0.95], [0.1, 0.99], [0.1, 1.03], [0.06, 1.07], [0.06, 1.12], [0.29, 1.178], [0.33, 1.2], [0.3, 1.212], [0.07, 1.19], [0.05, 1.22], [0, 1.22]].map(([r, h]) => new T.Vector2(r, h));
+    const bz2 = candleStand.mat || (candleStand.mat = Object.assign(M.bronze.clone(), { side: T.DoubleSide, metalness: 0.45, roughness: 0.5 }));
+    const st = new T.Mesh(new T.LatheGeometry(prof, 32), bz2); st.castShadow = true; st.receiveShadow = true; G.add(st);
+    // 초: 아래 0.055 → 위 0.08로 넓어지는 붉은 초, 윗면은 살짝 오목 · 녹은 촛농이 옆으로 흐름
+    const wax = new T.MeshStandardMaterial({ color: 0xc0301f, roughness: 0.45, metalness: 0, emissive: 0x5a1008, emissiveIntensity: 0.6 });
+    const CH = 0.46, cy = 1.2;
+    const cp = [[0, 0], [0.055, 0], [0.065, CH * 0.5], [0.08, CH], [0.072, CH + 0.012], [0.04, CH - 0.01], [0, CH - 0.015]].map(([r, h]) => new T.Vector2(r, h));
+    const cd = new T.Mesh(new T.LatheGeometry(cp, 24), wax); cd.position.y = cy; cd.castShadow = true; G.add(cd);
+    const R2 = treeRng(Math.round(seed * 9999) + 7);
+    for (let k = 0; k < 4; k++) { const a = R2() * 6.28, L = 0.06 + R2() * 0.12, dg = new T.CapsuleGeometry(0.012, L, 3, 6); const dm = new T.Mesh(dg, wax); dm.position.set(Math.cos(a) * 0.077, cy + CH - L / 2 - 0.005, Math.sin(a) * 0.077); G.add(dm); }
+    const wk = new T.Mesh(new T.CylinderGeometry(0.006, 0.008, 0.05, 5), new T.MeshBasicMaterial({ color: 0x1a120c })); wk.position.y = cy + CH + 0.01; G.add(wk);
+    // 불꽃
+    const fg = new T.PlaneGeometry(0.16, 0.34); fg.translate(0, 0.15, 0);
+    const fm = new T.ShaderMaterial({ uniforms: { uT: candleU.uT, uSeed: { value: seed } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false,
+      vertexShader: 'uniform float uT; uniform float uSeed; varying vec2 vUv; void main(){ vUv = uv; vec3 p = position; float fl = sin(uT * 7.3 + uSeed * 20.) * .5 + sin(uT * 13.1 + uSeed * 9.) * .3 + sin(uT * 2.3 + uSeed) * .4; p.x += fl * .012 * uv.y * uv.y; p.y *= 1. + fl * .06; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
+      fragmentShader: 'varying vec2 vUv; void main(){ float y = vUv.y; float x = (vUv.x - .5) * 2.; float w = .95 * sqrt(max(0., y / .35)) * (1. - smoothstep(.3, 1., y)) + .001; w = y < .35 ? .95 * pow(y / .35, .55) : .95 * pow(1. - (y - .35) / .65, .85); float d = abs(x) / max(.02, w); float body = 1. - smoothstep(.55, 1., d); float core = (1. - smoothstep(0., .55, d)) * smoothstep(.12, .3, y) * (1. - smoothstep(.45, .8, y)); vec3 col = mix(vec3(1., .45, .08), vec3(1., .78, .3), body); col = mix(col, vec3(1., .97, .85), core); float blue = (1. - smoothstep(.05, .2, y)) * body; col = mix(col, vec3(.25, .4, 1.), blue * .7); float a = body * (1. - smoothstep(.88, 1., y)); a *= mix(1., .55, blue); gl_FragColor = vec4(col * a * 1.6, a); }' });
+    const fl = new T.Mesh(fg, fm); fl.position.y = cy + CH + 0.02; fl.renderOrder = 7; G.add(fl);
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: 0xffa860, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.45, toneMapped: false })); halo.position.y = cy + CH + 0.17; halo.scale.set(0.9, 0.9, 1); halo.renderOrder = 6; G.add(halo);
+    const halo2 = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: 0xff8a40, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.18, toneMapped: false })); halo2.position.y = cy + CH + 0.15; halo2.scale.set(2.6, 2.6, 1); halo2.renderOrder = 6; G.add(halo2);
+    const wp = new T.Vector3();
+    TICKS.push((t) => {
+      if ((player.x - x) ** 2 + (player.z - z) ** 2 > 3600) return;
+      candleU.uT.value = t;
+      if (camera) { fl.getWorldPosition(wp); fl.rotation.y = Math.atan2(camera.position.x - wp.x, camera.position.z - wp.z); }
+      const k = 0.9 + Math.sin(t * 9.1 + seed * 30) * 0.05 + Math.sin(t * 3.7 + seed * 11) * 0.06; halo.material.opacity = 0.42 * k; halo2.material.opacity = 0.18 * k;
+    });
+  }
   // ---- 대불전 + 사슴 공원 ----
   function daibutsu() {
     const t0 = [1, 0], cx = 21, cz = -19.5, w = 19, d = 12, ch = 9, b = 0.6, P = 1.4;
@@ -1819,7 +1852,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const bm = new T.Mesh(g, mt); bm.position.set(bx, by + 1.0, bz); bm.castShadow = true; bm.receiveShadow = true; bm.name = 't5-buddha'; scene.add(bm);
       ph.parent?.remove(ph); renderer.shadowMap.needsUpdate = true;
     });
-    for (const s of [-1, 1]) { meshAdd(new T.CylinderGeometry(0.25, 0.3, 1.1, 8), M.bronze, bx + s * 2.2, by + 0.55, bz + 4.2); glowPts.push(bx + s * 2.2, by + 1.3, bz + 4.2); }
+    for (const s of [-1, 1]) candleStand(bx + s * 2.2, by, bz + 4.2, s > 0 ? 0.7 : 0.2);
     // 앞 청동 팔각 등 (문 정면을 가리지 않게 오른쪽 옆으로)
     { const lx = cx + 5.2, lz = cz + d / 2 + P + 3.2; stoneB.box([lx, 0, lz], t0, 1.6, 1.6, 0.5, 0); meshAdd(new T.CylinderGeometry(0.22, 0.26, 1.6, 8), M.bronze, lx, 1.3, lz); meshAdd(new T.CylinderGeometry(0.75, 0.75, 1.0, 8), M.bronze, lx, 2.6, lz); meshAdd(new T.ConeGeometry(1.15, 0.8, 8), M.bronze, lx, 3.5, lz); meshAdd(new T.SphereGeometry(0.2, 8, 6), M.gold, lx, 4.0, lz); glowPts.push(lx, 2.6, lz); circ(lx, lz, 1.0, 4.2); }
     signPost(cx - 9, cz + d / 2 + P + 5, 0, 'daibutsu'); infoBox('daibutsu', cx, 8, cz, w, 16, d);
