@@ -1968,7 +1968,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const finMat = new T.MeshStandardMaterial({ color: 0xc8401a, roughness: 0.5, metalness: 0.25, emissive: 0x8a1c04, emissiveIntensity: 0.9, side: T.DoubleSide });
     const clawMat = new T.MeshStandardMaterial({ color: 0xf2e6c8, roughness: 0.4, metalness: 0.1 });
     const G = new T.Group(); G.name = 't5-dragons'; FG.add(G);
-    const Rb = 1.4, rad = (t) => t < 0.08 ? 0.1 + (Rb * 0.88 - 0.1) * Math.pow(t / 0.08, 0.8) : t > 0.94 ? Rb * 0.88 - (t - 0.94) * 4.5 : Rb * (0.88 + 0.12 * Math.sin(Math.PI * (t - 0.08) / 0.86));
+    const Rb = 1.4, rad = (t) => t < 0.08 ? 0.1 + (Rb * 0.88 - 0.1) * Math.pow(t / 0.08, 0.8) : t > 0.94 ? Rb * 0.88 + (t - 0.94) / 0.06 * (1.3 - Rb * 0.88) : Rb * (0.88 + 0.12 * Math.sin(Math.PI * (t - 0.08) / 0.86));
     // 높이 y에서 몸통 가운데가 있어야 할 최소 반폭 (x, z)
     const req = (y, R) => {
       let qx = 0, qz = 0;
@@ -1983,15 +1983,16 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     };
     // 2026-12-11 3차: 일정한 띠처럼 묶인 느낌 → 진짜 용처럼 불규칙하게
     //   감는 속도가 빨라졌다 느려졌다 · 몸이 크게 오르내리며 층을 비스듬히 가로지름 · 몇 군데는 건물에서 떨어져 허공으로 휘었다 돌아옴
-    const top = TI[TI.length - 1], turns = 3.2, thEnd = Math.PI / 2 - 0.62, yS = TI[0].ey + 1.9, yE = top.ey + 0.9, NP = Math.round(turns * 80);
+    // 2026-12-11 5차: 꼬리는 아래, 몸은 건물을 감고 올라가 꼭대기 앞 처마 밖으로 목을 S자로 빼서, 큰 머리가 건물 바로 앞에서 들어오는 사람을 노려봄
+    const top = TI[TI.length - 1], turns = 3.2, thEnd = Math.PI / 2 - 0.2, yS = TI[0].ey + 1.9, yE = top.ey + 0.9, NP = Math.round(turns * 80);
     const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const Y = [], QX = [], QZ = [], TH = [], EX = [];
     for (let i = 0; i <= NP; i++) {
-      const u = i / NP, amp = 2.8 * (0.45 + 0.55 * Math.sin(Math.PI * u)) * sm(0, 0.12, u) * (1 - sm(0.86, 1, u));
-      const y = yS + (yE - yS) * Math.pow(u, 1.08) + amp * Math.sin(u * Math.PI * 9.0 + 0.7) + 0.6 * Math.sin(u * Math.PI * 23.0);
+      const u = i / NP, amp = 2.8 * (0.45 + 0.55 * Math.sin(Math.PI * u)) * sm(0, 0.12, u) * (1 - sm(0.84, 0.97, u));
+      const y = yS + (yE - yS) * Math.pow(u, 1.08) + amp * Math.sin(u * Math.PI * 9.0 + 0.7) + 0.6 * Math.sin(u * Math.PI * 23.0) * (1 - sm(0.9, 1, u));
       const q = req(y, Rb); Y.push(y); QX.push(q[0]); QZ.push(q[1]);
-      TH.push(thEnd - turns * Math.PI * 2 * (1 - u) + 0.5 * Math.sin(u * Math.PI * 6.5) * (1 - sm(0.85, 1, u)));
-      EX.push(4.2 * Math.pow(Math.max(0, Math.sin(u * Math.PI * 7.0 + 1.3)), 3) * sm(0.05, 0.15, u) * (1 - sm(0.82, 0.95, u)) + 0.5 * Math.sin(u * Math.PI * 17.0) + 0.5);
+      TH.push(thEnd - turns * Math.PI * 2 * (1 - u) + 0.5 * Math.sin(u * Math.PI * 6.5) * (1 - sm(0.82, 0.96, u)));
+      EX.push(4.2 * Math.pow(Math.max(0, Math.sin(u * Math.PI * 7.0 + 1.3)), 3) * sm(0.05, 0.15, u) * (1 - sm(0.8, 0.93, u)) + (0.5 * Math.sin(u * Math.PI * 17.0) + 0.5) * (1 - sm(0.9, 1, u)));
     }
     // 갑자기 튀지 않게: 반폭이 줄어드는 속도 제한 (앞 · 뒤 두 번)
     for (const A of [QX, QZ]) { for (let i = 1; i <= NP; i++) A[i] = Math.max(A[i], A[i - 1] - 0.3); for (let i = NP - 1; i >= 0; i--) A[i] = Math.max(A[i], A[i + 1] - 0.3); }
@@ -2000,9 +2001,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 꼬리: 아래 처마 밖으로 흘러내려 말림
     { const f0 = pts[0], o0 = new T.Vector3(f0.x, 0, f0.z - lz).normalize(), tg0 = pts[0].clone().sub(pts[3]).setY(0).normalize();
       pts.unshift(f0.clone().addScaledVector(o0, 3.6).addScaledVector(tg0, 2.2).setY(f0.y - 3.4), f0.clone().addScaledVector(o0, 3.0).addScaledVector(tg0, 3.6).setY(f0.y - 2.6), f0.clone().addScaledVector(o0, 1.6).addScaledVector(tg0, 2.5).setY(f0.y - 1.2)); }
-    // 끝: 맨 위 처마 앞 모서리 밖으로 크게 몸을 빼며 고개를 쳐듦
-    const last = pts[pts.length - 1], o = new T.Vector3(last.x, 0, last.z - lz).normalize();
-    pts.push(last.clone().addScaledVector(o, 1.8).setY(yE + 2.6), last.clone().addScaledVector(o, 3.0).setY(yE + 5.2));
+    // 7차: 머리는 꼭대기에. 목은 꼭대기 앞 처마 밖으로 빠져 살짝 처졌다가 세로로 고개를 듦 → 큰 머리가 꼭대기 앞 허공에서 들어오는 사람을 내려다보며 노려봄
+    { const last = pts[pts.length - 1], X0 = last.x, zt = lz + req(yE - 1.5, Rb)[1] + 3.4;
+      pts.push(new T.Vector3(X0 * 0.7, yE + 0.6, last.z + 1.8), new T.Vector3(X0 * 0.4, yE - 0.8, zt + 0.6), new T.Vector3(X0 * 0.15 - 0.6, yE - 2.2, zt + 2.2), new T.Vector3(-1.0, yE - 1.8, zt + 3.6), new T.Vector3(-1.2, yE - 0.4, zt + 4.1), new T.Vector3(-1.2, yE + 0.6, zt + 4.2)); }
     const curve = new T.CatmullRomCurve3(pts, false, 'centripetal'), L = curve.getLength(), N = Math.round(L / 0.55), RS = 16;
     const P = [], NN = [], U = [], I = [], F = [], fr = [];
     for (let i = 0; i <= N; i++) {
@@ -2049,10 +2050,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       }
     }
     // 머리: 앞(광장) 쪽, 살짝 가운데로 · 앞에 여의주
-    const hp = fr[N].p.clone(), hd = new T.Vector3(-0.4, 0, 1).normalize(), heads = [{ p: hp, dx: hd.x, dz: hd.z }];
-    const pearl = hp.clone().addScaledVector(hd, 7.0); pearl.y += 1.8;
-    const codeHeads = new T.Group(); G.add(codeHeads);
-    { const g = new T.Group(); g.position.copy(hp); g.position.y += 1.6; g.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), hd); codeHeads.add(g);
+    // 머리 받침(목 밑): 여기서 고개를 돌려 플레이어를 바라봄. 주둥이 = 받침의 -X
+    const hp = fr[N].p.clone(), hd = new T.Vector3(0, 0, 1), heads = [{ p: hp, dx: hd.x, dz: hd.z }];
+    const pivot = new T.Group(); pivot.position.copy(hp); pivot.name = 't5-dragon-headpivot'; G.add(pivot);
+    const yaw0 = Math.atan2(hd.z, -hd.x), look = { yaw: yaw0, tilt: 0.3 };
+    pivot.rotation.order = 'YXZ'; pivot.rotation.set(0, look.yaw, look.tilt);
+    const pearl = hp.clone().add(new T.Vector3(-6.5, DRAGON_HEAD.h * 1.05, 2.5));
+    const codeHeads = new T.Group(); pivot.add(codeHeads);
+    { const g = new T.Group(); g.position.y = 1.6; g.rotation.y = -Math.PI / 2; codeHeads.add(g);
       const sk = new T.Mesh(new T.SphereGeometry(1, 16, 12), mat); sk.scale.set(1.1, 0.95, 2.1); sk.position.z = 1.4; g.add(sk);
       const jaw = new T.Mesh(new T.SphereGeometry(1, 12, 8), mat); jaw.scale.set(0.8, 0.35, 1.6); jaw.position.set(0, -0.75, 2.2); jaw.rotation.x = 0.25; g.add(jaw);
       for (const s of [-1, 1]) { const hn = new T.Mesh(new T.ConeGeometry(0.16, 2.2, 6), clawMat); hn.position.set(s * 0.55, 1.2, 0.4); hn.rotation.set(-1.0, 0, s * 0.35); g.add(hn); } }
@@ -2073,7 +2078,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const hm = src.material; hm.metalness = 0.6; hm.roughness = 0.38; if (hm.map) { hm.emissiveMap = hm.map; hm.emissive = new T.Color(0xffffff); hm.emissiveIntensity = 0.2; }
       rimify(hm, false);
       // 주둥이를 광장 쪽으로 살짝 숙임
-      for (const h of heads) { const m = new T.Mesh(geo, hm); m.castShadow = true; m.name = 't5-dragon-head'; m.position.copy(h.p); m.quaternion.setFromEuler(new T.Euler(0, Math.atan2(h.dz, -h.dx), 0.22, 'YXZ')); G.add(m); }
+      const m = new T.Mesh(geo, hm); m.castShadow = true; m.name = 't5-dragon-head'; pivot.add(m);
       codeHeads.visible = false;
     }, undefined, () => {});
     // 기운(아우라) 2: 몸을 따라 흐르는 금빛 불티 (꼬리 → 머리)
@@ -2089,7 +2094,17 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     dragonTick = (t) => {
       if (!G.visible) return;
       const dt = lastT == null ? 0 : Math.min(0.1, t - lastT); lastT = t;
-      dU.uT.value = t; pg.rotation.y = t * 0.6; const s = 1 + Math.sin(t * 2.3) * 0.08; gl1.scale.setScalar(4.2 * s); gl2.scale.setScalar(7 / s);
+      dU.uT.value = t; pg.rotation.y = t * 0.6;
+      // 들어오는 사람 바라보기: 플레이어(눈높이)를 향해 고개(좌우 ±75° · 숙임 -0.15~0.62) · 부드럽게 따라감. 멀면 앞을 보며 천천히 숨쉬듯 흔듦
+      { const px = player.x - LAY.FX, py = player.y + 1.4 - LAY.FY, pz = player.z - LAY.FZ, hx = hp.x, hy = hp.y + DRAGON_HEAD.h * 0.6, hz = hp.z;
+        const dx = px - hx, dz = pz - hz, hd2 = Math.hypot(dx, dz), near = hd2 < 90;
+        let ty = near ? Math.atan2(dz, -dx) : yaw0 + Math.sin(t * 0.25) * 0.25, tt = near ? Math.atan2(hy - py, Math.max(2, hd2)) - 0.15 : 0.3 + Math.sin(t * 0.4) * 0.05;
+        let dyaw = Math.atan2(Math.sin(ty - yaw0), Math.cos(ty - yaw0)); dyaw = Math.max(-1.3, Math.min(1.3, dyaw)); ty = yaw0 + dyaw; tt = Math.max(-0.15, Math.min(0.75, tt));
+        const k = 1 - Math.exp(-dt * 2.2); let dl = Math.atan2(Math.sin(ty - look.yaw), Math.cos(ty - look.yaw)); look.yaw += dl * k; look.tilt += (tt - look.tilt) * k;
+        // 가까이 오면 고개를 앞으로 쑥 내밀며 노려봄 (최대 3m)
+        const lean = near ? 1.0 * (1 - Math.min(1, hd2 / 60)) : 0; look.lean = (look.lean || 0) + (lean - (look.lean || 0)) * k;
+        pivot.position.set(hp.x - Math.cos(look.yaw) * look.lean, hp.y, hp.z + Math.sin(look.yaw) * look.lean);
+        pivot.rotation.set(0, look.yaw, look.tilt + Math.sin(t * 0.9) * 0.02); } const s = 1 + Math.sin(t * 2.3) * 0.08; gl1.scale.setScalar(4.2 * s); gl2.scale.setScalar(7 / s);
       for (let k = 0; k < NSP; k++) {
         const q = sp[k]; q.s += q.v * dt; if (q.s > 1) q.s -= 1; q.a += q.w * dt;
         const f = fr[Math.min(N, Math.floor(q.s * N))], ca = Math.cos(q.a), sa = Math.sin(q.a), r = f.r + q.r * (0.6 + 0.4 * Math.sin(t * 2 + k));
@@ -2100,7 +2115,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     };
   }
   let dragonTick = null;
-  const DRAGON_HEAD = { h: 6.0 };
+  const DRAGON_HEAD = { h: 11.0 };
   function fortress() {
     const F = FT, Y = LAY.FY, h1 = F.h1, I = F.inner, hf = F.half, t0 = [1, 0];
     hallTerrace();
