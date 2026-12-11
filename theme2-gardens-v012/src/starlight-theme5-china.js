@@ -9,6 +9,7 @@
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { Water } from '../vendor/jsm/objects/Water.js';
+import { GAL_I18N } from './starlight-theme5-gallery-i18n.js?v=20261212i1';
 
 export const CHINA = {
   ver: 'v2',
@@ -2134,7 +2135,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 머리 모델 목 기준점(모델 좌표, 높이 1 기준): 목 가운데 높이 0.2 지점 = 몸통 끝. 받침은 돌리지 않고, 고개만 셰이더로 꺾음 (목은 몸통과 붙은 채)
     const HA = new T.Vector3(0.30, 0.20, 0.02).multiplyScalar(DRAGON_HEAD.h);
     const pivot = new T.Group(); pivot.name = 't5-dragon-headpivot'; G.add(pivot);
-    const yaw0 = Math.atan2(hd.z, -hd.x), look = { yaw: yaw0, tilt: 0.3 };
+    const yaw0 = Math.atan2(hd.z, -hd.x), look = { yaw: yaw0, tilt: 0.75 };
     pivot.rotation.set(0, yaw0, 0); pivot.position.copy(hp).sub(HA.clone().applyAxisAngle(new T.Vector3(0, 1, 0), yaw0));
     const HU = { uHR: { value: new T.Matrix3() }, uHJ: { value: new T.Vector3(0.32, 0.42, 0.03).multiplyScalar(DRAGON_HEAD.h) }, uHC: { value: DRAGON_HEAD.h * 0.1 }, uHW: { value: new T.Vector2(0.28, 0.55).multiplyScalar(DRAGON_HEAD.h) } };
     const hR4 = new T.Matrix4(), hEu = new T.Euler(0, 0, 0, 'YXZ');
@@ -2195,8 +2196,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       // 들어오는 사람 바라보기: 플레이어(눈높이)를 향해 고개(좌우 ±75° · 숙임 -0.15~0.62) · 부드럽게 따라감. 멀면 앞을 보며 천천히 숨쉬듯 흔듦
       { const px = player.x - LAY.FX, py = player.y + 1.4 - LAY.FY, pz = player.z - LAY.FZ, hx = hp.x, hy = hp.y + DRAGON_HEAD.h * 0.45, hz = hp.z;
         const dx = px - hx, dz = pz - hz, hd2 = Math.hypot(dx, dz), near = hd2 < 90;
-        let ty = near ? Math.atan2(dz, -dx) : yaw0 + Math.sin(t * 0.25) * 0.25, tt = near ? Math.atan2(hy - py, Math.max(2, hd2)) - 0.15 : 0.3 + Math.sin(t * 0.4) * 0.05;
-        let dyaw = Math.atan2(Math.sin(ty - yaw0), Math.cos(ty - yaw0)); dyaw = Math.max(-0.9, Math.min(0.9, dyaw)); ty = yaw0 + dyaw; tt = Math.max(-0.1, Math.min(0.7, tt));
+        let ty = near ? Math.atan2(dz, -dx) : yaw0 + Math.sin(t * 0.25) * 0.25, tt = near ? Math.atan2(hy - py, Math.max(2, hd2)) + 0.45 : 0.75 + Math.sin(t * 0.4) * 0.05;
+        let dyaw = Math.atan2(Math.sin(ty - yaw0), Math.cos(ty - yaw0)); dyaw = Math.max(-0.9, Math.min(0.9, dyaw)); ty = yaw0 + dyaw; tt = Math.max(0.35, Math.min(1.2, tt));
         const k = 1 - Math.exp(-dt * 2.2); let dl = Math.atan2(Math.sin(ty - look.yaw), Math.cos(ty - look.yaw)); look.yaw += dl * k; look.tilt += (tt - look.tilt) * k;
         // 고개만 꺾어 노려봄 (목은 몸통에 붙은 채)
         hEu.set(0, Math.atan2(Math.sin(look.yaw - yaw0), Math.cos(look.yaw - yaw0)), look.tilt + Math.sin(t * 0.9) * 0.02); hR4.makeRotationFromEuler(hEu); HU.uHR.value.setFromMatrix4(hR4); } const s = 1 + Math.sin(t * 2.3) * 0.08; gl1.scale.setScalar(4.2 * s); gl2.scale.setScalar(7 / s);
@@ -3036,11 +3037,19 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { name: ['서화관', 'Painting Hall', '書画館'], items: ['p:mountain', 'p:bamboo', 'h:wall', 'p:plum', 'p:crane', 'h:dragon', 'p:carp', 'p:peony', 'h:river', 'p:panda', 'p:orchid', 'p:lotus'], center: 'screen' },
     { name: ['도자 · 옥 공예관', 'Porcelain & Jade Hall', '陶磁・玉工芸館'], items: ['a:cloisonne', 'a:sancaihorse', 'bi', 'a:jadecab', 'a:celadon', 'cong'], center: 'bigvase' },
     { name: ['청동관', 'Bronze Hall', '青銅器館'], items: ['a:mask', 'a:ding', 'a:flyhorse', 'a:bells', 'a:lamp', 'ding2', 'mirror'], center: 'bigding' },
-    { name: ['병마용관', 'Terracotta Hall', '兵馬俑館'], items: ['t:0', 't:1', 't:2', 't:3'], center: 'chariot' },
+    { name: ['고대 보물관', 'Ancient Treasures Hall', '古代の宝物館'], items: ['a:zun', 'a:bronzetree', 'a:goldmask', 'a:jadesuit', 'a:jadedragon', 'a:sword', 'a:guqin', 'a:ivoryball'], center: 'chariot' },
     { name: ['발명 · 문방사우관', 'Inventions & Study Hall', '発明・文房四宝館'], items: ['a:seismo', 'paper', 'print', 'a:armillary', 'fire', 'brush', 'abacus', 'silk', 'kite'], center: 'bigcompass' },
     { name: ['황실 보물관', 'Imperial Treasures', '皇室の宝物館'], items: ['a:seal', 'robe', 'a:crown', 'ruyi', 'lantern', 'pearl'], center: 'throne' },
   ];
   const GAL_INFO = {
+    zun: ['🐏 사양방준: 네 귀퉁이에 양 머리가 붙은 상나라의 네모난 청동 술그릇이에요.', '🐏 Four-Ram Square Zun: a Shang bronze wine vessel with a ram’s head at each corner.', '🐏 四羊方尊:四隅に羊の頭が付いた殷(商)の四角い青銅の酒器です。'],
+    bronzetree: ['🌳 삼성퇴 청동 신목: 가지마다 새가 앉은, 하늘과 땅을 잇는 신성한 나무예요.', '🌳 Sanxingdui bronze sacred tree: birds perch on every branch of this tree linking heaven and earth.', '🌳 三星堆の青銅神樹:枝ごとに鳥がとまる、天と地をつなぐ神聖な木です。'],
+    goldmask: ['👑 삼성퇴 금면 청동 두상: 얼굴에 얇은 금박 가면을 씌운 청동 머리예요.', '👑 Sanxingdui gold-masked bronze head: a bronze head covered with a thin gold-foil mask.', '👑 三星堆の金面青銅頭像:顔に薄い金箔の仮面をかぶせた青銅の頭です。'],
+    jadesuit: ['💎 금루옥의: 작은 옥 조각 수천 개를 금실로 꿰매 만든 한나라 왕족의 수의예요.', '💎 Jade burial suit: thousands of jade plaques sewn with gold wire for a Han royal.', '💎 金縷玉衣:数千枚の玉片を金糸で綴った漢の王族の葬衣です。'],
+    sword: ['⚔️ 고대 청동검: 칼날의 마름모 무늬와 손잡이의 터키석 장식이 아름다운 춘추시대 검이에요.', '⚔️ Ancient bronze sword: a Spring and Autumn period blade with diamond patterns and a turquoise-inlaid hilt.', '⚔️ 古代の青銅剣:刃のひし形模様と柄のトルコ石の装飾が美しい春秋時代の剣です。'],
+    jadedragon: ['🐉 홍산 옥룡: C자 모양으로 몸을 만, 5,000년도 더 된 옥 용이에요.', '🐉 Hongshan jade dragon: a C-shaped jade dragon over 5,000 years old.', '🐉 紅山の玉龍:C字形に体を丸めた5,000年以上前の玉の龍です。'],
+    guqin: ['🎼 고금(칠현금): 일곱 줄을 손가락으로 뜯어 연주하는 선비의 악기예요.', '🎼 Guqin: a seven-string zither plucked with the fingers, the scholar’s instrument.', '🎼 古琴(七弦琴):七本の弦を指で弾く文人の楽器です。'],
+    ivoryball: ['⚪ 상아 동심구: 공 안에 공이 여러 겹 들어 있고 겹마다 따로 돌아가는 조각이에요.', '⚪ Concentric puzzle ball: carved balls nested inside each other, each turning freely.', '⚪ 象牙の同心球:球の中に何層も球が入り、層ごとに回る彫刻です。'],
     sancaihorse: ['🐎 당삼채 말: 노랑 · 초록 · 흰 유약을 입힌 당나라 도자기 말이에요.', '🐎 Tang sancai horse: a glazed ceramic horse in amber, green and cream.', '🐎 唐三彩の馬:黄・緑・白の釉薬をかけた唐の陶馬です。'],
     cloisonne: ['💠 경태람(칠보): 구리선으로 무늬를 나누고 색 유약을 채워 구운 공예품이에요.', '💠 Cloisonné: copper wires outline patterns filled with colored enamel.', '💠 景泰藍(七宝):銅線で区切った模様に色釉を詰めて焼いた工芸品です。'],
     lamp: ['🪔 장신궁등: 시녀가 등을 든 모양의 금동 등잔이에요. 연기가 소매로 들어가 방이 깨끗했어요.', '🪔 Changxin Palace lamp: a gilt-bronze maid holding a lamp; the smoke drains through her sleeve.', '🪔 長信宮灯:侍女が灯を掲げる金銅の灯火具。煙は袖に吸い込まれます。'],
@@ -3100,7 +3109,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     bigseal: ['🟩 황제의 큰 옥새: 이 층의 대표 유물이에요.', '🟩 The emperor’s great seal, the highlight of this hall.', '🟩 皇帝の玉璽:この階の代表的な宝物。'],
   };
   const GAL_MSG = {
-    arrive: [(n, nm) => `🏯 누각 ${n}층 · ${nm}: 칸마다 전시가 있어요. 전시물을 누르면 설명이 나와요. 승강기 ▲ ▼ 버튼으로 오르내려요.`, (n, nm) => `🏯 Pavilion floor ${n} · ${nm}: every bay holds an exhibit. Tap one to read about it. Use the lift ▲ ▼ buttons to change floors.`, (n, nm) => `🏯 楼閣${n}階・${nm}:区画ごとに展示があります。展示をタップすると説明が出ます。エレベーターの▲▼で移動します。`],
+    arrive: [(n, nm) => `🏯 누각 ${n}층 · ${nm}: 칸마다 전시가 있어요. 전시물이나 설명판을 누르면 크게 보며 설명을 읽을 수 있어요. 승강기 ▲ ▼ 버튼으로 오르내려요.`, (n, nm) => `🏯 Pavilion floor ${n} · ${nm}: every bay holds an exhibit. Tap an exhibit or its plaque to see it up close and read about it. Use the lift ▲ ▼ buttons to change floors.`, (n, nm) => `🏯 楼閣${n}階・${nm}:区画ごとに展示があります。展示や説明板を押すと大きく見ながら説明を読めます。エレベーターの▲▼で移動します。`],
     down1: ['🏯 1층 봉안당 앞으로 내려왔어요. 금빛 승강기 문을 누르면 위층 전시관으로 올라가요.', '🏯 Back at the columbarium entrance. Tap the golden lift doors to visit the galleries upstairs.', '🏯 1階の奉安堂の前に戻りました。金色のエレベーターの扉をタップすると上の展示館へ行けます。'],
   };
   const gRand = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -3455,6 +3464,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     sancaihorse: { h: 0.85, w: 1.15, ped: 1, ry: 0.7 }, cloisonne: { h: 0.9, ped: 1 }, jadecab: { h: 0.75, ped: 1, fb: (GM, R) => GART.jadecab(GM, R) },
     lamp: { h: 0.9, ped: 1 }, ding: { h: 0.85, ped: 1, fb: (GM, R) => GART.ding(GM, R) }, bells: { h: 2.0, w: 2.2, ped: 0, fb: (GM, R) => GART.bells(GM, R) },
     mask: { h: 0.85, ped: 1 }, flyhorse: { h: 0.9, w: 1.15, ped: 1, ry: 0.7 }, seismo: { h: 1.0, ped: 1 }, armillary: { h: 1.9, w: 1.6, ped: 0 },
+    zun: { h: 0.85, ped: 1 }, bronzetree: { h: 2.2, w: 1.9, ped: 0 }, goldmask: { h: 0.8, ped: 1 }, jadesuit: { h: 0.45, w: 2.1, ped: 2 },
+    sword: { h: 0.22, w: 0.95, ped: 1 }, jadedragon: { h: 0.75, ped: 1 }, guqin: { h: 0.35, w: 1.7, ped: 2 }, ivoryball: { h: 0.75, ped: 1 },
     seal: { h: 0.6, ped: 1, fb: (GM) => GART.seal(GM) }, crown: { h: 0.72, ped: 1, fb: (GM, R) => (GART.crown ? GART.crown(GM, R) : new T.Group()) },
   };
   function galArt(name) {
@@ -3473,6 +3484,147 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       o.scale.setScalar(s); o.position.set(-(bb.min.x + bb.max.x) / 2 * s, -bb.min.y * s, -(bb.min.z + bb.max.z) / 2 * s);
       const piv = new T.Group(); piv.add(o); piv.position.copy(fb.position); piv.rotation.y = ry || 0; fb.parent.add(piv); fb.visible = false;
     });
+  }
+  // ---------- 유물 설명판 · 확대 보기 (2026-12-12 태현님 요청) ----------
+  //   칸마다 앞에 설명판(이름 + "누르면 자세히")을 세우고, 설명판이나 유물을 누르면 화면 가득 유물을 크게 돌려 보며 설명을 읽음
+  // 확대 보기에서 더 읽을 거리 (한국어 · 영어)
+  const GAL_MORE = {
+    bw: ['원나라 때 페르시아에서 들여온 코발트 안료로 무늬를 그리고 투명 유약을 입혀 구웠어요. 명 · 청 시대에 가장 유명해져 바닷길을 따라 전 세계로 팔려 나갔어요.', 'Painted with cobalt pigment from Persia and fired under a clear glaze, it took off in the Yuan dynasty. In the Ming and Qing it was shipped around the world by sea.'],
+    celadon: ['철 성분이 든 유약을 높은 온도에서 구우면 은은한 푸른빛이 나요. 송나라 용천요 청자가 특히 이름났고, 고려청자에도 영향을 주었어요.', 'Iron in the glaze turns soft blue-green in a hot kiln. Song-dynasty Longquan celadon was especially famous and influenced Korean Goryeo celadon.'],
+    sancaihorse: ['당나라 귀족의 무덤에 함께 묻던 부장품이에요. 세 가지 색이라는 뜻의 ‘삼채’지만 실제로는 더 많은 색을 썼고, 가마 속에서 유약이 흘러내리며 섞인 무늬가 특징이에요.', 'A burial object for Tang nobles. “Sancai” means three colours, though more were used; the glazes ran and blended in the kiln.'],
+    cloisonne: ['명나라 경태 연간에 크게 유행해 ‘경태람’이라고 불러요. 구리 바탕에 가는 구리선을 붙이고 칸마다 유약을 채운 뒤, 여러 번 굽고 갈아서 광을 냈어요.', 'It flourished in the Jingtai reign of the Ming, hence “Jingtailan”. Copper wires are fixed to a copper body, the cells filled with enamel, then fired several times and polished.'],
+    jadecab: ['청나라 때 작품으로, 흰색과 초록색이 섞인 옥돌의 색을 그대로 살려 배추를 조각했어요. 잎 위에는 작은 곤충이 앉아 있고, 배추는 깨끗함과 많은 자손을 뜻해요.', 'A Qing-dynasty carving that uses the stone’s natural white and green. Small insects sit on the leaves; the cabbage stands for purity and many descendants.'],
+    lamp: ['한나라 무덤에서 나온 금동 등잔이에요. 등의 연기와 그을음이 시녀의 소매를 지나 속이 빈 몸 안으로 들어가 방을 깨끗하게 지켰고, 가리개를 밀어 밝기와 방향도 바꿀 수 있었어요.', 'Gilt bronze from a Han tomb. Smoke and soot pass through the maid’s sleeve into her hollow body, keeping the room clean, and sliding panels adjust the light.'],
+    ding: ['고기를 삶던 솥에서 시작해 제사에 쓰는 가장 중요한 그릇이 되었어요. 왕이 가진 정의 수가 권력을 뜻해서, 정은 나라의 상징이 되었어요.', 'It began as a cooking cauldron and became the most important ritual vessel. The number of ding a ruler owned showed his power, so the ding became a symbol of the state.'],
+    bells: ['전국시대 증후을 무덤에서 나온 편종이 유명해요. 종 하나를 치는 자리에 따라 두 가지 음이 나도록 만들어, 여러 사람이 함께 큰 음악을 연주했어요.', 'The set from the tomb of Marquis Yi of Zeng is famous. Each bell gives two notes depending on where it is struck, and several players performed together.'],
+    mask: ['쓰촨성 삼성퇴 유적에서 나온 약 3,000년 전 청동 가면이에요. 원통처럼 튀어나온 눈과 넓게 펼친 귀는 멀리 보고 멀리 듣는 신을 나타낸 것이라고 해요.', 'From Sanxingdui in Sichuan, about 3,000 years old. The cylindrical eyes and wide ears are thought to show a god who sees and hears far.'],
+    flyhorse: ['후한 시대 무덤에서 나온 청동상이에요. 말의 무게 전체를 제비를 밟은 발굽 하나에 실어 균형을 잡은 솜씨가 뛰어나, 오늘날 중국 관광의 상징으로도 쓰여요.', 'An Eastern Han bronze. Its whole weight balances on one hoof resting on a swallow, and today it is a symbol of Chinese tourism.'],
+    chariot: ['진시황릉 근처에서 나온 청동 마차로, 실제 크기의 약 절반이에요. 수천 개의 부품을 정교하게 이어 만들었고, 황제가 저승에서도 순행하도록 묻었다고 해요.', 'Found near the First Emperor’s tomb, about half life-size and built from thousands of parts, so the emperor could keep touring in the afterlife.'],
+    compass: ['자석으로 만든 국자를 매끈한 판 위에 올려 두면 손잡이가 남쪽을 가리켜요. 훗날 바늘 나침반으로 발전해 먼 바다 항해를 가능하게 했어요.', 'A lodestone spoon on a smooth plate turns its handle to the south. It later became the needle compass that made ocean voyages possible.'],
+    seismo: ['후한의 과학자 장형이 132년에 만들었다고 전해져요. 항아리 둘레 여덟 마리 용 가운데 지진이 난 쪽의 용이 구슬을 떨어뜨렸다고 해요.', 'Said to be built by the Han scientist Zhang Heng in 132 AD. Of the eight dragons around the jar, the one facing the quake dropped its ball.'],
+    armillary: ['여러 개의 고리가 하늘의 적도와 황도, 지평선을 나타내요. 별과 해, 달의 위치를 재어 달력을 만드는 데 썼어요.', 'Its rings stand for the celestial equator, the ecliptic and the horizon. Astronomers used it to measure the stars, sun and moon for the calendar.'],
+    seal: ['황제의 명령서에 찍던 도장이에요. 진시황 때부터 옥으로 만든 도장은 황제만 쓸 수 있었고, 나라를 다스릴 권리를 뜻했어요.', 'Stamped on imperial decrees. From the First Emperor on, only the emperor could use a jade seal; it stood for the right to rule.'],
+    crown: ['명나라 황후가 큰 의식 때 쓰던 관이에요. 물총새 깃털로 낸 푸른빛 위에 금 봉황과 진주, 보석을 달아 화려하게 꾸몄어요.', 'Worn by Ming empresses at grand ceremonies, decorated with kingfisher-feather blue, gold phoenixes, pearls and gems.'],
+    throne: ['자금성 태화전의 황제 자리처럼 금칠한 의자 곳곳에 용을 새겼어요. 황제는 이 자리에서 즉위식과 큰 의식을 치렀어요.', 'Like the throne in the Hall of Supreme Harmony, its gilded frame is carved with dragons. Emperors held coronations and great ceremonies here.'],
+    t: ['1974년 우물을 파던 농부들이 처음 발견했어요. 8,000점이 넘는 병사와 말이 실제 군대처럼 줄지어 서 있고, 원래는 알록달록하게 색이 칠해져 있었어요.', 'Discovered by farmers digging a well in 1974. Over 8,000 soldiers and horses stand in battle formation, and they were once brightly painted.'],
+  };
+  const GAL_MORE_5 = {
+    zun: ['약 3,000년 전 상나라 때 만든 그릇으로, 양 네 마리의 머리와 몸이 그릇과 한 덩어리로 부어 만들어졌어요. 고대 중국 청동 주조 기술의 걸작으로 꼽혀요.', 'Cast about 3,000 years ago in the Shang dynasty, with the four rams formed in one piece with the vessel. It is counted among the masterpieces of ancient Chinese bronze casting.'],
+    bronzetree: ['원래는 높이가 약 4m에 이르는 거대한 청동 나무로, 아홉 개의 가지에 새가 앉아 있어요. 해가 쉬어 가는 신화 속 나무를 나타낸 것으로 보기도 해요.', 'The original stands nearly 4 m tall, with birds on its nine branches. Some think it shows a mythical tree where the suns rested.'],
+    goldmask: ['금박을 두드려 얼굴 모양에 맞춰 붙였어요. 제사를 이끄는 신분 높은 사람이나 신을 나타냈을 것으로 여겨져요.', 'The gold foil was hammered to fit the face. It may represent a high-ranking priest or a deity.'],
+    jadesuit: ['옥이 몸을 썩지 않게 지켜 준다고 믿어 왕과 왕족을 이 옷에 입혀 묻었어요. 한 벌에 옥 조각이 2,000개 넘게 들어가고, 만드는 데 여러 해가 걸렸다고 해요.', 'Jade was believed to keep the body from decay, so royals were buried in these suits. One suit used over 2,000 pieces and took years to make.'],
+    sword: ['춘추시대 남쪽 나라들은 뛰어난 칼 만드는 솜씨로 이름났어요. 2,000년 넘게 땅속에 있었던 검 가운데에는 지금도 날이 날카로운 것이 있어요.', 'The southern states of the Spring and Autumn period were famed for swordmaking. Some swords buried for over 2,000 years are still sharp.'],
+    jadedragon: ['중국에서 가장 오래된 용 모양 가운데 하나로, 돼지를 닮은 얼굴 때문에 ‘저룡’이라고도 불러요. 용을 받들어 온 전통이 아주 오래되었음을 보여 줘요.', 'One of the oldest dragon forms in China, also called a “pig-dragon” for its snout. It shows how ancient the reverence for dragons is.'],
+    guqin: ['3,000년이 넘는 역사를 가진 악기로, 공자도 즐겨 연주했다고 전해져요. 판 위의 자개 점(휘)은 음의 자리를 알려 줘요.', 'It has over 3,000 years of history, and Confucius is said to have played it. The mother-of-pearl dots mark where the notes are.'],
+    ivoryball: ['하나의 덩어리를 작은 구멍으로 파고 들어가 안쪽 공을 한 겹씩 깎아 냈어요. 청나라 광저우 장인들의 솜씨가 특히 유명했어요. 이 전시품은 상아가 아닌 뼈 색 재료로 만든 모형이에요.', 'Carved from a single block through small holes, one layer at a time. Qing-dynasty Guangzhou carvers were especially famous. This display is a replica in bone-white material, not ivory.'],
+  };
+  Object.assign(GAL_MORE, GAL_MORE_5);
+  const MORE_ALIAS = { bigvase: 'bw', bigding: 'ding', bigcompass: 'compass', thor: 't' };
+  // 9개 언어로 늘리기 (순서 = LANGS: ko, en, ja, zh-CN, zh-TW, es, fr, de, vi). 번역 표: starlight-theme5-gallery-i18n.js
+  try {
+    const X = GAL_I18N || {};
+    for (const [k, v] of Object.entries(X.info || {})) if (GAL_INFO[k] && GAL_INFO[k].length === 3 && v.length === 6) GAL_INFO[k].push(...v);
+    for (const [k, v] of Object.entries(X.more || {})) if (GAL_MORE[k] && GAL_MORE[k].length === 2 && v.length === 7) GAL_MORE[k].push(...v);
+    for (const [n, v] of Object.entries(X.floors || {})) { const f = GAL_FLOORS[+n]; if (f && f.name.length === 3 && v.length === 6) f.name.push(...v); }
+    if (X.msg && X.msg.arrive && GAL_MSG.arrive.length === 3) GAL_MSG.arrive.push(...X.msg.arrive.map((s) => (n, nm) => s.split('{n}').join(n).split('{nm}').join(nm)));
+    if (X.msg && X.msg.down1 && GAL_MSG.down1.length === 3) GAL_MSG.down1.push(...X.msg.down1);
+  } catch (e) { console.warn('[theme5] gallery i18n', e); }
+  const ZOOM = { on: false, scene: null, cam: null, piv: null, el: null, ry: 0, auto: 0.35, drag: null, made: [] };
+  LANG_REDRAW.push(() => { for (const f of GAL.lr || []) f(); });
+  function galTitle(key) { const tt = GAL_INFO[key]; if (!tt) return ['', '']; const s = tt[langIdx()] || tt[1], i = s.indexOf(':'); const up = (x) => x.charAt(0).toUpperCase() + x.slice(1); return i > 0 && i < 40 ? [s.slice(0, i).trim(), up(s.slice(i + 1).trim())] : [s.split(/[,.]/)[0].trim(), s]; }
+  const ZOOM_TX = [['👆 유물을 끌어서 돌려 보기', '✕ 또는 Esc로 닫기'], ['👆 Drag to rotate', '✕ or Esc to close'], ['👆 ドラッグで回転', '✕ / Esc で閉じる'], ['👆 拖动旋转查看', '点 ✕ 或按 Esc 关闭'], ['👆 拖曳旋轉查看', '點 ✕ 或按 Esc 關閉'], ['👆 Arrastra para girar', '✕ o Esc para cerrar'], ['👆 Faites glisser pour tourner', '✕ ou Échap pour fermer'], ['👆 Zum Drehen ziehen', '✕ oder Esc zum Schließen'], ['👆 Kéo để xoay', '✕ hoặc Esc để đóng']];
+  const PLAQUE_HINT = ['🔍 누르면 자세히 볼 수 있어요', '🔍 Tap to read more', '🔍 押すと詳しく見られます', '🔍 点击查看详情', '🔍 點擊查看詳情', '🔍 Toca para saber más', '🔍 Touchez pour en savoir plus', '🔍 Tippen für mehr', '🔍 Chạm để xem thêm'];
+  const zoomTxt = () => ZOOM_TX[langIdx()] || ZOOM_TX[1];
+  function galPlaqueTex(key) {
+    return canvasTex(512, 300, (g) => {
+      const [ti] = galTitle(key), hint = PLAQUE_HINT[langIdx()] || PLAQUE_HINT[1];
+      const gr = g.createLinearGradient(0, 0, 0, 300); gr.addColorStop(0, '#4a1810'); gr.addColorStop(1, '#2a0c08'); g.fillStyle = gr; g.fillRect(0, 0, 512, 300);
+      g.strokeStyle = '#d9a84a'; g.lineWidth = 10; g.strokeRect(8, 8, 496, 284); g.lineWidth = 3; g.strokeRect(24, 24, 464, 252);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffe2a0';
+      const fit = (s, max, f0, f1) => { let fs = f0; do { g.font = `800 ${fs}px system-ui, "Noto Sans KR", sans-serif`; if (g.measureText(s).width <= max) return fs; fs -= 2; } while (fs >= f1); return 0; };
+      let fs = fit(ti, 440, 50, 32);
+      if (fs) g.fillText(ti, 256, 125);
+      else { const mid = ti.length / 2; let cut = ti.lastIndexOf(' ', mid); if (cut < 4) cut = ti.indexOf(' ', mid); if (cut < 0) cut = Math.round(mid); const a = ti.slice(0, cut).trim(), b = ti.slice(cut).trim(); fs = Math.min(fit(a, 440, 40, 22) || 22, fit(b, 440, 40, 22) || 22); g.font = `800 ${fs}px system-ui, "Noto Sans KR", sans-serif`; g.fillText(a, 256, 100); g.fillText(b, 256, 100 + fs * 1.15); }
+      g.fillStyle = '#e8c88a'; g.font = '600 26px system-ui, "Noto Sans KR", sans-serif'; g.fillText(hint, 256, 236);
+    });
+  }
+  // 설명판: 금 기둥 + 비스듬히 누운 옻칠 판 (판 쪽이 보는 사람 쪽 = +z)
+  function galPlaque(key, GM) {
+    const g = new T.Group(), tx = galPlaqueTex(key); tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping; (GAL.lr || (GAL.lr = [])).push(() => tx.userData.redraw());
+    const post = new T.Mesh(new T.CylinderGeometry(0.03, 0.04, 0.86, 10), GM.gold); post.position.y = 0.43; g.add(post);
+    const ft = new T.Mesh(new T.CylinderGeometry(0.16, 0.2, 0.05, 14), GM.gold); ft.position.y = 0.025; g.add(ft);
+    const bd = new T.Group(); bd.position.set(0, 0.98, 0); bd.rotation.x = -0.7; g.add(bd);
+    const back = new T.Mesh(new T.BoxGeometry(0.92, 0.56, 0.04), GM.wood); back.position.z = -0.022; bd.add(back);
+    const face = new T.Mesh(new T.PlaneGeometry(0.87, 0.51), new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.6 })); face.userData.keep = 1; bd.add(face);
+    const hit = new T.Mesh(new T.BoxGeometry(1.0, 1.35, 0.7), M.hit); hit.position.y = 0.62; g.add(hit); g.userData.hit = hit;
+    return g;
+  }
+  function zoomUI() {
+    if (ZOOM.el) return ZOOM.el;
+    const el = document.createElement('div'); el.id = 't5Zoom';
+    el.innerHTML = '<style>#t5Zoom{position:fixed;inset:0;z-index:2147483000;display:none;touch-action:none;cursor:grab}#t5Zoom .zp{position:absolute;left:50%;bottom:3vh;transform:translateX(-50%);width:min(600px,92vw);max-height:40vh;overflow:auto;cursor:auto;background:linear-gradient(180deg,rgba(46,18,12,.94),rgba(24,10,8,.96));border:2px solid #c9963e;border-radius:14px;padding:16px 18px 12px;color:#f6e7c8;box-shadow:0 8px 30px rgba(0,0,0,.55);font-family:system-ui,"Noto Sans KR",sans-serif}#t5Zoom .zt{font-size:24px;font-weight:800;color:#ffd98a;margin:0 40px 10px 0;line-height:1.3}#t5Zoom .zd{font-size:18px;line-height:1.7;word-break:keep-all;white-space:pre-line}#t5Zoom .zh{font-size:12px;opacity:.65;margin-top:10px}#t5Zoom .zx{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:1px solid #c9963e;background:#5a1a12;color:#ffe6a0;font-size:18px;cursor:pointer}#t5Zoom .zb{position:absolute;top:2.5vh;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:20px;background:rgba(20,10,8,.72);color:#ffd98a;font-size:13px;border:1px solid rgba(201,150,62,.6);white-space:nowrap;pointer-events:none}</style><div class="zp"><button class="zx" aria-label="close">✕</button><div class="zt"></div><div class="zd"></div><div class="zh"></div></div>';
+    document.body.append(el);
+    const stop = (e) => e.stopPropagation();
+    for (const ev of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'wheel', 'mousedown', 'mouseup']) el.addEventListener(ev, stop);
+    el.querySelector('.zx').addEventListener('click', () => galZoomClose());
+    el.addEventListener('pointerdown', (e) => { if (e.target.closest('.zp')) return; ZOOM.drag = { x: e.clientX, ry: ZOOM.ry }; try { el.setPointerCapture(e.pointerId); } catch (er) { void er; } });
+    el.addEventListener('pointermove', (e) => { if (ZOOM.drag) { ZOOM.ry = ZOOM.drag.ry + (e.clientX - ZOOM.drag.x) * 0.012; ZOOM.auto = 0; } });
+    el.addEventListener('pointerup', () => { ZOOM.drag = null; });
+    window.addEventListener('keydown', (e) => { if (ZOOM.on && (e.key === 'Escape' || e.key === 'Esc')) galZoomClose(); }, true);
+    return (ZOOM.el = el);
+  }
+  // 확대해서 볼 유물을 새로 만듦 (Tripo · 코드 모양 · 그림 · 병마용)
+  async function zoomObj(item) {
+    const GM = galMats(), R = gRand(77), CEN = { bigvase: 'a:bwvase', bigding: 'a:ding', bigcompass: 'a:sinan', chariot: 'a:chariot', throne: 'a:throne', bigseal: 'seal' };
+    item = CEN[item] || item;
+    const [ty, sub] = item.includes(':') ? item.split(':') : [item, ''];
+    const own = (o) => { o.traverse((k) => { if (k.isMesh && k.material && k.material.map && k.userData.ownTex) ZOOM.made.push(k.material); }); return o; };
+    if (ty === 'a') { const src = await galArt(sub); if (src) { const o = src.clone(true); o.traverse((k) => { if (k.isMesh) k.userData.noDispose = 1; }); return o; } const sp = ART[sub]; return sp && sp.fb ? sp.fb(GM, R) : null; }
+    if (ty === 'v') return GART.vase(sub, GM, R);
+    if (ty === 'p' || ty === 'h' || item === 'screen') { const wide = ty === 'h' || item === 'screen', tx = galPaint(item === 'screen' ? 'screen' : sub, 7, wide ? 1024 : 512, wide ? (item === 'screen' ? 384 : 512) : 1024, ty === 'p' ? '#2e4a5a' : null); const W = wide ? 2.0 : 0.8, H = wide ? (item === 'screen' ? 0.75 : 1.0) : 1.6; const m = new T.Mesh(new T.PlaneGeometry(W, H), tex2mat(tx, 0.35, { side: T.DoubleSide })); m.userData.ownTex = 1; ZOOM.made.push(m.material); return m; }
+    if (ty === 't' || item === 'thor') { const P = await galTerra(); if (!P) return null; const keys = Object.keys(P).filter((k) => k !== 'hor').sort(), src = P[item === 'thor' ? 'hor' : keys[(+sub || 0) % keys.length]]; if (!src) return null; const m = new T.Mesh(src.geometry, src.material); m.userData.noDispose = 1; return m; }
+    if (item === 'robe' || item === 'kite') { const tx = item === 'robe' ? galRobeTex() : galKiteTex(); const m = new T.Mesh(new T.PlaneGeometry(item === 'robe' ? 1.6 : 1.6, item === 'robe' ? 1.6 : 1.2), tex2mat(tx, 0.3, { alphaTest: 0.5, side: T.DoubleSide })); ZOOM.made.push(m.material); return m; }
+    if (item === 'ding2') return GART.ding(GM, R, true);
+    if (item === 'lantern') return GART.lantern(GM);
+    const f = GART[item]; return f ? f(GM, R) : null;
+  }
+  function galZoomOpen(item, key) {
+    if (!GAL.cur) return;
+    const el = zoomUI(), [ti, de] = galTitle(key), tz = zoomTxt();
+    const mo = GAL_MORE[key] || GAL_MORE[MORE_ALIAS[key]], more = mo ? mo[langIdx()] || mo[1] : '';
+    el.querySelector('.zt').textContent = ti; el.querySelector('.zd').textContent = (de || ti) + (more ? '\n\n' + more : ''); el.querySelector('.zh').textContent = tz[0] + ' · ' + tz[1];
+    if (!ZOOM.scene) {
+      const s = new T.Scene(); s.background = new T.Color(0x150b09);
+      s.add(new T.HemisphereLight(0xfff0d8, 0x2a1a10, 1.3)); const d1 = new T.DirectionalLight(0xfff2dc, 2.4); d1.position.set(2, 3.5, 4); s.add(d1); const d2 = new T.DirectionalLight(0xffc880, 1.0); d2.position.set(-3, 2, -3); s.add(d2);
+      const ped = new T.Mesh(new T.CylinderGeometry(1.05, 1.15, 0.14, 40), new T.MeshStandardMaterial({ color: 0x5a1a10, roughness: 0.45, metalness: 0.2 })); ped.position.y = -0.87; s.add(ped);
+      const rim = new T.Mesh(new T.TorusGeometry(1.08, 0.025, 8, 60), new T.MeshStandardMaterial({ color: 0xd9a84a, metalness: 0.9, roughness: 0.3 })); rim.rotation.x = Math.PI / 2; rim.position.y = -0.8; s.add(rim);
+      ZOOM.scene = s; ZOOM.cam = new T.PerspectiveCamera(38, 1, 0.05, 50);
+    }
+    ZOOM.scene.environment = scene.environment;
+    if (ZOOM.piv) { ZOOM.scene.remove(ZOOM.piv); zoomFree(); }
+    const piv = new T.Group(); ZOOM.piv = piv; ZOOM.scene.add(piv); ZOOM.ry = -0.5; ZOOM.auto = 0.35;
+    ZOOM.on = true; el.style.display = 'block';
+    zoomObj(item).then((o) => {
+      if (!o || ZOOM.piv !== piv) return;
+      o.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(o), sz = bb.getSize(new T.Vector3()), s = 1.4 / Math.max(sz.y, sz.x * 0.72, sz.z * 0.72, 1e-3);
+      o.scale.multiplyScalar(s); o.position.set(-(bb.min.x + bb.max.x) / 2 * s, -0.8 - bb.min.y * s, -(bb.min.z + bb.max.z) / 2 * s); piv.add(o);
+    });
+  }
+  function zoomFree() {
+    if (ZOOM.piv) ZOOM.piv.traverse((k) => { if (k.isMesh && !k.userData.noDispose) k.geometry?.dispose(); });
+    for (const m of ZOOM.made) { m.map?.dispose(); m.dispose(); } ZOOM.made = [];
+  }
+  function galZoomClose() {
+    ZOOM.on = false; if (ZOOM.el) ZOOM.el.style.display = 'none';
+    if (ZOOM.piv) { ZOOM.scene.remove(ZOOM.piv); zoomFree(); ZOOM.piv = null; }
+  }
+  function zoomRender(dt) {
+    const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight, c = ZOOM.cam, a = w / h;
+    if (Math.abs(c.aspect - a) > 1e-3) { c.aspect = a; c.fov = a < 0.8 ? 52 : 38; c.updateProjectionMatrix(); }
+    // 아래 설명 상자를 피해 유물은 화면 위쪽 가운데에
+    const dist = a < 0.8 ? 5.0 : 4.1; c.position.set(0, 0.5, dist); c.lookAt(0, -0.75, 0);
+    if (!ZOOM.drag) ZOOM.ry += ZOOM.auto * dt; if (ZOOM.piv) ZOOM.piv.rotation.y = ZOOM.ry;
+    renderer.render(ZOOM.scene, c);
   }
   // 같은 재질끼리 한 덩어리로 (그리기 호출 줄이기). 누르는 상자(M.hit) · 여러 재질 · 인스턴스 · 유리는 그대로
   function galMerge(root) {
@@ -3538,7 +3690,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       add(new T.BoxGeometry(W2 - 0.2, 0.12, 0.8), GM.wood, 0, 0.06, 0.4, B);
       const key = FD.items[i % FD.items.length], [ty, sub] = key.includes(':') ? key.split(':') : [key, ''], seed = n * 100 + i;
       const ik = ty === 'p' || ty === 'h' || ty === 'v' ? sub : ty === 't' ? 't' : ty === 'a' ? (ART[sub].info || sub) : key;
-      if (ty === 'a') { const sp = ART[sub], fb = sp.fb ? sp.fb(GM, R) : new T.Group(); if (sp.ped) placeOn(B, fb, true); else { fb.position.set(0, 0.12, 0.42); B.add(fb); } galArtSwap(fb, sub, sp.h, sp.w || 0.9, sp.ry || 0, n); }
+      if (ty === 'a') { const sp = ART[sub], fb = sp.fb ? sp.fb(GM, R) : new T.Group(); if (sp.ped === 2) { add(new T.BoxGeometry(Math.min(2.4, W2 - 0.5), 0.5, 0.8), GM.wood, 0, 0.37, 0.45, B); add(new T.BoxGeometry(Math.min(2.46, W2 - 0.44), 0.05, 0.86), GM.gold, 0, 0.645, 0.45, B); fb.position.set(0, 0.67, 0.45); B.add(fb); } else if (sp.ped) placeOn(B, fb, true); else { fb.position.set(0, 0.12, 0.42); B.add(fb); } galArtSwap(fb, sub, sp.h, sp.w || 0.9, sp.ry || 0, n); }
       else if (ty === 'p') { const o = scroll(sub, seed); o.position.set(0, 0.12 + (bh - 0.12) / 2, 0.07); B.add(o); }
       else if (ty === 'h') { const o = framed(sub, seed, W2); o.position.set(0, bh * 0.56, 0.07); B.add(o); }
       else if (ty === 'v') placeOn(B, GART.vase(sub, GM, R), true);
@@ -3547,7 +3699,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       else if (key === 'kite') { const o = cutout(galKiteTex(), 1.6, 1.2); o.position.set(0, bh * 0.58, 0.12); B.add(o); }
       else if (key === 'lantern') { const o = GART.lantern(GM); o.scale.setScalar(1.25); o.position.set(0, bh - 1.05, 0.45); B.add(o); }
       else { const f = key === 'ding2' ? (a, b) => GART.ding(a, b, true) : GART[key]; if (f) { const o = f(GM, R); if (key === 'bells') { o.position.set(0, 0.12, 0.42); B.add(o); } else placeOn(B, o, true); } }
-      pick(add(new T.BoxGeometry(W2, bh, 1.0), M.hit, 0, bh / 2, 0.5, B), { kind: 'exhibit', key: ik });
+      pick(add(new T.BoxGeometry(W2, bh, 1.0), M.hit, 0, bh / 2, 0.5, B), { kind: 'exhibit', key: ik, item: key });
+      { const pq = galPlaque(ik, GM); pq.position.set(W2 / 2 - 0.45, 0, 1.15); B.add(pq); pick(pq.userData.hit, { kind: 'exhibit', key: ik, item: key }); }
     });
     // 가운데 큰 유물 (유리 진열장)
     const glassCase = (sz, hh, obj, ped = 0.9) => { const g = new T.Group(); add(new T.BoxGeometry(sz + 0.3, ped, sz + 0.3), GM.wood, 0, ped / 2, 0, g); add(new T.BoxGeometry(sz + 0.36, 0.06, sz + 0.36), GM.gold, 0, ped, 0, g);
@@ -3574,7 +3727,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     else if (cen === 'thor') { add(new T.BoxGeometry(3.2, 0.25, 1.6), GM.wood, 0, 0.125, 0, C); add(new T.BoxGeometry(3.3, 0.04, 1.7), GM.gold, 0, 0.25, 0, C); const B2 = new T.Group(); B2.position.y = 0.13; B2.rotation.y = Math.PI / 2; C.add(B2); terraPut(B2, 0, true, 1.75); cr = 1.9; }
     else if (cen === 'bigcompass') { add(new T.BoxGeometry(1.7, 0.8, 1.7), GM.woodR, 0, 0.4, 0, C); add(new T.BoxGeometry(1.8, 0.05, 1.8), GM.gold, 0, 0.82, 0, C); const v = GART.compass(GM); v.scale.setScalar(2.4); v.position.y = 0.845; C.add(v); galArtSwap(v, 'sinan', 0.8, 1.6, 0, n); cr = 1.3; }
     else if (cen === 'bigseal') { const v = GART.seal(GM); v.scale.setScalar(3.0); C.add(glassCase(1.1, Math.min(1.1, top - 0.95), v)); cr = 0.9; }
-    pick(add(new T.BoxGeometry(cr * 2, Math.min(2.4, ch), cr * 2), M.hit, 0, 1.2, 0, C), { kind: 'exhibit', key: cen });
+    pick(add(new T.BoxGeometry(cr * 2, Math.min(2.4, ch), cr * 2), M.hit, 0, 1.2, 0, C), { kind: 'exhibit', key: cen, item: cen });
+    { const pq = galPlaque(cen, GM); pq.position.set(cr * 0.55, 0, cr + 0.55); C.add(pq); pick(pq.userData.hit, { kind: 'exhibit', key: cen, item: cen }); }
     GAL.circ = [[0, 0, cr]];
     // 네 모서리 천장 궁등
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const l = GART.lantern(GM); l.scale.setScalar(0.8); l.position.set(sx * (hx - 0.55), ch - 0.75, sz * (hz - 0.55)); grp.add(l); }
@@ -3588,6 +3742,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     galMerge(grp);
   }
   function galDispose() {
+    if (ZOOM.on) galZoomClose();
     if (!GAL.grp) return;
     GAL.grp.traverse((o) => {
       if (o.isSprite) { o.material.dispose(); return; }
@@ -3598,7 +3753,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const pe of GAL.picks) { const i = pickables.indexOf(pe); if (i >= 0) pickables.splice(i, 1); }
     GAL.picks = []; GAL.circ = [];
     for (const k in GAL.art) GAL.art[k].then((sc) => sc && sc.userData.kill && sc.userData.kill());
-    GAL.art = {}; GAL.artGen++;
+    GAL.art = {}; GAL.artGen++; GAL.lr = [];
   }
   function galLights(n) {
     const a = lights.in1, b = lights.in2; if (!a || !b) return; if (!GAL.l0) GAL.l0 = [a.position.clone(), b.position.clone()];
@@ -3609,7 +3764,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function galGo(n) {
     n = Math.max(1, Math.min(7, n | 0)); if (n === (GAL.cur || 1) || !GAL.TI) return;
     galDispose();
-    const li = langIdx(), j = li < 3 ? li : 1;
+    const li = langIdx(), j = GAL_MSG.arrive[li] ? li : 1;
     if (n === 1) {
       GAL.cur = 0; galLights(null); const [x, z] = fWorld((GAL.side || -1) * GAL_LX, FT.half + 1.8); player.x = x; player.z = z; player.y = surfaceAt(x, z); setLook(Math.PI, 0);
       notify(GAL_MSG.down1[j]);
@@ -3664,7 +3819,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       // 누각 전시관 · 승강기 (위층에 있으면 바깥 것은 무시)
       if (GAL.cur && p.kind !== 'lift' && p.kind !== 'exhibit') continue;
       if (p.kind === 'lift') { if (p.fl !== (GAL.cur || 1)) continue; if (h.distance > 16) return false; if (p.side) GAL.side = p.side; galGo((GAL.cur || 1) + p.dir); return true; }
-      if (p.kind === 'exhibit') { if (p.fl !== GAL.cur) continue; if (h.distance > 14) return false; const tt = GAL_INFO[p.key]; if (tt) notify(tt[langIdx()] || tt[1]); return true; }
+      if (p.kind === 'exhibit') { if (p.fl !== GAL.cur) continue; if (h.distance > 14) return false; if (GAL_INFO[p.key]) galZoomOpen(p.item || p.key, p.key); return true; }
       if (p.kind === 'niche') {
         if (h.distance > 18) return false;
         const n = NICHES.find((v) => v.inst === h.instanceId); if (!n) return false;
@@ -3804,6 +3959,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (!built || holdRender) return;
     if (!mapReady) { renderer.render(scene, camera); return; }
     dt = Math.min(dt, 0.1);
+    if (ZOOM.on) { zoomRender(dt); return; }
     const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
     if (Math.abs(camera.aspect - w / h) > 1e-3) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
     const t = now * 0.001;
@@ -3973,7 +4129,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function topView(on) { if (!built) return; if (on) { camera.position.set(0, 520, -8); camera.up.set(0, 0, -1); camera.lookAt(0, 0, -8); } else camera.up.set(0, 1, 0); }
 
   return {
-    get active() { return active; }, setActive, whenReady, galGo: (n) => galGo(n), get galFloor() { return GAL.cur; }, spots: CHINA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: LAY, surfaceAt, blocked, topView, deskView, seatList, goSeat,
+    get active() { return active; }, setActive, whenReady, galGo: (n) => galGo(n), galZoom: (i, k) => (i ? galZoomOpen(i, k || i) : galZoomClose()), get galFloor() { return GAL.cur; }, spots: CHINA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: LAY, surfaceAt, blocked, topView, deskView, seatList, goSeat,
     refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; },
     renderOnly: () => { if (!built) return; skyFollow(performance.now() * 0.001); renderer.render(scene, camera); }, get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
     zoneAt, floorAt: surfaceAt,
