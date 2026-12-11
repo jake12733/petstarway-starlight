@@ -17,6 +17,11 @@ Generated 2026-12-11 with Tripo Studio (image to 3D) from concept images we gene
 - kitsune.glb: Inari guardian fox statue on a stone pedestal with red bib (12,000 triangles after Blender decimation, task 3e56e410-66f1-4f90-ada5-1ba8732584c0). Concept image made in Tripo's image tab from our own prompt.
 - torou.glb: Kasuga-style granite stone lantern (6,000 triangles after Blender decimation, task decc5d77-685b-49c4-bb20-00ec269d9d5e). Concept image made in Tripo's image tab from our own prompt.
 
+## Trees (2026-12-11)
+- Cherry, weeping cherry and snowy fir trees are built in code (no model file).
+- bark-sakura.jpg: "Sakura Bark" texture by Poly Haven (https://polyhaven.com/a/sakura_bark), CC0, resized to 512 px.
+- sakura-atlas.webp, fir-snow.webp: blossom cluster and snowy fir branch photos made in Tripo's image tab from our own prompts, background keyed out to transparency.
+
 ## Pictures (made by us)
 
 Rendered 2026-12-11 from our own theme 6 scene (no outside images).
