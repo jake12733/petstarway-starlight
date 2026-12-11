@@ -900,7 +900,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const ishiB = new GB(3.2), blackB = new GB(1.4), verB = new GB(1.2), gravelB = new GB(3), goldLB = new GB(1), kawaraB = new GB(1.1), winB = new GB(1), woodLB = new GB(1.4), bronzeB = new GB(1), bambooB = new GB(1);
   const towerRB = new GB(4), towerWB = new GB(4);
   const fBlack = new GB(1.4), fKawara = new GB(1.1), fWin = new GB(1);
-  const NOTREE = [], SAKURA = [], SAKURA_FAR = [], DEER = [], BAMBOO = [];
+  const NOTREE = [], SAKURA = [], SAKURA_FAR = [], FIR_NEAR = [], DEER = [], BAMBOO = [];
   const XF = { on: false, signs: [] };
   const rockLumps = [], rockParts = { p: [], c: [] }, karstPeaks = [];
   const flowerPts = [];
@@ -1836,11 +1836,32 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   function sakuraBuild() {
     const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(), cc = new T.Color();
-    // 성 밖 · 언덕 벚나무: 카드 한 덩어리 (움직이지 않음)
-    if (SAKURA_FAR.length) {
-      const { geo, mat } = sakuraCard(), fm = new T.InstancedMesh(geo, mat, SAKURA_FAR.length);
-      SAKURA_FAR.forEach(([x, y, z, s], i) => { e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, y, z); const k = s * 0.95; sc.set(k, k * (0.85 + rnd() * 0.3), k); m4.compose(v, q, sc); fm.setMatrixAt(i, m4); const h = rnd(); cc.setRGB(0.88 + h * 0.14, 0.86 + h * 0.1, 0.9 + h * 0.1); fm.setColorAt(i, cc); });
+    // 성 밖 평지 = 벚꽃 카드와 전나무 반반, 산 · 언덕 = 눈 덮인 전나무
+    const FAR_CH = [], FAR_FIR = [];
+    for (const t of SAKURA_FAR) (t[1] >= 1 || rnd() < 0.5 ? FAR_FIR : FAR_CH).push(t);
+    if (FAR_CH.length) {
+      const { geo, mat } = sakuraCard(), fm = new T.InstancedMesh(geo, mat, FAR_CH.length);
+      FAR_CH.forEach(([x, y, z, s], i) => { e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, y, z); const k = s * 0.95; sc.set(k, k * (0.85 + rnd() * 0.3), k); m4.compose(v, q, sc); fm.setMatrixAt(i, m4); const h = rnd(); cc.setRGB(0.88 + h * 0.14, 0.86 + h * 0.1, 0.9 + h * 0.1); fm.setColorAt(i, cc); });
       fm.instanceMatrix.needsUpdate = true; fm.instanceColor.needsUpdate = true; fm.computeBoundingSphere(); fm.name = 't5-sakura-far'; scene.add(fm);
+    }
+    // 눈 덮인 전나무: 줄기 + 원뿔 3층, 층마다 위쪽은 눈 · 아래 가장자리는 짙은 잎
+    {
+      const parts = [], col = [], SN = [0.86, 0.9, 0.98], SN2 = [0.68, 0.74, 0.84], GR = [0.05, 0.14, 0.09];
+      { const tr = new T.CylinderGeometry(0.12, 0.2, 1.6, 5, 1, true); tr.translate(0, 0.8, 0); const ng = tr.toNonIndexed(); parts.push(ng); for (let i = 0; i < ng.attributes.position.count; i++) col.push(0.22, 0.15, 0.11); }
+      for (let k = 0; k < 3; k++) {
+        const r = 1.55 - k * 0.42, h = 2.5 - k * 0.45, y0 = 1.1 + k * 1.25, cg = new T.ConeGeometry(r, h, 7, 2, true); cg.translate(0, y0 + h / 2, 0);
+        const ng = cg.toNonIndexed(); parts.push(ng); const p = ng.attributes.position;
+        for (let i = 0; i < p.count; i++) { const f = (p.getY(i) - y0) / h; col.push(...(f > 0.7 ? SN : f > 0.3 ? (i % 3 === 0 ? SN2 : SN) : GR)); }
+      }
+      const fg = mergeSimple(parts); fg.setAttribute('color', new T.Float32BufferAttribute(col, 3)); fg.computeVertexNormals();
+      const fmat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true, emissive: 0x1c2232, emissiveIntensity: 0.5 });
+      for (const [list, near] of [[FIR_NEAR, true], [FAR_FIR, false]]) {
+        if (!list.length) continue;
+        const fi = new T.InstancedMesh(fg, fmat, list.length);
+        list.forEach(([x, y, z, s], i) => { e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, y, z); const k = s * (near ? 1.1 : 1.05); sc.set(k * (0.85 + rnd() * 0.3), k * (0.9 + rnd() * 0.4), k); m4.compose(v, q, sc); fi.setMatrixAt(i, m4); const h = 0.88 + rnd() * 0.18; cc.setRGB(h, h, h * 1.02); fi.setColorAt(i, cc); });
+        fi.instanceMatrix.needsUpdate = true; fi.instanceColor.needsUpdate = true; fi.computeBoundingSphere(); fi.castShadow = near; fi.receiveShadow = near; fi.name = near ? 't5-snowfir' : 't5-snowfir-far'; scene.add(fi);
+      }
+      LAY.firs = [FIR_NEAR.length, FAR_FIR.length]; LAY.cherryFar = FAR_CH.length;
     }
     if (!SAKURA.length) return;
     const parts = [], col = [];
@@ -2818,10 +2839,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     } }
     sakuraPlace(freeAt);
     for (const b of bigPines) L.pine.push([b[0], b[1], b[2], b[3] * 0.85]);
-    // 나무는 전부 벚나무: 성 안 = 벚나무(가까우면 모델), 성 밖 · 언덕 = 벚꽃 카드
+    // 나무: 벚나무와 눈 덮인 전나무를 섞음. 소나무 · 측백 자리 = 전나무, 활엽수 · 버드나무 · 작은 나무 = 벚나무
+    // 성 밖 평지 = 반반, 산 · 언덕 = 전부 눈 덮인 전나무
     LAY.sakuraGlowN = SAKURA.length;
     for (const k of ['pine', 'broad', 'cypress', 'willow', 'small']) {
-      for (const [x, y, z, sc] of L[k]) SAKURA.push([x, y, z, sc * (k === 'small' ? 0.6 : y > 0.3 ? 0.7 : 0.88), k === 'willow' || rnd() < 0.2 ? 'shidare' : 'sakura']);
+      for (const [x, y, z, sc] of L[k]) {
+        const fir = k === 'pine' || k === 'cypress' ? rnd() < 0.85 : k === 'broad' ? rnd() < 0.25 : false;
+        if (fir) FIR_NEAR.push([x, y, z, sc * (y > 0.3 ? 0.75 : 1.0)]);
+        else SAKURA.push([x, y, z, sc * (k === 'small' ? 0.6 : y > 0.3 ? 0.7 : 0.88), k === 'willow' || rnd() < 0.2 ? 'shidare' : 'sakura']);
+      }
       L[k].length = 0;
     }
     SAKURA_FAR.push(...L.outer); L.outer.length = 0;
@@ -2913,7 +2939,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     }
     // 화단 꽃
     if (flowerPts.length) { const fp = [], fc = []; for (let i = 0; i < flowerPts.length; i += 4) { fp.push(flowerPts[i], flowerPts[i + 1], flowerPts[i + 2]); const red = flowerPts[i + 3]; fc.push(red ? 0.95 : 1.0, red ? 0.25 : 0.78, red ? 0.2 : 0.2); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(fp, 3)); g.setAttribute('color', new T.Float32BufferAttribute(fc, 3)); const p = new T.Points(g, new T.PointsMaterial({ size: 0.22, vertexColors: true, sizeAttenuation: true })); p.name = 't5-flowers'; scene.add(p); }
-    LAY.treeCount = total + SAKURA.length + SAKURA_FAR.length; LAY.sakuraFar = SAKURA_FAR.length; LAY.rockCount = rockLumps.length;
+    LAY.treeCount = total + SAKURA.length + SAKURA_FAR.length + FIR_NEAR.length; LAY.sakuraFar = SAKURA_FAR.length; LAY.rockCount = rockLumps.length;
   }
   // 먼 산 골짜기 안개
   function mist() {
