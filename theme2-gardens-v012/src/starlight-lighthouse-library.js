@@ -7,16 +7,18 @@
  * - 디테일은 대부분 캔버스로 그린 텍스처 + 인스턴싱으로 처리 (모바일 부담 최소화)
  */
 
-import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261211jp3';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261211ap1';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261211sg2';
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261211pf2';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261211pf2';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261211ap1';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261211jp3';
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261211jp4';
 
 
+// 테마6(일본)은 본섭(petstarway.com)에서는 아직 숨김 (2026-12-11 · 미리보기에서는 보임 · 본섭 점검은 주소에 ?t6=1)
+const T6_ON = !/(^|\.)petstarway\.com$/.test(location.hostname) || /[?&]t6=1\b/.test(location.search);
 const MODEL_URL = 'assets/theme2/lighthouse-v36.glb'; // v35: 핵심 공간만 모은 작은 섬 (정자 제거 · 꽃밭/잔디 띠 압축 · 섬 반경 55→41.3m); // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
 const INTERIOR_URL = 'assets/theme2/interiors-v4.glb';
 const SHOP_DISPLAY_URL = 'assets/theme2/workshop-display-v1.json'; // 추억 공방 유리 진열장·선반 자리 (Blender s33_workshop.py)
@@ -1473,7 +1475,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       <button type="button" class="ev-card" data-ev="t3"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme3.jpg?v=20261208ev3')"><span class="ev-tag">개인 맞춤</span><span class="ev-badge">지금 여기</span><span class="ev-no">7F · 노을 언덕</span></div>
         <div class="ev-body"><p class="ev-t">🌅 노을 언덕 · 나만의 배웅 공간</p><p class="ev-d">우리 아이 이름과 사진으로 꾸미는 나만의 배웅 공간이에요. 노을 지는 언덕과 무지개다리를 아이와 함께 걸으며 마지막 인사를 나눠요.</p><span class="ev-go">노을 언덕으로 이동 →</span></div></button>
     </div></div>`;
-  document.body.append(elev);
+  document.body.append(elev); if (!T6_ON) elev.querySelector('[data-ev="t6j"]').style.display = 'none';
   const evDoors = document.createElement('div');
   evDoors.id = 'lhEvDoors';
   evDoors.innerHTML = '<div class="d l"></div><div class="d r"></div><div class="ind">1F</div>';
@@ -1720,6 +1722,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   }
   window.__lhRideChina = rideChina;
   function rideJapan() {
+    if (!T6_ON) return;
     closeElevator();
     if (japanOn && !inSunsetHill()) { notify('🏯 지금 테마6 · 일본 명소 성곽에 있어요.'); return; }
     if (evBusy) return;
@@ -1823,7 +1826,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         { key: 't3', title: '🏯 3층 · 별빛 궁궐 마당', here: pal, spots: PALACE_SPOTS.map((s) => ({ id: 't3-' + s.id, label: s.label })) },
         { key: 'u4', title: '🗽 4층 · 백악관 광장', here: us, spots: USA_SPOTS.map((s) => ({ id: 'u4-' + s.id, label: s.label })) },
         { key: 'c5', title: '🏯 5층 · 중국 명소 성곽', here: cn, spots: CHINA_SPOTS.map((s) => ({ id: 'c5-' + s.id, label: s.label })) },
-        { key: 'j6', title: '🏯 6층 · 일본 명소 성곽', here: jp, spots: JAPAN_SPOTS.map((s) => ({ id: 'j6-' + s.id, label: s.label })) },
+        ...(T6_ON ? [{ key: 'j6', title: '🏯 6층 · 일본 명소 성곽', here: jp, spots: JAPAN_SPOTS.map((s) => ({ id: 'j6-' + s.id, label: s.label })) }] : []),
         { key: 't4', title: '🌅 7층 · 노을 언덕', here: hill, spots: [{ id: 't4-hill', label: '🌅 노을 언덕 열기' }] },
       ].map((g) => ({ ...g, spots: (TP_PICK[g.key] ? TP_PICK[g.key].map((id) => g.spots.find((s) => s.id === id)).filter(Boolean) : g.spots).map(({ id, label }) => ({ id, label, chip: false })) }));
     },
