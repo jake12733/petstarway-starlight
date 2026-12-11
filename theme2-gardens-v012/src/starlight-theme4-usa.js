@@ -648,7 +648,7 @@ const SIGNS = {
         prog = { img: take(wideP), lay, pal: (ns * 2 + 1) % PAL.length, cap: lay === 1 ? '' : nextCap(), corner: ns % 2 };
         ns++;
       }
-      const L = { c, g: c.getContext('2d'), tex, prog, seed: k, dirty: false, mat: new T.MeshBasicMaterial({ map: tex, color: 0xf2f2f2, toneMapped: false, fog: true }) };
+      const L = { c, g: c.getContext('2d'), tex, prog, seed: k, dirty: false, mat: new T.MeshBasicMaterial({ map: tex, color: 0xf2f2f2, toneMapped: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }) };
       ledCanvases.push(L); (video ? ledVideo : ledStatic).push(L); drawLed(L, 0); if (prog.img && promoImg[prog.img]) L.dirty = true;
       o.material = L.mat; L.mesh = o; o.castShadow = false; o.receiveShadow = false; ledScreens.push(o); pickables.push({ mesh: o, kind: 'led' });
       k++;
@@ -1550,6 +1550,9 @@ const SIGNS = {
         if (nm0 === 'M_lamp') { park.mapLamp = o; if (park.lamp) o.visible = false; }
         if (nm0 === 'M_bridge') o.material = ggMaterial();
         o.castShadow = !/T4_bay|T4_ground/.test(o.name); o.receiveShadow = true;
+      // 2026-12-11 깜빡임: 전광판(LED_)은 건물 벽에서 2cm만 떠 있어서 멀리서 보면 벽과 번갈아 보이며 줄무늬로 깜빡였음 → leds()에서 polygonOffset으로 항상 앞에 그림.
+      // 바닥 T4_ground_1 · _2 는 연석 옆면이 같은 평면에 겹쳐 있어 위쪽 포장(_2)이 항상 이기게 함.
+      if (o.name === 'T4_ground_2' && o.material) { o.material = o.material.clone(); o.material.polygonOffset = true; o.material.polygonOffsetFactor = -1; o.material.polygonOffsetUnits = -2; }
         if (/T4_towers/.test(o.name)) o.castShadow = false;
         // 분수 자리의 둥근 받침은 새 분수가 대신함 (2026-12-09)
         if (/T4_ground/.test(o.name)) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2; if (bb.max.x - bb.min.x < 8 && bb.max.z - bb.min.z < 8 && Math.abs(cx - U.fountain.x) < 1 && Math.abs(cz - U.fountain.z) < 1) o.visible = false; }
