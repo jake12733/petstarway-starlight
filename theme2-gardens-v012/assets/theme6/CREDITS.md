@@ -9,6 +9,8 @@ Generated 2026-12-11 with Tripo Studio (image to 3D) from concept images we gene
 - deer.glb: standing deer (about 5,200 triangles, task 888a2a48-f5e7-49b1-87bb-659f3ff31678)
 - deerlie.glb: lying deer (about 7,000 triangles, task 1c976c0c-e4eb-493b-8bd7-de198be1c501)
 - buddha.glb: seated great Buddha statue (about 12,000 triangles, task 8b6fafb6-86a6-461b-ac1b-7f8ac253ae9e)
+- nakamisea.glb: Nakamise street shop stall A, wagashi sweets shop with indigo noren (12,000 triangles after Blender decimation, task 2a6e49f7-4f0f-449a-b8dc-ce335f1dd951). Concept image made in Tripo's image tab from our own prompt.
+- nakamiseb.glb: Nakamise street shop stall B, umbrella, fan and daruma shop with red-brown noren (12,000 triangles after Blender decimation, task ab56c940-fa66-4e26-94f0-99164800c578). Concept image made in Tripo's image tab from our own prompt.
 
 ## Pictures (made by us)
 
