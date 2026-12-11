@@ -1083,12 +1083,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return top + rh;
   }
   // 석등 (기단 · 기둥 · 받침 · 불집 · 갓 · 보주)
+  // 석등: 코드 모양은 따로 모아 두고(SL), Tripo 석등 모델(torou.glb)이 오면 숨기고 모델로 바꿈 (stoneLanternModels)
+  const SL = { B: null, roofs: [], list: [] };
   function stoneLantern(x, z, s = 1, y0 = 0) {
-    const t0 = [1, 0];
-    stoneB.box([x, 0, z], t0, 0.9 * s, 0.9 * s, 0.3 * s, y0); stoneB.box([x, 0, z], t0, 0.32 * s, 0.32 * s, 1.1 * s, y0 + 0.3 * s); stoneB.box([x, 0, z], t0, 0.8 * s, 0.8 * s, 0.16 * s, y0 + 1.4 * s);
-    stoneB.box([x, 0, z], t0, 0.56 * s, 0.56 * s, 0.5 * s, y0 + 1.56 * s);
-    roofParts.push({ geo: roofGeo(1.25 * s, 1.25 * s, 0.42 * s, { ridge: 0, lift: 0.12 * s, seg: 3 }), x, y: y0 + 2.06 * s, z, mat: 'stoneR' });
-    stoneB.box([x, 0, z], t0, 0.16 * s, 0.16 * s, 0.22 * s, y0 + 2.46 * s);
+    const t0 = [1, 0], B = SL.B || (SL.B = new GB(2.4));
+    B.box([x, 0, z], t0, 0.9 * s, 0.9 * s, 0.3 * s, y0); B.box([x, 0, z], t0, 0.32 * s, 0.32 * s, 1.1 * s, y0 + 0.3 * s); B.box([x, 0, z], t0, 0.8 * s, 0.8 * s, 0.16 * s, y0 + 1.4 * s);
+    B.box([x, 0, z], t0, 0.56 * s, 0.56 * s, 0.5 * s, y0 + 1.56 * s);
+    SL.roofs.push({ geo: roofGeo(1.25 * s, 1.25 * s, 0.42 * s, { ridge: 0, lift: 0.12 * s, seg: 3 }), x, y: y0 + 2.06 * s, z, mat: 'stoneR' });
+    B.box([x, 0, z], t0, 0.16 * s, 0.16 * s, 0.22 * s, y0 + 2.46 * s);
+    SL.list.push([x, z, s, y0, glowPts.length]);
     glowPts.push(x, y0 + 1.82 * s, z); circ(x, z, 0.5 * s, y0 + 2.6 * s, y0 - 0.5);
   }
   // 굵은 각기둥 (두 점 사이): 탑 철골 · 사선 부재
@@ -1314,6 +1317,26 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   // Tripo 가게 모델 2종 (2026-12-11 태현님 요청 "tripo로 작업해서 넣어줘"): A 화과자 가게 · B 우산과 부채 가게.
   // 모델 앞(열린 쪽) = +Z, 용마루 = X축. 16칸에 A · B 번갈아 세우고, 모델이 오면 코드로 만든 가게(NKG)는 숨김. 못 불러오면 NKG가 그대로 보임
+  // 석등 Tripo 모델 (2026-12-11 태현님 요청: 석등 퀄리티 상향). 불창 가운데 = 높이의 0.665 → 코드 석등 불빛 높이(1.82s)에 맞춤
+  // 불창 안에는 주황빛 작은 상자(빛나는 재질)를 넣어 창으로 불빛이 보이게
+  function stoneLanternModels() {
+    if (!SL.list.length) return;
+    jpModel('torou.glb').then((m) => {
+      if (!m) return;
+      const H = 1.82 / 0.665, g = normGeo(m, H), mt = m.material; mt.roughness = 0.9; mt.metalness = 0; mt.color = new T.Color(0xbdb8ae);
+      if (mt.map) { mt.emissiveMap = mt.map; mt.emissive = new T.Color(0xffffff); mt.emissiveIntensity = 0.12; }
+      const n = SL.list.length, im = new T.InstancedMesh(g, mt, n), fire = new T.InstancedMesh(new T.BoxGeometry(0.2, 0.26, 0.2), new T.MeshBasicMaterial({ color: 0xffa04a }), n);
+      const m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+      SL.list.forEach(([x, z, s, y0], i) => {
+        q.setFromAxisAngle(up, 0); v.set(x, y0, z); sc.set(s * 1.12, s, s * 1.12); m4.compose(v, q, sc); im.setMatrixAt(i, m4);
+        v.set(x, y0 + 1.82 * s, z); sc.set(s, s, s); m4.compose(v, q, sc); fire.setMatrixAt(i, m4);
+      });
+      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; im.name = 't6-stonelantern'; scene.add(im);
+      fire.instanceMatrix.needsUpdate = true; fire.computeBoundingSphere(); fire.name = 't6-stonelantern-fire'; scene.add(fire);
+      SL.modelOk = true; if (SL.group) SL.group.visible = false;
+      renderer.shadowMap.needsUpdate = true;
+    });
+  }
   // 안내데스크 · 추억 공방 정자: Tripo 모델 (2026-12-11 태현님 요청, 서로 다른 디자인)
   // pavdesk = 히노키 기둥 · 쇼지 벽 · 회색 기와 팔작지붕 찻집풍, pavshop = 교토 마치야풍 공방(검은 격자 · 흰 회벽 · 눈 덮인 맞배지붕)
   // 모델 앞(열린 쪽) = 모델 +Z, 바닥 높이 · 앞 처마 높이는 너비 1 기준으로 잼. 모델이 오면 코드 기둥 · 지붕은 숨김
@@ -3039,6 +3062,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       }
     };
     roofOf(roofParts, scene); roofOf(fRoofs, FG);
+    if (SL.B) { const SG = new T.Group(); SG.name = 't6-stonelantern-proc'; scene.add(SG); add(SL.B, M.stone, SG); roofOf(SL.roofs, SG); SL.group = SG; if (SL.modelOk) SG.visible = false; }
     for (const [k, PS] of Object.entries(pavShells)) { const SG = new T.Group(); SG.name = 't6-pav-shell-' + k; scene.add(SG); add(PS.red, M.red, SG); add(PS.gold, M.gold, SG, false); add(PS.danc, M.dancheong, SG, false); add(PS.dark, M.stoneDark, SG); roofOf(PS.roofs, SG); PS.group = SG; if (PS.modelOk) SG.visible = false; }
     lanternMeshes(lanternPts, scene); lanternMeshes(fLanterns, FG); lanternMeshes(iLanterns, FG, M.chochin, M.sumi);
     add(iHin, M.hinoki, FG, true, 't6-in-hinoki'); add(iDark, M.sumi, FG, true, 't6-in-sumi'); add(iKey, M.keyaki, FG, true, 't6-in-keyaki');
@@ -3248,6 +3272,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     try { deerLoad(); } catch (e) { console.warn('[theme6] deer', e); }
   try { nakamiseModels(); } catch (e) { console.warn('[theme6] nakamise models', e); }
   try { pavModels(); } catch (e) { console.warn('[theme6] pav models', e); }
+  try { stoneLanternModels(); } catch (e) { console.warn('[theme6] stone lantern models', e); }
     try { ambient(); } catch (e) { console.warn('[theme6] ambient', e); }
     try { lakeReflect(); } catch (e) { console.warn('[theme6] lake', e); }
     mist();
