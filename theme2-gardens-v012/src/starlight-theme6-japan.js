@@ -1858,7 +1858,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (const [list, near] of [[FIR_NEAR, true], [FAR_FIR, false]]) {
         if (!list.length) continue;
         const fi = new T.InstancedMesh(fg, fmat, list.length);
-        list.forEach(([x, y, z, s], i) => { e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, y, z); const k = s * (near ? 1.1 : 1.05); sc.set(k * (0.85 + rnd() * 0.3), k * (0.9 + rnd() * 0.4), k); m4.compose(v, q, sc); fi.setMatrixAt(i, m4); const h = 0.88 + rnd() * 0.18; cc.setRGB(h, h, h * 1.02); fi.setColorAt(i, cc); });
+        list.forEach(([x, y, z, s], i) => { e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, y, z); const k = s * (near ? 1.1 : y >= 1 ? 1.7 : 1.05); sc.set(k * (0.85 + rnd() * 0.3), k * (0.9 + rnd() * 0.4), k); m4.compose(v, q, sc); fi.setMatrixAt(i, m4); const h = 0.88 + rnd() * 0.18; cc.setRGB(h, h, h * 1.02); fi.setColorAt(i, cc); });
         fi.instanceMatrix.needsUpdate = true; fi.instanceColor.needsUpdate = true; fi.computeBoundingSphere(); fi.castShadow = near; fi.receiveShadow = near; fi.name = near ? 't5-snowfir' : 't5-snowfir-far'; scene.add(fi);
       }
       LAY.firs = [FIR_NEAR.length, FAR_FIR.length]; LAY.cherryFar = FAR_CH.length;
