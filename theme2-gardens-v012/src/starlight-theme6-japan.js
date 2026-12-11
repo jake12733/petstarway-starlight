@@ -1326,7 +1326,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         const g = m.geometry.clone(); g.computeBoundingBox(); const bb = g.boundingBox; g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
         const sx = bb.max.x - bb.min.x, sz = bb.max.z - bb.min.z, kx = (C.pav.w + 0.6) / sx, kz = (C.pav.d + 0.6) / sz, ky = (kx + kz) / 2;
         const b = C.pav.base, yoff = b + 0.08 - P.floor * ky;
-        const mt = m.material; mt.roughness = 0.82; mt.metalness = 0; if (mt.map) { mt.emissiveMap = mt.map; mt.emissive = new T.Color(0xffffff); mt.emissiveIntensity = 0.28; } mt.side = T.DoubleSide;
+        const mt = m.material; mt.roughness = 0.82; mt.metalness = 0; if (mt.map) { mt.emissiveMap = mt.map; mt.emissive = new T.Color(0xffffff); mt.emissiveIntensity = 0.28; } mt.side = T.DoubleSide; mt.polygonOffset = true; mt.polygonOffsetFactor = -1; mt.polygonOffsetUnits = -2;
         const mesh = new T.Mesh(g, mt); mesh.scale.set(kx, ky, kz); mesh.position.set(0, yoff, 0); mesh.rotation.y = Math.PI; mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 't6-pav-' + kind;
         PS.G.add(mesh);
         PS.modelOk = true; if (PS.group) PS.group.visible = false;
@@ -2459,7 +2459,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     M.sumi ||= new T.MeshStandardMaterial({ color: 0x2a211b, roughness: 0.38, metalness: 0.05 });
     M.keyaki ||= new T.MeshStandardMaterial({ color: 0x7a5234, roughness: 0.6 });
     M.chochin ||= new T.MeshStandardMaterial({ color: 0xfff4e2, emissive: 0xffdcaa, emissiveIntensity: 1.05, roughness: 0.8 });
-    { const tt = floorTex(); tt.repeat.set((I * 2) / 3.2, (I * 2) / 6.4); const tm = new T.Mesh(new T.PlaneGeometry(I * 2, I * 2), new T.MeshStandardMaterial({ map: tt, roughness: 0.32, metalness: 0.05, envMapIntensity: 0.6 })); tm.rotation.x = -Math.PI / 2; tm.position.y = 0.03; tm.receiveShadow = true; tm.name = 't6-floor'; FG.add(tm); }
+    { const tt = floorTex(); tt.repeat.set((I * 2) / 3.2, (I * 2) / 6.4); const tm = new T.Mesh(new T.PlaneGeometry(I * 2, I * 2), new T.MeshStandardMaterial({ map: tt, roughness: 0.32, metalness: 0.05, envMapIntensity: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })); tm.rotation.x = -Math.PI / 2; tm.position.y = 0.03; tm.receiveShadow = true; tm.name = 't6-floor'; FG.add(tm); }
     // 참배 소품: 향로(선향 · 연기) · 오린(종) · 헌화대(꽃 · 물 · 간식)
     M.brass ||= new T.MeshStandardMaterial({ color: 0xb8954e, roughness: 0.28, metalness: 0.85 });
     const smokeTex = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(235,235,240,.9)'); gr.addColorStop(1, 'rgba(235,235,240,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
