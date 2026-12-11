@@ -1319,6 +1319,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     });
   }
   const NK_STATE = { model: 'loading' };
+  // 광장 가운데 청동 향로(조코로). 2026-12-11 태현님 요청: Tripo로 퀄리티 높여 교체(jokoro.glb). 모델이 오면 코드 향로는 숨김(못 불러오면 그대로).
+  // 그릇에서 향 연기가 천천히 피어오름(스프라이트 12장)
+  const JOKORO_H = 4.4, JOKORO_BOWL = 0.52;
+  let smokeTexC = null;
+  const smokeTex = () => smokeTexC || (smokeTexC = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(235,232,228,.85)'); gr.addColorStop(0.45, 'rgba(220,218,215,.35)'); gr.addColorStop(1, 'rgba(210,210,210,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })());
   function jokoro() {
     const bx = C.burner.x, bz = C.burner.z, G = new T.Group(); G.position.set(bx, 0, bz); scene.add(G);
     for (let k = 0; k < 28; k++) { const a = (k / 28) * Math.PI * 2; stoneB.box([bx + Math.cos(a) * 3.5, 0, bz + Math.sin(a) * 3.5], [-Math.sin(a), Math.cos(a)], 0.74, 0.24, 0.12, 0); }
@@ -1332,6 +1337,18 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     glowPts.push(bx, 1.7, bz);
     G.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     burnerMesh = G; pickables.push({ mesh: G, kind: 'burner' }); circ(bx, bz, C.burner.r, 4);
+    const puffs = [];
+    for (let i = 0; i < 12; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: smokeTex(), transparent: true, depthWrite: false, opacity: 0, fog: true })); sp.renderOrder = 6; G.add(sp); puffs.push({ sp, ph: i / 12 + rnd() * 0.05, dx: (rnd() - 0.5) * 0.5, dz: (rnd() - 0.5) * 0.5 }); }
+    let smokeY = [1.45, 3.4];
+    TICKS.push((t) => { if ((player.x - bx) ** 2 + (player.z - bz) ** 2 > 3600) return; for (const p of puffs) { const k = (t * 0.09 + p.ph) % 1, y = smokeY[0] + k * (smokeY[1] - smokeY[0]); p.sp.position.set(p.dx * (0.4 + k) + Math.sin(t * 0.4 + p.ph * 9) * 0.25 * k, y, p.dz * (0.4 + k)); const s = 0.5 + k * 1.6; p.sp.scale.set(s, s, 1); p.sp.material.opacity = Math.sin(k * Math.PI) * 0.32; } });
+    jpModel('jokoro.glb').then((m) => {
+      if (!m) return;
+      const g = normGeo(m, JOKORO_H), mt = m.material; mt.metalness = 0.45; mt.roughness = 0.5; mt.color.setRGB(0.74, 0.72, 0.62); if (mt.map) { mt.emissiveMap = mt.map; mt.emissive = new T.Color(0xffffff); mt.emissiveIntensity = 0.22; }
+      for (const c of G.children) if (!c.isSprite) c.visible = false;
+      const st = new T.Mesh(g, mt); st.castShadow = true; st.receiveShadow = true; st.name = 't6-jokoro'; G.add(st);
+      g.computeBoundingBox(); smokeY = [g.boundingBox.max.y * JOKORO_BOWL, g.boundingBox.max.y * 0.74];
+      renderer.shadowMap.needsUpdate = true;
+    });
   }
   function square() {
     const t0 = [1, 0];
