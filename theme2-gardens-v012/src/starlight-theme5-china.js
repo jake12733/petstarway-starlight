@@ -524,6 +524,31 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     return g.toNonIndexed();
   }
+  // 처마 두께: 지붕 바깥 테두리(t = 0) 선을 따라 아래로 내려오는 띠 (roofGeo와 같은 식) (2026-12-11)
+  function eaveGeo(w, d, opt = {}, th = 0.5, y0 = 0) {
+    const lift = opt.lift ?? Math.min(w, d) * 0.07, segU = 16, P = [], N = [], U = [];
+    const E = [[[-w / 2, d / 2], [w / 2, d / 2]], [[w / 2, -d / 2], [-w / 2, -d / 2]], [[w / 2, d / 2], [w / 2, -d / 2]], [[-w / 2, -d / 2], [-w / 2, d / 2]]];
+    for (const [a, b] of E) {
+      const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+      let nx = dz / L, nz = -dx / L;
+      if (nx * mx + nz * mz < 0) { nx = -nx; nz = -nz; }
+      const pt = (u) => [a[0] + dx * u, y0 + lift * Math.pow(Math.abs(u - 0.5) * 2, 3), a[1] + dz * u];
+      for (let k = 0; k < segU; k++) {
+        const p = pt(k / segU), q = pt((k + 1) / segU), u0 = (L * k) / segU / 2, u1 = (L * (k + 1)) / segU / 2;
+        const v = [[p[0], p[1], p[2], u0, 0.5], [q[0], q[1], q[2], u1, 0.5], [q[0], q[1] - th, q[2], u1, 0], [p[0], p[1] - th, p[2], u0, 0]];
+        for (const i of [0, 3, 1, 1, 3, 2]) { P.push(v[i][0], v[i][1], v[i][2]); N.push(nx, 0, nz); U.push(v[i][3], v[i][4]); }
+      }
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+    return g;
+  }
+  // 두꺼운 처마 지붕 = 유리기와 지붕 + 처마 앞 띠 + 단청 처마 밑면 + 처마 끝 금선
+  function roofT5(list, w, d, h, opt, x, y, z, mat, th) {
+    list.push({ geo: roofGeo(w, d, h, opt), x, y, z, ry: 0, mat });
+    list.push({ geo: eaveGeo(w, d, opt, th), x, y, z, ry: 0, mat: 'soffitC' });
+    list.push({ geo: roofGeo(w, d, h, opt), x, y: y - th, z, ry: 0, mat: 'soffitC' });
+    list.push({ geo: eaveGeo(w + 0.04, d + 0.04, opt, 0.1, 0.03), x, y, z, ry: 0, mat: 'goldD' });
+  }
 
   // ---------- 성벽 ----------
   // P 길의 i0~i1 구간. 몸통(돌) · 여장(성가퀴) · 바닥(벽돌, 가파른 곳은 계단)을 따로 모아 재질별로 한 번에 그림
@@ -1906,6 +1931,135 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       circ(x, z, 0.8, top + 3, top - 0.5);
     }
   }
+  // ---- 두 마리 금룡 (2026-12-11 태현님 요청): 누각을 한 바퀴 감고 올라가 앞쪽에서 여의주를 마주봄 ----
+  //   몸통 = 나선 곡선을 따라 만든 비늘 관(코드, 금속 금 + 비늘 요철, 천천히 꿈틀) · 등지느러미 · 발톱 달린 다리 4개
+  //   머리 = Tripo 모델(theme5/dragonhead.glb). 불러오기 전 · 실패하면 코드 머리
+  let dragonTexC = null;
+  function dragonTex() {
+    if (dragonTexC) return dragonTexC;
+    const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+    g.fillStyle = '#4a2e08'; g.fillRect(0, 0, S, S);
+    const rows = 16, cols = 12, sw = S / cols, sh = S / rows;
+    for (let r = rows; r >= -1; r--) for (let k = -1; k <= cols; k++) {
+      const x = (k + (r % 2) * 0.5) * sw, y = r * sh;
+      const gr = g.createRadialGradient(x, y + sh * 0.35, sw * 0.04, x, y + sh * 0.2, sw * 0.66);
+      gr.addColorStop(0, '#fff3c0'); gr.addColorStop(0.4, '#efbd4c'); gr.addColorStop(0.82, '#a26a16'); gr.addColorStop(1, '#3a2205');
+      g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, sw * 0.6, sh * 1.1, 0, 0, Math.PI); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(36,20,3,.9)'; g.lineWidth = 2.2; g.beginPath(); g.ellipse(x, y, sw * 0.6, sh * 1.1, 0, 0, Math.PI); g.stroke();
+    }
+    // 배 비늘 (안쪽 = u 0 근처): 가로 판
+    for (const [x0, x1] of [[0, S * 0.11], [S * 0.89, S]]) for (let y = 0; y < S; y += sh * 0.9) {
+      const gr = g.createLinearGradient(0, y, 0, y + sh * 0.9); gr.addColorStop(0, '#f7e2a8'); gr.addColorStop(0.7, '#d9a85a'); gr.addColorStop(1, '#5c3a0e');
+      g.fillStyle = gr; g.fillRect(x0, y, x1 - x0, sh * 0.9);
+    }
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
+    const b = new T.CanvasTexture(c); b.wrapS = b.wrapT = T.RepeatWrapping;
+    return (dragonTexC = { t, b });
+  }
+  function twinDragons(lz) {
+    const tx = dragonTex(), dU = { uT: { value: 0 } };
+    const mat = new T.MeshStandardMaterial({ map: tx.t, bumpMap: tx.b, bumpScale: 4, metalness: 0.72, roughness: 0.34, emissive: 0x4a2a04, emissiveIntensity: 0.55 });
+    mat.onBeforeCompile = (sh) => { sh.uniforms.uT = dU.uT; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += objectNormal * sin(uv.y * 5.0 - uT * 1.7) * 0.14;'); };
+    const finMat = new T.MeshStandardMaterial({ color: 0xc8401a, roughness: 0.5, metalness: 0.25, emissive: 0x6a1404, emissiveIntensity: 0.7, side: T.DoubleSide });
+    const clawMat = new T.MeshStandardMaterial({ color: 0xf2e6c8, roughness: 0.4, metalness: 0.1 });
+    const G = new T.Group(); G.name = 't5-dragons'; FG.add(G);
+    const R0 = 25, y0 = 12.5, y1 = 33, turns = 1.0, pearl = new T.Vector3(0, y1 + 6.6, lz + R0 * 0.8);
+    const rad = (t) => t < 0.14 ? 0.08 + 1.1 * Math.pow(t / 0.14, 0.8) : t > 0.9 ? 1.2 - (t - 0.9) * 3.0 : 1.18 + 0.2 * Math.sin(Math.PI * (t - 0.14) / 0.76);
+    const heads = [];
+    for (const dir of [1, -1]) {
+      const thEnd = Math.PI / 2 + dir * 0.34, pts = [];
+      for (let i = 0; i <= 48; i++) {
+        const t = i / 48, th = thEnd - dir * turns * Math.PI * 2 * (1 - t);
+        const r = R0 + Math.sin(t * 13 + dir) * 1.2, y = y0 + (y1 - y0) * t + Math.sin(t * Math.PI * 6) * 1.5 * (1 - t * 0.6);
+        pts.push(new T.Vector3(Math.cos(th) * r, y, lz + Math.sin(th) * r));
+      }
+      const last = pts[pts.length - 1];
+      // 끝: 고개를 들어 올림 (머리 모델은 목이 아래로 뻗은 모양)
+      { const m1 = last.clone().lerp(pearl, 0.22); m1.y = y1 + 1.4; pts.push(m1); const m2 = last.clone().lerp(pearl, 0.27); m2.y = y1 + 3.6; pts.push(m2); }
+      const curve = new T.CatmullRomCurve3(pts, false, 'centripetal'), L = curve.getLength(), N = 380, RS = 14;
+      const P = [], NN = [], U = [], I = [], F = [];
+      const fr = [];
+      for (let i = 0; i <= N; i++) {
+        const t = i / N, p = curve.getPointAt(t), tg = curve.getTangentAt(t);
+        const inn = new T.Vector3(-p.x, 0, lz - p.z).normalize(); inn.addScaledVector(tg, -inn.dot(tg)).normalize();
+        const bn = new T.Vector3().crossVectors(tg, inn).normalize(), r = rad(t);
+        fr.push({ p, tg, n: inn, b: bn, r, t });
+        for (let k = 0; k <= RS; k++) {
+          const a = (k / RS) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), rr = r * (ca > 0 ? 1 - 0.2 * ca : 1);
+          const nx = inn.x * ca + bn.x * sa, ny = inn.y * ca + bn.y * sa, nz = inn.z * ca + bn.z * sa;
+          P.push(p.x + nx * rr, p.y + ny * rr, p.z + nz * rr); NN.push(nx, ny, nz); U.push(k / RS, (t * L) / 8.5);
+        }
+      }
+      for (let i = 0; i < N; i++) for (let k = 0; k < RS; k++) { const a = i * (RS + 1) + k, b = a + RS + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
+      const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); bg.setAttribute('normal', new T.Float32BufferAttribute(NN, 3)); bg.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); bg.setIndex(I);
+      const body = new T.Mesh(bg, mat); body.castShadow = true; body.name = 't5-dragon-body'; G.add(body);
+      // 등지느러미 (바깥쪽 = -n), 꼬리 끝 불꽃 지느러미
+      for (let i = 10; i < N - 14; i += 3) {
+        const f = fr[i], h = 0.25 + f.r * 0.55, top = f.p.clone().addScaledVector(f.n, -(f.r + h)).addScaledVector(f.tg, -h * 0.7);
+        const a = f.p.clone().addScaledVector(f.n, -f.r * 0.85).addScaledVector(f.tg, 0.35), b = f.p.clone().addScaledVector(f.n, -f.r * 0.85).addScaledVector(f.tg, -0.55);
+        F.push(a.x, a.y, a.z, top.x, top.y, top.z, b.x, b.y, b.z);
+      }
+      for (let k = 0; k < 7; k++) {
+        const f = fr[2 + k * 3], s = 1.6 - k * 0.15, sp = (k - 3) * 0.45, tip = f.p.clone().addScaledVector(f.tg, -s * 1.4).addScaledVector(f.b, sp * s).addScaledVector(f.n, -0.3 * s);
+        const a = f.p.clone().addScaledVector(f.b, 0.15), b = f.p.clone().addScaledVector(f.b, -0.15);
+        F.push(a.x, a.y, a.z, tip.x, tip.y, tip.z, b.x, b.y, b.z);
+      }
+      const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.Float32BufferAttribute(F, 3)); fg.computeVertexNormals();
+      G.add(new T.Mesh(fg, finMat));
+      // 다리 4개 + 발톱 4개씩
+      for (const [tt, side] of [[0.3, 1], [0.34, -1], [0.7, 1], [0.74, -1]]) {
+        const f = fr[Math.round(tt * N)], root = f.p.clone().addScaledVector(f.b, side * f.r * 0.7);
+        const dirL = f.b.clone().multiplyScalar(side * 0.75).add(new T.Vector3(0, -0.55, 0)).addScaledVector(f.tg, 0.25).normalize();
+        const len = 2.4, mid = root.clone().addScaledVector(dirL, len / 2), end = root.clone().addScaledVector(dirL, len);
+        const leg = new T.Mesh(new T.CylinderGeometry(0.2, 0.36, len, 8), mat); leg.position.copy(mid); leg.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dirL.clone().negate()); G.add(leg);
+        const paw = new T.Mesh(new T.SphereGeometry(0.32, 10, 8), mat); paw.position.copy(end); G.add(paw);
+        for (let k = 0; k < 4; k++) {
+          const a = (k / 4) * Math.PI * 2 + 0.4, cd = dirL.clone().addScaledVector(f.tg, Math.cos(a) * 0.9).addScaledVector(f.n, Math.sin(a) * 0.9).normalize();
+          const cl = new T.Mesh(new T.ConeGeometry(0.09, 0.6, 6), clawMat); cl.position.copy(end).addScaledVector(cd, 0.42); cl.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), cd); G.add(cl);
+        }
+      }
+      const fe = fr[N], hp = fe.p.clone(), hd = pearl.clone().sub(hp).normalize(), hh = Math.hypot(hd.x, hd.z) || 1;
+      heads.push({ p: hp, d: hd, dir, dx: hd.x / hh, dz: hd.z / hh });
+    }
+    // 코드 머리 (Tripo 모델 오기 전 · 실패 시)
+    const codeHeads = new T.Group(); G.add(codeHeads);
+    for (const h of heads) {
+      const g = new T.Group(); g.position.copy(h.p); g.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), h.d); codeHeads.add(g);
+      const sk = new T.Mesh(new T.SphereGeometry(1, 16, 12), mat); sk.scale.set(1.1, 0.95, 2.1); sk.position.z = 1.4; g.add(sk);
+      const jaw = new T.Mesh(new T.SphereGeometry(1, 12, 8), mat); jaw.scale.set(0.8, 0.35, 1.6); jaw.position.set(0, -0.75, 2.2); jaw.rotation.x = 0.25; g.add(jaw);
+      for (const s of [-1, 1]) {
+        const hn = new T.Mesh(new T.ConeGeometry(0.16, 2.2, 6), clawMat); hn.position.set(s * 0.55, 1.2, 0.4); hn.rotation.set(-1.0, 0, s * 0.35); g.add(hn);
+        const ey = new T.Mesh(new T.SphereGeometry(0.2, 10, 8), new T.MeshBasicMaterial({ color: 0xffe9a0 })); ey.position.set(s * 0.72, 0.35, 2.2); g.add(ey);
+        const wh = new T.Mesh(new T.CylinderGeometry(0.035, 0.012, 3.2, 5), finMat); wh.position.set(s * 0.9, -0.3, 3.6); wh.rotation.set(1.2, 0, s * 0.6); g.add(wh);
+      }
+    }
+    // 여의주: 빛나는 구슬 + 빛 번짐
+    const pg = new T.Group(); pg.position.copy(pearl); G.add(pg);
+    pg.add(new T.Mesh(new T.SphereGeometry(0.95, 24, 16), new T.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffc860, emissiveIntensity: 1.6, roughness: 0.15, metalness: 0.1 })));
+    const glowM = new T.SpriteMaterial({ map: glowTex(), color: 0xffb040, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.9 });
+    const gl1 = new T.Sprite(glowM); gl1.scale.setScalar(4.2); pg.add(gl1);
+    const gl2 = new T.Sprite(glowM.clone()); gl2.material.color.setHex(0xff7a30); gl2.material.opacity = 0.35; gl2.scale.setScalar(7); pg.add(gl2);
+    // Tripo 머리
+    const url = (globalThis.__glbMap || {})['dragonhead.glb'] || `${assetBase}theme5/dragonhead.glb?v=1`;
+    new GLTFLoader(LM).load(url, (gl) => {
+      let src = null; gl.scene.traverse((o) => { if (o.isMesh && !src) src = o; });
+      if (!src) return;
+      // 모델: 높이 1 · 바닥(y=0) = 목 잘린 면 · 주둥이 = -X. 목 바닥 가운데를 몸통 끝에 붙이고, 주둥이를 여의주 쪽(수평)으로
+      const geo = src.geometry.clone(), pa = geo.attributes.position; let bx = 0, bz = 0, bn = 0;
+      for (let i = 0; i < pa.count; i++) if (pa.getY(i) < 0.04) { bx += pa.getX(i); bz += pa.getZ(i); bn++; }
+      bx = bn ? bx / bn : 0; bz = bn ? bz / bn : 0;
+      geo.translate(-bx, -0.03, -bz); geo.scale(DRAGON_HEAD.h, DRAGON_HEAD.h, DRAGON_HEAD.h);
+      const hm = src.material; hm.metalness = 0.6; hm.roughness = 0.38; if (hm.map) { hm.emissiveMap = hm.map; hm.emissive = new T.Color(0xffffff); hm.emissiveIntensity = 0.2; }
+      for (const h of heads) {
+        const m = new T.Mesh(geo, hm); m.castShadow = true; m.name = 't5-dragon-head';
+        m.position.copy(h.p); m.rotation.y = Math.atan2(h.dz, -h.dx); G.add(m);
+      }
+      codeHeads.visible = false;
+    }, undefined, () => {});
+    dragonTick = (t) => { if (!G.visible) return; dU.uT.value = t; pg.rotation.y = t * 0.6; const s = 1 + Math.sin(t * 2.3) * 0.08; gl1.scale.setScalar(4.2 * s); gl2.scale.setScalar(7 / s); };
+  }
+  let dragonTick = null;
+  const DRAGON_HEAD = { h: 5.4 };
   function fortress() {
     const F = FT, Y = LAY.FY, h1 = F.h1, I = F.inner, hf = F.half, t0 = [1, 0];
     hallTerrace();
@@ -1930,23 +2084,72 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (let k = 0; k <= 8; k++) { const a = -hf + (k * hf * 2) / 8; for (const [x, z] of [[a, -hf - 0.2], [-hf - 0.2, a], [hf + 0.2, a]]) fRed.box([x, 0, z], t0, 0.6, 0.6, h1 - 0.3, 0); }
     // 앞 회랑 (기둥 8개 · 문 앞은 비움 · 천장)
     const pz = hf + 3.4;
-    for (const x of [-13.5, -10, -6.5, -3.1, 3.1, 6.5, 10, 13.5]) { fRed.box([x, 0, pz], t0, 0.64, 0.64, h1 - 0.3, 0); fGold.box([x, 0, pz], t0, 0.86, 0.86, 0.2, 0); circ(LAY.FX + x, LAY.FZ + pz, 0.42, Y + h1, Y - 0.5); }
+    // 가운데 4개 = 용이 감아 오르는 반룡주 (Tripo dragonpillar.glb, 2026-12-11). 모델이 오기 전 · 실패 시엔 붉은 기둥
+    const DP = [-6.5, -3.1, 3.1, 6.5], dpFall = new T.Group(); dpFall.name = 't5-dragonpillar-fallback'; FG.add(dpFall);
+    for (const x of [-13.5, -10, -6.5, -3.1, 3.1, 6.5, 10, 13.5]) {
+      circ(LAY.FX + x, LAY.FZ + pz, 0.42, Y + h1, Y - 0.5);
+      if (DP.includes(x)) { const m = new T.Mesh(new T.BoxGeometry(0.64, h1 - 0.3, 0.64), M.red); m.position.set(x, (h1 - 0.3) / 2, pz); dpFall.add(m); continue; }
+      fRed.box([x, 0, pz], t0, 0.64, 0.64, h1 - 0.3, 0); fGold.box([x, 0, pz], t0, 0.86, 0.86, 0.2, 0);
+    }
+    new GLTFLoader(LM).load((globalThis.__glbMap || {})['dragonpillar.glb'] || `${assetBase}theme5/dragonpillar.glb?v=1`, (gl) => {
+      let src = null; gl.scene.traverse((o) => { if (o.isMesh && !src) src = o; });
+      if (!src) return;
+      const k = h1 - 1.1, mt = src.material; mt.metalness = Math.max(mt.metalness, 0.35); if (mt.map) { mt.emissiveMap = mt.map; mt.emissive = new T.Color(0xffffff); mt.emissiveIntensity = 0.22; }
+      const im = new T.InstancedMesh(src.geometry, mt, DP.length), m4 = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(k, k, k);
+      DP.forEach((x, i) => { m4.compose(new T.Vector3(x, 0, pz), q, sc); im.setMatrixAt(i, m4); });
+      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.name = 't5-dragonpillar'; FG.add(im);
+      dpFall.visible = false;
+    }, undefined, () => {});
     fDanc.box([0, 0, pz], t0, hf * 2 - 2.4, 0.7, 1.0, h1 - 1.3);
     fDark.box([0, 0, hf + 1.8], t0, hf * 2 - 2, 3.8, 0.3, h1 - 0.3);
     for (const x of [-9, -3, 3, 9]) { fLanterns.push({ x, y: h1 - 2.3, z: hf + 1.9, s: 1.25 }); fGlow.push(x, h1 - 2.35, hf + 1.9); fGold.box([x, 0, hf + 1.9], t0, 0.03, 0.03, 1.0, h1 - 1.6); }
     // 현판
     { const pl = plaque(FG, TXT.fort, 0, 7.3, hf + 0.06, 0, 6.4, { w: 1024, h: 230, bg: '#1f2a52' }); pickables.push({ mesh: pl, kind: 'info', key: 'hall' }); }
-    // 지붕: 겹처마 (아래 처마는 앞 회랑까지 덮음) + 위층 몸체 + 위 지붕 + 용마루 치미
+    // 지붕 + 위층 (2026-12-11 태현님 요청: 5층 누각으로) — 1층(봉안당) 위에 4개 층
+    //   층마다: 붉은 벽 + 사방 창살 · 붉은 기둥 회랑 · 붉은 난간 툇마루 · 금 공포(두공) 두 줄 · 단청 처마 밑 · 두꺼운 노란 유리기와 처마(끝 금선) · 모서리 등
+    //   맨 위: 팔작(우진각) 지붕 + 용마루 치미
     const lw = hf * 2 + 7.6, ld = hf * 2 + 3.4 + 7.6, lz = 1.7;
-    fRoofs.push({ geo: roofGeo(lw, ld, 4.2, { tMax: 0.46, lift: 1.5 }), x: 0, y: h1, z: lz, ry: 0, mat: 'roofY' });
-    const uy = h1 + 1.2, uw = 23, ud = 24, uh = 3.6;
-    fPlaster.box([0, 0, lz], t0, uw, ud, uh, uy);
-    for (const s of [-1, 1]) { fLat.quad([-uw / 2 + 0.6, uy + 0.6, lz + s * (ud / 2 + 0.03)], [uw / 2 - 0.6, uy + 0.6, lz + s * (ud / 2 + 0.03)], [uw / 2 - 0.6, uy + uh - 0.8, lz + s * (ud / 2 + 0.03)], [-uw / 2 + 0.6, uy + uh - 0.8, lz + s * (ud / 2 + 0.03)], [0, 0, s]); fDanc.box([0, 0, lz + s * (ud / 2 + 0.06)], t0, uw + 0.2, 0.12, 0.6, uy + uh - 0.7); }
-    for (const s of [-1, 1]) fDanc.box([s * (uw / 2 + 0.06), 0, lz], [0, 1], ud + 0.2, 0.12, 0.6, uy + uh - 0.7);
-    fDark.box([0, 0, lz], t0, uw + 0.6, ud + 0.6, 0.3, uy + uh);
-    const rw = uw + 7, rd = ud + 6, rh = 8.2, ridge = 9;
-    fRoofs.push({ geo: roofGeo(rw, rd, rh, { ridge, lift: 1.4 }), x: 0, y: uy + uh + 0.3, z: lz, ry: 0, mat: 'roofY' });
-    ridgeDeco(LAY.FX, LAY.FZ + lz, ridge, Y + uy + uh + 0.3 + rh, 'roofY', 0);
+    roofT5(fRoofs, lw, ld, 4.2, { tMax: 0.46, lift: 1.7 }, 0, h1, lz, 'roofY', 0.5);
+    const TIERS5 = [[23, 24, 4.6, 1.4, 3.0, 3.0], [19.5, 20.5, 4.2, 1.2, 2.8, 2.8], [16, 17, 3.9, 1.1, 2.6, 2.6], [12.5, 13.5, 3.6, 1.0, 2.8, 6.5]];
+    let ty5 = h1 + 1.3;
+    TIERS5.forEach(([w, d, h, bal, ov, rh], i) => {
+      const y0 = ty5, last = i === TIERS5.length - 1, bw = w + bal * 2, bd = d + bal * 2;
+      fPlaster.box([0, 0, lz], t0, w, d, h, y0);
+      for (const s of [-1, 1]) {
+        fLat.quad([-w / 2 + 0.6, y0 + 0.9, lz + s * (d / 2 + 0.03)], [w / 2 - 0.6, y0 + 0.9, lz + s * (d / 2 + 0.03)], [w / 2 - 0.6, y0 + h - 1.1, lz + s * (d / 2 + 0.03)], [-w / 2 + 0.6, y0 + h - 1.1, lz + s * (d / 2 + 0.03)], [0, 0, s]);
+        fLat.quad([s * (w / 2 + 0.03), y0 + 0.9, lz - d / 2 + 0.6], [s * (w / 2 + 0.03), y0 + 0.9, lz + d / 2 - 0.6], [s * (w / 2 + 0.03), y0 + h - 1.1, lz + d / 2 - 0.6], [s * (w / 2 + 0.03), y0 + h - 1.1, lz - d / 2 + 0.6], [s, 0, 0]);
+      }
+      // 공포(두공) 띠: 단청 판 + 금 받침 두 줄 (위로 갈수록 바깥으로)
+      fDanc.box([0, 0, lz], t0, bw + 0.2, bd + 0.2, 0.95, y0 + h - 0.95);
+      for (const [ax, az, L, alongX] of [[0, bd / 2, bw, 1], [0, -bd / 2, bw, 1], [bw / 2, 0, bd, 0], [-bw / 2, 0, bd, 0]]) {
+        const n = Math.round(L / 1.15);
+        for (let k = 0; k <= n; k++) {
+          const o = -L / 2 + (k * L) / n;
+          for (const [yy, len, out] of [[y0 + h - 0.62, 0.7, 0.35], [y0 + h - 0.3, 1.2, 0.6]]) {
+            if (alongX) fGold.box([o, 0, lz + az + Math.sign(az) * out], [0, 1], len, 0.26, 0.26, yy); else fGold.box([ax + Math.sign(ax) * out, 0, lz + o], [1, 0], len, 0.26, 0.26, yy);
+          }
+        }
+      }
+      // 툇마루 + 붉은 난간 + 회랑 기둥
+      fDark.box([0, 0, lz], t0, bw, bd, 0.28, y0);
+      const ry = y0 + 0.28, e = 0.08, rb = { h: 1.0, step: 1.6, B: fRed };
+      balustrade(-bw / 2 + e, lz - bd / 2 + e, bw / 2 - e, lz - bd / 2 + e, ry, rb); balustrade(-bw / 2 + e, lz + bd / 2 - e, bw / 2 - e, lz + bd / 2 - e, ry, rb);
+      balustrade(-bw / 2 + e, lz - bd / 2 + e, -bw / 2 + e, lz + bd / 2 - e, ry, rb); balustrade(bw / 2 - e, lz - bd / 2 + e, bw / 2 - e, lz + bd / 2 - e, ry, rb);
+      const nc = (L) => Math.max(3, Math.round(L / 3.6)), ch = h - 0.95 - 0.28;
+      for (const s of [-1, 1]) {
+        for (let k = 0; k <= nc(bw); k++) { const x = -bw / 2 + 0.5 + (k * (bw - 1.0)) / nc(bw); fRed.box([x, 0, lz + s * (bd / 2 - 0.5)], t0, 0.48, 0.48, ch, ry); fGold.box([x, 0, lz + s * (bd / 2 - 0.5)], t0, 0.62, 0.62, 0.16, ry); }
+        for (let k = 1; k < nc(bd); k++) { const z = lz - bd / 2 + 0.5 + (k * (bd - 1.0)) / nc(bd); fRed.box([s * (bw / 2 - 0.5), 0, z], t0, 0.48, 0.48, ch, ry); fGold.box([s * (bw / 2 - 0.5), 0, z], t0, 0.62, 0.62, 0.16, ry); }
+      }
+      // 처마 + 모서리 등
+      const ew = bw + ov * 2, ed = bd + ov * 2, ey = y0 + h;
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = sx * (bw / 2 + 0.9), z = lz + sz * (bd / 2 + 0.9); fLanterns.push({ x, y: ey - 1.1, z, s: 0.8 }); fGlow.push(x, ey - 1.15, z); }
+      if (!last) { roofT5(fRoofs, ew, ed, rh, { tMax: 0.46, lift: 1.5 }, 0, ey, lz, 'roofY', 0.45); ty5 = ey + 0.95; return; }
+      const ridge = 5.5;
+      roofT5(fRoofs, ew, ed, rh, { ridge, lift: 1.7 }, 0, ey, lz, 'roofY', 0.45);
+      ridgeDeco(LAY.FX, LAY.FZ + lz, ridge, Y + ey + rh, 'roofY', 0);
+      LAY.hallTop = Y + ey + rh; LAY.hallLz = lz;
+    });
+    twinDragons(lz);
     for (const [x, z] of [[-hf - 2.4, -hf - 2.4], [hf + 2.4, -hf - 2.4], [-hf - 2.4, hf + 5.8], [hf + 2.4, hf + 5.8]]) { fLanterns.push({ x, y: h1 - 1.0, z, s: 0.9 }); fGlow.push(x, h1 - 1.05, z); }
     // 실내 천장 판 + 우물반자
     fDark.box([0, 0, 0], t0, I * 2, I * 2, h1 - F.ceil, F.ceil);
@@ -2322,6 +2525,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         const m = new T.Mesh(bg, M[mk] || M.roof); m.castShadow = true; m.receiveShadow = true; m.name = 't5-roof-' + mk; parent.add(m);
       }
     };
+    if (!M.soffitC) { M.soffitC = M.dancheong.clone(); M.soffitC.side = T.DoubleSide; M.goldD = M.gold.clone(); M.goldD.side = T.DoubleSide; }
     roofOf(roofParts, scene); roofOf(fRoofs, FG);
     lanternMeshes(lanternPts, scene); lanternMeshes(fLanterns, FG);
     glowPts.length && glowPoints(glowPts, 2.2, scene, 't5-glow'); if (LAY.gwGlow) glowPoints(LAY.gwGlow, 5.5, scene, 't5-gw-glow'); glowPoints(bulbPts, 0.55, scene, 't5-bulbs'); glowPoints(fGlow, 2.4, FG, 't5-fort-glow');
@@ -2443,6 +2647,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     im.instanceMatrix.needsUpdate = true; im.renderOrder = 2; scene.add(im); AMB.glints = im;
   }
   function ambientTick(t, dt) {
+    if (dragonTick) dragonTick(t);
     if (!AMB.lanterns) return;
     AMB.n++;
     const m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), s = new T.Vector3(), e = new T.Euler();
