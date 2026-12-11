@@ -1858,13 +1858,18 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const gp = glowPoints(SAKURA.slice(0, gN).flatMap(([x, y, z, s]) => [x, y + 4.0 * s, z]), 6, scene, 't5-sakura-glow'); if (gp) { gp.material.color.setHex(0xff8fb8); gp.material.opacity = 0.35; }
     // 거리별: 모델(38m 안) · 단순 벚나무(110m 안) · 카드(그 밖)
     const setOf = new Array(SAKURA.length).fill(null), sets = [];
-    const NEAR = 38 * 38, MID = 110 * 110;
+    // 모델은 가장 가까운 30그루까지만 (나무 하나 약 8천 면)
+    const NEAR = 34 * 34, MID = 110 * 110, CAP = 30, dd = new Float32Array(SAKURA.length), useHi = new Uint8Array(SAKURA.length);
     const relod = () => {
       const la = lo.instanceMatrix.array, ca = cd.instanceMatrix.array; let nl = 0, nc = 0;
       for (const S of sets) S.n = 0;
+      const cand = [];
+      for (let i = 0; i < SAKURA.length; i++) { const s = SAKURA[i]; dd[i] = (s[0] - player.x) ** 2 + (s[2] - player.z) ** 2; useHi[i] = 0; if (dd[i] < NEAR && setOf[i]) cand.push(i); }
+      if (cand.length > CAP) cand.sort((a, b) => dd[a] - dd[b]);
+      for (let k = 0; k < Math.min(CAP, cand.length); k++) useHi[cand[k]] = 1;
       for (let i = 0; i < SAKURA.length; i++) {
-        const s = SAKURA[i], d = (s[0] - player.x) ** 2 + (s[2] - player.z) ** 2, S = setOf[i];
-        if (d < NEAR && S) S.hi.setMatrixAt(S.n++, mats[i]);
+        const d = dd[i], S = setOf[i];
+        if (useHi[i]) S.hi.setMatrixAt(S.n++, mats[i]);
         else if (d < MID) mats[i].toArray(la, nl++ * 16);
         else mats[i].toArray(ca, nc++ * 16);
       }
