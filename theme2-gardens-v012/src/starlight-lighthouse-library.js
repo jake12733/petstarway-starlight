@@ -1887,7 +1887,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   document.body.append(t4Loader);
   // 테마5(만리장성) 로딩창: 테마4 로딩창과 같은 모양, 그림만 시안 03 (2026-12-10)
   const t5Style = document.createElement('style');
-  t5Style.textContent = t3Style.textContent.replaceAll('#lhT3Loader', '#lhT5Loader').replaceAll('assets/theme3/loading-hall-wide.jpg?v=1', 'assets/theme5/loading-china-wide.jpg?v=1').replaceAll('assets/theme3/loading-hall-tall.jpg?v=1', 'assets/theme5/loading-china-tall.jpg?v=1');
+  t5Style.textContent = t3Style.textContent.replaceAll('#lhT3Loader', '#lhT5Loader').replaceAll('assets/theme3/loading-hall-wide.jpg?v=1', 'assets/theme5/loading-china-wide.jpg?v=20261211ld2').replaceAll('assets/theme3/loading-hall-tall.jpg?v=1', 'assets/theme5/loading-china-tall.jpg?v=20261211ld2');
   document.head.append(t5Style);
   const t5Loader = t3Loader.cloneNode(true);
   t5Loader.id = 'lhT5Loader';
