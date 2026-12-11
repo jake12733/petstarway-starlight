@@ -1764,8 +1764,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       ph.parent?.remove(ph); renderer.shadowMap.needsUpdate = true;
     });
     for (const s of [-1, 1]) { meshAdd(new T.CylinderGeometry(0.25, 0.3, 1.1, 8), M.bronze, bx + s * 2.2, by + 0.55, bz + 4.2); glowPts.push(bx + s * 2.2, by + 1.3, bz + 4.2); }
-    // 앞 청동 팔각 등
-    { const lx = cx, lz = cz + d / 2 + P + 4.6; stoneB.box([lx, 0, lz], t0, 1.6, 1.6, 0.5, 0); meshAdd(new T.CylinderGeometry(0.22, 0.26, 1.6, 8), M.bronze, lx, 1.3, lz); meshAdd(new T.CylinderGeometry(0.75, 0.75, 1.0, 8), M.bronze, lx, 2.6, lz); meshAdd(new T.ConeGeometry(1.15, 0.8, 8), M.bronze, lx, 3.5, lz); meshAdd(new T.SphereGeometry(0.2, 8, 6), M.gold, lx, 4.0, lz); glowPts.push(lx, 2.6, lz); circ(lx, lz, 1.0, 4.2); }
+    // 앞 청동 팔각 등 (문 정면을 가리지 않게 오른쪽 옆으로)
+    { const lx = cx + 5.2, lz = cz + d / 2 + P + 3.2; stoneB.box([lx, 0, lz], t0, 1.6, 1.6, 0.5, 0); meshAdd(new T.CylinderGeometry(0.22, 0.26, 1.6, 8), M.bronze, lx, 1.3, lz); meshAdd(new T.CylinderGeometry(0.75, 0.75, 1.0, 8), M.bronze, lx, 2.6, lz); meshAdd(new T.ConeGeometry(1.15, 0.8, 8), M.bronze, lx, 3.5, lz); meshAdd(new T.SphereGeometry(0.2, 8, 6), M.gold, lx, 4.0, lz); glowPts.push(lx, 2.6, lz); circ(lx, lz, 1.0, 4.2); }
     signPost(cx - 9, cz + d / 2 + P + 5, 0, 'daibutsu'); infoBox('daibutsu', cx, 8, cz, w, 16, d);
     NOTREE.push([cx - w / 2 - 3, cx + w / 2 + 3, cz - d / 2 - 3, cz + d / 2 + 9]);
     ROOF_HIDE.push([cx - w / 2 - 2.5, cx + w / 2 + 2.5, cz - d / 2 - 2.5, cz + d / 2 + 2.5, b + ch + 0.4]);
