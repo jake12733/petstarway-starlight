@@ -1968,7 +1968,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const finMat = new T.MeshStandardMaterial({ color: 0xc8401a, roughness: 0.5, metalness: 0.25, emissive: 0x8a1c04, emissiveIntensity: 0.9, side: T.DoubleSide });
     const clawMat = new T.MeshStandardMaterial({ color: 0xf2e6c8, roughness: 0.4, metalness: 0.1 });
     const G = new T.Group(); G.name = 't5-dragons'; FG.add(G);
-    const Rb = 1.4, rad = (t) => t < 0.08 ? 0.1 + (Rb * 0.88 - 0.1) * Math.pow(t / 0.08, 0.8) : t > 0.94 ? Rb * 0.88 + (t - 0.94) / 0.06 * (1.3 - Rb * 0.88) : Rb * (0.88 + 0.12 * Math.sin(Math.PI * (t - 0.08) / 0.86));
+    const Rb = 1.4, rad = (t) => t < 0.08 ? 0.1 + (Rb * 0.88 - 0.1) * Math.pow(t / 0.08, 0.8) : t > 0.94 ? Rb * 0.88 + (t - 0.94) / 0.06 * (DRAGON_HEAD.h * 0.145 - Rb * 0.88) : Rb * (0.88 + 0.12 * Math.sin(Math.PI * (t - 0.08) / 0.86));
     // 높이 y에서 몸통 가운데가 있어야 할 최소 반폭 (x, z)
     const req = (y, R) => {
       let qx = 0, qz = 0;
@@ -2003,7 +2003,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       pts.unshift(f0.clone().addScaledVector(o0, 3.6).addScaledVector(tg0, 2.2).setY(f0.y - 3.4), f0.clone().addScaledVector(o0, 3.0).addScaledVector(tg0, 3.6).setY(f0.y - 2.6), f0.clone().addScaledVector(o0, 1.6).addScaledVector(tg0, 2.5).setY(f0.y - 1.2)); }
     // 7차: 머리는 꼭대기에. 목은 꼭대기 앞 처마 밖으로 빠져 살짝 처졌다가 세로로 고개를 듦 → 큰 머리가 꼭대기 앞 허공에서 들어오는 사람을 내려다보며 노려봄
     { const last = pts[pts.length - 1], X0 = last.x, zt = lz + req(yE - 1.5, Rb)[1] + 3.4;
-      pts.push(new T.Vector3(X0 * 0.7, yE + 0.6, last.z + 1.8), new T.Vector3(X0 * 0.4, yE - 0.8, zt + 0.6), new T.Vector3(X0 * 0.15 - 0.6, yE - 2.2, zt + 2.2), new T.Vector3(-1.0, yE - 1.8, zt + 3.6), new T.Vector3(-1.2, yE - 0.4, zt + 4.1), new T.Vector3(-1.2, yE + 0.6, zt + 4.2)); }
+      // 끝 3점은 머리 모델의 목 축(위로 · 살짝 뒤로)과 같은 방향으로 들어가 머리 목 속에서 끝남
+      const E = new T.Vector3(-1.2, yE + 1.0, zt + 3.6), axW = new T.Vector3(0, 0.97, -0.243);
+      pts.push(new T.Vector3(X0 * 0.7, yE + 0.6, last.z + 1.8), new T.Vector3(X0 * 0.4, yE - 0.8, zt + 0.6), new T.Vector3(X0 * 0.15 - 0.6, yE - 2.6, zt + 2.4), new T.Vector3(-1.1, yE - 3.1, zt + 3.9), E.clone().addScaledVector(axW, -3.2), E.clone().addScaledVector(axW, -1.6), E); }
     const curve = new T.CatmullRomCurve3(pts, false, 'centripetal'), L = curve.getLength(), N = Math.round(L / 0.55), RS = 16;
     const P = [], NN = [], U = [], I = [], F = [], fr = [];
     for (let i = 0; i <= N; i++) {
@@ -2052,9 +2054,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 머리: 앞(광장) 쪽, 살짝 가운데로 · 앞에 여의주
     // 머리 받침(목 밑): 여기서 고개를 돌려 플레이어를 바라봄. 주둥이 = 받침의 -X
     const hp = fr[N].p.clone(), hd = new T.Vector3(0, 0, 1), heads = [{ p: hp, dx: hd.x, dz: hd.z }];
-    const pivot = new T.Group(); pivot.position.copy(hp); pivot.name = 't5-dragon-headpivot'; G.add(pivot);
+    // 머리 모델 목 기준점(모델 좌표, 높이 1 기준): 목 가운데 높이 0.2 지점 = 몸통 끝. 받침은 돌리지 않고, 고개만 셰이더로 꺾음 (목은 몸통과 붙은 채)
+    const HA = new T.Vector3(0.30, 0.20, 0.02).multiplyScalar(DRAGON_HEAD.h);
+    const pivot = new T.Group(); pivot.name = 't5-dragon-headpivot'; G.add(pivot);
     const yaw0 = Math.atan2(hd.z, -hd.x), look = { yaw: yaw0, tilt: 0.3 };
-    pivot.rotation.order = 'YXZ'; pivot.rotation.set(0, look.yaw, look.tilt);
+    pivot.rotation.set(0, yaw0, 0); pivot.position.copy(hp).sub(HA.clone().applyAxisAngle(new T.Vector3(0, 1, 0), yaw0));
+    const HU = { uHR: { value: new T.Matrix3() }, uHJ: { value: new T.Vector3(0.32, 0.42, 0.03).multiplyScalar(DRAGON_HEAD.h) }, uHC: { value: DRAGON_HEAD.h * 0.1 }, uHW: { value: new T.Vector2(0.28, 0.55).multiplyScalar(DRAGON_HEAD.h) } };
+    const hR4 = new T.Matrix4(), hEu = new T.Euler(0, 0, 0, 'YXZ');
     const pearl = hp.clone().add(new T.Vector3(-6.5, DRAGON_HEAD.h * 1.05, 2.5));
     const codeHeads = new T.Group(); pivot.add(codeHeads);
     { const g = new T.Group(); g.position.y = 1.6; g.rotation.y = -Math.PI / 2; codeHeads.add(g);
@@ -2077,7 +2083,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       geo.translate(-bx, -0.03, -bz); geo.scale(DRAGON_HEAD.h, DRAGON_HEAD.h, DRAGON_HEAD.h);
       const hm = src.material; hm.metalness = 0.6; hm.roughness = 0.38; if (hm.map) { hm.emissiveMap = hm.map; hm.emissive = new T.Color(0xffffff); hm.emissiveIntensity = 0.2; }
       rimify(hm, false);
-      // 주둥이를 광장 쪽으로 살짝 숙임
+      // 고개 꺾기: 목 아래(0.28 아래)는 몸통에 붙어 고정, 0.55 위는 완전히 돌아감 · 그 사이는 부드럽게 휨. 목 아래 말린 끝(0.1 아래)은 잘라 몸통이 이어받음
+      { const pb = hm.onBeforeCompile; hm.onBeforeCompile = (sh) => { pb(sh); Object.assign(sh.uniforms, HU);
+          sh.vertexShader = 'uniform mat3 uHR; uniform vec3 uHJ; uniform vec2 uHW; varying float vHy;\n' + sh.vertexShader
+            .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float hw = smoothstep(uHW.x, uHW.y, position.y); objectNormal = normalize(mix(objectNormal, uHR * objectNormal, hw));')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = mix(transformed, uHR * (transformed - uHJ) + uHJ, hw); vHy = position.y;');
+          sh.fragmentShader = 'uniform float uHC; varying float vHy;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n if (vHy < uHC) discard;'); };
+        hm.customProgramCacheKey = () => 'rimhead'; }
       const m = new T.Mesh(geo, hm); m.castShadow = true; m.name = 't5-dragon-head'; pivot.add(m);
       codeHeads.visible = false;
     }, undefined, () => {});
@@ -2096,15 +2108,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const dt = lastT == null ? 0 : Math.min(0.1, t - lastT); lastT = t;
       dU.uT.value = t; pg.rotation.y = t * 0.6;
       // 들어오는 사람 바라보기: 플레이어(눈높이)를 향해 고개(좌우 ±75° · 숙임 -0.15~0.62) · 부드럽게 따라감. 멀면 앞을 보며 천천히 숨쉬듯 흔듦
-      { const px = player.x - LAY.FX, py = player.y + 1.4 - LAY.FY, pz = player.z - LAY.FZ, hx = hp.x, hy = hp.y + DRAGON_HEAD.h * 0.6, hz = hp.z;
+      { const px = player.x - LAY.FX, py = player.y + 1.4 - LAY.FY, pz = player.z - LAY.FZ, hx = hp.x, hy = hp.y + DRAGON_HEAD.h * 0.45, hz = hp.z;
         const dx = px - hx, dz = pz - hz, hd2 = Math.hypot(dx, dz), near = hd2 < 90;
         let ty = near ? Math.atan2(dz, -dx) : yaw0 + Math.sin(t * 0.25) * 0.25, tt = near ? Math.atan2(hy - py, Math.max(2, hd2)) - 0.15 : 0.3 + Math.sin(t * 0.4) * 0.05;
-        let dyaw = Math.atan2(Math.sin(ty - yaw0), Math.cos(ty - yaw0)); dyaw = Math.max(-1.3, Math.min(1.3, dyaw)); ty = yaw0 + dyaw; tt = Math.max(-0.15, Math.min(0.75, tt));
+        let dyaw = Math.atan2(Math.sin(ty - yaw0), Math.cos(ty - yaw0)); dyaw = Math.max(-0.9, Math.min(0.9, dyaw)); ty = yaw0 + dyaw; tt = Math.max(-0.1, Math.min(0.7, tt));
         const k = 1 - Math.exp(-dt * 2.2); let dl = Math.atan2(Math.sin(ty - look.yaw), Math.cos(ty - look.yaw)); look.yaw += dl * k; look.tilt += (tt - look.tilt) * k;
-        // 가까이 오면 고개를 앞으로 쑥 내밀며 노려봄 (최대 3m)
-        const lean = near ? 1.0 * (1 - Math.min(1, hd2 / 60)) : 0; look.lean = (look.lean || 0) + (lean - (look.lean || 0)) * k;
-        pivot.position.set(hp.x - Math.cos(look.yaw) * look.lean, hp.y, hp.z + Math.sin(look.yaw) * look.lean);
-        pivot.rotation.set(0, look.yaw, look.tilt + Math.sin(t * 0.9) * 0.02); } const s = 1 + Math.sin(t * 2.3) * 0.08; gl1.scale.setScalar(4.2 * s); gl2.scale.setScalar(7 / s);
+        // 고개만 꺾어 노려봄 (목은 몸통에 붙은 채)
+        hEu.set(0, Math.atan2(Math.sin(look.yaw - yaw0), Math.cos(look.yaw - yaw0)), look.tilt + Math.sin(t * 0.9) * 0.02); hR4.makeRotationFromEuler(hEu); HU.uHR.value.setFromMatrix4(hR4); } const s = 1 + Math.sin(t * 2.3) * 0.08; gl1.scale.setScalar(4.2 * s); gl2.scale.setScalar(7 / s);
       for (let k = 0; k < NSP; k++) {
         const q = sp[k]; q.s += q.v * dt; if (q.s > 1) q.s -= 1; q.a += q.w * dt;
         const f = fr[Math.min(N, Math.floor(q.s * N))], ca = Math.cos(q.a), sa = Math.sin(q.a), r = f.r + q.r * (0.6 + 0.4 * Math.sin(t * 2 + k));
