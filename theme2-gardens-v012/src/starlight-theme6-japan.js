@@ -129,8 +129,9 @@ export function createJapanCastle({ T, renderer, canvas: cv, notify = () => {}, 
     if (side <= 0) return -8;
     const n = fbm2(x / 520 + 3.1, z / 520 - 1.7), n2 = fbm2(x / 150 + 5, z / 150 - 3);
     const rise = sstep(r0, r0 + 520, r), fall = 1 - 0.3 * sstep(2300, MT.r1, r);
-    const ridge = 1 - Math.abs(n * 2 - 1);
-    return -8 + side * (7.5 + rise * fall * (50 + 340 * ridge * ridge + 80 * n2));
+    const ridge = 1 - Math.abs(n * 2 - 1), rg2 = 1 - Math.abs(fbm2(x / 210 - 7.3, z / 210 + 2.9) * 2 - 1);
+    // 알프스처럼 뾰족한 능선: 큰 능선 위에 날카로운 작은 능선을 얹음
+    return -8 + side * (7.5 + rise * fall * (40 + 300 * Math.pow(ridge, 2.6) + 150 * Math.pow(rg2, 3) * (0.35 + ridge) + 60 * n2));
   }
   // 성곽 바로 바깥 언덕 띠 (서 · 남). 동쪽은 도시라 평지, 북쪽 바다 쪽으로 낮아짐
   const HILL = { x: 118, z1: 122, d0: 46, d1: 300 };
@@ -473,8 +474,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           float sLine=${far ? '125.' : '46.'}+(fb(vWP.xz/70.+2.)-.5)*${far ? '90.' : '34.'};
           float sHigh=smoothstep(sLine-6.,sLine+14.,vWP.y);
           float sCov=sFlat*mix(.22*smoothstep(-2.,4.,vWP.y)*(1.-hForest*.6),1.,sHigh);
-          sCov=max(sCov,smoothstep(sLine+60.,sLine+190.,vWP.y)*(1.-hRock*.35));
-          vec3 snowC=vec3(.78,.84,.96)*(.86+.22*fb(vWP.xz/6.+vec2(3.,1.)));
+          sCov=max(sCov,smoothstep(sLine+60.,sLine+190.,vWP.y)*(1.-hRock*.6));
+          sCov*=1.-smoothstep(.5,.85,hSlope+(fb(vWP.xz/9.+vec2(vWP.y/14.,0.))-.5)*.5)*.85;
+          vec3 snowC=vec3(.8,.84,.92)*(.8+.3*fb(vWP.xz/6.+vec2(3.,1.)));
           hCol=mix(hCol,snowC,clamp(sCov*(1.-hForest*hCan*mix(.85,.35,sHigh)),0.,1.));
           hCol*=mix(.55,1.,smoothstep(-8.,40.,vWP.y));
           diffuseColor.rgb=hCol*1.15;`)
@@ -2015,7 +2017,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       hg.setAttribute('color', new T.Float32BufferAttribute(hcol, 3));
       const hm = new T.Mesh(hg, hillMaterial(false)); hm.receiveShadow = true; hm.name = 't5-hills'; scene.add(hm);
     }
-    const N = 120, S = 6800 / N, pos = [], col = [], idx = [];
+    const N = 160, S = 6800 / N, pos = [], col = [], idx = [];
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = -3400 + i * S, z = -3400 + j * S, r = Math.hypot(x, z); pos.push(x, r < mR0(z) + 40 ? -6 : mountH(x, z), z); }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, c2 = a + N + 1, d = c2 + 1; const x = -3400 + (i + 0.5) * S, z = -3400 + (j + 0.5) * S; if (Math.hypot(x, z) < mR0(z) - 20) continue; if (Math.max(pos[a * 3 + 1], pos[b * 3 + 1], pos[c2 * 3 + 1], pos[d * 3 + 1]) < -1.4) continue; idx.push(a, c2, b, b, c2, d); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
