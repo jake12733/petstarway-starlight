@@ -708,7 +708,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const woodB = new GB(1.4), marbleB = new GB(1.6), plasterB = new GB(2.2), granB = new GB(4.8), earthB = new GB(2.4), tileYB = new GB(1.1), tileBB = new GB(1.1), dancB = new GB(4), latB = new GB(2.2), ironB = new GB(1), concB = new GB(3);
   const showSlots = [];
   let burnerMesh = null;
-  const pavInfo = {};
+  const pavInfo = {}, pavShells = {};
   // 정자(안내데스크 · 추억 공방). ry = 돌림 (앞 = 지역 -z). 지역 좌표 → 세계 좌표 L()
   function pavilion(cx, cz, kind, ry = 0) {
     const Y = 0, pw = C.pav.w, pd = C.pav.d, b = C.pav.base, G = new T.Group(); G.position.set(cx, Y, cz); G.rotation.y = ry; scene.add(G);
@@ -724,13 +724,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { const r = rectL(-pw / 2 - 0.3, pw / 2 + 0.3, -pd / 2 - 0.3, pd / 2 + 0.3); FLOORS.push({ k: 'rect', x0: r[0], x1: r[1], z0: r[2], z1: r[3], y: b }); }
     const ch = 3.25, top = Y + b + ch;
     const colX = [-pw / 2 + 0.3, -pw / 6, pw / 6, pw / 2 - 0.3], colZ = [-pd / 2 + 0.3, pd / 2 - 0.3];
-    for (const x of colX) for (const z of colZ) { bx(redB, x, z, tX, 0.3, 0.3, ch, Y + b); bx(goldB, x, z, tX, 0.42, 0.42, 0.14, Y + b); const [wx, wz] = L(x, z); circ(wx, wz, 0.24, top + 0.4); }
-    for (const z of colZ) { bx(redB, 0, z, tX, pw - 0.2, 0.26, 0.42, top - 0.42); bx(dancB, 0, z, tX, pw - 0.2, 0.3, 0.2, top - 0.62); bx(goldB, 0, z, tX, pw - 0.2, 0.28, 0.08, top - 0.5); }
-    for (const x of [colX[0], colX[3]]) bx(redB, x, 0, tZ, pd - 0.2, 0.26, 0.42, top - 0.42);
-    bx(darkB, 0, 0, tX, pw + 0.4, pd + 0.4, 0.25, top);
-    roofParts.push({ geo: roofGeo(pw + 2.8, pd + 2.6, 2.7, { ridge: pw - pd + 1.6, lift: 0.75 }), x: cx, y: top + 0.25, z: cz, ry, mat: 'roofG' });
+    // 기둥 · 보 · 지붕(껍데기)은 따로 모아 둠: Tripo 정자 모델이 오면 숨김 (pavModels)
+    const PS = { red: new GB(1.2), gold: new GB(1), danc: new GB(4), dark: new GB(2.4), roofs: [], circ: [] }; pavShells[kind] = PS;
+    for (const x of colX) for (const z of colZ) { bx(PS.red, x, z, tX, 0.3, 0.3, ch, Y + b); bx(PS.gold, x, z, tX, 0.42, 0.42, 0.14, Y + b); const [wx, wz] = L(x, z); circ(wx, wz, 0.24, top + 0.4); PS.circ.push(CIRC[CIRC.length - 1]); }
+    for (const z of colZ) { bx(PS.red, 0, z, tX, pw - 0.2, 0.26, 0.42, top - 0.42); bx(PS.danc, 0, z, tX, pw - 0.2, 0.3, 0.2, top - 0.62); bx(PS.gold, 0, z, tX, pw - 0.2, 0.28, 0.08, top - 0.5); }
+    for (const x of [colX[0], colX[3]]) bx(PS.red, x, 0, tZ, pd - 0.2, 0.26, 0.42, top - 0.42);
+    bx(PS.dark, 0, 0, tX, pw + 0.4, pd + 0.4, 0.25, top);
+    PS.roofs.push({ geo: roofGeo(pw + 2.8, pd + 2.6, 2.7, { ridge: pw - pd + 1.6, lift: 0.75 }), x: cx, y: top + 0.25, z: cz, ry, mat: 'roofG' });
     obsL(-pw / 2 - 1.4, pw / 2 + 1.4, -pd / 2 - 1.3, pd / 2 + 1.3, 1e9, top - 0.2);
-    plaque(G, TXT[kind], 0, b + ch - 0.05 - 0.38, -pd / 2 + 0.12, Math.PI, 2.6, { w: 1024, h: 300, bg: kind === 'desk' ? '#2a2350' : '#3d1d1a' });
+    PS.plaque = plaque(G, TXT[kind], 0, b + ch - 0.05 - 0.38, -pd / 2 + 0.12, Math.PI, 2.6, { w: 1024, h: 300, bg: kind === 'desk' ? '#2a2350' : '#3d1d1a' }); PS.G = G;
     const hitBox = (w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), M.hit); m.position.set(x, y, z); G.add(m); pickables.push({ mesh: m, kind }); };
     const staff = (color, x, z, lab) => {
       try { const st = measuredCharacter(1.65 * 0.9, color); G.add(st.g); st.place(x, b, z); st.update?.(0, 0, 0, 0); G.updateMatrixWorld(true); st.anchorFeet?.(Y + b); st.g.rotation.y = Math.PI; st.g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); const tg = nameSprite(() => lab[langIdx()] || lab[0]); tg.material.depthTest = true; st.g.add(tg); staffList.push(st); } catch (e) { console.warn('[theme6] staff', e); }
@@ -1309,6 +1311,30 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   // Tripo 가게 모델 2종 (2026-12-11 태현님 요청 "tripo로 작업해서 넣어줘"): A 화과자 가게 · B 우산과 부채 가게.
   // 모델 앞(열린 쪽) = +Z, 용마루 = X축. 16칸에 A · B 번갈아 세우고, 모델이 오면 코드로 만든 가게(NKG)는 숨김. 못 불러오면 NKG가 그대로 보임
+  // 안내데스크 · 추억 공방 정자: Tripo 모델 (2026-12-11 태현님 요청, 서로 다른 디자인)
+  // pavdesk = 히노키 기둥 · 쇼지 벽 · 회색 기와 팔작지붕 찻집풍, pavshop = 교토 마치야풍 공방(검은 격자 · 흰 회벽 · 눈 덮인 맞배지붕)
+  // 모델 앞(열린 쪽) = 모델 +Z, 바닥 높이 · 앞 처마 높이는 너비 1 기준으로 잼. 모델이 오면 코드 기둥 · 지붕은 숨김
+  const PAV_MODEL = { desk: { f: 'pavdesk.glb', floor: 0.0553, eave: 0.462, midPosts: true }, shop: { f: 'pavshop.glb', floor: 0.0738, eave: 0.502, midPosts: false } };
+  function pavModels() {
+    for (const [kind, P] of Object.entries(PAV_MODEL)) {
+      const PS = pavShells[kind]; if (!PS || !PS.G) continue;
+      jpModel(P.f).then((m) => {
+        if (!m) return;
+        const g = m.geometry.clone(); g.computeBoundingBox(); const bb = g.boundingBox; g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+        const sx = bb.max.x - bb.min.x, sz = bb.max.z - bb.min.z, kx = (C.pav.w + 0.6) / sx, kz = (C.pav.d + 0.6) / sz, ky = (kx + kz) / 2;
+        const b = C.pav.base, yoff = b + 0.04 - P.floor * ky;
+        const mt = m.material; mt.roughness = 0.82; mt.metalness = 0; if (mt.map) { mt.emissiveMap = mt.map; mt.emissive = new T.Color(0xffffff); mt.emissiveIntensity = 0.28; } mt.side = T.DoubleSide;
+        const mesh = new T.Mesh(g, mt); mesh.scale.set(kx, ky, kz); mesh.position.set(0, yoff, 0); mesh.rotation.y = Math.PI; mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 't6-pav-' + kind;
+        PS.G.add(mesh);
+        PS.modelOk = true; if (PS.group) PS.group.visible = false;
+        // 간판은 앞 처마 바로 아래로
+        if (PS.plaque) PS.plaque.position.y = Math.max(PS.plaque.position.y, yoff + P.eave * ky - 0.5);
+        // 가운데 앞기둥이 없는 모델이면 보이지 않는 기둥 충돌을 없앰
+        if (!P.midPosts) for (const c of PS.circ) { const [lx] = pavInfo[kind].toLocal(c[0], c[1]); if (Math.abs(lx) < C.pav.w / 2 - 1) c[2] = 0; }
+        renderer.shadowMap.needsUpdate = true;
+      });
+    }
+  }
   function nakamiseModels() {
     if (!NK_SHOPS.length) return;
     Promise.all([jpModel('nakamisea.glb'), jpModel('nakamiseb.glb')]).then(([a, b]) => {
@@ -2974,6 +3000,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       }
     };
     roofOf(roofParts, scene); roofOf(fRoofs, FG);
+    for (const [k, PS] of Object.entries(pavShells)) { const SG = new T.Group(); SG.name = 't6-pav-shell-' + k; scene.add(SG); add(PS.red, M.red, SG); add(PS.gold, M.gold, SG, false); add(PS.danc, M.dancheong, SG, false); add(PS.dark, M.stoneDark, SG); roofOf(PS.roofs, SG); PS.group = SG; if (PS.modelOk) SG.visible = false; }
     lanternMeshes(lanternPts, scene); lanternMeshes(fLanterns, FG); lanternMeshes(iLanterns, FG, M.chochin, M.sumi);
     add(iHin, M.hinoki, FG, true, 't6-in-hinoki'); add(iDark, M.sumi, FG, true, 't6-in-sumi'); add(iKey, M.keyaki, FG, true, 't6-in-keyaki');
     glowPts.length && glowPoints(glowPts, 2.2, scene, 't5-glow'); if (LAY.gwGlow) glowPoints(LAY.gwGlow, 3.2, scene, 't5-gw-glow'); glowPoints(bulbPts, 0.55, scene, 't5-bulbs'); glowPoints(fGlow, 2.4, FG, 't5-fort-glow');
@@ -3181,6 +3208,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     try { sakuraBuild(); } catch (e) { console.warn('[theme6] sakura', e); }
     try { deerLoad(); } catch (e) { console.warn('[theme6] deer', e); }
   try { nakamiseModels(); } catch (e) { console.warn('[theme6] nakamise models', e); }
+  try { pavModels(); } catch (e) { console.warn('[theme6] pav models', e); }
     try { ambient(); } catch (e) { console.warn('[theme6] ambient', e); }
     try { lakeReflect(); } catch (e) { console.warn('[theme6] lake', e); }
     mist();
