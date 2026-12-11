@@ -1574,9 +1574,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     infoBox('otemon', 0, H + 5, zc, x1 * 2, 10, z1 - z0);
     for (let xx = -24; xx <= 24; xx += 4) glowPts.push(xx, 0.6, z1 + 2.0);
   }
-  // ================= 해자 + 나무 다리 셋 =================
+  // ================= 해자 + 나무 다리 (가운데 하나만, 2026-12-11 태현님 요청) =================
   const MOAT = { x0: -39.5, x1: 39.5, z0: 42, z1: 46.4 };
-  const BRIDGES = [[0, 3.4], [-19, 1.9], [19, 1.9]];
+  const BRIDGES = [[0, 3.4]];
   function moat() {
     const m = MOAT, lvl = -0.55, dep = 1.6;
     HOLES.push(m);
