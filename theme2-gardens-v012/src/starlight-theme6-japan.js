@@ -1740,7 +1740,26 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       obs(Math.min(xa, xb), Math.max(xa, xb), zf - 0.45, zf + 0.2, b + ch + 1, b - 1);
     }
     plasterB.box([cx, 0, cz + d / 2 - 0.15], t0, openW, 0.28, 1.4, b + ch - 1.4);
-    darkB.box([cx, 0, cz], t0, w, d, 0.3, b + ch);
+    // 천장: 대불 위는 한 단 높인 우물천장 (대불 광배가 천장에 잘리지 않게, 2026-12-11 태현님 요청)
+    {
+      const ox = 4.6, oz = 3.4, zc = cz - 1.2, Y0 = b + ch, Y1 = Y0 + 1.9, zf = cz + d / 2, zb = cz - d / 2;
+      darkB.box([cx, 0, (zc + oz + zf) / 2], t0, w, zf - zc - oz, 0.3, Y0);
+      darkB.box([cx, 0, (zb + zc - oz) / 2], t0, w, zc - oz - zb, 0.3, Y0);
+      for (const s of [-1, 1]) darkB.box([cx + s * (ox + w / 2) / 2, 0, zc], t0, w / 2 - ox, oz * 2, 0.3, Y0);
+      // 안쪽을 향한 벽 4면 + 위 판
+      const xa = cx - ox, xb = cx + ox, za = zc - oz, zb2 = zc + oz;
+      woodB.quad([xa, Y0, za], [xb, Y0, za], [xb, Y1, za], [xa, Y1, za], [0, 0, 1]);
+      woodB.quad([xa, Y0, zb2], [xb, Y0, zb2], [xb, Y1, zb2], [xa, Y1, zb2], [0, 0, -1]);
+      woodB.quad([xa, Y0, za], [xa, Y0, zb2], [xa, Y1, zb2], [xa, Y1, za], [1, 0, 0]);
+      woodB.quad([xb, Y0, za], [xb, Y0, zb2], [xb, Y1, zb2], [xb, Y1, za], [-1, 0, 0]);
+      darkB.quad([xa, Y1, za], [xb, Y1, za], [xb, Y1, zb2], [xa, Y1, zb2], [0, -1, 0]);
+      // 격자 살 + 금색 테
+      for (let k = 1; k < 6; k++) woodB.box([xa + (k * (xb - xa)) / 6, 0, zc], t0, 0.16, oz * 2, 0.22, Y1 - 0.22);
+      for (let k = 1; k < 4; k++) woodB.box([cx, 0, za + (k * (zb2 - za)) / 4], t0, ox * 2, 0.16, 0.22, Y1 - 0.22);
+      for (const s of [-1, 1]) { goldB.box([cx, 0, zc + s * (oz - 0.06)], t0, ox * 2, 0.12, 0.12, Y0 + 0.02); goldB.box([cx + s * (ox - 0.06), 0, zc], t0, 0.12, oz * 2, 0.12, Y0 + 0.02); }
+      // 우물천장 둘레 경사 판 (안에서 보이는 단 차이를 부드럽게)
+      for (const s of [-1, 1]) { woodB.box([cx, 0, zc + s * (oz - 0.25)], t0, ox * 2, 0.5, 0.18, Y0 + 0.9); woodB.box([cx + s * (ox - 0.25), 0, zc], t0, 0.5, oz * 2, 0.18, Y0 + 0.9); }
+    }
     roofParts.push({ geo: roofGeo(w + 5, d + 5, 2.6, { tMax: 0.45, lift: 0.9 }), x: cx, y: b + ch + 0.3, z: cz, mat: 'roofK' });
     const uy = b + ch + 1.2, uw = w - 3, ud = d - 2.4, uh = 4;
     plasterB.box([cx, 0, cz], t0, uw, ud, uh, uy);
