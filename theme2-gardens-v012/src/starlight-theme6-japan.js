@@ -1978,8 +1978,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const shapes = [ell(0, 0.12, 0.1, 0.125), ell(0, 0.29, 0.085, 0.078)];
     if (kind === 'cat') shapes.push(tri([[-0.08, 0.3], [-0.064, 0.395], [-0.018, 0.352]]), tri([[0.08, 0.3], [0.064, 0.395], [0.018, 0.352]]), ell(0.105, 0.03, 0.07, 0.024, 0.3));
     else shapes.push(ell(-0.085, 0.272, 0.03, 0.066, 0.35), ell(0.085, 0.272, 0.03, 0.066, -0.35), ell(0, 0.252, 0.042, 0.032), ell(0.112, 0.075, 0.024, 0.06, -0.5));
-    const parts = shapes.map((sh) => new T.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 2, curveSegments: 12 }).translate(0, 0.045, -0.025));
-    const ped = new T.CylinderGeometry(0.12, 0.135, 0.045, 18).translate(0, 0.0225, 0); ped.userData.ped = true; parts.push(ped);
+    const parts = shapes.map((sh) => new T.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.008, bevelSegments: 1, curveSegments: 4 }).translate(0, 0.045, -0.025));
+    const ped = new T.CylinderGeometry(0.12, 0.135, 0.045, 10, 1, true).translate(0, 0.0225, 0); ped.userData.ped = true; parts.push(ped);
     const P = [], N = [], C = [];
     for (const p of parts) {
       const g = p.index ? p.toNonIndexed() : p, pa = g.attributes.position.array, na = g.attributes.normal.array;
@@ -2335,7 +2335,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const g0 of geos) { const g = g0.index ? g0.toNonIndexed() : g0; P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; }
     const out = new T.BufferGeometry(); out.setAttribute('position', new T.BufferAttribute(P, 3)); out.setAttribute('normal', new T.BufferAttribute(N, 3)); return out;
   }
-  const gCol = new T.Color(), gA = new T.Color(0.5, 0.68, 1.0), gB = new T.Color(0.74, 0.6, 1.0), gW = new T.Color(1.0, 0.8, 0.45);
+  const gCol = new T.Color(), gA = new T.Color(0.36, 0.62, 1.0), gB = new T.Color(0.62, 0.48, 1.0), gW = new T.Color(1.0, 0.8, 0.45);
   function glassPaint(t) {
     for (const G of GLASS) {
       G.list.forEach((n, k) => {
