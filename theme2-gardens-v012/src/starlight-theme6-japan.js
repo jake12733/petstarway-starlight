@@ -1483,7 +1483,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   function jokoro() {
     const bx = C.burner.x, bz = C.burner.z, G = new T.Group(); G.position.set(bx, 0, bz); scene.add(G);
-    for (let k = 0; k < 28; k++) { const a = (k / 28) * Math.PI * 2; stoneB.box([bx + Math.cos(a) * 3.5, 0, bz + Math.sin(a) * 3.5], [-Math.sin(a), Math.cos(a)], 0.74, 0.24, 0.12, 0); }
+    // 둘레 돌 테: 곧은 돌 28개를 둥글게 놓아 모서리가 삐져나오던 것을 → 매끈한 둥근 띠(72칸)로 (2026-12-11 태현님 요청)
+    { const N = 72, r0 = 3.38, r1 = 3.62, h = 0.12, P = (r, a, y) => [bx + Math.cos(a) * r, y, bz + Math.sin(a) * r];
+      for (let k = 0; k < N; k++) { const a0 = (k / N) * Math.PI * 2, a1 = ((k + 1) / N) * Math.PI * 2, am = (a0 + a1) / 2;
+        stoneB.quad(P(r0, a0, h), P(r1, a0, h), P(r1, a1, h), P(r0, a1, h), [0, 1, 0]);
+        stoneB.quad(P(r1, a0, 0), P(r1, a1, 0), P(r1, a1, h), P(r1, a0, h), [Math.cos(am), 0, Math.sin(am)]);
+        stoneB.quad(P(r0, a0, 0), P(r0, a1, 0), P(r0, a1, h), P(r0, a0, h), [-Math.cos(am), 0, -Math.sin(am)]); } }
     const base = new T.Mesh(new T.CylinderGeometry(1.5, 1.65, 0.5, 8), M.stoneDark); base.position.y = 0.25; G.add(base);
     const prof = [[0, 0], [0.5, 0], [0.95, 0.15], [1.15, 0.55], [1.1, 0.75], [1.22, 0.8], [0, 0.8]].map(([x, y]) => new T.Vector2(x, y));
     const bowl = new T.Mesh(new T.LatheGeometry(prof, 24), M.bronze); bowl.position.y = 0.72; G.add(bowl);
