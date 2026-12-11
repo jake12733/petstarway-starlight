@@ -550,15 +550,16 @@ const SIGNS = {
     g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(label, x + fs * 1.5, y + bh / 2 + 1);
     if (video) { g.fillStyle = '#ff4d6d'; g.beginPath(); g.arc(x + bw - fs * 0.75, y + bh / 2, fs * 0.28, 0, Math.PI * 2); g.fill(); }
   }
-  function pEnd(g, w, h, t, lt, key, pal = PAL[0]) {
+  function pEnd(g, w, h, t, lt, key, pal = PAL[0], fa = 1) {
     const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, pal[0]); gr.addColorStop(1, pal[1]); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 26; i++) { const a = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.7 + i * 1.3)); g.fillStyle = `rgba(255,240,210,${a})`; g.fillRect((i * 0.381 % 1) * w, (i * 0.617 % 1) * h, 2, 2); }
+    // 별가루: 빠르게 번쩍이지 않게 천천히 은은하게 (2026-12-11)
+    for (let i = 0; i < 26; i++) { const a = (0.55 + 0.25 * Math.sin(t * 0.5 + i * 1.3)) * fa; g.fillStyle = `rgba(255,240,210,${a})`; g.fillRect((i * 0.381 % 1) * w, (i * 0.617 % 1) * h, 2, 2); }
     // 별 · 로고 · 문구 · 주소를 위아래로 쌓아서 가운데 정렬 (칸 모양마다 겹치지 않게)
-    const m = Math.min(w, h), k = Math.min(1, lt / 0.6), wide = w > h * 1.3;
+    const m = Math.min(w, h), k = Math.min(1, lt / 1.0) * fa, wide = w > h * 1.3;
     const tf = Math.round(Math.min(m * (wide ? 0.2 : 0.17), w * 0.16)), fs = Math.round(Math.min(m * (wide ? 0.08 : 0.072), w * 0.075)), uf = Math.round(fs * 0.8), sr = m * (wide ? 0.11 : 0.1);
     g.font = pFont(700, fs); const lines = pWrap(g, pTxt(key), w * 0.86).slice(0, 3);
     const gap = fs * 0.5, total = sr * 2 + gap + tf + gap + lines.length * fs * 1.25 + gap + uf; let y = Math.max(fs * 0.4, (h - total) / 2);
-    g.save(); g.translate(w / 2, y + sr); g.rotate(Math.sin(t) * 0.08); g.shadowColor = pal[2]; g.shadowBlur = 18; star(g, 0, 0, sr * (0.6 + 0.4 * k), '#ffd36e'); g.restore();
+    g.save(); g.translate(w / 2, y + sr); g.rotate(Math.sin(t * 0.4) * 0.05); g.shadowColor = pal[2]; g.shadowBlur = 18; star(g, 0, 0, sr * (0.8 + 0.2 * Math.min(1, lt / 1.0)), '#ffd36e'); g.restore();
     y += sr * 2 + gap;
     g.globalAlpha = k; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillStyle = '#fff'; g.font = `900 ${tf}px Georgia, "Pretendard", serif`; g.fillText('PetStarway', w / 2, y + tf / 2, w * 0.92); y += tf + gap;
@@ -567,17 +568,25 @@ const SIGNS = {
     g.fillStyle = 'rgba(255,255,255,.7)'; g.font = pFont(600, uf); g.fillText('petstarway.com', w / 2, y + uf / 2);
     g.globalAlpha = 1; g.textAlign = 'left';
   }
+  // 영상 광고 (2026-12-11 깜빡임 수정): 장면 5.2초 + 끝 화면 4초, 모든 장면 전환(마지막 장면 → 끝 화면 포함)을 1.3초 부드러운 크로스페이드로.
+  // 문구는 자기 사진과 함께 사라지고 나타나서 뚝 끊기지 않음. 진행바는 처음으로 돌아갈 때 튀어서 제거.
   function drawClip(g, w, h, t, clip) {
-    const SH = 3.6, END = 3.4, n = clip.shots.length, total = n * SH + END, ct = ((t % total) + total) % total, i = Math.floor(ct / SH);
-    if (i >= n) pEnd(g, w, h, t, ct - n * SH, clip.end, clip.pal);
-    else {
-      const [id, cap] = clip.shots[i], lt = ct - i * SH;
-      pShot(g, w, h, id, lt, SH, i);
-      if (lt < 0.5) { g.globalAlpha = 1 - lt / 0.5; if (i > 0) pShot(g, w, h, clip.shots[i - 1][0], lt + SH, SH, i - 1); else pEnd(g, w, h, t, END, clip.end, clip.pal); g.globalAlpha = 1; }
-      const ca = Math.min(1, Math.max(0, (lt - 0.35) / 0.4)); pCaption(g, w, h, pTxt(cap), ca, (1 - ca) * h * 0.06);
-    }
+    const SH = 5.2, END = 4.0, XF = 1.3, n = clip.shots.length, total = n * SH + END, ct = ((t % total) + total) % total;
+    const segs = n + 1, si = ct < n * SH ? Math.floor(ct / SH) : n, st = si < n ? si * SH : n * SH, lt = ct - st;
+    const seg = (k, lt2, a) => {
+      if (a <= 0.002) return;
+      g.globalAlpha = a;
+      if (k >= n) pEnd(g, w, h, t, lt2, clip.end, clip.pal, a);
+      else { pShot(g, w, h, clip.shots[k][0], lt2, SH, k); g.globalAlpha = 1; pCaption(g, w, h, pTxt(clip.shots[k][1]), a, 0); }
+      g.globalAlpha = 1;
+    };
+    const prev = (si + segs - 1) % segs, prevDur = prev < n ? SH : END;
+    if (lt < XF) {
+      const x = lt / XF, a = x * x * (3 - 2 * x);
+      seg(prev, prevDur + lt, 1);
+      seg(si, lt, a);
+    } else seg(si, lt, 1);
     pBadge(g, w, h, true);
-    g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, h - 4, w, 4); g.fillStyle = '#ff4d6d'; g.fillRect(0, h - 4, w * ct / total, 4);
   }
   // 사진 광고 4가지 모양: 0 = 사진 + 아래 문구, 1 = 사진 + 아래 로고 띠, 2 = (가로) 사진 왼쪽 + 글 패널 오른쪽, 3 = 바탕색 + 위 문구 + 금테 사진 액자
   function drawStatic(g, w, h, p) {
@@ -641,7 +650,7 @@ const SIGNS = {
       }
       const L = { c, g: c.getContext('2d'), tex, prog, seed: k, dirty: false, mat: new T.MeshBasicMaterial({ map: tex, color: 0xf2f2f2, toneMapped: false, fog: true }) };
       ledCanvases.push(L); (video ? ledVideo : ledStatic).push(L); drawLed(L, 0); if (prog.img && promoImg[prog.img]) L.dirty = true;
-      o.material = L.mat; o.castShadow = false; o.receiveShadow = false; ledScreens.push(o); pickables.push({ mesh: o, kind: 'led' });
+      o.material = L.mat; L.mesh = o; o.castShadow = false; o.receiveShadow = false; ledScreens.push(o); pickables.push({ mesh: o, kind: 'led' });
       k++;
     });
   }
@@ -650,10 +659,24 @@ const SIGNS = {
     try { if (o.prog.clip) drawClip(g, w, h, t + o.seed * 2.3, o.prog.clip); else drawStatic(g, w, h, o.prog); } catch (e) {}
     g.restore(); g.fillStyle = 'rgba(0,0,0,.06)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1); o.tex.needsUpdate = true;
   }
-  // 한 프레임에: 그림 광고는 새로 불러온 것만 2장까지, 영상은 2장씩 돌아가며
+  // 한 프레임에: 그림 광고는 새로 불러온 것만 4장까지.
+  // 영상 (2026-12-11 깜빡임 수정): 예전엔 14개를 2개씩 돌려 칸마다 초당 몇 번만 바뀌어 전환이 뚝뚝 끊겨 깜빡여 보였음.
+  // 이제 화면에 보이는 영상 칸만 골라 프레임당 4개까지, 칸마다 1/20초에 한 번 갱신. 안 보이는 칸은 2초에 한 번만.
+  const ledFr = new T.Frustum(), ledPM = new T.Matrix4(), ledSph = new T.Sphere();
   function ledUpdate(t) {
     let n = 0; for (const o of ledStatic) { if (o.dirty) { o.dirty = false; drawLed(o, t); if (++n >= 4) break; } }
-    for (let i = 0; i < Math.min(2, ledVideo.length); i++) drawLed(ledVideo[(ledTick++) % ledVideo.length], t);
+    if (!ledVideo.length) return;
+    ledPM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); ledFr.setFromProjectionMatrix(ledPM);
+    let done = 0;
+    for (let i = 0; i < ledVideo.length && done < 4; i++) {
+      const o = ledVideo[(ledTick + i) % ledVideo.length], m = o.mesh;
+      let vis = true;
+      if (m) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); ledSph.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld); vis = m.visible !== false && ledFr.intersectsSphere(ledSph); }
+      const gap = vis ? 0.05 : 2.0;
+      if (o.last != null && t - o.last < gap && t >= o.last) continue;
+      o.last = t; drawLed(o, t); done++;
+    }
+    ledTick = (ledTick + Math.max(1, done)) % ledVideo.length;
   }
 
   // 언어 바꾸면: 그림 광고 전광판은 전부 다시 그리기 표시 + 명패 · 간판 · 이름표 즉시 다시 그림 (2026-12-09)
