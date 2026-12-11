@@ -7,7 +7,7 @@
 // 실제 상표 · 로고 · 글자 그림 없음. 좌표: x 동쪽, y 위, z 남쪽(+z = 입구 쪽). 단위 m.
 // 걷기 · 카메라 · 봉안당 실내 · 안내데스크 지도 보기 · 자리 이동은 테마5와 같은 방식.
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
-import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader } from './gltf-loader.js?v=20261210pf1';
 import { Water } from '../vendor/jsm/objects/Water.js';
 
 export const JAPAN = {
@@ -2062,7 +2062,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     M.sumi ||= new T.MeshStandardMaterial({ color: 0x2a211b, roughness: 0.38, metalness: 0.05 });
     M.keyaki ||= new T.MeshStandardMaterial({ color: 0x7a5234, roughness: 0.6 });
     M.chochin ||= new T.MeshStandardMaterial({ color: 0xfff4e2, emissive: 0xffdcaa, emissiveIntensity: 1.05, roughness: 0.8 });
-    { const tt = tatamiTex(); tt.repeat.set((I * 2) / 2.7, (I * 2) / 2.7); const tm = new T.Mesh(new T.PlaneGeometry(I * 2, I * 2), new T.MeshStandardMaterial({ map: tt, roughness: 0.92 })); tm.rotation.x = -Math.PI / 2; tm.position.y = 0.006; tm.receiveShadow = true; tm.name = 't6-tatami'; FG.add(tm); }
+    { const tt = tatamiTex(); tt.repeat.set((I * 2) / 2.7, (I * 2) / 2.7); const tm = new T.Mesh(new T.PlaneGeometry(I * 2, I * 2), new T.MeshStandardMaterial({ map: tt, roughness: 0.92 })); tm.rotation.x = -Math.PI / 2; tm.position.y = 0.03; tm.receiveShadow = true; tm.name = 't6-tatami'; FG.add(tm); }
     { const c = new T.Mesh(new T.PlaneGeometry(I * 2, I * 2), new T.MeshStandardMaterial({ map: cofferTex(), roughness: 0.7, emissive: 0x2a1a10, emissiveIntensity: 0.3 })); c.rotation.x = Math.PI / 2; c.position.y = F.ceil - 0.02; FG.add(c); }
     // 실내 벽 마감
     {
@@ -2142,13 +2142,47 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       iDark.box([gx0 - 0.1, 0, gcz], [0, 1], gd, 0.2, 0.26, 0); iDark.box([gx1 + 0.1, 0, gcz], [0, 1], gd, 0.2, 0.26, 0);
       const rg = new T.DodecahedronGeometry(1, 0);
       for (const [rx, rz, rr] of rocks) { const r = new T.Mesh(rg, M.stoneDark); r.scale.set(rr * 1.25, rr * 0.75, rr); r.rotation.y = rx * 2.1; r.position.set(rx, 0.2 + rr * 0.3, rz); r.castShadow = true; FG.add(r); }
-      // 수양 벚나무 (테마6 3D 모델) · 천장 아래 높이
-      jpModel('shidare.glb').then((m) => {
-        if (!m) return;
-        const tg = normGeo(m, 5.3); tg.computeBoundingBox(); const b = tg.boundingBox, wMax = Math.max(b.max.x - b.min.x, b.max.z - b.min.z); if (wMax > 5.6) { const k = 5.6 / wMax; tg.scale(k, 1, k); }
-        const tm = new T.Mesh(tg, m.material); tm.position.set(0.1, 0.2, -1.25); tm.rotation.y = 0.6; tm.castShadow = true; tm.name = 't6-memorial-sakura'; FG.add(tm);
-        pickables.push({ mesh: tm, kind: 'star' });
-      });
+      // 별빛 수양 벚나무 (코드로 만든 나무): 굵은 줄기 → 활처럼 휜 가지 5개 → 가지에서 늘어진 꽃 줄기
+      {
+        const TX = 0.1, TZ = -1.2, Y0 = 0.2, tr = (() => { let q = 77; return () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296); })();
+        const bark = new GB(1.2), P = [];
+        const curve = (pts, r0, r1) => { for (let k = 0; k < pts.length - 1; k++) beam(bark, pts[k], pts[k + 1], r0 + (r1 - r0) * (k / (pts.length - 1))); };
+        const trunk = [[TX, Y0, TZ], [TX + 0.12, Y0 + 0.9, TZ + 0.05], [TX - 0.05, Y0 + 1.8, TZ - 0.08], [TX + 0.05, Y0 + 2.5, TZ]];
+        curve(trunk, 0.26, 0.17);
+        const top = trunk[trunk.length - 1];
+        for (let k = 0; k < 6; k++) {
+          const ang = k * (Math.PI * 2 / 6) + tr() * 0.5, R = 1.7 + tr() * 0.6, up = 1.2 + tr() * 0.6, ca = Math.cos(ang), sa = Math.sin(ang);
+          const pts = []; for (let j = 0; j <= 6; j++) { const t = j / 6, rr = R * t, yy = top[1] + Math.sin(t * Math.PI * 0.85) * up - t * t * 0.4; pts.push([top[0] + ca * rr, yy, top[2] + sa * rr]); }
+          curve(pts, 0.12, 0.035);
+          // 가지 위 꽃 무더기 + 늘어진 꽃 줄기
+          for (let j = 1; j <= 6; j++) {
+            const p = pts[j];
+            for (let c = 0; c < 6; c++) P.push([p[0] + (tr() - 0.5) * 0.55, p[1] + (tr() - 0.3) * 0.35, p[2] + (tr() - 0.5) * 0.55, 0.11 + tr() * 0.07]);
+            const nStr = 3 + Math.floor(tr() * 3);
+            for (let q = 0; q < nStr; q++) {
+              let x = p[0] + (tr() - 0.5) * 0.5, z = p[2] + (tr() - 0.5) * 0.5, y = p[1] - 0.05; const len = Math.min(y - (Y0 + 0.75), 1.2 + tr() * 2.4);
+              const dx = (x - TX) * 0.03, dz = (z - TZ) * 0.03;
+              for (let d = 0; d < len; d += 0.13 + tr() * 0.05) { P.push([x + Math.sin(d * 2.3 + q) * 0.03, y - d, z + Math.cos(d * 2.1 + q) * 0.03, (0.085 + tr() * 0.05) * (1 - (d / len) * 0.45)]); x += dx; z += dz; }
+            }
+          }
+        }
+        // 꼭대기 꽃 지붕
+        for (let c = 0; c < 70; c++) { const a2 = tr() * 6.283, r2 = tr() * 1.3; P.push([top[0] + Math.cos(a2) * r2, top[1] + 0.6 + tr() * 0.9 - r2 * 0.25, top[2] + Math.sin(a2) * r2, 0.13 + tr() * 0.08]); }
+        const bm = new T.Mesh(bark.geo(), new T.MeshStandardMaterial({ color: 0x3b2c26, roughness: 0.85 })); bm.castShadow = true; bm.name = 't6-sakura-bark'; FG.add(bm);
+        GBS.splice(GBS.indexOf(bark), 1);
+        const bg = new T.IcosahedronGeometry(1, 0);
+        const blos = new T.InstancedMesh(bg, new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, emissive: 0xff8fb4, emissiveIntensity: 0.32 }), P.length);
+        const m4 = new T.Matrix4(), q4 = new T.Quaternion(), e4 = new T.Euler(), v4 = new T.Vector3(), s4 = new T.Vector3(), c4 = new T.Color();
+        const PINK = [0xffd3e0, 0xf7b6c9, 0xffe6ee, 0xf2a2bb, 0xfbc4d4];
+        P.forEach(([x, y, z, r], i) => { e4.set(tr() * 3, tr() * 3, tr() * 3); q4.setFromEuler(e4); v4.set(x, y, z); s4.set(r, r * 0.8, r); m4.compose(v4, q4, s4); blos.setMatrixAt(i, m4); blos.setColorAt(i, c4.setHex(PINK[i % PINK.length])); });
+        blos.instanceMatrix.needsUpdate = true; blos.instanceColor.needsUpdate = true; blos.computeBoundingSphere(); blos.castShadow = true; blos.name = 't6-memorial-sakura'; FG.add(blos);
+        pickables.push({ mesh: blos, kind: 'star' });
+        // 모래 위 떨어진 꽃잎
+        const pg = new T.CircleGeometry(1, 5); pg.rotateX(-Math.PI / 2);
+        const pet = new T.InstancedMesh(pg, new T.MeshStandardMaterial({ color: 0xffd6e2, roughness: 0.9, emissive: 0xff9ec0, emissiveIntensity: 0.2 }), 160);
+        for (let i = 0; i < 160; i++) { const a3 = tr() * 6.283, r3 = 0.4 + Math.sqrt(tr()) * 2.0; e4.set(0, tr() * 6.28, 0); q4.setFromEuler(e4); v4.set(Math.max(-2.5, Math.min(2.5, TX + Math.cos(a3) * r3)), 0.215, Math.max(-3.5, Math.min(1.5, TZ + Math.sin(a3) * r3))); s4.setScalar(0.035 + tr() * 0.025); m4.compose(v4, q4, s4); pet.setMatrixAt(i, m4); }
+        pet.instanceMatrix.needsUpdate = true; pet.computeBoundingSphere(); FG.add(pet);
+      }
       // 나무 밑 은은한 빛 · 떨어진 꽃잎 빛
       for (const [x, y, z] of [[0, 2.4, -1.3], [-1.2, 1.4, -0.6], [1.1, 1.6, -2.0], [0.6, 3.4, -1.0]]) fGlow.push(x, y, z);
       fortRects.push([gx0 - 0.25, gx1 + 0.25, gz0 - 0.25, gz1 + 0.25]);
@@ -2162,8 +2196,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       // 문 → 정원 나무 마루 길
       const plank = canvasTex(128, 512, (g, w, h) => { g.fillStyle = '#b88f60'; g.fillRect(0, 0, w, h); for (let k = 0; k < 4; k++) { g.fillStyle = k % 2 ? '#c29a6a' : '#ae855a'; g.fillRect((k * w) / 4 + 1, 0, w / 4 - 2, h); } g.strokeStyle = 'rgba(90,60,32,.3)'; g.lineWidth = 1; for (let y = 0; y < h; y += 9) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 3); g.stroke(); } g.fillStyle = 'rgba(60,40,20,.6)'; for (let y = 0; y < h; y += 128) g.fillRect(0, y, w, 2); }, 1, 3);
       const L0 = gz1 + 2.0, Lp = I - L0;
-      const pm = new T.Mesh(new T.PlaneGeometry(2.2, Lp), new T.MeshStandardMaterial({ map: plank, roughness: 0.55 })); pm.rotation.x = -Math.PI / 2; pm.position.set(0, 0.018, L0 + Lp / 2); pm.receiveShadow = true; FG.add(pm);
-      for (const sx of [-1.14, 1.14]) iDark.box([sx, 0, L0 + Lp / 2], [0, 1], Lp, 0.08, 0.03, 0);
+      const pm = new T.Mesh(new T.PlaneGeometry(2.2, Lp), new T.MeshStandardMaterial({ map: plank, roughness: 0.55 })); pm.rotation.x = -Math.PI / 2; pm.position.set(0, 0.045, L0 + Lp / 2); pm.receiveShadow = true; FG.add(pm);
+      for (const sx of [-1.14, 1.14]) iDark.box([sx, 0, L0 + Lp / 2], [0, 1], Lp, 0.08, 0.06, 0);
     }
     // 매다는 흰 종이 등(초친) 8개 + 가는 검은 줄
     for (const x of [-8, 0, 8]) for (const z of [-8, 0, 8]) { if (!x && !z) continue; iLanterns.push({ x, y: 6.1, z, s: 1.25, sy: 1.45 }); fGlow.push(x, 6.05, z); iDark.box([x, 0, z], t0, 0.03, 0.03, F.ceil - 6.75, 6.75); }
