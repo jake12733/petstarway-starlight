@@ -2,7 +2,7 @@
 // 태현님 요청: 테마6 일본. 시안 10 = 돌 성벽(이시가키) · 해자로 둘러싼 성곽 안에 일본 명소를 모아 넣은 구성.
 // 안쪽: 가미나리몬 · 나카미세 거리(입구 · 안내데스크 · 추억 공방) → 해자 다리 → 성문 → 천수각(= 별빛 봉안당, 570칸)
 //       서쪽: 오층탑 · 금각사 연못 · 천 개의 도리이 언덕 / 동쪽: 대불전 · 사슴 공원 · 대나무숲 온천
-//       북쪽: 바닷가 산책로 → 바다 위 도리이 / 바깥: 동쪽 네온 도시와 전파탑, 서북쪽 먼 후지산, 서 · 남 숲 언덕
+//       북쪽: 바닷가 산책로 → 바다 위 도리이 / 바깥: 성을 둘러싼 설산(눈 덮인 언덕과 산맥), 서북쪽 먼 후지산 · 벚꽃잎과 눈이 함께 흩날림
 // 모두 이 파일에서 코드로 만듦 (Poly Haven CC0 질감 + 캔버스 그림 + Tripo로 직접 만든 벚나무 · 사슴 · 대불).
 // 실제 상표 · 로고 · 글자 그림 없음. 좌표: x 동쪽, y 위, z 남쪽(+z = 입구 쪽). 단위 m.
 // 걷기 · 카메라 · 봉안당 실내 · 안내데스크 지도 보기 · 자리 이동은 테마5와 같은 방식.
@@ -120,14 +120,15 @@ export function createJapanCastle({ T, renderer, canvas: cv, notify = () => {}, 
   const fbm2 = (x, z) => { let s = 0, a = 0.5; for (let i = 0; i < 5; i++) { s += a * vnoise(x, z); x = x * 2.03 + 17.1; z = z * 2.03 + 9.3; a *= 0.5; } return s; };
   const smooth = (arr, rad) => { const n = arr.length, out = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0, w = 0; for (let k = -rad; k <= rad; k++) { const j = Math.max(0, Math.min(n - 1, i + k)); const wk = 1 - Math.abs(k) / (rad + 1); s += arr[j] * wk; w += wk; } out[i] = s / w; } return out; };
   const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const MT = { r0: 900, r1: 3300 };
+  const MT = { r0: 900, near: 600, r1: 3300 };
+  const mR0 = (z) => MT.near + (MT.r0 - MT.near) * sstep(-40, -260, z);
   const RIVER = { z0: -246, z1: -126.2 };
   function mountH(x, z) {
-    const r = Math.hypot(x, z); if (r < MT.r0) return -0.5;
+    const r = Math.hypot(x, z), r0 = mR0(z); if (r < r0) return -0.5;
     const k = z < 0 ? Math.abs(x) / -z : 9, side = sstep(1.15, 1.9, k);
     if (side <= 0) return -8;
     const n = fbm2(x / 520 + 3.1, z / 520 - 1.7), n2 = fbm2(x / 150 + 5, z / 150 - 3);
-    const rise = sstep(MT.r0, MT.r0 + 560, r), fall = 1 - 0.3 * sstep(2300, MT.r1, r);
+    const rise = sstep(r0, r0 + 520, r), fall = 1 - 0.3 * sstep(2300, MT.r1, r);
     const ridge = 1 - Math.abs(n * 2 - 1);
     return -8 + side * (7.5 + rise * fall * (50 + 340 * ridge * ridge + 80 * n2));
   }
@@ -137,12 +138,12 @@ export function createJapanCastle({ T, renderer, canvas: cv, notify = () => {}, 
   function hillH(x, z) {
     if (z < -150) return 0;
     const d = hillD(x, z); if (d <= HILL.d0 || d >= HILL.d1) return 0;
-    const east = 1 - sstep(60, 150, x); if (east <= 0) return 0;
+    const east = 1.15; // 동쪽(옛 도시 자리)도 설산 언덕
     const t = (d - HILL.d0) / (HILL.d1 - HILL.d0), n = fbm2(x / 90 + 2.3, z / 90 - 4.1), n2 = fbm2(x / 28 - 1, z / 28 + 7);
     const rg = 1 - Math.abs(fbm2(x / 62 + 9.1, z / 62 - 2.3) * 2 - 1), n3 = fbm2(x / 19 + 4.4, z / 19 + 1.9);
     return east * Math.pow(Math.sin(Math.PI * t), 1.5) * (30 + 70 * n + 14 * n2 + 22 * rg * rg * rg + 6 * (n3 - 0.5)) * sstep(-140, -96, z);
   }
-  function groundAt(x, z) { if (Math.hypot(x, z) >= MT.r0) return mountH(x, z); if (z < RIVER.z1) return -2.2; return hillH(x, z); }
+  function groundAt(x, z) { if (Math.hypot(x, z) >= mR0(z)) return mountH(x, z); if (z < RIVER.z1) return -2.2; return hillH(x, z); }
   function makePath(raw, step, passes = 4) {
     let p = []; for (let i = 0; i < raw.length; i += 2) p.push([raw[i], raw[i + 1]]);
     for (let k = 0; k < passes; k++) { const q = [p[0]]; for (let i = 1; i < p.length - 1; i++) q.push([(p[i - 1][0] + 2 * p[i][0] + p[i + 1][0]) / 4, (p[i - 1][1] + 2 * p[i][1] + p[i + 1][1]) / 4]); q.push(p[p.length - 1]); p = q; }
@@ -467,6 +468,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           vec3 hCol=mix(grassC,dirtC,smoothstep(.55,.82,fb(vWP.xz/22.+5.))*.6);
           hCol=mix(hCol,forestC,hForest);
           hCol=mix(hCol,rockC,hRock);
+          float sNz=fb(vWP.xz/26.+7.);
+          float sCov=(1.-smoothstep(.46,.74,hSlope+(sNz-.5)*.3))*smoothstep(-4.,5.,vWP.y);
+          sCov=max(sCov,smoothstep(120.,280.,vWP.y)*(1.-hRock*.45));
+          vec3 snowC=vec3(.78,.84,.96)*(.86+.22*fb(vWP.xz/6.+vec2(3.,1.)));
+          hCol=mix(hCol,snowC,clamp(sCov*(1.-hForest*hCan*.55),0.,1.));
           hCol*=mix(.55,1.,smoothstep(-8.,40.,vWP.y));
           diffuseColor.rgb=hCol*1.15;`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -953,7 +959,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     M.towerW = new T.MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.5, emissive: 0x4a4038, emissiveIntensity: 0.7 });
     M.stoneR = M.stoneDark;
     M.roofG = M.roofK; M.roofY = M.roofK; M.roofB = M.roofK; M.tileY = M.roofK; M.tileB = M.roofK;
-    M.cityGround.color.setHex(0x323a2e);
+    M.cityGround.color.setHex(0x8e9bb0); // 눈 덮인 평지
   }
   // 돌 성벽 덩어리: 위는 평평, 바깥 면은 아래로 갈수록 휘며 넓어짐 (부채 모양 경사). sides = 경사를 줄 면 (W=-x, E=+x, N=-z, S=+z)
   function ishiMass(x0, x1, z0, z1, h, o = {}) {
@@ -1998,7 +2004,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const depth = 3600 + RIV.z1, wg = new T.PlaneGeometry(7200, depth); wg.rotateX(-Math.PI / 2); const wm = meshAdd(wg, M.water, 0, -1.3, RIV.z1 - depth / 2, scene, false); wm.name = 't5-sea';
     for (const [a, b] of [[-1000, HOLE_C.x0], [HOLE_C.x1, 1000]]) concB.quad([a, -2.4, RIV.z1], [b, -2.4, RIV.z1], [b, -0.1, RIV.z1], [a, -0.1, RIV.z1], [0, 0, -1]);
     {
-      const st = 4, x0 = -440, x1 = 300, z0 = -150, z1 = 440, nx = (x1 - x0) / st, nz = (z1 - z0) / st, hpos = [], hh = [], hi = [];
+      const st = 4, x0 = -440, x1 = 440, z0 = -150, z1 = 440, nx = (x1 - x0) / st, nz = (z1 - z0) / st, hpos = [], hh = [], hi = [];
       for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + i * st, z = z0 + j * st, h = hillH(x, z); hh.push(h); hpos.push(x, h > 0.05 ? h : 0.02, z); }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c2 = a + nx + 1, d = c2 + 1; if (Math.max(hh[a], hh[b], hh[c2], hh[d]) <= 0.05) continue; hi.push(a, c2, b, b, c2, d); }
       const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(hpos, 3)); hg.setIndex(hi); hg.computeVertexNormals();
@@ -2007,8 +2013,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const hm = new T.Mesh(hg, hillMaterial(false)); hm.receiveShadow = true; hm.name = 't5-hills'; scene.add(hm);
     }
     const N = 120, S = 6800 / N, pos = [], col = [], idx = [];
-    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = -3400 + i * S, z = -3400 + j * S, r = Math.hypot(x, z); pos.push(x, r < 940 ? -6 : mountH(x, z), z); }
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, c2 = a + N + 1, d = c2 + 1; const x = -3400 + (i + 0.5) * S, z = -3400 + (j + 0.5) * S; if (Math.hypot(x, z) < 880) continue; if (Math.max(pos[a * 3 + 1], pos[b * 3 + 1], pos[c2 * 3 + 1], pos[d * 3 + 1]) < -1.4) continue; idx.push(a, c2, b, b, c2, d); }
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = -3400 + i * S, z = -3400 + j * S, r = Math.hypot(x, z); pos.push(x, r < mR0(z) + 40 ? -6 : mountH(x, z), z); }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, c2 = a + N + 1, d = c2 + 1; const x = -3400 + (i + 0.5) * S, z = -3400 + (j + 0.5) * S; if (Math.hypot(x, z) < mR0(z) - 20) continue; if (Math.max(pos[a * 3 + 1], pos[b * 3 + 1], pos[c2 * 3 + 1], pos[d * 3 + 1]) < -1.4) continue; idx.push(a, c2, b, b, c2, d); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const nr = g.attributes.normal.array; for (let k = 0; k < pos.length / 3; k++) { const cc = terrainColor(pos[k * 3 + 1] - 60, nr[k * 3 + 1], pos[k * 3], pos[k * 3 + 2]); col.push(cc[0] * 0.5, cc[1] * 0.5, cc[2] * 0.6); }
     g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
@@ -2863,7 +2869,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     add(tileYB, M.tileY); add(tileBB, M.tileB); add(dancB, M.dancheong, scene, false); add(latB, M.lattice2, scene, false); add(ironB, M.iron); add(concB, M.concrete, scene, false, 't5-concrete');
     add(gwStoneB, M.stone, scene, false); add(gwFloorB, M.floor, scene, false);
     add(ishiB, M.ishi, scene, true, 't5-ishigaki'); add(blackB, M.black); add(verB, M.ver); add(gravelB, M.gravel, scene, false, 't5-gravel'); add(goldLB, M.goldLeaf); add(kawaraB, M.roofK); add(winB, M.jwin, scene, false); add(woodLB, M.woodL); add(bronzeB, M.bronze); add(bambooB, M.bamboo);
-    add(towerRB, M.towerR, scene, false, 't5-tower'); add(towerWB, M.towerW, scene, false, 't5-tower');
+    
     add(fStone, M.stone, FG, true, 't5-fort-stone'); add(fFloor, M.floor, FG, false); add(fRed, M.red, FG); add(fGold, M.gold, FG, false); add(fWood, M.wood, FG); add(fDark, M.stoneDark, FG);
     add(fPlaster, M.plaster, FG, true, 't5-hall-wall'); add(fMarble, M.marble, FG); add(fDanc, M.dancheong, FG, false); add(fLat, M.lattice2, FG, false);
     add(fBlack, M.black, FG); add(fKawara, M.roofK, FG); add(fWin, M.jwin, FG, false);
@@ -2883,19 +2889,29 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const f of flags) flagMesh(f, scene); for (const f of fFlags) flagMesh(f, FG);
   }
   // ---------- 밤 분위기 (움직이는 것들): 벚꽃잎 · 배 · 연꽃 · 반딧불 · 도시 탐조등 · 바다 불빛 ----------
-  const AMB = { petals: null, P: [], boats: [], flies: null, F: [], beams: [], n: 0 };
+  const AMB = { petals: null, P: [], snow: null, S: [], boats: [], flies: null, F: [], beams: [], n: 0 };
   function ambient() {
     const m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), s = new T.Vector3(), e = new T.Euler(), c = new T.Color();
     try { riverGlints(); } catch (err) { console.warn('[theme6] glints', err); }
     // 1) 벚꽃잎: 캐릭터 둘레에서 흩날림
     {
-      const N = 650, pos = new Float32Array(N * 3);
+      const N = 800, pos = new Float32Array(N * 3);
       for (let i = 0; i < N; i++) { const p = { x: player.x + (rnd() - 0.5) * 60, y: player.y + rnd() * 14, z: player.z + (rnd() - 0.5) * 60, sp: 0.35 + rnd() * 0.5, ph: rnd() * 6.28 }; AMB.P.push(p); pos.set([p.x, p.y, p.z], i * 3); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
       const tx = canvasTex(32, 32, (cg, w, h) => { cg.clearRect(0, 0, w, h); cg.fillStyle = '#ffd8e6'; cg.beginPath(); cg.ellipse(w / 2, h / 2, w * 0.42, h * 0.24, 0.6, 0, Math.PI * 2); cg.fill(); });
       tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping;
-      AMB.petals = new T.Points(g, new T.PointsMaterial({ map: tx, size: 0.17, sizeAttenuation: true, transparent: true, depthWrite: false, alphaTest: 0.15, color: 0xffd0e0, fog: true }));
+      AMB.petals = new T.Points(g, new T.PointsMaterial({ map: tx, size: 0.2, sizeAttenuation: true, transparent: true, depthWrite: false, alphaTest: 0.15, color: 0xffd0e0, fog: true }));
       AMB.petals.frustumCulled = false; AMB.petals.name = 't5-petals'; scene.add(AMB.petals);
+    }
+    // 1-2) 눈: 벚꽃잎과 섞여 천천히 내림 (휴대폰은 개수 절반 정도)
+    {
+      const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, N = mob ? 800 : 1500, pos = new Float32Array(N * 3);
+      for (let i = 0; i < N; i++) { const p = { x: player.x + (rnd() - 0.5) * 70, y: player.y - 1 + rnd() * 24, z: player.z + (rnd() - 0.5) * 70, sp: 0.55 + rnd() * 0.6, ph: rnd() * 6.28 }; AMB.S.push(p); pos.set([p.x, p.y, p.z], i * 3); }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
+      const tx = canvasTex(32, 32, (cg, w, h) => { cg.clearRect(0, 0, w, h); const gr = cg.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cg.fillStyle = gr; cg.fillRect(0, 0, w, h); });
+      tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping;
+      AMB.snow = new T.Points(g, new T.PointsMaterial({ map: tx, size: 0.15, sizeAttenuation: true, transparent: true, depthWrite: false, color: 0xf4f7ff, opacity: 0.95, fog: true }));
+      AMB.snow.frustumCulled = false; AMB.snow.name = 't5-snow'; scene.add(AMB.snow);
     }
     // 2) 배: 불 켠 놀잇배가 바다를 천천히 오감
     {
@@ -2953,18 +2969,6 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       }
       AMB.flies = glowPoints(pts, 0.75, scene, 't5-fireflies'); if (AMB.flies) { AMB.flies.material.color.setHex(0xd8ff80); AMB.flies.frustumCulled = false; }
     }
-    // 5) 동쪽 도시 탐조등
-    {
-      const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false,
-        uniforms: { col: { value: new T.Color(0xbfd4ff) } },
-        vertexShader: 'varying float vY;void main(){vY=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader: 'uniform vec3 col;varying float vY;void main(){float a=pow(1.-vY,1.6)*.38;gl_FragColor=vec4(col*a,a);}' });
-      const geo = new T.CylinderGeometry(18, 1.2, 700, 18, 1, true); geo.translate(0, 330, 0);
-      for (const [x, z, y, ph] of [[420, 180, 140, 0], [520, -40, 160, 2.1], [380, 460, 150, 4.2]]) {
-        const piv = new T.Group(); piv.position.set(x, y, z); const m = new T.Mesh(geo, mat); m.name = 't5-searchlight'; m.frustumCulled = false; piv.add(m); scene.add(piv);
-        AMB.beams.push({ piv, ph });
-      }
-    }
   }
   // 6) 바다에 비친 불빛 (산책로 등 · 바다 위 도리이)
   function riverGlints() {
@@ -3001,6 +3005,21 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         pa.needsUpdate = true;
       }
     }
+    if (AMB.snow) {
+      AMB.snow.visible = !insideNow;
+      if (AMB.n % 2 === 1 && !insideNow) {
+        const sa = AMB.snow.geometry.attributes.position, d2 = dt * 2, cx = player.x, cz = player.z, cy = player.y;
+        AMB.S.forEach((p, i) => {
+          p.y -= p.sp * d2 * 0.75; p.x += (0.25 + Math.sin(t * 0.4 + p.ph) * 0.3) * d2; p.z += Math.cos(t * 0.33 + p.ph) * 0.22 * d2;
+          if (p.y < cy - 1) { p.y = cy + 16 + rnd() * 7; p.x = cx + (rnd() - 0.5) * 70; p.z = cz + (rnd() - 0.5) * 70; }
+          if (p.x - cx > 35) p.x -= 70; else if (p.x - cx < -35) p.x += 70;
+          if (p.z - cz > 35) p.z -= 70; else if (p.z - cz < -35) p.z += 70;
+          if (p.y - cy > 26) p.y = cy + rnd() * 20;
+          sa.setXYZ(i, p.x + Math.sin(t * 0.9 + p.ph) * 0.12, p.y, p.z);
+        });
+        sa.needsUpdate = true;
+      }
+    }
     for (const b of AMB.boats) { b.g.position.x += b.dir * b.sp * dt; if (b.g.position.x > 820) b.g.position.x = -820; if (b.g.position.x < -820) b.g.position.x = 820; b.g.position.y = -0.95 + Math.sin(t * 0.9 + b.ph) * 0.06; b.g.rotation.z = Math.sin(t * 0.7 + b.ph) * 0.012; }
     if (AMB.flies && AMB.n % 3 === 0) {
       const fp = AMB.flies.geometry.attributes.position;
@@ -3030,7 +3049,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       .replace('( sunColor * diffuseLight * 0.3 + scatter )', '( sunColor * diffuseLight * 0.06 + scatter * 0.6 )');
     w.rotation.x = -Math.PI / 2; w.position.y = y; w.name = 't5-lake';
     // 반사 장면에선 호수에 비치지 않는 무거운 것(병마용 · 계림 봉우리 · 바위 · 땅 · 산 · 만리장성)을 잠시 숨김
-    const skipRe = /^t5-(rocks|ground|hills|mountains|earth|granite|concrete|city|neon|tower|river|bamboo|deer|sakura|fuji|sea|omoat|petals)/;
+    const skipRe = /^t5-(rocks|ground|hills|mountains|earth|granite|concrete|city|neon|tower|river|bamboo|deer|sakura|fuji|sea|omoat|petals|snow)/;
     let skipList = [], skipN = 0;
     const ob0 = w.onBeforeRender;
     w.onBeforeRender = function (...a) {
@@ -3047,8 +3066,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     materialsJP();
     grounds();
     perimeter();
-    city();
-    tower();
+    // 도시 · 전파탑 제거 (설산 풍경으로 교체)
     fuji();
     square();
     otemon();
@@ -3516,6 +3534,6 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; },
     renderOnly: () => { if (!built) return; skyFollow(performance.now() * 0.001); renderer.render(scene, camera); }, get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
     zoneAt, floorAt: surfaceAt,
-    debug: () => ({ ver: C.ver, towers: LAY.towers.length, FY: LAY.FY, F: [LAY.FX, LAY.FZ, LAY.fYaw], trees: LAY.treeCount, city: LAY.cityCount, lotus: LAY.lotus, lotusFlowers: LAY.lotusFlowers, boats: AMB.boats.length, petals: AMB.P.length, fireflies: AMB.F.length, niches: NICHES.length, slots: showSlots.length, obs: OBS.length, circ: CIRC.length, floors: FLOORS.length, water: WATER.length }),
+    debug: () => ({ ver: C.ver, towers: LAY.towers.length, FY: LAY.FY, F: [LAY.FX, LAY.FZ, LAY.fYaw], trees: LAY.treeCount, city: LAY.cityCount || 0, snow: AMB.S.length, lotus: LAY.lotus, lotusFlowers: LAY.lotusFlowers, boats: AMB.boats.length, petals: AMB.P.length, fireflies: AMB.F.length, niches: NICHES.length, slots: showSlots.length, obs: OBS.length, circ: CIRC.length, floors: FLOORS.length, water: WATER.length }),
   };
 }
