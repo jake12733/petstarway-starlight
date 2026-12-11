@@ -1340,7 +1340,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const puffs = [];
     for (let i = 0; i < 12; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: smokeTex(), transparent: true, depthWrite: false, opacity: 0, fog: true })); sp.renderOrder = 6; G.add(sp); puffs.push({ sp, ph: i / 12 + rnd() * 0.05, dx: (rnd() - 0.5) * 0.5, dz: (rnd() - 0.5) * 0.5 }); }
     let smokeY = [1.45, 3.4];
-    TICKS.push((t) => { if ((player.x - bx) ** 2 + (player.z - bz) ** 2 > 3600) return; for (const p of puffs) { const k = (t * 0.09 + p.ph) % 1, y = smokeY[0] + k * (smokeY[1] - smokeY[0]); p.sp.position.set(p.dx * (0.4 + k) + Math.sin(t * 0.4 + p.ph * 9) * 0.25 * k, y, p.dz * (0.4 + k)); const s = 0.5 + k * 1.6; p.sp.scale.set(s, s, 1); p.sp.material.opacity = Math.sin(k * Math.PI) * 0.32; } });
+    TICKS.push((t) => { if ((player.x - bx) ** 2 + (player.z - bz) ** 2 > 3600) return; for (const p of puffs) { const k = (t * 0.09 + p.ph) % 1, y = smokeY[0] + k * (smokeY[1] - smokeY[0]); p.sp.position.set(p.dx * (0.4 + k) + Math.sin(t * 0.4 + p.ph * 9) * 0.25 * k, y, p.dz * (0.4 + k)); const s = 0.35 + k * 1.3; p.sp.scale.set(s, s * 1.25, 1); p.sp.material.opacity = Math.sin(k * Math.PI) ** 1.5 * 0.16; } });
     jpModel('jokoro.glb').then((m) => {
       if (!m) return;
       const g = normGeo(m, JOKORO_H), mt = m.material; mt.metalness = 0.45; mt.roughness = 0.5; mt.color.setRGB(0.74, 0.72, 0.62); if (mt.map) { mt.emissiveMap = mt.map; mt.emissive = new T.Color(0xffffff); mt.emissiveIntensity = 0.22; }
