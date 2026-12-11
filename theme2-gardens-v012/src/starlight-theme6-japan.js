@@ -894,6 +894,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 안내 표지판: 일본식 고찰(高札) 모양 (2026-12-11 태현님 요청: 중국 테마 붉은 · 금 간판과 다르게)
   // 비바람에 바랜 삼나무 기둥 2개 + 돌 받침, 맨나무 판(나뭇결 · 판 이음매)에 먹색 붓글씨체 글자, 검은 나무 테, 위에 작은 기와 지붕
   let signMats = null;
+  // 나무 수관이 들어오면 안 되는 곳 [x0, x1, z0, z1, 높이] (표지판 등)
+  const TREE_BLOCK = [];
   function signMatsGet() {
     if (signMats) return signMats;
     const grain = (g, w, h, base, dark, n) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { const y = Math.random() * h, a = 0.05 + Math.random() * 0.12; g.strokeStyle = 'rgba(' + dark + ',' + a + ')'; g.lineWidth = 1 + Math.random() * 2.5; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x * 0.012 + i) * 3 + (Math.random() - 0.5) * 2); g.stroke(); } };
@@ -940,6 +942,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 돌 받침
     for (const s of [-1, 1]) stoneB.box([x + t[0] * s * (BW / 2 + 0.16), 0, z + t[1] * s * (BW / 2 + 0.16)], t, 0.36, 0.36, 0.22, 0);
     pickables.push({ mesh: bd, kind: 'info', key });
+    { const hx = BW / 2 + 0.35, hz = 0.45, c = Math.abs(Math.cos(ry)), sN = Math.abs(Math.sin(ry)), ex = hx * c + hz * sN, ez = hx * sN + hz * c; TREE_BLOCK.push([x - ex, x + ex, z - ez, z + ez, 3.4]); }
     circ(x - t[0] * (BW / 2 + 0.16), z - t[1] * (BW / 2 + 0.16), 0.22, 3); circ(x + t[0] * (BW / 2 + 0.16), z + t[1] * (BW / 2 + 0.16), 0.22, 3);
   }
   function infoBox(key, x, y, z, w, h, d) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), M.hit); m.position.set(x, y, z); scene.add(m); pickables.push({ mesh: m, kind: 'info', key }); }
@@ -1702,7 +1705,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     meshAdd(new T.ConeGeometry(0.42, 1.0, 8), M.gold, x, y + 7.4, z); meshAdd(new T.SphereGeometry(0.28, 10, 8), M.gold, x, y + 8.45, z);
     obs(x - 3.0, x + 3.0, z - 3.0, z + 3.0, y + 9, 0.9);
     for (const s of [-1, 1]) stoneLantern(x + s * 2.6, z + 8.6, 1.0);
-    signPost(x + 5.8, z + 8.4, 0, 'pagoda'); infoBox('pagoda', x, 12, z, 7, 24, 7);
+    // 표지판: 동쪽 담(이시가키)에 반쯤 묻혀 있던 것을 안쪽으로 (2026-12-11 태현님 요청)
+    signPost(x + 4.4, z + 8.6, 0, 'pagoda'); infoBox('pagoda', x, 12, z, 7, 24, 7);
     for (const [dx, dz] of [[-5.5, 6], [5.6, 6.5], [-5.8, -5], [5.8, -5.5]]) treeLists.pine.push([x + dx, 0, z + dz, 0.85]);
     SAKURA.push([x - 4.2, 0, z + 12.5, 0.9, 'sakura'], [x + 4.4, 0, z + 12.8, 0.85, 'sakura'], [x, 0, z - 9.5, 1.0, 'shidare']);
   }
@@ -2146,10 +2150,50 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const card = new T.InstancedMesh(imp.geo, imp.mat, n); card.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); card.frustumCulled = false; card.name = 't6-tree-' + name + '-card'; scene.add(card);
     treeLod(name, mats, cols, his, card, nearR, cap);
   }
+  // 나무가 건물 · 성벽 · 표지판에 파고들지 않게 (2026-12-11 태현님 요청)
+  // 수관 반지름(나무 모양에서 잰 값 × 크기)이 장애물(건물 · 담 상자, 큰 원, 표지판)과 겹치면 크기를 85 · 70 · 55%로 줄여 보고, 그래도 겹치면 그 나무는 뺌
+  function treeClear(list, rad, hb, ht) {
+    const big = OBS.filter((o) => o[4] - Math.max(o[5], -1) > 1.4), bigC = CIRC.filter((c) => c[2] >= 0.9 && c[3] > 1.4);
+    const out = []; let shr = 0, drop = 0, mv = 0;
+    const test = (x, y, z, s) => {
+      let hit = null;
+      for (const k of [1, 0.85, 0.7, 0.55]) {
+        const R = rad * s * k + 0.25, yb = y + hb * s * k, yt = y + ht * s * k; hit = null;
+        // 높은 장애물은 처마 · 담 지붕이 밖으로 나와 있으니 더 띄움 (건물 2m, 얇은 담 0.6m)
+        for (const o of big) { if (o[4] <= yb || o[5] >= yt) continue; const dx = Math.max(o[0] - x, 0, x - o[1]), dz = Math.max(o[2] - z, 0, z - o[3]), RR = R + (o[4] > yb + 2 ? (Math.min(o[1] - o[0], o[3] - o[2]) > 2.5 ? 2.0 : 0.6) : 0); if (dx * dx + dz * dz < RR * RR) { hit = { o, nx: Math.min(Math.max(x, o[0]), o[1]), nz: Math.min(Math.max(z, o[2]), o[3]) }; break; } }
+        if (!hit) for (const c of bigC) { if (c[3] <= yb || c[4] >= yt) continue; if ((c[0] - x) ** 2 + (c[1] - z) ** 2 < (R + c[2]) ** 2) { hit = { o: c, nx: c[0], nz: c[1] }; break; } }
+        if (!hit) for (const b of TREE_BLOCK) { if (b[4] <= yb - y) continue; const dx = Math.max(b[0] - x, 0, x - b[1]), dz = Math.max(b[2] - z, 0, z - b[3]); if (dx * dx + dz * dz < R * R) { hit = { o: b, nx: Math.min(Math.max(x, b[0]), b[1]), nz: Math.min(Math.max(z, b[2]), b[3]) }; break; } }
+        if (!hit) return { k };
+      }
+      return { k: 0, hit };
+    };
+    const moveCirc = (x, z, x2, z2) => { for (const c of CIRC) if (c[2] < 0.9 && Math.abs(c[0] - x) < 0.01 && Math.abs(c[1] - z) < 0.01) { c[0] = x2; c[1] = z2; } };
+    for (const t of list) {
+      const [x, y, z, s] = t; let r = test(x, y, z, s), px = x, pz = z;
+      // 안 되면 부딪힌 장애물 반대쪽으로 1 · 2 · 3m 옮겨 다시 시도
+      if (!r.k && r.hit) {
+        let dx = x - r.hit.nx, dz = z - r.hit.nz, L = Math.hypot(dx, dz);
+        if (L > 0.05) { dx /= L; dz /= L; for (const d of [1, 2, 3]) { const nx = x + dx * d, nz = z + dz * d; if (HOLES.some((h) => h && h.x0 != null && nx > h.x0 - 1 && nx < h.x1 + 1 && nz > h.z0 - 1 && nz < h.z1 + 1)) continue; const r2 = test(x + dx * d, y, z + dz * d, s); if (r2.k) { r = r2; px = x + dx * d; pz = z + dz * d; mv++; moveCirc(x, z, px, pz); break; } } }
+      }
+      if (!r.k) { drop++; (LAY.treeDrop ||= []).push([+x.toFixed(1), +z.toFixed(1), +s.toFixed(2)]); for (let i = CIRC.length - 1; i >= 0; i--) { const c = CIRC[i]; if (c[2] < 0.9 && Math.abs(c[0] - x) < 0.01 && Math.abs(c[1] - z) < 0.01) CIRC.splice(i, 1); } continue; }
+      const t2 = t.slice(); t2[0] = px; t2[2] = pz; t2[3] = s * r.k; if (r.k < 1) shr++; out.push(t2);
+    }
+    return { out, shr, drop, mv };
+  }
   function sakuraBuild() {
     const q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
     const FAR_CH = [], FAR_FIR = [];
     for (const t of SAKURA_FAR) (t[1] >= 1 || rnd() < 0.5 ? FAR_FIR : FAR_CH).push(t);
+    {
+      const TG = { sakura: sakuraTree(false), shidare: sakuraTree(true), fir: firTree() }; sakuraBuild.geos = TG;
+      const radOf = (g) => { g.computeBoundingBox(); const b = g.boundingBox; return Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) * 0.82; };
+      const rS = radOf(TG.sakura[1]), rW = radOf(TG.shidare[1]), rF = radOf(TG.fir[1]);
+      const st = {};
+      const fix = (arr, name, r, hb, ht, mul = 1) => { const res = treeClear(arr.map((t) => { const t2 = t.slice(); t2[3] = t[3] * mul; return t2; }), r, hb, ht); st[name] = [arr.length, res.shr, res.drop, res.mv]; arr.length = 0; for (const t of res.out) { t[3] /= mul; arr.push(t); } };
+      const sak = SAKURA.filter((t) => t[4] !== 'shidare'), shi = SAKURA.filter((t) => t[4] === 'shidare');
+      fix(sak, 'sakura', rS, 2.2, 6.8); fix(shi, 'shidare', rW, 1.0, 6.2); fix(FIR_NEAR, 'fir', rF, 0.7, 5.6, 1.05); fix(FAR_FIR, 'firFar', rF, 0.7, 5.6, 1.0); fix(FAR_CH, 'cherryFar', rS, 2.2, 6.8, 0.95);
+      SAKURA.length = 0; SAKURA.push(...sak, ...shi); LAY.treeClear = st;
+    }
     const M4 = (x, y, z, sx, sy, sz) => { e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(sx, sy, sz); return new T.Matrix4().compose(v, q, sc); };
     const firM = [], sakM = { sakura: [], shidare: [] };
     for (const [x, y, z, s] of FIR_NEAR) { const k = s * 1.05; firM.push(M4(x, y, z, k * (0.85 + rnd() * 0.3), k * (0.9 + rnd() * 0.35), k)); }
@@ -2164,7 +2208,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const barkM = new T.MeshStandardMaterial({ map: bark, color: 0x8a7a78, roughness: 0.95, metalness: 0 });
       const blosM = swayMat(new T.MeshStandardMaterial({ map: blos, alphaTest: 0.5, side: T.DoubleSide, roughness: 0.8, metalness: 0, emissive: 0xffffff, emissiveMap: blos, emissiveIntensity: 0.2 }), 'blos', '.018');
       const firM2 = swayMat(new T.MeshStandardMaterial({ map: fir, alphaTest: 0.45, side: T.DoubleSide, roughness: 0.9, metalness: 0, emissive: 0xffffff, emissiveMap: fir, emissiveIntensity: 0.1 }), 'fir', '.012');
-      const [sw, sf] = sakuraTree(false), [ww, wf] = sakuraTree(true), [fw, ff] = firTree();
+      const TG = sakuraBuild.geos, [sw, sf] = TG.sakura, [ww, wf] = TG.shidare, [fw, ff] = TG.fir;
       const tintS = (c) => { const h = rnd(); c.setRGB(0.92 + h * 0.08, 0.9 + h * 0.08, 0.93 + h * 0.07); }, tintF = (c) => { const h = 0.86 + rnd() * 0.16; c.setRGB(h, h, h); };
       treeKind('sakura', sakM.sakura, [[sw, barkM], [sf, blosM]], 0xe8c4d0, 62, 110, tintS);
       treeKind('shidare', sakM.shidare, [[ww, barkM], [wf, blosM]], 0xe8c4d0, 62, 50, tintS);
