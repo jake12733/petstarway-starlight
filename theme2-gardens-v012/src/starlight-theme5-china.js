@@ -1968,7 +1968,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const finMat = new T.MeshStandardMaterial({ color: 0xc8401a, roughness: 0.5, metalness: 0.25, emissive: 0x8a1c04, emissiveIntensity: 0.9, side: T.DoubleSide });
     const clawMat = new T.MeshStandardMaterial({ color: 0xf2e6c8, roughness: 0.4, metalness: 0.1 });
     const G = new T.Group(); G.name = 't5-dragons'; FG.add(G);
-    const Rb = 1.4, rad = (t) => t < 0.08 ? 0.1 + (Rb * 0.88 - 0.1) * Math.pow(t / 0.08, 0.8) : t > 0.94 ? Rb * 0.88 + (t - 0.94) / 0.06 * (DRAGON_HEAD.h * 0.145 - Rb * 0.88) : Rb * (0.88 + 0.12 * Math.sin(Math.PI * (t - 0.08) / 0.86));
+    // 2026-12-11 위엄 개편: 몸을 굵게 (꼬리 끝 가늘게 → 가슴이 가장 굵음 → 목에서 머리 굵기로)
+    const Rb = 1.9, rad = (t) => { const hr = DRAGON_HEAD.h * 0.145; if (t < 0.1) return 0.14 + (Rb * 0.6 - 0.14) * Math.pow(t / 0.1, 0.75); const bd = Rb * (0.6 + 0.52 * Math.pow(Math.min(1, (t - 0.1) / 0.76), 0.85)); return t > 0.94 ? bd + ((t - 0.94) / 0.06) * (hr - bd) : bd; };
     // 높이 y에서 몸통 가운데가 있어야 할 최소 반폭 (x, z)
     const req = (y, R) => {
       let qx = 0, qz = 0;
@@ -1984,7 +1985,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 2026-12-11 3차: 일정한 띠처럼 묶인 느낌 → 진짜 용처럼 불규칙하게
     //   감는 속도가 빨라졌다 느려졌다 · 몸이 크게 오르내리며 층을 비스듬히 가로지름 · 몇 군데는 건물에서 떨어져 허공으로 휘었다 돌아옴
     // 2026-12-11 5차: 꼬리는 아래, 몸은 건물을 감고 올라가 꼭대기 앞 처마 밖으로 목을 S자로 빼서, 큰 머리가 건물 바로 앞에서 들어오는 사람을 노려봄
-    const top = TI[TI.length - 1], turns = 3.2, thEnd = Math.PI / 2 - 0.2, yS = TI[0].ey + 1.9, yE = top.ey + 0.9, NP = Math.round(turns * 80);
+    const top = TI[TI.length - 1], turns = 2.4, thEnd = Math.PI / 2 - 0.2, yS = TI[0].ey + 1.9, yE = top.ey + 0.9, NP = Math.round(turns * 80);
     const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const Y = [], QX = [], QZ = [], TH = [], EX = [];
     for (let i = 0; i <= NP; i++) {
@@ -2005,8 +2006,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { const last = pts[pts.length - 1], X0 = last.x, zt = lz + req(yE - 1.5, Rb)[1] + 3.4;
       // 끝 3점은 머리 모델의 목 축(위로 · 살짝 뒤로)과 같은 방향으로 들어가 머리 목 속에서 끝남
       // 2026-12-11 8차 (참고 이미지 느낌): 몸 끝이 꼭대기 지붕 위로 올라와 앞 처마 끝에서 상체를 곧게 세움 → 머리는 그 위
-      const zF = lz + top.ehz, E = new T.Vector3(-1.2, yE + 8.6, zF + 1.4), axW = new T.Vector3(0, 0.97, -0.243);
-      pts.push(new T.Vector3(X0 * 0.6, yE + 0.9, last.z + 1.5), new T.Vector3(X0 * 0.25, yE + 0.7, zF - 1.8), new T.Vector3(-0.8, yE + 1.9, zF + 0.6), new T.Vector3(-1.1, yE + 3.6, zF + 2.0), E.clone().addScaledVector(axW, -3.2), E.clone().addScaledVector(axW, -1.6), E); }
+      //   위엄 개편: 가슴을 앞으로 내밀며 세우고(S자), 목은 살짝 뒤로 젖혔다가 머리를 앞으로 내밀어 내려다봄
+      const zF = lz + top.ehz, E = new T.Vector3(-1.2, yE + 10.2, zF + 1.8), axW = new T.Vector3(0, 0.97, -0.243);
+      pts.push(new T.Vector3(X0 * 0.6, yE + 1.3, last.z + 1.5), new T.Vector3(X0 * 0.25, yE + 1.2, zF - 2.8), new T.Vector3(-0.7, yE + 3.0, zF + 0.2), new T.Vector3(-0.9, yE + 6.0, zF + 0.6), E.clone().addScaledVector(axW, -3.4), E.clone().addScaledVector(axW, -1.7), E); }
     const curve = new T.CatmullRomCurve3(pts, false, 'centripetal'), L = curve.getLength(), N = Math.round(L / 0.55), RS = 16;
     const P = [], NN = [], U = [], I = [], F = [], fr = [];
     for (let i = 0; i <= N; i++) {
@@ -2067,29 +2069,41 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     };
     // 팔꿈치 · 무릎 불꽃 갈기: 휘어 뻗은 불꽃 다발
     const flame = (base, dir, len, w, bend) => limb([base, base.clone().addScaledVector(dir, len * 0.45), base.clone().addScaledVector(dir, len).addScaledVector(bend, len * 0.35)], (t) => w * Math.pow(1 - t, 0.8) + 0.01, finMat, 10, 6);
+    // 큰 손/발 (건물을 움켜쥠): 손바닥 + 앞 발가락 3개(앞으로 뻗어 처마 끝을 넘어 아래로 감김, 발톱은 안쪽으로 걸림) + 뒤 발가락
+    const grip = (P, fw, sc, drop) => {
+      blob(P, 0.62 * sc, 1.3, 0.62, 1.4);
+      for (let k = 0; k < 3; k++) {
+        const d = fw.clone().applyAxisAngle(UPV, (k - 1) * 0.4);
+        toe([P.clone().addScaledVector(d, 0.35 * sc), P.clone().addScaledVector(d, 1.0 * sc).add(new T.Vector3(0, 0.15 * sc, 0)), P.clone().addScaledVector(d, 1.55 * sc).add(new T.Vector3(0, -0.1 * sc, 0)), P.clone().addScaledVector(d, 1.8 * sc).add(new T.Vector3(0, -drop * sc, 0))], 0.21 * sc, fw.clone().negate());
+      }
+      const db = fw.clone().negate();
+      toe([P.clone().addScaledVector(db, 0.3 * sc), P.clone().addScaledVector(db, 0.75 * sc).add(new T.Vector3(0, 0.05 * sc, 0)), P.clone().addScaledVector(db, 1.0 * sc).add(new T.Vector3(0, -0.3 * sc, 0))], 0.17 * sc, DN);
+    };
     // 팔·다리 굵기: 어깨/엉덩이 굵게 → 팔꿈치/무릎 살짝 불룩 → 손목/발목 가늘게
     const armR = (r0) => (t) => (t < 0.45 ? r0 * (1 - 0.35 * t) : r0 * (0.84 - (t - 0.45) * 0.55)) + r0 * 0.1 * Math.exp(-(((t - 0.45) / 0.09) ** 2));
 
-    // 뒷발 두 개: 가운데 감김 중 정면에 가장 가까운 곳, 몸 아래 바깥쪽에서 앞뒤로 벌려 딛고 아래 지붕을 움켜쥠
+    // 뒷발 두 개 (위엄 개편): 몸이 누각 모서리를 지나는 곳에서, 왼쪽 · 오른쪽 앞 모서리 처마 끝을 각각 크게 움켜쥠
     {
-      let fi = Math.round(N * 0.3); for (let i = Math.round(N * 0.25); i <= Math.round(N * 0.5); i++) if (fr[i].p.z - Math.abs(fr[i].p.x) * 0.3 > fr[fi].p.z - Math.abs(fr[fi].p.x) * 0.3) fi = i;
-      const f = fr[fi], tg = f.tg.clone().setY(0).normalize(), out = f.n.clone().negate().setY(0).normalize();
-      let low = null; for (const t of TI) if (t.ey < f.p.y - 0.8 && (!low || t.ey > low.ey)) low = t;
-      const floorY = Math.max(low ? low.ey + 0.15 : f.p.y - 6, f.p.y - 7);
       for (const s of [-1, 1]) {
-        const hip = f.p.clone().addScaledVector(tg, s * 1.3).addScaledVector(out, f.r * 0.25).add(new T.Vector3(0, -f.r * 0.45, 0));
-        const knee = hip.clone().addScaledVector(tg, s * 1.8).addScaledVector(out, 1.6); knee.y = hip.y + (floorY - hip.y) * 0.3;
-        const ank = knee.clone().addScaledVector(tg, -s * 0.4).addScaledVector(out, 0.9); ank.y = floorY + 0.8;
-        const P = ank.clone().addScaledVector(tg, 0.35); P.y = floorY + 0.38;
-        limb([hip, hip.clone().lerp(knee, 0.5).addScaledVector(out, 0.25), knee, knee.clone().lerp(ank, 0.5).addScaledVector(tg, -s * 0.15), ank, P], armR(1.3), legMat);
-        blob(hip, 1.25); blob(P, 0.6, 1.25, 0.65, 1.25);
-        for (let k = 0; k < 3; k++) flame(knee, tg.clone().multiplyScalar(-1).addScaledVector(out, 0.3).add(new T.Vector3(0, 0.25 + k * 0.3, 0)).normalize(), 2.4 - k * 0.35, 0.3, UPV);
-        for (let k = 0; k < 3; k++) {
-          const an = (k - 1) * 0.45, d = tg.clone().applyAxisAngle(UPV, an);
-          toe([P.clone().addScaledVector(d, 0.35), P.clone().addScaledVector(d, 0.9).add(new T.Vector3(0, 0.12, 0)), P.clone().addScaledVector(d, 1.35).add(new T.Vector3(0, -0.12, 0)), P.clone().addScaledVector(d, 1.55).add(new T.Vector3(0, -0.38, 0))], 0.25, DN);
+        let best = null;
+        for (let ti = 2; ti < TI.length - 1; ti++) {
+          const t = TI[ti], cn = new T.Vector3(s * t.eh, t.ey, lz + t.ehz);
+          // 몸이 모서리보다 3~7 위, 가로 6 이내인 곳: 다리가 아래로 뻗어 모서리를 쥐는 모습이 보이도록
+          for (let i = Math.round(N * 0.3); i <= Math.round(N * 0.85); i++) {
+            const p = fr[i].p, dy = p.y - cn.y, dh = Math.hypot(p.x - cn.x, p.z - cn.z);
+            const sc = (dy >= 3 && dy <= 7.5 && dh < 6.5) ? Math.abs(dy - 4.8) + Math.abs(dh - 2.5) * 0.5 : 100 + p.distanceTo(cn);
+            if (!best || sc < best.d) best = { d: sc, i, cn, t };
+          }
         }
-        const db = tg.clone().negate().applyAxisAngle(UPV, s * 0.4);
-        toe([P.clone().addScaledVector(db, 0.3), P.clone().addScaledVector(db, 0.75), P.clone().addScaledVector(db, 1.0).add(new T.Vector3(0, -0.3, 0))], 0.2, DN);
+        const f = fr[best.i], cn = best.cn, dg = new T.Vector3(s, 0, 1).normalize();
+        const P = cn.clone().add(new T.Vector3(-s * 1.8, 0.8, -1.8));
+        const hip = f.p.clone().add(new T.Vector3(0, -f.r * 0.35, 0)).addScaledVector(P.clone().sub(f.p).setY(0).normalize(), f.r * 0.5);
+        const knee = hip.clone().lerp(P, 0.45).addScaledVector(dg, 1.6).add(new T.Vector3(0, 1.6, 0));
+        const ank = P.clone().addScaledVector(dg, -0.8).add(new T.Vector3(0, 1.7, 0));
+        limb([hip, hip.clone().lerp(knee, 0.5).add(new T.Vector3(0, 0.4, 0)), knee, knee.clone().lerp(ank, 0.5).addScaledVector(dg, 0.3), ank, P], armR(1.5), legMat);
+        blob(hip, 1.45); blob(knee, 1.2);
+        for (let k = 0; k < 3; k++) flame(knee, dg.clone().negate().add(new T.Vector3(0, 0.5 + k * 0.35, 0)).normalize(), 2.8 - k * 0.4, 0.36, UPV);
+        grip(P, dg, 1.9, 1.0);
       }
     }
     let pearlHand = null;
@@ -2101,22 +2115,17 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const C = fr[ci].p.clone();
       // 2026-12-11 4차 (태현님 참고 이미지 느낌): 꼭대기에서 상체를 곧게 세우고, 팔꿈치를 양옆으로 크게 벌려
       //   두 손으로 꼭대기 처마 앞을 움켜쥠. 여의주는 두 손 사이 처마 위에 떠 있음.
-      let si = N; while (si > 0 && fr[si].p.y > topT.ey + 0.9 + 3.2) si--;
+      let si = N; while (si > 0 && fr[si].p.y > topT.ey + 0.9 + 3.6) si--;
       const SB = fr[si].p.clone(), sr = fr[si].r, fw = new T.Vector3(0, 0, 1), eaveZ = lz + topT.ehz - 0.3;
-      pearlHand = new T.Vector3(SB.x, SB.y - 0.6, SB.z + sr + 1.6);
+      pearlHand = new T.Vector3(SB.x, SB.y - 1.0, SB.z + sr + 2.2);
       for (const side of [-1, 1]) {
         const S = SB.clone().add(new T.Vector3(side * sr * 0.8, 0, 0.25));
-        const P = new T.Vector3(SB.x + side * 3.4, topT.ey + 0.35, eaveZ), W = P.clone().add(new T.Vector3(side * 0.15, 0.6, -0.7));
-        const E = S.clone().lerp(W, 0.5).add(new T.Vector3(side * 2.6, 1.0, -1.0));
-        limb([S, S.clone().lerp(E, 0.5).add(new T.Vector3(0, 0.25, 0)), E, E.clone().lerp(W, 0.5).add(new T.Vector3(side * 0.15, 0, 0.15)), W, P], armR(1.3), legMat);
-        blob(S, 1.3); blob(E, 1.05); blob(P, 0.68, 1.25, 0.62, 1.35);
+        const P = new T.Vector3(SB.x + side * 4.9, topT.ey + 1.0, eaveZ - 2.1), W = P.clone().add(new T.Vector3(-side * 0.1, 1.9, -0.6));
+        const E = S.clone().lerp(W, 0.45).add(new T.Vector3(side * 2.4, 0.6, -1.6));
+        limb([S, S.clone().lerp(E, 0.5).add(new T.Vector3(0, 0.3, 0)), E, E.clone().lerp(W, 0.5).add(new T.Vector3(side * 0.2, 0, 0.2)), W, P], armR(1.6), legMat);
+        blob(S, 1.6); blob(E, 1.3);
         for (let k = 0; k < 3; k++) flame(E, new T.Vector3(side * 0.5, 0.25 - k * 0.3, -0.8).normalize(), 2.5 - k * 0.35, 0.32, UPV);
-        for (let k = 0; k < 3; k++) {
-          const d = fw.clone().applyAxisAngle(UPV, (k - 1) * 0.42 - side * 0.12);
-          toe([P.clone().addScaledVector(d, 0.4), P.clone().addScaledVector(d, 1.05).add(new T.Vector3(0, 0.1, 0)), P.clone().addScaledVector(d, 1.55).add(new T.Vector3(0, -0.25, 0)), P.clone().addScaledVector(d, 1.7).add(new T.Vector3(0, -0.9, 0))], 0.27, fw.clone().negate());
-        }
-        const db = fw.clone().negate().applyAxisAngle(UPV, side * 0.5);
-        toe([P.clone().addScaledVector(db, 0.35), P.clone().addScaledVector(db, 0.85), P.clone().addScaledVector(db, 1.1).add(new T.Vector3(0, -0.3, 0))], 0.22, DN);
+        grip(P, fw.clone().applyAxisAngle(UPV, -side * 0.15), 1.9, 1.0);
       }
     }
     // 머리: 앞(광장) 쪽, 살짝 가운데로 · 앞에 여의주
@@ -2135,7 +2144,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const sk = new T.Mesh(new T.SphereGeometry(1, 16, 12), mat); sk.scale.set(1.1, 0.95, 2.1); sk.position.z = 1.4; g.add(sk);
       const jaw = new T.Mesh(new T.SphereGeometry(1, 12, 8), mat); jaw.scale.set(0.8, 0.35, 1.6); jaw.position.set(0, -0.75, 2.2); jaw.rotation.x = 0.25; g.add(jaw);
       for (const s of [-1, 1]) { const hn = new T.Mesh(new T.ConeGeometry(0.16, 2.2, 6), clawMat); hn.position.set(s * 0.55, 1.2, 0.4); hn.rotation.set(-1.0, 0, s * 0.35); g.add(hn); } }
-    const pg = new T.Group(); pg.position.copy(pearl); G.add(pg);
+    const pg = new T.Group(); pg.position.copy(pearl); pg.scale.setScalar(1.4); G.add(pg);
     pg.add(new T.Mesh(new T.SphereGeometry(0.95, 24, 16), new T.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffc860, emissiveIntensity: 1.6, roughness: 0.15, metalness: 0.1 })));
     const glowM = new T.SpriteMaterial({ map: glowTex(), color: 0xffb040, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.9 });
     const gl1 = new T.Sprite(glowM); gl1.scale.setScalar(4.2); pg.add(gl1);
@@ -2194,7 +2203,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     };
   }
   let dragonTick = null;
-  const DRAGON_HEAD = { h: 11.0 };
+  const DRAGON_HEAD = { h: 17.0 };
   function fortress() {
     const F = FT, Y = LAY.FY, h1 = F.h1, I = F.inner, hf = F.half, t0 = [1, 0];
     hallTerrace();
