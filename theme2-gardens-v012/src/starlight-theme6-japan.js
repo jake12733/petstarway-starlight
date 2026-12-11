@@ -741,7 +741,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       bx(redB, 0, 0.2, tX, 3.8, 0.75, 0.82, Y + b); bx(goldB, 0, 0.2, tX, 4.0, 0.95, 0.08, Y + b + 0.82); bx(goldB, 0, -0.18, tX, 3.8, 0.02, 0.06, Y + b + 0.5);
       obsL(-2.05, 2.05, -0.3, 0.7, b + 1.1);
       const scr = new T.Mesh(new T.PlaneGeometry(6.2, 2.5), new T.MeshStandardMaterial({ map: screenTex(), roughness: 0.8, emissive: 0xffffff, emissiveIntensity: 0.12 }));
-      scr.material.emissiveMap = scr.material.map; scr.position.set(0, b + 1.55, pd / 2 - 0.42); scr.rotation.y = Math.PI; G.add(scr);
+      scr.material.emissiveMap = scr.material.map; scr.position.set(0, b + 1.55, pd / 2 - 0.45); scr.rotation.y = Math.PI; G.add(scr);
       bx(redB, 0, pd / 2 - 0.36, tX, 6.5, 0.1, 2.9, Y + b); bx(goldB, 0, pd / 2 - 0.41, tX, 6.4, 0.04, 0.08, Y + b + 2.82);
       obsL(-3.3, 3.3, pd / 2 - 0.6, pd / 2, 3.4);
       { const [x, z] = L(-1.5, 0.2); lanternPts.push({ x, y: Y + b + 1.15, z, s: 0.42 }); glowPts.push(x, Y + b + 1.15, z); }
@@ -1325,7 +1325,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         if (!m) return;
         const g = m.geometry.clone(); g.computeBoundingBox(); const bb = g.boundingBox; g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
         const sx = bb.max.x - bb.min.x, sz = bb.max.z - bb.min.z, kx = (C.pav.w + 0.6) / sx, kz = (C.pav.d + 0.6) / sz, ky = (kx + kz) / 2;
-        const b = C.pav.base, yoff = b + 0.04 - P.floor * ky;
+        const b = C.pav.base, yoff = b + 0.08 - P.floor * ky;
         const mt = m.material; mt.roughness = 0.82; mt.metalness = 0; if (mt.map) { mt.emissiveMap = mt.map; mt.emissive = new T.Color(0xffffff); mt.emissiveIntensity = 0.28; } mt.side = T.DoubleSide;
         const mesh = new T.Mesh(g, mt); mesh.scale.set(kx, ky, kz); mesh.position.set(0, yoff, 0); mesh.rotation.y = Math.PI; mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 't6-pav-' + kind;
         PS.G.add(mesh);
@@ -1748,10 +1748,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (const s of [-1, 1]) darkB.box([cx + s * (ox + w / 2) / 2, 0, zc], t0, w / 2 - ox, oz * 2, 0.3, Y0);
       // 안쪽을 향한 벽 4면 + 위 판
       const xa = cx - ox, xb = cx + ox, za = zc - oz, zb2 = zc + oz;
-      woodB.quad([xa, Y0, za], [xb, Y0, za], [xb, Y1, za], [xa, Y1, za], [0, 0, 1]);
-      woodB.quad([xa, Y0, zb2], [xb, Y0, zb2], [xb, Y1, zb2], [xa, Y1, zb2], [0, 0, -1]);
-      woodB.quad([xa, Y0, za], [xa, Y0, zb2], [xa, Y1, zb2], [xa, Y1, za], [1, 0, 0]);
-      woodB.quad([xb, Y0, za], [xb, Y0, zb2], [xb, Y1, zb2], [xb, Y1, za], [-1, 0, 0]);
+      const Yw = Y0 + 0.3;
+      woodB.quad([xa, Yw, za], [xb, Yw, za], [xb, Y1, za], [xa, Y1, za], [0, 0, 1]);
+      woodB.quad([xa, Yw, zb2], [xb, Yw, zb2], [xb, Y1, zb2], [xa, Y1, zb2], [0, 0, -1]);
+      woodB.quad([xa, Yw, za], [xa, Yw, zb2], [xa, Y1, zb2], [xa, Y1, za], [1, 0, 0]);
+      woodB.quad([xb, Yw, za], [xb, Yw, zb2], [xb, Y1, zb2], [xb, Y1, za], [-1, 0, 0]);
       goldLB.quad([xa, Y1, za], [xb, Y1, za], [xb, Y1, zb2], [xa, Y1, zb2], [0, -1, 0]);
       // 격자 살 + 금색 테
       for (let k = 1; k < 6; k++) woodB.box([xa + (k * (xb - xa)) / 6, 0, zc], t0, 0.16, oz * 2, 0.22, Y1 - 0.22);
@@ -3003,6 +3004,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
 
   function finishBuilders() {
+    // 깜빡임(z-fighting) 방지: 벽 · 바닥에 거의 붙은 얇은 면 재질은 깊이를 살짝 앞으로 당김 (2026-12-11)
+    for (const [mk, f, un] of [['jwin', -1, -4], ['lattice2', -1, -4], ['black', -1, -3], ['keyaki', -1, -3], ['hinoki', -1, -2], ['granite', -1, -2], ['goldLeaf', -1, -2], ['dancheong', -1, -3]]) { const m = M[mk]; if (!m) continue; m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = un; }
     const add = (b, mat, parent = scene, shadow = true, name = '') => { if (b.empty) return null; const m = new T.Mesh(b.geo(), mat); m.castShadow = shadow; m.receiveShadow = true; m.name = name; parent.add(m); return m; };
     add(stoneB, M.stone, scene, true, 't5-wall-stone'); add(floorB, M.floor, scene, false, 't5-wall-deck'); add(redB, M.red); add(goldB, M.gold, scene, false); add(darkB, M.stoneDark); add(pavB, M.plazaFloor, scene, false, 't5-plaza-floor'); add(woodB, M.wood);
     add(marbleB, M.marble, scene, true, 't5-marble'); add(plasterB, M.plaster, scene, true, 't5-plaster'); add(granB, M.granite, scene, false, 't5-granite'); add(earthB, M.earth, scene, true, 't5-earth');
