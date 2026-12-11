@@ -1924,83 +1924,177 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const mat = new T.MeshStandardMaterial({ map: tx, alphaTest: 0.4, side: T.DoubleSide, roughness: 1, metalness: 0, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.22 });
     return (sakuraCardCache = { geo, mat });
   }
-  function sakuraBuild() {
-    const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(), cc = new T.Color();
-    // 성 밖 평지 = 벚꽃 카드와 전나무 반반, 산 · 언덕 = 눈 덮인 전나무
-    const FAR_CH = [], FAR_FIR = [];
-    for (const t of SAKURA_FAR) (t[1] >= 1 || rnd() < 0.5 ? FAR_FIR : FAR_CH).push(t);
-    if (FAR_CH.length) {
-      const { geo, mat } = sakuraCard(), fm = new T.InstancedMesh(geo, mat, FAR_CH.length);
-      FAR_CH.forEach(([x, y, z, s], i) => { e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, y, z); const k = s * 0.95; sc.set(k, k * (0.85 + rnd() * 0.3), k); m4.compose(v, q, sc); fm.setMatrixAt(i, m4); const h = rnd(); cc.setRGB(0.88 + h * 0.14, 0.86 + h * 0.1, 0.9 + h * 0.1); fm.setColorAt(i, cc); });
-      fm.instanceMatrix.needsUpdate = true; fm.instanceColor.needsUpdate = true; fm.computeBoundingSphere(); fm.name = 't5-sakura-far'; scene.add(fm);
+  // ---------- 실사풍 나무 (2026-12-11 태현님 요청: 나무 전체를 선명하고 실사로) ----------
+  // 벚나무 · 수양벚나무 · 눈 덮인 전나무를 코드로 지음: 줄기 · 가지 = 벚나무 껍질 사진(Poly Haven CC0), 꽃 · 솔잎 = 사진 카드(Tripo 이미지)
+  // 가까운 나무 = 이 3D 나무, 먼 나무 = 같은 나무를 시작할 때 한 번 찍어 둔 사진 카드(임포스터, 판 3장 교차)
+  const TV = {
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    nrm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+  };
+  function treeRng(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+  function geoBuf() { return { P: [], N: [], U: [], I: [] }; }
+  function geoOf(B) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(B.P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(B.N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(B.U, 2)); g.setIndex(B.I); g.computeBoundingBox(); g.computeBoundingSphere(); return g; }
+  // 굽은 가지: 점 목록을 따라 n각 관
+  function tubeB(B, pts, r0, r1, n) {
+    const { add, sub, mul, cross, nrm } = TV; let len = 0; const b0 = B.P.length / 3;
+    for (let k = 0; k < pts.length; k++) {
+      const d = nrm(sub(pts[Math.min(k + 1, pts.length - 1)], pts[Math.max(k - 1, 0)])), a = nrm(cross(d, Math.abs(d[1]) < 0.95 ? [0, 1, 0] : [1, 0, 0])), b = cross(d, a);
+      if (k) len += Math.hypot(...sub(pts[k], pts[k - 1]));
+      const r = r0 + (r1 - r0) * (k / (pts.length - 1));
+      for (let j = 0; j <= n; j++) { const t = (j / n) * Math.PI * 2, o = add(mul(a, Math.cos(t)), mul(b, Math.sin(t))); B.P.push(...add(pts[k], mul(o, r))); B.N.push(...o); B.U.push(j / n, len / (2.4 * Math.max(r0, 0.08))); }
     }
-    // 눈 덮인 전나무: 줄기 + 원뿔 3층, 층마다 위쪽은 눈 · 아래 가장자리는 짙은 잎
-    {
-      const parts = [], col = [], SN = [0.86, 0.9, 0.98], SN2 = [0.68, 0.74, 0.84], GR = [0.05, 0.14, 0.09];
-      { const tr = new T.CylinderGeometry(0.12, 0.2, 1.6, 5, 1, true); tr.translate(0, 0.8, 0); const ng = tr.toNonIndexed(); parts.push(ng); for (let i = 0; i < ng.attributes.position.count; i++) col.push(0.22, 0.15, 0.11); }
-      for (let k = 0; k < 3; k++) {
-        const r = 1.55 - k * 0.42, h = 2.5 - k * 0.45, y0 = 1.1 + k * 1.25, cg = new T.ConeGeometry(r, h, 7, 2, true); cg.translate(0, y0 + h / 2, 0);
-        const ng = cg.toNonIndexed(); parts.push(ng); const p = ng.attributes.position;
-        for (let i = 0; i < p.count; i++) { const f = (p.getY(i) - y0) / h; col.push(...(f > 0.7 ? SN : f > 0.3 ? (i % 3 === 0 ? SN2 : SN) : GR)); }
+    for (let k = 0; k < pts.length - 1; k++) for (let j = 0; j < n; j++) { const a = b0 + k * (n + 1) + j, c = a + n + 1; B.I.push(a, c, a + 1, a + 1, c, c + 1); }
+  }
+  // 사진 카드 한 장: 가운데 c, 가로 ax · 세로 ay(단위), 크기 w × h, 빛 계산용 법선 n, uv 범위
+  function cardB(B, c, ax, ay, w, h, n, u0, v0, u1, v1) {
+    const { add, mul } = TV, b = B.P.length / 3, X = mul(ax, w / 2), Y = mul(ay, h / 2);
+    for (const [sx, sy, u, v] of [[-1, -1, u0, v0], [1, -1, u1, v0], [1, 1, u1, v1], [-1, 1, u0, v1]]) { B.P.push(...add(add(c, mul(X, sx)), mul(Y, sy))); B.N.push(...n); B.U.push(u, v); }
+    B.I.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  // 꽃송이: 바깥을 보는 카드 + 직각으로 엇갈린 카드 (어느 쪽에서 봐도 납작하지 않게)
+  function blossomB(B, R, p, ctr, size, half) {
+    const { sub, cross, nrm, add, mul } = TV, no = nrm(add(nrm(sub(p, ctr)), [(R() - 0.5) * 0.6, 0.25, (R() - 0.5) * 0.6]));
+    let ax = nrm(cross([0, 1, 0], no)); if (!isFinite(ax[0])) ax = [1, 0, 0];
+    const t = (R() - 0.5) * 1.2, ay0 = cross(no, ax); ax = nrm(add(mul(ax, Math.cos(t)), mul(ay0, Math.sin(t)))); const ay = cross(no, ax);
+    const u0 = half ? 0.5 : 0, u1 = half ? 1 : 0.5, sn = nrm(add(sub(p, ctr), [0, 0.6, 0]));
+    cardB(B, p, ax, ay, size, size, sn, u0 + 0.06, 0.08, u1 - 0.06, 0.94);
+    cardB(B, p, no, ay, size * 0.85, size * 0.85, sn, u0 + 0.06, 0.08, u1 - 0.06, 0.94);
+  }
+  function sakuraTree(weep) {
+    const { add, mul, nrm } = TV, R = treeRng(weep ? 9187 : 4431), W = geoBuf(), F = geoBuf();
+    const grow = (p0, d0, len, seg, bend) => { const pts = [p0]; let p = p0, d = d0; for (let k = 0; k < seg; k++) { d = nrm(add(add(d, [(R() - 0.5) * 0.35, 0, (R() - 0.5) * 0.35]), bend(k))); p = add(p, mul(d, len / seg)); pts.push(p); } return pts; };
+    const trunkH = weep ? 2.5 : 1.9, trunk = grow([0, -0.1, 0], [0.05, 1, 0], trunkH, 3, () => [0, 0.1, 0]);
+    tubeB(W, trunk, 0.34, 0.24, 9);
+    const top = trunk[trunk.length - 1], ctr = weep ? [0, 3.4, 0] : [0, 4.4, 0], NL = weep ? 5 : 5;
+    for (let i = 0; i < NL; i++) {
+      const a = (i / NL) * Math.PI * 2 + R() * 0.6, sp = weep ? 0.55 : 0.95 + R() * 0.2;
+      const limb = grow(i === 0 ? trunk[2] : top, nrm([Math.cos(a) * sp, 1, Math.sin(a) * sp]), weep ? 2.3 : 2.9, 4, () => [0, weep ? 0.08 : -0.03, 0]);
+      tubeB(W, limb, 0.21, 0.09, 7);
+      for (const t of [0.5, 0.75, 1]) {
+        const p0 = limb[Math.round(t * (limb.length - 1))], out = nrm([Math.cos(a + (R() - 0.5) * 1.4), weep ? 0.5 : 0.55 + R() * 0.4, Math.sin(a + (R() - 0.5) * 1.4)]);
+        if (!weep) {
+          const sec = grow(p0, out, 1.6 + R() * 0.6, 3, () => [0, 0.02, 0]); tubeB(W, sec, 0.075, 0.03, 5);
+          for (const q of sec.slice(1)) blossomB(F, R, add(q, [(R() - 0.5) * 0.4, 0.15, (R() - 0.5) * 0.4]), ctr, 1.35 + R() * 0.5, R() < 0.4);
+          for (let k = 0; k < 3; k++) {
+            const tw = grow(sec[1 + (k % 2)], nrm(add(out, [(R() - 0.5) * 1.2, 0.3, (R() - 0.5) * 1.2])), 0.9 + R() * 0.4, 2, () => [0, 0, 0]); tubeB(W, tw, 0.03, 0.014, 4);
+            blossomB(F, R, tw[2], ctr, 1.3 + R() * 0.5, R() < 0.4);
+          }
+        } else {
+          // 수양벚: 위로 뻗다가 아치를 그리며 땅 가까이까지 늘어지는 가는 가지, 가지를 따라 꽃 카드
+          for (let k = 0; k < 2; k++) {
+            const o2 = nrm(add(out, [(R() - 0.5) * 0.8, 0.2, (R() - 0.5) * 0.8])), st = [p0]; let p = p0, d = o2;
+            for (let s = 0; s < 8 && p[1] > 0.9; s++) { d = nrm(add(d, [0, -0.38, 0])); p = add(p, mul(d, 0.62)); st.push(p); }
+            tubeB(W, st, 0.035, 0.012, 4);
+            for (let s = 1; s < st.length; s++) {
+              const tg = nrm(TV.sub(st[s], st[s - 1])), side = nrm(TV.cross(tg, [0, 1, 0])), nn = nrm(TV.cross(side, tg)), sn = nrm(add(TV.sub(st[s], ctr), [0, 0.4, 0]));
+              cardB(F, st[s], tg, isFinite(side[0]) ? side : [1, 0, 0], 1.05, 0.7, sn, 0.53, 0.2, 0.97, 0.8);
+              cardB(F, st[s], tg, isFinite(nn[0]) ? nn : [0, 0, 1], 0.95, 0.6, sn, 0.53, 0.2, 0.97, 0.8);
+            }
+          }
+          blossomB(F, R, add(p0, [0, 0.3, 0]), ctr, 1.2, false);
+        }
       }
-      const fg = mergeSimple(parts); fg.setAttribute('color', new T.Float32BufferAttribute(col, 3)); fg.computeVertexNormals();
-      const fmat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true, emissive: 0x1c2232, emissiveIntensity: 0.5 });
-      for (const [list, near] of [[FIR_NEAR, true], [FAR_FIR, false]]) {
-        if (!list.length) continue;
-        const fi = new T.InstancedMesh(fg, fmat, list.length);
-        list.forEach(([x, y, z, s], i) => { e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, y, z); const k = s * (near ? 1.1 : y >= 1 ? 1.7 : 1.05); sc.set(k * (0.85 + rnd() * 0.3), k * (0.9 + rnd() * 0.4), k); m4.compose(v, q, sc); fi.setMatrixAt(i, m4); const h = 0.88 + rnd() * 0.18; cc.setRGB(h, h, h * 1.02); fi.setColorAt(i, cc); });
-        fi.instanceMatrix.needsUpdate = true; fi.instanceColor.needsUpdate = true; fi.computeBoundingSphere(); fi.castShadow = near; fi.receiveShadow = near; fi.name = near ? 't5-snowfir' : 't5-snowfir-far'; scene.add(fi);
-      }
-      LAY.firs = [FIR_NEAR.length, FAR_FIR.length]; LAY.cherryFar = FAR_CH.length;
     }
-    if (!SAKURA.length) return;
-    const parts = [], col = [];
-    const add = (g, c) => { const ng = g.index ? g.toNonIndexed() : g; parts.push(ng); for (let i = 0; i < ng.attributes.position.count; i++) col.push(...c); };
-    { const tr = new T.CylinderGeometry(0.16, 0.3, 2.8, 6); tr.translate(0, 1.4, 0); add(tr, [0.26, 0.17, 0.14]); }
-    for (const [x, y, z, r, c] of [[0, 3.9, 0, 2.1, [0.98, 0.74, 0.82]], [1.4, 3.4, 0.5, 1.5, [1, 0.8, 0.86]], [-1.3, 3.5, -0.4, 1.6, [0.95, 0.7, 0.8]], [0.2, 4.9, 0.3, 1.4, [1, 0.84, 0.9]], [-0.4, 3.3, 1.3, 1.3, [0.97, 0.76, 0.84]]]) { const s = new T.IcosahedronGeometry(r, 0); s.scale(1, 0.72, 1); s.translate(x, y, z); add(s, c); }
-    const geo = mergeSimple(parts); geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-    const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true, emissive: 0x3a1a24, emissiveIntensity: 0.5 });
-    const lo = new T.InstancedMesh(geo, mat, SAKURA.length);
-    lo.castShadow = true; lo.receiveShadow = true; lo.frustumCulled = false; lo.name = 't5-sakura-lo'; scene.add(lo);
-    const { geo: cgeo, mat: cmat } = sakuraCard(), cd = new T.InstancedMesh(cgeo, cmat, SAKURA.length);
-    cd.frustumCulled = false; cd.name = 't5-sakura-card'; scene.add(cd);
-    const mats = SAKURA.map(([x, y, z, s]) => { e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(s, s * (0.9 + rnd() * 0.2), s); return new T.Matrix4().compose(v, q, sc); });
-    const gN = Math.min(SAKURA.length, LAY.sakuraGlowN || SAKURA.length);
-    const gp = glowPoints(SAKURA.slice(0, gN).flatMap(([x, y, z, s]) => [x, y + 4.0 * s, z]), 6, scene, 't5-sakura-glow'); if (gp) { gp.material.color.setHex(0xff8fb8); gp.material.opacity = 0.35; }
-    // 거리별: 모델(38m 안) · 단순 벚나무(110m 안) · 카드(그 밖)
-    const setOf = new Array(SAKURA.length).fill(null), sets = [];
-    // 모델은 가장 가까운 30그루까지만 (나무 하나 약 8천 면)
-    const NEAR = 34 * 34, MID = 110 * 110, CAP = 30, dd = new Float32Array(SAKURA.length), useHi = new Uint8Array(SAKURA.length);
+    // 수관 속 채움 (하늘이 숭숭 비치지 않게)
+    for (let k = 0; k < (weep ? 8 : 30); k++) { const a = R() * Math.PI * 2, r = Math.sqrt(R()) * (weep ? 1.4 : 3.0), yy = ctr[1] + 0.2 + (R() - 0.35) * (weep ? 1.4 : 2.0) * (1 - 0.4 * r / 3); blossomB(F, R, [Math.cos(a) * r, yy, Math.sin(a) * r], [0, ctr[1] - 1.5, 0], 1.7 + R() * 0.6, R() < 0.3); }
+    return [geoOf(W), geoOf(F)];
+  }
+  function firTree() {
+    const { nrm } = TV, R = treeRng(2741), W = geoBuf(), F = geoBuf(), H = 5.6, RB = 2.0;
+    tubeB(W, [[0, -0.1, 0], [0, H * 0.5, 0], [0, H - 1.3, 0]], 0.2, 0.04, 6);
+    const NL = 19;
+    for (let i = 0; i < NL; i++) {
+      const t = i / NL, y = 0.75 + t * (H - 1.5), L = RB * Math.pow(1 - t, 0.9) * (0.9 + R() * 0.2) + 0.3, nb = i < 6 ? 9 : i < 13 ? 7 : 5, ph = R() * 6.28;
+      for (let b = 0; b < nb; b++) {
+        const a = ph + (b / nb) * Math.PI * 2 + (R() - 0.5) * 0.4, ca = Math.cos(a), sa = Math.sin(a), sd = [-sa, 0, ca], w = L * 1.15;
+        const d1 = 0.12 + R() * 0.1, d2 = 0.32 + R() * 0.15 + (1 - t) * 0.12, base = B0 => B0;
+        const c0 = [ca * 0.05, y, sa * 0.05], c1 = [ca * L * 0.5, y - L * 0.5 * Math.tan(d1), sa * L * 0.5], c2 = [ca * L, y - L * 0.5 * Math.tan(d1) - L * 0.5 * Math.tan(d2), sa * L];
+        const n = nrm([ca * 0.45, 1, sa * 0.45]), bi = F.P.length / 3;
+        for (const [c, v] of [[c0, 0.02], [c1, 0.5], [c2, 0.97]]) { F.P.push(c[0] - sd[0] * w / 2, c[1], c[2] - sd[2] * w / 2, c[0] + sd[0] * w / 2, c[1], c[2] + sd[2] * w / 2); F.N.push(...n, ...n); F.U.push(0, v, 1, v); }
+        for (let k = 0; k < 2; k++) { const q = bi + k * 2; F.I.push(q, q + 1, q + 3, q, q + 3, q + 2); }
+      }
+    }
+    for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3, ax = [Math.cos(a), 0, Math.sin(a)], n = nrm([Math.cos(a + 1.57), 0.5, Math.sin(a + 1.57)]); cardB(F, [0, H - 0.45, 0], ax, [0, 1, 0], 0.75, 1.0, n, 0, 0, 1, 1); }
+    return [geoOf(W), geoOf(F)];
+  }
+  function treeTex(f) { return new Promise((res) => { const t = new T.TextureLoader(LM).load(jpUrl(f), () => res(t), undefined, () => res(null)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; }); }
+  function swayMat(m, key, amp) {
+    m.customProgramCacheKey = () => 'tree6-' + key;
+    m.onBeforeCompile = (s) => { s.uniforms.tW = treeWind; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float tW;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3][0]*.13+instanceMatrix[3][2]*.07;\n#else\nfloat ph=0.;\n#endif\nfloat sw=max(0.,position.y-1.6)*' + amp + ';transformed.x+=sin(tW*1.3+ph)*sw;transformed.z+=cos(tW*1.1+ph)*sw*.6;'); };
+    return m;
+  }
+  // 임포스터: 나무를 정면에서 직교 카메라로 찍어 투명 배경 텍스처로 (밤 조명 = 장면 조명과 같은 값)
+  function bakeImpostor(parts, bg, size = 512) {
+    const sc = new T.Scene(), bb = new T.Box3();
+    for (const [g, m] of parts) { sc.add(new T.Mesh(g, m)); g.computeBoundingBox(); bb.union(g.boundingBox); }
+    sc.add(new T.HemisphereLight(0x7a8cc0, 0x2c2824, 0.95)); const dl = new T.DirectionalLight(0xb8c8f2, 1.15); dl.position.set(0.4, 1, 1); sc.add(dl);
+    const hw = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 * 1.04, h = (bb.max.y - Math.max(0, bb.min.y)) * 1.02, cy = Math.max(0, bb.min.y) + h / 2;
+    const cam = new T.OrthographicCamera(-hw, hw, h / 2, -h / 2, 0.1, 100); cam.position.set(0, cy, 50); cam.lookAt(0, cy, 0);
+    const W = Math.round(size * Math.min(2, (2 * hw) / h) / 4) * 4, rt = new T.WebGLRenderTarget(W, size, { samples: 4 });
+    rt.texture.colorSpace = T.SRGBColorSpace; rt.texture.generateMipmaps = true; rt.texture.minFilter = T.LinearMipmapLinearFilter; rt.texture.anisotropy = 4;
+    const pRT = renderer.getRenderTarget(), pC = renderer.getClearColor(new T.Color()), pA = renderer.getClearAlpha(), pTM = renderer.toneMapping;
+    renderer.setRenderTarget(rt); renderer.setClearColor(bg, 0); renderer.clear(); renderer.render(sc, cam);
+    renderer.setRenderTarget(pRT); renderer.setClearColor(pC, pA);
+    const P = [], U = [], N = [], I = [];
+    for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3, ax = Math.cos(a) * hw, az = Math.sin(a) * hw, b = P.length / 3, y0 = Math.max(0, bb.min.y); P.push(-ax, y0, -az, ax, y0, az, ax, y0 + h, az, -ax, y0 + h, -az); U.push(0, 0, 1, 0, 1, 1, 0, 1); for (let j = 0; j < 4; j++) N.push(0, 1, 0); I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); geo.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); geo.setIndex(I); geo.computeBoundingSphere();
+    return { geo, mat: new T.MeshBasicMaterial({ map: rt.texture, alphaTest: 0.5, side: T.DoubleSide }), rt };
+  }
+  // 거리별 바꿔 그리기: 가까운 cap 그루 = 3D (hi 여러 메시가 같은 순번), 나머지 = 임포스터 카드
+  function treeLod(name, mats, cols, his, card, nearR, cap) {
+    const n = mats.length, dd = new Float32Array(n), hiOn = new Uint8Array(n), NEAR = nearR * nearR;
     const relod = () => {
-      const la = lo.instanceMatrix.array, ca = cd.instanceMatrix.array; let nl = 0, nc = 0;
-      for (const S of sets) S.n = 0;
       const cand = [];
-      for (let i = 0; i < SAKURA.length; i++) { const s = SAKURA[i]; dd[i] = (s[0] - player.x) ** 2 + (s[2] - player.z) ** 2; useHi[i] = 0; if (dd[i] < NEAR && setOf[i]) cand.push(i); }
-      if (cand.length > CAP) cand.sort((a, b) => dd[a] - dd[b]);
-      for (let k = 0; k < Math.min(CAP, cand.length); k++) useHi[cand[k]] = 1;
-      for (let i = 0; i < SAKURA.length; i++) {
-        const d = dd[i], S = setOf[i];
-        if (useHi[i]) S.hi.setMatrixAt(S.n++, mats[i]);
-        else if (d < MID) mats[i].toArray(la, nl++ * 16);
-        else mats[i].toArray(ca, nc++ * 16);
+      for (let i = 0; i < n; i++) { const e = mats[i].elements; dd[i] = (e[12] - player.x) ** 2 + (e[14] - player.z) ** 2; hiOn[i] = 0; if (dd[i] < NEAR) cand.push(i); }
+      if (cand.length > cap) cand.sort((a, b) => dd[a] - dd[b]);
+      for (let k = 0; k < Math.min(cap, cand.length); k++) hiOn[cand[k]] = 1;
+      let nh = 0, nc = 0; const ca = card.instanceMatrix.array, cc = card.instanceColor && card.instanceColor.array;
+      for (let i = 0; i < n; i++) {
+        if (hiOn[i]) { for (const h of his) { mats[i].toArray(h.instanceMatrix.array, nh * 16); if (h.instanceColor && cols) h.instanceColor.array.set(cols.subarray(i * 3, i * 3 + 3), nh * 3); } nh++; }
+        else { mats[i].toArray(ca, nc * 16); if (cc && cols) cc.set(cols.subarray(i * 3, i * 3 + 3), nc * 3); nc++; }
       }
-      lo.count = nl; cd.count = nc; lo.instanceMatrix.needsUpdate = true; cd.instanceMatrix.needsUpdate = true;
-      for (const S of sets) { S.hi.count = S.n; S.hi.instanceMatrix.needsUpdate = true; }
-      renderer.shadowMap.needsUpdate = true;
+      for (const h of his) { h.count = nh; h.instanceMatrix.needsUpdate = true; if (h.instanceColor) h.instanceColor.needsUpdate = true; }
+      card.count = nc; card.instanceMatrix.needsUpdate = true; if (card.instanceColor) card.instanceColor.needsUpdate = true;
+      renderer.shadowMap.needsUpdate = true; LAY.treeLod = LAY.treeLod || {}; LAY.treeLod[name] = [nh, nc];
     };
     let lastK = '';
     LODF.push(() => { const k = Math.round(player.x / 3) + ',' + Math.round(player.z / 3); if (k === lastK) return; lastK = k; relod(); });
     relod();
-    Promise.all([jpModel('sakura.glb'), jpModel('shidare.glb')]).then(([a, b]) => {
-      for (const [t, m, hgt] of [['sakura', a, 7.2], ['shidare', b, 6.4]]) {
-        if (!m) continue;
-        const idx = SAKURA.map((s, i) => (s[4] === t ? i : -1)).filter((i) => i >= 0); if (!idx.length) continue;
-        const mt = m.material; mt.roughness = 0.85; mt.metalness = 0; if (mt.map) { mt.emissiveMap = mt.map; mt.emissive = new T.Color(0xffffff); mt.emissiveIntensity = 0.22; }
-        mt.side = T.DoubleSide;
-        const hi = new T.InstancedMesh(normGeo(m, hgt), mt, idx.length); hi.count = 0; hi.castShadow = true; hi.receiveShadow = true; hi.frustumCulled = false; hi.name = 't5-sakura'; scene.add(hi);
-        const S = { hi, n: 0 }; sets.push(S); for (const i of idx) setOf[i] = S;
-      }
-      lastK = ''; relod();
+  }
+  function treeKind(name, list, parts, bg, nearR, cap, tint) {
+    if (!list.length) return;
+    const n = list.length, cols = new Float32Array(n * 3), c = new T.Color();
+    const mats = list.map((m, i) => { tint(c); c.toArray(cols, i * 3); return m; });
+    const his = parts.map(([g, m]) => { const h = new T.InstancedMesh(g, m, n); h.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); h.count = 0; h.castShadow = true; h.receiveShadow = true; h.frustumCulled = false; h.name = 't6-tree-' + name; scene.add(h); return h; });
+    const imp = bakeImpostor(parts, bg);
+    const card = new T.InstancedMesh(imp.geo, imp.mat, n); card.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); card.frustumCulled = false; card.name = 't6-tree-' + name + '-card'; scene.add(card);
+    treeLod(name, mats, cols, his, card, nearR, cap);
+  }
+  function sakuraBuild() {
+    const q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
+    const FAR_CH = [], FAR_FIR = [];
+    for (const t of SAKURA_FAR) (t[1] >= 1 || rnd() < 0.5 ? FAR_FIR : FAR_CH).push(t);
+    const M4 = (x, y, z, sx, sy, sz) => { e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(sx, sy, sz); return new T.Matrix4().compose(v, q, sc); };
+    const firM = [], sakM = { sakura: [], shidare: [] };
+    for (const [x, y, z, s] of FIR_NEAR) { const k = s * 1.05; firM.push(M4(x, y, z, k * (0.85 + rnd() * 0.3), k * (0.9 + rnd() * 0.35), k)); }
+    for (const [x, y, z, s] of FAR_FIR) { const k = s * (y >= 1 ? 1.6 : 1.0); firM.push(M4(x, y, z, k * (0.85 + rnd() * 0.3), k * (0.9 + rnd() * 0.4), k)); }
+    for (const [x, y, z, s, t] of SAKURA) sakM[t === 'shidare' ? 'shidare' : 'sakura'].push(M4(x, y, z, s, s * (0.9 + rnd() * 0.2), s));
+    for (const [x, y, z, s] of FAR_CH) { const k = s * 0.95; sakM.sakura.push(M4(x, y, z, k, k * (0.85 + rnd() * 0.3), k)); }
+    LAY.firs = [FIR_NEAR.length, FAR_FIR.length]; LAY.cherryFar = FAR_CH.length;
+    const gN = Math.min(SAKURA.length, LAY.sakuraGlowN || SAKURA.length);
+    const gp = glowPoints(SAKURA.slice(0, gN).flatMap(([x, y, z, s]) => [x, y + 4.0 * s, z]), 6, scene, 't5-sakura-glow'); if (gp) { gp.material.color.setHex(0xff8fb8); gp.material.opacity = 0.35; }
+    Promise.all([treeTex('bark-sakura.jpg'), treeTex('sakura-atlas.webp'), treeTex('fir-snow.webp')]).then(([bark, blos, fir]) => {
+      if (bark) { bark.wrapS = bark.wrapT = T.RepeatWrapping; }
+      const barkM = new T.MeshStandardMaterial({ map: bark, color: 0x8a7a78, roughness: 0.95, metalness: 0 });
+      const blosM = swayMat(new T.MeshStandardMaterial({ map: blos, alphaTest: 0.5, side: T.DoubleSide, roughness: 0.8, metalness: 0, emissive: 0xffffff, emissiveMap: blos, emissiveIntensity: 0.2 }), 'blos', '.018');
+      const firM2 = swayMat(new T.MeshStandardMaterial({ map: fir, alphaTest: 0.45, side: T.DoubleSide, roughness: 0.9, metalness: 0, emissive: 0xffffff, emissiveMap: fir, emissiveIntensity: 0.1 }), 'fir', '.012');
+      const [sw, sf] = sakuraTree(false), [ww, wf] = sakuraTree(true), [fw, ff] = firTree();
+      const tintS = (c) => { const h = rnd(); c.setRGB(0.92 + h * 0.08, 0.9 + h * 0.08, 0.93 + h * 0.07); }, tintF = (c) => { const h = 0.86 + rnd() * 0.16; c.setRGB(h, h, h); };
+      treeKind('sakura', sakM.sakura, [[sw, barkM], [sf, blosM]], 0xe8c4d0, 62, 110, tintS);
+      treeKind('shidare', sakM.shidare, [[ww, barkM], [wf, blosM]], 0xe8c4d0, 62, 50, tintS);
+      treeKind('fir', firM, [[fw, barkM], [ff, firM2]], 0xc8d0d8, 55, 160, tintF);
+      LAY.treeTris = [sw, sf, ww, wf, fw, ff].map((g) => g.index.count / 3);
     });
   }
   function deerLoad() {
@@ -3232,7 +3326,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       .replace('( sunColor * diffuseLight * 0.3 + scatter )', '( sunColor * diffuseLight * 0.06 + scatter * 0.6 )');
     w.rotation.x = -Math.PI / 2; w.position.y = y; w.name = 't5-lake';
     // 반사 장면에선 호수에 비치지 않는 무거운 것(병마용 · 계림 봉우리 · 바위 · 땅 · 산 · 만리장성)을 잠시 숨김
-    const skipRe = /^t5-(rocks|ground|hills|mountains|earth|granite|concrete|city|neon|tower|river|bamboo|deer|sakura|fuji|sea|omoat|petals|snow)/;
+    const skipRe = /^(t5-(rocks|ground|hills|mountains|earth|granite|concrete|city|neon|tower|river|bamboo|deer|sakura|fuji|sea|omoat|petals|snow)|t6-tree)/;
     let skipList = [], skipN = 0;
     const ob0 = w.onBeforeRender;
     w.onBeforeRender = function (...a) {
