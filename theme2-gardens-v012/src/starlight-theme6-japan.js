@@ -1693,7 +1693,19 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const bib = new T.Mesh(new T.ConeGeometry(0.24, 0.2, 8, 1, true), M.ver); bib.position.set(0, 1.5, 0.05); G.add(bib);
     G.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     circ(x, z, 0.6, y0 + 2);
+    // Tripo 여우상(돌 받침 포함, 붉은 턱받이). 오면 단순 여우상은 숨김. 오른쪽 상은 좌우 반전 (2026-12-11 태현님 요청)
+    jpModel('kitsune.glb').then((m) => {
+      if (!m) return;
+      const g = normGeo(m, FOX_H), mt = m.material; mt.roughness = 0.85; mt.metalness = 0; mt.side = T.DoubleSide;
+      if (mt.map) { mt.emissiveMap = mt.map; mt.emissive = new T.Color(0xffffff); mt.emissiveIntensity = 0.18; }
+      for (const o of [...G.children]) o.visible = false;
+      mt.color = new T.Color(0xc4beb4);
+      // 모델은 몸이 -X, 고개는 +Z 쪽으로 45° 돌아 있음 → 몸이 앞(+z)을 보게 돌리고, 오른쪽 상은 고개가 안쪽을 보게 반전
+      const fm = new T.Mesh(g, mt); fm.rotation.y = FOX_FWD; fm.scale.set(1.2, 1, ry < 0 ? -1.2 : 1.2); fm.castShadow = true; fm.receiveShadow = true; fm.name = 't6-kitsune'; G.add(fm);
+      renderer.shadowMap.needsUpdate = true;
+    });
   }
+  const FOX_H = 2.2, FOX_FWD = Math.PI / 2;
   function senbon() {
     const t0 = [1, 0], z0 = -36.5, z1 = -73.5, step = 0.9, n = Math.round((z0 - z1) / step);
     const px = (z) => 26 + 1.6 * Math.sin((z - z0) / 6.5);
