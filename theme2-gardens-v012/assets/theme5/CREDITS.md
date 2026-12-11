@@ -70,3 +70,28 @@ Rendered by PetStarway from its own theme 5 3D scene (no text, no brand or logo)
 - dragonpillar.glb — 반룡주(붉은 기둥을 감아 오르는 금룡), Tripo task c9b47b53-9a2d-4ee8-822e-8e1f287adfe6, 11,940 faces
 - dragonhead.glb — 금룡 머리, Tripo task 510e8000-86cc-45f6-821a-c84e4848fe9e, 7,796 faces
 - 용 몸통 · 비늘 텍스처 · 여의주는 코드로 생성 (외부 자산 아님)
+
+## 2026-12-12 갤러리 유물 17종 (art/*.glb) — generated with Tripo for PetStarway
+- 자체 제작: 컨셉 이미지(Tripo Studio 이미지 생성, Nano Banana 2) → Tripo Studio H3.5 이미지→3D (지오메트리+텍스처, PBR), 팀 계정으로 생성
+- 설정: Ultra 끔, PBR 켬, 면 상한 8k(일반) / 12k([C] 복잡한 모델), 텍스처 1k로 내보내기. cloisonne.glb만 1.5MB를 넘어 텍스처 JPEG 재압축(품질 0.82)
+- 실제 글자·브랜드·로고 없음
+
+| file | 내용 | Tripo task id | faces | size (bytes) | date |
+|---|---|---|---|---|---|
+| art/bwvase.glb | 명 청화백자 매병 | 2a20668a-2c69-4531-8ca6-77fe7c3b1ac9 | 7662 | 1050384 | 2026-12-12 |
+| art/celadon.glb | 송 청자 화병 | f37f5553-cbb3-45a3-8092-75939cbb6938 | 7626 | 618924 | 2026-12-12 |
+| art/sancaihorse.glb | 당삼채 말 | b8b91f65-d279-40c3-a0ed-eb1f8db13eac | 7866 | 1012020 | 2026-12-12 |
+| art/cloisonne.glb | 경태람(칠보) 향로 | 53140b25-07c8-4465-9ac3-a16e6e123097 | 7728 | 848312 | 2026-12-12 |
+| art/jadecab.glb | 취옥백채(비취 배추) | a755d5e0-05ff-42c0-925b-1a756b6ce3bf | 7798 | 779676 | 2026-12-12 |
+| art/ding.glb | 상 청동 정 | 584a96d2-75f9-4dcf-86ad-d36173b0d4b3 | 7854 | 1138848 | 2026-12-12 |
+| art/bells.glb | 편종 [C] | 5615082d-03b7-4bc8-8497-c5fc9f81dfb7 | 11576 | 1231672 | 2026-12-12 |
+| art/mask.glb | 삼성퇴 청동 가면 | ac37ca58-d598-493f-9ebf-958dcfcb0cf1 | 7984 | 1391140 | 2026-12-12 |
+| art/lamp.glb | 한 장신궁등 | cbf70531-bb51-4ad6-919e-b203cb46d586 | 7942 | 1343540 | 2026-12-12 |
+| art/flyhorse.glb | 마답비연(청동 분마) | 519f300e-3f82-4a74-b74e-62ed172b27c5 | 7952 | 1429944 | 2026-12-12 |
+| art/chariot.glb | 진 청동 마차 [C] | 770f2625-91b7-48da-acc3-997d6a71bddf | 11558 | 1078004 | 2026-12-12 |
+| art/sinan.glb | 한 사남(지남철 국자) | 46e1cb8a-036a-4765-909d-6a9a09557640 | 7554 | 956204 | 2026-12-12 |
+| art/seismo.glb | 장형 후풍지동의 [C] | d477c1e5-0c3c-4d8d-aa29-fb3173a8d23d | 11936 | 1382456 | 2026-12-12 |
+| art/armillary.glb | 명 혼천의 [C] | 171a2749-c752-46db-ad71-d330d3b54a95 | 11618 | 1255776 | 2026-12-12 |
+| art/seal.glb | 백옥 옥새(바닥 무각) | 6c0fbb6b-bb55-4a1e-bc71-8b1a061e0e65 | 7800 | 803456 | 2026-12-12 |
+| art/crown.glb | 명 봉관 | cd26b817-2709-41b9-8460-26986988ae52 | 7998 | 1379540 | 2026-12-12 |
+| art/throne.glb | 청 용상 [C] | 26677ba2-7e6b-4803-bc17-ab1043e94495 | 11158 | 1332292 | 2026-12-12 |
