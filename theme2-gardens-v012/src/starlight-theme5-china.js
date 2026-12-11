@@ -1600,7 +1600,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         for (const a of [-1, 1]) { fretQuad(x + a * (w / 2 + 0.02), z - d / 2, x + a * (w / 2 + 0.02), z + d / 2, y0 + hh - 0.78, y0 + hh - 0.36); redB.box([x + a * (w / 2 + 0.05), 0, z], t, d, 0.08, 0.08, y0 + 0.75); }
         const n0 = roofParts.length; roofT5(roofParts, d + 1.6, w + 1.8, i ? 1.15 : 0.95, { ridge: d - 1, lift: 0.55 }, x, y0 + hh, z, 'roofG', 0.12);
         for (let j = n0; j < roofParts.length; j++) roofParts[j].ry = Math.PI / 2;
-        if (i) ridgeDeco(x, z, d - 1, y0 + hh + 1.15, 'roofG', Math.PI / 2);
+        // 가는 노란 용마루 + 양 끝 살짝 들린 장식
+        if (i) { const ry = y0 + hh + 1.15, rl = d - 1; tileYB.box([x, 0, z], t, rl, 0.2, 0.2, ry - 0.08); for (const sg of [-1, 1]) { tileYB.box([x, 0, z + sg * rl / 2], t, 0.24, 0.24, 0.42, ry - 0.06); tileYB.box([x, 0, z + sg * (rl / 2 + 0.1)], t, 0.18, 0.18, 0.16, ry + 0.34); } }
         for (const a of [-1, 1]) for (const b of [-1, 1]) { lanternPts.push({ x: x + a * (w / 2 + 0.55), y: y0 + hh - 0.35, z: z + b * (d / 2 + 0.4), s: 0.45 }); }
       }
       for (const a of [-1, 1]) redB.box([x + a * 1.35, 0, z], t, 5.2, 0.08, 0.08, 2.9 + 0.75);
