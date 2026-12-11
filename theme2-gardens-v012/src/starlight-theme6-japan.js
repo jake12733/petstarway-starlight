@@ -1324,6 +1324,52 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const JOKORO_H = 4.4, JOKORO_BOWL = 0.52;
   let smokeTexC = null;
   const smokeTex = () => smokeTexC || (smokeTexC = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(235,232,228,.85)'); gr.addColorStop(0.45, 'rgba(220,218,215,.35)'); gr.addColorStop(1, 'rgba(210,210,210,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })());
+  // 향로 안 불 (2026-12-11 태현님 요청: 실제로 타는 듯 따뜻하게)
+  // 숯불 바닥(갈라진 틈이 숨 쉬듯 빛남) + 카메라를 향하는 불꽃 5다발(노이즈 셰이더) + 위로 튀는 불티 46개 + 광장 점광원을 불 위치로 옮겨 일렁이게
+  const FIRE_GLSL = 'float fh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float fn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fh(i),fh(i+vec2(1.,0.)),f.x),mix(fh(i+vec2(0.,1.)),fh(i+vec2(1.,1.)),f.x),f.y);}float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*fn(p);p*=2.03;a*=.5;}return v;}';
+  function jokoroFire(G, ashY, R) {
+    const fireU = { uT: { value: 0 } };
+    // 숯불 바닥
+    const coal = new T.Mesh(new T.CircleGeometry(R, 40), new T.ShaderMaterial({ uniforms: fireU, transparent: true, toneMapped: false,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float uT; varying vec2 vUv; ' + FIRE_GLSL + ' void main(){ float r = length(vUv - .5) * 2.; float n = fb(vUv * 9.); float c = fb(vUv * 24. + vec2(uT * .05, -uT * .03)); float cr = smoothstep(.52, .74, c); float pu = .7 + .3 * sin(uT * 2.1 + n * 14.); vec3 base = mix(vec3(.05, .03, .02), vec3(.32, .07, .02), n); vec3 col = base + vec3(1., .42, .08) * cr * pu * 1.7 + vec3(1., .3, .05) * (1. - r) * .55 * pu; gl_FragColor = vec4(col, smoothstep(1., .86, r)); }' }));
+    coal.rotation.x = -Math.PI / 2; coal.position.y = ashY + 0.02; coal.renderOrder = 4; G.add(coal);
+    // 불꽃 다발
+    const flameMat = (seed) => new T.ShaderMaterial({ uniforms: { uT: fireU.uT, uSeed: { value: seed } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float uT; uniform float uSeed; varying vec2 vUv; ' + FIRE_GLSL + ' void main(){ float y = vUv.y; vec2 q = vec2(vUv.x * 3. + uSeed * 7.1, y * 2.3 - uT * (1.5 + uSeed * .4)); float n = fb(q + vec2(0., fb(q * 1.7 + uT * .35) * .7)); float x = (vUv.x - .5) * 2. + (n - .5) * .7 * y; float sh = 1. - smoothstep(0., 1., abs(x) / max(.05, 1.02 - y * .92)); float body = sh * smoothstep(1., .12, y + (n - .5) * .5) * smoothstep(0., .07, y); float ht = body * (.55 + .9 * n); vec3 col = mix(vec3(.85, .16, .02), vec3(1., .52, .08), smoothstep(.18, .55, ht)); col = mix(col, vec3(1., .9, .62), smoothstep(.62, 1., ht)); float a = smoothstep(.07, .42, ht); gl_FragColor = vec4(col * a * 1.5, a); }' });
+    const flames = [];
+    for (let i = 0; i < 5; i++) {
+      const a = i * 2.4, r = i ? R * 0.42 : 0, w = i ? 0.6 + (i % 2) * 0.15 : 0.95, h = i ? 0.75 + (i % 3) * 0.18 : 1.25;
+      const g = new T.PlaneGeometry(w, h); g.translate(0, h / 2, 0);
+      const f = new T.Mesh(g, flameMat(i * 0.37 + 0.1)); f.position.set(Math.cos(a) * r, ashY, Math.sin(a) * r); f.renderOrder = 7; G.add(f); flames.push(f);
+    }
+    // 불티
+    const NE = 46, ep = new Float32Array(NE * 3), E = [];
+    for (let i = 0; i < NE; i++) E.push({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, life: rnd() * 2.5, age: 99 });
+    const eg = new T.BufferGeometry(); eg.setAttribute('position', new T.BufferAttribute(ep, 3));
+    const em = new T.Points(eg, new T.PointsMaterial({ map: glowTex(), size: 0.11, sizeAttenuation: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: 0xffa050, toneMapped: false }));
+    em.frustumCulled = false; em.renderOrder = 8; G.add(em);
+    // 불 위 따뜻한 빛무리
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: 0xff9a50, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.55 })); halo.position.y = ashY + 0.55; halo.scale.set(3.2, 2.4, 1); halo.renderOrder = 5; G.add(halo);
+    const wp = new T.Vector3(); let lastT = 0, lit = false;
+    TICKS.push((t) => {
+      const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
+      if ((player.x - G.position.x) ** 2 + (player.z - G.position.z) ** 2 > 4900) return;
+      fireU.uT.value = t;
+      if (camera) for (const f of flames) { f.getWorldPosition(wp); f.rotation.y = Math.atan2(camera.position.x - wp.x, camera.position.z - wp.z); }
+      for (let i = 0; i < NE; i++) {
+        const e = E[i]; e.age += dt;
+        if (e.age > e.life) { const a = rnd() * 6.283, r = rnd() * R * 0.6; e.x = Math.cos(a) * r; e.z = Math.sin(a) * r; e.y = ashY + 0.1; e.vx = (rnd() - 0.5) * 0.5; e.vz = (rnd() - 0.5) * 0.5; e.vy = 0.8 + rnd() * 1.3; e.life = 1 + rnd() * 1.8; e.age = 0; }
+        e.vx += Math.sin(t * 3 + i) * 0.6 * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt; e.vy *= 0.995;
+        const k = e.age / e.life; ep[i * 3] = e.x; ep[i * 3 + 1] = k < 0.97 ? e.y : -99; ep[i * 3 + 2] = e.z;
+      }
+      eg.attributes.position.needsUpdate = true;
+      const fl = 0.82 + 0.1 * Math.sin(t * 11.3) + 0.06 * Math.sin(t * 23.7 + 1.3) + 0.05 * Math.sin(t * 5.1);
+      halo.material.opacity = 0.45 * fl; halo.scale.set(3.0 * fl + 0.3, 2.3 * fl + 0.2, 1);
+      const L = lights.plaza; if (L) { if (!lit) { L.position.set(G.position.x, ashY + 0.9, G.position.z); L.color.setHex(0xff9a4a); lit = true; } L.intensity = 38 * fl; }
+    });
+  }
   function jokoro() {
     const bx = C.burner.x, bz = C.burner.z, G = new T.Group(); G.position.set(bx, 0, bz); scene.add(G);
     for (let k = 0; k < 28; k++) { const a = (k / 28) * Math.PI * 2; stoneB.box([bx + Math.cos(a) * 3.5, 0, bz + Math.sin(a) * 3.5], [-Math.sin(a), Math.cos(a)], 0.74, 0.24, 0.12, 0); }
@@ -1346,7 +1392,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const g = normGeo(m, JOKORO_H), mt = m.material; mt.metalness = 0.45; mt.roughness = 0.5; mt.color.setRGB(0.74, 0.72, 0.62); if (mt.map) { mt.emissiveMap = mt.map; mt.emissive = new T.Color(0xffffff); mt.emissiveIntensity = 0.22; }
       for (const c of G.children) if (!c.isSprite) c.visible = false;
       const st = new T.Mesh(g, mt); st.castShadow = true; st.receiveShadow = true; st.name = 't6-jokoro'; G.add(st);
-      g.computeBoundingBox(); smokeY = [g.boundingBox.max.y * JOKORO_BOWL, g.boundingBox.max.y * 0.74];
+      g.computeBoundingBox(); smokeY = [g.boundingBox.max.y * 0.6, g.boundingBox.max.y * 0.78];
+      // 재 바닥 높이 = 가운데(반지름 0.35m 안) 점 중 지붕 아래 가장 높은 곳, 불 반지름 = 그릇 테 안쪽
+      { const p = g.attributes.position; let ash = 0, rim = 0; const Hm = g.boundingBox.max.y; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < 0.35 && y < Hm * 0.62 && y > Hm * 0.3) ash = Math.max(ash, y); } for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > ash && y < ash + Hm * 0.08) rim = Math.max(rim, Math.hypot(p.getX(i), p.getZ(i))); } jokoroFire(G, ash || Hm * JOKORO_BOWL, Math.max(0.6, (rim || 1.1) * 0.86)); }
       renderer.shadowMap.needsUpdate = true;
     });
   }
