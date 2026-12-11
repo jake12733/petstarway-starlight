@@ -105,7 +105,7 @@ export function createJapanCastle({ T, renderer, canvas: cv, notify = () => {}, 
   { const s0 = LM.itemStart.bind(LM), e0 = LM.itemEnd.bind(LM); LM.itemStart = (u) => { lmPend++; s0(u); }; LM.itemEnd = (u) => { lmDone++; e0(u); }; LM.itemError = (u) => { lmDone++; console.warn('[theme6] load fail', u); }; }
   const texUrl5 = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme5/tex/${f}?v=2`;
   const texUrl3 = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme3/tex/${f}`;
-  const jpUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme6/${f}?v=1`;
+  const jpUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme6/${f}?v=2`;
   const pickables = [];
   const rnd = (() => { let s = 20261211; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const LANG_REDRAW = [];
@@ -948,6 +948,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     M.towerR = new T.MeshStandardMaterial({ color: 0xd8401c, roughness: 0.5, emissive: 0x6a1806, emissiveIntensity: 0.9 });
     M.towerW = new T.MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.5, emissive: 0x4a4038, emissiveIntensity: 0.7 });
     M.stoneR = M.stoneDark;
+    M.roofG = M.roofK; M.roofY = M.roofK; M.roofB = M.roofK; M.tileY = M.roofK; M.tileB = M.roofK;
     M.cityGround.color.setHex(0x323a2e);
   }
   // 돌 성벽 덩어리: 위는 평평, 바깥 면은 아래로 갈수록 휘며 넓어짐 (부채 모양 경사). sides = 경사를 줄 면 (W=-x, E=+x, N=-z, S=+z)
@@ -1431,7 +1432,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       verB.box([x, 0, z], tA, half * 2 + 0.9, 0.26, 0.22, h - 0.05);
       blackB.box([x, 0, z], tA, half * 2 + 1.15, 0.3, 0.16, h + 0.17);
       if (k % 7 === 3) for (const s of [-1, 1]) { const lx = x + ux * (half + 0.8) * s, lz = z + uz * (half + 0.8) * s; woodB.box([lx, 0, lz], tA, 0.12, 0.12, 1.1, 0); lanternPts.push({ x: lx, y: 1.25, z: lz, s: 0.5 }); glowPts.push(lx, 1.25, lz); circ(lx, lz, 0.25, 1.6); }
-      if (k % 2 === 0) for (const s of [-1, 1]) { const dd = 3.2 + rnd() * 2.6; treeLists[rnd() < 0.6 ? 'cypress' : 'broad'].push([x + ux * dd * s, 0, z + uz * dd * s, 0.75 + rnd() * 0.3]); }
+      if (k % 3 === 0) for (const s of [-1, 1]) { const dd = 3.8 + rnd() * 2.6; treeLists[rnd() < 0.6 ? 'cypress' : 'broad'].push([x + ux * dd * s, 0, z + uz * dd * s, 0.75 + rnd() * 0.3]); }
     }
     const sz = z1 - 4.4, sx = px(z1);
     stoneB.box([sx, 0, sz], t0, 6.4, 5.2, 0.4, 0); FLOORS.push({ k: 'rect', x0: sx - 3.2, x1: sx + 3.2, z0: sz - 2.6, z1: sz + 2.6, y: 0.4 });
@@ -1478,13 +1479,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 대불 (Tripo 자체 제작 모델) + 연꽃 받침
     const bx = cx, bz = cz - 1.8, by = b;
     meshAdd(new T.CylinderGeometry(3.0, 3.3, 1.0, 28), M.bronze, bx, by + 0.5, bz);
-    const pet = new T.CylinderGeometry(3.4, 2.9, 0.5, 24, 1, true); meshAdd(pet, M.gold, bx, by + 1.25, bz);
     circ(bx, bz, 3.5, by + 9, by - 0.5);
     const ph = meshAdd(new T.SphereGeometry(2.2, 16, 12), M.bronze, bx, by + 3.6, bz); ph.scale.set(1.2, 1.25, 0.9);
     jpModel('buddha.glb').then((m) => {
       if (!m) return;
-      const g = normGeo(m, 7.6), mt = m.material; mt.roughness = 0.45; mt.metalness = 0.55; mt.envMapIntensity = 1.4;
-      const bm = new T.Mesh(g, mt); bm.position.set(bx, by + 1.45, bz); bm.castShadow = true; bm.receiveShadow = true; bm.name = 't5-buddha'; scene.add(bm);
+      const g = normGeo(m, 8.4), mt = m.material; mt.roughness = 0.45; mt.metalness = 0.55; mt.envMapIntensity = 1.4;
+      const bm = new T.Mesh(g, mt); bm.position.set(bx, by + 1.0, bz); bm.castShadow = true; bm.receiveShadow = true; bm.name = 't5-buddha'; scene.add(bm);
       ph.parent?.remove(ph); renderer.shadowMap.needsUpdate = true;
     });
     for (const s of [-1, 1]) { meshAdd(new T.CylinderGeometry(0.25, 0.3, 1.1, 8), M.bronze, bx + s * 2.2, by + 0.55, bz + 4.2); glowPts.push(bx + s * 2.2, by + 1.3, bz + 4.2); }
@@ -1555,7 +1555,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const lg = mergeSimple(parts); lg.setAttribute('color', new T.Float32BufferAttribute(col, 3));
     const lm = sway(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true }), '.5');
     const il = new T.InstancedMesh(lg, lm, BAMBOO.length);
-    BAMBOO.forEach(([x, z, h, s], i) => { e.set(0, rnd() * 6, 0); q.setFromEuler(e); v.set(x, h * 0.98, z); sc.setScalar(s * 1.1); m4.compose(v, q, sc); il.setMatrixAt(i, m4); });
+    BAMBOO.forEach(([x, z, h, s], i) => { e.set(0, rnd() * 6, 0); q.setFromEuler(e); v.set(x, h * 0.98, z); sc.setScalar(s * 0.72); m4.compose(v, q, sc); il.setMatrixAt(i, m4); });
     il.instanceMatrix.needsUpdate = true; il.computeBoundingSphere(); il.castShadow = true; il.name = 't5-bamboo-leaf'; scene.add(il);
   }
   // ---- 벚나무: 자리 잡기(나무 심기 전) · 만들기(모델이 오면 가까운 것은 모델) ----
@@ -1687,7 +1687,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const STEP = 30, PAL = [0x8a8e96, 0x9a948a, 0x6e7a88, 0xb0a898, 0x7d8a8e, 0xa49482, 0x5c6672, 0xc0b8aa];
     for (let gx = 135; gx <= 930; gx += STEP) for (let gz = -110; gz <= 930; gz += STEP) {
       const x = gx + (rnd() - 0.5) * 10, z = gz + (rnd() - 0.5) * 10, r = Math.hypot(x, z);
-      if (r > 930 || x < HOLE_C.x1 + 14 || hillH(x, z) > 0.5) continue;
+      if (r > 930 || x < HOLE_C.x1 + 42 || hillH(x, z) > 0.5) continue;
       if (Math.hypot(x - TWR.x, z - TWR.z) < 30) continue;
       if (Math.abs((gx - 135) % 120) < 1 || Math.abs((gz + 110) % 120) < 1) continue;
       const near = x < 460 && z < 360;
@@ -1857,22 +1857,22 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const yAt = (m) => h - (m / 7.9) * h;
       g.fillStyle = '#efe6d6'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#3b2216'; g.fillRect(0, yAt(4.25), w, yAt(0.45) - yAt(4.25));
-      g.fillStyle = '#8e2418'; g.fillRect(0, yAt(0.45), w, h - yAt(0.45));
+      g.fillStyle = '#1f1b18'; g.fillRect(0, yAt(0.45), w, h - yAt(0.45));
       g.fillStyle = '#d9a84a'; g.fillRect(0, yAt(4.3), w, 6); g.fillRect(0, yAt(0.5), w, 5);
-      const by = yAt(7.15), bh = yAt(6.45) - by; g.fillStyle = '#1f5a4c'; g.fillRect(0, by, w, bh); g.fillStyle = '#d9a84a'; g.fillRect(0, by - 4, w, 4); g.fillRect(0, by + bh, w, 4);
-      g.strokeStyle = '#e8c27a'; g.lineWidth = 4; for (let k = 0; k < 2; k++) { const cx = w * (0.25 + k * 0.5), cy = by + bh / 2; g.beginPath(); g.arc(cx - 14, cy, 12, Math.PI * 0.2, Math.PI * 1.6); g.arc(cx + 14, cy, 12, Math.PI * 1.4, Math.PI * 0.8, true); g.stroke(); }
+      const by = yAt(7.15), bh = yAt(6.45) - by; g.fillStyle = '#4a3020'; g.fillRect(0, by, w, bh); g.fillStyle = '#2a1a10'; g.fillRect(0, by - 4, w, 4); g.fillRect(0, by + bh, w, 4);
+      g.fillStyle = '#2a1a10'; for (let k = 0; k < 4; k++) g.fillRect(k * w / 4, by, 5, bh);
     }, 1, 1);
   }
   function cofferTex() {
-    // 천장 우물반자: 청록 · 금 · 붉은 테 (꽃 문양)
+    // 천장 격자 반자 (고텐조): 짙은 나무 살 + 나무 판 + 금 장식
     return canvasTex(512, 512, (g, w, h) => {
-      g.fillStyle = '#7a2a1c'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#2a1a10'; g.fillRect(0, 0, w, h);
       const n = 4, s = w / n;
       for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-        const x = i * s, y = j * s; g.fillStyle = '#1f4f5a'; g.fillRect(x + 8, y + 8, s - 16, s - 16); g.strokeStyle = '#d9a84a'; g.lineWidth = 4; g.strokeRect(x + 12, y + 12, s - 24, s - 24);
-        g.fillStyle = '#2f7a6a'; g.beginPath(); g.arc(x + s / 2, y + s / 2, s * 0.3, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#e8c27a'; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.beginPath(); g.ellipse(x + s / 2 + Math.cos(a) * s * 0.17, y + s / 2 + Math.sin(a) * s * 0.17, s * 0.09, s * 0.045, a, 0, Math.PI * 2); g.fill(); }
-        g.fillStyle = '#c0392b'; g.beginPath(); g.arc(x + s / 2, y + s / 2, s * 0.07, 0, Math.PI * 2); g.fill();
+        const x = i * s, y = j * s, gr = g.createLinearGradient(x, y, x + s, y + s); gr.addColorStop(0, '#6a4a30'); gr.addColorStop(1, '#5a3c26');
+        g.fillStyle = gr; g.fillRect(x + 10, y + 10, s - 20, s - 20); g.strokeStyle = '#c9a050'; g.lineWidth = 3; g.strokeRect(x + 16, y + 16, s - 32, s - 32);
+        g.strokeStyle = 'rgba(40,24,14,.35)'; g.lineWidth = 2; for (let k = 1; k < 6; k++) { g.beginPath(); g.moveTo(x + 16, y + 16 + k * (s - 32) / 6); g.lineTo(x + s - 16, y + 16 + k * (s - 32) / 6); g.stroke(); }
+        g.fillStyle = '#d9b060'; g.beginPath(); g.arc(x + s / 2, y + s / 2, s * 0.09, 0, Math.PI * 2); g.fill();
       }
     }, 3, 3);
   }
@@ -1982,7 +1982,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     fRoofs.push({ geo: roofGeo(8.4, 4.8, 1.6, { ridge: 5, lift: 0.4 }), x: 0, y: 5.3, z: hf + 2.0, ry: 0, mat: 'roofK' });
     hafu(0, 5.75, hf + 3.95, 0, 6.6, 1.9, 2.2, fKawara, fPlaster, fGold);
     // 현판
-    { const pl = plaque(FG, TXT.fort, 0, 7.3, hf + 0.13, 0, 6.4, { w: 1024, h: 230, bg: '#1c1a18' }); pickables.push({ mesh: pl, kind: 'info', key: 'hall' }); }
+    { const pl = plaque(FG, TXT.fort, 0, 8.45, hf + 0.13, 0, 6.4, { w: 1024, h: 230, bg: '#1c1a18' }); pickables.push({ mesh: pl, kind: 'info', key: 'hall' }); }
     // 1층 처마 + 박공
     fDark.box([0, 0, 0], t0, hf * 2 + 0.6, hf * 2 + 0.6, 0.35, h1 - 0.3);
     fRoofs.push({ geo: roofGeo(hf * 2 + 6, hf * 2 + 6, 3.6, { tMax: 0.46, lift: 1.2 }), x: 0, y: h1 - 0.2, z: 0, ry: 0, mat: 'roofK' });
@@ -2030,7 +2030,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (const s of [-1, 1]) panel(s * (dw + I) / 2, I - 0.01, Math.PI, I - dw);
     }
     // 기둥 4개
-    for (const [x, z] of COLS_IN) { fRed.box([x, 0, z], t0, 0.62, 0.62, F.ceil, 0); fGold.box([x, 0, z], t0, 0.8, 0.8, 0.22, 0); fGold.box([x, 0, z], t0, 0.8, 0.8, 0.3, F.ceil - 0.3); fortCircles.push([x, z, 0.5]); }
+    for (const [x, z] of COLS_IN) { fBlack.box([x, 0, z], t0, 0.62, 0.62, F.ceil, 0); fGold.box([x, 0, z], t0, 0.8, 0.8, 0.22, 0); fGold.box([x, 0, z], t0, 0.8, 0.8, 0.3, F.ceil - 0.3); fortCircles.push([x, z, 0.5]); }
     // 문짝 (안쪽으로 활짝) + 금 못
     for (const s of [-1, 1]) { fRed.box([s * (dw + 0.9), 0, I - 0.12], t0, 1.8, 0.12, dh - 0.3, 0); for (let k = 0; k < 4; k++) for (let q = 0; q < 3; q++) fGold.box([s * (dw + 0.4 + q * 0.5), 0, I - 0.2], t0, 0.08, 0.04, 0.08, 0.7 + k * 0.85); }
     // ---- 실내: 봉안 칸 570개 ----
