@@ -36,6 +36,8 @@ const TABLE = String.raw`
 나카미세 거리 => Nakamise Street|仲見世通り|仲见世商店街|仲見世商店街|Calle Nakamise|Rue Nakamise|Nakamise-Straße|Phố Nakamise
 성 안뜰 => Castle grounds|城内の庭|城内庭院|城內庭院|Patio del castillo|Cour du château|Burghof|Sân trong thành
 바닷가 산책로 => Seaside promenade|海辺の遊歩道|海滨步道|海濱步道|Paseo marítimo|Promenade du bord de mer|Uferpromenade|Đường dạo bờ biển
+🌸 별빛 벚나무: 별이 된 아이들을 기억하며 해마다 피어나는 수양 벚나무예요. 모래 물결은 아이들이 건너간 바다를 뜻해요. => 🌸 Starlight cherry: a weeping cherry that blooms every year in memory of our star pets. The raked sand waves stand for the sea they crossed.|🌸 星明かりの桜:星になった子たちを想い、毎年咲くしだれ桜です。砂の波紋は子たちが渡った海を表しています。|🌸 星光樱：为纪念化作星星的毛孩子而每年绽放的垂枝樱。砂纹象征它们渡过的大海。|🌸 星光櫻：為紀念化作星星的毛孩子而每年綻放的垂枝櫻。砂紋象徵牠們渡過的大海。|🌸 Cerezo estelar: un cerezo llorón que florece cada año en memoria de nuestras mascotas estrella. Las ondas de arena son el mar que cruzaron.|🌸 Cerisier étoilé : un cerisier pleureur qui fleurit chaque année en mémoire de nos compagnons devenus étoiles. Les vagues de sable figurent la mer qu’ils ont traversée.|🌸 Sternenkirsche: eine Trauerkirsche, die jedes Jahr zur Erinnerung an unsere Sternentiere blüht. Die Sandwellen stehen für das Meer, das sie überquert haben.|🌸 Anh đào ánh sao: cây anh đào rủ nở mỗi năm để tưởng nhớ các bé đã thành sao. Sóng cát tượng trưng cho biển các bé đã đi qua.
+🌸 별빛 벚나무 · 모래 정원 => 🌸 Starlight cherry · sand garden|🌸 星明かりの桜・枯山水|🌸 星光樱 · 枯山水|🌸 星光櫻 · 枯山水|🌸 Cerezo estelar · jardín de arena|🌸 Cerisier étoilé · jardin sec|🌸 Sternenkirsche · Steingarten|🌸 Anh đào ánh sao · vườn cát
 `;
 
 const FLOOR6 = ['6F', '6階', '6层', '6樓', 'P6', '6e', '6. OG', 'Tầng 6'];
