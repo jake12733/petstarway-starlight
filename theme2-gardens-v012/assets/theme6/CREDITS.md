@@ -1,0 +1,22 @@
+# Theme 6 · Japan Landmarks Castle: asset credits
+
+## 3D models (made by us)
+
+Generated 2026-12-11 with Tripo Studio (image to 3D) from concept images we generated from our own prompts, then reduced in the browser (three.js SimplifyModifier) to keep the scene light. No brand, logo, text or real-world trademark is depicted.
+
+- sakura.glb: cherry blossom tree (about 8,000 triangles, Tripo task 2e99e3d4-ae23-4bf5-981a-835169754457)
+- shidare.glb: weeping cherry tree (about 7,500 triangles, task d68b5a9c-9576-4369-9f59-596eebf50f1e)
+- deer.glb: standing deer (about 5,200 triangles, task 888a2a48-f5e7-49b1-87bb-659f3ff31678)
+- deerlie.glb: lying deer (about 7,000 triangles, task 1c976c0c-e4eb-493b-8bd7-de198be1c501)
+- buddha.glb: seated great Buddha statue (about 12,000 triangles, task 8b6fafb6-86a6-461b-ac1b-7f8ac253ae9e)
+
+## Pictures (made by us)
+
+Rendered 2026-12-11 from our own theme 6 scene (no outside images).
+
+- elevator-japan.jpg: elevator card (6F)
+- loading-japan-wide.jpg, loading-japan-tall.jpg: loading screen
+
+## Everything else
+
+Castle, walls, gates, pagoda, Golden Pavilion, torii, bamboo, hot spring, sea, city and the columbarium are built in code (src/starlight-theme6-japan.js). Shared textures reused from earlier themes keep their original credits (Poly Haven CC0, listed in their own folders).
