@@ -65,7 +65,7 @@ const TXT2 = {
 };
 const INFO = {
   tiananmen: ['🏯 천안문: 자금성의 정문이에요. 붉은 성문 아래 다섯 개의 문 중 가운데 문으로 들어가면 자금성 뜰이 나와요.', '🏯 Tiananmen: the front gate of the Forbidden City. Walk through the central arch to reach the palace courtyard.', '🏯 天安門:紫禁城の正門です。真ん中の門をくぐると紫禁城の庭に出ます。', '🏯 天安门：紫禁城的正门。从中间的门洞穿过就是紫禁城的庭院。', '🏯 天安門：紫禁城的正門。從中間的門洞穿過就是紫禁城的庭院。', '🏯 Tiananmén: la puerta principal de la Ciudad Prohibida. Cruza el arco central para llegar al patio.', '🏯 Tian’anmen : la porte principale de la Cité interdite. Passez l’arche centrale pour rejoindre la cour.', '🏯 Tiananmen: das Haupttor der Verbotenen Stadt. Durch den mittleren Bogen gelangst du in den Palasthof.', '🏯 Thiên An Môn: cổng chính của Tử Cấm Thành. Đi qua cổng giữa để vào sân cung điện.'],
-  hall: ['🏯 자금성 별빛 봉안당: 황궁 정전 안에 570개의 자리가 있어요. 계단을 올라 정면 문으로 들어가 보세요.', '🏯 Forbidden City Starlight Columbarium: 570 niches inside the palace hall. Climb the steps and enter through the front door.', '🏯 紫禁城 星明かりの納骨堂:宮殿の正殿に570の場所があります。階段を上り正面の扉からどうぞ。', '🏯 紫禁城星光灵骨堂：宫殿正殿内有570个位置。登上台阶从正门进入吧。', '🏯 紫禁城星光靈骨堂：宮殿正殿內有570個位置。登上台階從正門進入吧。', '🏯 Columbario Estelar de la Ciudad Prohibida: 570 nichos dentro del salón. Sube las escaleras y entra por la puerta.', '🏯 Columbarium étoilé de la Cité interdite : 570 niches dans la grande salle. Montez les marches et entrez.', '🏯 Sternenlicht-Kolumbarium der Verbotenen Stadt: 570 Nischen in der Palasthalle. Steig die Stufen hinauf.', '🏯 Nhà lưu tro Ánh sao Tử Cấm Thành: 570 ô trong chính điện. Hãy lên bậc thang và vào cửa chính.'],
+  hall: ['🏯 자금성 별빛 봉안당: 황궁 정전 안에 570개의 자리가 있어요. 계단을 올라 정면 문으로 들어가 보세요. 정면 양옆 금빛 승강기로 2~7층 전시관에 갈 수 있어요.', '🏯 Forbidden City Starlight Columbarium: 570 niches inside the palace hall. Climb the steps and enter through the front door. The golden lifts on either side lead to galleries on floors 2–7.', '🏯 紫禁城 星明かりの納骨堂:宮殿の正殿に570の場所があります。階段を上り正面の扉からどうぞ。', '🏯 紫禁城星光灵骨堂：宫殿正殿内有570个位置。登上台阶从正门进入吧。', '🏯 紫禁城星光靈骨堂：宮殿正殿內有570個位置。登上台階從正門進入吧。', '🏯 Columbario Estelar de la Ciudad Prohibida: 570 nichos dentro del salón. Sube las escaleras y entra por la puerta.', '🏯 Columbarium étoilé de la Cité interdite : 570 niches dans la grande salle. Montez les marches et entrez.', '🏯 Sternenlicht-Kolumbarium der Verbotenen Stadt: 570 Nischen in der Palasthalle. Steig die Stufen hinauf.', '🏯 Nhà lưu tro Ánh sao Tử Cấm Thành: 570 ô trong chính điện. Hãy lên bậc thang và vào cửa chính.'],
   temple: ['⛩️ 천단 기년전: 둥근 3층 파란 기와 지붕의 전각이에요. 풍년을 빌던 곳이에요.', '⛩️ Temple of Heaven: the round hall with three tiers of blue tiles, where emperors prayed for good harvests.', '⛩️ 天壇 祈年殿:青い瓦の三重の丸屋根の殿堂。豊作を祈った場所です。', '⛩️ 天坛祈年殿：三重蓝色琉璃瓦圆顶的殿堂，古时祈求丰年的地方。', '⛩️ 天壇祈年殿：三重藍色琉璃瓦圓頂的殿堂，古時祈求豐年的地方。', '⛩️ Templo del Cielo: el salón redondo de tres tejados azules, donde se rezaba por buenas cosechas.', '⛩️ Temple du Ciel : la salle ronde aux trois toits bleus, où l’on priait pour de bonnes récoltes.', '⛩️ Himmelstempel: die runde Halle mit drei blauen Dächern, in der um gute Ernten gebetet wurde.', '⛩️ Thiên Đàn: điện tròn ba tầng mái ngói xanh, nơi cầu mùa màng bội thu.'],
   terracotta: ['🗿 병마용: 진시황 무덤을 지키던 흙 병사 · 말 인형이 줄지어 서 있어요. 난간 위에서 내려다보세요.', '🗿 Terracotta Army: rows of clay soldiers and horses that guarded the first emperor’s tomb. Look down from the railing.', '🗿 兵馬俑:始皇帝陵を守った土の兵士と馬が並んでいます。手すりから見下ろしてみて。', '🗿 兵马俑：守护秦始皇陵的陶土兵马整齐排列。从栏杆边俯瞰吧。', '🗿 兵馬俑：守護秦始皇陵的陶土兵馬整齊排列。從欄杆邊俯瞰吧。', '🗿 Guerreros de terracota: filas de soldados y caballos de barro que guardaban la tumba del primer emperador.', '🗿 Armée de terre cuite : des rangées de soldats et chevaux d’argile gardant le tombeau du premier empereur.', '🗿 Terrakotta-Armee: Reihen aus Tonsoldaten und Pferden, die das Grab des ersten Kaisers bewachten.', '🗿 Đội quân đất nung: hàng binh lính và ngựa bằng đất canh giữ lăng Tần Thủy Hoàng.'],
   summer: ['🌊 이화원: 호수와 긴 회랑(장랑), 열일곱 아치 다리가 있는 황실 정원이에요.', '🌊 Summer Palace: an imperial garden with a lake, the Long Corridor and a seventeen-arch bridge.', '🌊 頤和園:湖と長い回廊、十七孔橋のある皇室庭園です。', '🌊 颐和园：有湖泊、长廊和十七孔桥的皇家园林。', '🌊 頤和園：有湖泊、長廊和十七孔橋的皇家園林。', '🌊 Palacio de Verano: jardín imperial con lago, el Largo Corredor y un puente de diecisiete arcos.', '🌊 Palais d’Été : jardin impérial avec lac, Long Corridor et pont aux dix-sept arches.', '🌊 Sommerpalast: kaiserlicher Garten mit See, Langem Wandelgang und Siebzehn-Bogen-Brücke.', '🌊 Di Hòa Viên: vườn hoàng gia với hồ nước, hành lang dài và cầu mười bảy nhịp.'],
@@ -2211,7 +2211,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       }
       // 처마 + 모서리 등
       const ew = bw + ov * 2, ed = bd + ov * 2, ey = y0 + h;
-      TI.push({ y0, ey, bh: bw / 2, bhz: bd / 2, eh: ew / 2, ehz: ed / 2, rh, tm: last ? 1 : 0.277 });
+      TI.push({ y0, ey, bh: bw / 2, bhz: bd / 2, eh: ew / 2, ehz: ed / 2, rh, tm: last ? 1 : 0.277, w, d, h });
       for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = sx * (bw / 2 - 0.2), z = lz + sz * (bd / 2 - 0.2); fLanterns.push({ x, y: ey - 1.25, z, s: 0.7 }); fGlow.push(x, ey - 1.3, z); }
       if (!last) { roofT5(fRoofs, ew, ed, rh, { tMax: 0.46, lift: 1.5 }, 0, ey, lz, 'roofY', 0.45); ty5 = ey + 0.95; return; }
       const ridge = 5.5;
@@ -2220,6 +2220,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       LAY.hallTop = Y + ey + rh; LAY.hallLz = lz;
     });
     coilDragon(lz, TI);
+    galInit(lz, TI);
     for (const [x, z] of [[-hf - 2.4, -hf - 2.4], [hf + 2.4, -hf - 2.4], [-hf - 2.4, hf + 5.8], [hf + 2.4, hf + 5.8]]) { fLanterns.push({ x, y: h1 - 1.0, z, s: 0.9 }); fGlow.push(x, h1 - 1.05, z); }
     // 실내 천장 판 + 우물반자
     fDark.box([0, 0, 0], t0, I * 2, I * 2, h1 - F.ceil, F.ceil);
@@ -2893,7 +2894,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function surfaceAt(x, z) {
     if (!mapReady) return 0;
     const [lx, lz] = fLocal(x, z);
-    if (inFortBox(lx, lz, 0.2)) return LAY.FY;
+    if (inFortBox(lx, lz, 0.2)) return LAY.FY + (GAL.cur ? GAL.fy : 0);
     let y = 0;
     for (const f of cell(x, z).f) { const v = floorY(f, x, z); if (v != null && v > y) y = v; }
     return y;
@@ -2905,6 +2906,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (x < B.x0 + r || x > B.x1 - r || z > B.z1 - r) return forCam ? y < C.wallH + 1.4 : true;
     const [lx, lz] = fLocal(x, z);
     if (inFortBox(lx, lz, forCam ? 0.1 : 0.35)) {
+      if (GAL.cur) return galBlocked(lx, lz, y, forCam, r);
       const yl = y - LAY.FY;
       if (Math.abs(lx) < F.door - r && lz > F.inner - r - 0.6 && lz < F.half + 2) return forCam ? yl > 4.3 : false;
       if (Math.abs(lx) < F.inner - 0.3 - r && Math.abs(lz) < F.inner - 0.3 - r) {
@@ -2944,7 +2946,591 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (z < -104) return 'bund';
     return 'lawn';
   }
-  function whereName() { return `${wherePrefix} · ${ZONE_KO[zoneAt(player.x, player.z)]}`; }
+  function whereName() { if (GAL.cur) return `${wherePrefix} · ${ZONE_KO.hall} ${GAL.cur}층 ${GAL_FLOORS[GAL.cur].name[0]}`; return `${wherePrefix} · ${ZONE_KO[zoneAt(player.x, player.z)]}`; }
+  // ================= 누각 2~7층 전시관 (2026-12-11 태현님 요청) =================
+  //   1층(봉안당)은 그대로 · 2~7층은 걸어 다니는 전시실. 승강기: 1층 정면 양옆 금문(▲) · 위층 남쪽 벽 가운데(▼ 왼쪽 · ▲ 오른쪽)
+  //   벽을 따라 칸(붉은 기둥 + 금 들보 + 옻칠 뒤판 + 등 띠)을 나누고 층마다 주제별 그림 · 유물 · 가운데엔 큰 대표 유물
+  //   그림 = 코드로 그린 그림(글자 · 글씨 없음, 낙관은 빈 붉은 네모). 유물 = 코드 모양. 병마용만 기존 terracotta-tripo.glb 재사용
+  //   그 층에 처음 갈 때 만들고 떠나면 지움(휴대폰 메모리) · 같은 재질은 한 덩어리로 합쳐 그리기 호출 줄임
+  const GAL = { cur: 0, lz: 0, TI: null, grp: null, fy: 0, picks: [], circ: [], sparks: [], side: -1, M: null, terraP: null, l0: null };
+  const GAL_LX = 9.6;
+  const GAL_FLOORS = [null, null,
+    { name: ['서화관', 'Painting Hall', '書画館'], items: ['p:mountain', 'p:bamboo', 'h:wall', 'p:plum', 'p:crane', 'h:dragon', 'p:carp', 'p:peony', 'h:river', 'p:panda', 'p:orchid', 'p:lotus'], center: 'screen' },
+    { name: ['도자관', 'Porcelain Hall', '陶磁館'], items: ['v:bw', 'v:celadon', 'v:sancai', 'tea', 'v:bw2', 'v:red', 'v:bw3', 'v:white'], center: 'bigvase' },
+    { name: ['청동 · 옥 전시관', 'Bronze & Jade Hall', '青銅・玉の館'], items: ['ding', 'bi', 'bells', 'cong', 'mirror', 'ding2', 'jadecab', 'bi'], center: 'bigding' },
+    { name: ['병마용관', 'Terracotta Hall', '兵馬俑館'], items: ['t:0', 't:1', 't:2', 't:3'], center: 'thor' },
+    { name: ['발명 · 문방사우관', 'Inventions & Study Hall', '発明・文房四宝館'], items: ['compass', 'paper', 'print', 'fire', 'brush', 'abacus', 'silk', 'kite'], center: 'bigcompass' },
+    { name: ['황실 보물관', 'Imperial Treasures', '皇室の宝物館'], items: ['seal', 'robe', 'crown', 'ruyi', 'lantern', 'pearl'], center: 'bigseal' },
+  ];
+  const GAL_INFO = {
+    mountain: ['🖼️ 산수화: 안개 낀 산과 강을 먹으로 그린 중국 전통 풍경화예요.', '🖼️ Shanshui: an ink landscape of misty mountains and rivers.', '🖼️ 山水画:霧の山と川を墨で描いた中国の伝統的な風景画。'],
+    bamboo: ['🎋 묵죽도: 휘어도 꺾이지 않는 대나무는 곧은 마음을 뜻해요.', '🎋 Ink bamboo: it bends but never breaks, a symbol of integrity.', '🎋 墨竹図:しなっても折れない竹は、まっすぐな心の象徴。'],
+    plum: ['🌸 매화도: 추위 속에 가장 먼저 피는 매화는 끈기와 희망을 뜻해요.', '🌸 Plum blossoms: first to bloom in the cold, for perseverance and hope.', '🌸 梅花図:寒さの中で最初に咲く梅は、忍耐と希望の象徴。'],
+    crane: ['🕊️ 송학도: 소나무와 학은 오래 사는 복을 뜻해요.', '🕊️ Pine and crane: symbols of a long life.', '🕊️ 松鶴図:松と鶴は長寿の象徴。'],
+    carp: ['🐟 잉어도: 물살을 거슬러 오르는 잉어는 성공과 넉넉함을 뜻해요.', '🐟 Carp: swimming upstream, for success and abundance.', '🐟 鯉図:流れをさかのぼる鯉は、成功と豊かさの象徴。'],
+    peony: ['🌺 모란도: ‘꽃의 왕’ 모란은 부귀영화를 뜻해요.', '🌺 Peony: the “king of flowers”, for wealth and honor.', '🌺 牡丹図:「花の王」牡丹は富貴の象徴。'],
+    panda: ['🐼 판다와 대나무: 중국을 대표하는 동물, 판다예요.', '🐼 Panda and bamboo: China’s beloved national animal.', '🐼 パンダと竹:中国を代表する動物、パンダ。'],
+    orchid: ['🌿 난초도: 은은한 향의 난초는 군자의 품격을 뜻해요.', '🌿 Orchid: its quiet fragrance stands for a noble character.', '🌿 蘭図:ほのかに香る蘭は、君子の品格の象徴。'],
+    lotus: ['🪷 연꽃도: 진흙 속에서도 깨끗하게 피는 연꽃이에요.', '🪷 Lotus: blooming pure out of the mud.', '🪷 蓮図:泥の中から清らかに咲く蓮。'],
+    wall: ['🧱 만리장성도: 산등성이를 따라 끝없이 이어지는 성벽이에요.', '🧱 The Great Wall winding endlessly along the ridges.', '🧱 万里の長城図:尾根に沿って果てしなく続く城壁。'],
+    dragon: ['🐉 운룡도: 구름 속을 나는 용은 황제와 힘을 뜻해요.', '🐉 Dragon in clouds: a symbol of the emperor and power.', '🐉 雲龍図:雲の中を飛ぶ龍は、皇帝と力の象徴。'],
+    river: ['🏘️ 강변 풍경도: 다리와 배, 집들이 어우러진 옛 도시의 강가예요.', '🏘️ Riverside scene: bridges, boats and houses of an old city.', '🏘️ 川辺の風景図:橋や舟、家々が並ぶ古い都の川辺。'],
+    screen: ['🖼️ 산수 병풍: 여섯 폭에 이어지는 큰 산수화 병풍이에요.', '🖼️ Six-panel folding screen with one continuous landscape.', '🖼️ 山水屏風:六扇に続く大きな山水画の屏風。'],
+    bw: ['🏺 청화백자: 흰 바탕에 푸른 코발트로 꽃과 넝쿨을 그린 도자기예요.', '🏺 Blue-and-white porcelain painted with cobalt flowers and vines.', '🏺 青花磁器:白地にコバルトの青で花と蔓を描いた磁器。'],
+    bw2: ['🏺 청화백자 호리병: 복을 담는다는 호리병 모양이에요.', '🏺 Blue-and-white gourd vase: the gourd holds good fortune.', '🏺 青花の瓢箪瓶:福を入れるという瓢箪の形。'],
+    bw3: ['🏺 청화백자 옥호춘병: 배처럼 둥근 몸과 벌어진 입이 특징이에요.', '🏺 Blue-and-white pear-shaped vase with a flared mouth.', '🏺 青花の玉壺春瓶:洋梨形の胴と広がる口。'],
+    celadon: ['🏺 청자: 옥처럼 은은한 푸른빛 유약의 도자기예요.', '🏺 Celadon with a soft jade-green glaze.', '🏺 青磁:玉のように淡い青緑の釉薬。'],
+    sancai: ['🏺 당삼채: 노랑 · 초록 · 흰 유약이 흘러내린 당나라 도자기예요.', '🏺 Tang sancai: amber, green and cream glazes flowing together.', '🏺 唐三彩:黄・緑・白の釉が流れる唐の陶器。'],
+    red: ['🏺 홍유 도자기: 구리로 낸 진한 붉은 유약이에요.', '🏺 Copper-red glazed vase.', '🏺 紅釉の磁器:銅で出した深い赤。'],
+    white: ['🏺 백자: 눈처럼 흰 도자기예요.', '🏺 White porcelain, white as snow.', '🏺 白磁:雪のように白い磁器。'],
+    tea: ['🍵 자사 찻주전자와 찻잔: 중국 차 문화의 상징이에요.', '🍵 Clay teapot and cups, the heart of Chinese tea culture.', '🍵 紫砂の急須と茶杯:中国茶文化の象徴。'],
+    bigvase: ['🏺 큰 청화백자 항아리: 이 층의 대표 유물이에요.', '🏺 Grand blue-and-white jar, the highlight of this hall.', '🏺 大きな青花の壺:この階の代表的な宝物。'],
+    ding: ['🔔 청동 정: 세 발 달린 솥으로 나라의 권위를 뜻했어요.', '🔔 Bronze ding: a three-legged cauldron symbolizing state power.', '🔔 青銅の鼎:三本足の鼎は国の権威の象徴。'],
+    ding2: ['🔔 네모 청동 정: 네 발 달린 큰 제사용 솥이에요.', '🔔 Square bronze ding used in ancient rituals.', '🔔 方鼎:四本足の祭祀用の青銅器。'],
+    bells: ['🎐 편종: 크기가 다른 청동 종을 쳐서 음악을 연주했어요.', '🎐 Bianzhong: tuned bronze bells played as music.', '🎐 編鐘:大きさの違う青銅の鐘で音楽を奏でた。'],
+    bi: ['💚 옥벽: 하늘을 뜻하는 둥근 옥 원반이에요.', '💚 Jade bi disc, a symbol of heaven.', '💚 玉璧:天を表す丸い玉の円盤。'],
+    cong: ['💚 옥종: 땅을 뜻하는 네모난 옥 기둥이에요.', '💚 Jade cong, a symbol of the earth.', '💚 玉琮:大地を表す四角い玉の筒。'],
+    mirror: ['🪞 청동 거울: 뒷면을 정교하게 꾸민 옛 거울이에요.', '🪞 Bronze mirror with a richly decorated back.', '🪞 青銅鏡:裏面を精巧に飾った古い鏡。'],
+    jadecab: ['🥬 옥 배추: 흰 줄기와 푸른 잎이 살아 있는 듯한 옥 조각이에요.', '🥬 Jade cabbage: a lifelike carving in white and green jade.', '🥬 翠玉白菜:白い茎と緑の葉が生きているような玉の彫刻。'],
+    bigding: ['🔔 큰 청동 정: 이 층의 대표 유물이에요.', '🔔 Grand bronze ding, the highlight of this hall.', '🔔 大きな青銅の鼎:この階の代表的な宝物。'],
+    t: ['🗿 병마용: 진시황 무덤을 지키던 흙 병사예요. 얼굴이 모두 달라요.', '🗿 Terracotta warrior: guarding the first emperor’s tomb; every face is different.', '🗿 兵馬俑:始皇帝陵を守った土の兵士。顔はみな違います。'],
+    thor: ['🐎 병마용 말: 전차를 끌던 흙 말이에요.', '🐎 Terracotta horse that once pulled a chariot.', '🐎 兵馬俑の馬:戦車を引いた土の馬。'],
+    compass: ['🧭 지남(나침반): 국자 모양 자석이 남쪽을 가리켜요. 4대 발명 중 하나예요.', '🧭 Sinan compass: a magnetic spoon that points south, one of the Four Great Inventions.', '🧭 司南(羅針盤):匙形の磁石が南を指す。四大発明の一つ。'],
+    paper: ['📜 종이: 4대 발명 중 하나로 글과 그림을 널리 퍼뜨렸어요.', '📜 Paper, one of the Four Great Inventions.', '📜 紙:四大発明の一つ。'],
+    print: ['🔤 활자 인쇄: 작은 활자를 짜 맞춰 찍었어요. 4대 발명 중 하나예요.', '🔤 Movable-type printing, one of the Four Great Inventions.', '🔤 活字印刷:四大発明の一つ。'],
+    fire: ['🎆 화약과 불꽃놀이: 4대 발명 중 하나로 명절 밤하늘을 밝혀요.', '🎆 Gunpowder and fireworks, one of the Four Great Inventions.', '🎆 火薬と花火:四大発明の一つ。'],
+    brush: ['🖌️ 문방사우: 붓 · 먹 · 종이 · 벼루, 선비의 네 친구예요.', '🖌️ Four Treasures of the Study: brush, ink, paper and inkstone.', '🖌️ 文房四宝:筆・墨・紙・硯。'],
+    abacus: ['🧮 주판: 알을 올리고 내려 셈을 했어요.', '🧮 Abacus: counting by sliding beads.', '🧮 そろばん:玉を動かして計算しました。'],
+    silk: ['🧵 비단: 비단길을 따라 세계로 퍼진 중국의 옷감이에요.', '🧵 Silk, carried to the world along the Silk Road.', '🧵 絹:シルクロードで世界に広まった中国の布。'],
+    kite: ['🪁 제비 연: 연은 중국에서 처음 만들었어요.', '🪁 Swallow kite: kites were first made in China.', '🪁 燕の凧:凧は中国で生まれました。'],
+    bigcompass: ['🧭 큰 지남: 이 층의 대표 유물이에요.', '🧭 Grand sinan compass, the highlight of this hall.', '🧭 大きな司南:この階の代表的な宝物。'],
+    seal: ['🟩 옥새: 황제의 도장이에요.', '🟩 Imperial jade seal.', '🟩 玉璽:皇帝の印章。'],
+    crown: ['👑 봉황 관: 황후가 쓰던 금관이에요.', '👑 Phoenix crown worn by the empress.', '👑 鳳冠:皇后がかぶった金の冠。'],
+    ruyi: ['✨ 여의: ‘뜻대로 이루어진다’는 행운의 홀이에요.', '✨ Ruyi scepter, “as you wish”, a token of good luck.', '✨ 如意:「思いのまま」を意味する吉祥の笏。'],
+    robe: ['👘 용포: 황제가 입던 노란 비단 옷이에요.', '👘 Dragon robe: the emperor’s yellow silk robe.', '👘 龍袍:皇帝が着た黄色い絹の衣。'],
+    lantern: ['🏮 궁등: 궁궐을 밝히던 비단 등이에요.', '🏮 Palace lantern of silk.', '🏮 宮灯:宮殿を照らした絹の灯籠。'],
+    pearl: ['🔮 여의주: 용이 지닌다는, 소원을 이루어 주는 구슬이에요.', '🔮 Dragon pearl that grants wishes.', '🔮 如意宝珠:龍が持つ、願いを叶える珠。'],
+    bigseal: ['🟩 황제의 큰 옥새: 이 층의 대표 유물이에요.', '🟩 The emperor’s great seal, the highlight of this hall.', '🟩 皇帝の玉璽:この階の代表的な宝物。'],
+  };
+  const GAL_MSG = {
+    arrive: [(n, nm) => `🏯 누각 ${n}층 · ${nm}: 칸마다 전시가 있어요. 전시물을 누르면 설명이 나와요. 승강기 ▲ ▼ 버튼으로 오르내려요.`, (n, nm) => `🏯 Pavilion floor ${n} · ${nm}: every bay holds an exhibit. Tap one to read about it. Use the lift ▲ ▼ buttons to change floors.`, (n, nm) => `🏯 楼閣${n}階・${nm}:区画ごとに展示があります。展示をタップすると説明が出ます。エレベーターの▲▼で移動します。`],
+    down1: ['🏯 1층 봉안당 앞으로 내려왔어요. 금빛 승강기 문을 누르면 위층 전시관으로 올라가요.', '🏯 Back at the columbarium entrance. Tap the golden lift doors to visit the galleries upstairs.', '🏯 1階の奉安堂の前に戻りました。金色のエレベーターの扉をタップすると上の展示館へ行けます。'],
+  };
+  const gRand = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  function galMats() {
+    if (GAL.M) return GAL.M;
+    const S = (c, r = 0.6, m = 0, e = 0, ei = 0, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m, emissive: e, emissiveIntensity: ei, ...o });
+    GAL.M = {
+      red: S(0x9a2418, 0.55, 0, 0x3a0804, 0.35), gold: S(0xd8a84a, 0.35, 0.75, 0x5a3a08, 0.4), wood: S(0x3a2016, 0.6, 0, 0x120604, 0.3), woodL: S(0x8a6a40, 0.7, 0, 0x201408, 0.3), woodR: S(0x6a2a18, 0.45, 0, 0x200804, 0.3),
+      lacq: S(0x4a1410, 0.4, 0, 0x1a0402, 0.35), bronze: S(0x5e6f4e, 0.5, 0.65, 0x10180c, 0.35, { side: T.DoubleSide }), bronzeG: S(0x8a6a34, 0.38, 0.85, 0x2a1a06, 0.4),
+      jade: S(0x6fae8a, 0.22, 0.05, 0x1a4a30, 0.5), jadeD: S(0x3e7a5a, 0.3, 0.05, 0x0e2a1a, 0.45), jadeW: S(0xdfe6cf, 0.25, 0, 0x30382a, 0.35),
+      glass: new T.MeshStandardMaterial({ color: 0xcfe6ff, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.13, depthWrite: false }),
+      lampR: S(0xd8301c, 0.6, 0, 0xff5020, 1.1), lamp: S(0xfff0c0, 0.4, 0, 0xffd890, 1.6), pearl: S(0xfff4d8, 0.15, 0.1, 0xffc860, 1.4), cushion: S(0xc8961e, 0.7, 0, 0x4a3000, 0.4),
+      white: S(0xf0ece2, 0.3, 0, 0x2a2a26, 0.35), black: S(0x1a1614, 0.5, 0, 0, 0, { side: T.DoubleSide }), paper: S(0xf2ead2, 0.85, 0, 0x403a2a, 0.35), redP: S(0xc0281c, 0.5, 0, 0x400804, 0.5),
+      bamboo: S(0xc8a860, 0.6, 0, 0x30240c, 0.3), stone: S(0x2e2e32, 0.45, 0.1, 0, 0), kingf: S(0x2a6ab8, 0.3, 0.2, 0x0a2050, 0.5),
+    };
+    for (const m of Object.values(GAL.M)) m.userData.shared = true;
+    return GAL.M;
+  }
+  // ---------- 그림 (코드로 그림, 글자 없음) ----------
+  const gInk = (a) => `rgba(28,26,24,${a})`;
+  function gRidge(g, w, h, yb, amp, col, R, f) {
+    const p1 = R() * 6, p2 = R() * 6; g.beginPath(); g.moveTo(0, h);
+    for (let x = 0; x <= w; x += 3) { const t = x / w; g.lineTo(x, yb - amp * (0.55 * Math.pow(Math.abs(Math.sin(t * f + p1)), 1.6) + 0.35 * Math.abs(Math.sin(t * f * 2.3 + p2)) + 0.1 * Math.sin(t * 40 + p1))); }
+    g.lineTo(w, h); g.closePath();
+    const gr = g.createLinearGradient(0, yb - amp, 0, yb + h * 0.12); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(232,219,182,0)'); g.fillStyle = gr; g.fill();
+  }
+  function gPine(g, x, y, s, R) {
+    g.strokeStyle = gInk(0.85); g.lineWidth = s * 0.08; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + s * 0.2, y - s * 0.5, x - s * 0.05, y - s); g.stroke();
+    for (let k = 0; k < 4; k++) { g.fillStyle = 'rgba(30,48,36,.78)'; g.beginPath(); g.ellipse(x + (R() - 0.5) * s * 0.1, y - s * (0.35 + k * 0.18), s * (0.5 - k * 0.09), s * 0.07, 0, 0, Math.PI * 2); g.fill(); }
+  }
+  function gLeaf(g, x, y, a, L, W) { g.beginPath(); g.moveTo(x, y); const cx = x + Math.cos(a) * L * 0.5, cy = y + Math.sin(a) * L * 0.5, nx = -Math.sin(a) * W, ny = Math.cos(a) * W; g.quadraticCurveTo(cx + nx, cy + ny, x + Math.cos(a) * L, y + Math.sin(a) * L); g.quadraticCurveTo(cx - nx * 0.3, cy - ny * 0.3, x, y); g.fill(); }
+  function gFlower(g, x, y, r, col, core) { g.fillStyle = col; for (let k = 0; k < 5; k++) { const a = k * 1.2566; g.beginPath(); g.arc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.5, 0, 6.283); g.fill(); } g.fillStyle = core; g.beginPath(); g.arc(x, y, r * 0.25, 0, 6.283); g.fill(); }
+  function gBranch(g, x, y, a, L, wd, d, R, out) {
+    const x2 = x + Math.cos(a) * L, y2 = y + Math.sin(a) * L; g.strokeStyle = gInk(0.9); g.lineWidth = wd; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + x2) / 2 + (R() - 0.5) * L * 0.3, (y + y2) / 2 + (R() - 0.5) * L * 0.3, x2, y2); g.stroke(); out.push([x2, y2]);
+    if (d <= 0) return; const n = 2 + (R() < 0.4 ? 1 : 0); for (let k = 0; k < n; k++) gBranch(g, x2, y2, a + (R() - 0.5) * 1.3, L * (0.55 + R() * 0.2), wd * 0.62, d - 1, R, out);
+  }
+  const GPAINT = {
+    mountain(g, w, h, R) {
+      if (R() < 0.6) { g.fillStyle = 'rgba(196,60,40,.75)'; g.beginPath(); g.arc(w * (0.2 + R() * 0.6), h * 0.15, w * 0.07, 0, 6.283); g.fill(); }
+      for (const [yb, amp, col, f] of [[0.42, 0.3, 'rgba(110,120,128,.55)', 3], [0.58, 0.26, 'rgba(70,84,92,.65)', 4], [0.74, 0.22, 'rgba(46,58,60,.75)', 5], [0.9, 0.16, 'rgba(30,36,34,.85)', 7]]) gRidge(g, w, h, h * yb, h * amp, col, R, f + R() * 2);
+      g.fillStyle = 'rgba(232,219,182,.5)'; for (let k = 0; k < 3; k++) g.fillRect(0, h * (0.45 + k * 0.15) + R() * 10, w, h * 0.03);
+      for (let k = 0; k < 3; k++) gPine(g, w * (0.1 + R() * 0.8), h * (0.9 + R() * 0.05), h * 0.12, R);
+      g.strokeStyle = gInk(0.8); g.lineWidth = 2; const bx = w * (0.3 + R() * 0.4), by = h * 0.8; g.beginPath(); g.moveTo(bx - 10, by); g.quadraticCurveTo(bx, by + 6, bx + 10, by); g.stroke(); g.beginPath(); g.moveTo(bx + 2, by); g.lineTo(bx + 2, by - 10); g.stroke();
+    },
+    bamboo(g, w, h, R) {
+      for (let s = 0; s < 3; s++) {
+        const x = w * (0.25 + s * 0.22 + (R() - 0.5) * 0.08), bend = (R() - 0.5) * w * 0.15; g.strokeStyle = gInk(0.75 - s * 0.15); g.lineWidth = w * (0.035 - s * 0.006);
+        let y = h; while (y > h * 0.05) { const seg = h * (0.1 + R() * 0.05), t0 = 1 - y / h, t1 = 1 - (y - seg) / h; g.beginPath(); g.moveTo(x + bend * t0 * t0, y - 2); g.lineTo(x + bend * t1 * t1, y - seg + 2); g.stroke(); y -= seg; }
+        g.fillStyle = gInk(0.8 - s * 0.2); for (let k = 0; k < 14; k++) { const t = 0.1 + R() * 0.75; gLeaf(g, x + bend * t * t, h * (1 - t), (R() < 0.5 ? 0.3 : 2.8) + (R() - 0.5) * 0.8, w * (0.18 + R() * 0.1), w * 0.025); }
+      }
+    },
+    plum(g, w, h, R) { const out = []; gBranch(g, w * 0.12, h * 0.96, -1.25, h * 0.3, w * 0.06, 4, R, out); for (const [x, y] of out) if (R() < 0.85) gFlower(g, x + (R() - 0.5) * 8, y + (R() - 0.5) * 8, w * (0.03 + R() * 0.02), R() < 0.7 ? 'rgba(214,70,88,.92)' : 'rgba(250,240,236,.95)', 'rgba(240,200,80,.9)'); },
+    crane(g, w, h, R) {
+      g.fillStyle = 'rgba(200,56,36,.8)'; g.beginPath(); g.arc(w * 0.75, h * 0.17, w * 0.09, 0, 6.283); g.fill();
+      g.strokeStyle = gInk(0.9); g.lineWidth = w * 0.04; g.beginPath(); g.moveTo(0, h * 0.25); g.quadraticCurveTo(w * 0.3, h * 0.2, w * 0.55, h * 0.32); g.stroke();
+      for (let k = 0; k < 6; k++) { const x = w * (0.08 + k * 0.09), y = h * (0.22 + R() * 0.06); g.strokeStyle = 'rgba(30,60,40,.85)'; g.lineWidth = 1.5; for (let q = 0; q < 14; q++) { const a = (q / 14) * Math.PI * 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * w * 0.06, y + Math.sin(a) * w * 0.035); g.stroke(); } }
+      const cx = w * 0.5, cy = h * 0.66, s = w * 0.3;
+      g.strokeStyle = gInk(0.9); g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy + s * 0.2); g.lineTo(cx + s * 0.05, cy + s * 0.95); g.stroke(); g.beginPath(); g.moveTo(cx + s * 0.02, cy + s * 0.4); g.lineTo(cx - s * 0.2, cy + s * 0.55); g.stroke();
+      g.fillStyle = '#f8f4ea'; g.beginPath(); g.ellipse(cx, cy, s * 0.42, s * 0.24, -0.2, 0, 6.283); g.fill(); g.strokeStyle = gInk(0.4); g.lineWidth = 1; g.stroke();
+      g.fillStyle = gInk(0.9); g.beginPath(); g.moveTo(cx + s * 0.25, cy - s * 0.05); g.quadraticCurveTo(cx + s * 0.6, cy + s * 0.05, cx + s * 0.5, cy + s * 0.25); g.quadraticCurveTo(cx + s * 0.3, cy + s * 0.15, cx + s * 0.2, cy + s * 0.1); g.fill();
+      g.strokeStyle = gInk(0.9); g.lineWidth = s * 0.07; g.beginPath(); g.moveTo(cx - s * 0.3, cy - s * 0.08); g.quadraticCurveTo(cx - s * 0.55, cy - s * 0.4, cx - s * 0.35, cy - s * 0.75); g.stroke();
+      g.fillStyle = '#f8f4ea'; g.beginPath(); g.arc(cx - s * 0.35, cy - s * 0.78, s * 0.06, 0, 6.283); g.fill(); g.fillStyle = '#c8281c'; g.beginPath(); g.arc(cx - s * 0.35, cy - s * 0.83, s * 0.035, 0, 6.283); g.fill();
+      g.strokeStyle = '#6a5a3a'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - s * 0.4, cy - s * 0.77); g.lineTo(cx - s * 0.58, cy - s * 0.7); g.stroke();
+    },
+    carp(g, w, h, R) {
+      g.strokeStyle = 'rgba(60,90,110,.45)'; g.lineWidth = 1.5; for (let k = 0; k < 18; k++) { const y = h * (k / 18) + R() * 6; g.beginPath(); for (let x = 0; x <= w; x += 4) g.lineTo(x, y + Math.sin(x * 0.06 + k) * 4); g.stroke(); }
+      for (let k = 0; k < 3; k++) {
+        const x = w * (0.3 + R() * 0.4), y = h * (0.2 + k * 0.28 + R() * 0.05), a = (R() - 0.5) * 1.4 + (k % 2 ? Math.PI : 0), s = w * (0.14 + R() * 0.05), c1 = k === 1 ? '#f0ede4' : '#e0562a', c2 = k === 1 ? '#e0562a' : '#f4efe4';
+        g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c1; g.beginPath(); g.ellipse(0, 0, s, s * 0.36, 0, 0, 6.283); g.fill();
+        g.beginPath(); g.moveTo(-s * 0.9, 0); g.lineTo(-s * 1.5, -s * 0.4); g.quadraticCurveTo(-s * 1.3, 0, -s * 1.5, s * 0.4); g.closePath(); g.fill();
+        g.fillStyle = c2; g.beginPath(); g.ellipse(s * 0.2, -s * 0.05, s * 0.3, s * 0.15, 0.3, 0, 6.283); g.fill();
+        g.fillStyle = gInk(0.9); g.beginPath(); g.arc(s * 0.75, -s * 0.1, s * 0.05, 0, 6.283); g.fill(); g.restore();
+      }
+    },
+    peony(g, w, h, R) {
+      g.strokeStyle = 'rgba(50,70,40,.8)'; g.lineWidth = 3; g.beginPath(); g.moveTo(w * 0.5, h); g.quadraticCurveTo(w * 0.45, h * 0.7, w * 0.5, h * 0.45); g.stroke();
+      g.fillStyle = 'rgba(52,96,58,.85)'; for (let k = 0; k < 12; k++) gLeaf(g, w * (0.3 + R() * 0.4), h * (0.5 + R() * 0.4), R() * 6.28, w * 0.18, w * 0.06);
+      for (let f = 0; f < 3; f++) {
+        const x = w * (0.3 + f * 0.2 + (R() - 0.5) * 0.1), y = h * (0.35 + R() * 0.25), r = w * (0.12 + R() * 0.04), col = [[214, 64, 96], [236, 140, 170], [200, 40, 60]][f];
+        for (let l = 0; l < 4; l++) { const rr = r * (1 - l * 0.2); g.fillStyle = `rgba(${col[0] + l * 8},${col[1] + l * 18},${col[2] + l * 14},.9)`; for (let k = 0; k < 8; k++) { const a = k * 0.785 + l * 0.4; g.beginPath(); g.ellipse(x + Math.cos(a) * rr * 0.45, y + Math.sin(a) * rr * 0.35, rr * 0.42, rr * 0.3, a, 0, 6.283); g.fill(); } }
+        g.fillStyle = 'rgba(240,200,80,.95)'; g.beginPath(); g.arc(x, y, r * 0.12, 0, 6.283); g.fill();
+      }
+    },
+    panda(g, w, h, R) {
+      GPAINT.bamboo(g, w, h * 0.9, R);
+      const cx = w * 0.5, cy = h * 0.72, s = w * 0.3, B = '#1c1a18', Wc = '#f6f2e8';
+      g.fillStyle = Wc; g.beginPath(); g.ellipse(cx, cy + s * 0.35, s * 0.62, s * 0.55, 0, 0, 6.283); g.fill();
+      g.fillStyle = B; for (const sx of [-1, 1]) { g.beginPath(); g.ellipse(cx + sx * s * 0.45, cy + s * 0.75, s * 0.22, s * 0.16, 0, 0, 6.283); g.fill(); g.beginPath(); g.ellipse(cx + sx * s * 0.42, cy + s * 0.25, s * 0.16, s * 0.3, sx * 0.4, 0, 6.283); g.fill(); }
+      g.fillStyle = Wc; g.beginPath(); g.arc(cx, cy - s * 0.25, s * 0.42, 0, 6.283); g.fill();
+      g.fillStyle = B; for (const sx of [-1, 1]) { g.beginPath(); g.arc(cx + sx * s * 0.32, cy - s * 0.58, s * 0.13, 0, 6.283); g.fill(); g.beginPath(); g.ellipse(cx + sx * s * 0.16, cy - s * 0.28, s * 0.09, s * 0.12, sx * -0.5, 0, 6.283); g.fill(); }
+      g.fillStyle = '#fff'; for (const sx of [-1, 1]) { g.beginPath(); g.arc(cx + sx * s * 0.15, cy - s * 0.3, s * 0.03, 0, 6.283); g.fill(); }
+      g.fillStyle = B; g.beginPath(); g.ellipse(cx, cy - s * 0.12, s * 0.06, s * 0.04, 0, 0, 6.283); g.fill();
+      g.strokeStyle = 'rgba(60,110,50,.95)'; g.lineWidth = s * 0.06; g.beginPath(); g.moveTo(cx + s * 0.3, cy + s * 0.4); g.lineTo(cx + s * 0.7, cy - s * 0.5); g.stroke();
+    },
+    orchid(g, w, h, R) {
+      g.fillStyle = 'rgba(70,70,64,.55)'; g.beginPath(); g.ellipse(w * 0.4, h * 0.88, w * 0.3, h * 0.08, 0, 0, 6.283); g.fill();
+      g.strokeStyle = gInk(0.85); for (let k = 0; k < 9; k++) { g.lineWidth = 1.5 + R() * 2; const a = -Math.PI / 2 + (R() - 0.5) * 1.8, L = h * (0.35 + R() * 0.3); g.beginPath(); g.moveTo(w * 0.45, h * 0.85); g.quadraticCurveTo(w * 0.45 + Math.cos(a) * L * 0.6, h * 0.85 + Math.sin(a) * L * 0.6, w * 0.45 + Math.cos(a + (R() - 0.5)) * L, h * 0.85 + Math.sin(a) * L * 0.8 + L * 0.3); g.stroke(); }
+      for (let k = 0; k < 5; k++) { const x = w * (0.3 + R() * 0.4), y = h * (0.45 + R() * 0.25); g.fillStyle = 'rgba(150,90,160,.85)'; for (let q = 0; q < 3; q++) gLeaf(g, x, y, -Math.PI / 2 + (q - 1) * 0.9, w * 0.07, w * 0.025); }
+    },
+    lotus(g, w, h, R) {
+      for (let k = 0; k < 5; k++) { const x = w * (0.15 + R() * 0.7), y = h * (0.55 + R() * 0.35), r = w * (0.12 + R() * 0.08); g.fillStyle = `rgba(${50 + k * 6},${100 + k * 8},70,.8)`; g.beginPath(); g.ellipse(x, y, r, r * 0.45, 0, 0, 6.283); g.fill(); g.strokeStyle = 'rgba(30,60,40,.6)'; g.lineWidth = 1; g.stroke(); }
+      for (let f = 0; f < 2; f++) {
+        const x = w * (0.35 + f * 0.3), y = h * (0.35 + R() * 0.15), s = w * 0.12; g.strokeStyle = 'rgba(50,80,50,.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 10, h * 0.8); g.stroke();
+        for (let k = 0; k < 7; k++) { const a = -Math.PI / 2 + (k - 3) * 0.32; g.fillStyle = k % 2 ? 'rgba(240,160,180,.95)' : 'rgba(226,110,140,.95)'; g.beginPath(); g.ellipse(x + Math.cos(a) * s * 0.4, y + Math.sin(a) * s * 0.4, s * 0.16, s * 0.42, a + Math.PI / 2, 0, 6.283); g.fill(); }
+      }
+    },
+    wall(g, w, h, R) {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(230,170,110,.6)'); gr.addColorStop(0.5, 'rgba(232,219,182,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      gRidge(g, w, h, h * 0.55, h * 0.3, 'rgba(110,120,128,.5)', R, 3);
+      const P = []; for (let x = 0; x <= w; x += 4) { const t = x / w; P.push([x, h * (0.66 - 0.22 * Math.abs(Math.sin(t * 5.2 + 0.5)) - 0.06 * Math.sin(t * 13))]); }
+      g.beginPath(); g.moveTo(0, h); for (const [x, y] of P) g.lineTo(x, y + 6); g.lineTo(w, h); g.closePath(); g.fillStyle = 'rgba(52,66,58,.85)'; g.fill();
+      g.strokeStyle = 'rgba(150,120,90,.95)'; g.lineWidth = 5; g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+      g.fillStyle = 'rgba(150,120,90,.95)'; P.forEach(([x, y], i) => { if (i % 3 === 0) g.fillRect(x - 1, y - 6, 2.5, 4); if (i % 22 === 5) g.fillRect(x - 6, y - 14, 12, 12); });
+    },
+    dragon(g, w, h, R) {
+      g.strokeStyle = 'rgba(80,100,120,.55)'; g.lineWidth = 3; for (let k = 0; k < 14; k++) { const x = R() * w, y = R() * h, r = 8 + R() * 18; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 1.5); g.stroke(); g.beginPath(); g.arc(x + r * 1.2, y, r * 0.6, Math.PI, Math.PI * 2.4); g.stroke(); }
+      const P = []; for (let k = 0; k <= 60; k++) { const t = k / 60; P.push([w * (0.06 + t * 0.78), h * (0.5 + 0.28 * Math.sin(t * Math.PI * 2.4 + 0.5))]); }
+      g.lineCap = 'round'; for (let k = 0; k < P.length - 1; k++) { const t = k / P.length; g.strokeStyle = '#b8862a'; g.lineWidth = h * (0.04 + 0.1 * Math.sin(Math.PI * Math.min(1, t * 1.3))); g.beginPath(); g.moveTo(P[k][0], P[k][1]); g.lineTo(P[k + 1][0], P[k + 1][1]); g.stroke(); }
+      g.fillStyle = 'rgba(255,220,130,.8)'; for (let k = 4; k < P.length - 2; k += 2) { g.beginPath(); g.arc(P[k][0], P[k][1], 2.2, 0, 6.283); g.fill(); }
+      g.strokeStyle = '#c0401c'; g.lineWidth = 2; for (let k = 6; k < P.length - 4; k += 3) { g.beginPath(); g.moveTo(P[k][0], P[k][1] - h * 0.06); g.lineTo(P[k][0] - 3, P[k][1] - h * 0.11); g.stroke(); }
+      const [hx, hy] = P[P.length - 1]; g.fillStyle = '#c8962e'; g.beginPath(); g.ellipse(hx + 10, hy, h * 0.1, h * 0.07, 0, 0, 6.283); g.fill(); g.fillStyle = gInk(0.95); g.beginPath(); g.arc(hx + 14, hy - 4, 2.5, 0, 6.283); g.fill();
+      g.strokeStyle = '#b8862a'; g.lineWidth = 2; g.beginPath(); g.moveTo(hx + 18, hy + 2); g.quadraticCurveTo(hx + 40, hy + 14, hx + 50, hy - 6); g.stroke();
+      g.fillStyle = 'rgba(255,236,190,.95)'; g.beginPath(); g.arc(hx + 46, hy - 26, h * 0.05, 0, 6.283); g.fill();
+    },
+    river(g, w, h, R) {
+      g.fillStyle = 'rgba(120,150,160,.35)'; g.beginPath(); g.moveTo(0, h * 0.55); g.bezierCurveTo(w * 0.3, h * 0.45, w * 0.6, h * 0.75, w, h * 0.6); g.lineTo(w, h * 0.85); g.bezierCurveTo(w * 0.6, h * 0.95, w * 0.3, h * 0.7, 0, h * 0.8); g.closePath(); g.fill();
+      g.strokeStyle = gInk(0.8); g.lineWidth = 3; const bx = w * 0.5; g.beginPath(); g.arc(bx, h * 0.78, w * 0.09, Math.PI, 0); g.stroke(); g.lineWidth = 2; g.beginPath(); g.moveTo(bx - w * 0.11, h * 0.7); g.lineTo(bx + w * 0.11, h * 0.7); g.stroke();
+      for (let k = 0; k < 9; k++) { const x = w * (0.05 + k * 0.11), y = k % 2 ? h * 0.38 : h * 0.95, s = 14 + R() * 6; g.fillStyle = 'rgba(210,190,150,.95)'; g.fillRect(x, y - s * 0.6, s * 1.4, s * 0.6); g.fillStyle = gInk(0.85); g.beginPath(); g.moveTo(x - 4, y - s * 0.6); g.lineTo(x + s * 0.7, y - s * 1.1); g.lineTo(x + s * 1.4 + 4, y - s * 0.6); g.closePath(); g.fill(); }
+      for (let k = 0; k < 4; k++) { const x = w * (0.15 + R() * 0.7), y = h * (0.62 + R() * 0.12); g.fillStyle = 'rgba(110,80,50,.9)'; g.beginPath(); g.moveTo(x - 12, y); g.quadraticCurveTo(x, y + 6, x + 12, y); g.closePath(); g.fill(); g.strokeStyle = gInk(0.7); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 12); g.stroke(); }
+      for (let k = 0; k < 7; k++) gPine(g, w * R(), h * (0.3 + R() * 0.1), h * 0.16, R);
+    },
+    screen(g, w, h, R) { g.fillStyle = 'rgba(214,170,80,.35)'; g.fillRect(0, 0, w, h); GPAINT.mountain(g, w, h, R); },
+  };
+  function galPaint(kind, seed, W, H, mount) {
+    const R = gRand(seed * 9973 + 7);
+    return canvasTex(W, H, (g, w, h) => {
+      let x0 = 0, y0 = 0, pw = w, ph = h;
+      if (mount) { g.fillStyle = mount; g.fillRect(0, 0, w, h); x0 = Math.round(w * 0.07); y0 = Math.round(h * 0.14); pw = w - x0 * 2; ph = h - y0 - Math.round(h * 0.09); g.fillStyle = '#c9a85a'; g.fillRect(x0 - 3, y0 - 3, pw + 6, ph + 6); }
+      g.save(); g.beginPath(); g.rect(x0, y0, pw, ph); g.clip(); g.translate(x0, y0);
+      g.fillStyle = '#e8dbb6'; g.fillRect(0, 0, pw, ph);
+      for (let k = 0; k < 700; k++) { g.fillStyle = `rgba(120,90,40,${R() * 0.06})`; g.fillRect(R() * pw, R() * ph, 1 + R() * 2, 1 + R() * 2); }
+      (GPAINT[kind] || GPAINT.mountain)(g, pw, ph, R);
+      // 낙관 자리: 글자 없는 붉은 네모
+      const ss = Math.max(8, pw * 0.05), sx = pw * (R() < 0.5 ? 0.08 : 0.86), sy = ph * 0.86; g.fillStyle = 'rgba(178,34,24,.85)'; g.fillRect(sx, sy, ss, ss); g.fillStyle = '#e8dbb6'; g.fillRect(sx + ss * 0.25, sy + ss * 0.25, ss * 0.5, ss * 0.5);
+      g.restore();
+    });
+  }
+  function galVaseTex(kind, seed) {
+    const R = gRand(seed * 131 + 5);
+    return canvasTex(512, 256, (g, w, h) => {
+      if (kind === 'sancai') { g.fillStyle = '#efe0b8'; g.fillRect(0, 0, w, h); for (let k = 0; k < 60; k++) { const x = R() * w, wd = 10 + R() * 30; g.fillStyle = ['rgba(196,128,30,.85)', 'rgba(60,128,70,.85)', 'rgba(150,80,30,.8)'][k % 3]; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + wd, 0); g.lineTo(x + wd * 0.7, h * (0.4 + R() * 0.5)); g.quadraticCurveTo(x + wd * 0.4, h * (0.6 + R() * 0.4), x + wd * 0.2, h * (0.3 + R() * 0.4)); g.closePath(); g.fill(); } return; }
+      g.fillStyle = '#f6f4ee'; g.fillRect(0, 0, w, h); const B = '#1f3f94', yv = (v) => h * (1 - v);
+      g.strokeStyle = B; g.fillStyle = B;
+      const line = (v, lw = 3) => { g.lineWidth = lw; g.beginPath(); g.moveTo(0, yv(v)); g.lineTo(w, yv(v)); g.stroke(); };
+      line(0.06); line(0.16); line(0.62); line(0.7); line(0.88, 2); line(0.94, 2);
+      g.lineWidth = 2; for (let x = 0; x < w; x += 16) { g.beginPath(); g.arc(x + 8, yv(0.08), 7, Math.PI, 0); g.stroke(); }
+      const ph = R() * 6; g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= w; x += 4) g.lineTo(x, yv(0.39) + Math.sin((x / w) * Math.PI * 8 + ph) * h * 0.09); g.stroke();
+      for (let k = 0; k < 8; k++) {
+        const x = (k + 0.5) * w / 8, y = yv(0.39) + Math.sin(((k + 0.5) / 8) * Math.PI * 8 + ph) * h * 0.09 - h * 0.06 * (k % 2 ? -1 : 1);
+        for (let q = 0; q < 6; q++) { const a = q * 1.047; g.beginPath(); g.ellipse(x + Math.cos(a) * 9, y + Math.sin(a) * 9, 7, 4, a, 0, 6.283); g.fill(); }
+        g.fillStyle = '#f6f4ee'; g.beginPath(); g.arc(x, y, 4, 0, 6.283); g.fill(); g.fillStyle = B;
+        for (const s of [-1, 1]) { g.beginPath(); g.ellipse(x + s * 20, y + s * 10, 9, 3.5, s * 0.6, 0, 6.283); g.fill(); }
+      }
+      g.lineWidth = 2; for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x, yv(0.62)); g.quadraticCurveTo(x + 16, yv(0.76), x + 32, yv(0.62)); g.stroke(); g.beginPath(); g.arc(x + 16, yv(0.66), 3, 0, 6.283); g.fill(); }
+    });
+  }
+  const GVPROF = {
+    bw: [[0, 0], [0.16, 0], [0.18, 0.04], [0.2, 0.25], [0.27, 0.58], [0.29, 0.7], [0.25, 0.82], [0.12, 0.88], [0.08, 0.91], [0.09, 1.0], [0.07, 1.0]],
+    bw2: [[0, 0], [0.18, 0], [0.24, 0.1], [0.26, 0.24], [0.2, 0.4], [0.1, 0.5], [0.15, 0.6], [0.17, 0.72], [0.12, 0.84], [0.06, 0.92], [0.07, 1.0], [0.05, 1.0]],
+    bw3: [[0, 0], [0.14, 0], [0.16, 0.05], [0.25, 0.25], [0.24, 0.42], [0.12, 0.66], [0.08, 0.8], [0.12, 0.94], [0.15, 1.0], [0.13, 1.0]],
+    celadon: [[0, 0], [0.12, 0], [0.14, 0.04], [0.26, 0.3], [0.28, 0.45], [0.2, 0.68], [0.1, 0.8], [0.1, 0.92], [0.14, 1.0], [0.12, 1.0]],
+    jar: [[0, 0], [0.2, 0], [0.23, 0.06], [0.31, 0.3], [0.33, 0.5], [0.27, 0.75], [0.16, 0.86], [0.17, 1.0], [0.15, 1.0]],
+  };
+  const tex2mat = (tx, ei = 0.28, o = {}) => new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: ei, roughness: 0.8, ...o });
+  // ---------- 유물 (원점 = 바닥 가운데, 앞 = +Z) ----------
+  const GART = {
+    vase(kind, M, R) {
+      const g = new T.Group(), prof = { sancai: GVPROF.jar, red: GVPROF.bw3, white: GVPROF.celadon }[kind] || GVPROF[kind] || GVPROF.bw;
+      const geo = new T.LatheGeometry(prof.map(([x, y]) => new T.Vector2(x, y)), 40); geo.scale(0.95, 0.95, 0.95);
+      let mat;
+      if (kind === 'celadon') mat = new T.MeshStandardMaterial({ color: 0x9cc6a6, roughness: 0.14, emissive: 0x1a3020, emissiveIntensity: 0.45 });
+      else if (kind === 'red') mat = new T.MeshStandardMaterial({ color: 0xa01c16, roughness: 0.12, emissive: 0x300404, emissiveIntensity: 0.55 });
+      else if (kind === 'white') mat = new T.MeshStandardMaterial({ color: 0xf6f2e6, roughness: 0.15, emissive: 0x303028, emissiveIntensity: 0.45 });
+      else mat = tex2mat(galVaseTex(kind === 'sancai' ? 'sancai' : 'bw', (R() * 1e6) | 0), 0.22, { roughness: 0.12 });
+      g.add(new T.Mesh(geo, mat)); return g;
+    },
+    tea(M) {
+      const g = new T.Group(), clay = new T.MeshStandardMaterial({ color: 0x7a3a26, roughness: 0.55, emissive: 0x200a04, emissiveIntensity: 0.45 });
+      const add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+      add(new T.BoxGeometry(0.8, 0.04, 0.5), M.wood, 0, 0.02, 0);
+      add(new T.SphereGeometry(0.13, 20, 14), clay, -0.12, 0.14, 0).scale.set(1, 0.78, 1);
+      add(new T.CylinderGeometry(0.06, 0.07, 0.03, 16), clay, -0.12, 0.25, 0); add(new T.SphereGeometry(0.02, 8, 6), clay, -0.12, 0.28, 0);
+      add(new T.CylinderGeometry(0.015, 0.03, 0.14, 8), clay, -0.25, 0.17, 0).rotation.z = 0.9;
+      const hd = add(new T.TorusGeometry(0.06, 0.013, 6, 14, Math.PI * 1.3), clay, 0.0, 0.15, 0); hd.rotation.z = -Math.PI * 0.65;
+      for (let k = 0; k < 4; k++) add(new T.CylinderGeometry(0.04, 0.03, 0.05, 14), M.white, 0.12 + (k % 2) * 0.12, 0.065, -0.1 + Math.floor(k / 2) * 0.2);
+      g.scale.setScalar(1.3); return g;
+    },
+    ding(M, R, sq) {
+      const g = new T.Group(), b = M.bronze, add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+      if (sq) {
+        add(new T.BoxGeometry(0.6, 0.38, 0.46), b, 0, 0.42, 0); add(new T.BoxGeometry(0.66, 0.05, 0.52), M.bronzeG, 0, 0.62, 0);
+        for (const [x, z] of [[-0.24, -0.17], [0.24, -0.17], [-0.24, 0.17], [0.24, 0.17]]) add(new T.CylinderGeometry(0.045, 0.035, 0.26, 10), b, x, 0.13, z);
+        for (let k = 0; k < 3; k++) add(new T.BoxGeometry(0.61, 0.025, 0.47), M.bronzeG, 0, 0.3 + k * 0.1, 0);
+        for (const s of [-1, 1]) add(new T.TorusGeometry(0.08, 0.02, 6, 12, Math.PI), b, s * 0.2, 0.64, 0);
+      } else {
+        add(new T.SphereGeometry(0.34, 28, 16, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.58), b, 0, 0.6, 0);
+        add(new T.TorusGeometry(0.315, 0.025, 8, 36), M.bronzeG, 0, 0.685, 0).rotation.x = Math.PI / 2;
+        add(new T.CylinderGeometry(0.33, 0.32, 0.08, 36, 1, true), M.bronzeG, 0, 0.62, 0);
+        for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5; add(new T.CylinderGeometry(0.05, 0.04, 0.4, 10), b, Math.cos(a) * 0.2, 0.2, Math.sin(a) * 0.2); }
+        for (const s of [-1, 1]) add(new T.TorusGeometry(0.09, 0.022, 6, 12, Math.PI), b, s * 0.22, 0.7, 0);
+      }
+      return g;
+    },
+    bells(M) {
+      const g = new T.Group(), W = 2.2, H = 1.9, add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+      for (const s of [-1, 1]) { add(new T.BoxGeometry(0.12, H, 0.12), M.lacq, s * W / 2, H / 2, 0); add(new T.BoxGeometry(0.4, 0.08, 0.4), M.gold, s * W / 2, 0.04, 0); }
+      for (const y of [H - 0.06, H * 0.52]) { add(new T.BoxGeometry(W + 0.3, 0.1, 0.12), M.lacq, 0, y, 0); add(new T.BoxGeometry(W + 0.32, 0.02, 0.13), M.gold, 0, y + 0.05, 0); }
+      const bg = new T.LatheGeometry([[0, 0], [0.5, 0], [0.48, 0.15], [0.42, 0.6], [0.36, 1.0], [0, 1.0]].map(([x, y]) => new T.Vector2(x, y)), 14); bg.scale(1, 1, 0.7);
+      for (const [row, n, y0] of [[0, 5, H - 0.12], [1, 6, H * 0.52 - 0.06]]) for (let k = 0; k < n; k++) { const s = (0.13 + (n - k) * 0.025 * (row ? 1.2 : 1)) * 1.6, x = -W / 2 + 0.2 + (k + 0.5) * (W - 0.4) / n; const m = add(bg, M.bronze, x, y0 - s, 0); m.scale.setScalar(s); }
+      return g;
+    },
+    bi(M) {
+      const g = new T.Group(), sh = new T.Shape(); sh.absarc(0, 0, 0.32, 0, Math.PI * 2, false); const hl = new T.Path(); hl.absarc(0, 0, 0.1, 0, Math.PI * 2, true); sh.holes.push(hl);
+      const geo = new T.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2, curveSegments: 40 }); geo.translate(0, 0, -0.02);
+      const m = new T.Mesh(geo, M.jade); m.position.y = 0.44; g.add(m);
+      const st = new T.Mesh(new T.BoxGeometry(0.5, 0.08, 0.2), M.wood); st.position.y = 0.04; g.add(st); for (const s of [-1, 1]) { const a = new T.Mesh(new T.BoxGeometry(0.04, 0.2, 0.06), M.wood); a.position.set(s * 0.16, 0.15, 0); g.add(a); }
+      g.scale.setScalar(1.25); return g;
+    },
+    cong(M) { const g = new T.Group(); const b = new T.Mesh(new T.BoxGeometry(0.24, 0.55, 0.24), M.jade); b.position.y = 0.3; g.add(b); for (let k = 0; k < 5; k++) { const r = new T.Mesh(new T.BoxGeometry(0.26, 0.02, 0.26), M.jadeD); r.position.y = 0.08 + k * 0.11; g.add(r); } const c = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.62, 16), M.jade); c.position.y = 0.31; g.add(c); g.scale.setScalar(1.35); return g; },
+    mirror(M) {
+      const g = new T.Group(), tx = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#5e6f4e'; c.fillRect(0, 0, w, h); c.strokeStyle = '#a89058'; for (let k = 1; k < 8; k++) { c.lineWidth = k % 2 ? 3 : 1.5; c.beginPath(); c.arc(128, 128, k * 15, 0, 6.283); c.stroke(); } c.fillStyle = '#a89058'; for (let k = 0; k < 8; k++) { const a = k * 0.785; c.beginPath(); c.ellipse(128 + Math.cos(a) * 52, 128 + Math.sin(a) * 52, 14, 7, a, 0, 6.283); c.fill(); } c.beginPath(); c.arc(128, 128, 14, 0, 6.283); c.fill(); });
+      const d = new T.Mesh(new T.CylinderGeometry(0.33, 0.33, 0.03, 40), [M.bronze, new T.MeshStandardMaterial({ map: tx, roughness: 0.45, metalness: 0.6, emissive: 0x1a1a10, emissiveIntensity: 0.45 }), M.bronze]); d.rotation.x = Math.PI / 2; d.position.y = 0.45; g.add(d);
+      const st = new T.Mesh(new T.BoxGeometry(0.5, 0.1, 0.22), M.wood); st.position.y = 0.05; g.add(st); const ps = new T.Mesh(new T.BoxGeometry(0.05, 0.22, 0.06), M.wood); ps.position.set(0, 0.2, -0.04); g.add(ps); g.scale.setScalar(1.2); return g;
+    },
+    jadecab(M) { const g = new T.Group(), cols = [M.jadeW, M.jadeW, M.jade, M.jade, M.jadeD]; for (let k = 0; k < 7; k++) { const m = new T.Mesh(new T.SphereGeometry(0.1, 14, 10), cols[k % 5]); const a = k * 0.9; m.scale.set(0.9, 2.6, 0.55); m.position.set(Math.cos(a) * 0.05, 0.27, Math.sin(a) * 0.05); m.rotation.set(Math.sin(a) * 0.35, a, Math.cos(a) * 0.35); g.add(m); } const base = new T.Mesh(new T.CylinderGeometry(0.2, 0.22, 0.06, 20), M.wood); base.position.y = 0.03; g.add(base); g.scale.setScalar(1.3); return g; },
+    compass(M) {
+      const g = new T.Group(), tx = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#7a5a2a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#2a1a0a'; c.lineWidth = 3; c.strokeRect(10, 10, w - 20, h - 20); for (const r of [44, 70, 96, 116]) { c.beginPath(); c.arc(128, 128, r, 0, 6.283); c.stroke(); } c.lineWidth = 2; for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12; c.beginPath(); c.moveTo(128 + Math.cos(a) * 70, 128 + Math.sin(a) * 70); c.lineTo(128 + Math.cos(a) * 96, 128 + Math.sin(a) * 96); c.stroke(); } c.fillStyle = '#2a1a0a'; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.2; c.beginPath(); c.arc(128 + Math.cos(a) * 106, 128 + Math.sin(a) * 106, 4, 0, 6.283); c.fill(); } c.fillStyle = '#c8a050'; c.beginPath(); c.arc(128, 128, 42, 0, 6.283); c.fill(); });
+      const pm = new T.MeshStandardMaterial({ map: tx, roughness: 0.5, metalness: 0.5, emissive: 0x1a1006, emissiveIntensity: 0.45 }), pl = new T.Mesh(new T.BoxGeometry(0.6, 0.04, 0.6), [M.bronzeG, M.bronzeG, pm, M.bronzeG, M.bronzeG, M.bronzeG]); pl.position.y = 0.02; g.add(pl);
+      const sp = new T.Group(); sp.position.y = 0.04; sp.rotation.y = 0.2; g.add(sp);
+      const bowl = new T.Mesh(new T.SphereGeometry(0.07, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.black); bowl.scale.set(1.3, 0.8, 1); bowl.position.y = 0.056; sp.add(bowl);
+      const hd = new T.Mesh(new T.BoxGeometry(0.16, 0.015, 0.025), M.black); hd.position.set(0.15, 0.06, 0); hd.rotation.z = 0.15; sp.add(hd);
+      g.scale.setScalar(1.3); return g;
+    },
+    paper(M) { const g = new T.Group(); for (let k = 0; k < 6; k++) { const s = new T.Mesh(new T.BoxGeometry(0.5, 0.012, 0.32), M.paper); s.position.set((k % 2) * 0.01, 0.006 + k * 0.013, -0.08); s.rotation.y = (k - 3) * 0.03; g.add(s); } for (let k = 0; k < 3; k++) { const r = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 0.5, 14), M.paper); r.rotation.z = Math.PI / 2; r.position.set(0, 0.035 + (k === 2 ? 0.065 : 0), 0.14 + (k === 1 ? 0.075 : k === 2 ? 0.037 : 0)); g.add(r); } g.scale.setScalar(1.3); return g; },
+    print(M) {
+      const g = new T.Group(), tray = new T.Mesh(new T.BoxGeometry(0.62, 0.06, 0.44), M.wood); tray.position.y = 0.03; g.add(tray);
+      const im = new T.InstancedMesh(new T.BoxGeometry(0.044, 0.05, 0.04), M.woodL, 120), m4 = new T.Matrix4(); let i = 0;
+      for (let a = 0; a < 12; a++) for (let b = 0; b < 10; b++) { m4.makeTranslation(-0.27 + a * 0.049, 0.085 + ((a * 7 + b * 3) % 5 === 0 ? 0.01 : 0), -0.19 + b * 0.042); im.setMatrixAt(i++, m4); }
+      g.add(im); g.scale.setScalar(1.25); return g;
+    },
+    fire(M) {
+      const g = new T.Group(), rack = new T.Mesh(new T.BoxGeometry(0.6, 0.06, 0.3), M.wood); rack.position.y = 0.03; g.add(rack);
+      for (let k = 0; k < 7; k++) { const L = 0.22 + (k % 3) * 0.08, t = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, L, 12), M.redP); t.position.set(-0.24 + k * 0.08, 0.06 + L / 2, (k % 2) * 0.08 - 0.04); g.add(t); const cap = new T.Mesh(new T.CylinderGeometry(0.037, 0.037, 0.02, 12), M.gold); cap.position.set(-0.24 + k * 0.08, 0.06 + L, (k % 2) * 0.08 - 0.04); g.add(cap); }
+      const sp = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: 0xffb040, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); sp.scale.setScalar(0.8); sp.position.set(0, 0.62, 0); g.add(sp); GAL.sparks.push(sp);
+      g.scale.setScalar(1.3); return g;
+    },
+    brush(M) {
+      const g = new T.Group(), add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+      add(new T.BoxGeometry(0.5, 0.03, 0.08), M.wood, 0, 0.42, -0.16); for (const s of [-1, 1]) add(new T.BoxGeometry(0.03, 0.42, 0.03), M.wood, s * 0.23, 0.21, -0.16);
+      for (let k = 0; k < 5; k++) { const x = -0.18 + k * 0.09, L = 0.2 + (k % 2) * 0.04; add(new T.CylinderGeometry(0.008, 0.008, L, 8), M.bamboo, x, 0.405 - L / 2, -0.13); add(new T.ConeGeometry(0.014, 0.06, 8), M.black, x, 0.405 - L - 0.03, -0.13).rotation.x = Math.PI; }
+      add(new T.BoxGeometry(0.24, 0.04, 0.16), M.stone, -0.12, 0.02, 0.1); add(new T.CylinderGeometry(0.05, 0.05, 0.005, 20), M.black, -0.17, 0.042, 0.1);
+      add(new T.BoxGeometry(0.03, 0.025, 0.14), M.black, 0.0, 0.0525, 0.1).rotation.y = 0.4; add(new T.BoxGeometry(0.22, 0.006, 0.26), M.paper, 0.16, 0.003, 0.08);
+      g.scale.setScalar(1.45); return g;
+    },
+    abacus(M) {
+      const wrap = new T.Group(), g = new T.Group(), W = 0.6, H = 0.3; wrap.add(g); g.rotation.x = -0.45; g.position.set(0, 0.06, -0.05);
+      const add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+      for (const y of [0, H, H * 0.7]) add(new T.BoxGeometry(W, 0.025, 0.03), M.wood, 0, y, 0);
+      for (const s of [-1, 1]) add(new T.BoxGeometry(0.025, H + 0.025, 0.03), M.wood, s * W / 2, H / 2, 0);
+      const im = new T.InstancedMesh(new T.SphereGeometry(0.018, 10, 6), M.woodR, 13 * 7), m4 = new T.Matrix4(), sc = new T.Matrix4().makeScale(1.3, 0.6, 1.3); let i = 0;
+      for (let r = 0; r < 13; r++) { const x = -W / 2 + 0.04 + r * (W - 0.08) / 12; add(new T.BoxGeometry(0.005, H, 0.005), M.gold, x, H / 2, 0); for (let k = 0; k < 7; k++) { const y = k < 2 ? H * 0.7 + 0.03 + k * 0.024 + (r % 3 === 0 ? 0.03 : 0) : 0.03 + (k - 2) * 0.024 + (r % 4 === 1 && k < 4 ? 0.06 : 0); m4.makeTranslation(x, y, 0).multiply(sc); im.setMatrixAt(i++, m4); } }
+      g.add(im); wrap.scale.setScalar(1.35); return wrap;
+    },
+    silk(M) {
+      const g = new T.Group(), tx = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#b8222a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e8b840'; c.lineWidth = 3; for (let k = 0; k < 4; k++) for (let q = 0; q < 4; q++) { const x = k * 64 + 32, y = q * 64 + 32; c.beginPath(); c.arc(x, y, 18, 0, 6.283); c.stroke(); c.beginPath(); c.arc(x - 6, y, 6, 0, Math.PI); c.arc(x + 6, y, 6, Math.PI, 0, true); c.stroke(); } }, 2, 2);
+      const sm = new T.MeshStandardMaterial({ map: tx, roughness: 0.35, metalness: 0.1, emissive: 0x300808, emissiveIntensity: 0.45, side: T.DoubleSide });
+      const roll = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.6, 24), sm); roll.rotation.z = Math.PI / 2; roll.position.set(0, 0.1, -0.12); g.add(roll);
+      const pg = new T.PlaneGeometry(0.6, 0.45, 1, 8), pa = pg.attributes.position; for (let i = 0; i < pa.count; i++) pa.setZ(i, Math.sin((pa.getY(i) + 0.25) * 6) * 0.03); pg.computeVertexNormals();
+      const dr = new T.Mesh(pg, sm); dr.rotation.x = -Math.PI / 2 + 0.2; dr.position.set(0, 0.07, 0.1); g.add(dr);
+      for (let k = 0; k < 5; k++) { const c = new T.Mesh(new T.SphereGeometry(0.03, 10, 8), M.white); c.scale.set(1, 0.7, 0.7); c.position.set(0.2 - k * 0.05, 0.02, 0.24); g.add(c); }
+      g.scale.setScalar(1.3); return g;
+    },
+    seal(M) {
+      const g = new T.Group(), add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+      add(new T.BoxGeometry(0.42, 0.08, 0.42), M.cushion, 0, 0.04, 0); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(new T.SphereGeometry(0.025, 8, 6), M.gold, x * 0.21, 0.04, z * 0.21);
+      add(new T.BoxGeometry(0.2, 0.12, 0.2), M.jadeW, 0, 0.14, 0); add(new T.TorusKnotGeometry(0.05, 0.018, 48, 8, 2, 3), M.jadeW, 0, 0.26, 0).scale.set(1, 0.8, 1); add(new T.SphereGeometry(0.035, 10, 8), M.jadeW, 0.06, 0.3, 0.04);
+      add(new T.CylinderGeometry(0.01, 0.03, 0.16, 8), M.lampR, 0.16, 0.12, 0.12);
+      g.scale.setScalar(1.6); return g;
+    },
+    crown(M) {
+      const g = new T.Group(), add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+      add(new T.CylinderGeometry(0.06, 0.12, 0.1, 16), M.wood, 0, 0.05, 0);
+      add(new T.SphereGeometry(0.16, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), M.gold, 0, 0.18, 0).scale.set(1, 1.1, 1);
+      add(new T.CylinderGeometry(0.165, 0.165, 0.08, 24, 1, true), M.kingf, 0, 0.14, 0);
+      for (let k = 0; k < 24; k++) { const a = k * 0.2618; add(new T.SphereGeometry(0.014, 8, 6), M.white, Math.cos(a) * 0.17, 0.1, Math.sin(a) * 0.17); }
+      for (let k = 0; k < 5; k++) { const a = (k - 2) * 0.6, x = Math.sin(a) * 0.13, z = Math.cos(a) * 0.13; add(new T.ConeGeometry(0.035, 0.14, 4), M.gold, x, 0.33, z).rotation.z = -Math.sin(a) * 0.4; add(new T.SphereGeometry(0.02, 8, 6), M.lampR, x, 0.41, z); }
+      g.scale.setScalar(1.6); return g;
+    },
+    ruyi(M) {
+      const g = new T.Group(), c = new T.CatmullRomCurve3([new T.Vector3(-0.3, 0.09, 0), new T.Vector3(-0.1, 0.14, 0), new T.Vector3(0.1, 0.1, 0), new T.Vector3(0.28, 0.16, 0)]);
+      g.add(new T.Mesh(new T.TubeGeometry(c, 24, 0.02, 8), M.jade)); const hd = new T.Mesh(new T.SphereGeometry(0.07, 16, 10), M.jade); hd.scale.set(1, 0.5, 1.3); hd.position.set(0.32, 0.18, 0); g.add(hd); const e = new T.Mesh(new T.SphereGeometry(0.03, 10, 8), M.jade); e.position.set(-0.3, 0.09, 0); g.add(e);
+      const st = new T.Mesh(new T.BoxGeometry(0.7, 0.04, 0.16), M.wood); st.position.y = 0.02; g.add(st); for (const x of [-0.2, 0.25]) { const p = new T.Mesh(new T.BoxGeometry(0.04, 0.08, 0.1), M.wood); p.position.set(x, 0.07, 0); g.add(p); }
+      g.scale.setScalar(1.5); return g;
+    },
+    lantern(M) {
+      const g = new T.Group(), add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+      add(new T.CylinderGeometry(0.3, 0.3, 0.55, 6), M.lampR, 0, 0, 0); for (const y of [0.3, -0.3]) add(new T.CylinderGeometry(0.34, 0.34, 0.06, 6), M.gold, 0, y, 0);
+      for (let k = 0; k < 6; k++) { const a = k * 1.047; add(new T.CylinderGeometry(0.01, 0.025, 0.35, 6), M.lampR, Math.cos(a) * 0.3, -0.5, Math.sin(a) * 0.3); }
+      add(new T.CylinderGeometry(0.01, 0.01, 0.6, 6), M.gold, 0, 0.6, 0); return g;
+    },
+    pearl(M) {
+      const g = new T.Group(), s = new T.Mesh(new T.SphereGeometry(0.16, 24, 16), M.pearl); s.position.y = 0.34; g.add(s);
+      for (let k = 0; k < 3; k++) { const a = k * 2.094; g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(Math.cos(a) * 0.1, 0.02, Math.sin(a) * 0.1), new T.Vector3(Math.cos(a) * 0.17, 0.22, Math.sin(a) * 0.17), new T.Vector3(Math.cos(a) * 0.12, 0.42, Math.sin(a) * 0.12)]), 12, 0.02, 6), M.gold)); }
+      const b = new T.Mesh(new T.CylinderGeometry(0.14, 0.18, 0.05, 20), M.gold); b.position.y = 0.025; g.add(b);
+      const sp = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: 0xffc860, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); sp.scale.setScalar(0.9); sp.position.y = 0.34; g.add(sp); GAL.sparks.push(sp);
+      g.scale.setScalar(1.4); return g;
+    },
+  };
+  function galRobeTex() {
+    return canvasTex(512, 512, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      const path = () => { g.beginPath(); g.moveTo(w * 0.38, h * 0.08); g.lineTo(w * 0.62, h * 0.08); g.lineTo(w * 0.98, h * 0.2); g.lineTo(w * 0.98, h * 0.36); g.lineTo(w * 0.7, h * 0.34); g.lineTo(w * 0.76, h * 0.96); g.lineTo(w * 0.24, h * 0.96); g.lineTo(w * 0.3, h * 0.34); g.lineTo(w * 0.02, h * 0.36); g.lineTo(w * 0.02, h * 0.2); g.closePath(); };
+      path(); g.fillStyle = '#e2ae22'; g.fill(); g.save(); path(); g.clip();
+      const cols = ['#1f4a8a', '#f2ead6', '#2a7a5a', '#f2ead6', '#b8322a', '#f2ead6']; for (let k = 0; k < 18; k++) { g.fillStyle = cols[k % cols.length]; g.fillRect(0, h * 0.82 + k * 5, w, 5); }
+      g.strokeStyle = 'rgba(160,60,30,.8)'; g.lineWidth = 3; for (let k = 0; k < 16; k++) { const x = w * (0.1 + ((k * 37) % 80) / 100), y = h * (0.2 + ((k * 53) % 60) / 100); g.beginPath(); g.arc(x, y, 8, 0, Math.PI * 1.5); g.stroke(); }
+      g.fillStyle = '#c8901a'; g.beginPath(); g.arc(w * 0.5, h * 0.44, w * 0.13, 0, 6.283); g.fill(); g.strokeStyle = '#7a3a10'; g.lineWidth = 7; g.beginPath(); for (let k = 0; k <= 40; k++) { const t = k / 40, a = t * Math.PI * 3; g.lineTo(w * 0.5 + Math.cos(a) * w * 0.1 * (1 - t * 0.6), h * 0.44 + Math.sin(a) * w * 0.1 * (1 - t * 0.6)); } g.stroke();
+      g.fillStyle = '#1f3f7a'; g.fillRect(0, h * 0.2, w * 0.06, h * 0.16); g.fillRect(w * 0.94, h * 0.2, w * 0.06, h * 0.16); g.beginPath(); g.moveTo(w * 0.38, h * 0.08); g.quadraticCurveTo(w * 0.5, h * 0.3, w * 0.62, h * 0.08); g.lineWidth = 14; g.strokeStyle = '#1f3f7a'; g.stroke();
+      g.restore(); path(); g.strokeStyle = '#8a5a10'; g.lineWidth = 4; g.stroke();
+    });
+  }
+  function galKiteTex() {
+    return canvasTex(512, 384, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      const wing = (s) => { g.beginPath(); g.moveTo(w / 2, h * 0.3); g.quadraticCurveTo(w / 2 + s * w * 0.3, h * 0.05, w / 2 + s * w * 0.48, h * 0.32); g.quadraticCurveTo(w / 2 + s * w * 0.3, h * 0.42, w / 2 + s * w * 0.08, h * 0.5); g.closePath(); };
+      for (const s of [-1, 1]) { wing(s); g.fillStyle = '#1e2a4a'; g.fill(); g.save(); wing(s); g.clip(); g.fillStyle = '#d8402a'; g.beginPath(); g.arc(w / 2 + s * w * 0.25, h * 0.3, w * 0.06, 0, 6.283); g.fill(); g.fillStyle = '#e8b830'; g.beginPath(); g.arc(w / 2 + s * w * 0.36, h * 0.3, w * 0.035, 0, 6.283); g.fill(); g.restore(); }
+      g.fillStyle = '#f4efe4'; g.beginPath(); g.ellipse(w / 2, h * 0.42, w * 0.07, h * 0.22, 0, 0, 6.283); g.fill(); g.fillStyle = '#1e2a4a'; g.beginPath(); g.arc(w / 2, h * 0.2, w * 0.06, 0, 6.283); g.fill();
+      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(w / 2 + s * w * 0.03, h * 0.6); g.lineTo(w / 2 + s * w * 0.14, h * 0.98); g.lineTo(w / 2 + s * w * 0.02, h * 0.75); g.closePath(); g.fillStyle = '#1e2a4a'; g.fill(); }
+      g.fillStyle = '#d8402a'; g.beginPath(); g.arc(w / 2, h * 0.42, w * 0.03, 0, 6.283); g.fill(); g.fillStyle = '#fff'; for (const s of [-1, 1]) { g.beginPath(); g.arc(w / 2 + s * w * 0.025, h * 0.19, 4, 0, 6.283); g.fill(); }
+    });
+  }
+  function galArrowTex(dir) {
+    return canvasTex(128, 128, (g) => { g.clearRect(0, 0, 128, 128); g.fillStyle = '#d9a84a'; g.beginPath(); g.arc(64, 64, 60, 0, 6.283); g.fill(); g.fillStyle = '#7a1a10'; g.beginPath(); g.arc(64, 64, 50, 0, 6.283); g.fill(); g.fillStyle = '#ffe6a0'; g.beginPath(); if (dir > 0) { g.moveTo(64, 26); g.lineTo(100, 86); g.lineTo(28, 86); } else { g.moveTo(64, 102); g.lineTo(100, 42); g.lineTo(28, 42); } g.closePath(); g.fill(); });
+  }
+  function galTerra() {
+    if (!GAL.terraP) GAL.terraP = new Promise((res) => new GLTFLoader().load((globalThis.__glbMap || {})['terracotta-tripo.glb'] || `${assetBase}theme5/terracotta-tripo.glb?v=1`, (g) => { const P = {}; g.scene.traverse((o) => { if (o.isMesh && !/_lo$/.test(o.name)) { P[o.name] = o; o.material.userData.shared = true; } }); res(P); }, undefined, () => res(null)));
+    return GAL.terraP;
+  }
+  // 같은 재질끼리 한 덩어리로 (그리기 호출 줄이기). 누르는 상자(M.hit) · 여러 재질 · 인스턴스 · 유리는 그대로
+  function galMerge(root) {
+    root.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(root.matrixWorld).invert(), byM = new Map(), kill = [], m4 = new T.Matrix4();
+    root.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || o.userData.keep || o.material === M.hit || Array.isArray(o.material) || o.material.transparent) return; if (!byM.has(o.material)) byM.set(o.material, []); byM.get(o.material).push(o); });
+    for (const [mat, arr] of byM) {
+      if (arr.length < 2) continue;
+      const P = [], N = [], U = [];
+      for (const o of arr) {
+        const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); m4.multiplyMatrices(inv, o.matrixWorld); g.applyMatrix4(m4);
+        const pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv;
+        for (let i = 0; i < pa.count; i++) { P.push(pa.getX(i), pa.getY(i), pa.getZ(i)); N.push(na ? na.getX(i) : 0, na ? na.getY(i) : 1, na ? na.getZ(i) : 0); U.push(ua ? ua.getX(i) : 0, ua ? ua.getY(i) : 0); }
+        g.dispose(); kill.push(o);
+      }
+      const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); bg.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); bg.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+      const mm = new T.Mesh(bg, mat); mm.receiveShadow = true; root.add(mm);
+    }
+    const geos = new Set(); for (const o of kill) { o.parent.remove(o); geos.add(o.geometry); } for (const g of geos) g.dispose();
+  }
+  function galBuild(n) {
+    const L = GAL.TI[n - 1], FD = GAL_FLOORS[n], GM = galMats(), R = gRand(n * 7919);
+    const w = L.w, d = L.d, fy = L.y0 + 0.3, ch = L.h - 1.28, hx = w / 2 - 0.06, hz = d / 2 - 0.06;
+    const grp = new T.Group(); grp.name = 't5-gallery-' + n; grp.position.set(0, fy, GAL.lz); FG.add(grp); GAL.grp = grp;
+    const add = (geo, mat, x, y, z, par = grp, ry = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; par.add(m); return m; };
+    const pick = (mesh, o) => { const pe = { mesh, fl: n, ...o }; pickables.push(pe); GAL.picks.push(pe); };
+    // 바닥(금전: 짙은 네모 벽돌) · 천장(우물반자) · 벽(아래 붉은 옻칠 · 회벽 · 위 청록 띠)
+    const ftx = canvasTex(256, 256, (g) => { g.fillStyle = '#26221e'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#34302a' : '#2e2a25'; g.fillRect(i * 128 + 3, j * 128 + 3, 122, 122); } }, w / 1.6, d / 1.6);
+    add(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({ map: ftx, roughness: 0.62, metalness: 0.05 }), 0, 0, 0).rotation.x = -Math.PI / 2;
+    const ctx = cofferTex(); ctx.repeat.set(w / 3.2, d / 3.2); add(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({ map: ctx, roughness: 0.7, emissive: 0x2a1a10, emissiveIntensity: 0.35 }), 0, ch, 0).rotation.x = Math.PI / 2;
+    const wtx = canvasTex(64, 256, (g) => { g.fillStyle = '#efe6d6'; g.fillRect(0, 0, 64, 256); g.fillStyle = '#8e2418'; g.fillRect(0, 200, 64, 56); g.fillStyle = '#d9a84a'; g.fillRect(0, 198, 64, 3); g.fillStyle = '#1f5a4c'; g.fillRect(0, 0, 64, 22); g.fillStyle = '#d9a84a'; g.fillRect(0, 22, 64, 3); });
+    for (const [x, z, ry, len] of [[0, -hz, 0, w], [0, hz, Math.PI, w], [-hx, 0, Math.PI / 2, d], [hx, 0, -Math.PI / 2, d]]) { const t = wtx.clone(); t.needsUpdate = true; t.repeat.set(Math.round(len / 1.2), 1); add(new T.PlaneGeometry(len, ch), new T.MeshStandardMaterial({ map: t, roughness: 0.8, emissive: 0x1a1008, emissiveIntensity: 0.3 }), x, ch / 2, z, grp, ry); }
+    // 칸 나누기: 벽마다 일정한 폭 · 모서리 1m 비움 · 남쪽 벽 가운데는 승강기
+    const bh = Math.min(2.75, ch - 0.25), BW = n >= 6 ? 2.8 : 3.1, LIFT = 2.8, slots = [];
+    const run = (cx, cz, nx, nz, len, lift) => { const tx = -nz, tz = nx, segs = lift ? [[-len / 2 + 1.0, -LIFT / 2 - 0.25], [LIFT / 2 + 0.25, len / 2 - 1.0]] : [[-len / 2 + 1.0, len / 2 - 1.0]];
+      for (const [a, b] of segs) { const k = Math.floor((b - a) / BW); if (k < 1) continue; const sp = (b - a) / k; for (let i = 0; i < k; i++) { const o = a + sp * (i + 0.5); slots.push({ x: cx + tx * o, z: cz + tz * o, ry: Math.atan2(nx, nz), bw: Math.min(sp - 0.1, 3.6) }); } } };
+    run(0, -hz, 0, 1, w, false); run(-hx, 0, 1, 0, d, false); run(hx, 0, -1, 0, d, false); run(0, hz, 0, -1, w, true);
+    const backTx = canvasTex(256, 256, (g) => { g.fillStyle = '#4a1a12'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#c9963e'; g.lineWidth = 6; g.strokeRect(14, 14, 228, 228); g.lineWidth = 2; g.strokeRect(26, 26, 204, 204); });
+    const backM = new T.MeshStandardMaterial({ map: backTx, roughness: 0.5, emissive: 0x1a0604, emissiveIntensity: 0.4 });
+    const placeOn = (B, obj, ped) => { if (ped) { add(new T.BoxGeometry(0.95, 0.8, 0.62), GM.wood, 0, 0.52, 0.42, B); add(new T.BoxGeometry(1.01, 0.05, 0.68), GM.gold, 0, 0.92, 0.42, B); obj.position.set(0, 0.945, 0.42); } else obj.position.set(0, 0.12, 0.42); B.add(obj); };
+    const scroll = (kind, seed) => {
+      const g = new T.Group(), H = Math.min(2.1, bh - 0.5), W = H * 0.5, tx = galPaint(kind, seed, 256, 512, ['#2e4a5a', '#5a3a2a', '#3a4a3a'][seed % 3]);
+      const p = new T.Mesh(new T.PlaneGeometry(W, H), tex2mat(tx)); p.userData.keep = 1; g.add(p);
+      for (const y of [H / 2, -H / 2]) { const r = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, W + 0.12, 10), GM.wood); r.rotation.z = Math.PI / 2; r.position.set(0, y, 0.02); g.add(r); }
+      for (const s of [-1, 1]) { const k = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 0.04, 10), GM.gold); k.rotation.z = Math.PI / 2; k.position.set(s * (W / 2 + 0.08), -H / 2, 0.02); g.add(k); }
+      const cord = new T.Mesh(new T.BoxGeometry(0.01, 0.22, 0.01), GM.gold); cord.position.set(0, H / 2 + 0.12, 0.01); g.add(cord); return g;
+    };
+    const framed = (kind, seed, bw) => {
+      const g = new T.Group(), W = Math.min(2.3, bw - 0.6), H = W * 0.5, p = new T.Mesh(new T.PlaneGeometry(W, H), tex2mat(galPaint(kind, seed, 512, 256, null))); p.userData.keep = 1; g.add(p);
+      for (const [x, y, w2, h2] of [[0, H / 2 + 0.04, W + 0.16, 0.08], [0, -H / 2 - 0.04, W + 0.16, 0.08], [-W / 2 - 0.04, 0, 0.08, H], [W / 2 + 0.04, 0, 0.08, H]]) { const b = new T.Mesh(new T.BoxGeometry(w2, h2, 0.06), GM.wood); b.position.set(x, y, 0.02); g.add(b); }
+      return g;
+    };
+    const cutout = (tx, W, H) => { const m = new T.Mesh(new T.PlaneGeometry(W, H), tex2mat(tx, 0.3, { alphaTest: 0.5, side: T.DoubleSide })); m.userData.keep = 1; return m; };
+    const terraPut = (B, idx, big, hmax) => { const n0 = n; galTerra().then((P) => {
+      if (!P || GAL.cur !== n0 || !B.parent) return; const keys = Object.keys(P).filter((k) => k !== 'hor').sort(), src = P[big ? 'hor' : keys[idx % keys.length]]; if (!src) return;
+      const m = new T.Mesh(src.geometry, src.material); m.userData.noDispose = true; src.geometry.computeBoundingBox(); const bb = src.geometry.boundingBox, s = hmax / (bb.max.y - bb.min.y);
+      m.scale.setScalar(s); m.position.set(-(bb.min.x + bb.max.x) / 2 * s, -bb.min.y * s, -(bb.min.z + bb.max.z) / 2 * s); const piv = new T.Group(); piv.add(m); piv.position.set(0, 0.12, big ? 0 : 0.42); piv.rotation.y = GAL.terraRY || 0; B.add(piv); }); };
+    slots.forEach((s, i) => {
+      const B = new T.Group(); B.position.set(s.x, 0, s.z); B.rotation.y = s.ry; grp.add(B); const W2 = s.bw;
+      add(new T.PlaneGeometry(W2 - 0.2, bh), backM, 0, bh / 2, 0.03, B);
+      for (const sx of [-1, 1]) { add(new T.BoxGeometry(0.18, bh, 0.18), GM.red, sx * (W2 / 2 - 0.09), bh / 2, 0.3, B); add(new T.BoxGeometry(0.24, 0.12, 0.24), GM.gold, sx * (W2 / 2 - 0.09), 0.06, 0.3, B); }
+      add(new T.BoxGeometry(W2, 0.16, 0.5), GM.gold, 0, bh + 0.08, 0.25, B); add(new T.BoxGeometry(W2 - 0.4, 0.03, 0.06), GM.lamp, 0, bh - 0.02, 0.44, B);
+      add(new T.BoxGeometry(W2 - 0.2, 0.12, 0.8), GM.wood, 0, 0.06, 0.4, B);
+      const key = FD.items[i % FD.items.length], [ty, sub] = key.includes(':') ? key.split(':') : [key, ''], seed = n * 100 + i;
+      const ik = ty === 'p' || ty === 'h' || ty === 'v' ? sub : ty === 't' ? 't' : key;
+      if (ty === 'p') { const o = scroll(sub, seed); o.position.set(0, 0.12 + (bh - 0.12) / 2, 0.07); B.add(o); }
+      else if (ty === 'h') { const o = framed(sub, seed, W2); o.position.set(0, bh * 0.56, 0.07); B.add(o); }
+      else if (ty === 'v') placeOn(B, GART.vase(sub, GM, R), true);
+      else if (ty === 't') terraPut(B, +sub + Math.floor(i / FD.items.length), false, Math.min(2.0, bh - 0.4));
+      else if (key === 'robe') { const o = cutout(galRobeTex(), 1.9, 1.9); o.position.set(0, 0.2 + Math.min(1.9, bh - 0.3) / 2 + 0.05, 0.1); B.add(o); add(new T.CylinderGeometry(0.03, 0.03, 2.2, 10), GM.wood, 0, o.position.y + 0.95 * 0.84, 0.12, B).rotation.z = Math.PI / 2; }
+      else if (key === 'kite') { const o = cutout(galKiteTex(), 1.6, 1.2); o.position.set(0, bh * 0.58, 0.12); B.add(o); }
+      else if (key === 'lantern') { const o = GART.lantern(GM); o.scale.setScalar(1.25); o.position.set(0, bh - 1.05, 0.45); B.add(o); }
+      else { const f = key === 'ding2' ? (a, b) => GART.ding(a, b, true) : GART[key]; if (f) { const o = f(GM, R); if (key === 'bells') { o.position.set(0, 0.12, 0.42); B.add(o); } else placeOn(B, o, true); } }
+      pick(add(new T.BoxGeometry(W2, bh, 1.0), M.hit, 0, bh / 2, 0.5, B), { kind: 'exhibit', key: ik });
+    });
+    // 가운데 큰 유물 (유리 진열장)
+    const glassCase = (sz, hh, obj, ped = 0.9) => { const g = new T.Group(); add(new T.BoxGeometry(sz + 0.3, ped, sz + 0.3), GM.wood, 0, ped / 2, 0, g); add(new T.BoxGeometry(sz + 0.36, 0.06, sz + 0.36), GM.gold, 0, ped, 0, g);
+      const gl = add(new T.BoxGeometry(sz, hh, sz), GM.glass, 0, ped + hh / 2 + 0.03, 0, g); gl.renderOrder = 4;
+      for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(new T.BoxGeometry(0.05, hh, 0.05), GM.gold, x * sz / 2, ped + hh / 2 + 0.03, z * sz / 2, g);
+      add(new T.BoxGeometry(sz + 0.06, 0.05, sz + 0.06), GM.gold, 0, ped + hh + 0.05, 0, g); obj.position.y = ped + 0.03; g.add(obj); return g; };
+    const C = new T.Group(); grp.add(C); let cr = 1.2;
+    const cen = FD.center, top = ch - 0.2;
+    if (cen === 'screen') {
+      const H = Math.min(2.2, ch - 0.6), PW = 0.8, tx = galPaint('screen', n * 31, 1024, 384, null), pm = tex2mat(tx, 0.3), back = new T.MeshStandardMaterial({ color: 0x6a1a12, roughness: 0.5, emissive: 0x200604, emissiveIntensity: 0.4 });
+      for (let k = 0; k < 6; k++) {
+        const P = new T.Group(); P.position.set((k - 2.5) * PW * 0.94, 0.1 + H / 2, k % 2 ? -0.12 : 0.12); P.rotation.y = k % 2 ? 0.32 : -0.32; C.add(P);
+        const pg = new T.PlaneGeometry(PW, H), ua = pg.attributes.uv; for (let i = 0; i < ua.count; i++) ua.setX(i, (k + ua.getX(i)) / 6); const f = new T.Mesh(pg, pm); f.userData.keep = 1; f.position.z = 0.025; P.add(f);
+        const b = new T.Mesh(new T.PlaneGeometry(PW, H), back); b.rotation.y = Math.PI; b.position.z = -0.025; P.add(b);
+        for (const y of [H / 2 + 0.04, -H / 2 - 0.04]) { const r = new T.Mesh(new T.BoxGeometry(PW + 0.04, 0.08, 0.07), GM.wood); r.position.y = y; P.add(r); }
+        for (const x of [-PW / 2, PW / 2]) { const r = new T.Mesh(new T.BoxGeometry(0.05, H, 0.07), GM.gold); r.position.x = x; P.add(r); }
+        const ft = new T.Mesh(new T.BoxGeometry(0.1, 0.1, 0.4), GM.wood); ft.position.set(0, -H / 2 - 0.05, 0); P.add(ft);
+      }
+      cr = 2.6;
+    } else if (cen === 'bigvase') { const v = GART.vase('bw', GM, R); v.scale.setScalar(1.75); C.add(glassCase(1.3, Math.min(1.9, top - 0.95), v)); cr = 1.0; }
+    else if (cen === 'bigding') { const v = GART.ding(GM, R); v.scale.setScalar(2.0); C.add(glassCase(1.6, Math.min(1.6, top - 0.95), v, 0.6)); cr = 1.2; }
+    else if (cen === 'thor') { add(new T.BoxGeometry(3.2, 0.25, 1.6), GM.wood, 0, 0.125, 0, C); add(new T.BoxGeometry(3.3, 0.04, 1.7), GM.gold, 0, 0.25, 0, C); const B2 = new T.Group(); B2.position.y = 0.13; B2.rotation.y = Math.PI / 2; C.add(B2); terraPut(B2, 0, true, 1.75); cr = 1.9; }
+    else if (cen === 'bigcompass') { add(new T.BoxGeometry(1.7, 0.8, 1.7), GM.woodR, 0, 0.4, 0, C); add(new T.BoxGeometry(1.8, 0.05, 1.8), GM.gold, 0, 0.82, 0, C); const v = GART.compass(GM); v.scale.setScalar(2.4); v.position.y = 0.845; C.add(v); cr = 1.3; }
+    else if (cen === 'bigseal') { const v = GART.seal(GM); v.scale.setScalar(3.0); C.add(glassCase(1.1, Math.min(1.1, top - 0.95), v)); cr = 0.9; }
+    pick(add(new T.BoxGeometry(cr * 2, Math.min(2.4, ch), cr * 2), M.hit, 0, 1.2, 0, C), { kind: 'exhibit', key: cen });
+    GAL.circ = [[0, 0, cr]];
+    // 네 모서리 천장 궁등
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const l = GART.lantern(GM); l.scale.setScalar(0.8); l.position.set(sx * (hx - 0.55), ch - 0.75, sz * (hz - 0.55)); grp.add(l); }
+    // 승강기 (남쪽 벽 가운데): 금 문틀 · 청동 문 두 짝 · 왼쪽 ▼ · 오른쪽 ▲
+    { const E = new T.Group(); E.position.set(0, 0, hz); E.rotation.y = Math.PI; grp.add(E); const eh = Math.min(2.5, ch - 0.35);
+      add(new T.BoxGeometry(LIFT, eh + 0.25, 0.12), GM.gold, 0, (eh + 0.25) / 2, 0.06, E);
+      for (const sx of [-1, 1]) add(new T.BoxGeometry(LIFT / 2 - 0.2, eh - 0.1, 0.06), GM.bronzeG, sx * (LIFT / 4 - 0.05), eh / 2, 0.14, E);
+      add(new T.BoxGeometry(0.03, eh - 0.1, 0.07), GM.black, 0, eh / 2, 0.15, E);
+      for (const dir of [-1, 1]) { if (dir > 0 && n >= 7) continue; const x = dir * (LIFT / 2 + 0.42); add(new T.BoxGeometry(0.5, 0.5, 0.05), GM.lacq, x, 1.3, 0.03, E); const b = add(new T.PlaneGeometry(0.42, 0.42), tex2mat(galArrowTex(dir), 1.0, { transparent: true }), x, 1.3, 0.06, E); b.userData.keep = 1; pick(add(new T.BoxGeometry(0.9, 1.2, 0.8), M.hit, x, 1.3, 0.3, E), { kind: 'lift', dir }); }
+    }
+    galMerge(grp);
+  }
+  function galDispose() {
+    if (!GAL.grp) return;
+    GAL.grp.traverse((o) => {
+      if (o.isSprite) { o.material.dispose(); return; }
+      if (!o.isMesh) return; if (!o.userData.noDispose) o.geometry?.dispose();
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (!m || m === M.hit || m.userData.shared) continue; m.map?.dispose(); m.dispose(); }
+    });
+    GAL.grp.parent?.remove(GAL.grp); GAL.grp = null; GAL.sparks = [];
+    for (const pe of GAL.picks) { const i = pickables.indexOf(pe); if (i >= 0) pickables.splice(i, 1); }
+    GAL.picks = []; GAL.circ = [];
+  }
+  function galLights(n) {
+    const a = lights.in1, b = lights.in2; if (!a || !b) return; if (!GAL.l0) GAL.l0 = [a.position.clone(), b.position.clone()];
+    if (!n) { a.position.copy(GAL.l0[0]); b.position.copy(GAL.l0[1]); if (GAL.li0) { a.intensity = GAL.li0[0]; b.intensity = GAL.li0[1]; GAL.li0 = null; } return; }
+    const L = GAL.TI[n - 1], y = L.y0 + 0.3 + (L.h - 1.28) * 0.62; a.position.set(0, y, GAL.lz - L.d / 4); b.position.set(0, y, GAL.lz + L.d / 4);
+  }
+  function galReset() { if (!GAL.cur && !GAL.grp) return; galDispose(); GAL.cur = 0; galLights(null); }
+  function galGo(n) {
+    n = Math.max(1, Math.min(7, n | 0)); if (n === (GAL.cur || 1) || !GAL.TI) return;
+    galDispose();
+    const li = langIdx(), j = li < 3 ? li : 1;
+    if (n === 1) {
+      GAL.cur = 0; galLights(null); const [x, z] = fWorld((GAL.side || -1) * GAL_LX, FT.half + 1.8); player.x = x; player.z = z; player.y = surfaceAt(x, z); setLook(Math.PI, 0);
+      notify(GAL_MSG.down1[j]);
+    } else {
+      const L = GAL.TI[n - 1]; GAL.cur = n; GAL.fy = L.y0 + 0.3; galBuild(n); galLights(n);
+      const [x, z] = fWorld(0, GAL.lz + L.d / 2 - 1.9); player.x = x; player.z = z; player.y = LAY.FY + GAL.fy; setLook(0, 0);
+      notify(GAL_MSG.arrive[j](n, GAL_FLOORS[n].name[j]));
+    }
+    camInit = false;
+  }
+  function galBlocked(lx, lz, y, forCam, r) {
+    const L = GAL.TI[GAL.cur - 1], hx = L.w / 2 - 0.06, hz = L.d / 2 - 0.06, zr = lz - GAL.lz, yl = y - LAY.FY;
+    if (forCam) { if (yl > GAL.fy + L.h - 1.28 - 0.15 || yl < GAL.fy - 0.05) return true; return Math.abs(lx) > hx - 0.1 || Math.abs(zr) > hz - 0.1; }
+    if (Math.abs(lx) > hx - 0.95 - r || Math.abs(zr) > hz - 0.95 - r) return true;
+    for (const [cx, cz, cr] of GAL.circ) if (Math.hypot(lx - cx, zr - cz) < cr + r) return true;
+    return false;
+  }
+  // 1층 정면 양옆 금빛 승강기 문 (누르면 2층으로)
+  function galInit(lz, TI) {
+    GAL.lz = lz; GAL.TI = TI; const GM = galMats();
+    for (const s of [-1, 1]) {
+      const E = new T.Group(); E.position.set(s * GAL_LX, 0, FT.half + 0.02); FG.add(E); const eh = 3.0, ew = 2.2;
+      const add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); E.add(m); return m; };
+      add(new T.BoxGeometry(ew + 0.36, eh + 0.3, 0.14), GM.gold, 0, (eh + 0.3) / 2, 0.07);
+      for (const sx of [-1, 1]) add(new T.BoxGeometry(ew / 2 - 0.08, eh - 0.08, 0.06), GM.bronzeG, sx * (ew / 4 + 0.01), eh / 2, 0.16);
+      add(new T.BoxGeometry(0.03, eh - 0.08, 0.07), GM.black, 0, eh / 2, 0.17);
+      add(new T.BoxGeometry(ew + 0.7, 0.22, 0.4), GM.red, 0, eh + 0.41, 0.2); add(new T.BoxGeometry(ew + 0.8, 0.06, 0.46), GM.gold, 0, eh + 0.55, 0.22);
+      const bx = -s * (ew / 2 + 0.42); add(new T.BoxGeometry(0.5, 0.5, 0.05), GM.lacq, bx, 1.3, 0.04); add(new T.PlaneGeometry(0.42, 0.42), tex2mat(galArrowTex(1), 1.0, { transparent: true }), bx, 1.3, 0.075);
+      const hb = add(new T.BoxGeometry(ew + 1.4, eh, 0.9), M.hit, -s * 0.3, eh / 2, 0.4); pickables.push({ mesh: hb, kind: 'lift', dir: 1, fl: 1, side: s });
+    }
+  }
+  function galTick(t) {
+    if (!GAL.cur) return;
+    { const [lx, lz] = fLocal(player.x, player.z); if (!inFortBox(lx, lz, 0)) { galReset(); return; } }
+    // 위층 방은 천장이 낮아 실내 등을 약하게 (눈부심 줄이기)
+    { const a = lights.in1, b = lights.in2; if (a && b) { if (!GAL.li0) GAL.li0 = [a.intensity, b.intensity]; a.intensity = b.intensity = 20; } }
+    for (let k = 0; k < GAL.sparks.length; k++) GAL.sparks[k].material.opacity = 0.65 + 0.35 * Math.sin(t * 3.1 + k * 1.7);
+  }
   // ---------- 누르기 ----------
   let selected = null;
   function markSeat(n) { if (!selMarker || !n) return; selMarker.position.set(n.lx + n.fx * (NICHE.D + 0.02), n.y, n.lz + n.fz * (NICHE.D + 0.02)); selMarker.rotation.y = n.ry; selMarker.visible = true; }
@@ -2958,6 +3544,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const h of hits) {
       let o = h.object, p = null; while (o && !(p = pickables.find((q) => q.mesh === o))) o = o.parent;
       if (!p) continue;
+      // 누각 전시관 · 승강기 (위층에 있으면 바깥 것은 무시)
+      if (GAL.cur && p.kind !== 'lift' && p.kind !== 'exhibit') continue;
+      if (p.kind === 'lift') { if (p.fl !== (GAL.cur || 1)) continue; if (h.distance > 16) return false; if (p.side) GAL.side = p.side; galGo((GAL.cur || 1) + p.dir); return true; }
+      if (p.kind === 'exhibit') { if (p.fl !== GAL.cur) continue; if (h.distance > 14) return false; const tt = GAL_INFO[p.key]; if (tt) notify(tt[langIdx()] || tt[1]); return true; }
       if (p.kind === 'niche') {
         if (h.distance > 18) return false;
         const n = NICHES.find((v) => v.inst === h.instanceId); if (!n) return false;
@@ -2979,6 +3569,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (on && !built) build();
     if (on && !active) {
       saved = getLook(); camInit = false;
+      galReset();
       if (mapReady && !terrainErr) { const sp = CHINA_SPOTS[0]; player.x = sp.x; player.z = sp.z; player.y = surfaceAt(sp.x, sp.z); setLook(Math.atan2(-(sp.look[0] - sp.x), -(sp.look[1] - sp.z)), 0); }
       else setLook(Math.atan2(-14, 11.5), 0);
       if (playerTag && nickname) playerTag.userData.setText(nickname());
@@ -3145,6 +3736,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { const [lx, lz] = fLocal(player.x, player.z); const ins = ov ? ov.mode !== 'gate' : inFortBox(lx, lz, -0.5); if (ins !== insideNow) { insideNow = ins; lights.in1 && (lights.in1.intensity = ins ? 46 : 8); lights.in2 && (lights.in2.intensity = ins ? 46 : 8); } }
     treeWind.value = t;
     lodTick();
+    galTick(t);
     ambientTick(t, dt);
     skyFollow(t);
     if (starMesh) { starMesh.rotation.y = t * 0.6; starMesh.position.y = 2.9 + Math.sin(t * 1.3) * 0.12; }
@@ -3162,7 +3754,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function goSpot(id) {
     const s = CHINA_SPOTS.find((q) => q.id === id); if (!s || s.x == null) return false;
     if (!built) build();
-    deskView(null);
+    deskView(null); galReset();
     player.x = s.x; player.z = s.z; player.y = surfaceAt(s.x, s.z); camInit = false;
     setLook(Math.atan2(-(s.look[0] - s.x), -(s.look[1] - s.z)), 0);
     return true;
@@ -3264,7 +3856,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function topView(on) { if (!built) return; if (on) { camera.position.set(0, 520, -8); camera.up.set(0, 0, -1); camera.lookAt(0, 0, -8); } else camera.up.set(0, 1, 0); }
 
   return {
-    get active() { return active; }, setActive, whenReady, spots: CHINA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: LAY, surfaceAt, blocked, topView, deskView, seatList, goSeat,
+    get active() { return active; }, setActive, whenReady, galGo: (n) => galGo(n), get galFloor() { return GAL.cur; }, spots: CHINA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: LAY, surfaceAt, blocked, topView, deskView, seatList, goSeat,
     refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; },
     renderOnly: () => { if (!built) return; skyFollow(performance.now() * 0.001); renderer.render(scene, camera); }, get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
     zoneAt, floorAt: surfaceAt,
