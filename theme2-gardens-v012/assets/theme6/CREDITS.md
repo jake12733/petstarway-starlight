@@ -12,6 +12,8 @@ Generated 2026-12-11 with Tripo Studio (image to 3D) from concept images we gene
 - nakamisea.glb: Nakamise street shop stall A, wagashi sweets shop with indigo noren (12,000 triangles after Blender decimation, task 2a6e49f7-4f0f-449a-b8dc-ce335f1dd951). Concept image made in Tripo's image tab from our own prompt.
 - nakamiseb.glb: Nakamise street shop stall B, umbrella, fan and daruma shop with red-brown noren (12,000 triangles after Blender decimation, task ab56c940-fa66-4e26-94f0-99164800c578). Concept image made in Tripo's image tab from our own prompt.
 - jokoro.glb: bronze temple incense burner (jokoro) for the Nakamise square (15,000 triangles after Blender decimation, task 58b8ceae-5163-4810-9cf6-b672fcebaae2). Concept image made in Tripo's image tab from our own prompt.
+- pavdesk.glb: Info Desk pavilion, teahouse style with hinoki posts, shoji walls and grey tile hip-and-gable roof (14,000 triangles after Blender decimation, task b9d47479-4b01-4b13-9147-ba4879df5bf6). Concept image made in Tripo's image tab from our own prompt.
+- pavshop.glb: Memory Workshop pavilion, Kyoto machiya style with dark lattice, white plaster and snowy gable roof (14,000 triangles after Blender decimation, task 6ce37486-ab80-44c4-ab22-07a8b8347142). Concept image made in Tripo's image tab from our own prompt.
 
 ## Pictures (made by us)
 
