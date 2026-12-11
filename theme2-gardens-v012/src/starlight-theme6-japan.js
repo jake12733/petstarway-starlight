@@ -1126,37 +1126,170 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     infoBox('kaminarimon', 0, H / 2 + 2, z, w, H + 4, d);
     for (const s of [-1, 1]) { lanternPts.push({ x: s * 4.2, y: H - 0.9, z: z1 + 0.4, s: 0.9 }); glowPts.push(s * 4.2, H - 0.95, z1 + 0.4); }
   }
-  // 나카미세 상점가: 가운데 길 양옆으로 작은 가게 (글자 없는 천 포렴 · 등)
+  // 나카미세 상점가 v2 (2026-12-11 태현님 요청: 가게 건물 퀄리티 전체 상향)
+  // 가게 하나 = 나무 기둥 · 보 뼈대 + 아래 판자벽(고시이타) + 위 흰 회벽 + 불 켜진 장지 칸막이 · 장지창(안 · 밖)
+  //  + 처마(서까래 끝 · 처마널 · 용마루 기와) + 판자 천장 + 붉은 천 깐 판매대(앞면 살) + 3단 진열대
+  //  + 가게마다 다른 물건(화과자 · 우산과 부채 · 다루마와 인형 · 풍경 · 옷감 · 작은 등과 찻통) + 무늬 3폭 노렌(바람에 살랑). 글자 · 상표 없음
   const norenMats = {};
-  function norenMat(col) {
-    if (norenMats[col]) return norenMats[col];
-    const tx = canvasTex(256, 128, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.35)'; for (let k = 1; k < 3; k++) g.fillRect((k * w) / 3 - 2, h * 0.28, 4, h); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(w / 2, h * 0.5, h * 0.17, 0, Math.PI * 2); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(w / 2, h * 0.5, h * 0.11, 0, Math.PI * 2); g.fill(); });
-    return (norenMats[col] = new T.MeshStandardMaterial({ map: tx, side: T.DoubleSide, roughness: 0.85, emissive: 0x2a1a10, emissiveIntensity: 0.25 }));
+  function norenMat(col, pat, mon) {
+    const key = col + pat + mon; if (norenMats[key]) return norenMats[key];
+    const tx = canvasTex(384, 128, (g, w, h) => {
+      g.fillStyle = col; g.fillRect(0, 0, w, h);
+      for (let x = 0; x < w; x += 6) { g.fillStyle = 'rgba(0,0,0,' + (0.04 + 0.05 * (0.5 + 0.5 * Math.sin(x * 0.19))) + ')'; g.fillRect(x, 0, 6, h); }
+      const faint = 'rgba(255,246,230,.2)', ink = 'rgba(255,248,236,.9)';
+      g.strokeStyle = faint; g.fillStyle = faint; g.lineWidth = 2;
+      if (pat === 'wave') { for (let row = 0; row < 5; row++) for (let x = -24; x < w + 24; x += 24) for (let r = 4; r <= 12; r += 4) { g.beginPath(); g.arc(x + (row % 2) * 12, h - row * 8, r, Math.PI, 2 * Math.PI); g.stroke(); } }
+      else if (pat === 'kikko' || pat === 'asanoha') {
+        const S = 18; g.lineWidth = 1.5;
+        for (let r = 0, y = 0; y < h + S; r++, y += S * 0.87) for (let x = -S; x < w + S; x += S) { const ox = x + (r % 2) * S / 2; g.beginPath(); for (let a = 0; a < 6; a++) { const an = a * Math.PI / 3 + Math.PI / 6; g.lineTo(ox + Math.cos(an) * S * 0.55, y + Math.sin(an) * S * 0.55); } g.closePath(); g.stroke(); if (pat === 'asanoha') { for (let a = 0; a < 6; a++) { const an = a * Math.PI / 3 + Math.PI / 6; g.beginPath(); g.moveTo(ox, y); g.lineTo(ox + Math.cos(an) * S * 0.55, y + Math.sin(an) * S * 0.55); g.stroke(); } } }
+      }
+      else if (pat === 'stripe') { for (let x = 0; x < w; x += 22) g.fillRect(x, 0, 8, h); }
+      else if (pat === 'plum') { for (let k = 0; k < 22; k++) { const x = (k * 0.381 % 1) * w, y = 20 + (k * 0.617 % 1) * (h - 26); for (let i = 0; i < 5; i++) { const a = i * 1.2566; g.beginPath(); g.arc(x + Math.cos(a) * 4, y + Math.sin(a) * 4, 3.4, 0, 7); g.fill(); } } }
+      g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(0, 0, w, h * 0.13);
+      g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, h - 6, w, 6);
+      // 가운데 문장(가문 문양 느낌, 글자 없음): 0 벚꽃 · 1 겹고리 · 2 거북등 · 3 부채
+      const cx = w / 2, cy = h * 0.56, R = h * 0.27;
+      g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
+      if (mon === 0) { for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 1.2566; g.beginPath(); g.ellipse(cx + Math.cos(a) * R * 0.42, cy + Math.sin(a) * R * 0.42, R * 0.36, R * 0.25, a, 0, 7); g.fill(); } g.fillStyle = col; g.beginPath(); g.arc(cx, cy, R * 0.12, 0, 7); g.fill(); }
+      else if (mon === 1) { g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, R * 0.55, 0, 7); g.stroke(); g.beginPath(); g.arc(cx, cy, R * 0.18, 0, 7); g.fill(); }
+      else if (mon === 2) { g.lineWidth = 4; g.beginPath(); for (let a = 0; a < 6; a++) { const an = a * Math.PI / 3; g.lineTo(cx + Math.cos(an) * R * 0.7, cy + Math.sin(an) * R * 0.7); } g.closePath(); g.stroke(); g.beginPath(); g.arc(cx, cy, R * 0.22, 0, 7); g.fill(); }
+      else { g.beginPath(); g.moveTo(cx, cy + R * 0.55); g.arc(cx, cy + R * 0.55, R * 0.95, Math.PI * 1.15, Math.PI * 1.85); g.closePath(); g.fill(); g.strokeStyle = col; g.lineWidth = 2; for (let i = 0; i <= 6; i++) { const a = Math.PI * (1.15 + 0.7 * i / 6); g.beginPath(); g.moveTo(cx, cy + R * 0.55); g.lineTo(cx + Math.cos(a) * R * 0.95, cy + R * 0.55 + Math.sin(a) * R * 0.95); g.stroke(); } }
+      // 세 폭 사이 틈 그림자
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(w / 3 - 1, 0, 2, h); g.fillRect((2 * w) / 3 - 1, 0, 2, h);
+    });
+    return (norenMats[key] = new T.MeshStandardMaterial({ map: tx, side: T.DoubleSide, roughness: 0.92, emissive: 0x3a2414, emissiveIntensity: 0.3 }));
+  }
+  const norenGeos = {};
+  function norenGeo(pw, k) {
+    const key = pw.toFixed(3) + ':' + k; if (norenGeos[key]) return norenGeos[key];
+    const g = new T.PlaneGeometry(pw, 0.92, 1, 3); g.translate(0, -0.46, 0);
+    const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (k + uv.getX(i)) / 3);
+    return (norenGeos[key] = g);
+  }
+  // 가게 뼈대는 따로 모아 NKG 그룹에 (Tripo 가게 모델이 오면 숨김). 재질은 materialsJP 뒤 finishBuilders에서 붙임
+  const NKG = new T.Group(); NKG.name = 't6-nakamise-proc';
+  const nW = new GB(1.4), nWL = new GB(1.4), nP = new GB(2.2), nK = new GB(1.1), nBl = new GB(1.4), nS = new GB(2.4), nR = new GB(1.2), nLat = new GB(2.2), nBam = new GB(1);
+  const NK_SHOPS = [];
+  function nakamiseFinish() {
+    const add = (b, mat, shadow = true) => { if (b.empty) return; const m = new T.Mesh(b.geo(), mat); m.castShadow = shadow; m.receiveShadow = true; NKG.add(m); };
+    add(nW, M.wood); add(nWL, M.woodL); add(nP, M.plaster); add(nK, M.roofK); add(nBl, M.black); add(nS, M.stone, false); add(nR, M.red, false); add(nLat, M.lattice2, false); add(nBam, M.bamboo, false);
+    scene.add(NKG);
   }
   function nakamise() {
-    const t0 = [1, 0], D = 3.6, H = 3.0, segs = [[52, 76], [84, 92]];
+    const t0 = [1, 0], tz = [0, 1], D = 3.6, H = 3.0, RISE = 0.93, segs = [[52, 76], [84, 92]];
     const cols = ['#7a1f1a', '#1f3a6a', '#2f4a2a', '#6a3a1a', '#3a2a4a', '#8a5a1a'];
-    const goods = [redB, goldB, verB, plasterB, woodLB];
+    const pats = ['plum', 'wave', 'kikko', 'stripe', 'asanoha', 'wave'];
+    const IN = {}, put = (k, x, y, z, sx, sy, sz, rx, ry, rz, col) => (IN[k] ||= []).push([x, y, z, sx, sy, sz, rx, ry, rz, col]);
+    const norenPanels = [];
     let ci = 0;
     for (const s of [-1, 1]) for (const [za, zb] of segs) {
-      const n = Math.round((zb - za) / 4), sl = (zb - za) / n, xi = s * 5.6, xo = s * (5.6 + D), xc = (xi + xo) / 2;
-      for (let k = 0; k < n; k++) {
-        const z0 = za + k * sl, zc = z0 + sl / 2;
-        plasterB.box([xo - s * 0.1, 0, zc], [0, 1], sl, 0.2, H, 0);
-        woodB.box([xc, 0, z0 + 0.08], t0, D, 0.16, H, 0);
-        woodB.box([xi, 0, z0 + 0.12], t0, 0.22, 0.22, H, 0);
-        woodB.box([xi + s * 0.45, 0, zc], [0, 1], sl - 0.6, 0.6, 0.9, 0);
-        woodB.box([xo - s * 0.45, 0, zc], [0, 1], sl - 0.5, 0.5, 1.9, 0);
-        for (let q = 0; q < 5; q++) goods[(q + k) % goods.length].box([xi + s * (0.3 + (q % 2) * 0.3), 0, z0 + 0.6 + q * (sl - 1.2) / 4], t0, 0.28, 0.28, 0.14 + (q % 3) * 0.08, 0.9);
-        const nm = new T.Mesh(new T.PlaneGeometry(sl - 0.5, 0.85), norenMat(cols[ci++ % cols.length])); nm.position.set(xi - s * 0.06, H - 0.48, zc); nm.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; scene.add(nm);
-        lanternPts.push({ x: xi - s * 0.35, y: H - 0.25, z: z0 + 0.5, s: 0.55 }); glowPts.push(xi - s * 0.35, H - 0.3, z0 + 0.5, xc, 2.2, zc);
+      const n = Math.round((zb - za) / 4), sl = (zb - za) / n, xi = s * 5.6, xo = s * (5.6 + D), xc = (xi + xo) / 2, L = zb - za, zm = (za + zb) / 2;
+      const xw = xo - s * 0.1, bi = xo - s * 0.2, X = (d) => xi + s * d;
+      // 지붕 밑면 높이: 처마 끝(앞 0.9m 밖) H-0.05 → 뒤(0.3m 밖) H+1.0
+      const x1 = xi - s * 0.9, RUN = D + 1.2, yRoof = (x) => H - 0.05 + 1.05 * (s * (x - x1)) / RUN;
+      // 1) 뒷벽: 판자벽 + 회벽 + 기둥 · 꿰뚫이보(누키)
+      nW.box([xw, 0, zm], tz, L, 0.24, 1.0, 0);
+      nP.box([xw, 0, zm], tz, L, 0.2, H + RISE - 1.0, 1.0);
+      nW.box([xw, 0, zm], tz, L, 0.26, 0.14, 2.1); nW.box([xw, 0, zm], tz, L, 0.26, 0.14, H - 0.12); nW.box([xw, 0, zm], tz, L, 0.27, 0.12, H + RISE - 0.14);
+      // 2) 마루 · 천장
+      nWL.box([(xi + bi) / 2, 0, zm], t0, D - 0.2, L - 0.1, 0.1, 0);
+      nWL.quad([xi, H - 0.01, za], [bi, H - 0.01, za], [bi, H - 0.01, zb], [xi, H - 0.01, zb], [0, -1, 0]);
+      // 3) 앞 처마보 · 노렌 대
+      nW.box([xi, 0, zm], tz, L + 0.2, 0.26, 0.24, H - 0.24);
+      nBam.box([xi - s * 0.17, 0, zm], tz, L - 0.1, 0.05, 0.05, H - 0.27);
+      // 4) 지붕: 기와면 + 처마널 + 서까래 끝 + 용마루 + 뒤 처마널
+      nK.quad([xo + s * 0.3, H + 1.0, za - 0.3], [xo + s * 0.3, H + 1.0, zb + 0.3], [x1, H - 0.05, zb + 0.3], [x1, H - 0.05, za - 0.3], [-s * 0.3, 1, 0]);
+      nW.box([x1, 0, zm], tz, L + 0.62, 0.07, 0.2, H - 0.24);
+      nW.box([xo + s * 0.3, 0, zm], tz, L + 0.62, 0.07, 0.24, H + 0.78);
+      nK.box([xo + s * 0.22, 0, zm], tz, L + 0.6, 0.32, 0.16, H + 0.95);
+      for (let z = za - 0.15; z <= zb + 0.15; z += 0.42) nW.box([xi - s * 0.47, 0, z], t0, 0.96, 0.08, 0.08, yRoof(xi - s * 0.05) - 0.1);
+      // 5) 양 끝 벽: 판자벽 + 회벽 + 박공 삼각 + 기둥 · 보 + 바깥 장지창
+      for (const [zE, out] of [[za + 0.1, -1], [zb - 0.1, 1]]) {
+        nW.box([(xi + xo) / 2, 0, zE], t0, D, 0.24, 1.0, 0);
+        nP.box([(xi + xo) / 2, 0, zE], t0, D - 0.05, 0.2, H - 1.0, 1.0);
+        for (const sd of [-1, 1]) nP.quad([xi, H, zE + sd * 0.1], [xo, H, zE + sd * 0.1], [xo, H + RISE, zE + sd * 0.1], [xi, yRoof(xi) - 0.02, zE + sd * 0.1], [0, 0, sd]);
+        nW.box([(xi + xo) / 2, 0, zE], t0, D, 0.26, 0.14, 2.1); nW.box([(xi + xo) / 2, 0, zE], t0, D, 0.26, 0.16, H - 0.16);
+        nW.box([xc, 0, zE], t0, 0.2, 0.26, H, 0);
+        const zf = zE + out * 0.135;
+        nLat.quad([xc - 1.1, 1.25, zf], [xc - 0.15, 1.25, zf], [xc - 0.15, 1.95, zf], [xc - 1.1, 1.95, zf], [0, 0, out], [[0, 0], [1, 0], [1, 0.5], [0, 0.5]]);
+        nLat.quad([xc + 0.15, 1.25, zf], [xc + 1.1, 1.25, zf], [xc + 1.1, 1.95, zf], [xc + 0.15, 1.95, zf], [0, 0, out], [[0, 0], [1, 0], [1, 0.5], [0, 0.5]]);
       }
-      plasterB.box([xc, 0, zb - 0.08], t0, D, 0.16, H, 0);
-      woodB.box([xi, 0, zb - 0.12], t0, 0.22, 0.22, H, 0);
-      kawaraB.quad([xo + s * 0.3, H + 1.0, za - 0.3], [xo + s * 0.3, H + 1.0, zb + 0.3], [xi - s * 0.9, H - 0.05, zb + 0.3], [xi - s * 0.9, H - 0.05, za - 0.3], [-s * 0.3, 1, 0]);
-      darkB.box([xi - s * 0.85, 0, (za + zb) / 2], [0, 1], zb - za + 0.6, 0.12, 0.22, H - 0.25);
+      // 6) 앞 기둥(옻칠 검정) + 주춧돌
+      for (let k = 0; k <= n; k++) { const z = Math.min(zb - 0.12, Math.max(za + 0.12, za + k * sl)); nBl.box([xi, 0, z], t0, 0.22, 0.22, H - 0.24, 0); nS.box([xi, 0, z], t0, 0.34, 0.34, 0.12, 0); }
+      for (let k = 0; k <= n; k++) { const z = Math.min(zb - 0.12, Math.max(za + 0.12, za + k * sl)); nW.box([xw, 0, z], t0, 0.24, 0.26, H + RISE, 0); }
+      for (let k = 0; k < n; k++) {
+        const z0 = za + k * sl, zc = z0 + sl / 2, type = ci % 6;
+        NK_SHOPS.push({ s, xi, xo, z0, zc, sl, D, H, ci });
+        // 칸막이: 아래 판자 + 위 불 켜진 장지 + 보
+        if (k > 0) {
+          const dc = (xi + bi) / 2, dl = Math.abs(bi - xi);
+          nW.box([dc, 0, z0], t0, dl, 0.12, 0.9, 0);
+          nLat.box([dc + s * 0.05, 0, z0], t0, dl - 0.4, 0.06, H - 1.15, 0.9);
+          nW.box([dc, 0, z0], t0, dl, 0.14, 0.12, 0.88); nW.box([dc, 0, z0], t0, dl, 0.14, 0.2, H - 0.24);
+        }
+        // 뒷벽 장지창 (안 · 밖) + 창틀
+        for (const [xx, nn] of [[bi - s * 0.035, -s], [xo + s * 0.035, s]]) nLat.quad([xx, 1.25, zc - 0.75], [xx, 1.25, zc + 0.75], [xx, 1.98, zc + 0.75], [xx, 1.98, zc - 0.75], [nn, 0, 0], [[0, 0], [1, 0], [1, 0.5], [0, 0.5]]);
+        // 판매대: 몸통 + 앞면 세로살 + 붉은 천(히모센)
+        const cX = X(0.45), cl = sl - 0.7;
+        nW.box([cX, 0, zc], tz, cl, 0.55, 0.8, 0);
+        for (let z = zc - cl / 2 + 0.12; z < zc + cl / 2 - 0.05; z += 0.2) nWL.box([cX - s * 0.29, 0, z], t0, 0.04, 0.07, 0.66, 0.07);
+        nR.box([cX, 0, zc], tz, cl + 0.1, 0.68, 0.035, 0.8);
+        // 3단 진열대
+        const tierX = (q) => bi - s * (0.175 + 0.35 * (2 - q)), tierY = (q) => 0.5 + 0.35 * q;
+        for (let q = 0; q < 3; q++) nWL.box([tierX(q), 0, zc], tz, sl - 0.8, 0.35, tierY(q), 0);
+        const along = (m, w, f) => { for (let i = 0; i < m; i++) f(zc + (i - (m - 1) / 2) * (w / Math.max(1, m - 1 || 1)), i); };
+        const cy = 0.835, face = -s * Math.PI / 2;
+        if (type === 0) {
+          // 화과자 가게: 옻칠 쟁반 위 화과자 + 진열대 위 포장 상자
+          along(3, cl - 0.9, (z, i) => { put('cyl', cX, cy, z, 0.36, 0.03, 0.36, 0, 0, 0, 0x1a1410); for (let j = 0; j < 4; j++) put('sph', cX + Math.cos(j * 1.57 + 0.6) * 0.08, cy + 0.06, z + Math.sin(j * 1.57 + 0.6) * 0.08, 0.1, 0.075, 0.1, 0, 0, 0, [0xf6c6cf, 0xf4efe6, 0x9cc48a, 0x8a5a3a][(i + j) % 4]); });
+          for (let q = 0; q < 3; q++) along(4, sl - 1.3, (z, i) => put('box', tierX(q), tierY(q), z, 0.26, 0.13 + (i % 2) * 0.05, 0.22, 0, 0.1 * (i - 1.5), 0, [0xb8322a, 0xe8dcc0, 0x2a4a7a, 0xd8a83a, 0x6a2a4a][(i + q) % 5]));
+        } else if (type === 1) {
+          // 우산 · 부채 가게: 펼친 종이우산 + 판매대 위 부채
+          along(3, sl - 1.4, (z, i) => { const r = 0.42, tx = tierX(2) - s * 0.1; put('cone', tx, tierY(2) + 0.35, z, r * 2, 0.24, r * 2, 0, 0, s * 0.85, [0xc4281c, 0x23406e, 0xe8d8b0][i % 3]); put('cyl', tx, tierY(2), z, 0.02, 0.62, 0.02, 0, 0, s * 0.85, 0x4a2c1c); });
+          along(5, cl - 0.4, (z, i) => put('fan', cX - s * 0.05, cy + 0.04, z, 0.42, 0.42, 1, 0, face, 0, [0xd84a3a, 0x2a5a8a, 0xe8b84a, 0x4a7a4a, 0xf0e0c8][i % 5]));
+          for (let q = 0; q < 2; q++) along(5, sl - 1.3, (z, i) => put('fan', tierX(q), tierY(q) + 0.01, z, 0.36, 0.36, 1, 0, face, 0, [0xf0e0c8, 0xc4281c, 0x2a5a8a, 0xe8b84a][(i + q) % 4]));
+        } else if (type === 2) {
+          // 다루마 · 인형 가게: 단마다 다루마(흰 얼굴), 판매대 위 고케시 인형
+          for (let q = 0; q < 3; q++) along(4 - (q === 2 ? 1 : 0), sl - 1.3, (z, i) => { const r = 0.1 + ((i + q) % 3) * 0.035, x = tierX(q); put('sph', x, tierY(q) + r, z, r * 2, r * 2.2, r * 2, 0, 0, 0, (i + q) % 5 === 3 ? 0xf2efe8 : 0xc4241a); put('sph', x - s * r * 0.62, tierY(q) + r * 1.15, z, r * 0.5, r * 1.0, r * 1.05, 0, 0, 0, 0xf6efe0); });
+          along(6, cl - 0.4, (z, i) => { put('cyl', cX, cy, z, 0.1, 0.2, 0.1, 0, 0, 0, [0xc4281c, 0x2a5a8a, 0xe8b84a, 0x3a7a4a][i % 4]); put('sph', cX, cy + 0.25, z, 0.12, 0.12, 0.12, 0, 0, 0, 0xf1dcc0); put('sph', cX + s * 0.012, cy + 0.27, z, 0.125, 0.1, 0.125, 0, 0, 0, 0x1a1410); });
+        } else if (type === 3) {
+          // 풍경 가게: 처마 밑에 유리 풍경 + 종이 띠, 판매대 위 유리 그릇
+          for (let z = z0 + 0.95; z < z0 + sl - 0.3; z += 0.42) { const fx = xi - s * 0.28; put('cyl', fx, H - 0.62, z, 0.008, 0.4, 0.008, 0, 0, 0, 0xe8e0d0); put('glass', fx, H - 0.68, z, 0.15, 0.13, 0.15, 0, 0, 0, [0xbfe6ff, 0xffd0e0, 0xd8ffd0, 0xfff0b0][Math.round(z * 2.4) % 4]); put('box', fx, H - 0.95, z, 0.006, 0.2, 0.05, 0, 0, 0, [0xc4281c, 0x2a5a8a, 0xe8b84a, 0xf0e8d8][Math.round(z * 2.4) % 4]); }
+          along(5, cl - 0.4, (z, i) => put('glass', cX, cy + 0.07, z, 0.2, -0.14, 0.2, 0, 0, 0, [0xbfe6ff, 0xd8ffd0, 0xffd0e0][i % 3]));
+          for (let q = 0; q < 3; q++) along(4, sl - 1.3, (z, i) => put('glass', tierX(q), tierY(q) + 0.09, z, 0.17, -0.12, 0.17, 0, 0, 0, [0xbfe6ff, 0xffd0e0, 0xd8ffd0, 0xfff0b0][(i + q) % 4]));
+        } else if (type === 4) {
+          // 옷감 가게: 진열대에 둘둘 만 옷감, 판매대에 개어 쌓은 천
+          for (let q = 0; q < 3; q++) along(5, sl - 1.2, (z, i) => put('cyl', tierX(q), tierY(q) + 0.08, z - 0.22, 0.16, 0.44, 0.16, Math.PI / 2, 0, 0, [0x7a1f3a, 0x1f3a6a, 0xd8a83a, 0x2f5a3a, 0xe8dcc8, 0x6a3a8a][(i * 2 + q) % 6]));
+          along(4, cl - 0.5, (z, i) => { for (let j = 0; j < 3; j++) put('box', cX, cy + j * 0.055, z, 0.34, 0.05, 0.3, 0, 0.05 * (j - 1), 0, [0xb8322a, 0xe8dcc0, 0x2a4a7a, 0xd8a83a, 0x4a7a5a][(i + j) % 5]); });
+        } else {
+          // 공예 가게: 단에 작은 종이등, 판매대에 찻통
+          for (let q = 0; q < 3; q++) along(3, sl - 1.4, (z) => lanternPts.push({ x: tierX(q), y: tierY(q) + 0.13, z, s: 0.32 }));
+          along(6, cl - 0.4, (z, i) => { put('cyl', cX, cy, z, 0.14, 0.17, 0.14, 0, 0, 0, [0x2f5a3a, 0x1a1410, 0xc8a040, 0x8a2a1a][i % 4]); put('cyl', cX, cy + 0.17, z, 0.145, 0.03, 0.145, 0, 0, 0, 0x2a2420); });
+        }
+        // 노렌 3폭 (바람에 살랑)
+        const pw = (sl - 0.4) / 3 - 0.03, mat = norenMat(cols[ci % cols.length], pats[ci % pats.length], ci % 4);
+        for (let q = 0; q < 3; q++) {
+          const piv = new T.Group(); piv.position.set(xi - s * 0.17, H - 0.25, z0 + 0.2 + (q + 0.5) * (sl - 0.4) / 3); piv.rotation.y = -s * Math.PI / 2; NKG.add(piv);
+          const m = new T.Mesh(norenGeo(pw, q), mat); m.castShadow = false; piv.add(m); norenPanels.push({ m, ph: rnd() * 6.28 });
+        }
+        lanternPts.push({ x: xi - s * 0.36, y: H - 0.5, z: z0 + 0.45, s: 0.55 }); glowPts.push(xi - s * 0.36, H - 0.55, z0 + 0.45);
+        ci++;
+      }
       obs(Math.min(xi, xo) - 0.05, Math.max(xi, xo) + 0.05, za, zb, H + 1.5);
     }
+    // 물건: 모양별 인스턴스 한 번씩 (가게 16칸 전체)
+    const G6 = { sph: new T.SphereGeometry(0.5, 14, 10), cyl: new T.CylinderGeometry(0.5, 0.5, 1, 14).translate(0, 0.5, 0), box: new T.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), cone: new T.ConeGeometry(0.5, 1, 18, 1, true).translate(0, 0.5, 0), fan: new T.CircleGeometry(0.5, 14, 0, Math.PI), glass: new T.SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.55) };
+    const mG = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, emissive: 0x2a1a0e, emissiveIntensity: 0.5 });
+    const mD = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, side: T.DoubleSide, emissive: 0x2a1a0e, emissiveIntensity: 0.5 });
+    const mGl = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, transparent: true, opacity: 0.72, side: T.DoubleSide, emissive: 0x6a8a9a, emissiveIntensity: 0.55, depthWrite: false });
+    const MK = { sph: mG, cyl: mG, box: mG, cone: mD, fan: mD, glass: mGl };
+    const m4 = new T.Matrix4(), qq = new T.Quaternion(), vv = new T.Vector3(), ss = new T.Vector3(), ee = new T.Euler(), cc = new T.Color();
+    for (const [k, arr] of Object.entries(IN)) {
+      const im = new T.InstancedMesh(G6[k], MK[k], arr.length); im.name = 't6-nakamise-' + k;
+      arr.forEach(([x, y, z, sx, sy, sz, rx, ry, rz, col], i) => { vv.set(x, y, z); ss.set(sx, Math.abs(sy), sz); qq.setFromEuler(ee.set(rx, ry, rz)); if (sy < 0) { qq.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.PI)); } m4.compose(vv, qq, ss); im.setMatrixAt(i, m4); im.setColorAt(i, cc.setHex(col)); });
+      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; NKG.add(im);
+    }
+    TICKS.push((t) => { for (const p of norenPanels) p.m.rotation.x = 0.05 * Math.sin(t * 1.1 + p.ph) + 0.025 * Math.sin(t * 2.3 + p.ph * 1.7); });
   }
   function jokoro() {
     const bx = C.burner.x, bz = C.burner.z, G = new T.Group(); G.position.set(bx, 0, bz); scene.add(G);
@@ -2633,6 +2766,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const add = (b, mat, parent = scene, shadow = true, name = '') => { if (b.empty) return null; const m = new T.Mesh(b.geo(), mat); m.castShadow = shadow; m.receiveShadow = true; m.name = name; parent.add(m); return m; };
     add(stoneB, M.stone, scene, true, 't5-wall-stone'); add(floorB, M.floor, scene, false, 't5-wall-deck'); add(redB, M.red); add(goldB, M.gold, scene, false); add(darkB, M.stoneDark); add(pavB, M.plazaFloor, scene, false, 't5-plaza-floor'); add(woodB, M.wood);
     add(marbleB, M.marble, scene, true, 't5-marble'); add(plasterB, M.plaster, scene, true, 't5-plaster'); add(granB, M.granite, scene, false, 't5-granite'); add(earthB, M.earth, scene, true, 't5-earth');
+    nakamiseFinish();
     add(tileYB, M.tileY); add(tileBB, M.tileB); add(dancB, M.dancheong, scene, false); add(latB, M.lattice2, scene, false); add(ironB, M.iron); add(concB, M.concrete, scene, false, 't5-concrete');
     add(gwStoneB, M.stone, scene, false); add(gwFloorB, M.floor, scene, false);
     add(ishiB, M.ishi, scene, true, 't5-ishigaki'); add(blackB, M.black); add(verB, M.ver); add(gravelB, M.gravel, scene, false, 't5-gravel'); add(goldLB, M.goldLeaf); add(kawaraB, M.roofK); add(winB, M.jwin, scene, false); add(woodLB, M.woodL); add(bronzeB, M.bronze); add(bambooB, M.bamboo);
