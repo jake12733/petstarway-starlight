@@ -10,11 +10,11 @@
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
-import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261211jp2';
+import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261211jp3';
 import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261211ap1';
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261211sg2';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261211ap1';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261211jp2';
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261211jp3';
 
 
 const MODEL_URL = 'assets/theme2/lighthouse-v36.glb'; // v35: 핵심 공간만 모은 작은 섬 (정자 제거 · 꽃밭/잔디 띠 압축 · 섬 반경 55→41.3m); // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
@@ -1560,7 +1560,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && japanDesk.openSeat ? japanDesk.openSeat(seat) : japanDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (japanDesk) return go();
-    import('./theme6-desk.js?v=20261211jp2').then((m) => { japanDesk = japanDesk || m.createJapanDesk({ japan: getJapan(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme6] desk', e); guide(); });
+    import('./theme6-desk.js?v=20261211jp3').then((m) => { japanDesk = japanDesk || m.createJapanDesk({ japan: getJapan(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme6] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마6 안내데스크 · 추억 공방 열기)
   window.__lhJapan = () => ({ japan, desk: openJapanDesk, shop: () => openWorkshop() });

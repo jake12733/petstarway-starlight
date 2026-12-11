@@ -13,7 +13,7 @@ import { THEME_KO_MAP } from './starlight-themes-i18n.js?v=20261130bd';
 import { MORE_KO_MAP, NAME_TOKENS } from './starlight-more-i18n.js?v=20261210t5w';
 import { PALACE_KO_MAP, PALACE_RULES, nameTokens } from './starlight-palace-i18n.js?v=20261211t5y';
 import { CHINA_KO_MAP, CHINA_RULES } from './starlight-china-i18n.js?v=20261210t5w';
-import { JAPAN_KO_MAP, JAPAN_RULES } from './starlight-japan-i18n.js?v=20261211jp2';
+import { JAPAN_KO_MAP, JAPAN_RULES } from './starlight-japan-i18n.js?v=20261211jp3';
 
 export const EXTRA_KO_MAP = {
   // ── 장소 · 간판 ──
