@@ -15,6 +15,7 @@ Generated 2026-12-11 with Tripo Studio (image to 3D) from concept images we gene
 - pavdesk.glb: Info Desk pavilion, teahouse style with hinoki posts, shoji walls and grey tile hip-and-gable roof (14,000 triangles after Blender decimation, task b9d47479-4b01-4b13-9147-ba4879df5bf6). Concept image made in Tripo's image tab from our own prompt.
 - pavshop.glb: Memory Workshop pavilion, Kyoto machiya style with dark lattice, white plaster and snowy gable roof (14,000 triangles after Blender decimation, task 6ce37486-ab80-44c4-ab22-07a8b8347142). Concept image made in Tripo's image tab from our own prompt.
 - kitsune.glb: Inari guardian fox statue on a stone pedestal with red bib (12,000 triangles after Blender decimation, task 3e56e410-66f1-4f90-ada5-1ba8732584c0). Concept image made in Tripo's image tab from our own prompt.
+- torou.glb: Kasuga-style granite stone lantern (6,000 triangles after Blender decimation, task decc5d77-685b-49c4-bb20-00ec269d9d5e). Concept image made in Tripo's image tab from our own prompt.
 
 ## Pictures (made by us)
 
