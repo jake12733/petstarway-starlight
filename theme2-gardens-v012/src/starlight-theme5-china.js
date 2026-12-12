@@ -105,6 +105,28 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   const pickables = [];
   const rnd = (() => { let s = 20261210; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const LANG_REDRAW = [];
+  // ---------- 글꼴 (2026-12-12): 언어별 고급 명조체 (Noto Serif · 웹 글꼴, 필요한 글자만 내려받음) ----------
+  const T5F_LANG = ['"Noto Serif KR"', '"Noto Serif"', '"Noto Serif JP"', '"Noto Serif SC"', '"Noto Serif TC"', '"Noto Serif"', '"Noto Serif"', '"Noto Serif"', '"Noto Serif"'];
+  const T5F_SAMPLE = ['가나다', 'Aa', 'あ漢', '汉字', '漢字', 'Aa', 'Aa', 'Aa', 'Ạ'];
+  function fst() { const li = langIdx(); return (T5F_LANG[li] || T5F_LANG[0]) + ', "Noto Serif KR", "Noto Serif SC", "Noto Serif JP", "Apple SD Gothic Neo", serif'; }
+  let t5FontLang = -1;
+  function t5Fonts() {
+    if (typeof document === 'undefined') return;
+    if (!document.getElementById('t5FontLink')) {
+      for (const h of ['https://fonts.googleapis.com', 'https://fonts.gstatic.com']) { const l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; if (h.includes('gstatic')) l.crossOrigin = ''; document.head.append(l); }
+      const l = document.createElement('link'); l.id = 't5FontLink'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700;900&family=Noto+Serif:wght@500;600;700&family=Noto+Serif+JP:wght@500;700&family=Noto+Serif+SC:wght@500;700&family=Noto+Serif+TC:wght@500;700&display=swap';
+      document.head.append(l);
+      const st = document.createElement('style'); st.id = 't5FontCss';
+      st.textContent = 'body.lh-theme5-on,body.lh-theme5-on :where(div,span,button,p,h1,h2,h3,h4,h5,label,a,li,input,select,textarea,small,strong,b,em,td,th,dialog,section,header,footer,nav,aside){font-family:var(--t5f)!important;letter-spacing:.01em}';
+      document.head.append(st);
+    }
+    const li = langIdx(); if (li === t5FontLang) return; t5FontLang = li;
+    document.documentElement.style.setProperty('--t5f', fst());
+    if (!document.fonts || !document.fonts.load) return;
+    const fam = T5F_LANG[li] || T5F_LANG[0], smp = T5F_SAMPLE[li] || 'Aa';
+    Promise.all(['500', '600', '700'].map((w) => document.fonts.load(w + ' 32px ' + fam, smp).catch(() => null))).then(() => { if (langIdx() !== li) return; for (const f of LANG_REDRAW) { try { f(); } catch (e) { void e; } } });
+  }
   const GW_TITLE = ['萬里長城 · 만리장성', '萬里長城 · The Great Wall', '萬里長城 · 万里の長城', '萬里長城 · 万里长城', '萬里長城', '萬里長城 · La Gran Muralla', '萬里長城 · La Grande Muraille', '萬里長城 · Die Große Mauer', '萬里長城 · Vạn Lý Trường Thành'];
 
   // ---------- 땅 높이 (성곽 · 도시 = 평지, 먼 산맥 = 절차 지형) ----------
@@ -213,10 +235,14 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     geo() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.u, 2)); g.computeBoundingSphere(); return g; }
     get empty() { return !this.p.length; }
   }
+  let maxAniV = 0;
+  const maxAni = () => maxAniV || (maxAniV = Math.min(16, Math.max(4, renderer?.capabilities?.getMaxAnisotropy?.() || 8)));
+  // 같은 그림을 s배 해상도로 (선 · 글자가 더 또렷하게)
+  const canvasTexHi = (w, h, draw, s = 2, rx = 1, ry = 1) => canvasTex(Math.round(w * s), Math.round(h * s), (g) => { g.save(); g.scale(s, s); draw(g, w, h); g.restore(); }, rx, ry);
   const canvasTex = (w, h, draw, rx = 1, ry = 1) => {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g0 = c.getContext('2d');
     draw(g0, w, h);
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8;
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = maxAni();
     t.userData.redraw = () => { g0.setTransform(1, 0, 0, 1, 0, 0); g0.globalAlpha = 1; g0.clearRect(0, 0, w, h); draw(g0, w, h); t.needsUpdate = true; };
     return t;
   };
@@ -684,7 +710,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       g.fillStyle = opt.bg || '#2a1a3e'; g.fillRect(0, 0, w, h);
       g.strokeStyle = '#e2b45a'; g.lineWidth = h * 0.06; g.strokeRect(h * 0.06, h * 0.06, w - h * 0.12, h - h * 0.12);
       g.strokeStyle = 'rgba(226,180,90,.55)'; g.lineWidth = h * 0.02; g.strokeRect(h * 0.14, h * 0.14, w - h * 0.28, h - h * 0.28);
-      let fs = h * 0.42; g.font = `800 ${fs}px "Pretendard", system-ui, sans-serif`; while (g.measureText(txt).width > w * 0.84 && fs > 18) { fs -= 2; g.font = `800 ${fs}px "Pretendard", system-ui, sans-serif`; }
+      let fs = h * 0.42; g.font = `800 ${fs}px ${fst()}`; while (g.measureText(txt).width > w * 0.84 && fs > 18) { fs -= 2; g.font = `800 ${fs}px ${fst()}`; }
       g.fillStyle = '#f6d58a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(255,200,120,.6)'; g.shadowBlur = h * 0.06; g.fillText(txt, w / 2, h / 2 + h * 0.02);
     });
   }
@@ -2067,7 +2093,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   function cofferTex() {
     // 천장 우물반자: 청록 · 금 · 붉은 테 (꽃 문양)
-    return canvasTex(512, 512, (g, w, h) => {
+    return canvasTexHi(512, 512, (g, w, h) => {
       g.fillStyle = '#7a2a1c'; g.fillRect(0, 0, w, h);
       const n = 4, s = w / n;
       for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
@@ -2076,7 +2102,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         g.fillStyle = '#e8c27a'; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.beginPath(); g.ellipse(x + s / 2 + Math.cos(a) * s * 0.17, y + s / 2 + Math.sin(a) * s * 0.17, s * 0.09, s * 0.045, a, 0, Math.PI * 2); g.fill(); }
         g.fillStyle = '#c0392b'; g.beginPath(); g.arc(x + s / 2, y + s / 2, s * 0.07, 0, Math.PI * 2); g.fill();
       }
-    }, 3, 3);
+    }, 2, 3, 3);
   }
   // 움푹 들어간 봉안함 칸 (테마4와 같은 모양): 앞 금테 + 안쪽 벽 + 뒤판 그림. 뒤(z 0) = 벽에 붙는 면
   function cubbyGeo(w, h, D, t, back = 0.02) {
@@ -2707,7 +2733,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const ctx = c.getContext('2d'); ctx.clearRect(0, 0, 256, 64);
       ctx.fillStyle = 'rgba(48, 18, 14, 0.82)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(14, 10, 228, 44, 22) : ctx.rect(14, 10, 228, 44); ctx.fill();
       ctx.strokeStyle = 'rgba(255, 214, 150, 0.7)'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#fff3e0'; ctx.font = '600 21px "Pretendard", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 128, 33, 220);
+      ctx.fillStyle = '#fff3e0'; ctx.font = `600 21px ${fst()}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 128, 33, 220);
       tx.needsUpdate = true;
     };
     sp.userData.setText(text);
@@ -3276,6 +3302,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (z < B.z0 + r) return forCam ? y < 0.3 : true;
     if (x < B.x0 + r || x > B.x1 - r || z > B.z1 - r) return forCam ? y < C.wallH + 1.4 : true;
     const [lx, lz] = fLocal(x, z);
+    // 1층 바깥 승강기 몸체 (캐릭터 · 카메라가 파고들지 않게)
+    if (GAL.p1 && lz > FT.half - 0.2) { for (const P of GAL.p1) { const px = P.g.position.x; if (Math.abs(lx - px) < P.hw + (forCam ? 0.25 : r) && lz < FT.half + 0.02 + P.D + (forCam ? 0.3 : r) && y - LAY.FY < P.H + (forCam ? 1.6 : 0.5)) return true; } }
     if (inFortBox(lx, lz, forCam ? 0.1 : 0.35)) {
       if (GAL.cur) return galBlocked(lx, lz, y, forCam, r);
       const yl = y - LAY.FY;
@@ -3538,7 +3566,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   };
   function galPaint(kind, seed, W, H, mount) {
     const R = gRand(seed * 9973 + 7);
-    return canvasTex(W, H, (g, w, h) => {
+    return canvasTexHi(W, H, (g, w, h) => {
       let x0 = 0, y0 = 0, pw = w, ph = h;
       if (mount) { g.fillStyle = mount; g.fillRect(0, 0, w, h); x0 = Math.round(w * 0.07); y0 = Math.round(h * 0.14); pw = w - x0 * 2; ph = h - y0 - Math.round(h * 0.09); g.fillStyle = '#c9a85a'; g.fillRect(x0 - 3, y0 - 3, pw + 6, ph + 6); }
       g.save(); g.beginPath(); g.rect(x0, y0, pw, ph); g.clip(); g.translate(x0, y0);
@@ -3628,7 +3656,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const g = new T.Group(), sh = new T.Shape(); sh.absarc(0, 0, 0.32, 0, Math.PI * 2, false); const hl = new T.Path(); hl.absarc(0, 0, 0.1, 0, Math.PI * 2, true); sh.holes.push(hl);
       const geo = new T.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2, curveSegments: 40 }); geo.translate(0, 0, -0.02);
       const m = new T.Mesh(geo, M.jade); m.position.y = 0.44; g.add(m);
-      const st = new T.Mesh(new T.BoxGeometry(0.5, 0.08, 0.2), M.wood); st.position.y = 0.04; g.add(st); for (const s of [-1, 1]) { const a = new T.Mesh(new T.BoxGeometry(0.04, 0.2, 0.06), M.wood); a.position.set(s * 0.16, 0.15, 0); g.add(a); }
+      const st = new T.Mesh(new T.BoxGeometry(0.56, 0.07, 0.26), M.wood); st.position.y = 0.035; g.add(st); const st2 = new T.Mesh(new T.BoxGeometry(0.46, 0.04, 0.2), M.wood); st2.position.y = 0.09; g.add(st2);
+      for (const s of [-1, 1]) for (const zz of [-1, 1]) { const a = new T.Mesh(new T.BoxGeometry(0.035, 0.16, 0.035), M.wood); a.position.set(s * 0.13, 0.17, zz * 0.05); g.add(a); }
+      m.position.y = 0.45;
       g.scale.setScalar(1.25); return g;
     },
     cong(M) { const g = new T.Group(); const b = new T.Mesh(new T.BoxGeometry(0.24, 0.55, 0.24), M.jade); b.position.y = 0.3; g.add(b); for (let k = 0; k < 5; k++) { const r = new T.Mesh(new T.BoxGeometry(0.26, 0.02, 0.26), M.jadeD); r.position.y = 0.08 + k * 0.11; g.add(r); } const c = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.62, 16), M.jade); c.position.y = 0.31; g.add(c); g.scale.setScalar(1.35); return g; },
@@ -3828,33 +3858,33 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const PLAQUE_HINT = ['🔍 누르면 자세히 볼 수 있어요', '🔍 Tap to read more', '🔍 押すと詳しく見られます', '🔍 点击查看详情', '🔍 點擊查看詳情', '🔍 Toca para saber más', '🔍 Touchez pour en savoir plus', '🔍 Tippen für mehr', '🔍 Chạm để xem thêm'];
   const zoomTxt = () => ZOOM_TX[langIdx()] || ZOOM_TX[1];
   function galPlaqueTex(key) {
-    return canvasTex(512, 300, (g) => {
+    return canvasTexHi(512, 300, (g) => {
       const [ti] = galTitle(key), hint = PLAQUE_HINT[langIdx()] || PLAQUE_HINT[1];
       const gr = g.createLinearGradient(0, 0, 0, 300); gr.addColorStop(0, '#4a1810'); gr.addColorStop(1, '#2a0c08'); g.fillStyle = gr; g.fillRect(0, 0, 512, 300);
       g.strokeStyle = '#d9a84a'; g.lineWidth = 10; g.strokeRect(8, 8, 496, 284); g.lineWidth = 3; g.strokeRect(24, 24, 464, 252);
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffe2a0';
-      const fit = (s, max, f0, f1) => { let fs = f0; do { g.font = `800 ${fs}px system-ui, "Noto Sans KR", sans-serif`; if (g.measureText(s).width <= max) return fs; fs -= 2; } while (fs >= f1); return 0; };
+      const fit = (s, max, f0, f1) => { let fs = f0; do { g.font = `700 ${fs}px ${fst()}`; if (g.measureText(s).width <= max) return fs; fs -= 2; } while (fs >= f1); return 0; };
       let fs = fit(ti, 440, 50, 32);
       if (fs) g.fillText(ti, 256, 125);
-      else { const mid = ti.length / 2; let cut = ti.lastIndexOf(' ', mid); if (cut < 4) cut = ti.indexOf(' ', mid); if (cut < 0) cut = Math.round(mid); const a = ti.slice(0, cut).trim(), b = ti.slice(cut).trim(); fs = Math.min(fit(a, 440, 40, 22) || 22, fit(b, 440, 40, 22) || 22); g.font = `800 ${fs}px system-ui, "Noto Sans KR", sans-serif`; g.fillText(a, 256, 100); g.fillText(b, 256, 100 + fs * 1.15); }
-      g.fillStyle = '#e8c88a'; g.font = '600 26px system-ui, "Noto Sans KR", sans-serif'; g.fillText(hint, 256, 236);
+      else { const mid = ti.length / 2; let cut = ti.lastIndexOf(' ', mid); if (cut < 4) cut = ti.indexOf(' ', mid); if (cut < 0) cut = Math.round(mid); const a = ti.slice(0, cut).trim(), b = ti.slice(cut).trim(); fs = Math.min(fit(a, 440, 40, 22) || 22, fit(b, 440, 40, 22) || 22); g.font = `700 ${fs}px ${fst()}`; g.fillText(a, 256, 100); g.fillText(b, 256, 100 + fs * 1.15); }
+      g.fillStyle = '#e8c88a'; g.font = `600 26px ${fst()}`; g.fillText(hint, 256, 236);
     });
   }
   // 설명판: 금 기둥 + 비스듬히 누운 옻칠 판 (판 쪽이 보는 사람 쪽 = +z)
   function galPlaque(key, GM) {
     const g = new T.Group(), tx = galPlaqueTex(key); tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping; (GAL.lr || (GAL.lr = [])).push(() => tx.userData.redraw());
-    const post = new T.Mesh(new T.CylinderGeometry(0.03, 0.04, 0.86, 10), GM.gold); post.position.y = 0.43; g.add(post);
+    const post = new T.Mesh(new T.CylinderGeometry(0.03, 0.04, 0.56, 12), GM.gold); post.position.y = 0.28; g.add(post);
     const ft = new T.Mesh(new T.CylinderGeometry(0.16, 0.2, 0.05, 14), GM.gold); ft.position.y = 0.025; g.add(ft);
-    const bd = new T.Group(); bd.position.set(0, 0.98, 0); bd.rotation.x = -0.7; g.add(bd);
-    const back = new T.Mesh(new T.BoxGeometry(0.92, 0.56, 0.04), GM.wood); back.position.z = -0.022; bd.add(back);
-    const face = new T.Mesh(new T.PlaneGeometry(0.87, 0.51), new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.6 })); face.userData.keep = 1; bd.add(face);
-    const hit = new T.Mesh(new T.BoxGeometry(1.0, 1.35, 0.7), M.hit); hit.position.y = 0.62; g.add(hit); g.userData.hit = hit;
+    const bd = new T.Group(); bd.position.set(0, 0.66, 0); bd.rotation.x = -0.95; g.add(bd);
+    const back = new T.Mesh(new T.BoxGeometry(0.86, 0.52, 0.04), GM.wood); back.position.z = -0.022; bd.add(back); const rim = new T.Mesh(new T.BoxGeometry(0.9, 0.56, 0.02), GM.gold); rim.position.z = -0.045; bd.add(rim);
+    const face = new T.Mesh(new T.PlaneGeometry(0.82, 0.48), new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.6 })); face.userData.keep = 1; bd.add(face);
+    const hit = new T.Mesh(new T.BoxGeometry(1.0, 1.0, 0.7), M.hit); hit.position.y = 0.5; g.add(hit); g.userData.hit = hit;
     return g;
   }
   function zoomUI() {
     if (ZOOM.el) return ZOOM.el;
     const el = document.createElement('div'); el.id = 't5Zoom';
-    el.innerHTML = '<style>#t5Zoom{position:fixed;inset:0;z-index:2147483000;display:none;touch-action:none;cursor:grab}#t5Zoom .zp{position:absolute;left:50%;bottom:3vh;transform:translateX(-50%);width:min(600px,92vw);max-height:40vh;overflow:auto;cursor:auto;background:linear-gradient(180deg,rgba(46,18,12,.94),rgba(24,10,8,.96));border:2px solid #c9963e;border-radius:14px;padding:16px 18px 12px;color:#f6e7c8;box-shadow:0 8px 30px rgba(0,0,0,.55);font-family:system-ui,"Noto Sans KR",sans-serif}#t5Zoom .zt{font-size:24px;font-weight:800;color:#ffd98a;margin:0 40px 10px 0;line-height:1.3}#t5Zoom .zd{font-size:18px;line-height:1.7;word-break:keep-all;white-space:pre-line}#t5Zoom .zh{font-size:12px;opacity:.65;margin-top:10px}#t5Zoom .zx{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:1px solid #c9963e;background:#5a1a12;color:#ffe6a0;font-size:18px;cursor:pointer}#t5Zoom .zb{position:absolute;top:2.5vh;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:20px;background:rgba(20,10,8,.72);color:#ffd98a;font-size:13px;border:1px solid rgba(201,150,62,.6);white-space:nowrap;pointer-events:none}</style><div class="zp"><button class="zx" aria-label="close">✕</button><div class="zt"></div><div class="zd"></div><div class="zh"></div></div>';
+    el.innerHTML = '<style>#t5Zoom{position:fixed;inset:0;z-index:2147483000;display:none;touch-action:none;cursor:grab;font-family:var(--t5f,serif)}#t5Zoom:before{content:"";position:absolute;left:0;right:0;bottom:0;height:52vh;background:linear-gradient(180deg,rgba(14,5,4,0),rgba(14,5,4,.88) 38%,#0e0504 70%);pointer-events:none}#t5Zoom .zp{position:absolute;left:50%;bottom:max(16px,3vh);transform:translateX(-50%);width:min(620px,92vw);max-height:42vh;overflow:auto;cursor:auto;background:linear-gradient(180deg,#3c140d,#1c0806);border:1.5px solid #d9a84a;border-radius:18px;padding:18px 20px 14px;color:#f6e7c8;box-shadow:0 18px 50px rgba(0,0,0,.7),inset 0 0 0 4px rgba(217,168,74,.14);font-family:var(--t5f,serif)}#t5Zoom .zt{font-size:23px;font-weight:700;color:#ffd98a;margin:0 44px 10px 0;line-height:1.35;letter-spacing:.02em}#t5Zoom .zt:after{content:"";display:block;width:64px;height:2px;margin-top:9px;background:linear-gradient(90deg,#d9a84a,rgba(217,168,74,0))}#t5Zoom .zd{font-size:16.5px;line-height:1.8;word-break:keep-all;white-space:pre-line;font-weight:500}#t5Zoom .zh{font-size:12px;opacity:.6;margin-top:12px}#t5Zoom .zx{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:1px solid #d9a84a;background:radial-gradient(circle at 35% 30%,#7a2418,#3a0e08);color:#ffe6a0;font-size:16px;cursor:pointer;font-family:system-ui,sans-serif}#t5Zoom .zb{display:none}</style><div class="zp"><button class="zx" aria-label="close">✕</button><div class="zt"></div><div class="zd"></div><div class="zh"></div></div>';
     document.body.append(el);
     const stop = (e) => e.stopPropagation();
     for (const ev of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'wheel', 'mousedown', 'mouseup']) el.addEventListener(ev, stop);
@@ -3944,17 +3974,17 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const add = (geo, mat, x, y, z, par = grp, ry = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; par.add(m); return m; };
     const pick = (mesh, o) => { const pe = { mesh, fl: n, ...o }; pickables.push(pe); GAL.picks.push(pe); };
     // 바닥(금전: 짙은 네모 벽돌) · 천장(우물반자) · 벽(아래 붉은 옻칠 · 회벽 · 위 청록 띠)
-    const ftx = canvasTex(256, 256, (g) => { g.fillStyle = '#26221e'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#34302a' : '#2e2a25'; g.fillRect(i * 128 + 3, j * 128 + 3, 122, 122); } }, w / 1.6, d / 1.6);
+    const ftx = canvasTexHi(256, 256, (g) => { g.fillStyle = '#1e1a17'; g.fillRect(0, 0, 256, 256); const R0 = gRand(17); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const x = i * 128 + 2, y = j * 128 + 2, gr = g.createLinearGradient(x, y, x + 124, y + 124); gr.addColorStop(0, (i + j) % 2 ? '#3a342d' : '#332e28'); gr.addColorStop(1, (i + j) % 2 ? '#2c2722' : '#27231f'); g.fillStyle = gr; g.fillRect(x, y, 124, 124); for (let k = 0; k < 6; k++) { g.strokeStyle = 'rgba(255,240,220,.035)'; g.lineWidth = 1; g.beginPath(); let px = x + R0() * 124, py = y; g.moveTo(px, py); for (let q = 0; q < 5; q++) { px += (R0() - 0.5) * 40; py += 25; g.lineTo(Math.max(x, Math.min(x + 124, px)), Math.min(y + 124, py)); } g.stroke(); } } }, 2, w / 1.6, d / 1.6);
     add(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({ map: ftx, roughness: 0.62, metalness: 0.05 }), 0, 0, 0).rotation.x = -Math.PI / 2;
     const ctx = cofferTex(); ctx.repeat.set(w / 3.2, d / 3.2); add(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({ map: ctx, roughness: 0.7, emissive: 0x2a1a10, emissiveIntensity: 0.35 }), 0, ch, 0).rotation.x = Math.PI / 2;
-    const wtx = canvasTex(64, 256, (g) => { g.fillStyle = '#efe6d6'; g.fillRect(0, 0, 64, 256); g.fillStyle = '#8e2418'; g.fillRect(0, 200, 64, 56); g.fillStyle = '#d9a84a'; g.fillRect(0, 198, 64, 3); g.fillStyle = '#1f5a4c'; g.fillRect(0, 0, 64, 22); g.fillStyle = '#d9a84a'; g.fillRect(0, 22, 64, 3); });
+    const wtx = canvasTexHi(64, 256, (g) => { g.fillStyle = '#efe6d6'; g.fillRect(0, 0, 64, 256); g.fillStyle = '#8e2418'; g.fillRect(0, 200, 64, 56); g.fillStyle = '#d9a84a'; g.fillRect(0, 198, 64, 3); g.fillStyle = '#1f5a4c'; g.fillRect(0, 0, 64, 22); g.fillStyle = '#d9a84a'; g.fillRect(0, 22, 64, 3); });
     for (const [x, z, ry, len] of [[0, -hz, 0, w], [0, hz, Math.PI, w], [-hx, 0, Math.PI / 2, d], [hx, 0, -Math.PI / 2, d]]) { const t = wtx.clone(); t.needsUpdate = true; t.repeat.set(Math.round(len / 1.2), 1); add(new T.PlaneGeometry(len, ch), new T.MeshStandardMaterial({ map: t, roughness: 0.8, emissive: 0x1a1008, emissiveIntensity: 0.3 }), x, ch / 2, z, grp, ry); }
     // 칸 나누기: 벽마다 일정한 폭 · 모서리 1m 비움 · 남쪽 벽 가운데는 승강기
-    const bh = Math.min(2.75, ch - 0.25), BW = n === 3 || n === 4 ? 3.8 : n >= 6 ? 2.8 : 3.1, LIFT = 2.8, slots = [];
+    const bh = Math.min(2.75, ch - 0.25), BW = n === 3 || n === 4 ? 3.8 : n >= 6 ? 2.8 : 3.1, LW = 1.3, LH = Math.min(2.4, ch - 0.95), LIFT = 2 * (LW + 0.35) + 0.2, slots = [];
     const run = (cx, cz, nx, nz, len, lift) => { const tx = -nz, tz = nx, segs = lift ? [[-len / 2 + 1.0, -LIFT / 2 - 0.25], [LIFT / 2 + 0.25, len / 2 - 1.0]] : [[-len / 2 + 1.0, len / 2 - 1.0]];
       for (const [a, b] of segs) { const k = Math.floor((b - a) / BW); if (k < 1) continue; const sp = (b - a) / k; for (let i = 0; i < k; i++) { const o = a + sp * (i + 0.5); slots.push({ x: cx + tx * o, z: cz + tz * o, ry: Math.atan2(nx, nz), bw: Math.min(sp - 0.1, 3.6) }); } } };
     run(0, -hz, 0, 1, w, false); run(-hx, 0, 1, 0, d, false); run(hx, 0, -1, 0, d, false); run(0, hz, 0, -1, w, true);
-    const backTx = canvasTex(256, 256, (g) => { g.fillStyle = '#4a1a12'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#c9963e'; g.lineWidth = 6; g.strokeRect(14, 14, 228, 228); g.lineWidth = 2; g.strokeRect(26, 26, 204, 204); });
+    const backTx = canvasTexHi(256, 256, (g) => { g.fillStyle = '#4a1a12'; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(255,200,150,.045)'; g.lineWidth = 1; for (let k = -256; k < 256; k += 6) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 256, 256); g.stroke(); } g.strokeStyle = '#c9963e'; g.lineWidth = 6; g.strokeRect(14, 14, 228, 228); g.lineWidth = 2; g.strokeRect(26, 26, 204, 204); });
     const backM = new T.MeshStandardMaterial({ map: backTx, roughness: 0.5, emissive: 0x1a0604, emissiveIntensity: 0.4 });
     const placeOn = (B, obj, ped) => { if (ped) { add(new T.BoxGeometry(0.95, 0.8, 0.62), GM.wood, 0, 0.52, 0.42, B); add(new T.BoxGeometry(1.01, 0.05, 0.68), GM.gold, 0, 0.92, 0.42, B); obj.position.set(0, 0.945, 0.42); } else obj.position.set(0, 0.12, 0.42); B.add(obj); };
     const scroll = (kind, seed) => {
@@ -3977,7 +4007,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     slots.forEach((s, i) => {
       const B = new T.Group(); B.position.set(s.x, 0, s.z); B.rotation.y = s.ry; grp.add(B); const W2 = s.bw;
       add(new T.PlaneGeometry(W2 - 0.2, bh), backM, 0, bh / 2, 0.03, B);
-      for (const sx of [-1, 1]) { add(new T.BoxGeometry(0.18, bh, 0.18), GM.red, sx * (W2 / 2 - 0.09), bh / 2, 0.3, B); add(new T.BoxGeometry(0.24, 0.12, 0.24), GM.gold, sx * (W2 / 2 - 0.09), 0.06, 0.3, B); }
+      for (const sx of [-1, 1]) { add(new T.BoxGeometry(0.18, bh, 0.18), GM.red, sx * (W2 / 2 - 0.09), bh / 2, 0.3, B); add(new T.BoxGeometry(0.24, 0.14, 0.24), GM.gold, sx * (W2 / 2 - 0.09), 0.07, 0.3, B); }
       add(new T.BoxGeometry(W2, 0.16, 0.5), GM.gold, 0, bh + 0.08, 0.25, B); add(new T.BoxGeometry(W2 - 0.4, 0.03, 0.06), GM.lamp, 0, bh - 0.02, 0.44, B);
       add(new T.BoxGeometry(W2 - 0.2, 0.12, 0.8), GM.wood, 0, 0.06, 0.4, B);
       const key = FD.items[i % FD.items.length], [ty, sub] = key.includes(':') ? key.split(':') : [key, ''], seed = n * 100 + i;
@@ -3992,7 +4022,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       else if (key === 'lantern') { const o = GART.lantern(GM); o.scale.setScalar(1.25); o.position.set(0, bh - 1.05, 0.45); B.add(o); }
       else { const f = key === 'ding2' ? (a, b) => GART.ding(a, b, true) : GART[key]; if (f) { const o = f(GM, R); if (key === 'bells') { o.position.set(0, 0.12, 0.42); B.add(o); } else placeOn(B, o, true); } }
       pick(add(new T.BoxGeometry(W2, bh, 1.0), M.hit, 0, bh / 2, 0.5, B), { kind: 'exhibit', key: ik, item: key });
-      { const pq = galPlaque(ik, GM); pq.position.set(W2 / 2 - 0.45, 0, 1.15); B.add(pq); pick(pq.userData.hit, { kind: 'exhibit', key: ik, item: key }); }
+      { const pq = galPlaque(ik, GM); pq.position.set(0, 0, 1.2); B.add(pq); pick(pq.userData.hit, { kind: 'exhibit', key: ik, item: key }); }
     });
     // 가운데 큰 유물 (유리 진열장)
     const glassCase = (sz, hh, obj, ped = 0.9) => { const g = new T.Group(); add(new T.BoxGeometry(sz + 0.3, ped, sz + 0.3), GM.wood, 0, ped / 2, 0, g); add(new T.BoxGeometry(sz + 0.36, 0.06, sz + 0.36), GM.gold, 0, ped, 0, g);
@@ -4024,12 +4054,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     GAL.circ = [[0, 0, cr]];
     // 네 모서리 천장 궁등
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const l = GART.lantern(GM); l.scale.setScalar(0.8); l.position.set(sx * (hx - 0.55), ch - 0.75, sz * (hz - 0.55)); grp.add(l); }
-    // 승강기 (남쪽 벽 가운데): 금 문틀 · 청동 문 두 짝 · 왼쪽 ▼ · 오른쪽 ▲
-    { const E = new T.Group(); E.position.set(0, 0, hz); E.rotation.y = Math.PI; grp.add(E); const eh = Math.min(2.5, ch - 0.35);
-      add(new T.BoxGeometry(LIFT, eh + 0.25, 0.12), GM.gold, 0, (eh + 0.25) / 2, 0.06, E);
-      for (const sx of [-1, 1]) add(new T.BoxGeometry(LIFT / 2 - 0.2, eh - 0.1, 0.06), GM.bronzeG, sx * (LIFT / 4 - 0.05), eh / 2, 0.14, E);
-      add(new T.BoxGeometry(0.03, eh - 0.1, 0.07), GM.black, 0, eh / 2, 0.15, E);
-      for (const dir of [-1, 1]) { if (dir > 0 && n >= 7) continue; const x = dir * (LIFT / 2 + 0.42); add(new T.BoxGeometry(0.5, 0.5, 0.05), GM.lacq, x, 1.3, 0.03, E); const b = add(new T.PlaneGeometry(0.42, 0.42), tex2mat(galArrowTex(dir), 1.0, { transparent: true }), x, 1.3, 0.06, E); b.userData.keep = 1; pick(add(new T.BoxGeometry(0.9, 1.2, 0.8), M.hit, x, 1.3, 0.3, E), { kind: 'lift', dir }); }
+    // 승강기 (남쪽 벽 가운데, 2026-12-12 고급화): 금 · 청동 부조 문 + 층 표시 메달 + 부름 단추 · 누르면 승강기에 탐
+    { const E = new T.Group(); E.position.set(0, 0, hz); E.rotation.y = Math.PI; grp.add(E);
+      const P = liftPortal(GM, { w: LW, h: LH, d: 0.55, floor: n, only: n >= 7 ? -1 : 0, lr: GAL.lr || (GAL.lr = []), roof: ch - LH > 1.5 });
+      E.add(P.g); GAL.pU = P;
+      const hh = Math.min(ch - 0.1, P.H + 0.8); pick(add(new T.BoxGeometry(P.hw * 2, hh, P.D + 0.8), M.hit, 0, hh / 2, (P.D + 0.8) / 2, E), { kind: 'lift', dir: 0 });
     }
     galMerge(grp);
   }
@@ -4043,7 +4072,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     });
     GAL.grp.parent?.remove(GAL.grp); GAL.grp = null; GAL.sparks = [];
     for (const pe of GAL.picks) { const i = pickables.indexOf(pe); if (i >= 0) pickables.splice(i, 1); }
-    GAL.picks = []; GAL.circ = [];
+    GAL.picks = []; GAL.circ = []; GAL.pU = null;
     for (const k in GAL.art) GAL.art[k].then((sc) => sc && sc.userData.kill && sc.userData.kill());
     GAL.art = {}; GAL.artGen++; GAL.lr = [];
   }
@@ -4069,23 +4098,320 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   function galBlocked(lx, lz, y, forCam, r) {
     const L = GAL.TI[GAL.cur - 1], hx = L.w / 2 - 0.06, hz = L.d / 2 - 0.06, zr = lz - GAL.lz, yl = y - LAY.FY;
-    if (forCam) { if (yl > GAL.fy + L.h - 1.28 - 0.15 || yl < GAL.fy - 0.05) return true; return Math.abs(lx) > hx - 0.1 || Math.abs(zr) > hz - 0.1; }
+    if (forCam) { if (yl > GAL.fy + L.h - 1.28 - 0.35 || yl < GAL.fy - 0.05) return true; if (GAL.pU && Math.abs(lx) < GAL.pU.hw + 0.3 && zr > hz - GAL.pU.D - 0.4) return true; return Math.abs(lx) > hx - 0.45 || Math.abs(zr) > hz - 0.45; }
     if (Math.abs(lx) > hx - 0.95 - r || Math.abs(zr) > hz - 0.95 - r) return true;
     for (const [cx, cz, cr] of GAL.circ) if (Math.hypot(lx - cx, zr - cz) < cr + r) return true;
     return false;
   }
-  // 1층 정면 양옆 금빛 승강기 문 (누르면 2층으로)
-  function galInit(lz, TI) {
-    GAL.lz = lz; GAL.TI = TI; const GM = galMats();
+  // ================= 승강기 (2026-12-12 태현님 요청): 고급 문 + 실제로 타는 연출 =================
+  //   문(금 · 청동 부조)을 누르면 → 캐릭터가 문 앞으로 걸어가고 문이 열림 → 승강기 안 전체 화면(안내데스크처럼)
+  //   → 안쪽 층 버튼을 눌러 이동(문 닫힘 · 흔들림 · 층 표시 · 도착 종) → 문이 열리며 그 층에 내림
+  const RIDE = { on: false, busy: false, scene: null, cam: null, el: null, cd: null, ind: null, btn: null, from: 1, to: 1, shown: 1, dir: 0, bob: 0, shake: 0, tw: [], au: null, hum: null, pick: null, hover: -1, sel: 0, look: 0 };
+  const RIDE_TX = {
+    title: ['🛗 누를 층의 버튼을 누르세요', '🛗 Press a floor button', '🛗 行きたい階のボタンを押してください', '🛗 请按下要去的楼层按钮', '🛗 請按下要去的樓層按鈕', '🛗 Pulsa el botón de una planta', '🛗 Appuyez sur le bouton d’un étage', '🛗 Drücken Sie eine Etagentaste', '🛗 Hãy bấm nút tầng muốn đến'],
+    exit: ['내리기', 'Step out', '降りる', '离开电梯', '離開電梯', 'Salir', 'Sortir', 'Aussteigen', 'Ra ngoài'],
+    f1: ['봉안당', 'Columbarium', '奉安堂', '灵骨堂', '靈骨堂', 'Columbario', 'Columbarium', 'Kolumbarium', 'Nhà tưởng niệm'],
+    here: ['현재 층', 'You are here', '現在の階', '当前楼层', '目前樓層', 'Planta actual', 'Étage actuel', 'Aktuelle Etage', 'Tầng hiện tại'],
+  };
+  const rideTx = (k) => { const a = RIDE_TX[k], li = langIdx(); return a[li] || a[1]; };
+  function rideFloorName(n) { if (n === 1) return rideTx('f1'); const nm = GAL_FLOORS[n]?.name || []; const li = langIdx(); return nm[li] || nm[1] || nm[0] || ''; }
+  // ---------- 재질 · 그림 ----------
+  let liftM = null;
+  function liftMats(GM) {
+    if (liftM) return liftM;
+    const S = (o) => { const m = new T.MeshStandardMaterial(o); m.userData.shared = true; return m; };
+    const doorTex = (side) => canvasTexHi(256, 512, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#e9c372'); gr.addColorStop(0.45, '#b98a3a'); gr.addColorStop(1, '#8a6024'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      // 테두리 (도드라진 금선 + 그림자)
+      const frame = (x, y, ww, hh, lw, c1, c2) => { g.lineWidth = lw; g.strokeStyle = c1; g.strokeRect(x, y, ww, hh); g.strokeStyle = c2; g.strokeRect(x + lw, y + lw, ww - lw * 2, hh - lw * 2); };
+      frame(6, 6, w - 12, h - 12, 3, '#fff0c0', '#6a4410');
+      // 위 창살 띠
+      g.save(); g.beginPath(); g.rect(22, 22, w - 44, h * 0.2); g.clip(); g.fillStyle = '#5a1a10'; g.fillRect(22, 22, w - 44, h * 0.2); g.strokeStyle = '#e8c070'; g.lineWidth = 3;
+      for (let k = -10; k < 20; k++) { g.beginPath(); g.moveTo(22 + k * 22, 22); g.lineTo(22 + k * 22 + h * 0.2, 22 + h * 0.2); g.moveTo(22 + k * 22 + h * 0.2, 22); g.lineTo(22 + k * 22, 22 + h * 0.2); g.stroke(); }
+      g.restore(); frame(20, 20, w - 40, h * 0.2 + 4, 2, '#ffe6a0', '#6a4410');
+      // 가운데 둥근 메달 (두 문이 닫히면 원 하나가 됨): 구름 소용돌이 + 동심원
+      const cx = side < 0 ? w : 0, cy = h * 0.56, R = w * 0.62;
+      g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip();
+      for (const [r, c, lw] of [[R, '#fff0c0', 5], [R - 9, '#6a4410', 3], [R * 0.74, '#ffe6a0', 3], [R * 0.5, '#6a4410', 2.5], [R * 0.32, '#fff0c0', 4]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke(); }
+      g.strokeStyle = '#7a5018'; g.lineWidth = 3;
+      for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + 0.2, rx = cx + Math.cos(a) * R * 0.62, ry = cy + Math.sin(a) * R * 0.62; g.beginPath(); for (let t = 0; t < 1; t += 0.04) { const rr = R * 0.1 * (1 - t), aa = a + t * 9; t ? g.lineTo(rx + Math.cos(aa) * rr, ry + Math.sin(aa) * rr) : g.moveTo(rx + Math.cos(aa) * rr, ry + Math.sin(aa) * rr); } g.stroke(); }
+      g.restore();
+      // 아래 판 (구름 무늬)
+      frame(20, h * 0.82, w - 40, h * 0.14, 2, '#ffe6a0', '#6a4410');
+      g.strokeStyle = '#7a5018'; g.lineWidth = 2.5; for (let k = 0; k < 4; k++) { const x = 40 + k * (w - 80) / 3, y = h * 0.89; g.beginPath(); g.arc(x, y, 12, Math.PI, 0); g.arc(x + 14, y, 7, Math.PI, 0); g.stroke(); }
+      // 빛 반사 줄
+      const sh = g.createLinearGradient(0, 0, w, 0); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(255,250,220,.18)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(0, 0, w, h);
+    });
+    const panelTex = canvasTexHi(256, 512, (g, w, h) => {
+      g.fillStyle = '#6a1a10'; g.fillRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(0,0,0,.25)'); gr.addColorStop(0.5, 'rgba(255,200,150,.08)'); gr.addColorStop(1, 'rgba(0,0,0,.25)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#d9a84a'; g.lineWidth = 6; g.strokeRect(12, 12, w - 24, h - 24); g.lineWidth = 2; g.strokeRect(24, 24, w - 48, h - 48);
+      // 가운데 창살 창 (만자 대신 기하 격자)
+      const x0 = 44, y0 = h * 0.18, ww = w - 88, hh = h * 0.46; g.fillStyle = '#f2dca0'; g.fillRect(x0, y0, ww, hh); g.strokeStyle = '#8a2414'; g.lineWidth = 5;
+      for (let x = x0; x <= x0 + ww; x += ww / 5) { g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + hh); g.stroke(); } for (let y = y0; y <= y0 + hh; y += hh / 8) { g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + ww, y); g.stroke(); }
+      g.strokeStyle = '#d9a84a'; g.lineWidth = 3; g.strokeRect(x0 - 4, y0 - 4, ww + 8, hh + 8);
+      g.strokeStyle = '#d9a84a'; g.lineWidth = 2; g.strokeRect(44, h * 0.72, w - 88, h * 0.2); g.beginPath(); g.arc(w / 2, h * 0.82, 22, 0, Math.PI * 2); g.stroke();
+    });
+    const cabTex = canvasTexHi(256, 256, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffe7b0'); gr.addColorStop(1, '#c99448'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(122,74,20,.55)'; g.lineWidth = 2; for (let x = 0; x <= w; x += w / 4) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } g.strokeRect(10, 10, w - 20, h - 20);
+    });
+    const floorTex = canvasTexHi(256, 256, (g, w, h) => { g.fillStyle = '#2a1e18'; g.fillRect(0, 0, w, h); for (let k = 0; k < 40; k++) { g.strokeStyle = `rgba(255,235,210,${0.03 + Math.random() * 0.05})`; g.lineWidth = 1; g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let j = 0; j < 6; j++) { x += (Math.random() - 0.5) * 60; y += Math.random() * 40; g.lineTo(x, y); } g.stroke(); } g.strokeStyle = '#d9a84a'; g.lineWidth = 4; g.strokeRect(8, 8, w - 16, h - 16); g.save(); g.translate(w / 2, h / 2); g.rotate(Math.PI / 4); g.strokeRect(-46, -46, 92, 92); g.restore(); });
+    liftM = {
+      door: [-1, 1].map((s) => { const t = doorTex(s); return S({ map: t, color: 0xffffff, metalness: 0.72, roughness: 0.34, emissive: 0x5a3a10, emissiveMap: t, emissiveIntensity: 0.35 }); }),
+      doorBack: S({ color: 0x8a6a34, metalness: 0.8, roughness: 0.4 }),
+      gold: S({ color: 0xe0b45a, metalness: 0.85, roughness: 0.28, emissive: 0x5a3a08, emissiveIntensity: 0.35 }),
+      goldD: S({ color: 0xa77a2a, metalness: 0.85, roughness: 0.36, emissive: 0x2a1a04, emissiveIntensity: 0.3 }),
+      lacq: S({ color: 0x5a1610, roughness: 0.32, metalness: 0.05, emissive: 0x1a0402, emissiveIntensity: 0.4 }),
+      panel: S({ map: panelTex, roughness: 0.4, metalness: 0.05, emissive: 0x3a1006, emissiveMap: panelTex, emissiveIntensity: 0.45 }),
+      cab: S({ map: cabTex, roughness: 0.4, metalness: 0.3, emissive: 0xffc070, emissiveMap: cabTex, emissiveIntensity: 0.55, side: T.DoubleSide }),
+      cabFloor: S({ map: floorTex, roughness: 0.25, metalness: 0.1 }),
+      lamp: S({ color: 0xfff2cc, emissive: 0xffd890, emissiveIntensity: 1.7, roughness: 0.4 }),
+      glow: S({ color: 0xffe0a0, emissive: 0xffb84a, emissiveIntensity: 0.25, roughness: 0.3 }),
+      roof: (() => { const m = M.roofG.clone(); m.side = T.DoubleSide; m.userData.shared = true; return m; })(),
+    };
+    return liftM;
+  }
+  // 층 표시 (둥근 금 메달: 층 숫자 + 화살표)
+  function liftDialTex(getN, getDir) {
+    return canvasTexHi(256, 256, (g, w, h) => {
+      const n = getN(), d = getDir(); g.clearRect(0, 0, w, h);
+      const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, '#3a0e08'); gr.addColorStop(1, '#180402'); g.fillStyle = gr; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 4, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#e8c070'; g.lineWidth = 8; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 8, 0, Math.PI * 2); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 20, 0, Math.PI * 2); g.stroke();
+      for (let k = 1; k <= 7; k++) { const a = Math.PI * (1.15 + (k - 1) / 6 * 0.7), r = w / 2 - 34; g.fillStyle = k === n ? '#ffe9a8' : 'rgba(232,192,112,.4)'; g.beginPath(); g.arc(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r, k === n ? 7 : 4, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#ffe9a8'; g.shadowColor = 'rgba(255,190,90,.9)'; g.shadowBlur = 14; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 96px ${fst()}`; g.fillText(String(n), w / 2, h / 2 + 18);
+      if (d) { g.beginPath(); if (d > 0) { g.moveTo(w / 2, 52); g.lineTo(w / 2 + 16, 74); g.lineTo(w / 2 - 16, 74); } else { g.moveTo(w / 2, 214); g.lineTo(w / 2 + 16, 192); g.lineTo(w / 2 - 16, 192); } g.fill(); }
+      g.shadowBlur = 0;
+    });
+  }
+  // ---------- 승강기 입구 (앞 = +z, 벽 = z 0). 반환: { g, open(k), D, hw } ----------
+  function liftPortal(GM, o) {
+    const LM = liftMats(GM), W = o.w, H = o.h, D = o.d, dw = W / 2 + 0.03, PW = dw + 0.22, hw = W / 2 + PW, fz = D, top = H + 0.16, g = new T.Group();
+    const add = (geo, mat, x, y, z, par = g) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.userData.keep = 1; m.castShadow = false; m.receiveShadow = true; par.add(m); return m; };
+    // 문 안쪽 (열리면 보이는 금빛 승강기 방)
+    add(new T.PlaneGeometry(W, H), LM.cab, 0, H / 2, 0.03);
+    for (const s of [-1, 1]) { const p = add(new T.PlaneGeometry(fz - 0.2, H), LM.cab, s * W / 2, H / 2, (fz - 0.2) / 2 + 0.03); p.rotation.y = -s * Math.PI / 2; }
+    { const c = add(new T.PlaneGeometry(W, fz - 0.17), LM.lamp, 0, H - 0.01, (fz - 0.17) / 2 + 0.03); c.rotation.x = Math.PI / 2; }
+    { const f = add(new T.PlaneGeometry(W, fz - 0.17), LM.cabFloor, 0, 0.015, (fz - 0.17) / 2 + 0.03); f.rotation.x = -Math.PI / 2; }
+    // 바깥 몸체: 양옆 문 주머니(붉은 옻칠 판 + 창살 창) · 옆면 · 위 덮개
     for (const s of [-1, 1]) {
-      const E = new T.Group(); E.position.set(s * GAL_LX, 0, FT.half + 0.02); FG.add(E); const eh = 3.0, ew = 2.2;
-      const add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); E.add(m); return m; };
-      add(new T.BoxGeometry(ew + 0.36, eh + 0.3, 0.14), GM.gold, 0, (eh + 0.3) / 2, 0.07);
-      for (const sx of [-1, 1]) add(new T.BoxGeometry(ew / 2 - 0.08, eh - 0.08, 0.06), GM.bronzeG, sx * (ew / 4 + 0.01), eh / 2, 0.16);
-      add(new T.BoxGeometry(0.03, eh - 0.08, 0.07), GM.black, 0, eh / 2, 0.17);
-      add(new T.BoxGeometry(ew + 0.7, 0.22, 0.4), GM.red, 0, eh + 0.41, 0.2); add(new T.BoxGeometry(ew + 0.8, 0.06, 0.46), GM.gold, 0, eh + 0.55, 0.22);
-      const bx = -s * (ew / 2 + 0.42); add(new T.BoxGeometry(0.5, 0.5, 0.05), GM.lacq, bx, 1.3, 0.04); add(new T.PlaneGeometry(0.42, 0.42), tex2mat(galArrowTex(1), 1.0, { transparent: true }), bx, 1.3, 0.075);
-      const hb = add(new T.BoxGeometry(ew + 1.4, eh, 0.9), M.hit, -s * 0.3, eh / 2, 0.4); pickables.push({ mesh: hb, kind: 'lift', dir: 1, fl: 1, side: s });
+      const px = s * (W / 2 + 0.05 + PW / 2);
+      add(new T.BoxGeometry(PW, top, 0.08), LM.panel, px, top / 2, fz - 0.04);
+      add(new T.BoxGeometry(0.08, top, fz - 0.08), LM.lacq, s * (hw + 0.01), top / 2, (fz - 0.08) / 2);
+      add(new T.BoxGeometry(0.12, 0.1, fz + 0.06), LM.gold, s * (hw + 0.02), 0.05, (fz + 0.06) / 2 - 0.02);
+      add(new T.BoxGeometry(PW + 0.06, 0.1, 0.12), LM.gold, px, 0.05, fz + 0.02);
+      // 문틀 기둥 (금 · 두 겹)
+      add(new T.BoxGeometry(0.2, H + 0.04, 0.2), LM.gold, s * (W / 2 + 0.1), (H + 0.04) / 2, fz + 0.03);
+      add(new T.BoxGeometry(0.05, H - 0.1, 0.24), LM.goldD, s * (W / 2 + 0.02), H / 2, fz + 0.03);
+      add(new T.BoxGeometry(0.3, 0.2, 0.26), LM.gold, s * (W / 2 + 0.1), 0.1, fz + 0.04);
+      // 벽 등 (옆판 위쪽)
+      add(new T.BoxGeometry(0.16, 0.36, 0.06), LM.lamp, px, H - 0.42, fz + 0.03); add(new T.BoxGeometry(0.22, 0.05, 0.1), LM.gold, px, H - 0.21, fz + 0.03); add(new T.BoxGeometry(0.22, 0.05, 0.1), LM.gold, px, H - 0.63, fz + 0.03);
+    }
+    add(new T.BoxGeometry(hw * 2 + 0.1, 0.1, fz + 0.1), LM.gold, 0, top + 0.05, (fz + 0.1) / 2 - 0.02);
+    // 상인방: 옻칠 보 + 단청 띠 + 금 테 · 가운데 층 표시 메달
+    const ly = H + 0.04, bw = hw * 2 + 0.3;
+    add(new T.BoxGeometry(bw, 0.5, 0.3), LM.lacq, 0, top + 0.1 + 0.25, fz - 0.06);
+    { const b = add(new T.PlaneGeometry(bw - 0.1, 0.34), danMat(Math.max(2, Math.round(bw * 1.6))), 0, top + 0.35, fz + 0.095); b.renderOrder = 1; }
+    for (const y of [top + 0.1, top + 0.6]) add(new T.BoxGeometry(bw + 0.08, 0.05, 0.34), LM.gold, 0, y + 0.012, fz - 0.06);
+    void ly;
+    const dial = { n: o.floor, d: 0 }, dt = liftDialTex(() => dial.n, () => dial.d); dt.wrapS = dt.wrapT = T.ClampToEdgeWrapping; if (o.lr) o.lr.push(() => dt.userData.redraw());
+    { const rim = add(new T.CylinderGeometry(0.33, 0.33, 0.07, 40), LM.gold, 0, top + 0.35, fz + 0.14); rim.rotation.x = Math.PI / 2;
+      const face = add(new T.CircleGeometry(0.29, 40), new T.MeshBasicMaterial({ map: dt, transparent: true, toneMapped: false }), 0, top + 0.35, fz + 0.18); face.renderOrder = 2; }
+    // 처마 (청록 유리기와) + 공포 (금 받침)
+    if (o.roof !== false) { const rw = bw + 0.9, rf = add(roofGeo(rw, 1.3, 0.5, { ridge: rw - 1.3, lift: 0.28 }), LM.roof, 0, top + 0.64, fz - 0.3); void rf;
+      const n = Math.max(4, Math.round(bw / 0.42)); for (let i = 0; i <= n; i++) { const x = -bw / 2 + (i * bw) / n; add(new T.BoxGeometry(0.12, 0.08, 0.3), LM.gold, x, top + 0.66, fz + 0.04); add(new T.BoxGeometry(0.2, 0.05, 0.14), LM.goldD, x, top + 0.72, fz + 0.12); } }
+    // 부름 단추판 (오른쪽 주머니 판 위): 옻칠 판 + 금 테 + 둥근 놋쇠 단추 (▲ ▼)
+    const bx = W / 2 + 0.05 + PW / 2, btnGlow = LM.glow.clone(); btnGlow.userData.shared = false;
+    add(new T.BoxGeometry(0.3, 0.56, 0.04), LM.lacq, bx, 1.25, fz + 0.02); add(new T.BoxGeometry(0.34, 0.6, 0.03), LM.gold, bx, 1.25, fz + 0.005);
+    for (const [dir, y] of [[1, 1.37], [-1, 1.13]]) {
+      if (o.only && o.only !== dir) continue;
+      const ring = add(new T.TorusGeometry(0.075, 0.012, 8, 28), btnGlow, bx, y, fz + 0.05); void ring;
+      const b = add(new T.CylinderGeometry(0.062, 0.066, 0.035, 28), LM.gold, bx, y, fz + 0.055); b.rotation.x = Math.PI / 2;
+      const ar = add(new T.CircleGeometry(0.05, 24), tex2mat(galArrowTex(dir), 1.0, { transparent: true }), bx, y, fz + 0.074); ar.userData.keep = 1;
+    }
+    // 문 두 짝 (주머니 판 뒤로 미끄러져 열림)
+    const doors = [-1, 1].map((s) => { const d = add(new T.BoxGeometry(dw, H - 0.02, 0.045), [LM.doorBack, LM.doorBack, LM.doorBack, LM.doorBack, LM.door[s < 0 ? 0 : 1], LM.doorBack], s * dw / 2, (H - 0.02) / 2, fz - 0.13); d.castShadow = false; return d; });
+    let cur = 0;
+    const open = (k) => { cur = k; doors.forEach((d, i) => { const s = i ? 1 : -1; d.position.x = s * (dw / 2 + k * (dw - 0.06)); }); };
+    open(0);
+    return { g, open, get k() { return cur; }, D: fz + 0.2, hw: hw + 0.1, H, glow: btnGlow, dial, dialTex: dt };
+  }
+  // ---------- 승강기 안 (따로 그리는 작은 장면) ----------
+  function rideBuild() {
+    if (RIDE.scene) return;
+    const GM = galMats(), LM = liftMats(GM), s = new T.Scene(); s.background = new T.Color(0x0c0504);
+    const W = 2.6, D = 2.4, H = 2.75, DW = 1.3, DH = 2.25, zf = -D / 2;
+    const add = (geo, mat, x, y, z, par = s) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); par.add(m); return m; };
+    s.add(new T.HemisphereLight(0xfff0d8, 0x3a2418, 0.9));
+    const pl = new T.PointLight(0xffd8a0, 9, 9, 1.6); pl.position.set(0, H - 0.3, 0.1); s.add(pl); RIDE.light = pl;
+    const pl2 = new T.PointLight(0xffc080, 3, 6, 2); pl2.position.set(0, 1.4, 0.9); s.add(pl2);
+    // 바닥 · 천장(우물반자 + 가운데 둥근 등)
+    { const f = add(new T.PlaneGeometry(W, D), LM.cabFloor, 0, 0, 0); f.rotation.x = -Math.PI / 2; }
+    { const ct = cofferTex(); ct.repeat.set(2, 2); const c = add(new T.PlaneGeometry(W, D), new T.MeshStandardMaterial({ map: ct, roughness: 0.6, emissive: 0x3a2410, emissiveIntensity: 0.5 }), 0, H, 0); c.rotation.x = Math.PI / 2;
+      const lp = add(new T.CylinderGeometry(0.42, 0.42, 0.04, 40), LM.lamp, 0, H - 0.03, 0); void lp; const rg = add(new T.TorusGeometry(0.46, 0.025, 8, 48), LM.gold, 0, H - 0.04, 0); rg.rotation.x = Math.PI / 2; }
+    // 벽: 옆 · 뒤 = 옻칠 판 (창살 창) + 금 테 · 손잡이
+    const panelRow = (cx, cz, ry, len) => { const n = Math.max(1, Math.round(len / 0.95)), pw = len / n; const G = new T.Group(); G.position.set(cx, 0, cz); G.rotation.y = ry; s.add(G);
+      add(new T.PlaneGeometry(len, H), LM.lacq, 0, H / 2, 0, G);
+      for (let i = 0; i < n; i++) { const x = -len / 2 + pw * (i + 0.5); add(new T.PlaneGeometry(pw - 0.12, H - 0.5), LM.panel, x, H / 2 + 0.05, 0.012, G); add(new T.BoxGeometry(0.05, H, 0.05), LM.gold, -len / 2 + pw * i, H / 2, 0.02, G); }
+      add(new T.BoxGeometry(len, 0.08, 0.06), LM.gold, 0, 0.04, 0.03, G); add(new T.BoxGeometry(len, 0.08, 0.06), LM.gold, 0, H - 0.04, 0.03, G);
+      // 손잡이 (금 관)
+      const rail = add(new T.CylinderGeometry(0.025, 0.025, len - 0.3, 12), LM.gold, 0, 0.95, 0.09, G); rail.rotation.z = Math.PI / 2;
+      for (const x of [-len / 2 + 0.25, len / 2 - 0.25]) { const b = add(new T.CylinderGeometry(0.015, 0.015, 0.08, 8), LM.gold, x, 0.95, 0.05, G); b.rotation.x = Math.PI / 2; }
+    };
+    panelRow(0, D / 2, Math.PI, W); panelRow(-W / 2, 0, Math.PI / 2, D); panelRow(W / 2, 0, -Math.PI / 2, D);
+    // 앞벽 (문 구멍) + 문틀 + 층 표시 + 버튼판
+    { const sw = (W - DW) / 2; for (const sx of [-1, 1]) add(new T.BoxGeometry(sw, H, 0.12), LM.lacq, sx * (DW / 2 + sw / 2), H / 2, zf);
+      add(new T.BoxGeometry(DW, H - DH, 0.12), LM.lacq, 0, DH + (H - DH) / 2, zf);
+      for (const sx of [-1, 1]) add(new T.BoxGeometry(0.1, DH + 0.05, 0.16), LM.gold, sx * (DW / 2 + 0.05), (DH + 0.05) / 2, zf + 0.02);
+      add(new T.BoxGeometry(DW + 0.2, 0.1, 0.16), LM.gold, 0, DH + 0.05, zf + 0.02); }
+    // 문 (안쪽 면도 금 부조)
+    const doors = [-1, 1].map((sx) => add(new T.BoxGeometry(DW / 2 + 0.02, DH, 0.05), [LM.doorBack, LM.doorBack, LM.doorBack, LM.doorBack, LM.door[sx < 0 ? 0 : 1], LM.doorBack], sx * (DW / 4 + 0.01), DH / 2, zf - 0.09));
+    RIDE.cd = (k) => doors.forEach((d, i) => { const sx = i ? 1 : -1; d.position.x = sx * ((DW / 4 + 0.01) + k * (DW / 2 - 0.05)); });
+    // 문 밖 (열리면 보이는 층의 따뜻한 빛)
+    { const ot = canvasTex(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffe2a8'); gr.addColorStop(0.5, '#ffd28a'); gr.addColorStop(1, '#8a4a26'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+      RIDE.outM = new T.MeshBasicMaterial({ map: ot, toneMapped: false, color: 0xffffff }); add(new T.PlaneGeometry(DW + 0.6, DH + 0.4), RIDE.outM, 0, DH / 2, zf - 0.35); }
+    // 층 표시판 (문 위): 층 숫자 · 화살표 · 층 이름
+    RIDE.ind = canvasTexHi(512, 128, (g, w, h) => {
+      g.fillStyle = '#160402'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c070'; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
+      g.textBaseline = 'middle'; g.shadowColor = 'rgba(255,170,70,.9)'; g.shadowBlur = 16; g.fillStyle = '#ffd68a';
+      const d = RIDE.dir; if (d) { g.beginPath(); const x = 62, y = h / 2; if (d > 0) { g.moveTo(x, y - 26); g.lineTo(x + 22, y + 10); g.lineTo(x - 22, y + 10); } else { g.moveTo(x, y + 26); g.lineTo(x + 22, y - 10); g.lineTo(x - 22, y - 10); } g.fill(); }
+      g.textAlign = 'center'; g.font = `700 84px ${fst()}`; g.fillText(String(RIDE.shown), 150, h / 2 + 4);
+      g.shadowBlur = 0; g.textAlign = 'left'; g.fillStyle = '#f2dcae'; let fs = 34; g.font = `600 ${fs}px ${fst()}`; const nm = rideFloorName(RIDE.shown); while (g.measureText(nm).width > w - 230 && fs > 18) { fs -= 2; g.font = `600 ${fs}px ${fst()}`; } g.fillText(nm, 210, h / 2 + 2);
+    });
+    add(new T.PlaneGeometry(0.96, 0.24), new T.MeshBasicMaterial({ map: RIDE.ind, toneMapped: false }), 0, DH + 0.27, zf + 0.07);
+    // 층 버튼판 (문 오른쪽 벽): 놋쇠 판 + 둥근 단추 7개 (아래 1층 → 위 7층) + 열림/닫힘
+    const BP = new T.Group(); BP.position.set(DW / 2 + 0.36, 1.3, zf + 0.07); s.add(BP);
+    add(new T.BoxGeometry(0.46, 1.34, 0.03), LM.gold, 0, 0, 0, BP); add(new T.BoxGeometry(0.4, 1.28, 0.02), LM.lacq, 0, 0, 0.02, BP);
+    const btns = [];
+    for (let n = 1; n <= 7; n++) {
+      const y = -0.5 + (n - 1) * 0.165, bt = canvasTexHi(64, 64, (g, w, h) => { const on = RIDE.sel === n, here = RIDE.shown === n && !RIDE.busyMove; const gr = g.createRadialGradient(w * 0.38, h * 0.34, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, on ? '#fff4c8' : '#ffe6a6'); gr.addColorStop(0.65, on ? '#ffc048' : '#c9963e'); gr.addColorStop(1, '#6a4410'); g.fillStyle = gr; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 1, 0, Math.PI * 2); g.fill(); if (on) { g.strokeStyle = '#fff6d8'; g.lineWidth = 3; g.stroke(); } g.fillStyle = on ? '#5a1406' : here ? '#7a1a08' : '#3a1208'; g.font = `700 34px ${fst()}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), w / 2, h / 2 + 2); });
+      const m = add(new T.CircleGeometry(0.066, 32), new T.MeshStandardMaterial({ map: bt, emissive: 0xffffff, emissiveMap: bt, emissiveIntensity: 0.35, roughness: 0.3, metalness: 0.4 }), 0.0, y, 0.04, BP); m.userData.floor = n;
+      const ring = add(new T.TorusGeometry(0.072, 0.009, 8, 32), LM.gold, 0, y, 0.035, BP); void ring;
+      btns.push({ n, m, tex: bt });
+    }
+    RIDE.btns = btns;
+    RIDE.redrawBtns = () => { for (const b of btns) { b.tex.userData.redraw(); b.m.material.emissiveIntensity = RIDE.sel === b.n ? 1.1 : 0.35; } };
+    RIDE.scene = s; RIDE.cam = new T.PerspectiveCamera(60, 1, 0.05, 30);
+    RIDE.eye = new T.Vector3(-0.55, 1.55, 1.08); RIDE.tgt = new T.Vector3(0.24, 1.5, zf);
+  }
+  // ---------- 화면 (덮개 · 안내 · 내리기) ----------
+  function rideUI() {
+    if (RIDE.el) return RIDE.el;
+    const el = document.createElement('div'); el.id = 't5Ride';
+    el.innerHTML = '<style>#t5Ride{position:fixed;inset:0;z-index:2147482990;display:none;touch-action:none;font-family:var(--t5f,serif);user-select:none;-webkit-user-select:none}#t5Ride .fd{position:absolute;inset:0;background:#0a0302;opacity:0;transition:opacity .38s ease;pointer-events:none}#t5Ride .tp{position:absolute;left:50%;top:max(14px,3vh);transform:translate(-50%,-8px);opacity:0;transition:.4s;padding:10px 20px;border-radius:999px;background:linear-gradient(180deg,rgba(70,22,14,.95),rgba(34,10,6,.95));border:1px solid #d9a84a;color:#ffe3a0;font-size:15px;font-weight:600;letter-spacing:.02em;box-shadow:0 8px 24px rgba(0,0,0,.5);white-space:nowrap;pointer-events:none}#t5Ride .tp.on{opacity:1;transform:translate(-50%,0)}#t5Ride .ex{position:absolute;left:50%;bottom:max(18px,4vh);transform:translateX(-50%);opacity:0;transition:.4s;padding:11px 30px;border-radius:999px;border:1px solid #d9a84a;background:linear-gradient(180deg,#5a1a10,#2a0a06);color:#ffe3a0;font:inherit;font-size:15px;font-weight:600;letter-spacing:.04em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:none}#t5Ride .ex.on{opacity:1;pointer-events:auto}</style><div class="fd"></div><div class="tp"></div><button class="ex"></button>';
+    document.body.append(el);
+    const stop = (e) => e.stopPropagation();
+    for (const ev of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'wheel', 'mousedown', 'mouseup', 'pointermove']) el.addEventListener(ev, stop);
+    el.querySelector('.ex').addEventListener('click', () => { if (RIDE.wait) RIDE.wait(0); });
+    el.addEventListener('pointerdown', (e) => { RIDE.pd = { x: e.clientX, y: e.clientY }; });
+    el.addEventListener('pointermove', (e) => { if (!RIDE.on || !RIDE.wait) return; const n = rideHit(e.clientX, e.clientY); el.style.cursor = n ? 'pointer' : 'default'; });
+    el.addEventListener('pointerup', (e) => { if (!RIDE.on || !RIDE.wait || !RIDE.pd) return; if (Math.hypot(e.clientX - RIDE.pd.x, e.clientY - RIDE.pd.y) > 10) return; const n = rideHit(e.clientX, e.clientY); if (n) RIDE.wait(n); });
+    return (RIDE.el = el);
+  }
+  const rideRay = new T.Raycaster(), rideNdc = new T.Vector2();
+  function rideHit(x, y) {
+    if (!RIDE.btns) return 0; const r = cv.getBoundingClientRect(); rideNdc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); rideRay.setFromCamera(rideNdc, RIDE.cam);
+    // 손가락으로 누르기 쉽게: 단추 둘레를 넉넉히 (가장 가까운 단추)
+    let best = 0, bd = 1e9; const p = new T.Vector3();
+    for (const b of RIDE.btns) { b.m.getWorldPosition(p); const d = rideRay.ray.distanceSqToPoint(p); if (d < bd) { bd = d; best = b.n; } }
+    return bd < 0.09 * 0.09 ? best : 0;
+  }
+  // ---------- 소리 (짧은 합성음 · 파일 없음) ----------
+  function rideAudio() {
+    if (RIDE.au === false) return null;
+    try { if (!RIDE.au) { const A = window.AudioContext || window.webkitAudioContext; RIDE.au = A ? new A() : false; } if (RIDE.au && RIDE.au.state === 'suspended') RIDE.au.resume(); } catch (e) { RIDE.au = false; }
+    return RIDE.au || null;
+  }
+  function rideDing() { const a = rideAudio(); if (!a) return; const t = a.currentTime; for (const [f, dt, v] of [[1318.5, 0, 0.09], [1046.5, 0.42, 0.08]]) { for (const [m, k] of [[1, 1], [2.01, 0.18], [3.02, 0.06]]) { const o = a.createOscillator(), gn = a.createGain(); o.type = 'sine'; o.frequency.value = f * m; gn.gain.setValueAtTime(0, t + dt); gn.gain.linearRampToValueAtTime(v * k, t + dt + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t + dt + 1.6); o.connect(gn).connect(a.destination); o.start(t + dt); o.stop(t + dt + 1.7); } } }
+  function rideWhoosh(dur = 1.0, v = 0.05) { const a = rideAudio(); if (!a) return; const t = a.currentTime, n = Math.floor(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const sr = a.createBufferSource(); sr.buffer = b; const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(1100, t + dur); f.Q.value = 0.8; const gn = a.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + dur * 0.3); gn.gain.linearRampToValueAtTime(0, t + dur); sr.connect(f).connect(gn).connect(a.destination); sr.start(t); }
+  function rideHum(on) {
+    const a = rideAudio(); if (!a) return; const t = a.currentTime;
+    if (on && !RIDE.hum) { const o = a.createOscillator(), o2 = a.createOscillator(), f = a.createBiquadFilter(), gn = a.createGain(); o.type = 'sawtooth'; o.frequency.value = 52; o2.type = 'sine'; o2.frequency.value = 104; f.type = 'lowpass'; f.frequency.value = 240; gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(0.045, t + 0.6); o.connect(f); o2.connect(f); f.connect(gn).connect(a.destination); o.start(); o2.start(); RIDE.hum = { o, o2, gn }; }
+    else if (!on && RIDE.hum) { const h = RIDE.hum; RIDE.hum = null; h.gn.gain.cancelScheduledValues(t); h.gn.gain.setValueAtTime(h.gn.gain.value, t); h.gn.gain.linearRampToValueAtTime(0, t + 0.5); h.o.stop(t + 0.6); h.o2.stop(t + 0.6); }
+  }
+  function rideTick() { const a = rideAudio(); if (!a) return; const t = a.currentTime, o = a.createOscillator(), gn = a.createGain(); o.type = 'triangle'; o.frequency.value = 2100; gn.gain.setValueAtTime(0.025, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); o.connect(gn).connect(a.destination); o.start(t); o.stop(t + 0.1); }
+  // ---------- 시간 흐름 ----------
+  function rideTween(dur, fn) { return new Promise((res) => { RIDE.tw.push({ t: 0, d: Math.max(0.001, dur), fn, res }); }); }
+  const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+  function rideStep(dt) { if (!RIDE.tw.length) return; for (const w of RIDE.tw.slice()) { w.t = Math.min(w.d, w.t + dt); w.fn(ease(w.t / w.d), w.t / w.d); if (w.t >= w.d) { RIDE.tw.splice(RIDE.tw.indexOf(w), 1); w.res(); } } }
+  const rideSleep = (s) => rideTween(s, () => {});
+  function rideFade(on, dur = 0.38) { const f = rideUI().querySelector('.fd'); f.style.transition = `opacity ${dur}s ease`; f.style.opacity = on ? '1' : '0'; return rideSleep(dur + 0.02); }
+  function rideTop(txt) { const t = rideUI().querySelector('.tp'); if (txt) { t.textContent = txt; t.classList.add('on'); } else t.classList.remove('on'); }
+  function rideExitBtn(on) { const b = rideUI().querySelector('.ex'); b.textContent = '🚪 ' + rideTx('exit'); b.classList.toggle('on', !!on); }
+  // 그 층 승강기 입구 (1층: 양옆 둘 중 side, 위층: 남쪽 벽 가운데) → 세계 좌표 · 문 앞 서는 자리 · 바라보는 방향
+  function rideSpot(fl, side) {
+    if (fl === 1) { const P = GAL.p1?.[side > 0 ? 1 : 0]; if (!P) return null; const lx = side * GAL_LX, lz = FT.half + 0.02 + P.D + 0.75, [x, z] = fWorld(lx, lz); return { P, x, z, yaw: 0 }; }
+    const P = GAL.pU; if (!P) return null; const L = GAL.TI[fl - 1], [x, z] = fWorld(0, GAL.lz + L.d / 2 - 0.06 - P.D - 0.75); return { P, x, z, yaw: Math.PI };
+  }
+  async function rideStart(side) {
+    if (RIDE.busy || !GAL.TI) return; RIDE.busy = true;
+    const from = GAL.cur || 1; if (from === 1) GAL.side = side || GAL.side || -1;
+    const el = rideUI(); el.style.display = 'block'; rideAudio(); rideBuild();
+    try {
+      // 1) 문 앞으로 걸어가며 문이 열림 (부름 단추 불 켜짐)
+      const sp = rideSpot(from, GAL.side); const x0 = player.x, z0 = player.z;
+      if (sp) { sp.P.glow.emissiveIntensity = 1.6; setLook(sp.yaw, 0.05); rideWhoosh(0.9, 0.035); rideDing(); await rideTween(0.95, (k) => { player.x = x0 + (sp.x - x0) * k; player.z = z0 + (sp.z - z0) * k; sp.P.open(Math.min(1, k * 1.2)); }); }
+      await rideFade(true, 0.32);
+      // 2) 승강기 안
+      RIDE.from = from; RIDE.shown = from; RIDE.dir = 0; RIDE.sel = 0; RIDE.busyMove = false; RIDE.ind.userData.redraw(); RIDE.redrawBtns(); RIDE.cd(1); RIDE.outM.color.setHex(0xffffff); RIDE.look = 0;
+      if (sp) { sp.P.open(0); sp.P.glow.emissiveIntensity = 0.25; }
+      RIDE.on = true; await rideFade(false, 0.45);
+      rideWhoosh(1.1, 0.04); await rideTween(1.1, (k) => RIDE.cd(1 - k));
+      rideTop(rideTx('title')); rideExitBtn(true);
+      const to = await new Promise((res) => { RIDE.wait = (n) => { RIDE.wait = null; res(n); }; });
+      rideTop(''); rideExitBtn(false);
+      if (!to || to === from) {
+        // 내리기: 문 열고 그 자리로
+        rideWhoosh(1.0, 0.04); await rideTween(1.0, (k) => RIDE.cd(k)); await rideFade(true, 0.3); RIDE.on = false;
+        if (sp) { player.x = sp.x; player.z = sp.z; setLook(sp.yaw + Math.PI, 0); sp.P.open(1); } camInit = false;
+        if (sp) { const fx = -Math.sin(sp.yaw + Math.PI), fz = -Math.cos(sp.yaw + Math.PI), bx = player.x, bz = player.z, WD = 1.5; rideFade(false, 0.4); await rideTween(1.0, (k) => { player.x = bx + fx * WD * k; player.z = bz + fz * WD * k; }); rideWhoosh(0.9, 0.03); await rideTween(0.9, (k) => sp.P.open(1 - k)); } else await rideFade(false, 0.4);
+        return;
+      }
+      // 3) 이동: 단추 불 · 층 표시 · 흔들림 · 소리
+      RIDE.sel = to; RIDE.redrawBtns(); rideTick(); await rideSleep(0.35);
+      RIDE.dir = Math.sign(to - from); RIDE.busyMove = true; RIDE.ind.userData.redraw(); rideHum(true);
+      const n = Math.abs(to - from), per = 0.85, total = 0.7 + n * per;
+      let last = from;
+      await rideTween(total, (k, lin) => {
+        const p = Math.min(n, Math.max(0, (lin * total - 0.35) / per)), fl = from + RIDE.dir * Math.round(p);
+        if (fl !== last) { last = fl; RIDE.shown = fl; RIDE.ind.userData.redraw(); rideTick(); }
+        const a = lin < 0.15 ? Math.sin((lin / 0.15) * Math.PI) : lin > 0.85 ? -Math.sin(((lin - 0.85) / 0.15) * Math.PI) : 0;
+        RIDE.bob = -a * 0.035 * RIDE.dir; RIDE.shake = lin > 0.05 && lin < 0.95 ? 0.0025 : 0;
+      });
+      RIDE.bob = 0; RIDE.shake = 0; RIDE.shown = to; RIDE.dir = 0; RIDE.busyMove = false; RIDE.sel = 0; RIDE.ind.userData.redraw(); RIDE.redrawBtns(); rideHum(false);
+      rideDing(); await rideSleep(0.5);
+      // 4) 도착: 문이 열리며 빛 → 그 층으로
+      rideWhoosh(1.1, 0.04); await rideTween(1.1, (k) => RIDE.cd(k)); await rideSleep(0.2);
+      await rideFade(true, 0.32); RIDE.on = false;
+      galGo(to);
+      const sp2 = rideSpot(to, GAL.side);
+      if (sp2) { player.x = sp2.x; player.z = sp2.z; setLook(sp2.yaw + Math.PI, 0); sp2.P.open(1); }
+      camInit = false;
+      if (sp2) { const fx = -Math.sin(sp2.yaw + Math.PI), fz = -Math.cos(sp2.yaw + Math.PI), bx = player.x, bz = player.z, WD = 1.5; rideFade(false, 0.5); await rideTween(1.0, (k) => { player.x = bx + fx * WD * k; player.z = bz + fz * WD * k; }); rideWhoosh(0.9, 0.03); await rideTween(0.9, (k) => sp2.P.open(1 - k)); } else await rideFade(false, 0.5);
+    } finally {
+      RIDE.on = false; RIDE.wait = null; rideHum(false); rideTop(''); rideExitBtn(false); RIDE.busy = false; RIDE.bob = 0; RIDE.shake = 0;
+      const f = el.querySelector('.fd'); f.style.opacity = '0'; setTimeout(() => { if (!RIDE.busy) el.style.display = 'none'; }, 450);
+    }
+  }
+  function rideAbort() { if (!RIDE.busy) return; RIDE.tw.forEach((w) => w.res()); RIDE.tw = []; if (RIDE.wait) RIDE.wait(0); RIDE.on = false; rideHum(false); }
+  function rideRender(dt, now) {
+    const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight, c = RIDE.cam, a = w / h;
+    const fov = a < 0.8 ? 86 : a < 1.2 ? 70 : 62; if (Math.abs(c.aspect - a) > 1e-3 || Math.abs(c.fov - fov) > 0.01) { c.aspect = a; c.fov = fov; c.updateProjectionMatrix(); }
+    const t = now * 0.001, sh = RIDE.shake;
+    // 세로 화면: 버튼판이 잘 보이게 조금 더 오른쪽 · 뒤로
+    const ex = a < 0.8 ? 0.25 : RIDE.eye.x, ez = a < 0.8 ? 1.12 : RIDE.eye.z;
+    c.position.set(ex + Math.sin(t * 37) * sh, RIDE.eye.y + RIDE.bob + Math.sin(t * 53) * sh, ez);
+    c.lookAt(a < 0.8 ? 0.3 : RIDE.tgt.x, (a < 0.8 ? 1.45 : RIDE.tgt.y) + RIDE.bob * 0.6, RIDE.tgt.z);
+    if (RIDE.light) RIDE.light.intensity = 9 + Math.sin(t * 2.1) * 0.3;
+    renderer.render(RIDE.scene, c);
+  }
+  // 1층 정면 양옆 금빛 승강기 (누르면 승강기에 탐)
+  function galInit(lz, TI) {
+    GAL.lz = lz; GAL.TI = TI; const GM = galMats(); GAL.p1 = [];
+    for (const s of [-1, 1]) {
+      const P = liftPortal(GM, { w: 1.5, h: 2.7, d: 0.5, floor: 1, only: 1, lr: LANG_REDRAW });
+      P.g.position.set(s * GAL_LX, 0, FT.half + 0.02); FG.add(P.g); GAL.p1.push(P);
+      const hb = new T.Mesh(new T.BoxGeometry(P.hw * 2, P.H + 0.8, P.D + 0.8), M.hit); hb.position.set(0, (P.H + 0.8) / 2, (P.D + 0.8) / 2); P.g.add(hb);
+      pickables.push({ mesh: hb, kind: 'lift', dir: 1, fl: 1, side: s });
     }
   }
   function galTick(t) {
@@ -4110,7 +4436,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       if (!p) continue;
       // 누각 전시관 · 승강기 (위층에 있으면 바깥 것은 무시)
       if (GAL.cur && p.kind !== 'lift' && p.kind !== 'exhibit') continue;
-      if (p.kind === 'lift') { if (p.fl !== (GAL.cur || 1)) continue; if (h.distance > 16) return false; if (p.side) GAL.side = p.side; galGo((GAL.cur || 1) + p.dir); return true; }
+      if (p.kind === 'lift') { if (p.fl !== (GAL.cur || 1)) continue; if (h.distance > 16) return false; if (p.side) GAL.side = p.side; rideStart(p.side || GAL.side); return true; }
       if (p.kind === 'exhibit') { if (p.fl !== GAL.cur) continue; if (h.distance > 14) return false; if (GAL_INFO[p.key]) galZoomOpen(p.item || p.key, p.key); return true; }
       if (p.kind === 'niche') {
         if (h.distance > 18) return false;
@@ -4146,7 +4472,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       selMarker && (selMarker.visible = false);
       deskView(null); facBarSet('');
     }
+    if (!on) rideAbort();
     active = !!on;
+    if (active) t5Fonts();
     document.body.classList.toggle('lh-theme5-on', active);
   }
   function drive(f, s, speed, yaw, pitch) { input.f = f; input.s = s; input.speed = speed; input.yaw = yaw; input.pitch = pitch; }
@@ -4227,7 +4555,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     facKey = k;
     if (!facBar && id) {
       const st = document.createElement('style');
-      st.textContent = '#t5FacBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:30;display:flex;gap:8px}#t5FacBar[hidden]{display:none}#t5FacBar button{padding:9px 16px;border-radius:999px;border:1px solid #f3c48a;background:#f3c48a;color:#3a1712;font:600 13px/1.2 "Pretendard",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(30,10,10,.35)}';
+      st.textContent = '#t5FacBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:30;display:flex;gap:8px}#t5FacBar[hidden]{display:none}#t5FacBar button{padding:9px 16px;border-radius:999px;border:1px solid #f3c48a;background:#f3c48a;color:#3a1712;font:600 13px/1.2 var(--t5f,serif);cursor:pointer;box-shadow:0 6px 18px rgba(30,10,10,.35)}';
       document.head.append(st);
       facBar = document.createElement('div'); facBar.id = 't5FacBar'; facBar.hidden = true; facBar.innerHTML = '<button type="button"></button>';
       facBar.addEventListener('click', (e) => { e.stopPropagation(); const f = facBar.dataset.id; if (f) onFacility(f); });
@@ -4251,6 +4579,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (!built || holdRender) return;
     if (!mapReady) { renderer.render(scene, camera); return; }
     dt = Math.min(dt, 0.1);
+    rideStep(dt);
+    if (RIDE.on) { rideRender(dt, now); return; }
     if (ZOOM.on) { zoomRender(dt); return; }
     const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
     if (Math.abs(camera.aspect - w / h) > 1e-3) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
@@ -4309,7 +4639,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     setWhere(whereName());
     facBarSet(facNear());
     showTick();
-    { const li = langIdx(); if (li !== lastLang) { if (lastLang >= 0) for (const f of LANG_REDRAW) { try { f(); } catch (e) { void e; } } lastLang = li; } }
+    { const li = langIdx(); if (li !== lastLang) { if (lastLang >= 0) for (const f of LANG_REDRAW) { try { f(); } catch (e) { void e; } } lastLang = li; t5Fonts(); } }
     if (sun.target.position.x !== Math.round(player.x / 4) * 4 || sun.target.position.z !== Math.round(player.z / 4) * 4 || sun.target.position.y !== Math.round(player.y / 4) * 4) placeSun(player.x, player.z);
     { shadowTick++; const mv = Math.abs(player.x - shX) + Math.abs(player.z - shZ) + Math.abs(player.y - shY) > 0.005;
       if (mv ? shadowTick % 2 === 0 : shadowTick % 30 === 0) { renderer.shadowMap.needsUpdate = true; shX = player.x; shZ = player.z; shY = player.y; } }
@@ -4344,7 +4674,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     sp.renderOrder = 999; sp.position.set(x, y, z); sp.scale.set(s, s * 144 / 768, 1); sp.userData = { key, on: false };
     const draw = () => {
       const t = textFn(), on = sp.userData.on; g.clearRect(0, 0, 768, 144);
-      let fs = 54; g.font = `700 ${fs}px "Pretendard", system-ui, sans-serif`; while (g.measureText(t).width > 660 && fs > 26) { fs -= 2; g.font = `700 ${fs}px "Pretendard", system-ui, sans-serif`; }
+      let fs = 54; g.font = `700 ${fs}px ${fst()}`; while (g.measureText(t).width > 660 && fs > 26) { fs -= 2; g.font = `700 ${fs}px ${fst()}`; }
       const w = Math.min(750, g.measureText(t).width + 76), x0 = (768 - w) / 2;
       g.fillStyle = on ? 'rgba(248,196,124,.97)' : 'rgba(46,18,14,.88)'; g.strokeStyle = on ? '#fff6dc' : 'rgba(243,196,138,.9)'; g.lineWidth = 6;
       g.beginPath(); g.roundRect ? g.roundRect(x0, 18, w, 108, 54) : g.rect(x0, 18, w, 108); g.fill(); g.stroke();
@@ -4421,7 +4751,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function topView(on) { if (!built) return; if (on) { camera.position.set(0, 520, -8); camera.up.set(0, 0, -1); camera.lookAt(0, 0, -8); } else camera.up.set(0, 1, 0); }
 
   return {
-    get active() { return active; }, setActive, whenReady, galGo: (n) => galGo(n), galZoom: (i, k) => (i ? galZoomOpen(i, k || i) : galZoomClose()), get galFloor() { return GAL.cur; }, spots: CHINA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: LAY, surfaceAt, blocked, topView, deskView, seatList, goSeat,
+    get active() { return active; }, setActive, whenReady, galGo: (n) => galGo(n), ride: (s) => rideStart(s || -1), rideState: () => ({ on: RIDE.on, busy: RIDE.busy, waiting: !!RIDE.wait, shown: RIDE.shown }), ridePress: (n) => RIDE.wait && RIDE.wait(n), galZoom: (i, k) => (i ? galZoomOpen(i, k || i) : galZoomClose()), get galFloor() { return GAL.cur; }, spots: CHINA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: LAY, surfaceAt, blocked, topView, deskView, seatList, goSeat,
     refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; },
     renderOnly: () => { if (!built) return; skyFollow(performance.now() * 0.001); renderer.render(scene, camera); }, get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
     zoneAt, floorAt: surfaceAt,
