@@ -26,7 +26,7 @@
 <div id="toast"></div>
 <script type="module">
 import * as T from './vendor/three.module.js';
-import { createPalaceCourtyard, PALACE } from './src/starlight-theme3-palace.js?v=20261211ap1';
+import { createPalaceCourtyard, PALACE } from './src/starlight-theme3-palace.js?v=20261212k3';
 const cv = document.getElementById('c');
 const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -38,7 +38,7 @@ const notify = (m) => { toast.textContent = m; toast.classList.add('on'); clearT
 const q = new URLSearchParams(location.search);
 const palace = createPalaceCourtyard({ T, renderer, canvas: cv, notify, getZoom: () => zoom, getLook: () => ({ yaw, pitch }), setLook: (y, p) => { yaw = y; pitch = p; }, setWhere: (t) => { const w = document.getElementById('where'); if (w.textContent !== t) w.textContent = t; }, onFacility: (id) => (id === 'desk' ? openDesk() : notify('🧸 추억 공방: 장난감 만들기는 본 사이트(테마 엘리베이터 3층)에서 열려요.')) });
 let desk = null, deskMod = null;
-const deskLoad = () => deskMod || (deskMod = import('./src/theme3-desk.js?v=20261211jp2'));
+const deskLoad = () => deskMod || (deskMod = import('./src/theme3-desk.js?v=20261212k3'));
 function openDesk() { deskLoad().then((m) => { desk = desk || m.createPalaceDesk({ palace, notify }); desk.open(); }).catch((e) => notify('안내데스크를 열지 못했어요: ' + (e?.message || e))); }
 if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20261211jp2').then((m) => m.finishUsaPay(notify));
 palace.setActive(true);
