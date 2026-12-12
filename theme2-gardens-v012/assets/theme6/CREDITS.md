@@ -32,3 +32,29 @@ Rendered 2026-12-11 from our own theme 6 scene (no outside images).
 ## Everything else
 
 Castle, walls, gates, pagoda, Golden Pavilion, torii, bamboo, hot spring, sea, city and the columbarium are built in code (src/starlight-theme6-japan.js). Shared textures reused from earlier themes keep their original credits (Poly Haven CC0, listed in their own folders).
+
+## Keep gallery (2F-6F), added 2026-12-12
+
+- gallery/*.jpg: public-domain paintings and prints from Wikimedia Commons. Full list with links: gallery/CREDITS.md
+- art/*.glb: Japanese artifact replicas made in Tripo from our own text prompts (not scans of real museum objects). Ultra off, PBR on, ~8k faces (12k for complex ones), 1k textures, each under 1.5 MB. No text, logos, crests or flags.
+
+| file | faces | Tripo task |
+|-|-|-|
+| art/woodblock.glb | 11032 | 9d7aa5e0-786a-4de2-ac08-6ffbde03c389 |
+| art/jomon.glb | 11974 | 0badd4a0-83fa-4dba-80af-7b7a503bec93 |
+| art/imari.glb | 7974 | 6ef58821-5420-469b-a998-68a56cb93de5 |
+| art/raku.glb | 7938 | d6ac6757-41f5-4b64-8ebb-b06daa0f0828 |
+| art/makie.glb | 7682 | 50090893-aa10-4abd-8c94-89fa87e47bc9 |
+| art/teaset.glb | 11124 | 02c9cf35-6e9e-4041-8162-5fd8329db8cb |
+| art/yoroi.glb | 11520 | 1e12334a-18d7-425b-bd10-725b694d2d2c |
+| art/kabuto.glb | 7632 | 41410b84-a36b-4b6f-b573-2593ea24e56e |
+| art/katana.glb | 7592 | 79482241-b356-4fe2-94b2-46f57f4950b2 |
+| art/noh.glb | 7732 | d300ef4c-27b6-4ff9-96c1-e5d35db9e69c |
+| art/haniwa.glb | 11870 | 41ada7d4-17ee-4a99-bb91-af311f6e26d1 |
+| art/dotaku.glb | 7702 | 3ec0210d-7c92-42de-abcd-3c6fb1aa396a |
+| art/shamisen.glb | 6996 | 7a3d9d23-2211-4441-b0c8-734430195a7e |
+| art/kakiemon.glb | 7890 | 3197330d-5fe8-4fea-b733-3d8053693122 |
+| art/bizen.glb | 7962 | 99b68303-cd1f-487c-a983-9d0a7576f690 |
+| art/tetsubin.glb | 7996 | 7a91b43f-80fa-4288-a0a3-b4dd07806690 |
+| art/inro.glb | 7526 | b0e22fcc-5dc5-4eca-a5e4-7cd2983a046a |
+| art/taiko.glb | 11884 | fc9b2510-28c6-489e-8344-24f4cf6d70da |
