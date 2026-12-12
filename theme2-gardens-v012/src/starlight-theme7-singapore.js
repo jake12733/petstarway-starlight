@@ -42,10 +42,14 @@ const TXT = {
   shopStaff: ['공방 직원', 'Workshop staff', '工房スタッフ', '工坊人员', '工坊人員', 'Personal del taller', 'Artisan', 'Werkstatt-Team', 'Nhân viên xưởng'],
 };
 const FAC_BTN = {
+  wheel: ['🎡 관람차 타기', '🎡 Ride the Ferris Wheel', '🎡 観覧車に乗る', '🎡 乘坐摩天轮', '🎡 搭乘摩天輪', '🎡 Subir a la noria', '🎡 Monter dans la grande roue', '🎡 Riesenrad fahren', '🎡 Đi vòng quay'],
+  wheelOff: ['🎡 관람차에서 내리기', '🎡 Get Off', '🎡 観覧車を降りる', '🎡 下摩天轮', '🎡 離開摩天輪', '🎡 Bajar de la noria', '🎡 Descendre', '🎡 Aussteigen', '🎡 Xuống vòng quay'],
   shop: ['🧸 장난감 만들기', '🧸 Make a Toy', '🧸 おもちゃを作る', '🧸 制作玩具', '🧸 製作玩具', '🧸 Crear juguete', '🧸 Créer un jouet', '🧸 Spielzeug bauen', '🧸 Làm đồ chơi'],
   desk: ['💁 안내 받기', '💁 Get Help', '💁 案内を受ける', '💁 咨询服务', '💁 諮詢服務', '💁 Pedir ayuda', '💁 Demander de l’aide', '💁 Hilfe erhalten', '💁 Nhận hướng dẫn'],
 };
 const MSG = {
+  wheelOn: ['🎡 관람차 캡슐에 탔어요. 화면을 끌어 둘러볼 수 있고, 내리기를 누를 때까지 계속 돌아요.', '🎡 You boarded a capsule. Drag to look around; it keeps turning until you tap Get Off.', '🎡 観覧車のカプセルに乗りました。ドラッグで見回せます。「降りる」を押すまで回り続けます。', '🎡 已登上摩天轮观景舱。拖动画面即可环顾四周，按“下摩天轮”之前会一直转动。', '🎡 已搭上摩天輪觀景艙。拖曳畫面即可環顧四周，按「離開摩天輪」之前會一直轉動。', '🎡 Subiste a una cápsula. Arrastra para mirar alrededor; seguirá girando hasta que pulses Bajar.', '🎡 Vous êtes dans une cabine. Faites glisser pour regarder autour ; elle tourne jusqu’à ce que vous descendiez.', '🎡 Du sitzt in einer Kabine. Ziehen zum Umschauen – sie dreht sich, bis du Aussteigen tippst.', '🎡 Bạn đã lên cabin. Kéo màn hình để nhìn xung quanh; vòng quay sẽ quay đến khi bạn bấm Xuống.'],
+  wheelOff: ['🎡 관람차에서 내렸어요.', '🎡 You got off the Ferris wheel.', '🎡 観覧車を降りました。', '🎡 已走下摩天轮。', '🎡 已離開摩天輪。', '🎡 Bajaste de la noria.', '🎡 Vous êtes descendu de la grande roue.', '🎡 Du bist aus dem Riesenrad ausgestiegen.', '🎡 Bạn đã xuống vòng quay.'],
   burner: ['🔥 향로: 아이에게 마음을 담아 향을 올리는 곳이에요.', '🔥 Incense burner: offer incense and your thoughts to your pet.', '🔥 香炉:子に想いを込めてお香を上げる場所です。', '🔥 香炉：为毛孩子献上心意和香火的地方。', '🔥 香爐：為毛孩子獻上心意和香火的地方。', '🔥 Incensario: ofrece incienso y tus pensamientos a tu peque.', '🔥 Brûle-parfum : offrez de l’encens et vos pensées à votre compagnon.', '🔥 Räuchergefäß: Räucherwerk und Gedanken für dein Tier.', '🔥 Lư hương: nơi dâng hương và gửi lòng thương nhớ đến bé.'],
   star: ["🌸 별빛 프랜지파니: 별이 된 아이들을 기억하며 일 년 내내 하얀 꽃을 피우는 나무예요. 아래 연꽃 연못은 아이들이 건너간 고요한 바다를 뜻하고, 위의 둥근 유리 천창으로 진짜 밤하늘이 보여요.","🌸 Starlight frangipani: a tree that blooms white all year in memory of our star pets. The lotus pond below stands for the calm sea they crossed, and the round glass skylight above shows the real night sky.","🌸 星明かりのプルメリア:星になった子たちを想い、一年中白い花を咲かせる木です。下の蓮の池は子たちが渡った静かな海を表し、上の丸いガラスの天窓から本物の夜空が見えます。","🌸 星光鸡蛋花：为纪念化作星星的孩子们，一年四季开着白花的树。下方的莲花池象征孩子们渡过的宁静大海，抬头透过圆形玻璃天窗可以看到真正的夜空。","🌸 星光雞蛋花：為紀念化作星星的孩子們，一年四季開著白花的樹。下方的蓮花池象徵孩子們渡過的寧靜大海，抬頭透過圓形玻璃天窗可以看到真正的夜空。","🌸 Frangipani estelar: un árbol que florece en blanco todo el año en memoria de nuestras mascotas estrella. El estanque de lotos simboliza el mar sereno que cruzaron, y por el tragaluz redondo de cristal se ve el cielo nocturno real.","🌸 Frangipanier étoilé : un arbre qui fleurit en blanc toute l’année en mémoire de nos compagnons devenus étoiles. L’étang de lotus symbolise la mer paisible qu’ils ont traversée, et la verrière ronde laisse voir le vrai ciel nocturne.","🌸 Sternenlicht-Frangipani: ein Baum, der das ganze Jahr weiß blüht – in Erinnerung an unsere Sternentiere. Der Lotusteich steht für das stille Meer, das sie überquert haben, und durch das runde Glasoberlicht sieht man den echten Nachthimmel.","🌸 Cây sứ ánh sao: cây nở hoa trắng quanh năm để tưởng nhớ những bé đã hóa thành sao. Hồ sen bên dưới tượng trưng cho biển lặng các bé đã vượt qua, và qua giếng trời kính tròn phía trên có thể ngắm bầu trời đêm thật."],
   incense: ["🙏 선향을 피웠어요. 연기가 아이에게 마음을 전해 줄 거예요.","🙏 Incense lit. Let the smoke carry your heart to your pet.","🙏 お線香をあげました。煙が子に想いを届けてくれます。","🙏 已点上线香，让轻烟把心意带给毛孩子。","🙏 已點上線香，讓輕煙把心意帶給毛孩子。","🙏 Incienso encendido. Que el humo lleve tu cariño a tu mascota.","🙏 Encens allumé. Que la fumée porte votre tendresse à votre compagnon.","🙏 Räucherstäbchen angezündet. Möge der Rauch deine Gedanken zu deinem Tier tragen.","🙏 Đã thắp nhang. Làn khói sẽ gửi tấm lòng bạn đến bé."],
@@ -4606,36 +4610,123 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     infoBox('kinkaku', X, 6, Z, 16, 14, 16);
   }
 
-  // ---------- 대관람차 (천 개의 도리이 자리) ----------
+  // ---------- 대관람차 (2026-12-14 태현님 요청: 고급 디자인 + 테마2처럼 가까이 가서 타기) ----------
+  // 진주빛 흰 강철 삼각 트러스 테 + 금 띠 · 케이블 바퀴살 + 빛 · 금 허브(별) / 테 바깥에 단 유리 캡슐 28개(늘 수평, 금 테 · 남색 바닥 · 의자 · 천장 등)
+  // 남색 대리석 승강장(금 테두리 · 금 난간 · 게이트 · 가로등), 앞뒤 A자 다리(금 고리), 탈 때는 캡슐 안 1인칭 (끌어서 둘러보기)
   function sgFlyer() {
-    const CX = SGL.wheel.x, CZ = SGL.wheel.z, R = 14, HY = 16.8, NP = 28;
+    const CX = SGL.wheel.x, CZ = SGL.wheel.z, R = 14, HY = 18, NP = 28, CR = 1.25, CL = 2.6, CO = 1.7, RO = R + CO, PY = 0.9;
+    const pearl = M.steelW;
+    const goldW = new T.MeshStandardMaterial({ color: 0xe8c475, roughness: 0.25, metalness: 0.9, emissive: 0x8a5c14, emissiveIntensity: 0.55 });
+    const tube = (arr, a, b, r, seg = 6, r2 = r) => { const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length() || 1e-3; const g = new T.CylinderGeometry(r2, r, L, seg, 1, true); g.translate(0, L / 2, 0); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize())); g.translate(a[0], a[1], a[2]); arr.push(g); };
     const W = new T.Group(); W.position.set(CX, HY, CZ); W.name = 't7-wheel'; scene.add(W);
-    const parts = [];
-    for (const zz of [-0.9, 0.9]) { for (const [rr, tt] of [[R, 0.22], [R - 1.3, 0.12]]) { const tg = new T.TorusGeometry(rr, tt, 6, 120); tg.translate(0, 0, zz); parts.push(tg); } }
-    for (let k = 0; k < NP; k++) { const a = (k / NP) * Math.PI * 2; for (const zz of [-0.9, 0.9]) { const cg = new T.CylinderGeometry(0.05, 0.05, R, 4); cg.translate(0, R / 2, 0); cg.rotateZ(a - Math.PI / 2); cg.translate(0, 0, zz); parts.push(cg); } const tie = new T.BoxGeometry(0.12, 0.12, 1.8); tie.translate(Math.cos(a) * R, Math.sin(a) * R, 0); parts.push(tie); const t2 = new T.BoxGeometry(0.1, 0.1, 1.8); t2.translate(Math.cos(a + Math.PI / NP) * (R - 1.3), Math.sin(a + Math.PI / NP) * (R - 1.3), 0); parts.push(t2); }
-    { const hub = new T.CylinderGeometry(1.0, 1.0, 2.6, 18); hub.rotateX(Math.PI / 2); parts.push(hub); }
-    const wm = new T.Mesh(mergeSimple(parts), M.steelW); wm.castShadow = true; W.add(wm);
-    const rim = []; for (let k = 0; k < 120; k++) { const a = (k / 120) * Math.PI * 2; for (const zz of [-0.95, 0.95]) rim.push(Math.cos(a) * R, Math.sin(a) * R, zz); }
-    SGT.rimPts = glowPoints(rim, 0.9, W, 't7-wheel-leds'); if (SGT.rimPts) SGT.rimPts.material.color.setHex(0x9fd8ff);
-    const pg = new T.SphereGeometry(1, 16, 10); pg.scale(1.0, 0.85, 1.7);
-    SGT.pods = new T.InstancedMesh(pg, new T.MeshStandardMaterial({ color: 0xbfe6ff, roughness: 0.08, metalness: 0.4, emissive: 0x6a9ad0, emissiveIntensity: 0.8, envMapIntensity: 1.4 }), NP); SGT.pods.name = 't7-pods'; scene.add(SGT.pods);
-    for (let k = 0; k < NP; k++) SGT.podAng.push((k / NP) * Math.PI * 2);
-    SGT.wheel = { W, CX, CZ, R, HY };
-    // 받침 (앞 · 뒤 A자 다리) + 타는 곳
-    for (const zz of [-2.6, 2.6]) for (const s of [-1, 1]) { beam(steelB, [CX + s * 6.5, 0, CZ + zz], [CX, HY, CZ + zz * 0.5], 0.42); circ(CX + s * 6.5, CZ + zz, 0.7, 6); }
-    for (const zz of [-2.6, 2.6]) beam(steelB, [CX - 4.3, 5, CZ + zz * 0.83], [CX + 4.3, 5, CZ + zz * 0.83], 0.22);
-    stoneB.box([CX, 0, CZ], [1, 0], 13, 6.4, 0.35, 0); FLOORS.push({ k: 'rect', x0: CX - 6.5, x1: CX + 6.5, z0: CZ - 3.2, z1: CZ + 3.2, y: 0.35 });
-    obs(CX - 2.4, CX + 2.4, CZ - 1.9, CZ + 1.9, 4, -1);
-    for (let x = CX - 6; x <= CX + 6; x += 1.5) glowPts.push(x, 0.5, CZ + 3.4);
+    // --- 도는 바퀴: 삼각 트러스 테 (앞뒤 바깥 고리 + 안쪽 고리 + 가로대 · 지그재그 사선)
+    const wp = [], wg = [], RI = R - 1.2, NT = 84;
+    for (const zz of [-0.9, 0.9]) { const tg = new T.TorusGeometry(R, 0.2, 8, 168); tg.translate(0, 0, zz); wp.push(tg); }
+    wp.push(new T.TorusGeometry(RI, 0.17, 8, 168));
+    for (let k = 0; k < NT; k++) {
+      const a = (k / NT) * Math.PI * 2, a2 = ((k + 0.5) / NT) * Math.PI * 2, a3 = ((k + 1) / NT) * Math.PI * 2;
+      const O = (ang, zz) => [Math.cos(ang) * R, Math.sin(ang) * R, zz], I = (ang) => [Math.cos(ang) * RI, Math.sin(ang) * RI, 0];
+      tube(wp, O(a, -0.9), O(a, 0.9), 0.06, 5);
+      for (const zz of [-0.9, 0.9]) { tube(wp, O(a, zz), I(a2), 0.05, 4); tube(wp, I(a2), O(a3, zz), 0.05, 4); }
+      if (k % 3 === 0) for (const zz of [-0.9, 0.9]) { const s = new T.CylinderGeometry(0.3, 0.3, 0.22, 10); s.rotateX(Math.PI / 2); s.translate(Math.cos(a) * R, Math.sin(a) * R, zz); wg.push(s); }
+    }
+    { const t1 = new T.TorusGeometry(R + 0.24, 0.07, 6, 168); wg.push(t1); const t2 = new T.TorusGeometry(RI - 0.2, 0.06, 6, 168); wg.push(t2); }
+    // 케이블 바퀴살 (허브 앞뒤 테에서 안쪽 고리로, 엇갈려 감)
+    const NS = 32, FL = 1.75, FZ = 1.75;
+    for (const zz of [-FZ, FZ]) for (let k = 0; k < NS; k++) { const a = (k / NS) * Math.PI * 2, b = a + (zz > 0 ? 0.12 : -0.12); tube(wp, [Math.cos(b) * FL, Math.sin(b) * FL, zz], [Math.cos(a) * RI, Math.sin(a) * RI, 0], 0.035, 4); }
+    // 허브: 진주 원통 + 금 테두리 원반 · 금 뚜껑 · 별
+    { const h = new T.CylinderGeometry(1.5, 1.5, 3.4, 24); h.rotateX(Math.PI / 2); wp.push(h);
+      for (const zz of [-FZ, FZ]) { const f = new T.CylinderGeometry(2.0, 2.0, 0.16, 32); f.rotateX(Math.PI / 2); f.translate(0, 0, zz); wg.push(f); const c = new T.CylinderGeometry(0.9, 1.1, 0.5, 24); c.rotateX(Math.PI / 2); c.translate(0, 0, zz * 1.14); wg.push(c); } }
+    const wm = new T.Mesh(mergeSimple(wp), pearl); wm.castShadow = true; wm.name = 't7-wheel-truss'; W.add(wm);
+    const wgm = new T.Mesh(mergeSimple(wg), goldW); wgm.name = 't7-wheel-gold'; W.add(wgm);
+    { const sh = new T.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? 0.42 : 1.0; if (k) sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      const sg = new T.ExtrudeGeometry(sh, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 1 });
+      const sm = new T.MeshStandardMaterial({ color: 0xffe3a0, emissive: 0xffc860, emissiveIntensity: 1.4, metalness: 0.6, roughness: 0.3 });
+      for (const s of [-1, 1]) { const m = new T.Mesh(sg, sm); m.position.z = s * (FZ * 1.14 + 0.28); if (s < 0) m.rotation.y = Math.PI; m.name = 't7-wheel-star'; W.add(m); } }
+    // 빛: 테 두 줄 + 바퀴살 별빛
+    { const rim = []; for (let k = 0; k < 140; k++) { const a = (k / 140) * Math.PI * 2; for (const zz of [-1.0, 1.0]) rim.push(Math.cos(a) * (R + 0.05), Math.sin(a) * (R + 0.05), zz); }
+      SGT.rimPts = glowPoints(rim, 0.85, W, 't7-wheel-leds'); if (SGT.rimPts) SGT.rimPts.material.color.setHex(0x9fd8ff);
+      const sp = []; for (const zz of [-FZ, FZ]) for (let k = 0; k < NS; k += 2) { const a = (k / NS) * Math.PI * 2, b = a + (zz > 0 ? 0.12 : -0.12); for (let q = 1; q <= 5; q++) { const u = q / 6; sp.push(Math.cos(b) * FL * (1 - u) + Math.cos(a) * RI * u, Math.sin(b) * FL * (1 - u) + Math.sin(a) * RI * u, zz * (1 - u)); } }
+      SGT.spokePts = glowPoints(sp, 0.5, W, 't7-wheel-spoke-leds'); if (SGT.spokePts) { SGT.spokePts.material.color.setHex(0xffe0a8); SGT.spokePts.material.opacity = 0.75; } }
+    // --- 캡슐 (늘 수평, 인스턴스): 유리 · 금 테 · 남색 바닥/의자 · 천장 등 · 테에 거는 받침
+    const IM = (geo, mat, name, order) => { const m = new T.InstancedMesh(geo, mat, NP); m.name = name; m.frustumCulled = false; if (order) m.renderOrder = order; scene.add(m); return m; };
+    const glassG = new T.CapsuleGeometry(CR, CL, 6, 24); glassG.rotateX(Math.PI / 2);
+    const glassM = new T.MeshStandardMaterial({ color: 0xd6f1ff, roughness: 0.05, metalness: 0.85, emissive: 0x3d6f96, emissiveIntensity: 0.32, transparent: true, opacity: 0.26, depthWrite: false, side: T.DoubleSide });
+    const fr = []; { const t0 = new T.TorusGeometry(CR + 0.1, 0.09, 8, 40); fr.push(t0); for (const zz of [-CL / 2, CL / 2]) { const t = new T.TorusGeometry(CR + 0.015, 0.045, 6, 40); t.translate(0, 0, zz); fr.push(t); }
+      const kb = new T.BoxGeometry(0.3, 0.1, CL + 0.8); kb.translate(0, -CR - 0.02, 0); fr.push(kb); const tb = new T.BoxGeometry(0.16, 0.08, CL + 0.4); tb.translate(0, CR + 0.01, 0); fr.push(tb); }
+    const inG = []; { const fl = new T.CylinderGeometry(1, 1, 0.06, 28); fl.scale(0.78, 1, 2.0); fl.translate(0, -0.95, 0); inG.push(fl); const bn = new T.BoxGeometry(0.42, 0.4, 1.7); bn.translate(0, -0.72, 0); inG.push(bn); }
+    const lgG = new T.BoxGeometry(0.46, 0.03, 2.2); lgG.translate(0, 1.12, 0);
+    const brG = []; for (const zz of [-0.9, 0.9]) { const c = new T.CylinderGeometry(0.11, 0.14, CO - CR + 0.2, 8); c.translate(0, (CO - CR + 0.2) / 2 - 0.1, zz); brG.push(c); }
+    SGT.pods = IM(glassG, glassM, 't7-pods', 6);
+    SGT.podParts = [IM(mergeSimple(fr), goldW, 't7-pod-frame'), IM(mergeSimple(inG), new T.MeshStandardMaterial({ color: 0x1b2c5a, roughness: 0.8, emissive: 0x0d1838, emissiveIntensity: 0.7 }), 't7-pod-inside'), IM(lgG, new T.MeshBasicMaterial({ color: 0xffe2b0 }), 't7-pod-light')];
+    SGT.podBr = IM(mergeSimple(brG), pearl, 't7-pod-mount');
+    SGT.podAng.length = 0; for (let k = 0; k < NP; k++) SGT.podAng.push((k / NP) * Math.PI * 2 - Math.PI / 2);
+    SGT.wAng = 0; SGT.wT = null;
+    const podPos = (k, out = new T.Vector3()) => { const a = SGT.podAng[k] + SGT.wAng; return out.set(CX + Math.cos(a) * RO, HY + Math.sin(a) * RO, CZ); };
+    // 탄 캡슐 안쪽 꾸밈 (탈 때만 보임): 금 손잡이 고리 · 벨벳 방석 · 천장 금 별
+    const cabin = new T.Group(); cabin.name = 't7-wheel-cabin'; cabin.visible = false; scene.add(cabin);
+    { const hr = new T.TorusGeometry(1, 0.03, 6, 48); hr.rotateX(Math.PI / 2); hr.scale(0.7, 1, 1.78); const hm = new T.Mesh(hr, goldW); hm.position.y = -0.2; cabin.add(hm);
+      const cu = new T.Mesh(new T.BoxGeometry(0.46, 0.07, 1.74), new T.MeshStandardMaterial({ color: 0x23356e, roughness: 0.95, emissive: 0x101c40, emissiveIntensity: 0.6 })); cu.position.y = -0.49; cabin.add(cu);
+      for (const zz of [-0.8, 0.8]) { const p = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 1.0, 6), goldW); p.position.set(0, -0.45, zz * 1.6); cabin.add(p); } }
+    SGT.wheel = { W, CX, CZ, R, HY, RO, NP, PY, podPos, cabin };
+    // --- 받침: 앞뒤 A자 다리 (진주 흰 관 + 금 고리) · 축 · 받침돌
+    const st = [], sg2 = [];
+    { const ax = new T.CylinderGeometry(0.6, 0.6, 6.2, 18); ax.rotateX(Math.PI / 2); ax.translate(CX, HY, CZ); st.push(ax); }
+    for (const zs of [-1, 1]) {
+      const top = [CX, HY, CZ + zs * 2.9];
+      for (const s of [-1, 1]) { const ft = [CX + s * 6, 0.8, CZ + zs * 5.4]; tube(st, ft, top, 0.36, 12, 0.55);
+        const cl = new T.CylinderGeometry(0.72, 0.72, 0.4, 16); cl.translate(ft[0], 1.0, ft[2]); sg2.push(cl);
+        navyB.box([ft[0], 0, ft[2]], [1, 0], 1.7, 1.7, 0.8, 0); gtB.box([ft[0], 0, ft[2]], [1, 0], 1.84, 1.84, 0.08, 0.8); circ(ft[0], ft[2], 1.0, 3); }
+      for (const y of [6.5, 11.5]) { const u = (y - 0.8) / (HY - 0.8), xs = 6 * (1 - u), zz = CZ + zs * (5.4 + (2.9 - 5.4) * u); tube(st, [CX - xs, y, zz], [CX + xs, y, zz], 0.2, 8); const g = new T.CylinderGeometry(0.3, 0.3, 0.3, 12); g.rotateZ(Math.PI / 2); g.translate(CX, y, zz); sg2.push(g); }
+      const bh = new T.CylinderGeometry(1.05, 1.05, 0.7, 20); bh.rotateX(Math.PI / 2); bh.translate(CX, HY, CZ + zs * 2.9); sg2.push(bh);
+    }
+    { const m = new T.Mesh(mergeSimple(st), pearl); m.castShadow = true; m.name = 't7-wheel-legs'; scene.add(m); const g = new T.Mesh(mergeSimple(sg2), goldW); g.name = 't7-wheel-legs-gold'; scene.add(g); }
+    // --- 승강장: 남색 대리석 단 + 금 테두리 · 탈 자리 빛 줄 · 금 난간 · 서쪽 계단 + 게이트 · 가로등
+    const PX0 = CX - 10, PX1 = CX + 10, PZ = 3.6;
+    navyB.box([CX, 0, CZ], [1, 0], PX1 - PX0, PZ * 2, PY, 0);
+    for (const s of [-1, 1]) { gtB.box([CX, 0, CZ + s * (PZ - 0.04)], [1, 0], PX1 - PX0 + 0.1, 0.1, 0.06, PY - 0.03); gtB.box([CX + s * 10, 0, CZ], [1, 0], 0.1, PZ * 2, 0.06, PY - 0.03); }
+    for (const s of [-1, 1]) { gtB.box([CX, 0, CZ + s * (PZ - 0.55)], [1, 0], PX1 - PX0 - 1.1, 0.08, 0.012, PY); gtB.box([CX + s * 9.45, 0, CZ], [1, 0], 0.08, PZ * 2 - 1.1, 0.012, PY); }
+    for (const s of [-1, 1]) ledB.box([CX, 0, CZ + s * 2.75], [1, 0], 7, 0.06, 0.012, PY); // 캡슐이 서는 자리 표시
+    ledB.box([CX, 0, CZ + PZ + 0.005], [1, 0], PX1 - PX0, 0.02, 0.04, PY - 0.2); ledB.box([CX, 0, CZ - PZ - 0.005], [1, 0], PX1 - PX0, 0.02, 0.04, PY - 0.2);
+    FLOORS.push({ k: 'rect', x0: PX0, x1: PX1, z0: CZ - PZ, z1: CZ + PZ, y: PY });
+    // 서쪽 계단 4칸
+    { const n = 4, run = 0.45, rise = PY / n, xs = PX0 - n * run, sw = 2.4;
+      for (let k = 0; k < n; k++) { const xa = xs + k * run, h = (k + 1) * rise; navyB.box([(xa + PX0) / 2, 0, CZ], [1, 0], PX0 - xa, sw * 2, h, 0); gtB.box([xa + 0.035, 0, CZ], [1, 0], 0.07, sw * 2, 0.035, h - 0.012); ledB.box([xa - 0.004, 0, CZ], [1, 0], 0.012, sw * 2 - 0.2, 0.03, h - 0.075); }
+      FLOORS.push({ k: 'rampX', x0: xs, x1: PX0, z0: CZ - sw, z1: CZ + sw, y0: 0, y1: PY, st: n, sc: 1 });
+      for (const s of [-1, 1]) { navyB.box([(xs + PX0) / 2, 0, CZ + s * (sw + 0.3)], [1, 0], PX0 - xs, 0.6, PY + 0.4, 0); gtB.box([(xs + PX0) / 2, 0, CZ + s * (sw + 0.3)], [1, 0], PX0 - xs + 0.04, 0.64, 0.05, PY + 0.4); obs(xs, PX0, CZ + s * (sw + 0.3) - 0.3, CZ + s * (sw + 0.3) + 0.3, PY + 1); } }
+    // 금 난간 (북 · 남 · 동, 서쪽은 계단 자리 비움)
+    { const rail = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), np = Math.max(1, Math.round(L / 1.25)), dx = (bx - ax) / L, dz = (bz - az) / L;
+        for (const y of [PY + 0.55, PY + 1.02]) beam(gtB, [ax, y, az], [bx, y, bz], y > PY + 1 ? 0.045 : 0.025);
+        for (let k = 0; k <= np; k++) { const x = ax + (bx - ax) * k / np, z = az + (bz - az) * k / np; gtB.box([x, 0, z], [dx, dz], 0.06, 0.06, 1.02, PY); }
+        obs(Math.min(ax, bx) - 0.12, Math.max(ax, bx) + 0.12, Math.min(az, bz) - 0.12, Math.max(az, bz) + 0.12, PY + 1.2); };
+      const e = 0.2; rail(PX0 + e, CZ - PZ + e, PX1 - e, CZ - PZ + e); rail(PX0 + e, CZ + PZ - e, PX1 - e, CZ + PZ - e); rail(PX1 - e, CZ - PZ + e, PX1 - e, CZ + PZ - e);
+      rail(PX0 + e, CZ - PZ + e, PX0 + e, CZ - 2.75); rail(PX0 + e, CZ + 2.75, PX0 + e, CZ + PZ - e); }
+    // 게이트 (서쪽 계단 위): 남색 기둥 + 금 갓 · 금 아치 보 · 별 (캡슐 지나는 높이보다 낮게)
+    { const gx = PX0 + 0.6, gh = 2.85;
+      for (const s of [-1, 1]) { navyB.box([gx, 0, CZ + s * 2.95], [1, 0], 0.55, 0.55, gh, PY); gtB.box([gx, 0, CZ + s * 2.95], [1, 0], 0.68, 0.68, 0.1, PY + gh); gtB.box([gx, 0, CZ + s * 2.95], [1, 0], 0.68, 0.68, 0.12, PY); glowPts.push(gx, PY + gh + 0.35, CZ + s * 2.95); obs(gx - 0.3, gx + 0.3, CZ + s * 2.95 - 0.3, CZ + s * 2.95 + 0.3, PY + gh); }
+      gtB.box([gx, 0, CZ], [0, 1], 6.45, 0.22, 0.22, PY + gh - 0.32); navyB.box([gx, 0, CZ], [0, 1], 6.2, 0.18, 0.4, PY + gh - 0.75);
+      for (let k = 0; k < 9; k++) glowPts.push(gx - 0.15, PY + gh - 0.55, CZ - 2.4 + k * 0.6);
+      const sh = new T.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? 0.16 : 0.38; if (k) sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      const st2 = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: false }), new T.MeshStandardMaterial({ color: 0xffe3a0, emissive: 0xffc860, emissiveIntensity: 1.3, metalness: 0.6, roughness: 0.3 }));
+      st2.position.set(gx - 0.13, PY + gh - 0.55, CZ); st2.rotation.y = -Math.PI / 2; st2.name = 't7-wheel-gate-star'; scene.add(st2); }
+    // 가로등 (승강장 네 귀퉁이): 금 기둥 + 빛 구슬
+    { const gl = []; for (const x of [PX0 + 0.7, PX1 - 0.7]) for (const s of [-1, 1]) { const z = CZ + s * (PZ - 0.7);
+        gtB.box([x, 0, z], [1, 0], 0.12, 0.12, 2.5, PY); gtB.box([x, 0, z], [1, 0], 0.36, 0.36, 0.14, PY); const g = new T.SphereGeometry(0.24, 14, 10); g.translate(x, PY + 2.72, z); gl.push(g); glowPts.push(x, PY + 2.72, z); obs(x - 0.15, x + 0.15, z - 0.15, z + 0.15, PY + 2.8); }
+      const m = new T.Mesh(mergeSimple(gl), new T.MeshBasicMaterial({ color: 0xfff1d6 })); m.name = 't7-wheel-lamps'; scene.add(m); }
+    lmKeep(PX0 - 3, PX1 + 1, CZ - 7, CZ + 7);
     TICKS.push((t) => {
-      const ang = t * 0.035; W.rotation.z = ang;
-      const m4 = new T.Matrix4(), v = new T.Vector3(), q = new T.Quaternion(), sc = new T.Vector3(1, 1, 1);
-      for (let k = 0; k < NP; k++) { const a = SGT.podAng[k] + ang; v.set(CX + Math.cos(a) * (R + 0.2), HY + Math.sin(a) * (R + 0.2) - 1.35, CZ); m4.compose(v, q, sc); SGT.pods.setMatrixAt(k, m4); }
-      SGT.pods.instanceMatrix.needsUpdate = true;
+      const dt = SGT.wT == null ? 0 : Math.min(0.1, Math.max(0, t - SGT.wT)); SGT.wT = t;
+      SGT.wAng += dt * (SGT.ride ? (Math.PI * 2) / 60 : 0.035); W.rotation.z = SGT.wAng;
+      const m4 = new T.Matrix4(), v = new T.Vector3(), q0 = new T.Quaternion(), q = new T.Quaternion(), sc = new T.Vector3(1, 1, 1), zA = new T.Vector3(0, 0, 1);
+      for (let k = 0; k < NP; k++) { podPos(k, v); m4.compose(v, q0, sc); SGT.pods.setMatrixAt(k, m4); for (const p of SGT.podParts) p.setMatrixAt(k, m4);
+        const a = SGT.podAng[k] + SGT.wAng; q.setFromAxisAngle(zA, a - Math.PI / 2); v.set(CX + Math.cos(a) * (R + 0.1), HY + Math.sin(a) * (R + 0.1), CZ); m4.compose(v, q, sc); SGT.podBr.setMatrixAt(k, m4); }
+      SGT.pods.instanceMatrix.needsUpdate = true; SGT.podBr.instanceMatrix.needsUpdate = true; for (const p of SGT.podParts) p.instanceMatrix.needsUpdate = true;
+      if (SGT.ride) { podPos(SGT.ride.k, cabin.position); cabin.visible = true; }
       if (SGT.rimPts) SGT.rimPts.material.color.setHSL((t * 0.03) % 1, 0.7, 0.72);
+      if (SGT.spokePts) SGT.spokePts.material.opacity = 0.55 + 0.25 * Math.sin(t * 1.3);
     });
-    signPost(CX - 9, CZ + 12, 0, 'torii');
-    infoBox('torii', CX, HY, CZ, 28, 30, 6);
+    signPost(PX0 - 4.5, CZ + 3.4, 0, 'torii');
+    infoBox('torii', CX, HY, CZ, 34, 36, 8);
   }
 
   // ---------- 두리안 극장 (대불전 자리): 뾰족 차양으로 덮인 두 돔 ----------
@@ -5591,7 +5682,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     lmAdd(wb, redM, 't7-temple-win'); lmAdd(rb, new T.MeshStandardMaterial({ color: 0x9a1d1d, roughness: 0.6, emissive: 0x2a0606, emissiveIntensity: 0.7 }), 't7-temple-red');
     { const a = F.L(-(W - 2.4) / 2 - 0.1, -4.3), b = F.L((W - 2.4) / 2 + 0.1, 5.5); obs(Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1]), 30);
       const c = F.L(-W / 2 - 1.5, -D / 2 - 1.5), d = F.L(W / 2 + 1.5, D / 2 + 1.5); lmKeep(Math.min(c[0], d[0]) - 1, Math.max(c[0], d[0]) + 1, Math.min(c[1], d[1]) - 1, Math.max(c[1], d[1]) + 1); const e = F.L(-8, -D / 2 - 7), f = F.L(8, -D / 2 - 1.5); lmKeep(Math.min(e[0], f[0]), Math.max(e[0], f[0]), Math.min(e[1], f[1]), Math.max(e[1], f[1])); }
-    pathSeg(63, -33, 63.5, -15, 4.0); pathSeg(63.5, -15, 66, P.z, 4.0);
+    pathSeg(60, -30, 63.5, -15, 4.0); pathSeg(63.5, -15, 66, P.z, 4.0);
     { const [x, z] = F.L(0, -D / 2 - 1.95); pathSeg(66, P.z, x, z, 7.0); } // 앞마당 포장: 길 끝 ~ 사원 앞 계단 (2026-12-14 길 마감: 계단 앞 3m 풀밭 메움, 향로는 마당 가운데)
     { const [x, z] = F.L(4.6, -D / 2 - 4.2); signPost(x, z, F.ry + Math.PI, 'temple'); }
     infoBox('temple', P.x, 7, P.z, D, 14, W);
@@ -6616,7 +6707,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     pathSeg(SGL.cloud.x + SGL.cloud.R + 1, SGL.cloud.z, -L.rx - L.prom - 1, L.z + 2, 4.0);
     pathSeg(-20, L.z - L.rz - 3, SGL.durian[0][0] + 7, SGL.durian[0][1] + 6, 4.4);
     pathSeg(20, L.z - L.rz - 3, SGL.orchid.x - 3, SGL.orchid.z + 6, 4.4);
-    pathSeg(L.rx + L.prom + 1, L.z - 2, SGL.wheel.x - 7, SGL.wheel.z + 4, 4.4);
+    pathSeg(L.rx + L.prom + 1, L.z - 2, SGL.wheel.x - 13, SGL.wheel.z, 4.4); // 관람차 서쪽 계단 앞까지 (2026-12-14)
+    pathSeg(SGL.wheel.x - 15, SGL.wheel.z + 1, SGL.wheel.x - 10, SGL.wheel.z + 10, 4.0); // 관람차 → 사원 길 잇기
     // 다리 양쪽 접근로
     for (const s of [-1, 1]) pathSeg(s * 12, SGL.bridge.z, s * 26, SGL.bridge.z + 12, 4.4);
   }
@@ -7540,15 +7632,34 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       st.textContent = '#t6FacBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:30;display:flex;gap:8px}#t6FacBar[hidden]{display:none}#t6FacBar button{padding:9px 16px;border-radius:999px;border:1px solid #9fe0c8;background:#9fe0c8;color:#0f3a30;font:600 13px/1.2 "Pretendard",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(30,10,10,.35)}';
       document.head.append(st);
       facBar = document.createElement('div'); facBar.id = 't6FacBar'; facBar.hidden = true; facBar.innerHTML = '<button type="button"></button>';
-      facBar.addEventListener('click', (e) => { e.stopPropagation(); const f = facBar.dataset.id; if (f) onFacility(f); });
+      facBar.addEventListener('click', (e) => { e.stopPropagation(); const f = facBar.dataset.id; if (f === 'wheel') wheelRide(); else if (f === 'wheelOff') wheelOff(); else if (f) onFacility(f); });
       document.body.append(facBar);
     }
     if (!facBar) return;
     facBar.hidden = !id; facBar.dataset.id = id || '';
     if (id) facBar.firstChild.textContent = FAC_BTN[id][langIdx()] || FAC_BTN[id][0];
   }
+  // 관람차 타기 · 내리기 (2026-12-14 태현님 요청: 테마2처럼 가까이 가서 타기)
+  function wheelRide() {
+    const w = SGT.wheel; if (!w || SGT.ride) return;
+    let k = 0, best = 9; for (let i = 0; i < w.NP; i++) { const a = (((SGT.podAng[i] + SGT.wAng + Math.PI / 2) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2), d = Math.min(a, Math.PI * 2 - a); if (d < best) { best = d; k = i; } }
+    SGT.ride = { k, yaw0: input.yaw, pitch0: input.pitch, base: Math.atan2(w.CX, w.CZ), back: { x: player.x, y: player.y, z: player.z } };
+    if (playerTag) playerTag.visible = false;
+    notify(MSG.wheelOn[langIdx()] || MSG.wheelOn[0]);
+  }
+  function wheelOff(quiet) {
+    const r = SGT.ride; if (!r) return; SGT.ride = null;
+    if (SGT.wheel?.cabin) SGT.wheel.cabin.visible = false;
+    if (visitor) visitor.g.visible = true;
+    player.x = r.back.x; player.z = r.back.z; player.y = surfaceAt(r.back.x, r.back.z); camInit = false;
+    if (!quiet) notify(MSG.wheelOff[langIdx()] || MSG.wheelOff[0]);
+  }
+  const wTmp = new T.Vector3();
   const facNear = () => {
-    if (ov || !inPlaza(player.x, player.z, 0) || document.querySelector('dialog[open], .psw-desk.on')) return '';
+    if (SGT.ride) return 'wheelOff';
+    if (ov || document.querySelector('dialog[open], .psw-desk.on')) return '';
+    { const w = SGT.wheel; if (w && player.x > w.CX - 14 && player.x < w.CX + 10.5 && Math.abs(player.z - w.CZ) < 6.5) return 'wheel'; }
+    if (!inPlaza(player.x, player.z, 0)) return '';
     for (const k of ['desk', 'shop']) { const p = pavInfo[k]; if (!p) continue; const [lx, lz] = p.toLocal(player.x, player.z); if (Math.abs(lx) < 4.9 && lz > -6.6 && lz < 1.2) return k; }
     return '';
   };
@@ -7565,7 +7676,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (Math.abs(camera.aspect - w / h) > 1e-3) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
     const t = now * 0.001;
     { // 이동
-      let f = ov || keepBusy ? 0 : input.f, s = ov || keepBusy ? 0 : input.s; const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
+      let f = ov || keepBusy || SGT.ride ? 0 : input.f, s = ov || keepBusy || SGT.ride ? 0 : input.s; const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
       if (len > 0.01) {
         const yaw = input.yaw, sp = input.speed * dt;
         const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp, dz = (-Math.cos(yaw) * f - Math.sin(yaw) * s) * sp;
@@ -7576,6 +7687,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     }
     keepTick();
     visitor?.updatePose(player, input.yaw, dt, t, player.y, false);
+    if (SGT.ride && visitor) visitor.g.visible = false;
     { // 카메라 (테마2·3·4와 같은 공식)
       const yaw = input.yaw, pitch = input.pitch;
       const h0 = 1.965 + T.MathUtils.clamp(-pitch * 0.8, -0.2, 0.35);
@@ -7596,6 +7708,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const zf = Math.max(26, Math.min(82, 61 / zoom));
       const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, 0.65 / camera.aspect)) * 180 / Math.PI;
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    }
+    if (SGT.ride && SGT.wheel) { // 관람차 캡슐 안 1인칭: 섬 쪽을 보고 시작, 끌어서 둘러보기
+      const r = SGT.ride, p = SGT.wheel.podPos(r.k, wTmp), yw = r.base + (input.yaw - r.yaw0), el = T.MathUtils.clamp(input.pitch - r.pitch0, -0.85, 0.75);
+      const fx = -Math.sin(yw), fz = -Math.cos(yw), ey = p.y + 0.25;
+      camera.position.set(p.x, ey, p.z + 0.55); camera.up.set(0, 1, 0); camera.lookAt(p.x + fx * Math.cos(el) * 40, ey + Math.sin(el) * 40, p.z + 0.55 + fz * Math.cos(el) * 40);
+      const fov = 2 * Math.atan(Math.tan(68 * Math.PI / 360) * Math.max(1, 0.75 / camera.aspect)) * 180 / Math.PI;
+      if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      if (playerTag) playerTag.visible = false;
     }
     if (ov) { // 안내데스크 지도 보기: 화면 카메라만 목표 위치로 부드럽게 이동
       ovT = Math.min(1, ovT + dt * 1.25); const k = 1 - Math.pow(1 - ovT, 3);
@@ -7629,6 +7749,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function goSpot(id) {
     const s = SINGAPORE_SPOTS.find((q) => q.id === id); if (!s || s.x == null) return false;
     if (!built) build();
+    if (SGT.ride) wheelOff(true);
     deskView(null); keepSet(0);
     player.x = s.x; player.z = s.z; player.y = surfaceAt(s.x, s.z); camInit = false;
     setLook(Math.atan2(-(s.look[0] - s.x), -(s.look[1] - s.z)), 0);
@@ -7678,6 +7799,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const WALL_VIEW = { W: [-1, 0], N: [0, -1], E: [1, 0], S: [0, 1] };
   function deskView(v, opt = {}) {
     if (!built || !mapReady || !FG) return false;
+    if (v && SGT.ride) wheelOff(true);
     if (opt.onPick) ovPick = opt.onPick; if (opt.inset) ovInset = opt.inset;
     if (!v) {
       if (ov) { ov = null; ovCut(false); camInit = false; if (camera.view) camera.clearViewOffset(); if (ovFog && scene.fog) { scene.fog.near = ovFog[0]; scene.fog.far = ovFog[1]; } ovFog = null; if (ovLbl) ovLbl.visible = false; }
