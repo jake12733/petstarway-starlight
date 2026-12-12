@@ -145,7 +145,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   // 불러오기 진행 추적 (2026-12-09: 모든 건물·그림이 다 올라온 뒤에 로딩창을 닫으려고)
   const LM = new T.LoadingManager(); let lmPend = 0, lmDone = 0, modelsStarted = false, bakePending = false, holdRender = false;
   { const s0 = LM.itemStart.bind(LM), e0 = LM.itemEnd.bind(LM); LM.itemStart = (u) => { lmPend++; s0(u); }; LM.itemEnd = (u) => { lmDone++; e0(u); }; }
-  let hallWalk = null, hallLightTick = null; // 정전 안 층(1·2·3층) 바닥 · 계단, 층 따라 움직이는 조명
+  let hallWalk = null, hallLightTick = null, guideSign = null, hallCeil = null; // 정전 안 층(1·2·3층) 바닥 · 계단, 층 따라 움직이는 조명
   const glowMats = [];
   const mountainMeshes = [];
   // 코드 모형(블록아웃)을 종류별 그룹에 담아 두고, Tripo 3D 모델이 도착하면 그 그룹만 숨김
@@ -666,7 +666,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const H = P.hall, y0 = P.terrace2.y, zC = H.zC, xs = H.xs, ys = H.ys;
     const F1 = y0 + H.floors[0], F2 = y0 + H.floors[1], F3 = y0 + H.floors[2], C1 = y0 + 4.6, C2 = y0 + 8.2, C2c = y0 + 9.2, C3 = y0 + 12.38;
     const Z = (ly) => zC - ly, P0 = P_();
-    hallCut = { F: [F1, F2, F3], C: [C1 - 0.06, C2 - 0.06, F3 + 2.5], zC }; // 안내데스크 위에서 보기: 층마다 이 높이 위(천장 · 윗층)를 잘라 냄
+    hallCut = { F: [F1, F2, F3], C: [C1 - 0.06, C2 - 0.06, F3 + 2.5], zC }; hallCeil = [C1, C2, C3]; // 안내데스크 위에서 보기: 층마다 이 높이 위(천장 · 윗층)를 잘라 냄
     // ---------- 재질: 모던 + 우드 (한옥 박물관 느낌) ----------
     const oakTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#c9a47a'; g.fillRect(0, 0, w, h); let sd = 3; const rn = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
       for (let r = 0; r < 8; r++) { const y = r * 32, off = rn() * w; g.fillStyle = 'hsl(' + (28 + rn() * 6) + ',' + (38 + rn() * 10) + '%,' + (58 + rn() * 8) + '%)'; g.fillRect(0, y, w, 32); for (let k = 0; k < 14; k++) { g.strokeStyle = 'rgba(110,70,40,' + (0.06 + rn() * 0.1) + ')'; g.lineWidth = 1; g.beginPath(); const yy = y + 3 + rn() * 26; g.moveTo(0, yy); g.bezierCurveTo(w * 0.3, yy + rn() * 4 - 2, w * 0.6, yy + rn() * 4 - 2, w, yy); g.stroke(); }
@@ -710,16 +710,55 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     for (const l of [-2.45, 2.45]) B(-6.6, 6.6, l - 0.03, l + 0.03, C3 - 0.03, C3, led);
     // ---------- 계단 (오크 디딤판 + 호두나무 옆판 + 유리 난간) ----------
     const STA = { x0: 3.0, ly0: -5.3, ly1: -3.85, n: 22, rise: (F2 - F1) / 22, run: 0.27, yb: F1 }, STB = { x0: -6.5, ly0: -2.35, ly1: -1.0, n: 23, rise: (F3 - F2) / 23, run: 0.27, yb: F2 };
-    const stairMesh = (s, glassSides) => {
-      for (let i = 0; i < s.n; i++) { const x = s.x0 + i * s.run, top = s.yb + (i + 1) * s.rise; B(x, x + s.run + 0.02, s.ly0, s.ly1, top - 0.06, top, oak); B(x + 0.02, x + s.run, s.ly0 + 0.05, s.ly1 - 0.05, top - s.rise, top - 0.06, white); }
-      const L = Math.hypot(s.n * s.run, s.n * s.rise), ang = Math.atan2(s.rise, s.run), cx = s.x0 + s.n * s.run / 2, cy = s.yb + s.n * s.rise / 2;
-      for (const l of [s.ly0 - 0.03, s.ly1 + 0.03]) { const m = new T.Mesh(new T.BoxGeometry(L, 0.32, 0.06), walnut); m.rotation.z = ang; m.position.set(cx, cy - 0.12, Z(l)); P0.add(m); }
-      for (const l of glassSides) { const g = new T.Mesh(new T.BoxGeometry(L, 0.95, 0.02), glass); g.rotation.z = ang; g.position.set(cx, cy + 0.5, Z(l)); P0.add(g); const r = new T.Mesh(new T.BoxGeometry(L, 0.05, 0.07), oak); r.rotation.z = ang; r.position.set(cx, cy + 1.0, Z(l)); P0.add(r); }
+    // 계단 · 난간 조각은 재질별로 한 덩어리로 합쳐 그림 (휴대폰 그리기 호출 줄이기)
+    const SBQ = new Map();
+    const BB = (x0, x1, ly0, ly1, ya, yb, mat) => { const g = new T.BoxGeometry(Math.abs(x1 - x0), yb - ya, Math.abs(ly1 - ly0)); g.translate((x0 + x1) / 2, (ya + yb) / 2, Z((ly0 + ly1) / 2)); (SBQ.get(mat) || SBQ.set(mat, []).get(mat)).push(g); };
+    const SBflush = () => { for (const [mat, gs] of SBQ) { let nv = 0, ni = 0; for (const g of gs) { nv += g.attributes.position.count; ni += g.index.count; } const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni); let ov = 0, oi = 0; for (const g of gs) { pos.set(g.attributes.position.array, ov * 3); nor.set(g.attributes.normal.array, ov * 3); uv.set(g.attributes.uv.array, ov * 2); const ix = g.index.array; for (let k = 0; k < ix.length; k++) idx[oi + k] = ix[k] + ov; ov += g.attributes.position.count; oi += ix.length; g.dispose(); } const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.BufferAttribute(pos, 3)); mg.setAttribute('normal', new T.BufferAttribute(nor, 3)); mg.setAttribute('uv', new T.BufferAttribute(uv, 2)); mg.setIndex(new T.BufferAttribute(idx, 1)); mg.computeBoundingSphere(); const m = new T.Mesh(mg, mat); m.receiveShadow = true; m.name = 't3-stair-batch'; P0.add(m); } SBQ.clear(); };
+    // (2026-12-12 대표 제안 4-3) 나무 계단 다시 만들기: 디딤판(오크, 앞 코) + 진한 챌판(호두나무) + 아래 경사 마감판 + 옆판
+    // 유리 난간 → 한옥 난간 (호두나무 기둥 · 손잡이 · 아래 띠 · 사이 살대). 유리는 아예 쓰지 않음
+    const dark = new T.MeshStandardMaterial({ color: 0x3e2718, roughness: 0.6 });
+    const slopeBox = (s, l, w, h, dy, mat) => { const L = Math.hypot(s.n * s.run, s.n * s.rise), ang = Math.atan2(s.rise, s.run), m = new T.Mesh(new T.BoxGeometry(L, h, w), mat); m.rotation.z = ang; m.position.set(s.x0 + s.n * s.run / 2, s.yb + s.n * s.rise / 2 + dy, Z(l)); P0.add(m); return m; };
+    const stairMesh = (s, railSides) => {
+      const w = s.ly1 - s.ly0, lc = (s.ly0 + s.ly1) / 2;
+      for (let i = 0; i < s.n; i++) {
+        const x = s.x0 + i * s.run, top = s.yb + (i + 1) * s.rise;
+        BB(x - 0.025, x + s.run + 0.005, s.ly0 + 0.02, s.ly1 - 0.02, top - 0.045, top, oak);                  // 디딤판 (앞으로 2.5cm 튀어나온 코)
+        BB(x, x + 0.025, s.ly0 + 0.03, s.ly1 - 0.03, top - s.rise, top - 0.045, dark);                          // 챌판 (진한 색 → 단이 또렷하게)
+      }
+      // 아래 경사 마감판 (밑에서 보면 매끈한 한 장) + 양옆 호두나무 옆판
+      slopeBox(s, lc, w - 0.04, 0.05, -0.26, white);
+      for (const l of [s.ly0 - 0.03, s.ly1 + 0.03]) slopeBox(s, l, 0.06, 0.4, -0.12, walnut);
+      // 한옥 난간: 두 단마다 기둥 · 기울어진 손잡이 · 아래 띠 · 사이 살대
+      for (const l of railSides) {
+        slopeBox(s, l, 0.07, 0.07, 0.92, walnut).material = walnut;
+        slopeBox(s, l, 0.05, 0.05, 0.16, walnut);
+        for (let i = 0; i <= s.n; i += 1) {
+          const x = s.x0 + Math.min(i, s.n - 0.5) * s.run + s.run * 0.5, fy = s.yb + (Math.min(i, s.n - 1) + 1) * s.rise;
+          const post = i % 4 === 0 || i === s.n; const pw = post ? 0.07 : 0.025;
+          BB(x - pw / 2, x + pw / 2, l - pw / 2, l + pw / 2, fy, fy + (post ? 1.0 : 0.88), post ? walnut : oak);
+        }
+      }
     };
     stairMesh(STA, [STA.ly1 + 0.06]); stairMesh(STB, [STB.ly0 - 0.06, STB.ly1 + 0.06]);
-    const rail = (x0, x1, l0, l1, y) => { B(x0, x1, l0, l1, y, y + 0.95, glass); B(x0 - 0.02, x1 + 0.02, l0 - 0.02, l1 + 0.02, y + 0.95, y + 1.0, oak); };
+    // 계단 구멍 둘레 난간도 같은 한옥 난간 (유리 대신)
+    const rail = (x0, x1, l0, l1, y) => {
+      const alongX = Math.abs(x1 - x0) > Math.abs(l1 - l0), len = alongX ? x1 - x0 : l1 - l0, lm = (l0 + l1) / 2, xm = (x0 + x1) / 2;
+      BB(x0 - 0.02, x1 + 0.02, l0 - 0.025, l1 + 0.025, y + 0.94, y + 1.0, walnut);                                // 손잡이
+      BB(x0, x1, l0 - 0.01, l1 + 0.01, y + 0.12, y + 0.17, walnut);                                               // 아래 띠
+      const n = Math.max(2, Math.round(len / 0.14));
+      for (let i = 0; i <= n; i++) { const k = i / n, post = i % 6 === 0 || i === n, pw = post ? 0.07 : 0.025; if (alongX) { const x = x0 + (x1 - x0) * k; BB(x - pw / 2, x + pw / 2, lm - pw / 2, lm + pw / 2, y, y + (post ? 1.0 : 0.94), post ? walnut : oak); } else { const l = l0 + (l1 - l0) * k; BB(xm - pw / 2, xm + pw / 2, l - pw / 2, l + pw / 2, y, y + (post ? 1.0 : 0.94), post ? walnut : oak); } }
+    };
     rail(holeA[0], holeA[1], -3.79, -3.77, F2); rail(holeA[0] - 0.02, holeA[0], holeA[2], -3.77, F2);
     rail(holeB[0], holeB[1], -0.94, -0.92, F3); rail(holeB[0] - 0.02, holeB[0], -2.4, -0.92, F3);
+    SBflush();
+    // (2026-12-12 대표 제안 4-4) 2·3층을 지나는 높은 기둥 8개: 그림자가 없어 바닥 위에 떠 보였음 → 바닥에 닿는 곳마다 주춧돌 · 놋쇠 띠를 둠
+    { const sB = new T.MeshStandardMaterial({ color: 0x8c8378, roughness: 0.85 }), ring = brass;
+      for (const [fy, r, fl] of [[F2, 0.303, fl2], [F3, 0.276, fl3]]) for (const x of [-7.0, -2.6, 2.6, 7.0]) for (const ly of [-2.7, 2.7]) {
+        if (!fl.some((q) => x >= q[0] - 0.01 && x <= q[1] + 0.01 && ly >= q[2] - 0.01 && ly <= q[3] + 0.01)) continue;
+        const b = new T.Mesh(new T.CylinderGeometry(r + 0.07, r + 0.11, 0.16, 20), sB); b.position.set(x, fy + 0.08, Z(ly)); P0.add(b);
+        const t = new T.Mesh(new T.CylinderGeometry(r + 0.025, r + 0.025, 0.05, 20), ring); t.position.set(x, fy + 0.185, Z(ly)); P0.add(t);
+        const sh = new T.Mesh(new T.CircleGeometry(r + 0.32, 24), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.set(x, fy + 0.006, Z(ly)); P0.add(sh);
+      } }
     hallWalk = { floors: [{ y: F1, rects: fl1 }, { y: F2, rects: fl2 }, { y: F3, rects: fl3 }], stairs: [STA, STB] };
     // 계단 충돌
     // 계단 밑: 머리가 닿는 낮은 쪽만 막고, 높은 쪽(밑 공간 1.8m 넘음)은 바닥에서 지나다닐 수 있게 (옆 벽은 계단 위에 있을 때만)
@@ -924,14 +963,30 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     }
     CB(-1.55, 1.55, lB - 1.35, lB, -Infinity, F2 - 0.3); // 추모단: 1층만 막음 (2층 같은 자리는 다닐 수 있게)
     // 돌 길 (출입구 → 추모단) · 벤치 · 매달린 등
-    hP(-0.8, 0.8, ys[0] + 0.05, lB - 1.35, F1 + 0.006, new T.MeshStandardMaterial({ color: 0xbdb3a4, roughness: 0.55 }));
+    // (2026-12-12 대표 제안 4-5) 흰 얼룩 = 밝은 회색 길에 생기던 반사광 → 반사 없는(거친) 붉은 추모 카펫 + 금색 테로 바꿈
+    { const runT = canvasTex(128, 512, (g, w, h) => { g.fillStyle = '#7d2b22'; g.fillRect(0, 0, w, h); g.fillStyle = '#c9a04a'; g.fillRect(8, 0, 6, h); g.fillRect(w - 14, 0, 6, h); g.fillStyle = 'rgba(201,160,74,.35)'; for (let y = 32; y < h; y += 64) { g.beginPath(); g.arc(w / 2, y, 10, 0, Math.PI * 2); g.fill(); } }); runT.wrapT = T.RepeatWrapping; runT.repeat.set(1, Math.max(1, Math.round((lB - 1.35 - ys[0]) / 1.6)));
+      hP(-0.8, 0.8, ys[0] + 0.05, lB - 1.35, F1 + 0.006, new T.MeshStandardMaterial({ map: runT, roughness: 1, metalness: 0 })); }
     for (const l of [1.2, -0.8]) for (const sx of [-1, 1]) { const x0 = sx < 0 ? -3.6 : 1.0, x1 = sx < 0 ? -1.0 : 3.6; B(x0, x1, l - 0.22, l + 0.22, F1 + 0.38, F1 + 0.46, oak); for (const x of [x0 + 0.2, x1 - 0.3]) B(x, x + 0.1, l - 0.2, l + 0.2, F1, F1 + 0.38, walnut); CB(x0, x1, l - 0.24, l + 0.24, -Infinity, F1 + 0.6); }
     const shade = new T.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffd9a0, emissiveIntensity: 1.1, roughness: 0.6 });
     const pendant = (x, ly, yTop, len) => { const c = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, len), walnut); c.position.set(x, yTop - len / 2, Z(ly)); P0.add(c); const s = new T.Mesh(new T.CylinderGeometry(0.16, 0.22, 0.32, 16, 1, true), shade); s.material.side = T.DoubleSide; s.position.set(x, yTop - len, Z(ly)); P0.add(s); const sp = new T.Sprite(M.glow); sp.position.set(x, yTop - len - 0.1, Z(ly)); sp.scale.setScalar(0.9); P0.add(sp); };
     for (const x of [-2.3, 2.3]) for (const l of [1.2, -0.8]) pendant(x, l, C1, 1.3);
     // 층별 안내 · 전시 (입구 서쪽)
-    { const t = panelTex('별빛전 층별 안내', ['3F  별빛 가족실 · 프리미엄 ' + cnt[2] + '자리', '2F  봉안실 · ' + cnt[1] + '자리', '1F  추모홀 · ' + cnt[0] + '자리', '계단은 입구 동쪽에 있어요']);
-      B(-3.75, -3.65, -3.65, -3.55, F1, F1 + 1.0, walnut); box(1.3, 1.0, 0.06, walnut, -3.7, F1 + 1.55, Z(-3.6), P0, false); vPlane(t, 1.2, 0.9, -3.7, F1 + 1.55, -3.64, 0); CB(-4.4, -3.0, -3.7, -3.5, -Infinity, F1 + 2); }
+    // (2026-12-12 대표 제안 4-1) 층별 안내: 기둥에서 떼어 입구 통로 옆(카펫 왼쪽)으로 옮김 · 들어오는 쪽을 보고,
+    // 가까이 오면 보는 사람 쪽으로 천천히 돌아섬 · 글씨 크게 + 진한 색 · 자리 수는 실제 칸 수(cnt)에서 자동으로 셈
+    { const tx = canvasTex(1024, 760, (g, w, h) => {
+        g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, w, h); g.fillStyle = '#3a2216'; g.fillRect(0, 0, w, 136);
+        g.fillStyle = '#ffe9b8'; g.font = 'bold 70px "Pretendard", "Noto Sans KR", sans-serif'; g.textBaseline = 'middle'; g.fillText('별빛전 층별 안내', 48, 70);
+        const rows = [['3F', '별빛 가족실', cnt[2]], ['2F', '봉안실', cnt[1]], ['1F', '추모홀', cnt[0]]];
+        rows.forEach(([f, n, c], i) => { const y = 214 + i * 128; g.fillStyle = '#8a2a1e'; g.fillRect(48, y - 44, 112, 88); g.fillStyle = '#fff3d6'; g.font = 'bold 56px "Pretendard", sans-serif'; g.textAlign = 'center'; g.fillText(f, 104, y + 2); g.textAlign = 'left'; g.fillStyle = '#1e140e'; g.font = 'bold 60px "Pretendard", "Noto Sans KR", sans-serif'; g.fillText(n, 192, y); g.fillStyle = '#5b3b26'; g.font = '600 50px "Pretendard", sans-serif'; g.textAlign = 'right'; g.fillText(c + '자리', w - 48, y); g.textAlign = 'left'; g.fillStyle = 'rgba(91,59,38,.25)'; g.fillRect(48, y + 58, w - 96, 3); });
+        g.fillStyle = '#2a1a10'; g.font = '600 46px "Pretendard", "Noto Sans KR", sans-serif'; g.fillText('↗ 계단은 입구 오른쪽(동쪽)에 있어요', 48, h - 74);
+      });
+      const sg = new T.Group(); sg.position.set(-1.75, F1, Z(-4.35)); P0.add(sg);
+      const post = new T.Mesh(new T.BoxGeometry(0.1, 0.95, 0.1), walnut); post.position.y = 0.475; sg.add(post);
+      const foot = new T.Mesh(new T.BoxGeometry(0.5, 0.05, 0.36), walnut); foot.position.y = 0.025; sg.add(foot);
+      const frame = new T.Mesh(new T.BoxGeometry(1.48, 1.12, 0.06), walnut); frame.position.y = 1.45; sg.add(frame);
+      const face = new T.Mesh(new T.PlaneGeometry(1.38, 1.02), new T.MeshBasicMaterial({ map: tx, toneMapped: false })); face.position.set(0, 1.45, 0.032); sg.add(face);
+      const back = face.clone(); back.rotation.y = Math.PI; back.position.z = -0.032; sg.add(back);
+      sg.rotation.y = 0.35; guideSign = sg; CB(-2.15, -1.35, -4.55, -4.15, -Infinity, F1 + 2); }
     wallPanel('별빛전 이야기', ['궁궐 정전을 본뜬 3층 집이에요.', '1층 추모홀에서 인사하고,', '2층 봉안실 · 3층 가족실에서', '아이를 만나요.'], -8.12, F1 + 1.9, ys[0] + 0.07, Math.PI, 1.58);
     wallPanel('봉안 안내', ['칸을 누르면 자리 번호가 보여요.', '번호로 자리를 찾아오세요.', '꽃 · 편지는 추모단 앞에.'], -9.88, F1 + 1.9, ys[0] + 0.07, Math.PI, 1.58);
     { B(-7.4, -6.2, -4.3, -3.5, F1, F1 + 0.95, oak); B(-7.35, -6.25, -4.25, -3.55, F1 + 0.95, F1 + 1.6, glass); const fig = hanbokFigure(); fig.scale.setScalar(0.5); fig.position.set(-6.8, F1 + 0.955, Z(-3.9)); fig.rotation.y = Math.PI; fig.name = 'hanbok-figure'; P0.add(fig);
@@ -952,16 +1007,17 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     // ---------- 2층 봉안실: 전시 벽 · 벤치 ----------
     wallPanel('한옥의 짜임', ['기둥 · 보 · 공포가 서로 물려', '못 없이 지붕을 받쳐요.', '이 집의 높은 기둥 8개가', '2층과 3층을 지나요.'], -8.2, F2 + 1.75, W2[2] + 0.04, Math.PI, 1.6);
     wallPanel('단청의 빛', ['처마 밑 단청은 나무를 지키고', '집을 밝혀 주는 색이에요.', '초록 · 주홍 · 노랑 · 남색'], -4.9, F2 + 1.75, W2[2] + 0.04, Math.PI, 1.6);
-    wallPanel('별빛전 3층', ['맨 위층은 별빛 가족실.', '가족이 함께 앉아', '이야기를 나누는 곳이에요.'], -1.6, F2 + 1.75, W2[2] + 0.04, Math.PI, 1.6);
+    wallPanel('별빛전 3층', ['맨 위층은 별빛 가족실.', '가족이 함께 조용히', '아이를 만나는 곳이에요.'], -1.6, F2 + 1.75, W2[2] + 0.04, Math.PI, 1.6);
     B(-7.0, -3.0, -3.65, -3.25, F2 + 0.38, F2 + 0.46, oak); for (const x of [-6.8, -3.3]) B(x, x + 0.1, -3.6, -3.3, F2, F2 + 0.38, walnut); CB(-7.0, -3.0, -3.7, -3.2, F2 - 0.3, F2 + 0.6);
     for (const x of [-4.5, 0, 4.5]) pendant(x, 3.8, C2, 1.0);
     // ---------- 3층 별빛 가족실: 긴 탁자 · 의자 · 창가 벤치 · 방명록 ----------
-    B(1.4, 4.6, -0.5, 0.5, F3 + 0.72, F3 + 0.78, oak); for (const [x, l] of [[1.6, -0.35], [4.3, -0.35], [1.6, 0.25], [4.3, 0.25]]) B(x, x + 0.1, l, l + 0.1, F3, F3 + 0.72, walnut);
-    for (const x of [1.9, 3.0, 4.1]) for (const l of [-0.95, 0.95]) { B(x - 0.22, x + 0.22, l - 0.2, l + 0.2, F3 + 0.42, F3 + 0.48, oak); B(x - 0.05, x + 0.05, l - 0.05, l + 0.05, F3, F3 + 0.42, walnut); }
-    CB(1.2, 4.8, -1.2, 1.2, F3 - 0.3, F3 + 1.2);
-    B(-5.8, 0.4, 1.95, 2.45, F3 + 0.4, F3 + 0.48, oak); for (const x of [-5.6, -2.7, 0.1]) B(x, x + 0.1, 2.0, 2.4, F3, F3 + 0.4, walnut); CB(-5.8, 0.4, 1.9, 2.5, F3 - 0.3, F3 + 0.7);
+    // (2026-12-12 대표 제안 4-2) 3층은 좁아서 가운데 긴 탁자 · 의자 · 벽쪽 긴 벤치를 뺌 → 통로 확보
+    // 바닥 가운데 얇은 전통 문양 깔개만 둠 (걸을 때 걸리지 않음)
+    { const rugT = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#7a2a22'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d8b25a'; g.lineWidth = 6; g.strokeRect(14, 14, w - 28, h - 28); g.lineWidth = 2; g.strokeRect(28, 28, w - 56, h - 56); g.strokeStyle = 'rgba(216,178,90,.55)'; for (let x = 60; x < w - 40; x += 48) { g.beginPath(); g.arc(x, h / 2, 16, 0, Math.PI * 2); g.stroke(); } });
+      hP(-2.6, 4.6, -1.1, 1.1, F3 + 0.004, new T.MeshStandardMaterial({ map: rugT, roughness: 0.9 })); }
     { B(6.2, 6.6, -2.1, -1.7, F3, F3 + 1.0, walnut); const bk = new T.Mesh(new T.BoxGeometry(0.5, 0.04, 0.36), M.frame); bk.position.set(6.4, F3 + 1.04, Z(-1.9)); bk.rotation.x = -0.25; P0.add(bk); CB(6.15, 6.65, -2.15, -1.65, F3 - 0.3, F3 + 1.3); }
-    pendant(2.2, 0, C3, 0.9); pendant(3.8, 0, C3, 0.9);
+    // 3층 등: 천장에 붙은 낮은 등 (카메라 · 머리를 가리지 않게 짧게)
+    pendant(-1.2, 0, C3, 0.3); pendant(2.8, 0, C3, 0.3);
     // ---------- 바깥 2층 현판 ----------
     { const sg = canvasTex(320, 128, (g, w, h) => { g.fillStyle = '#1f2f4a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c56a'; g.lineWidth = 9; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#f5e2a8'; g.font = 'bold 64px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('별빛전', w / 2, h / 2 + 3); });
       const s = new T.Mesh(new T.PlaneGeometry(2.7, 1.1), new T.MeshStandardMaterial({ map: sg, roughness: 0.6, emissive: 0xffffff, emissiveMap: sg, emissiveIntensity: 0.15 })); s.position.set(0, y0 + H.zc2 + 0.5, zC + 2.92 + 0.03); P0.add(s); }
@@ -970,7 +1026,10 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const LP = [[[-5, F1 + 3.2, 0.5, 15], [5, F1 + 3.2, 0.5, 15], [0, F1 + 2.8, 3.6, 12]], [[-6, F2 + 2.6, 0, 15], [6, F2 + 2.6, 0, 15], [0, F2 + 3.2, 0, 12]], [[-3.5, F3 + 2.2, 0, 10], [3.5, F3 + 2.2, 0, 10], [0, F3 + 2.2, -1, 8]]];
     const lights = (mob ? [0, 1] : [0, 1, 2]).map(() => { const L = new T.PointLight(0xffdcae, 12, 14, 1.4); P0.add(L); return L; });
     let lastLv = -1;
-    hallLightTick = () => { const ly = zC - player.z, inside = Math.abs(player.x) < xs[5] + 3 && Math.abs(ly) < ys[3] + 3; const lv = ovLv != null ? ovLv : !inside ? 0 : player.y > F3 - 0.6 ? 2 : player.y > F2 - 0.6 ? 1 : 0; if (lv === lastLv) return; lastLv = lv;
+    hallLightTick = () => {
+      // 층별 안내판: 6m 안으로 오면 보는 쪽으로 천천히 돌아섬 (±70°)
+      if (guideSign && camera) { const dx = camera.position.x - guideSign.position.x, dz = camera.position.z - guideSign.position.z, d = Math.hypot(dx, dz); const want = d < 6 && Math.abs(camera.position.y - guideSign.position.y - 1.2) < 3 ? Math.max(-1.2, Math.min(1.2, Math.atan2(dx, dz))) : 0.35; guideSign.rotation.y += (want - guideSign.rotation.y) * 0.08; }
+      const ly = zC - player.z, inside = Math.abs(player.x) < xs[5] + 3 && Math.abs(ly) < ys[3] + 3; const lv = ovLv != null ? ovLv : !inside ? 0 : player.y > F3 - 0.6 ? 2 : player.y > F2 - 0.6 ? 1 : 0; if (lv === lastLv) return; lastLv = lv;
       lights.forEach((L, i) => { const p = LP[lv][i]; L.position.set(p[0], p[1], Z(p[2])); L.intensity = p[3] * (mob && i === 0 ? 1.6 : 1); }); };
     hallLightTick();
     // ---------- 충돌: 바깥 벽 · 출입구(2·3층은 막음) · 높은 기둥 · 3층 벽 ----------
@@ -1048,7 +1107,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     walls(); gate(); corridor(-1); corridor(1); terraces(); hall(); for (const a of P.annex) annex(a);
     // 테마3은 담장 안만 씀: 마을(village) · 담장 밖 별당·사당(sideCourts) · 소나무 화단(island)은 빼고, 연못 · 게시판 · 안내데스크 · 추억 공방을 마당 안에 (2026-12-08)
     { const Wl = P.wall; addBox(-Wl.x - 0.45, -Wl.x + 0.45, Wl.zN, Wl.zS); addBox(Wl.x - 0.45, Wl.x + 0.45, Wl.zN, Wl.zS); addBox(-Wl.x, Wl.x, Wl.zN - 0.45, Wl.zN + 0.45); } // 담장 옆·뒤
-    memorialBeds(); courtPond(); courtBoards(); jangdokdae().catch((e) => console.warn('[theme3] jangdokdae', e)); facilitySigns(); forestRing(); farRidges();
+    memorialBeds(); courtPond(); courtBoards(); jangdokdae().catch((e) => console.warn('[theme3] jangdokdae', e)); facilitySigns(); try { annexFronts(); } catch (e) { console.warn('[theme3] annex fronts', e); } forestRing(); farRidges();
     for (const z of [28, 20, -12]) { lantern(-4.6, z); lantern(4.6, z); }
     for (const [x, z] of [[-26, -44], [26, -44], [-16, -47.5], [16, -47.5]]) { cherry(x, z, 1.1); addBox(x - 0.4, x + 0.4, z - 0.4, z + 0.4); }
     for (const [x, z, s] of [[-27, 35], [27, 35], [-8, -46], [8, -46], [-36, -42], [38, -30], [-36, 46], [36, 44], [0, -58], [-24, -57], [24, -57]]) { pine(x, z, s ?? 1.3); addBox(x - 0.5, x + 0.5, z - 0.5, z + 0.5); }
@@ -1358,6 +1417,56 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })); sp.scale.set(w, w * 0.15, 1); sp.renderOrder = 14; return sp;
   }
   function plaque(text, wPx = 320) { return canvasTex(wPx, 112, (g, w, h) => { g.fillStyle = '#1f2f4a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c56a'; g.lineWidth = 7; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#f5e2a8'; g.font = 'bold 50px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); }); }
+  // (2026-12-12 대표 제안 4-8) 안내데스크 · 추억 공방이 간판만 다르고 같은 건물로 보였음 → 앞모습을 다르게
+  //  · 안내데스크: 가운데 문을 열어 불 켠 안쪽이 보이고, 그 앞에 '안내 창구' 카운터 + 안내 직원
+  //  · 추억 공방: 앞마당에 흰 차일(천막)을 치고 장난감 진열대 · 작업대를 내놓은 열린 공방
+  //  나무 · 천 조각은 재질별로 한 덩어리, 장난감 공은 InstancedMesh 하나로 그려 휴대폰 부담을 줄임
+  function annexFronts() {
+    const FZ = -30.64, PL = 0.5;
+    const MQ = new Map();
+    const bx = (w, h, d, x, y, z, mat) => { const g = new T.BoxGeometry(w, h, d); g.translate(x, y, z); (MQ.get(mat) || MQ.set(mat, []).get(mat)).push(g); };
+    const flush = (grp) => { for (const [mat, gs] of MQ) { let nv = 0, ni = 0; for (const g of gs) { nv += g.attributes.position.count; ni += g.index.count; } const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni); let ov = 0, oi = 0; for (const g of gs) { pos.set(g.attributes.position.array, ov * 3); nor.set(g.attributes.normal.array, ov * 3); uv.set(g.attributes.uv.array, ov * 2); const ix = g.index.array; for (let i = 0; i < ix.length; i++) idx[oi + i] = ix[i] + ov; ov += g.attributes.position.count; oi += ix.length; g.dispose(); } const m = new T.BufferGeometry(); m.setAttribute('position', new T.BufferAttribute(pos, 3)); m.setAttribute('normal', new T.BufferAttribute(nor, 3)); m.setAttribute('uv', new T.BufferAttribute(uv, 2)); m.setIndex(new T.BufferAttribute(idx, 1)); const me = new T.Mesh(m, mat); me.castShadow = true; me.receiveShadow = true; grp.add(me); } MQ.clear(); };
+    const wood = new T.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.8 }), woodL = new T.MeshStandardMaterial({ color: 0xc89a66, roughness: 0.75 }), red = new T.MeshStandardMaterial({ color: 0x9e2a22, roughness: 0.7 }), cloth = new T.MeshStandardMaterial({ color: 0xf4ecdc, roughness: 0.95, side: T.DoubleSide });
+    // 문 안쪽: 불 켠 실내 (열린 문)
+    const roomTex = (shelves) => canvasTex(256, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#6b3e22'); gr.addColorStop(0.5, '#c98a4c'); gr.addColorStop(1, '#7a4a2a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); const rg = g.createRadialGradient(w / 2, h * 0.32, 8, w / 2, h * 0.32, w * 0.6); rg.addColorStop(0, 'rgba(255,236,190,.95)'); rg.addColorStop(1, 'rgba(255,200,130,0)'); g.fillStyle = rg; g.fillRect(0, 0, w, h); g.fillStyle = '#4a2a16'; if (shelves) { for (const y of [0.42, 0.62, 0.82]) g.fillRect(w * 0.08, h * y, w * 0.84, 6); const cs = ['#f2b8c6', '#a8d4f0', '#f6d77a', '#b9e2a6', '#e7b48a']; for (let i = 0; i < 15; i++) { g.fillStyle = cs[i % 5]; const x = w * (0.14 + (i % 5) * 0.17), y = h * (0.42 + Math.floor(i / 5) * 0.2) - 16; g.beginPath(); g.arc(x, y, 13, 0, Math.PI * 2); g.fill(); } } else { g.fillRect(w * 0.1, h * 0.72, w * 0.8, h * 0.06); g.fillStyle = '#2f5d4c'; g.fillRect(w * 0.12, h * 0.2, w * 0.76, h * 0.26); g.fillStyle = '#f5e2a8'; g.font = 'bold 34px serif'; g.textAlign = 'center'; g.fillText('어서 오세요', w / 2, h * 0.35); } });
+    const doorGlow = (x, shelves, ww = 2.2) => { const m = new T.Mesh(new T.PlaneGeometry(ww, 2.05), new T.MeshBasicMaterial({ map: roomTex(shelves), toneMapped: false })); m.position.set(x, PL + 1.03, FZ + 0.035); P_().add(m); return m; };
+    const D = FACILITIES[0], S = FACILITIES[1];
+    // ---------- 안내데스크: 안내 창구 ----------
+    { const g = new T.Group(); g.name = 't3-desk-window'; scene.add(g); const x = D.x;
+      doorGlow(x, false);
+      bx(2.3, 1.08, 0.42, x, 0.54, -29.98, wood); bx(2.5, 0.07, 0.6, x, 1.115, -29.98, woodL); bx(2.3, 0.14, 0.03, x, 0.95, -29.755, red); bx(2.3, 0.06, 0.03, x, 0.12, -29.755, red);
+      for (const sx of [-1, 1]) bx(0.09, 1.08, 0.46, x + sx * 1.13, 0.54, -29.98, red);
+      flush(g);
+      const pq = new T.Mesh(new T.PlaneGeometry(1.25, 0.37), new T.MeshStandardMaterial({ map: plaque('안내 창구', 340), roughness: 0.6 })); pq.position.set(x, 0.6, -29.755); g.add(pq);
+      // 안내 직원 (카운터 뒤 마루 위)
+      try { const st = measuredCharacter(1.65 * 0.9, '#3f6b58'); st.g.rotation.y = 0; st.place(x, PL, -30.42); st.update(0, 0, 0, 0); st.anchorFeet?.(PL); st.g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.userData.facility = 'desk'; } }); g.add(st.g); try { const tg = nameSprite('안내 직원'); tg.userData.setText('안내 직원'); st.g.add(tg); } catch (e) {} } catch (e) { console.warn('[theme3] desk staff', e); }
+      const hb = new T.Mesh(new T.BoxGeometry(2.6, 2.4, 1.2), new T.MeshBasicMaterial({ visible: false })); hb.position.set(x, 1.2, -30.1); hb.userData.facility = 'desk'; g.add(hb); facilityHits.push(hb);
+      addBox(x - 1.25, x + 1.25, -30.25, -29.7); }
+    // ---------- 추억 공방: 차일 친 열린 공방 ----------
+    { const g = new T.Group(); g.name = 't3-shop-open'; scene.add(g); const x = S.x;
+      doorGlow(x, true); doorGlow(x - 2.45, true, 2.0); doorGlow(x + 2.45, true, 2.0);
+      // 차일 기둥 · 줄
+      for (const sx of [-1, 1]) { bx(0.12, 2.45, 0.12, x + sx * 3.7, 1.225, -27.3, wood); bx(0.26, 0.08, 0.26, x + sx * 3.7, 0.04, -27.3, wood); }
+      // 진열대 (3단 사다리 선반) 양옆
+      const toys = [];
+      for (const sx of [-1, 1]) { const cx = x + sx * 2.35, cz = -28.7;
+        for (const ex of [-0.82, 0.82]) for (const ez of [-0.22, 0.22]) bx(0.06, 1.5, 0.06, cx + ex, 0.75, cz + ez, wood);
+        for (const [i, y] of [[0, 0.42], [1, 0.86], [2, 1.3]].map(([i, y]) => [i, y])) { bx(1.72, 0.05, 0.5, cx, y, cz + (i - 1) * 0.0, woodL); for (let k = 0; k < 4; k++) toys.push([cx - 0.6 + k * 0.4, y + 0.025, cz + 0.02, i * 4 + k + (sx > 0 ? 12 : 0)]); }
+        addBox(cx - 0.9, cx + 0.9, cz - 0.3, cz + 0.3); }
+      // 가운데 작업대
+      { const cz = -28.55; bx(1.7, 0.07, 0.85, x, 0.82, cz, woodL); for (const ex of [-0.75, 0.75]) for (const ez of [-0.35, 0.35]) bx(0.07, 0.8, 0.07, x + ex, 0.4, cz + ez, wood); bx(1.5, 0.04, 0.7, x, 0.25, cz, wood);
+        toys.push([x - 0.45, 0.855, cz, 3], [x + 0.1, 0.855, cz + 0.1, 7]); addBox(x - 0.9, x + 0.9, cz - 0.45, cz + 0.45); }
+      flush(g);
+      // 흰 차일: 처마 아래에서 앞 기둥까지 살짝 처진 천
+      { const geo = new T.PlaneGeometry(7.8, 3.45, 16, 6); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / 3.9, v = (p.getY(i) + 1.725) / 3.45; p.setZ(i, -Math.sin(v * Math.PI) * 0.16 - (1 - u * u) * 0.08 * Math.sin(v * Math.PI)); } geo.computeVertexNormals(); const ch = new T.Mesh(geo, cloth); ch.rotation.x = -Math.PI / 2 + Math.atan2(0.42, 3.4); ch.position.set(x, 2.62, -29.02); ch.castShadow = true; ch.receiveShadow = true; g.add(ch); }
+      // 장난감: 몸통 · 머리 · 귀 공 → InstancedMesh 하나
+      { const cols = [0xf2b8c6, 0xa8d4f0, 0xf6d77a, 0xb9e2a6, 0xe7b48a, 0xd9c2f0, 0xffffff, 0xc49a6c]; const balls = []; for (const [tx, ty, tz, i] of toys) { const c = cols[i % cols.length], s = 0.85 + ((i * 37) % 5) * 0.06; balls.push([tx, ty + 0.1 * s, tz, 0.11 * s, c], [tx, ty + 0.26 * s, tz + 0.01, 0.085 * s, c], [tx - 0.06 * s, ty + 0.34 * s, tz, 0.032 * s, c], [tx + 0.06 * s, ty + 0.34 * s, tz, 0.032 * s, c]); }
+        const im = new T.InstancedMesh(new T.SphereGeometry(1, 12, 9), new T.MeshStandardMaterial({ roughness: 0.95 }), balls.length), M4 = new T.Matrix4(), cc = new T.Color(); balls.forEach(([bx0, by, bz, r, c], i) => { M4.makeScale(r, r, r); M4.setPosition(bx0, by, bz); im.setMatrixAt(i, M4); im.setColorAt(i, cc.set(c)); }); im.castShadow = true; im.name = 't3-shop-toys'; g.add(im); }
+      // 앞 간판: 차일 앞에 매단 작은 현판
+      { const pq = new T.Mesh(new T.PlaneGeometry(2.1, 0.5), new T.MeshStandardMaterial({ map: plaque('열린 공방 · 구경 환영', 560), roughness: 0.6, side: T.DoubleSide })); pq.position.set(x, 2.06, -27.34); g.add(pq); for (const sx of [-1, 1]) bx(0.015, 0.16, 0.015, x + sx * 0.8, 2.37, -27.34, wood); }
+      flush(g);
+      const hb = new T.Mesh(new T.BoxGeometry(8, 3, 3.6), new T.MeshBasicMaterial({ visible: false })); hb.position.set(x, 1.5, -28.9); hb.userData.facility = 'shop'; g.add(hb); facilityHits.push(hb); }
+  }
   function facilitySigns() {
     { const tag = signSprite('🏯 별빛전 · 눌러서 들어가기', 5.2); tag.position.set(0, 23.6, P.hall.zC + P.hall.d / 2 - 2); tag.userData.facility = 'hall'; scene.add(tag); facilityHits.push(tag); }
     for (const f of FACILITIES) {
@@ -1475,21 +1584,23 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       skyBoardOwn = true;
     }
     skyBoardTex = new T.CanvasTexture(src); skyBoardTex.colorSpace = T.SRGBColorSpace; skyBoardTex.minFilter = T.LinearFilter; skyBoardTex.generateMipmaps = false;
-    const W = 12.6, H = 6.3;
-    const scrMat = new T.MeshBasicMaterial({ map: skyBoardTex, transparent: true, opacity: 0.95, depthWrite: false, fog: false, toneMapped: false, side: T.FrontSide });
+    // (2026-12-12 대표 제안 4-7) 반투명이라 글씨가 안 읽혔음 → 불투명 화면 + 조금 크게 · 낮게 (누르면 전광판 크게 보기 창이 열림)
+    skyBoardTex.anisotropy = 8;
+    const W = 15.6, H = 7.8;
+    const scrMat = new T.MeshBasicMaterial({ map: skyBoardTex, transparent: false, fog: false, toneMapped: false, side: T.FrontSide });
     const gc = document.createElement('canvas'); gc.width = 256; gc.height = 128; const gx = gc.getContext('2d');
     const gg = gx.createRadialGradient(128, 64, 18, 128, 64, 124); gg.addColorStop(0, 'rgba(255,236,200,0.55)'); gg.addColorStop(0.55, 'rgba(255,190,150,0.18)'); gg.addColorStop(1, 'rgba(255,170,150,0)'); gx.fillStyle = gg; gx.fillRect(0, 0, 256, 128);
     const glowT = new T.CanvasTexture(gc); glowT.colorSpace = T.SRGBColorSpace;
-    const auraMat = new T.MeshBasicMaterial({ map: glowT, transparent: true, opacity: 0.45, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide });
-    const frameMat = new T.MeshBasicMaterial({ color: 0xffe2b8, transparent: true, opacity: 0.6, depthWrite: false, fog: false });
+    const auraMat = new T.MeshBasicMaterial({ map: glowT, transparent: true, opacity: 0.22, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide });
+    const frameMat = new T.MeshBasicMaterial({ color: 0xffe2b8, fog: false });
     const scrGeo = new T.PlaneGeometry(W, H), auraGeo = new T.PlaneGeometry(W * 1.16, H * 1.22);
     for (const sx of [-1, 1]) { // 정전 양옆 하늘 (마당·연못에서 정전을 볼 때 양쪽에 보이게)
-      const g = new T.Group(); g.position.set(sx * 17.5, 14.2, -17); g.lookAt(sx * 3.5, 7, 34);
+      const g = new T.Group(); g.position.set(sx * 18.5, 12.6, -17); g.lookAt(sx * 3.5, 6, 34);
       const aura = new T.Mesh(auraGeo, auraMat); aura.position.z = -0.2; aura.renderOrder = 2; g.add(aura);
       for (const [fw, fh, fx, fy] of [[W + 0.24, 0.08, 0, H / 2 + 0.08], [W + 0.24, 0.08, 0, -H / 2 - 0.08], [0.08, H + 0.24, W / 2 + 0.08, 0], [0.08, H + 0.24, -W / 2 - 0.08, 0]]) { const f = new T.Mesh(new T.PlaneGeometry(fw, fh), frameMat); f.position.set(fx, fy, 0.01); f.renderOrder = 3; g.add(f); }
       const front = new T.Mesh(scrGeo, scrMat); front.renderOrder = 3; g.add(front);
       const back = new T.Mesh(scrGeo, scrMat); back.rotation.y = Math.PI; back.position.z = -0.04; back.renderOrder = 3; g.add(back);
-      g.name = 't3-skyboard'; scene.add(g); skyBoards.push({ g, baseY: 14.2, ph: sx > 0 ? 1.4 : 0 }); skyBoardHits.push(front, back);
+      g.name = 't3-skyboard'; scene.add(g); skyBoards.push({ g, baseY: 12.6, ph: sx > 0 ? 1.4 : 0 }); skyBoardHits.push(front, back);
     }
   }
   function skyBoardsTick(dt, now) {
@@ -1570,10 +1681,12 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   }
   function ridgeCredit() { // CC BY 4.0 출처 표기 (화면 가까이, 링크 포함)
     if (ridgeCreditEl) return;
+    // (2026-12-12 대표 제안 5-1) 아래 버튼과 겹치거나 잘리지 않게: 오른쪽 위 작은 'ⓘ 지도 출처' 단추 → 누르면 출처 전문이 펼쳐짐
     const el = document.createElement('div'); el.id = 't3MapCredit'; el.hidden = !active;
-    el.style.cssText = 'position:fixed;right:84px;bottom:6px;z-index:40;max-width:min(30vw,400px);font:500 9px/1.3 system-ui,sans-serif;color:rgba(255,255,255,.82);text-shadow:0 1px 2px rgba(0,0,0,.6);text-align:right;pointer-events:auto';
-    el.innerHTML = 'Mountains: <a href="https://s2maps.eu" target="_blank" rel="noopener" style="color:inherit">Sentinel-2 cloudless - s2maps.eu</a> by <a href="https://eox.at" target="_blank" rel="noopener" style="color:inherit">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> · Elevation: Terrain Tiles (AWS Open Data)';
-    el.setAttribute('translate', 'no'); if (innerWidth < 980) { el.style.bottom = '72px'; el.style.maxWidth = '62vw'; } document.body.append(el); ridgeCreditEl = el;
+    el.style.cssText = 'position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 62px);z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font:600 11px/1.35 "Pretendard",system-ui,sans-serif;pointer-events:auto';
+    el.innerHTML = '<button type="button" aria-expanded="false" style="border:1px solid rgba(255,236,200,.35);background:rgba(18,22,40,.72);color:#fbe9c6;border-radius:999px;padding:5px 11px;font:inherit;cursor:pointer;backdrop-filter:blur(6px)">ⓘ 지도 출처</button><div hidden style="max-width:min(78vw,340px);padding:10px 12px;border-radius:12px;background:rgba(18,22,40,.9);color:#f3e6cf;font-weight:500;text-align:left;box-shadow:0 6px 18px rgba(0,0,0,.35)">산 지형 · 위성사진: <a href="https://s2maps.eu" target="_blank" rel="noopener" style="color:#ffd88a">Sentinel-2 cloudless - s2maps.eu</a> by <a href="https://eox.at" target="_blank" rel="noopener" style="color:#ffd88a">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:#ffd88a">CC BY 4.0</a><br>높이 자료: Terrain Tiles (AWS Open Data)</div>';
+    { const b = el.firstChild, p = el.lastChild; b.onclick = (e) => { e.stopPropagation(); p.hidden = !p.hidden; b.setAttribute('aria-expanded', String(!p.hidden)); }; }
+    el.setAttribute('translate', 'no'); document.body.append(el); ridgeCreditEl = el;
   }
   function farRidgesV1() {
     const url = (globalThis.__glbMap || {})['real-ridge-v1.bin'] || `${assetBase}theme3/real-ridge-v1.bin`;
@@ -1791,6 +1904,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
 
   // ---------- 위치 이름 ----------
   function whereName() {
+    // 안내데스크에서 층을 골라 보는 동안에는 보고 있는 층 이름을 표시 (대표 제안 4-6)
+    if (ov && ov.floor) return `${wherePrefix} · 별빛전 ${['1층 추모홀', '2층 봉안실', '3층 별빛 가족실'][ov.floor - 1]}${ov.mode === 'floor' ? ' (위에서 보기)' : ''}`;
     if (inside) return `${wherePrefix} · ${ROOMS[inside].name} (실내)`;
     const x = player.x, z = player.z, ax = Math.abs(x), C = P.corridor, W = wherePrefix, Pd = P.pond, B = P.bridge;
     if (z > P.gate.z - P.gate.d / 2 - 2.5) return `${W} · 별빛문`;
@@ -2209,16 +2324,20 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     if (inside) { const r = ROOMS[inside]; if (player.z - r.cz > r.D / 2 - 0.3 && Math.abs(player.x - r.cx) < 0.9) exitRoom(); else for (const k in roomStaff) if (k === inside) roomStaff[k].update(dt, 0, 0, t); }
     { // 카메라 (테마2와 같은 공식)
       const yaw = input.yaw, pitch = input.pitch;
-      const h0 = 1.965 + T.MathUtils.clamp(-pitch * 0.8, -0.2, 0.35);
-      let back = 3.725, side = 0.65;
-      { const full = back; let ok = 0.6; for (let d = 0.6; d <= full + 1e-6; d += 0.1) { const q = d / full; const x = player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, z = player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q; if (blocked(x, z, player.y + 0.6, true)) break; ok = d; } ok = Math.max(0.6, ok - 0.15); side *= ok / full; back = ok; }
-      if (playerTag) playerTag.visible = back > 1.5;
-      const lift = Math.max(0, (2.2 - back) * 0.35);
+      // (2026-12-12 대표 제안 4-6) 실내(별빛전 · 한옥 방)는 카메라를 따로: 조금 낮고 가깝게, 머리 높이도 벽 검사, 천장 아래로 제한
+      const PH = P.hall, inHall = !!hallCeil && Math.abs(player.x) < PH.xs[5] && Math.abs(PH.zC - player.z) < PH.ys[3] && player.y > hallCut.F[0] - 0.5;
+      const indoor = inHall || !!inside;
+      const h0 = indoor ? 1.5 + T.MathUtils.clamp(-pitch * 0.6, -0.15, 0.25) : 1.965 + T.MathUtils.clamp(-pitch * 0.8, -0.2, 0.35);
+      let back = indoor ? 2.9 : 3.725, side = indoor ? 0.45 : 0.65;
+      { const full = back; let ok = 0.6; for (let d = 0.6; d <= full + 1e-6; d += 0.1) { const q = d / full; const x = player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, z = player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q; if (blocked(x, z, player.y + 0.6, true) || (indoor && blocked(x, z, player.y + 1.45, true))) break; ok = d; } ok = Math.max(0.6, ok - (indoor ? 0.3 : 0.15)); side *= ok / full; back = ok; }
+      if (playerTag) playerTag.visible = back > (indoor ? 1.2 : 1.5);
+      const lift = indoor ? Math.max(0, (1.6 - back) * 0.22) : Math.max(0, (2.2 - back) * 0.35);
       const want = new T.Vector3(player.x + Math.sin(yaw) * back + Math.cos(yaw) * side, player.y + h0 + lift, player.z + Math.cos(yaw) * back - Math.sin(yaw) * side);
+      if (inHall) { const lv = player.y > hallCut.F[2] - 0.6 ? 2 : player.y > hallCut.F[1] - 0.6 ? 1 : 0; want.y = Math.min(want.y, hallCeil[lv] - 0.45); }
       if (!camInit) { camPos.copy(want); camInit = true; }
       camPos.lerp(want, 1 - Math.exp(-Math.min(0.1, dt) * 24));
       camera.position.copy(camPos);
-      const lx = player.x - Math.sin(yaw) * 2.4, ly = player.y + 0.59 + Math.sin(Math.min(pitch, 0.22)) * 5, lz = player.z - Math.cos(yaw) * 2.4;
+      const lx = player.x - Math.sin(yaw) * 2.4, ly = player.y + (indoor ? 0.8 : 0.59) + Math.sin(Math.min(pitch, 0.22)) * 5, lz = player.z - Math.cos(yaw) * 2.4;
       const up = T.MathUtils.smoothstep(pitch, 0.22, 0.96);
       if (up > 0) { const el = 0.25 + up * 1.15, fx = -Math.sin(yaw), fz = -Math.cos(yaw); const sx = camPos.x + fx * Math.cos(el) * 12, sy = camPos.y + Math.sin(el) * 12, sz = camPos.z + fz * Math.cos(el) * 12; camera.lookAt(lx + (sx - lx) * up, ly + (sy - ly) * up, lz + (sz - lz) * up); }
       else camera.lookAt(lx, ly, lz);
@@ -2321,7 +2440,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     }
     if (!hallCut) return false;
     let to = null; const zC = hallCut.zC;
-    if (v.mode === 'floor') { const f = Math.min(3, Math.max(1, v.floor | 0)), F = hallCut.F[f - 1]; to = { p: f === 3 ? [0, F + 16, zC + 9.5] : [0, F + 25, zC + 14.5], l: [0, F, zC - 0.6], fov: 50, cut: hallCut.C[f - 1], lv: f - 1, floor: f }; if (selMarker) selMarker.visible = false; }
+    if (v.mode === 'floor') { const f = Math.min(3, Math.max(1, v.floor | 0)), F = hallCut.F[f - 1]; to = { p: f === 3 ? [0, F + 12.5, zC + 7.5] : [0, F + 25, zC + 14.5], l: [0, F, zC - 0.6], fov: 50, cut: hallCut.C[f - 1], lv: f - 1, floor: f }; if (selMarker) selMarker.visible = false; }
     else if (v.mode === 'seat') { const n = NICHES.find((q) => q.id === v.id); if (!n) return false; const nz = n.nz || 0; to = { p: [n.x + n.nx * 2.3, n.y + 0.4, n.z + nz * 2.3], l: [n.x, n.y - 0.05, n.z], fov: 58, cut: null, lv: n.floor - 1, floor: n.floor }; ovMark(n); }
     if (!to) return false;
     ovRoomView(true);

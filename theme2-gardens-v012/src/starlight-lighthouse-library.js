@@ -7,11 +7,12 @@
  * - 디테일은 대부분 캔버스로 그린 텍스처 + 인스턴싱으로 처리 (모바일 부담 최소화)
  */
 
+import { josa } from './ko-josa.js?v=20261212k3';
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261211jp3';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261211pf2';
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261212k3';
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261211pf2';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261211ap1';
 import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261211jp4';
@@ -1485,7 +1486,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   // 노을 언덕(3F)은 테마1 지도 안의 개인 공간 → starlight-addons.js 가 window.__slSunsetHill 로 열기/상태/나가기를 알려줌 (2026-12-08 김민찬 대표님 제안)
   const inSunsetHill = () => { try { return !!window.__slSunsetHill?.isActive?.(); } catch (e) { return false; } };
   // 테마3(궁궐 마당, 3F): 별도 장면. 이동·카메라·조이스틱은 테마2와 같은 통로(app.js → lighthouse2)로 들어옴 (2026-12-08)
-  const getPalace = () => palace || (palace = createPalaceCourtyard({ T, renderer, canvas: cv, notify, getZoom, getLook, setLook, setWhere, avatarHeight, wherePrefix: '3층', nickname: readNickname,
+  const getPalace = () => palace || (palace = createPalaceCourtyard({ T, renderer, canvas: cv, notify, getZoom, getLook, setLook, setWhere, avatarHeight, wherePrefix: '별빛 궁궐', nickname: readNickname,
     // 궁궐 마당 안 게시판 · 안내데스크 · 추억 공방 (2026-12-08): 1층·2층과 같은 글/안내/공방 화면을 엶
     getBoardFaces: () => getPlazaBoards?.()?.enableStoneFaces?.(), onBoard: (id) => openStoneBoard(id, 't3'), onFacility: (id) => (id === 'desk' ? openPalaceDesk() : openWorkshop()), onSeat: (id) => seatTap(palace, id, openPalaceDesk) }));
   // 봉안당 칸을 직접 누르면 그 테마 안내데스크의 자리 등록 · 결제 화면을 바로 엶 (테마3 · 4 · 5, 2026-12-11)
@@ -1498,9 +1499,64 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   function openPalaceDesk(seat) {
     const go = () => (seat && palaceDesk.openSeat ? palaceDesk.openSeat(seat) : palaceDesk.open());
     if (palaceDesk) return go();
-    import('./theme3-desk.js?v=20261211jp2').then((m) => { palaceDesk = palaceDesk || m.createPalaceDesk({ palace: getPalace(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme3] desk', e); guide(); });
+    import('./theme3-desk.js?v=20261212k3').then((m) => { palaceDesk = palaceDesk || m.createPalaceDesk({ palace: getPalace(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme3] desk', e); guide(); });
   }
   window.__lhPalace = () => ({ palace, desk: openPalaceDesk, shop: () => openWorkshop() });
+  // ---------- (2026-12-12 대표 제안 3-2) 테마3 '아이 보러 가기' · 공유 링크 · 로그인 후 이어서 결제 ----------
+  // 내 별빛 궁궐 자리 목록: 서버(로그인) + 이 기기 테스트 결제 기록
+  async function myPalaceSeats() {
+    const out = new Map(), api = window.petstarwaySeats;
+    try { const m = await import('./theme4-desk.js?v=20261211jp2'); for (const r of m.readUsaSeats()) if (/^T3-H/.test(r.seat)) out.set(r.seat, r.name || r.pet || ''); } catch (e) {}
+    if (api?.signedIn?.() && api.mine) { try { for (const r of (await api.mine()) || []) { const id = r?.seatId || r?.id || ''; if (/^T3-H/.test(id)) out.set(id, r?.name || r?.petName || out.get(id) || ''); } } catch (e) {} }
+    return [...out].map(([id, name]) => ({ id, name }));
+  }
+  // 아이 자리 바로 앞으로 이동 (카메라는 칸을 정면으로)
+  function visitPalaceSeat(id, name) {
+    const run = () => { if (getPalace().goSeat(id)) notify('🕯️ ' + (name ? josa(name, '이/가') + ' 있는 ' : '') + '자리 앞으로 왔어요. 노란 칸이 아이 자리예요.'); };
+    if (!palaceOn || inSunsetHill()) { ridePalace(); tpWait(() => palaceOn && !evBusy, () => setTimeout(run, 200), 70000); } else run();
+  }
+  let t3MinePanel = null;
+  async function openPalaceMine() {
+    const api = window.petstarwaySeats;
+    const list = await myPalaceSeats();
+    if (!list.length) {
+      if (api && !api.signedIn?.()) { notify('🔐 로그인하면 등록한 아이 자리로 바로 갈 수 있어요.'); api.login?.(); return; }
+      notify('🏯 별빛 궁궐에 등록된 아이가 아직 없어요. 안내데스크에서 자리를 골라 주세요.'); openPalaceDesk(); return;
+    }
+    if (list.length === 1) return visitPalaceSeat(list[0].id, list[0].name);
+    if (!t3MinePanel) {
+      t3MinePanel = document.createElement('div'); t3MinePanel.id = 't3MinePick'; t3MinePanel.setAttribute('role', 'dialog'); t3MinePanel.setAttribute('aria-label', '아이 보러 가기');
+      t3MinePanel.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:85;width:min(380px,92vw);max-height:72vh;overflow:auto;padding:16px;border-radius:18px;background:linear-gradient(180deg,rgba(38,32,64,.97),rgba(26,24,48,.97));color:#f6ecff;border:1px solid rgba(255,214,170,.22);box-shadow:0 18px 50px rgba(20,10,40,.5);font:inherit';
+      t3MinePanel.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; t3MinePanel.remove(); if (b.dataset.id) visitPalaceSeat(b.dataset.id, b.dataset.name || ''); });
+    }
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    t3MinePanel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="margin:0;font-size:18px">🕯️ 아이 보러 가기</h2><button type="button" style="border:0;border-radius:10px;padding:6px 12px;background:rgba(255,255,255,.12);color:#fff;font:inherit;cursor:pointer">닫기</button></div><p style="margin:0 0 10px;font-size:12.5px;color:#d9c9ee">누구를 보러 갈까요? 누르면 그 자리 바로 앞으로 이동해요.</p>'
+      + list.map((s) => '<button type="button" data-id="' + esc(s.id) + '" data-name="' + esc(s.name) + '" style="display:block;width:100%;text-align:left;margin:6px 0;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#f6ecff;font:inherit;cursor:pointer">' + (s.name ? '🐾 ' + esc(s.name) : '🐾 내 아이 자리') + '<br><small style="opacity:.6">자리 번호 ' + esc(s.id) + '</small></button>').join('');
+    document.body.append(t3MinePanel);
+  }
+  window.__t3Mine = openPalaceMine;
+  // (2026-12-12 대표 제안 5-4) 테마3에서 흰색이던 '둘러보기 · 안내' · '아이 보러 가기' · 계정 창도 안내데스크와 같은 어두운 유리 스타일로
+  if (!document.getElementById('t3DlgCss')) { const cs = document.createElement('style'); cs.id = 't3DlgCss'; cs.textContent = 'body.lh-theme3-on :is(#menuDialog,#mineDialog,#accountDialog){background:linear-gradient(180deg,rgba(24,29,56,.97),rgba(15,18,38,.97));color:#f7efe3;border:1px solid rgba(232,196,140,.5);border-radius:20px;box-shadow:0 24px 70px rgba(4,6,20,.55)}body.lh-theme3-on :is(#menuDialog,#mineDialog,#accountDialog) :is(h2,h3,p,label,small,span){color:inherit}body.lh-theme3-on :is(#menuDialog,#mineDialog,#accountDialog) button{background:rgba(255,255,255,.08);color:#f7efe3;border:1px solid rgba(255,255,255,.14)}body.lh-theme3-on :is(#menuDialog,#mineDialog,#accountDialog) button:hover{background:rgba(242,191,114,.2);border-color:rgba(242,191,114,.55)}body.lh-theme3-on :is(#menuDialog,#mineDialog,#accountDialog) a{color:#ffd88a}body.lh-theme3-on :is(#menuDialog,#mineDialog,#accountDialog)::backdrop{background:rgba(6,8,20,.45)}'; document.head.append(cs); }
+  // 테마3에서는 아래 '아이 보러 가기' · '자리 등록' 단추가 테마1 정원 화면 대신 별빛 궁궐 자리로 이어지게
+  document.addEventListener('click', (e) => {
+    if (!palaceOn || inSunsetHill()) return;
+    const b = e.target.closest?.('#myChild,#prepare'); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    for (const d of document.querySelectorAll('dialog[open]')) d.close();
+    if (b.id === 'myChild') openPalaceMine(); else openPalaceDesk();
+  }, true);
+  // 별빛 궁궐에 도착했을 때: 로그인하러 갔다 온 경우 고른 자리 결제를 이어서, 자리가 있는 보호자에게는 한 번만 '바로 가기' 안내
+  let t3Greeted = false;
+  function afterPalaceReady() {
+    try {
+      if (sessionStorage.getItem('petstarway.t3.pendingSeat') && window.petstarwaySeats?.signedIn?.()) { openPalaceDesk(); setTimeout(() => palaceDesk?.resumePending?.(), 400); return; }
+    } catch (e) {}
+    if (t3Greeted) return; t3Greeted = true;
+    void myPalaceSeats().then((list) => { if (!list.length || !palaceOn) return; const n = list[0].name; notify('🕯️ ' + (n ? josa(n, '에게') : '아이에게') + " 바로 가려면 아래 '아이 보러 가기'를 눌러 주세요."); }).catch(() => {});
+  }
+  // 공유 링크(?t3seat=자리번호)로 온 가족 · 친구: 별빛 궁궐로 옮긴 뒤 그 아이 자리 바로 앞에서 시작
+  { let shared = ''; try { shared = new URLSearchParams(location.search).get('t3seat') || ''; } catch (e) {}
+    if (/^T3-H[A-Z0-9-]+$/.test(shared)) { t3Greeted = true; const start = () => visitPalaceSeat(shared, ''); if (document.readyState === 'complete') setTimeout(start, 1500); else addEventListener('load', () => setTimeout(start, 1500), { once: true }); } }
   function leavePalace() {
     if (!palaceOn) return;
     try { palaceDesk?.close(); palace.setActive(false); } catch (e) { console.warn('[theme3] leave', e); }
@@ -1670,7 +1726,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       } catch (e) { console.warn('[theme3] elevator', e); }
       try { if (pal?.whenReady) await pal.whenReady((f, p) => t3LoaderSet(f, p)); } catch (e) { console.warn('[theme3] ready', e); }
       t3LoaderSet(1, null, '준비 완료! 궁궐 마당으로 들어갑니다');
-      setTimeout(() => { t3LoaderHide(); evBusy = false; notify('🏯 3층 · 별빛 궁궐 마당으로 이동했어요.'); }, 380);
+      setTimeout(() => { t3LoaderHide(); evBusy = false; notify('🏯 별빛 궁궐 마당으로 이동했어요.'); afterPalaceReady(); }, 380);
     }, 240);
   }
   function rideUsa() {
@@ -1786,25 +1842,25 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         player.x = s2.x; player.z = s2.z; player.y = s2.y ?? 0.03; camInit = false;
         const yaw = Math.atan2(-(s2.look[0] - s2.x), -(s2.look[1] - s2.z));
         setLook(yaw, 0); visitor?.restoreState?.({ heading: yaw + Math.PI, phase: 0 }, player);
-        notify('✨ 2층 · ' + tpName(s2.label) + '(으)로 순간이동했어요.');
+        notify('✨ ' + josa('2층 · ' + tpName(s2.label), '로') + ' 순간이동했어요.');
       };
       if (!active || palaceOn || usaOn || chinaOn || japanOn || inSunsetHill()) { rideElevator(true); tpWait(() => active && !palaceOn && !usaOn && !chinaOn && !japanOn && !evBusy && modelReady, () => setTimeout(run, 300)); } else run();
       return;
     }
     if (s3) {
-      const run = () => { if (getPalace().goSpot(s3.id)) notify('✨ 3층 · ' + tpName(s3.label) + '(으)로 순간이동했어요.'); };
+      const run = () => { if (getPalace().goSpot(s3.id)) notify('✨ ' + josa('별빛 궁궐 · ' + tpName(s3.label), '로') + ' 순간이동했어요.'); };
       if (!palaceOn || inSunsetHill()) { ridePalace(); tpWait(() => palaceOn && !evBusy, () => setTimeout(run, 200), 70000); } else run();
     }
     if (s4) {
-      const run = () => { if (getUsa().goSpot(s4.id)) notify('✨ 4층 · ' + tpName(s4.label) + '(으)로 순간이동했어요.'); };
+      const run = () => { if (getUsa().goSpot(s4.id)) notify('✨ ' + josa('4층 · ' + tpName(s4.label), '로') + ' 순간이동했어요.'); };
       if (!usaOn || inSunsetHill()) { rideUsa(); tpWait(() => usaOn && !evBusy, () => setTimeout(run, 200), 70000); } else run();
     }
     if (s5) {
-      const run = () => { if (getChina().goSpot(s5.id)) notify('✨ 5층 · ' + tpName(s5.label) + '(으)로 순간이동했어요.'); };
+      const run = () => { if (getChina().goSpot(s5.id)) notify('✨ ' + josa('5층 · ' + tpName(s5.label), '로') + ' 순간이동했어요.'); };
       if (!chinaOn || inSunsetHill()) { rideChina(); tpWait(() => chinaOn && !evBusy, () => setTimeout(run, 200), 70000); } else run();
     }
     if (s6) {
-      const run = () => { if (getJapan().goSpot(s6.id)) notify('✨ 6층 · ' + tpName(s6.label) + '(으)로 순간이동했어요.'); };
+      const run = () => { if (getJapan().goSpot(s6.id)) notify('✨ ' + josa('6층 · ' + tpName(s6.label), '로') + ' 순간이동했어요.'); };
       if (!japanOn || inSunsetHill()) { rideJapan(); tpWait(() => japanOn && !evBusy, () => setTimeout(run, 200), 70000); } else run();
     }
   }
@@ -1812,7 +1868,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   const TP_PICK = {
     t1: ['t1-entry', 't1-desk', 't1-shop', 't1-g1'],
     t2: ['t2-entry', 't2-library', 't2-desk', 't2-shop'],
-    t3: ['t3-gate', 't3-desk', 't3-shop', 't3-ossuary'],
+    // (2026-12-12 대표 제안 3-2) 테마3은 별빛전 2층 · 3층도 바로 갈 수 있게
+    t3: ['t3-gate', 't3-desk', 't3-shop', 't3-ossuary', 't3-ossuary2', 't3-ossuary3'],
     u4: ['u4-entry', 'u4-hall', 'u4-bay', 'u4-phall'],
     c5: ['c5-entry', 'c5-desk', 'c5-shop', 'c5-ossuary'],
     j6: ['j6-entry', 'j6-desk', 'j6-shop', 'j6-ossuary'],

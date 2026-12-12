@@ -10,6 +10,7 @@
  * 8. SNS 공유 카드 저장 (실제 3D 정원 캡처 + 9:16/1:1 템플릿 PNG 다운로드)
  */
 
+import { josaOnly } from './ko-josa.js?v=20261212k3';
 import { mountStarlightSocial } from './starlight-social.js?v=20261211t5y';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261211pf2';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261211ap1';
@@ -1898,7 +1899,8 @@ export function mountStarlightAddons({
 
   // ===== '🌀 텔레포트': 테마별 주요 장소로 바로 이동 (2026-12-08 태현님 요청) =====
   // 실제 이동은 starlight-lighthouse-library.js 의 window.__slTeleport (다른 테마면 그 테마로 옮긴 뒤 이동)
-  const teleportBtn = makeDockBtn('slTeleportBtn', '🌀 텔레포트');
+  // (2026-12-12 대표 제안 3-2) '텔레포트' → '장소 이동'
+  const teleportBtn = makeDockBtn('slTeleportBtn', '🌀 장소 이동');
   dockGrid.insertBefore(teleportBtn, mySeatsBtn.nextSibling);
   {
     const st = document.createElement('style');
@@ -1924,7 +1926,7 @@ export function mountStarlightAddons({
   const teleportPanel = document.createElement('div');
   teleportPanel.id = 'slTeleport';
   teleportPanel.setAttribute('role', 'dialog');
-  teleportPanel.setAttribute('aria-label', '텔레포트');
+  teleportPanel.setAttribute('aria-label', '장소 이동');
   document.body.appendChild(teleportPanel);
   const tpEsc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const closeTeleport = () => teleportPanel.classList.remove('is-on');
@@ -1936,8 +1938,8 @@ export function mountStarlightAddons({
       return `<h3>${tpEsc(g.title)}${g.here ? '<span class="tp-here">지금 여기</span>' : ''}</h3>`
         + (big.length ? `<div class="tp-grid">${big.map(btn).join('')}</div>` : '')
         + (chips.length ? `<div class="tp-grid is-chips" style="margin-top:7px">${chips.map(btn).join('')}</div>` : '');
-    }).join('') : '<p class="tp-sub">텔레포트를 준비하고 있어요. 잠시 후 다시 눌러 주세요.</p>';
-    teleportPanel.innerHTML = `<div class="tp-head"><h2>🌀 텔레포트</h2><button type="button" class="tp-close" data-tp-close="1">닫기</button></div>
+    }).join('') : '<p class="tp-sub">장소 이동을 준비하고 있어요. 잠시 후 다시 눌러 주세요.</p>';
+    teleportPanel.innerHTML = `<div class="tp-head"><h2>🌀 장소 이동</h2><button type="button" class="tp-close" data-tp-close="1">닫기</button></div>
       <p class="tp-sub">가고 싶은 곳을 누르면 바로 순간이동해요. 다른 층이면 그 층으로 먼저 옮겨 드려요.</p>${body}`;
     closeSeats();
     teleportPanel.classList.add('is-on');
@@ -1955,7 +1957,8 @@ export function mountStarlightAddons({
   const themeOpenBtn = dockHead.querySelector('#slThemeOpenBtn');
   const globalMuteBtn = dockHead.querySelector('#slGlobalMuteBtn');
   const langSelectEl = dockHead.querySelector('#slLangSelect');
-  let dockCollapsed = window.innerWidth <= 759;
+  // (2026-12-12 대표 제안 5-2) 휴대폰 · 좁은 창(폭 1024 이하)에서는 별빛 기능 패널을 접은 채로 시작
+  let dockCollapsed = window.innerWidth <= 1024;
   function syncGlobalMuteUi() {
     const muted = Boolean(window.__petstarwayMuted);
     if (globalMuteBtn) {
@@ -2153,7 +2156,7 @@ export function mountStarlightAddons({
       playerNickname = v;
       try { localStorage.setItem(NICKNAME_KEY, playerNickname); } catch {}
       syncPlayerNameTag();
-      notify?.(`✨ 닉네임이 "${playerNickname}"(으)로 변경되었어요.`);
+      notify?.(`✨ 닉네임이 "${playerNickname}"${josaOnly(playerNickname, '로')} 변경되었어요.`);
     }
     nickDialog.close();
     canvas?.focus?.({ preventScroll: true });
