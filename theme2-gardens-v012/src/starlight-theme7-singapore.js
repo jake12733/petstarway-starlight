@@ -6619,22 +6619,121 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     signPost(X - 9, Z + 9, 0, 'orchid');
     infoBox('orchid', X, 2.5, Z, 14, 5, 12);
   }
-  // ---------- 라군 빛의 분수 (밤마다 색이 바뀌는 물줄기 · 빛 기둥) ----------
+  // ---------- 라군 빛의 분수 (2026-12-14 태현님 요청: 실사급 물줄기 · 빛 기둥 + 위에 PETSTARWAY 홀로그램) ----------
+  // 물줄기 = GPU 물방울 입자(포물선으로 솟았다 떨어짐) + 흐르는 물기둥 심 + 수면 물보라 / 빛 기둥 = 끝으로 갈수록 옅어지는 부드러운 탐조등
+  // 홀로그램 = 바닥 투사기 → 빛 원뿔 → 천천히 도는 PETSTARWAY 글자 고리 + 가운데 도는 별 (주사선 · 깜빡임 · 가장자리 빛)
   function sgShow() {
-    const X = SGL.show.x, Z = SGL.show.z, lvl = -0.8;
-    const ring = new T.Mesh(new T.TorusGeometry(7.5, 0.35, 8, 64), M.steelW); ring.rotation.x = Math.PI / 2; ring.position.set(X, lvl + 0.15, Z); scene.add(ring);
-    const jetM = new T.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.38, depthWrite: false, blending: T.AdditiveBlending, fog: true });
-    const jets = [];
-    for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2, g = new T.CylinderGeometry(0.06, 0.32, 1, 8, 1, true); g.translate(0, 0.5, 0); const m = new T.Mesh(g, jetM.clone()); m.position.set(X + Math.cos(a) * 7.5, lvl + 0.1, Z + Math.sin(a) * 7.5); m.rotation.z = Math.cos(a) * 0.12; m.rotation.x = -Math.sin(a) * 0.12; scene.add(m); jets.push(m); }
-    { const g = new T.CylinderGeometry(0.12, 0.6, 1, 10, 1, true); g.translate(0, 0.5, 0); const m = new T.Mesh(g, jetM.clone()); m.position.set(X, lvl + 0.1, Z); scene.add(m); jets.push(m); }
-    const beams = []; const bM = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.07, depthWrite: false, blending: T.AdditiveBlending, fog: false, side: T.DoubleSide });
-    for (let k = 0; k < 6; k++) { const g = new T.CylinderGeometry(0.15, 1.6, 60, 10, 1, true); g.translate(0, 30, 0); const m = new T.Mesh(g, bM.clone()); m.position.set(X + Math.cos(k) * 3, lvl, Z + Math.sin(k) * 3); scene.add(m); beams.push(m); }
-    const mist = []; for (let k = 0; k < 60; k++) { const a = rnd() * 6.283, r = 6 + rnd() * 3; mist.push(X + Math.cos(a) * r, lvl + 1 + rnd() * 5, Z + Math.sin(a) * r); } const mp = glowPoints(mist, 2.6, scene, 't7-show-mist'); if (mp) mp.material.opacity = 0.25;
+    const X = SGL.show.x, Z = SGL.show.z, lvl = -0.8, RJ = 7.5, NJ = 24;
+    const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    const ring = new T.Mesh(new T.TorusGeometry(RJ, 0.35, 8, 64), M.steelW); ring.rotation.x = Math.PI / 2; ring.position.set(X, lvl + 0.15, Z); scene.add(ring);
+    const U = { uT: { value: 0 }, uHue: { value: 0 } };
+    // --- 물방울 입자: 바깥 24 + 가운데 1 줄기
+    { const per = mob ? 110 : 220, perC = mob ? 450 : 1000, n = NJ * per + perC, pos = new Float32Array(n * 3), a1 = new Float32Array(n * 4), a2 = new Float32Array(n * 2); let q = 0; const r = sgRng(4242);
+      const put = (bx, bz, jet, dirx, dirz, top) => { pos[q * 3] = bx; pos[q * 3 + 1] = lvl + 0.1; pos[q * 3 + 2] = bz; a1[q * 4] = jet; a1[q * 4 + 1] = r(); a1[q * 4 + 2] = (r() - 0.5) * 2; a1[q * 4 + 3] = (r() - 0.5) * 2; a2[q * 2] = top ? 1 : 0; a2[q * 2 + 1] = r(); q++; void dirx; void dirz; };
+      for (let k = 0; k < NJ; k++) { const a = (k / NJ) * Math.PI * 2; for (let i = 0; i < per; i++) put(X + Math.cos(a) * RJ, Z + Math.sin(a) * RJ, k, 0, 0, false); }
+      for (let i = 0; i < perC; i++) put(X, Z, NJ, 0, 0, true);
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aJ', new T.BufferAttribute(a1, 4)); g.setAttribute('aK', new T.BufferAttribute(a2, 2));
+      const m = new T.ShaderMaterial({ uniforms: { ...U, uS: { value: (renderer.getPixelRatio ? renderer.getPixelRatio() : 1) * 1.0 }, uC: { value: new T.Vector2(X, Z) } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+        vertexShader: `uniform float uT, uS, uHue; uniform vec2 uC; attribute vec4 aJ; attribute vec2 aK; varying float vA; varying vec3 vCol;
+          vec3 hsl(float h, float s, float l) { vec3 rgb = clamp(abs(mod(h * 6. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.); return l + s * (rgb - .5) * (1. - abs(2. * l - 1.)); }
+          void main() {
+            float top = aK.x, jet = aJ.x;
+            float amp = top > .5 ? 9.0 * (.55 + .45 * abs(sin(uT * .9))) : 4.2 * (.55 + .45 * abs(sin(uT * .9 + jet * .42)));
+            float g = 9.8, v0 = sqrt(2. * g * amp), life = 2. * v0 / g * 1.08;
+            float t = fract(uT / life + aJ.y) * life;
+            vec2 out2 = position.xz - uC; float L = length(out2); vec2 dir = L > .01 ? out2 / L : vec2(0.);
+            vec2 spread = vec2(aJ.z, aJ.w) * (top > .5 ? .55 : .28) + dir * (top > .5 ? 0. : .35);
+            vec3 p = position + vec3(spread.x * t, v0 * t - .5 * g * t * t, spread.y * t);
+            p.y = max(p.y, position.y - .05);
+            float k = t / life; vA = smoothstep(0., .06, k) * (1. - smoothstep(.82, 1., k)) * (.55 + .45 * aK.y);
+            vec3 tint = hsl(fract(uHue + jet * .02), .7, .62);
+            vCol = mix(vec3(.86, .94, 1.), tint, .35 + .25 * k);
+            vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
+            gl_PointSize = uS * (top > .5 ? 150. : 115.) * (.6 + .6 * aK.y) / -mv.z;
+          }`,
+        fragmentShader: `varying float vA; varying vec3 vCol; void main() { vec2 c = gl_PointCoord - .5; float d = dot(c, c) * 4.; float a = exp(-d * 3.2) * vA; if (a < .01) discard; gl_FragColor = vec4(vCol * a * .62, a); }` });
+      const pts = new T.Points(g, m); pts.frustumCulled = false; pts.name = 't7-show-drops'; pts.renderOrder = 6; scene.add(pts); }
+    // --- 흐르는 물기둥 심 (얇고 투명, 위로 흐르는 무늬)
+    const coreT = canvasTex(64, 256, (g, w, h) => { g.clearRect(0, 0, w, h); const r = sgRng(7); for (let x = 0; x < w; x += 2) { g.fillStyle = `rgba(235,246,255,${0.12 + 0.4 * r()})`; g.fillRect(x, 0, 2, h); } for (let k = 0; k < 60; k++) { g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 8 + r() * 26); } });
+    coreT.wrapS = coreT.wrapT = T.RepeatWrapping;
+    const coreM = new T.MeshBasicMaterial({ map: coreT, color: 0xd6eeff, transparent: true, opacity: 0.42, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
+    const cores = [];
+    for (let k = 0; k <= NJ; k++) { const top = k === NJ, a = (k / NJ) * Math.PI * 2, g = new T.CylinderGeometry(top ? 0.07 : 0.035, top ? 0.2 : 0.11, 1, 10, 1, true); g.translate(0, 0.5, 0); const m = new T.Mesh(g, coreM); m.position.set(top ? X : X + Math.cos(a) * RJ, lvl + 0.1, top ? Z : Z + Math.sin(a) * RJ); m.name = 't7-show-core'; scene.add(m); cores.push(m); }
+    // --- 수면 물보라 고리 (물방울이 떨어지는 자리)
+    const foam = []; { const r = sgRng(9); for (let k = 0; k < NJ; k++) { const a = (k / NJ) * Math.PI * 2; for (let i = 0; i < 6; i++) { const rr = RJ + 0.4 + r() * 1.3, aa = a + (r() - 0.5) * 0.2; foam.push(X + Math.cos(aa) * rr, lvl + 0.15 + r() * 0.3, Z + Math.sin(aa) * rr); } } for (let i = 0; i < 40; i++) { const aa = r() * 6.28, rr = r() * 2.4; foam.push(X + Math.cos(aa) * rr, lvl + 0.2 + r() * 0.5, Z + Math.sin(aa) * rr); } }
+    const fp = glowPoints(foam, 1.1, scene, 't7-show-foam'); if (fp) { fp.material.color.setHex(0xe6f4ff); fp.material.opacity = 0.35; }
+    // --- 수면 아래 색 조명 (물줄기 밑 빛 웅덩이)
+    const under = []; for (let k = 0; k < NJ; k++) { const a = (k / NJ) * Math.PI * 2; under.push(X + Math.cos(a) * RJ, lvl + 0.05, Z + Math.sin(a) * RJ); } const up = glowPoints(under, 2.4, scene, 't7-show-under'); if (up) up.material.opacity = 0.55;
+    // --- 빛 기둥 6개: 부드러운 탐조등 (위로 갈수록 · 가장자리일수록 옅음)
+    const beamM = () => new T.ShaderMaterial({ uniforms: { uCol: { value: new T.Color(1, 1, 1) }, uI: { value: 0.42 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+      vertexShader: `varying float vY; varying vec3 vN, vV; void main() { vY = uv.y; vec4 wp = modelMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
+      fragmentShader: `uniform vec3 uCol; uniform float uI; varying float vY; varying vec3 vN, vV; void main() { float e = abs(dot(normalize(vN), normalize(vV))); float a = uI * pow(e, 2.2) * pow(1. - vY, 1.6) * (.35 + .65 * smoothstep(0., .04, vY)); gl_FragColor = vec4(uCol * a, a); }` });
+    const beams = [];
+    for (let k = 0; k < 6; k++) { const g = new T.CylinderGeometry(2.2, 0.12, 70, 24, 1, true); g.translate(0, 35, 0); const m = new T.Mesh(g, beamM()); m.position.set(X + Math.cos(k) * 3, lvl, Z + Math.sin(k) * 3); m.name = 't7-show-beam'; m.renderOrder = 3; scene.add(m); beams.push(m); }
+    const srcP = []; for (let k = 0; k < 6; k++) srcP.push(X + Math.cos(k) * 3, lvl + 0.2, Z + Math.sin(k) * 3); const sp = glowPoints(srcP, 2.0, scene, 't7-show-beam-src'); if (sp) sp.material.opacity = 0.9;
+    const mist = []; for (let k = 0; k < 60; k++) { const a = rnd() * 6.283, r = 6 + rnd() * 3; mist.push(X + Math.cos(a) * r, lvl + 1 + rnd() * 4, Z + Math.sin(a) * r); } const mp = glowPoints(mist, 2.6, scene, 't7-show-mist'); if (mp) mp.material.opacity = 0.14;
+    // --- PETSTARWAY 홀로그램
+    const HY = 15.5, HR = 7.2, HH = 1.1;
+    const holoCol = new T.Color(0x5fe8ff);
+    const txtT = canvasTex(4096, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "bold 170px 'Arial Black', 'Helvetica Neue', Arial, sans-serif";
+      g.font = "bold 120px 'Arial Black', Arial, sans-serif"; const items = [], xs = []; for (let k = 0; k < 16; k++) { items.push(k % 4 === 0 ? '★' : k % 2 ? '·' : '✦'); xs.push((k + 0.5) / 16); }
+      for (const blur of [22, 8, 0]) { g.shadowColor = 'rgba(120,240,255,1)'; g.shadowBlur = blur; g.fillStyle = blur ? 'rgba(160,245,255,.55)' : '#ffffff'; items.forEach((s, i) => g.fillText(s, w * xs[i], h * 0.54)); }
+      g.shadowBlur = 0; g.fillStyle = 'rgba(160,245,255,.35)'; for (let x = 0; x < w; x += 24) g.fillRect(x, h * 0.3, 10, 3);
+      g.shadowBlur = 0; g.fillStyle = 'rgba(160,245,255,.8)'; g.fillRect(0, 10, w, 4); g.fillRect(0, h - 14, w, 4); });
+    txtT.wrapS = T.RepeatWrapping; txtT.wrapT = T.ClampToEdgeWrapping;
+    const holoM = new T.ShaderMaterial({ uniforms: { ...U, uTex: { value: txtT }, uCol: { value: holoCol } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.FrontSide,
+      vertexShader: `varying vec2 vUv; varying vec3 vN, vV; varying float vWY; void main() { vUv = uv; vec4 wp = modelMatrix * vec4(position, 1.); vWY = wp.y; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
+      fragmentShader: `uniform sampler2D uTex; uniform vec3 uCol; uniform float uT; varying vec2 vUv; varying vec3 vN, vV; varying float vWY;
+        float h1(float n) { return fract(sin(n) * 43758.5453); }
+        void main() { vec2 uv = vUv;
+          float gl = step(.93, h1(floor(uT * 9.))) * (h1(floor(vWY * 18.) + floor(uT * 9.)) - .5) * .012; uv.x += gl;
+          vec4 tx = texture2D(uTex, uv); float rC = texture2D(uTex, uv + vec2(.0018, 0.)).a, bC = texture2D(uTex, uv - vec2(.0018, 0.)).a;
+          float scan = .72 + .28 * sin(vWY * 52. - uT * 6.); float band = .85 + .15 * smoothstep(.0, .1, fract(vWY * .5 - uT * .35));
+          float flick = .9 + .1 * sin(uT * 31.) * sin(uT * 17.3);
+          float e = abs(dot(normalize(vN), normalize(vV))); float face = smoothstep(.02, .3, e);
+          vec3 col = uCol * tx.a + vec3(.25, .9, 1.) * rC * .25 + vec3(.6, .5, 1.) * bC * .2 + vec3(1.) * tx.r * .35;
+          float a = (tx.a * .95 + rC * .1 + bC * .1) * scan * band * flick * face; gl_FragColor = vec4(col * a * 1.25, a); }` });
+    const HG = new T.Group(); HG.position.set(X, HY, Z); HG.name = 't7-show-holo'; scene.add(HG);
+    const band = new T.Mesh(new T.CylinderGeometry(HR, HR, HH, 128, 1, true), holoM); band.name = 't7-show-holo-band'; band.renderOrder = 8; band.position.y = -2.4; HG.add(band);
+    // 큰 PETSTARWAY 글자: 언제나 보는 사람 쪽으로 돌아섬 (어느 방향에서도 바르게 읽힘)
+    const wordT = canvasTex(2048, 384, (g, w, h) => { g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "900 230px 'Arial Black', 'Helvetica Neue', Arial, sans-serif";
+      for (const blur of [40, 16, 0]) { g.shadowColor = 'rgba(110,235,255,1)'; g.shadowBlur = blur; g.fillStyle = blur ? 'rgba(150,240,255,.6)' : '#ffffff'; g.fillText('PETSTARWAY', w / 2, h * 0.52); }
+      g.shadowBlur = 0; g.fillStyle = 'rgba(150,240,255,.7)'; g.fillRect(w * 0.06, h * 0.9, w * 0.88, 5); g.fillRect(w * 0.06, h * 0.1, w * 0.88, 3); });
+    wordT.wrapS = wordT.wrapT = T.ClampToEdgeWrapping;
+    const wordM = holoM.clone(); wordM.uniforms = { ...U, uTex: { value: wordT }, uCol: { value: holoCol } }; wordM.side = T.DoubleSide;
+    const word = new T.Mesh(new T.PlaneGeometry(18, 3.4), wordM); word.name = 't7-show-holo-text'; word.renderOrder = 9; HG.add(word);
+    // 위 · 아래 빛 고리
+    const ringM = new T.MeshBasicMaterial({ color: 0x7ff0ff, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending });
+    for (const y of [-HH / 2 - 0.15, HH / 2 + 0.15]) { const r = new T.Mesh(new T.TorusGeometry(HR, 0.035, 6, 128).rotateX(Math.PI / 2), ringM); r.position.y = y - 2.4; HG.add(r); }
+    { const tk = []; for (let k = 0; k < 72; k++) { const a = (k / 72) * Math.PI * 2; tk.push(Math.cos(a) * HR, -HH / 2 - 2.55, Math.sin(a) * HR, Math.cos(a) * HR, HH / 2 - 2.25, Math.sin(a) * HR); } const p = glowPoints(tk, 0.35, HG, 't7-show-holo-ticks'); if (p) { p.material.color.copy(holoCol); p.material.opacity = 0.7; } }
+    // 가운데 도는 홀로그램 별 (속 빈 면 + 빛나는 모서리)
+    const star = new T.Group(); star.name = 't7-show-holo-star'; HG.add(star);
+    { const sh = new T.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? 0.95 : 2.35; if (k) sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      sh.curves.length; const sg = new T.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.12, bevelSegments: 2 }).translate(0, 0, -0.25);
+      const faceM = new T.ShaderMaterial({ uniforms: { ...U, uCol: { value: holoCol } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+        vertexShader: `varying vec3 vN, vV; varying float vWY; void main() { vec4 wp = modelMatrix * vec4(position, 1.); vWY = wp.y; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
+        fragmentShader: `uniform vec3 uCol; uniform float uT; varying vec3 vN, vV; varying float vWY; void main() { float e = 1. - abs(dot(normalize(vN), normalize(vV))); float scan = .7 + .3 * sin(vWY * 60. - uT * 7.); float a = (.08 + .55 * pow(e, 2.)) * scan; gl_FragColor = vec4(uCol * a * 1.4, a); }` });
+      star.add(new T.Mesh(sg, faceM));
+      const ed = new T.LineSegments(new T.EdgesGeometry(sg, 25), new T.LineBasicMaterial({ color: 0xb8faff, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false })); star.add(ed); }
+    // 투사기 (수면 가운데 둘레 고리) + 빛 원뿔 (위로 올라가는 고리 무늬)
+    { const em = new T.Mesh(new T.TorusGeometry(1.6, 0.08, 8, 48).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: 0x8ff4ff })); em.position.set(X, lvl + 0.22, Z); em.name = 't7-show-holo-emitter'; scene.add(em);
+      const h = HY - 2.4 - HH / 2 - (lvl + 0.2), cg = new T.CylinderGeometry(HR * 0.98, 1.6, h, 64, 1, true); cg.translate(0, h / 2, 0);
+      const cm = new T.ShaderMaterial({ uniforms: { ...U, uCol: { value: holoCol } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+        vertexShader: `varying float vY; varying vec3 vN, vV; void main() { vY = uv.y; vec4 wp = modelMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
+        fragmentShader: `uniform vec3 uCol; uniform float uT; varying float vY; varying vec3 vN, vV; void main() { float e = abs(dot(normalize(vN), normalize(vV))); float rings = pow(.5 + .5 * sin(vY * 40. - uT * 4.), 8.); float a = (.05 + .12 * rings) * pow(e, 1.5) * (.4 + .6 * vY); gl_FragColor = vec4(uCol * a, a); }` });
+      const cone = new T.Mesh(cg, cm); cone.position.set(X, lvl + 0.2, Z); cone.name = 't7-show-holo-cone'; cone.renderOrder = 7; scene.add(cone);
+      const sp2 = []; const r = sgRng(55); for (let k = 0; k < 90; k++) { const t = r(), a = r() * 6.28, rr = (1.6 + (HR - 1.6) * t) * (0.3 + 0.7 * r()); sp2.push(X + Math.cos(a) * rr, lvl + 0.3 + t * h, Z + Math.sin(a) * rr); }
+      const spk = glowPoints(sp2, 0.45, scene, 't7-show-holo-sparks'); if (spk) { spk.material.color.copy(holoCol); spk.material.opacity = 0.75; SGT.holoSparks = spk; } }
     TICKS.push((t) => {
-      const ph = t * 0.12;
-      jets.forEach((m, i) => { const top = i === jets.length - 1; m.scale.y = (top ? 9 : 4.2) * (0.55 + 0.45 * Math.abs(Math.sin(t * 0.9 + i * (top ? 0 : 0.42)))); m.material.color.setHSL((ph + i * 0.02) % 1, 0.75, 0.72); });
-      beams.forEach((m, i) => { m.rotation.z = Math.sin(t * 0.35 + i) * 0.5; m.rotation.x = Math.cos(t * 0.28 + i * 1.3) * 0.45; m.material.color.setHSL((ph + i / 6) % 1, 0.8, 0.6); });
-      if (mp) mp.material.color.setHSL((ph + 0.5) % 1, 0.6, 0.7);
+      const ph = t * 0.12; U.uT.value = t; U.uHue.value = ph % 1;
+      cores.forEach((m, i) => { const top = i === cores.length - 1; m.scale.y = (top ? 9 : 4.2) * (0.55 + 0.45 * Math.abs(Math.sin(t * 0.9 + (top ? 0 : i * 0.42)))) * 0.92; });
+      coreT.offset.y = (-t * 1.6) % 1;
+      beams.forEach((m, i) => { m.rotation.z = Math.sin(t * 0.35 + i) * 0.5; m.rotation.x = Math.cos(t * 0.28 + i * 1.3) * 0.45; m.material.uniforms.uCol.value.setHSL((ph + i / 6) % 1, 0.55, 0.62); });
+      if (sp) sp.material.color.setHSL(ph % 1, 0.5, 0.75); if (up) up.material.color.setHSL((ph + 0.1) % 1, 0.8, 0.6);
+      if (mp) mp.material.color.setHSL((ph + 0.5) % 1, 0.3, 0.8);
+      band.rotation.y = -t * 0.16; star.rotation.y = t * 0.6; star.position.y = 3.0 + Math.sin(t * 0.8) * 0.15;
+      word.rotation.y = Math.atan2(camera.position.x - X, camera.position.z - Z); word.position.y = Math.sin(t * 0.6) * 0.08;
+      if (SGT.holoSparks) { const p = SGT.holoSparks.geometry.attributes.position, hh = HY - HH / 2 - lvl; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + 0.03; if (y > HY - 2.4) y = lvl + 0.3; p.setY(i, y); } p.needsUpdate = true; void hh; }
       if (SGT.helixLed) SGT.helixLed.material.color.setHSL((ph + 0.85) % 1, 0.75, 0.72);
     });
     infoBox('lagoon', X, 3, Z, 18, 8, 18);
