@@ -4108,7 +4108,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   //   → 안쪽 층 버튼을 눌러 이동(문 닫힘 · 흔들림 · 층 표시 · 도착 종) → 문이 열리며 그 층에 내림
   const RIDE = { on: false, busy: false, scene: null, cam: null, el: null, cd: null, ind: null, btn: null, from: 1, to: 1, shown: 1, dir: 0, bob: 0, shake: 0, tw: [], au: null, hum: null, pick: null, hover: -1, sel: 0, look: 0 };
   const RIDE_TX = {
-    title: ['🛗 누를 층의 버튼을 누르세요', '🛗 Press a floor button', '🛗 行きたい階のボタンを押してください', '🛗 请按下要去的楼层按钮', '🛗 請按下要去的樓層按鈕', '🛗 Pulsa el botón de una planta', '🛗 Appuyez sur le bouton d’un étage', '🛗 Drücken Sie eine Etagentaste', '🛗 Hãy bấm nút tầng muốn đến'],
+    title: ['🛗 가실 층의 버튼을 눌러 주세요', '🛗 Press a floor button', '🛗 行きたい階のボタンを押してください', '🛗 请按下要去的楼层按钮', '🛗 請按下要去的樓層按鈕', '🛗 Pulsa el botón de una planta', '🛗 Appuyez sur le bouton d’un étage', '🛗 Drücken Sie eine Etagentaste', '🛗 Hãy bấm nút tầng muốn đến'],
     exit: ['내리기', 'Step out', '降りる', '离开电梯', '離開電梯', 'Salir', 'Sortir', 'Aussteigen', 'Ra ngoài'],
     f1: ['봉안당', 'Columbarium', '奉安堂', '灵骨堂', '靈骨堂', 'Columbario', 'Columbarium', 'Kolumbarium', 'Nhà tưởng niệm'],
     here: ['현재 층', 'You are here', '現在の階', '当前楼层', '目前樓層', 'Planta actual', 'Étage actuel', 'Aktuelle Etage', 'Tầng hiện tại'],
@@ -4342,6 +4342,17 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (fl === 1) { const P = GAL.p1?.[side > 0 ? 1 : 0]; if (!P) return null; const lx = side * GAL_LX, lz = FT.half + 0.02 + P.D + 0.75, [x, z] = fWorld(lx, lz); return { P, x, z, yaw: 0 }; }
     const P = GAL.pU; if (!P) return null; const L = GAL.TI[fl - 1], [x, z] = fWorld(0, GAL.lz + L.d / 2 - 0.06 - P.D - 0.75); return { P, x, z, yaw: Math.PI };
   }
+  // 승강기 안에 있는 동안 다른 화면 표시(층 이름 · 지도 · 도움말 등)를 잠시 숨김 → 글자 겹침 방지
+  function rideHud(on) {
+    if (on) {
+      RIDE.hid = [];
+      for (const el of document.body.children) {
+        if (el.id === 't5Ride' || el.id === 't5Zoom' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.contains(renderer.domElement)) continue;
+        if (getComputedStyle(el).visibility === 'hidden') continue;
+        RIDE.hid.push([el, el.style.visibility]); el.style.visibility = 'hidden';
+      }
+    } else if (RIDE.hid) { for (const [el, v] of RIDE.hid) el.style.visibility = v; RIDE.hid = null; }
+  }
   async function rideStart(side) {
     if (RIDE.busy || !GAL.TI) return; RIDE.busy = true;
     const from = GAL.cur || 1; if (from === 1) GAL.side = side || GAL.side || -1;
@@ -4354,14 +4365,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       // 2) 승강기 안
       RIDE.from = from; RIDE.shown = from; RIDE.dir = 0; RIDE.sel = 0; RIDE.busyMove = false; RIDE.ind.userData.redraw(); RIDE.redrawBtns(); RIDE.cd(1); RIDE.outM.color.setHex(0xffffff); RIDE.look = 0;
       if (sp) { sp.P.open(0); sp.P.glow.emissiveIntensity = 0.25; }
-      RIDE.on = true; await rideFade(false, 0.45);
+      RIDE.on = true; rideHud(true); await rideFade(false, 0.45);
       rideWhoosh(1.1, 0.04); await rideTween(1.1, (k) => RIDE.cd(1 - k));
       rideTop(rideTx('title')); rideExitBtn(true);
       const to = await new Promise((res) => { RIDE.wait = (n) => { RIDE.wait = null; res(n); }; });
       rideTop(''); rideExitBtn(false);
       if (!to || to === from) {
         // 내리기: 문 열고 그 자리로
-        rideWhoosh(1.0, 0.04); await rideTween(1.0, (k) => RIDE.cd(k)); await rideFade(true, 0.3); RIDE.on = false;
+        rideWhoosh(1.0, 0.04); await rideTween(1.0, (k) => RIDE.cd(k)); await rideFade(true, 0.3); RIDE.on = false; rideHud(false);
         if (sp) { player.x = sp.x; player.z = sp.z; setLook(sp.yaw + Math.PI, 0); sp.P.open(1); } camInit = false;
         if (sp) { const fx = -Math.sin(sp.yaw + Math.PI), fz = -Math.cos(sp.yaw + Math.PI), bx = player.x, bz = player.z, WD = 1.5; rideFade(false, 0.4); await rideTween(1.0, (k) => { player.x = bx + fx * WD * k; player.z = bz + fz * WD * k; }); rideWhoosh(0.9, 0.03); await rideTween(0.9, (k) => sp.P.open(1 - k)); } else await rideFade(false, 0.4);
         return;
@@ -4381,18 +4392,18 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       rideDing(); await rideSleep(0.5);
       // 4) 도착: 문이 열리며 빛 → 그 층으로
       rideWhoosh(1.1, 0.04); await rideTween(1.1, (k) => RIDE.cd(k)); await rideSleep(0.2);
-      await rideFade(true, 0.32); RIDE.on = false;
+      await rideFade(true, 0.32); RIDE.on = false; rideHud(false);
       galGo(to);
       const sp2 = rideSpot(to, GAL.side);
       if (sp2) { player.x = sp2.x; player.z = sp2.z; setLook(sp2.yaw + Math.PI, 0); sp2.P.open(1); }
       camInit = false;
       if (sp2) { const fx = -Math.sin(sp2.yaw + Math.PI), fz = -Math.cos(sp2.yaw + Math.PI), bx = player.x, bz = player.z, WD = 1.5; rideFade(false, 0.5); await rideTween(1.0, (k) => { player.x = bx + fx * WD * k; player.z = bz + fz * WD * k; }); rideWhoosh(0.9, 0.03); await rideTween(0.9, (k) => sp2.P.open(1 - k)); } else await rideFade(false, 0.5);
     } finally {
-      RIDE.on = false; RIDE.wait = null; rideHum(false); rideTop(''); rideExitBtn(false); RIDE.busy = false; RIDE.bob = 0; RIDE.shake = 0;
+      RIDE.on = false; rideHud(false); RIDE.wait = null; rideHum(false); rideTop(''); rideExitBtn(false); RIDE.busy = false; RIDE.bob = 0; RIDE.shake = 0;
       const f = el.querySelector('.fd'); f.style.opacity = '0'; setTimeout(() => { if (!RIDE.busy) el.style.display = 'none'; }, 450);
     }
   }
-  function rideAbort() { if (!RIDE.busy) return; RIDE.tw.forEach((w) => w.res()); RIDE.tw = []; if (RIDE.wait) RIDE.wait(0); RIDE.on = false; rideHum(false); }
+  function rideAbort() { if (!RIDE.busy) return; RIDE.tw.forEach((w) => w.res()); RIDE.tw = []; if (RIDE.wait) RIDE.wait(0); RIDE.on = false; rideHud(false); rideHum(false); }
   function rideRender(dt, now) {
     const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight, c = RIDE.cam, a = w / h;
     const fov = a < 0.8 ? 86 : a < 1.2 ? 70 : 62; if (Math.abs(c.aspect - a) > 1e-3 || Math.abs(c.fov - fov) > 0.01) { c.aspect = a; c.fov = fov; c.updateProjectionMatrix(); }
