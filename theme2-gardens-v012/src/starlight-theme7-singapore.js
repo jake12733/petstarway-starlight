@@ -3260,21 +3260,68 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const iHin = new GB(1.2), iDark = new GB(1.2), iKey = new GB(1.6);
   const HT = { top: C.hall.y, bat: 3.0, hx: 18.8, zb: 18.8, zf: 21.3, stairW: 3.6, stairL: 12 };
   // 천수각 돌 기단 (이시가키): 위는 자갈 마당, 앞 가운데 돌계단
+  // 2026-12-14 태현님 요청: 봉안당 기단 · 계단을 남색 + 금색으로 고급스럽게 (돌담 · 시멘트 느낌 없앰)
+  // 기단 = 금맥 든 남색 대리석 수직 벽 + 금 띠 · 금 기둥선 + 밑 화단(생울타리 · 위로 비추는 등) / 계단 = 남색 대리석 디딤 + 금 모서리 + 디딤 아래 빛 줄 + 금 난간
+  const navyB = new GB(2.4), ledB = new GB(1), gtB = new GB(1);
+  function navyMarbleTex() {
+    return canvasTex(512, 512, (g, w, h) => {
+      const q = sgRng(731); const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0d1a38'); gr.addColorStop(0.5, '#13254d'); gr.addColorStop(1, '#0b1630'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let k = 0; k < 60; k++) { const x = q() * w, y = q() * h, r = 20 + q() * 70, c = g.createRadialGradient(x, y, 0, x, y, r); c.addColorStop(0, `rgba(${40 + q() * 30},${70 + q() * 40},${130 + q() * 50},.22)`); c.addColorStop(1, 'rgba(30,60,120,0)'); g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      const vein = (col, lw, n, len) => { for (let k = 0; k < n; k++) { let x = q() * w, y = q() * h, a = q() * Math.PI * 2; g.strokeStyle = col; g.lineWidth = lw * (0.5 + q()); g.beginPath(); g.moveTo(x, y); for (let j = 0; j < len; j++) { a += (q() - 0.5) * 0.9; x += Math.cos(a) * 14; y += Math.sin(a) * 14; g.lineTo(x, y); } g.stroke(); } };
+      vein('rgba(170,190,230,.18)', 1.2, 26, 16); vein('rgba(214,170,80,.75)', 1.6, 9, 22); vein('rgba(240,200,110,.5)', 0.8, 14, 12);
+    }, 1, 1);
+  }
   function hallTerrace() {
-    const X = LAY.FX, Z = LAY.FZ, t0 = [1, 0], top = HT.top, sw = HT.stairW, L = HT.stairL, b = HT.bat;
-    const x0 = X - HT.hx, x1 = X + HT.hx, z0 = Z - HT.zb, z1 = Z + HT.zf;
-    ishiMass(x0, x1, z0, z1, top, { bat: b, obs: false, topB: gravelB });
+    const X = LAY.FX, Z = LAY.FZ, t0 = [1, 0], tz = [0, 1], top = HT.top, sw = HT.stairW, L = HT.stairL, b = HT.bat;
+    const x0 = X - HT.hx, x1 = X + HT.hx, z0 = Z - HT.zb, z1 = Z + HT.zf, cz = (z0 + z1) / 2;
+    // 위 마당: 크림 대리석 + 가장자리 금 선
+    marbleB.quad([x0, top, z0], [x1, top, z0], [x1, top, z1], [x0, top, z1], [0, 1, 0]);
     FLOORS.push({ k: 'rect', x0, x1, z0, z1, y: top });
     obs(x0 - b, x0, z0 - b, z1 + b, top + 2.2, -1); obs(x1, x1 + b, z0 - b, z1 + b, top + 2.2, -1); obs(x0, x1, z0 - b, z0, top + 2.2, -1);
     obs(x0, X - sw - 0.3, z1, z1 + b, top + 2.2, -1); obs(X + sw + 0.3, x1, z1, z1 + b, top + 2.2, -1);
-    const n = Math.round(top / 0.2);
-    for (let k = 0; k < n; k++) { const za = z1 + (L * k) / n, h = top * (1 - k / n); stoneB.box([X, 0, za + L / n / 2], t0, sw * 2 - 0.4, L / n + 0.02, h, 0); for (const s of [-1, 1]) ishiB.box([X + s * sw, 0, za + L / n / 2], t0, 0.6, L / n + 0.02, h + 0.8, 0); }
-    for (const s of [-1, 1]) obs(X + s * sw - 0.3, X + s * sw + 0.3, z1, z1 + L, top + 1.2, -10);
+    // 수직 남색 벽 (바깥면 = 기단 경계) + 금 띠 2줄 + 금 기둥선 + 위 금 갓
+    const T0 = 0.6, yb = -0.4, H = top - yb;
+    const wall = (ax, az, bx, bz, nx, nz) => { // a→b 를 따라, 바깥 법선 (nx, nz)
+      const Lw = Math.hypot(bx - ax, bz - az); if (Lw < 0.2) return; const dx = (bx - ax) / Lw, dz = (bz - az) / Lw, cx = (ax + bx) / 2 - nx * T0 / 2, czz = (az + bz) / 2 - nz * T0 / 2;
+      navyB.box([cx, 0, czz], [dx, dz], Lw, T0, H, yb);
+      const fx = (ax + bx) / 2 + nx * 0.03, fz = (az + bz) / 2 + nz * 0.03;
+      for (const y of [0.55, top - 0.75]) gtB.box([fx, 0, fz], [dx, dz], Lw, 0.07, 0.09, y);
+      gtB.box([(ax + bx) / 2 + nx * 0.06, 0, (az + bz) / 2 + nz * 0.06], [dx, dz], Lw + 0.14, 0.16, 0.12, top - 0.06);
+      const np = Math.max(1, Math.round(Lw / 4.6));
+      for (let k = 0; k <= np; k++) { const u = -Lw / 2 + (k * Lw) / np, px = (ax + bx) / 2 + dx * u + nx * 0.04, pz = (az + bz) / 2 + dz * u + nz * 0.04;
+        gtB.box([px, 0, pz], [dx, dz], 0.2, 0.08, top - 1.4, 0.64); gtB.box([px, 0, pz], [dx, dz], 0.42, 0.1, 0.42, 0.1);
+        glowPts.push(px + nx * 0.9, 0.75, pz + nz * 0.9); }
+    };
+    wall(x0, z0, x0, z1, -1, 0); wall(x1, z0, x1, z1, 1, 0); wall(x0, z0, x1, z0, 0, -1);
+    wall(x0, z1, X - sw - 0.3, z1, 0, 1); wall(X + sw + 0.3, z1, x1, z1, 0, 1);
+    // 벽 밑 화단 (b 너비): 남색 테두리 + 금 테 · 깎은 생울타리 · 바닥 빛 줄
+    const bed = (bx0, bx1, bz0, bz1, alongX) => { const cx = (bx0 + bx1) / 2, czz = (bz0 + bz1) / 2, Lb = alongX ? bx1 - bx0 : bz1 - bz0, Wb = alongX ? bz1 - bz0 : bx1 - bx0, d = alongX ? t0 : tz;
+      navyB.box([cx, 0, czz], d, Lb, Wb, 0.45, -0.2); gtB.box([cx, 0, czz], d, Lb + 0.02, Wb + 0.02, 0.04, 0.25);
+      hedgeB.box([cx, 0, czz], d, Math.max(0.5, Lb - 0.7), Math.max(0.4, Wb - 0.9), 0.85, 0.29); };
+    bed(x0 - b, x0, z0 - b, z1 + b, false); bed(x1, x1 + b, z0 - b, z1 + b, false); bed(x0, x1, z0 - b, z0, true);
+    bed(x0, X - sw - 0.3, z1, z1 + b, true); bed(X + sw + 0.3, x1, z1, z1 + b, true);
+    // 계단: 남색 대리석 디딤 · 금 모서리 · 디딤 아래 빛 줄 / 옆벽 남색 + 금 갓 / 금 난간
+    const n = Math.round(top / 0.2), sd = L / n, SW = sw * 2 - 0.4;
+    for (let k = 0; k < n; k++) { const za = z1 + L * k / n, h = top * (1 - k / n), fz = za + sd;
+      navyB.box([X, 0, za + sd / 2], t0, SW, sd + 0.02, h, 0);
+      gtB.box([X, 0, fz - 0.035], t0, SW, 0.07, 0.035, h - 0.012);
+      ledB.box([X, 0, fz + 0.006], t0, SW - 0.2, 0.012, 0.03, h - 0.075);
+      for (const s of [-1, 1]) { navyB.box([X + s * sw, 0, za + sd / 2], t0, 0.6, sd + 0.02, h + 0.8, 0); } }
+    for (const s of [-1, 1]) {
+      obs(X + s * sw - 0.3, X + s * sw + 0.3, z1, z1 + L, top + 1.2, -10);
+      beam(gtB, [X + s * (sw + 0.31), top + 0.8, z1], [X + s * (sw + 0.31), 0.8, z1 + L], 0.035);
+      const rx = X + s * (sw - 0.12), ry = (z) => top * (1 - (z - z1) / L) + 0.8 + 0.62;
+      beam(gtB, [rx, ry(z1) , z1 - 0.3], [rx, ry(z1 + L) , z1 + L], 0.045);
+      for (let z = z1 + 0.25; z <= z1 + L; z += 1.0) { const y0 = top * (1 - Math.floor(((z - z1) / L) * n) / n) + 0.8; gtB.box([rx, 0, z], t0, 0.05, 0.05, ry(z) - y0, y0); }
+      // 계단 아래 남색 기둥 + 금 갓 + 빛 구슬
+      const px = X + s * (sw + 1.2), pz = z1 + L - 0.7; navyB.box([px, 0, pz], t0, 1.2, 1.2, 1.1, 0); gtB.box([px, 0, pz], t0, 1.32, 1.32, 0.08, 1.1); gtB.box([px, 0, pz], t0, 0.5, 0.5, 0.2, 1.18); LAMPS.push([px, 1.62, pz, 0.3]); glowPts.push(px, 1.62, pz); obs(px - 0.66, px + 0.66, pz - 0.66, pz + 0.66, 1.4);
+    }
     FLOORS.push({ k: 'rampZ', x0: X - sw + 0.2, x1: X + sw - 0.2, z0: z1, z1: z1 + L, y0: top, y1: 0 });
-    const wh = 1.1, e = 0.35;
-    const lowWall = (ax, az, bx, bz) => { const Lw = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / Lw, tz = (bz - az) / Lw; plasterB.box([(ax + bx) / 2, 0, (az + bz) / 2], [tx, tz], Lw, 0.45, wh, top); yellowCoping(ax, az, bx, bz, top + wh, 'roofK', 1.0, 0.3); };
+    // 위 마당 둘레 낮은 남색 난간벽 + 금 갓 (붉은 기와 없앰)
+    const wh = 1.0, e = 0.35;
+    const lowWall = (ax, az, bx, bz) => { const Lw = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / Lw, tzz = (bz - az) / Lw; navyB.box([(ax + bx) / 2, 0, (az + bz) / 2], [tx, tzz], Lw, 0.45, wh, top); gtB.box([(ax + bx) / 2, 0, (az + bz) / 2], [tx, tzz], Lw + 0.1, 0.58, 0.08, top + wh); ledB.box([(ax + bx) / 2, 0, (az + bz) / 2], [tx, tzz], Lw, 0.5, 0.02, top + wh - 0.06); };
     lowWall(x0 + e, z0 + e, x1 - e, z0 + e); lowWall(x0 + e, z0 + e, x0 + e, z1 - e); lowWall(x1 - e, z0 + e, x1 - e, z1 - e); lowWall(x0 + e, z1 - e, X - sw, z1 - e); lowWall(X + sw, z1 - e, x1 - e, z1 - e);
-    for (const s of [-1, 1]) { stoneLantern(X + s * 6.5, z1 - 2.6, 1.15, top); bigPines.push([X + s * 13.5, top, z1 - 2.8, 0.95]); }
+    for (const s of [-1, 1]) { stoneLantern(X + s * 6.5, z1 - 2.6, 1.15, top); PALMS.push([X + s * 13.5, top, z1 - 2.8, 1.0]); }
     for (let k = 0; k < 14; k++) glowPts.push(X - HT.hx - b + 0.6 + (k * (2 * HT.hx + 2 * b - 1.2)) / 13, 0.5, z1 + b + 0.6);
   }
   function fortress() {
@@ -3932,6 +3979,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     nakamiseFinish();
     add(tileYB, M.tileY); add(tileBB, M.tileB); add(dancB, M.dancheong, scene, false); add(latB, M.lattice2, scene, false); add(ironB, M.iron); add(concB, M.concrete, scene, false, 't5-concrete');
     add(gwStoneB, M.stone, scene, false); add(gwFloorB, M.floor, scene, false);
+    { const nt = navyMarbleTex(); M.sgNavy ||= new T.MeshStandardMaterial({ map: nt, emissiveMap: nt, emissive: 0x9fb4ff, emissiveIntensity: 0.24, roughness: 0.22, metalness: 0.18, envMapIntensity: 1.1, color: 0xe6ecff }); }
+    M.sgGold ||= new T.MeshStandardMaterial({ color: 0xe8c475, roughness: 0.28, metalness: 0.9, emissive: 0x9a6c1c, emissiveIntensity: 0.42 });
+    M.sgLed ||= new T.MeshBasicMaterial({ color: 0xffd58f });
+    add(navyB, M.sgNavy, scene, true, 't7-navy-stone'); add(ledB, M.sgLed, scene, false, 't7-gold-led'); add(gtB, M.sgGold, scene, false, 't7-gold-trim');
     add(ishiB, M.ishi, scene, true, 't5-ishigaki'); add(blackB, M.black); add(verB, M.ver); add(gravelB, M.gravel, scene, false, 't5-gravel'); add(goldLB, M.goldLeaf); add(kawaraB, M.roofK); add(winB, M.jwin, scene, false); add(woodLB, M.woodL); add(bronzeB, M.bronze); add(bambooB, M.bamboo);
     
     add(fStone, M.stone, FG, true, 't5-fort-stone'); add(fFloor, M.floor, FG, false); add(fRed, M.red, FG); add(fGold, M.gold, FG, false); add(fWood, M.wood, FG); add(fDark, M.stoneDark, FG);
