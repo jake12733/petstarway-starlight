@@ -18,6 +18,17 @@ import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=2026
 import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261212g6';
 import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261213s23'; // 테마7 싱가포르 명소 정원 (2026-12-13)
 
+// 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
+// 자리 등록 항목만 보이게 (2026-12-13 태현님 요청, 1층 ~ 테마7 공통). 화면이 닫히면 그대로 돌아옴.
+(() => {
+  if (typeof document === 'undefined' || document.getElementById('pswFocusUiCss')) return;
+  const open = 'body:has(.psw-desk.on, #lhPicker.is-on, #t3MinePick, #guideDialog[open], #menuDialog[open], #mineDialog[open], #mapDialog[open], #pickerDialog[open], #registration[open], #registrationLogin[open], #accountDialog[open], dialog.workshop-dialog[open], dialog.atelier-panel[open], dialog.my-page[open])';
+  const hide = ["header","#pad","footer",".home-legal-jump",".home-legal-strip","#myPageOpen","#slZoomControl","#t5Zoom","#slStatusBar","#slLiveToast",".sl-live-toast","#slAudioPopover","#occupancyStatus","#where","#slTodayBanner","#slNichePillWrap","#slBillboardPillWrap","#lhRoomBar","#t3RoomBar","#t4FacBar","#t5FacBar","#t6FacBar",".lh-enter-pill","#lhSeatCard","#connectionStatus","#t3MapCredit"];
+  const st = document.createElement('style'); st.id = 'pswFocusUiCss';
+  st.textContent = hide.map((h) => open + ' ' + (h === 'header' || h === 'footer' ? '> ' + h : h)).join(',\n') + '{visibility:hidden!important;pointer-events:none!important;opacity:0!important;transition:none!important}';
+  (document.head || document.documentElement).appendChild(st);
+})();
+
 // 로딩 단계 문구 번역 (2026-12-12 번역 점검: 테마5·6 로딩창에 한국어가 남던 문제)
 const LD_TX = [['산과 성벽을 세우고 있어요…', 'Raising mountains and castle walls…', '山と城壁を築いています…', '正在筑起山峦与城墙…', '正在築起山巒與城牆…', 'Levantando montañas y murallas…', 'Élévation des montagnes et des remparts…', 'Berge und Burgmauern entstehen…', 'Đang dựng núi và tường thành…'], ['빛과 그림자를 다듬고 있어요…', 'Polishing light and shadow…', '光と影を整えています…', '正在调整光影…', '正在調整光影…', 'Puliendo luces y sombras…', 'Ajustement de la lumière et des ombres…', 'Licht und Schatten werden verfeinert…', 'Đang tinh chỉnh ánh sáng và bóng đổ…']];
 const ldTx = (k) => { let i = 0; try { i = Math.max(0, ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'].indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko')); } catch (e) { i = 0; } return LD_TX[k][i] || LD_TX[k][1]; };
