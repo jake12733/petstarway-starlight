@@ -2534,9 +2534,31 @@ const SIGNS = {
     {
       const Wk = BR_WALK, ws = W, st = -0.6, len = Wk.L - st, ge = new T.PlaneGeometry(ws, len); ge.rotateX(-Math.PI / 2);
       const uv = ge.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * ws / 2.4, uv.getY(i) * len / 2.4);
-      const pl = new T.Mesh(ge, PAVE), m = st + len / 2; pl.position.set(Wk.a[0] + Wk.dx * m, 0.025, Wk.a[1] + Wk.dz * m); pl.rotation.y = Math.atan2(Wk.dx, Wk.dz); pl.receiveShadow = true; scene.add(pl);
-      // 다리 끝과 이어지는 부분 메우기 (반원)
-      const cap = new T.Mesh(new T.CircleGeometry(ws / 2 + 0.3, 28), PAVE); cap.rotation.x = -Math.PI / 2; cap.position.set(Wk.a[0], 0.022, Wk.a[1]); scene.add(cap);
+      // 2026-12-13 길 마감: 돌길을 펜타곤 앞마당 판석(y 0.03)보다 살짝 위(0.035)로 → 앞마당 위에서 두 판이 번갈아 보이던 겹침 정리
+      const pl = new T.Mesh(ge, PAVE), m = st + len / 2; pl.position.set(Wk.a[0] + Wk.dx * m, 0.035, Wk.a[1] + Wk.dz * m); pl.rotation.y = Math.atan2(Wk.dx, Wk.dz); pl.receiveShadow = true; scene.add(pl);
+      // (옛 반원 메움판은 길보다 0.3m씩 옆으로 불룩 튀어나와 다리 끝 기둥 둘레가 뭉툭해 보였음 → 없앰. 길 판이 이미 다리 바닥 밑 0.6m까지 들어가 있음)
+      // ---- 경계석 (2026-12-13 태현님 요청 '도로 마감'): 돌길 양옆 · 펜타곤 앞마당 판석 둘레에 얇은 화강암 연석 (높이 약 5cm). 걷기는 막지 않음(충돌 없음). 인스턴스 1개 = 그리기 1번
+      {
+        const CW = 0.22, CB = -0.02, CT = 0.085, list = [];
+        const seg = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0); if (l > 0.05) list.push([(x0 + x1) / 2, (z0 + z1) / 2, l, Math.atan2(x1 - x0, z1 - z0)]); };
+        const pp = U.pentagon, AR = 80, AV = (k) => [pp.x + AR * Math.cos(pp.rot + 2 * Math.PI * k / 5), pp.z + AR * Math.sin(pp.rot + 2 * Math.PI * k / 5)];
+        const nX = -Wk.dz, nZ = Wk.dx, hw = ws / 2 + CW / 2;
+        // 돌길 양옆: 다리 끝 기둥 바로 뒤(0.85m)부터 정문 문틀 앞까지
+        for (const s2 of [-1, 1]) { const ox = Wk.a[0] + nX * hw * s2, oz = Wk.a[1] + nZ * hw * s2, s0 = 0.85, s1 = Wk.L - 1.1; seg(ox + Wk.dx * s0, oz + Wk.dz * s0, ox + Wk.dx * s1, oz + Wk.dz * s1); }
+        // 앞마당 오각형 둘레 (돌길이 지나가는 자리만 비움)
+        for (let k = 0; k < 5; k++) {
+          const A = AV(k), B = AV(k + 1), ex = B[0] - A[0], ez = B[1] - A[1], el = Math.hypot(ex, ez), tx = ex / el, tz = ez / el;
+          const den = Wk.dx * tz - Wk.dz * tx; let cuts = [];
+          if (Math.abs(den) > 1e-6) { const t = ((A[0] - Wk.a[0]) * tz - (A[1] - Wk.a[1]) * tx) / den, u = ((A[0] - Wk.a[0]) * Wk.dz - (A[1] - Wk.a[1]) * Wk.dx) / den; if (t > 0 && t < Wk.L && u > 0 && u < el) { const g = (ws / 2 + CW) / Math.abs(den); cuts = [u - g, u + g]; } }
+          const e0 = -CW / 2, e1 = el + CW / 2, P0 = (u) => [A[0] + tx * u, A[1] + tz * u];
+          if (cuts.length) { seg(...P0(e0), ...P0(cuts[0])); seg(...P0(cuts[1]), ...P0(e1)); } else seg(...P0(e0), ...P0(e1));
+        }
+        // 섬 주차장(아스팔트)도 잔디와 맞닿는 네 변에 같은 연석
+        if (U.parking) { const [x0, x1, z0, z1] = U.parking, h = CW / 2; seg(x0 - h, z0, x1 + h, z0); seg(x0 - h, z1, x1 + h, z1); seg(x0, z0 + h, x0, z1 - h); seg(x1, z0 + h, x1, z1 - h); }
+        const cm = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), M.M_curb || STONE, list.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
+        list.forEach(([x, z, l, ry], i) => { q.setFromEuler(e.set(0, ry, 0)); m4.compose(v.set(x, (CB + CT) / 2, z), q, sc.set(CW, CT - CB, l)); cm.setMatrixAt(i, m4); });
+        cm.name = 't4-curbs'; cm.receiveShadow = true; cm.castShadow = false; scene.add(cm);
+      }
     }
     // ---- 정문: 펜타곤 벽에 금테 문 하나. 문 안으로 명예의 전당 회랑이 그대로 보이고, 걸어 들어가면 이어짐 (포털)
     {

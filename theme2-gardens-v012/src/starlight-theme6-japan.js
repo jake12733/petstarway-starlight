@@ -1752,6 +1752,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     pavB.quad([-3.2, 0.05, SQ.z0], [3.2, 0.05, SQ.z0], [3.2, 0.05, SQ.z1], [-3.2, 0.05, SQ.z1], [0, 1, 0]);
     const curb = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / L, tz = (bz - az) / L; darkB.box([(ax + bx) / 2, 0, (az + bz) / 2], [tx, tz], L, 0.35, 0.14, 0); };
     curb(SQ.x0, SQ.z1, SQ.x1, SQ.z1); curb(SQ.x0, SQ.z0 + 0.2, SQ.x0, 60); curb(SQ.x0, 92, SQ.x0, SQ.z1); curb(SQ.x1, SQ.z0 + 0.2, SQ.x1, 60); curb(SQ.x1, 92, SQ.x1, SQ.z1);
+    // (2026-12-13 도로 마감) 광장 옆 트인 구간(z 60~92)은 돌판이 눈 · 풀에 그냥 끊겨 있었고, 연석(14cm)은 뭉툭하게 끝나 검은 덩어리처럼 튀어나와 보였음
+    // → 연석 끝을 두 단(9cm · 5cm)으로 낮추고, 트인 구간은 낮은 경계석(5cm)으로 이어 마감 (걸어서 넘을 수 있음)
+    for (const x of [SQ.x0, SQ.x1]) {
+      darkB.box([x, 0, 60.25], [0, 1], 0.5, 0.35, 0.09, 0); darkB.box([x, 0, 91.75], [0, 1], 0.5, 0.35, 0.09, 0);
+      darkB.box([x, 0, 76], [0, 1], 31.0, 0.3, 0.05, 0);
+    }
+    // 가운데 벽돌 길 양옆 얇은 경계석 (돌판 위, 높이 4cm)
+    for (const s of [-1, 1]) darkB.box([s * 3.23, 0, (SQ.z0 + SQ.z1) / 2], [0, 1], SQ.z1 - SQ.z0, 0.12, 0.075, 0);
     jokoro();
     for (const s of [-1, 1]) { stoneLantern(s * 3.9, 49.5, 1.15); stoneLantern(s * 8.2, 100.8, 1.1); }
     // 벚나무 화분
@@ -1890,6 +1898,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     }
     // 가운데 길 (오테몬 → 천수각 계단) + 석등 줄
     pavB.quad([-2.4, 0.035, -28.7], [2.4, 0.035, -28.7], [2.4, 0.035, FC.z1], [-2.4, 0.035, FC.z1], [0, 1, 0]);
+    // (2026-12-13 도로 마감) 벽돌 길 ↔ 자갈: 양옆 얇은 경계석 + 천수각 계단 쪽 끝 마감 (높이 5cm, 걷기 안 막음)
+    for (const s of [-1, 1]) darkB.box([s * 2.43, 0, (-28.7 + FC.z1) / 2], [0, 1], FC.z1 + 28.7, 0.14, 0.05, 0);
+    darkB.box([0, 0, -28.67], [1, 0], 5.0, 0.14, 0.05, 0);
     for (let z = 18; z >= -22; z -= 10) for (const s of [-1, 1]) stoneLantern(s * 6.5, z, 1.1);
     // 뒤뜰: 작은 찻집 + 바위
     jhall(0, -93.5, 6.2, 4.2, 2.6, 0.35, { mat: 'roofS', bay: 2.1, over: 1.2 });
@@ -2512,6 +2523,19 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         if (ok && run < 0) run = i;
         if (!ok && run >= 0) { const ra = x0 + run * st, rb = Math.min(x1, xa); gravelB.quad([ra, 0.02, za], [rb, 0.02, za], [rb, 0.02, zb], [ra, 0.02, zb], [0, 1, 0]); run = -1; }
       }
+    }
+    // (2026-12-13 도로 마감) 자갈 ↔ 정원(풀밭 · 눈) 경계: 자갈 칸 끝 선을 따라 얇은 경계석(폭 0.14, 높이 5cm). 걷기는 막지 않음 (충돌 없음)
+    // 자갈 칸은 0.5m 격자라 경계석은 실제 자갈 끝(격자 선)에 맞춤. 같은 짙은 돌(darkB)에 합쳐 draw call 늘지 않음
+    const sx = (v) => x0 + Math.round((v - x0) / st) * st, sz = (v) => z0 + Math.round((v - z0) / st) * st, EH = 0.05, EW = 0.14;
+    const inFC = (x, z) => x > x0 && x < x1 && z > z0 && z < z1;
+    const run2 = (fixed, a0, a1, alongX, outX, outZ) => { // 경계선 위를 0.5m씩 걸으며 바깥 칸이 자갈인 구간만 경계석
+      let s = null; const flush = (e) => { if (s == null || e - s < 0.2) { s = null; return; } const m = (s + e) / 2; if (alongX) darkB.box([m, 0, fixed], [1, 0], e - s + EW, EW, EH, 0); else darkB.box([fixed, 0, m], [0, 1], e - s + EW, EW, EH, 0); s = null; };
+      for (let a = a0; a < a1 - 1e-6; a += st) { const c = a + st / 2, px = alongX ? c : fixed + outX * st / 2, pz = alongX ? fixed + outZ * st / 2 : c; const g = inFC(px, pz) && open(px, pz); if (g && s == null) s = a; if (!g) flush(a); }
+      flush(a1);
+    };
+    for (const g of GARDEN5) {
+      const gx0 = sx(g[0]), gx1 = sx(g[1]), gz0 = sz(g[2]), gz1 = sz(g[3]);
+      run2(gz0, gx0, gx1, true, 0, -1); run2(gz1, gx0, gx1, true, 0, 1); run2(gx0, gz0, gz1, false, -1, 0); run2(gx1, gz0, gz1, false, 1, 0);
     }
   }
   // ================= 바깥: 바깥 성벽(이시가키 + 흰 담 + 망루) · 바깥 해자 · 동쪽 도시와 전파탑 · 북쪽 바다 · 후지산 =================

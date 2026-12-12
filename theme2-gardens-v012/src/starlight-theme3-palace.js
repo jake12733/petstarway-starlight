@@ -1119,6 +1119,12 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const outer = new T.Mesh(new T.PlaneGeometry(700, 700), M.grass); outerPlane = outer; realT.grassPlane.push(outer); outer.rotation.x = -Math.PI / 2; outer.position.y = -0.02; outer.receiveShadow = true; P_().add(outer);
     const pav = new T.Mesh(new T.PlaneGeometry(P.wall.x * 2, P.wall.zS - P.wall.zN + 6), M.paving); pav.rotation.x = -Math.PI / 2; pav.position.set(0, 0.001, (P.wall.zS + P.wall.zN) / 2 + 3); pav.receiveShadow = true; realT.court.push(pav);
     M.paving.map.repeat.set(P.wall.x * 2 / 6, (P.wall.zS - P.wall.zN + 6) / 6); P_().add(pav);
+    { // (2026-12-13 도로 마감) 대문 밖 박석 띠(담장 남쪽 6m)가 잔디와 경계석 없이 칼로 자른 듯 끝나던 것 → 얇은 화강암 경계석(폭 22cm · 높이 6cm)을 바깥 세 변에 두름. 한 덩어리 = 그리기 1번
+      const Wl = P.wall, zE = Wl.zS + 6, parts = [[Wl.x * 2 + 0.22, 0, zE], [0.22, -Wl.x, (Wl.zS + 0.35 + zE) / 2, zE - Wl.zS - 0.35], [0.22, Wl.x, (Wl.zS + 0.35 + zE) / 2, zE - Wl.zS - 0.35]];
+      const pos = [], nor = [], uv = [];
+      for (const [w, x, z, d = 0.22] of parts) { const g = new T.BoxGeometry(w, 0.075, d).toNonIndexed(); g.translate(x, 0.03, z); pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); const u = g.attributes.uv.array; for (let i = 0; i < u.length; i += 2) uv.push(u[i] * w / 1.2, u[i + 1]); g.dispose(); }
+      const cg = new T.BufferGeometry(); cg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); cg.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); cg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      const curb = new T.Mesh(cg, new T.MeshStandardMaterial({ map: M.stone.map, color: 0xb9b4aa, roughness: 0.85 })); curb.name = 't3-court-curb'; curb.receiveShadow = true; curb.castShadow = false; P_().add(curb); }
     walls(); gate(); corridor(-1); corridor(1); terraces(); hall(); for (const a of P.annex) annex(a);
     // 테마3은 담장 안만 씀: 마을(village) · 담장 밖 별당·사당(sideCourts) · 소나무 화단(island)은 빼고, 연못 · 게시판 · 안내데스크 · 추억 공방을 마당 안에 (2026-12-08)
     { const Wl = P.wall; addBox(-Wl.x - 0.45, -Wl.x + 0.45, Wl.zN, Wl.zS); addBox(Wl.x - 0.45, Wl.x + 0.45, Wl.zN, Wl.zS); addBox(-Wl.x, Wl.x, Wl.zN - 0.45, Wl.zN + 0.45); } // 담장 옆·뒤
@@ -1737,7 +1743,9 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       const a = (i / n) * Math.PI * 2 + rnd() * 0.04, dx = Math.sin(a), dz = Math.cos(a);
       const R = Math.min(Math.abs(dx) > 1e-6 ? CMP.hx / Math.abs(dx) : 1e9, Math.abs(dz) > 1e-6 ? CMP.hz / Math.abs(dz) : 1e9);
       const r = R + 3.4 + rnd() * 9, x = dx * r, z = CMP.cz + dz * r, north = z < P.wall.zN - 1 && Math.abs(x) < 24; // 정전 뒤는 낮게 → 산이 보이게
-      place(rnd() < 0.5 ? 'pine' : 'pineFar', { x, y: 0, z, s: north ? 0.55 + rnd() * 0.25 : 0.9 + rnd() * 0.5, ry: rnd() * 6, raw: true });
+      // (2026-12-13 도로 마감) 대문 밖 박석 띠(담장 ~ +6m) 위에 서 있던 나무는 경계석 바깥 잔디로 밀어냄 (난수 순서는 그대로)
+      let tx = x, tz = z; if (dz > 0.2 && tz < P.wall.zS + 7 && Math.abs(tx) < P.wall.x + 0.8) { const k = (P.wall.zS + 7.2 + (i % 4) * 0.8 - CMP.cz) / (dz * r); tx *= k; tz = CMP.cz + dz * r * k; }
+      place(rnd() < 0.5 ? 'pine' : 'pineFar', { x: tx, y: 0, z: tz, s: north ? 0.55 + rnd() * 0.25 : 0.9 + rnd() * 0.5, ry: rnd() * 6, raw: true });
     }
   }
   function village() {

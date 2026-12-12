@@ -1029,9 +1029,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const t0 = [1, 0];
     granB.quad([SQ.x0, 0.02, SQ.z0], [SQ.x1, 0.02, SQ.z0], [SQ.x1, 0.02, SQ.z1], [SQ.x0, 0.02, SQ.z1], [0, 1, 0]);
     marbleB.quad([-3.5, 0.03, SQ.z0], [3.5, 0.03, SQ.z0], [3.5, 0.03, SQ.z1], [-3.5, 0.03, SQ.z1], [0, 1, 0]);
-    // 광장 테두리 경계석 (서 · 동은 정원으로 이어지는 곳을 비움)
-    const curb = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / L, tz = (bz - az) / L; darkB.box([(ax + bx) / 2, 0, (az + bz) / 2], [tx, tz], L, 0.35, 0.14, 0); };
-    curb(SQ.x0, SQ.z1, SQ.x1, SQ.z1); curb(SQ.x0, SQ.z0 + 0.2, SQ.x0, 60); curb(SQ.x0, 92, SQ.x0, SQ.z1); curb(SQ.x1, SQ.z0 + 0.2, SQ.x1, 60); curb(SQ.x1, 92, SQ.x1, SQ.z1);
+    // 광장 테두리 경계석은 roadCurbs()가 포장 가장자리를 따라 자동으로 깔아요 (검은 블록 끝이 튀어나오던 것 정리 2026-12-13)
     // 향로 (가운데 길 위) + 판석 고리
     {
       const bx = C.burner.x, bz = C.burner.z;
@@ -3337,6 +3335,82 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     best.parent.remove(best); scene.add(w);
     (AMB.water ||= []).push(w); LAY.lake = true;
   }
+
+  // ---- 포장 가장자리 경계석 (자동) 2026-12-13 ----
+  // 다 지은 바닥을 0.1m 칸으로 읽어서, 포장(화강암 · 대리석 길)이 잔디와 만나는 가장자리에만 낮은 대리석 경계석을 한 번에 깔아요 (그리기 1번)
+  function roadCurbs() {
+    const B = C.bounds, h = 0.1, X0 = B.x0, Z0 = B.z0, NX = Math.ceil((B.x1 - B.x0) / h), NZ = Math.ceil((B.z1 - B.z0) / h);
+    const G = new Uint8Array(NX * NZ); // 0 잔디 · 1 포장 · 2 다른 것 (건물 바닥 · 물 · 계단 · 다리 ...)
+    const PAV = { 't5-granite': 1, 't5-marble': 1 }, SKIP = { 't5-ground': 1, 't5-sky': 1, 't5-moon': 1, 't5-hills': 1, 't5-mountains': 1, 't5-river': 1, 't5-searchlight': 1 };
+    const va = new T.Vector3(), vb = new T.Vector3(), vc = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3(), bb = new T.Box3();
+    const fill = (ax, az, bx, bz, cx, cz, v, only0) => {
+      const i0 = Math.max(0, Math.floor((Math.min(ax, bx, cx) - X0) / h)), i1 = Math.min(NX - 1, Math.floor((Math.max(ax, bx, cx) - X0) / h));
+      const j0 = Math.max(0, Math.floor((Math.min(az, bz, cz) - Z0) / h)), j1 = Math.min(NZ - 1, Math.floor((Math.max(az, bz, cz) - Z0) / h));
+      const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(d) < 1e-9) return;
+      for (let j = j0; j <= j1; j++) { const z = Z0 + (j + 0.5) * h; for (let i = i0; i <= i1; i++) { const x = X0 + (i + 0.5) * h;
+        const l1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, l2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+        if (l1 >= -1e-6 && l2 >= -1e-6 && l1 + l2 <= 1 + 1e-6) { const k = j * NX + i; if (!only0 || G[k] === 0) G[k] = v; } } }
+    };
+    const meshes = []; scene.updateMatrixWorld(true);
+    scene.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || SKIP[o.name] || !o.geometry?.attributes?.position) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); bb.copy(g.boundingBox).applyMatrix4(o.matrixWorld); if (bb.min.y > 3 || bb.max.y < -3 || bb.max.x < B.x0 || bb.min.x > B.x1 || bb.max.z < B.z0 || bb.min.z > B.z1) return; meshes.push(o); });
+    const each = (o, cb) => { const p = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : p.count, m = o.matrixWorld;
+      for (let t = 0; t < n; t += 3) { const a = ix ? ix.getX(t) : t, b = ix ? ix.getX(t + 1) : t + 1, c = ix ? ix.getX(t + 2) : t + 2;
+        va.fromBufferAttribute(p, a).applyMatrix4(m); vb.fromBufferAttribute(p, b).applyMatrix4(m); vc.fromBufferAttribute(p, c).applyMatrix4(m);
+        e1.subVectors(vb, va); e2.subVectors(vc, va); e1.cross(e2); const L = e1.length(); if (L < 1e-9) continue; cb(Math.abs(e1.y) / L); } };
+    // 1) 포장 (땅 높이 0.005~0.05 의 위를 보는 면)
+    for (const o of meshes) if (PAV[o.name]) each(o, (ny) => { if (ny > 0.95 && Math.max(va.y, vb.y, vc.y) < 0.05 && Math.min(va.y, vb.y, vc.y) > 0.005) fill(va.x, va.z, vb.x, vb.z, vc.x, vc.z, 1, false); });
+    // 포장 사이 얇은 틈 (2칸 이하) 메우기
+    for (let pass = 0; pass < 2; pass++) for (let j = 1; j < NZ - 2; j++) for (let i = 1; i < NX - 2; i++) { const k = j * NX + i; if (G[k]) continue;
+      if ((G[k - 1] === 1 && (G[k + 1] === 1 || G[k + 2] === 1)) || (G[k - NX] === 1 && (G[k + NX] === 1 || G[k + 2 * NX] === 1))) G[k] = 1; }
+    // 2) 다른 것 (물 · 흙 · 계단 · 다리 · 기단 · 화단 ...): 땅 위 3m 아래의 위 보는 면
+    for (const o of meshes) each(o, (ny) => { if (ny < 0.5) return; const yl = Math.min(va.y, vb.y, vc.y), yh = Math.max(va.y, vb.y, vc.y); if (yh > 3 || yl < -3) return; if (PAV[o.name] && yh < 0.05 && yl > 0.005) return; if (Math.abs(yh) < 0.004 && Math.abs(yl) < 0.004) return; fill(va.x, va.z, vb.x, vb.z, vc.x, vc.z, 2, false); });
+    const at = (x, z) => { const i = Math.floor((x - X0) / h), j = Math.floor((z - Z0) / h); return i < 0 || j < 0 || i >= NX || j >= NZ ? 2 : G[j * NX + i]; };
+    // 3) 포장 면의 바깥 모서리 (한 면만 쓰는 모서리) → 바깥쪽이 잔디인 구간만 경계석 줄로
+    const KEY = (x, z) => Math.round(x * 500) + ',' + Math.round(z * 500), EM = new Map();
+    for (const o of meshes) if (PAV[o.name]) each(o, (ny) => { if (!(ny > 0.95 && Math.max(va.y, vb.y, vc.y) < 0.05 && Math.min(va.y, vb.y, vc.y) > 0.005)) return;
+      const P = [[va.x, va.z], [vb.x, vb.z], [vc.x, vc.z]], cx = (va.x + vb.x + vc.x) / 3, cz = (va.z + vb.z + vc.z) / 3;
+      for (let q = 0; q < 3; q++) { const A = P[q], Bp = P[(q + 1) % 3], ka = KEY(A[0], A[1]), kb = KEY(Bp[0], Bp[1]); if (ka === kb) continue; const k = ka < kb ? ka + '|' + kb : kb + '|' + ka; const e = EM.get(k); if (e) { e.n++; continue; }
+        let nx = Bp[1] - A[1], nz = A[0] - Bp[0]; const L = Math.hypot(nx, nz); nx /= L; nz /= L; if ((cx - A[0]) * nx + (cz - A[1]) * nz > 0) { nx = -nx; nz = -nz; } EM.set(k, { n: 1, A, B: Bp, nx, nz, L }); } });
+    const claim = new Map(), segs = [], ST = 0.05; let eid = 0;
+    for (const e of EM.values()) { if (e.n !== 1) continue; eid++; const N = Math.max(1, Math.ceil(e.L / ST)), dir = Math.round(Math.atan2(e.nz, e.nx) / (Math.PI / 4)) & 7; let s = -1;
+      for (let q = 0; q <= N; q++) { let ok = false; if (q < N) { const t = (q + 0.5) / N, x = e.A[0] + (e.B[0] - e.A[0]) * t + e.nx * 0.06, z = e.A[1] + (e.B[1] - e.A[1]) * t + e.nz * 0.06;
+          if (at(x, z) === 0 && at(x + e.nx * 0.12, z + e.nz * 0.12) === 0) { const ck = Math.floor((x - X0) / h) + ':' + Math.floor((z - Z0) / h) + ':' + dir; const cw = claim.get(ck); if (cw === undefined || cw === eid) { claim.set(ck, eid); ok = true; } } }
+        if (ok && s < 0) s = q; if (!ok && s >= 0) { if ((q - s) * e.L / N >= 0.3) { const t0 = s / N, t1 = q / N; segs.push({ a: [e.A[0] + (e.B[0] - e.A[0]) * t0, e.A[1] + (e.B[1] - e.A[1]) * t0], b: [e.A[0] + (e.B[0] - e.A[0]) * t1, e.A[1] + (e.B[1] - e.A[1]) * t1], nx: e.nx, nz: e.nz }); } s = -1; } } }
+    // 4) 끝점이 같은 줄끼리 이어 붙이기 (모서리는 마이터로 맞춤)
+    const ends = new Map(); segs.forEach((sg, i) => { for (const p of [sg.a, sg.b]) { const k = KEY(p[0], p[1]); (ends.get(k) || ends.set(k, []).get(k)).push(i); } });
+    const used = new Uint8Array(segs.length), out = [];
+    const other = (i, p) => { const l = ends.get(KEY(p[0], p[1])); return l && l.length === 2 ? (l[0] === i ? l[1] : l[0]) : -1; };
+    const far = (s, p) => (KEY(s.a[0], s.a[1]) === KEY(p[0], p[1]) ? s.b : s.a);
+    for (let i0 = 0; i0 < segs.length; i0++) { if (used[i0]) continue;
+      // 줄의 시작점 찾기 (뒤로 가기, 한 바퀴 돌면 닫힌 줄)
+      let i = i0, p = segs[i0].a; const seen = new Set([i0]);
+      for (;;) { const j = other(i, p); if (j < 0 || used[j] || seen.has(j)) break; seen.add(j); p = far(segs[j], p); i = j; }
+      // 시작점에서 앞으로 모으기
+      const pts = [p], ns = []; let closed = false;
+      for (let g2 = 0; g2 < 1e5; g2++) { used[i] = 1; const s = segs[i], q = far(s, p); pts.push(q); ns.push([s.nx, s.nz]); p = q; const j = other(i, p); if (j < 0) break; if (used[j]) { closed = KEY(pts[0][0], pts[0][1]) === KEY(p[0], p[1]); break; } i = j; }
+      out.push({ pts, ns, closed }); }
+    const pos = [], nor = [], uv = [], idx = [];
+    const quad = (a, b, c, d, n, ua, ub) => { const k = pos.length / 3; pos.push(...a, ...b, ...c, ...d); for (let q = 0; q < 4; q++) nor.push(...n); uv.push(...ua, ...ub); idx.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+    const IN = 0.16, OUT = 0.06, Y0 = -0.02; let runs = 0;
+    out.forEach((ch, ci) => { const { pts, ns, closed } = ch, n = pts.length, top = 0.072 + (ci % 3) * 0.003; if (n < 2) return; runs++;
+      const off = pts.map((p, k) => { let n1 = ns[Math.max(0, k - 1)], n2 = ns[Math.min(ns.length - 1, k)]; if (closed && (k === 0 || k === n - 1)) { n1 = ns[ns.length - 1]; n2 = ns[0]; }
+        let mx = n1[0] + n2[0], mz = n1[1] + n2[1]; const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml; const sc = Math.min(2.5, 1 / Math.max(0.4, mx * n1[0] + mz * n1[1])); return [mx * sc, mz * sc]; });
+      const I = pts.map((p, k) => [p[0] - off[k][0] * IN, p[1] - off[k][1] * IN]), O = pts.map((p, k) => [p[0] + off[k][0] * OUT, p[1] + off[k][1] * OUT]);
+      let u = 0;
+      for (let k = 0; k < n - 1; k++) { const L = Math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]), u1 = u + L / 1.2, nx = ns[k][0], nz = ns[k][1];
+        quad([I[k][0], top, I[k][1]], [O[k][0], top, O[k][1]], [O[k + 1][0], top, O[k + 1][1]], [I[k + 1][0], top, I[k + 1][1]], [0, 1, 0], [u, 0, u, 0.15], [u1, 0.15, u1, 0]);
+        quad([O[k][0], Y0, O[k][1]], [O[k + 1][0], Y0, O[k + 1][1]], [O[k + 1][0], top, O[k + 1][1]], [O[k][0], top, O[k][1]], [nx, 0, nz], [u, 0, u1, 0], [u1, 0.08, u, 0.08]);
+        quad([I[k + 1][0], Y0, I[k + 1][1]], [I[k][0], Y0, I[k][1]], [I[k][0], top, I[k][1]], [I[k + 1][0], top, I[k + 1][1]], [-nx, 0, -nz], [u1, 0, u, 0], [u, 0.08, u1, 0.08]); u = u1; }
+      if (!closed) for (const [k, s] of [[0, -1], [n - 1, 1]]) { const kk = s < 0 ? 0 : n - 2, dx = (pts[kk + 1][0] - pts[kk][0]), dz = (pts[kk + 1][1] - pts[kk][1]), L = Math.hypot(dx, dz) || 1, a = s < 0 ? O[k] : I[k], b = s < 0 ? I[k] : O[k];
+        quad([a[0], Y0, a[1]], [b[0], Y0, b[1]], [b[0], top, b[1]], [a[0], top, a[1]], [s * dx / L, 0, s * dz / L], [0, 0, 0.15, 0], [0.15, 0.08, 0, 0.08]); } });
+    // 판 위를 위로 보이게 (감김 방향 확인)
+    for (let t = 0; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3; const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+      const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx; if (cx * nor[a] + cy * nor[a + 1] + cz * nor[a + 2] < 0) { const tmp = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = tmp; } }
+    if (!pos.length) return;
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    if (!M.curb) { M.curb = M.marble.clone(); M.curb.color = M.marble.color.clone().multiplyScalar(0.8).lerp(new T.Color(0xc8b89a), 0.25); }
+    const mesh = new T.Mesh(g, M.curb); mesh.name = 't5-curb'; mesh.receiveShadow = true; mesh.castShadow = false; mesh.userData.runs = runs; scene.add(mesh);
+  }
   function buildWorld() {
     materials2();
     grounds();
@@ -3361,6 +3435,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     try { ambient(); } catch (e) { console.warn('[theme5] ambient', e); }
     try { lakeReflect(); } catch (e) { console.warn('[theme5] lake', e); }
     mist();
+    try { roadCurbs(); } catch (e) { console.warn('[theme5] curbs', e); }
     gridBuild();
     for (const sp of CHINA_SPOTS) if (sp.fort === 'in') { const [x, z] = fWorld(0, 7.6); const [lx, lz] = fWorld(0, ALTAR.z); sp.x = x; sp.z = z; sp.look = [lx, lz]; }
     // 불빛 (점광원은 적게: 광장 1 · 봉안당 문 1 · 실내 2 · 별 1)
