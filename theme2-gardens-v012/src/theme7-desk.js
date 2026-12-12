@@ -1,4 +1,4 @@
-// 테마7 싱가포르 명소 정원 안내데스크 (2026-12-13, 봉안당 = 유리 온실 돔 1층) · 테마6 안내데스크와 같은 방식
+// 테마7 싱가포르 명소 정원 안내데스크 (2026-12-13, 봉안당 = 마리나 베이 세 타워 1층) · 테마6 안내데스크와 같은 방식
 // 테마3·4 안내데스크와 같은 방식: 관문 광장 안내데스크(직원)를 누르면 카메라가 꼭대기 별빛 망루 봉안당을 위에서(지붕 · 천장은 잘라서) 보여 주고,
 // 오른쪽(모바일은 아래) 패널에서 벽 → 구역 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마3·4와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
@@ -14,7 +14,7 @@ const WALLS = [
 ];
 const wallName = (k) => (WALLS.find((w) => w.k === k) || WALLS[0]).name;
 const bayName = (w, b) => (w === 'I' ? `봉안장 ${Math.ceil(b / 2)} · ${b % 2 ? '바깥면' : '안쪽면'}` : w === 'S' ? (b === 1 ? '문 오른쪽' : '문 왼쪽') : `${b}구역`);
-const seatLabel = (s) => `유리 온실 별빛 봉안당 · ${wallName(s.wall)} · ${bayName(s.wall, s.bay)} · ${s.c}번 ${s.row}단`;
+const seatLabel = (s) => `마리나 베이 별빛 봉안당 · ${wallName(s.wall)} · ${bayName(s.wall, s.bay)} · ${s.c}번 ${s.row}단`;
 
 export function createSingaporeDesk({ garden: china, notify = () => {}, openLegacyGuide = null }) {
   ensureDeskCss();
@@ -36,7 +36,7 @@ export function createSingaporeDesk({ garden: china, notify = () => {}, openLega
   }
   function draw() {
     const all = seats(), cur = all.find((s) => s.id === st.seat);
-    const head = `<div class="t4d-head"><div><p class="t4d-k">싱가포르 명소 정원 · 안내데스크</p><h2>💁 싱가포르 명소 정원 안내데스크</h2><p class="t4d-sub">유리 온실 별빛 봉안당 안을 위에서 보면서 아이가 머물 자리를 골라 주세요. 5개 구역 · ${all.length.toLocaleString()}석</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
+    const head = `<div class="t4d-head"><div><p class="t4d-k">싱가포르 명소 정원 · 안내데스크</p><h2>💁 싱가포르 명소 정원 안내데스크</h2><p class="t4d-sub">마리나 베이 별빛 봉안당 안을 위에서 보면서 아이가 머물 자리를 골라 주세요. 5개 구역 · ${all.length.toLocaleString()}석</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
     let body = '';
     if (st.step === 'pay' && cur) {
       const pet = (() => { try { return localStorage.getItem('petstarway_t4_petname') || ''; } catch { return ''; } })();
