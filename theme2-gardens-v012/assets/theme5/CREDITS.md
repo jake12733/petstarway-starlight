@@ -112,3 +112,7 @@ Rendered by PetStarway from its own theme 5 3D scene (no text, no brand or logo)
 | art/jadedragon.glb | 홍산문화 C자형 옥룡(저룡) | 9df9b05b-5834-432e-a50b-62be00268fd6 | 7978 | 741492 | 2026-12-12 |
 | art/guqin.glb | 고금(7현 칠기 금, 자개 휘) | 7aa645b7-3440-4721-82fa-bc9ef0a44fc1 | 6284 | 1234572 | 2026-12-12 |
 | art/ivoryball.glb | 상아 투각 동심구(작은 일체형 받침 포함) | 7b7cec66-0063-48cf-b54d-bc9899041fec | 7700 | 1304876 | 2026-12-12 |
+
+
+## 글꼴 (2026-12-12)
+- Noto Serif KR / SC / TC / JP (Google Fonts, SIL Open Font License 1.1) - https://fonts.google.com/noto. 웹 글꼴 링크로 불러오며 파일은 저장소에 포함하지 않음.
