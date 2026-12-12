@@ -26,7 +26,7 @@ export function createSingaporeDesk({ garden: china, notify = () => {}, openLega
   const seats = () => china.seatList?.() || [];
   const isOpen = () => el.classList.contains('on');
   const inset = () => { if (!isOpen()) return null; const r = el.getBoundingClientRect(); return innerWidth <= 760 ? { b: Math.round(r.height) } : { r: Math.round(r.width + 12) }; };
-  const onPick = (key) => { if (WALLS.some((w) => w.k === key)) { st.wall = key; st.bay = 1; st.seat = null; view('wall'); draw(); } else if (key === 'star') notify('🌸 별빛 난초나무: 별이 된 아이들을 기억하며 사계절 내내 꽃을 피우는 난초 꽃나무예요. 하얀 자갈 물결은 아이들이 건너간 바다를 뜻해요.'); };
+  const onPick = (key) => { if (WALLS.some((w) => w.k === key)) { st.wall = key; st.bay = 1; st.seat = null; view('wall'); draw(); } else if (key === 'star') notify('🌸 별빛 프랜지파니: 별이 된 아이들을 기억하며 일 년 내내 하얀 꽃을 피우는 나무예요. 아래 연꽃 연못은 아이들이 건너간 고요한 바다를 뜻하고, 위의 둥근 유리 천창으로 진짜 밤하늘이 보여요.'); };
   const view = (v) => { st.view = v; if (v === 'seat' && st.seat) china.deskView({ mode: 'seat', id: st.seat }, { onPick, inset }); else if (v === 'wall') china.deskView({ mode: 'wall', wall: st.wall, bay: st.bay }, { onPick, inset }); else china.deskView({ mode: 'all', wall: st.wall }, { onPick, inset }); };
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function refreshMine() {

@@ -11,12 +11,12 @@ import { josa } from './ko-josa.js?v=20261212k3';
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
-import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261213s6';
+import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261213s7';
 import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261213d2';
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261211pf2';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261212tr1';
 import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261212g6';
-import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261213s7'; // 테마7 싱가포르 명소 정원 (2026-12-13)
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261213s8'; // 테마7 싱가포르 명소 정원 (2026-12-13)
 
 // 로딩 단계 문구 번역 (2026-12-12 번역 점검: 테마5·6 로딩창에 한국어가 남던 문제)
 const LD_TX = [['산과 성벽을 세우고 있어요…', 'Raising mountains and castle walls…', '山と城壁を築いています…', '正在筑起山峦与城墙…', '正在築起山巒與城牆…', 'Levantando montañas y murallas…', 'Élévation des montagnes et des remparts…', 'Berge und Burgmauern entstehen…', 'Đang dựng núi và tường thành…'], ['빛과 그림자를 다듬고 있어요…', 'Polishing light and shadow…', '光と影を整えています…', '正在调整光影…', '正在調整光影…', 'Puliendo luces y sombras…', 'Ajustement de la lumière et des ombres…', 'Licht und Schatten werden verfeinert…', 'Đang tinh chỉnh ánh sáng và bóng đổ…']];
@@ -1486,7 +1486,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         <div class="ev-body"><p class="ev-t">🏯 테마5 · 중국 명소 성곽</p><p class="ev-d">만리장성이 둘러싼 성곽 안에 천안문 · 자금성 · 천단 · 병마용 · 이화원 · 계림 · 와이탄을 모았어요. 자금성 정전 안 별빛 봉안당에 추모 자리가 있어요.</p><span class="ev-go">테마5로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t6j"><div class="ev-img" style="background-image:url('assets/theme6/elevator-japan.jpg?v=20261211jp1')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">테마6</span></div>
         <div class="ev-body"><p class="ev-t">🏯 테마6 · 일본 명소 성곽</p><p class="ev-d">돌 성벽과 해자로 둘러싼 성 안에 가미나리몬 · 오층탑 · 금각사 · 천 개의 도리이 · 대불과 사슴 · 대나무숲 온천 · 바다 위 도리이를 모았어요. 천수각 1층 별빛 봉안당에 추모 자리가 있어요.</p><span class="ev-go">테마6로 이동 →</span></div></button>
-      <button type="button" class="ev-card" data-ev="t7sg"><div class="ev-img" style="background-image:url('assets/theme7/elevator-singapore.jpg?v=20261213s7')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">테마7</span></div>
+      <button type="button" class="ev-card" data-ev="t7sg"><div class="ev-img" style="background-image:url('assets/theme7/elevator-singapore.jpg?v=20261213s8')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">테마7</span></div>
         <div class="ev-body"><p class="ev-t">🌴 테마7 · 싱가포르 명소 정원</p><p class="ev-d">밤바다 위 둥근 섬 정원이에요. 선착장에서 반달 샵하우스 광장을 지나 라군을 한 바퀴 돌며 슈퍼트리 숲 · 연꽃 미술관 · 대관람차 · 이중나선 다리 · 두리안 극장 · 구름 숲 돔을 만나요. 마리나 베이 봉안당에 추모 자리가 있어요.</p><span class="ev-go">테마7로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t3"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme3.jpg?v=20261208ev3')"><span class="ev-tag">개인 맞춤</span><span class="ev-badge">지금 여기</span><span class="ev-no">노을 언덕</span></div>
         <div class="ev-body"><p class="ev-t">🌅 노을 언덕 · 나만의 배웅 공간</p><p class="ev-d">우리 아이 이름과 사진으로 꾸미는 나만의 배웅 공간이에요. 노을 지는 언덕과 무지개다리를 아이와 함께 걸으며 마지막 인사를 나눠요.</p><span class="ev-go">노을 언덕으로 이동 →</span></div></button>
@@ -1651,7 +1651,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && sgDesk.openSeat ? sgDesk.openSeat(seat) : sgDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (sgDesk) return go();
-    import('./theme7-desk.js?v=20261213s6').then((m) => { sgDesk = sgDesk || m.createSingaporeDesk({ garden: getSg(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme7] desk', e); guide(); });
+    import('./theme7-desk.js?v=20261213s7').then((m) => { sgDesk = sgDesk || m.createSingaporeDesk({ garden: getSg(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme7] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마7 안내데스크 · 추억 공방 열기) · 본섭 배포 전 제거
   window.__lhSingapore = () => ({ sg, desk: openSgDesk, shop: () => openWorkshop() });
@@ -2054,7 +2054,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   function t6LoaderHide() { t6Loader.classList.remove('is-vis'); t6Timer = setTimeout(() => t6Loader.classList.remove('is-on'), 480); }
   // 테마7(싱가포르 명소 정원) 로딩창: 테마6 로딩창과 같은 모양, 그림만 바꿈 (2026-12-13)
   const t7Style = document.createElement('style');
-  t7Style.textContent = t3Style.textContent.replaceAll('#lhT3Loader', '#lhT7Loader').replaceAll('assets/theme3/loading-hall-wide.jpg?v=1', 'assets/theme7/loading-singapore-wide.jpg?v=20261213s7').replaceAll('assets/theme3/loading-hall-tall.jpg?v=1', 'assets/theme7/loading-singapore-tall.jpg?v=20261213s7');
+  t7Style.textContent = t3Style.textContent.replaceAll('#lhT3Loader', '#lhT7Loader').replaceAll('assets/theme3/loading-hall-wide.jpg?v=1', 'assets/theme7/loading-singapore-wide.jpg?v=20261213s8').replaceAll('assets/theme3/loading-hall-tall.jpg?v=1', 'assets/theme7/loading-singapore-tall.jpg?v=20261213s8');
   document.head.append(t7Style);
   const t7Loader = t3Loader.cloneNode(true);
   t7Loader.id = 'lhT7Loader';
