@@ -1170,18 +1170,72 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 뜰 바닥은 fcFloor()에서 깔아요 (갱 · 연못 · 정원 자리는 비움)
     marbleB.quad([-3, 0.03, -26], [3, 0.03, -26], [3, 0.03, FC.z1], [-3, 0.03, FC.z1], [0, 1, 0]);
     // 청동 항아리 한 쌍 · 돌등 줄 · 청동 학
-    for (const s of [-1, 1]) {
-      const x = s * 6.9, z = -34.5;
-      marbleB.box([x, 0, z], t0, 3.0, 3.0, 0.5, 0);
-      const prof = [[0, 0], [1.0, 0.05], [1.25, 0.5], [1.3, 1.3], [1.15, 1.75], [1.28, 1.85], [0, 1.85]].map(([a, b]) => new T.Vector2(a, b));
-      meshAdd(new T.LatheGeometry(prof, 28), M.bronze, x, 0.5, z);
-      for (const s2 of [-1, 1]) { const e = meshAdd(new T.TorusGeometry(0.32, 0.07, 6, 14), M.bronze, x + s2 * 1.28, 1.95, z); e.rotation.y = Math.PI / 2; }
-      circ(x, z, 1.7, 2.6);
-    }
+    for (const s of [-1, 1]) { bronzeVat(s * 6.9, -34.5, t0); circ(s * 6.9, -34.5, 1.75, 2.8); }
     for (let z = 18; z >= -22; z -= 10) for (const s of [-1, 1]) stoneLantern(s * 6.5, z);
     // 뒤뜰 (어화원 느낌): 바위 + 정자
     roundPavilion(0, -93, 2.6, 3.2, 0.3, { n: 8, mat: 'roofG', door: Math.PI / 2 });
     for (const [x, z, r] of [[-12, -94, 1.6], [12, -93, 1.4], [-20, -92, 1.1], [21, -94, 1.3]]) { rockLumps.push([x, z, r]); circ(x, z, r * 1.1, r * 2); }
+  }
+  // 자금성 금동 물항아리 (2026-12-12 퀄리티 상향): 수미좌 돌 받침 + 매끈한 금동 몸체 + 금 띠 + 짐승 얼굴 고리 손잡이 + 물
+  let vatMats = null;
+  function bronzeVat(x, z, t0) {
+    if (!vatMats) {
+      const pat = canvasTexHi(256, 128, (g, w, h) => {
+        g.fillStyle = '#a97a36'; g.fillRect(0, 0, w, h);
+        // 이음매 없이 반복되도록 가장자리 얼룩은 반대편에도 그림
+        const arc0 = g.fillRect.bind(g); g.fillRect = (a, b, c, d) => { for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { g.save(); g.translate(ox, oy); arc0(a, b, c, d); g.restore(); } };
+        let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+        for (let i = 0; i < 70; i++) { const px = rnd() * w, py = rnd() * h, r = 3 + rnd() * 14; const rg = g.createRadialGradient(px, py, 0, px, py, r); const c = rnd() < 0.55 ? '60,72,48' : '70,44,20'; rg.addColorStop(0, 'rgba(' + c + ',.45)'); rg.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = rg; g.fillRect(px - r, py - r, r * 2, r * 2); }
+        // 금이 닳아 드러난 밝은 얼룩 (세로 결 없이)
+        for (let i = 0; i < 55; i++) { const px = rnd() * w, py = rnd() * h, r = 4 + rnd() * 12; const rg = g.createRadialGradient(px, py, 0, px, py, r); rg.addColorStop(0, 'rgba(240,200,120,.22)'); rg.addColorStop(1, 'rgba(240,200,120,0)'); g.fillStyle = rg; g.fillRect(px - r, py - r, r * 2, r * 2); }
+        for (let i = 0; i < 400; i++) { g.fillStyle = 'rgba(' + (rnd() < 0.5 ? '255,235,190' : '40,30,14') + ',' + (0.05 + rnd() * 0.08) + ')'; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 1.5, 1 + rnd() * 1.5); }
+        g.fillRect = arc0;
+      }, 2, 3, 3);
+      pat.anisotropy = maxAni();
+      vatMats = {
+        body: new T.MeshStandardMaterial({ map: pat, color: 0xffffff, metalness: 0.82, roughness: 0.38, side: T.DoubleSide }),
+        gold: new T.MeshStandardMaterial({ color: 0xe2b24e, metalness: 0.95, roughness: 0.24, emissive: 0x2a1804, emissiveIntensity: 0.4 }),
+        dark: new T.MeshStandardMaterial({ color: 0x6a4a1c, metalness: 0.85, roughness: 0.4 }),
+        panel: new T.MeshStandardMaterial({ color: 0xcfc7ba, roughness: 0.7, metalness: 0 }),
+        water: new T.MeshStandardMaterial({ color: 0x2c4a48, metalness: 0.35, roughness: 0.08, emissive: 0x0a2020, emissiveIntensity: 0.5 }),
+      };
+    }
+    const VM = vatMats, g = new T.Group(); g.position.set(x, 0, z); scene.add(g);
+    // 수미좌 받침 (흰 대리석 · 허리가 잘록한 단)
+    marbleB.box([x, 0, z], t0, 3.2, 3.2, 0.12, 0); marbleB.box([x, 0, z], t0, 3.0, 3.0, 0.07, 0.12);
+    marbleB.box([x, 0, z], t0, 2.62, 2.62, 0.24, 0.19);
+    marbleB.box([x, 0, z], t0, 2.95, 2.95, 0.07, 0.43); marbleB.box([x, 0, z], t0, 3.12, 3.12, 0.1, 0.5);
+    // 허리 단의 연꽃잎 · 판 무늬 대신 금빛 구슬 띠 (네 면)
+    for (const [ax, az, ry] of [[0, 1.315, 0], [0, -1.315, Math.PI], [1.315, 0, Math.PI / 2], [-1.315, 0, -Math.PI / 2]]) {
+      for (let i = -3; i <= 3; i++) { const k = i * 0.34, m = new T.Mesh(new T.BoxGeometry(0.26, 0.14, 0.02), VM.panel); m.position.set(ax + Math.cos(ry) * k, 0.31, az - Math.sin(ry) * k); m.rotation.y = ry; m.userData.keep = 1; g.add(m); }
+    }
+    const Y0 = 0.6;
+    // 몸체 단면 (바깥 → 입술 → 안쪽 벽)
+    const raw = [[0, 0], [0.92, 0], [0.97, 0.04], [0.95, 0.1], [0.9, 0.14], [0.98, 0.2], [1.12, 0.36], [1.24, 0.58], [1.32, 0.86], [1.35, 1.12], [1.32, 1.36], [1.25, 1.54], [1.19, 1.64], [1.18, 1.7], [1.24, 1.74], [1.3, 1.79], [1.31, 1.84], [1.27, 1.88], [1.2, 1.88], [1.15, 1.84], [1.13, 1.7], [1.2, 1.3], [1.17, 0.9], [1.0, 0.5], [0.7, 0.34], [0, 0.3]];
+    const body = new T.Mesh(new T.LatheGeometry(raw.map(([a, b]) => new T.Vector2(a, b)), 64), VM.body); body.position.y = Y0; body.castShadow = true; body.receiveShadow = true; g.add(body);
+    const rAt = (y) => { for (let i = 1; i < 14; i++) { const [r0, y0] = raw[i - 1], [r1, y1] = raw[i]; if (y >= y0 && y <= y1 && y1 > y0) return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0); } return 1.2; };
+    // 금 띠: 굽 · 어깨 위아래 · 입술
+    for (const [yy, tb] of [[0.2, 0.03], [0.4, 0.018], [1.36, 0.022], [1.52, 0.03], [1.86, 0.035]]) { const r = yy > 1.8 ? 1.29 : rAt(yy) + 0.005; const b = new T.Mesh(new T.TorusGeometry(r, tb, 8, 72), VM.gold); b.rotation.x = Math.PI / 2; b.position.y = Y0 + yy; g.add(b); }
+    // 어깨 사이 구름 무늬 대신 작은 금 돌기(유정) 한 줄
+    for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2 + 0.13, r = rAt(1.44) + 0.01, m = new T.Mesh(new T.SphereGeometry(0.032, 8, 6), VM.gold); m.position.set(Math.cos(a) * r, Y0 + 1.44, Math.sin(a) * r); g.add(m); }
+    // 짐승 얼굴 고리 손잡이 (양옆)
+    for (const sx of [-1, 1]) {
+      const r = rAt(1.22), h = new T.Group(); h.position.set(sx * r, Y0 + 1.22, 0); h.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(h);
+      const face = new T.Mesh(new T.SphereGeometry(0.2, 24, 16), VM.gold); face.scale.set(1, 1.05, 0.38); h.add(face);
+      for (const ex of [-1, 1]) {
+        const eye = new T.Mesh(new T.SphereGeometry(0.03, 10, 8), VM.dark); eye.position.set(ex * 0.07, 0.05, 0.07); eye.scale.set(1.2, 0.8, 0.6); h.add(eye);
+        const brow = new T.Mesh(new T.CapsuleGeometry(0.022, 0.08, 4, 8), VM.gold); brow.position.set(ex * 0.08, 0.11, 0.06); brow.rotation.z = ex * 1.1; h.add(brow);
+        const horn = new T.Mesh(new T.ConeGeometry(0.035, 0.14, 10), VM.gold); horn.position.set(ex * 0.13, 0.2, 0.01); horn.rotation.z = -ex * 0.5; h.add(horn);
+      }
+      const nose = new T.Mesh(new T.SphereGeometry(0.045, 12, 8), VM.gold); nose.position.set(0, -0.02, 0.08); h.add(nose);
+      // 갈기 (얼굴 둘레 금 구슬 테)
+      for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, b = new T.Mesh(new T.SphereGeometry(0.04, 8, 6), VM.gold); b.position.set(Math.cos(a) * 0.215, Math.sin(a) * 0.225, 0.0); h.add(b); }
+      const jaw = new T.Mesh(new T.BoxGeometry(0.12, 0.03, 0.04), VM.dark); jaw.position.set(0, -0.1, 0.07); h.add(jaw);
+      const ring = new T.Mesh(new T.TorusGeometry(0.16, 0.03, 10, 32), VM.gold); ring.position.set(0, -0.2, 0.09); ring.rotation.x = -0.18; h.add(ring);
+    }
+    // 물 (입술 조금 아래)
+    const w = new T.Mesh(new T.CircleGeometry(1.13, 48), VM.water); w.rotation.x = -Math.PI / 2; w.position.y = Y0 + 1.68; g.add(w);
+    g.traverse((o) => { if (o.isMesh) { o.userData.keep = 1; if (o !== body) { o.castShadow = false; o.receiveShadow = true; } } });
   }
   const rockLumps = [];
   function stoneLantern(x, z) {
