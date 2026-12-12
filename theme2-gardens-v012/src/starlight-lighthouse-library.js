@@ -15,7 +15,7 @@ import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18
 import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261212k3';
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261211pf2';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261211ap1';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261212g3';
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261212g4';
 
 
 // 테마6(일본)은 본섭(petstarway.com)에서는 아직 숨김 (2026-12-11 · 미리보기에서는 보임 · 본섭 점검은 주소에 ?t6=1)
