@@ -101,6 +101,8 @@ export const MORE_KO_MAP = {
   "대표자명": ["Representative","代表者名","代表人姓名","代表人姓名","Nombre del representante","Nom du représentant","Vertreten durch","Tên người đại diện"],
   "사업자등록번호": ["Business registration number","事業者登録番号","营业执照号码","營業登記號碼","Número de registro comercial","Numéro d'immatriculation de l'entreprise","Unternehmensregistrierungsnummer","Số đăng ký doanh nghiệp"],
   "사업장주소": ["Business address","事業所住所","营业地址","營業地址","Dirección comercial","Adresse de l'entreprise","Geschäftsadresse","Địa chỉ doanh nghiệp"],
+  "통신판매업 신고번호": ["Mail-order business report number","通信販売業届出番号","通信销售业申报编号","通訊銷售業申報編號","Número de registro de venta a distancia","Numéro de déclaration de vente à distance","Fernabsatz-Meldenummer","Số đăng ký kinh doanh bán hàng từ xa"],
+  "호스팅 서비스 제공자": ["Hosting provider","ホスティング事業者","托管服务提供商","託管服務提供商","Proveedor de alojamiento","Hébergeur","Hosting-Anbieter","Nhà cung cấp dịch vụ lưu trữ"],
   "대표전화번호": ["Main phone number","代表電話番号","代表电话","代表電話","Teléfono principal","Numéro de téléphone principal","Haupttelefonnummer","Số điện thoại đại diện"],
   "가상": ["Virtual","仮想","虚拟","虛擬","Virtual","Virtuel","Virtuell","Ảo"],
   "안전한 생성 공간 부족": ["Not enough safe space to spawn","安全な生成スペース不足","安全生成空间不足","安全生成空間不足","Espacio seguro insuficiente para generar","Espace sûr insuffisant pour la génération","Nicht genug sicherer Platz zum Erzeugen","Không đủ không gian an toàn để tạo"],

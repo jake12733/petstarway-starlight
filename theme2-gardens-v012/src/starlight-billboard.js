@@ -138,14 +138,30 @@ export function createSkyPurposeBillboard({
   const ctx = cv.getContext('2d');
 
   // 전광판 전용 감성 동영상 (assets/billboard-empathy.mp4) + 폴백 이미지 사전 로드
+  // 2026-12-13 휴대폰 첫 화면 가벼게: 영상(3.8MB)은 처음에 받지 않고 페이지 로드 후 늦게 받음.
+  //  - 그 전까지는 아래 폴백 이미지 장면이 나오고, 영상이 준비되면 자동으로 영상으로 바뀜
+  //  - 데이터 절약 모드(Save-Data)에서는 영상을 받지 않음
   const bgVideo = document.createElement('video');
-  bgVideo.src = 'assets/billboard-empathy-v2.mp4';
   bgVideo.muted = true;
   bgVideo.loop = true;
   bgVideo.playsInline = true;
-  bgVideo.preload = 'auto';
+  bgVideo.preload = 'none';
   bgVideo.autoplay = true;
-  bgVideo.play().catch(() => {});
+  {
+    const saveData = !!navigator.connection?.saveData;
+    const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    const startVideo = () => {
+      if (bgVideo.getAttribute('src')) return;
+      bgVideo.src = 'assets/billboard-empathy-v2.mp4';
+      bgVideo.preload = 'auto';
+      bgVideo.play().catch(() => {});
+    };
+    const kick = () => setTimeout(startVideo, touch ? 6000 : 1500);
+    if (!saveData) {
+      if (document.readyState === 'complete') kick();
+      else window.addEventListener('load', kick, { once: true });
+    }
+  }
 
   const loadedImages = new Map();
   for (const sc of SCENES) {

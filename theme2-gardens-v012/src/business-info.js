@@ -1,11 +1,17 @@
 // User-approved public details, from the supplied refund policy (2026-11-12).
+// 2026-12-13 PG 심사 대비: 전자상거래법 제10조 표시 항목(이메일·통신판매업 신고번호·호스팅 제공자) 추가.
+// 법인 설립·통신판매업 신고가 끝나면 이 파일의 값만 바꾸면 사이트 전체(정원 하단·마이페이지·고객지원)에 반영됩니다.
+// mailOrderNo 가 비어 있으면 해당 줄은 표시하지 않습니다.
 export const businessInfo=Object.freeze({
  name:'라이즈위드모어',representative:'김민찬',registration:'722-06-03434',
+ mailOrderNo:'',
  address:'서울특별시 영등포구 선유동2로 74, 11층 L29호(당산동5가, 디모어타워)',
- phone:'010-5840-1229',email:'contact@risewithmore.com'
+ phone:'010-5840-1229',email:'contact@risewithmore.com',
+ hosting:'Amazon Web Services, Inc.'
 });
 export function appendBusinessInfo(parent){
  const section=document.createElement('section');section.className='mp-business';section.setAttribute('aria-label','사업자 정보');
  const h=document.createElement('h3');h.textContent='사업자 정보';section.append(h);
- const dl=document.createElement('dl');for(const [label,value]of [['상호명',businessInfo.name],['대표자명',businessInfo.representative],['사업자등록번호',businessInfo.registration],['사업장주소',businessInfo.address],['대표전화번호',businessInfo.phone]]){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;dl.append(dt,dd);}section.append(dl);parent.append(section);
+ const rows=[['상호명',businessInfo.name],['대표자명',businessInfo.representative],['사업자등록번호',businessInfo.registration],['통신판매업 신고번호',businessInfo.mailOrderNo],['사업장주소',businessInfo.address],['대표전화번호',businessInfo.phone],['이메일',businessInfo.email],['호스팅 서비스 제공자',businessInfo.hosting]].filter(([,value])=>value);
+ const dl=document.createElement('dl');for(const [label,value]of rows){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;if(label==='이메일'){const a=document.createElement('a');a.href='mailto:'+value;a.textContent=value;dd.append(a);}else dd.textContent=value;dl.append(dt,dd);}section.append(dl);parent.append(section);
 }
