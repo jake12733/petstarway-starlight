@@ -3317,7 +3317,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       // 계단 아래 남색 기둥 + 금 갓 + 빛 구슬
       const px = X + s * (sw + 1.2), pz = z1 + L - 0.7; navyB.box([px, 0, pz], t0, 1.2, 1.2, 1.1, 0); gtB.box([px, 0, pz], t0, 1.32, 1.32, 0.08, 1.1); gtB.box([px, 0, pz], t0, 0.5, 0.5, 0.2, 1.18); LAMPS.push([px, 1.62, pz, 0.3]); glowPts.push(px, 1.62, pz); obs(px - 0.66, px + 0.66, pz - 0.66, pz + 0.66, 1.4);
     }
-    FLOORS.push({ k: 'rampZ', x0: X - sw + 0.2, x1: X + sw - 0.2, z0: z1, z1: z1 + L, y0: top, y1: 0 });
+    FLOORS.push({ k: 'rampZ', x0: X - sw + 0.2, x1: X + sw - 0.2, z0: z1, z1: z1 + L, y0: top, y1: 0, st: n });
     // 위 마당 둘레 낮은 남색 난간벽 + 금 갓 (붉은 기와 없앰)
     const wh = 1.0, e = 0.35;
     const lowWall = (ax, az, bx, bz) => { const Lw = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / Lw, tzz = (bz - az) / Lw; navyB.box([(ax + bx) / 2, 0, (az + bz) / 2], [tx, tzz], Lw, 0.45, wh, top); gtB.box([(ax + bx) / 2, 0, (az + bz) / 2], [tx, tzz], Lw + 0.1, 0.58, 0.08, top + wh); ledB.box([(ax + bx) / 2, 0, (az + bz) / 2], [tx, tzz], Lw, 0.5, 0.02, top + wh - 0.06); };
@@ -4927,7 +4927,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     FLOORS.push({ k: 'rampZ', x0: -1.45, x1: 1.45, z0: 120.6, z1: 130.0, y0: 0.02, y1: Y0 });
     FLOORS.push({ k: 'rect', x0: -1.6, x1: 1.6, z0: 129.9, z1: ZL + 0.2, y: Y0 });
     FLOORS.push({ k: 'rect', x0: AX0 - 0.4, x1: AX1, z0: ZL, z1: ZR, y: Y0 });
-    FLOORS.push({ k: 'rampX', x0: SX, x1: AX0, z0: zc - SW, z1: zc + SW, y0: Y0, y1: Y1 });
+    FLOORS.push({ k: 'rampX', x0: SX, x1: AX0, z0: zc - SW, z1: zc + SW, y0: Y0, y1: Y1, st: 16, sc: 1 });
     FLOORS.push({ k: 'rect', x0: LX0, x1: AX0, z0: ZL, z1: ZR, y: Y1 });
     obs(LX0 - 0.6, -1.55, ZL - 0.6, ZL, 9.8, 2.0); obs(1.55, AX1 + 0.6, ZL - 0.6, ZL, 9.8, 2.0);
     obs(-1.95, -1.5, 129.4, ZL, 9.8, 2.0); obs(1.5, 1.95, 129.4, ZL, 9.8, 2.0); obs(-1.6, 1.6, 129.4, ZL, 9.8, 4.75);
@@ -7255,12 +7255,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const inRect = (x, z, r, x0, x1, z0, z1) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r;
   const inFortBox = (lx, lz, pad = 0) => Math.abs(lx) < FT.half + pad && Math.abs(lz) < FT.half + pad;
   // 바닥 높이 (안에 있으면 y, 아니면 null)
+  // 계단 칸 높이 맞춤 (2026-12-14 태현님 요청: 계단에 발이 파묻히던 현상): st = 칸 수, sc = 1 이면 칸 앞쪽 끝 높이
+  function stepQ(f, t) { if (!f.st || t <= 0 || t >= 1) return t; return Math.min(1, Math.max(0, (Math.min(f.st - 1, Math.floor(t * f.st)) + (f.sc || 0)) / f.st)); }
   function floorY(f, x, z, p = 0) {
     switch (f.k) {
       case 'rect': return inRect(x, z, p, f.x0, f.x1, f.z0, f.z1) ? f.y : null;
       case 'circle': return Math.hypot(x - f.x, z - f.z) < f.r + p ? f.y : null;
-      case 'rampZ': { if (x < f.x0 - p || x > f.x1 + p || z < Math.min(f.z0, f.z1) - p || z > Math.max(f.z0, f.z1) + p) return null; const t = Math.max(0, Math.min(1, (z - f.z0) / (f.z1 - f.z0))); return f.y0 + (f.y1 - f.y0) * t; }
-      case 'rampX': { if (z < f.z0 - p || z > f.z1 + p || x < Math.min(f.x0, f.x1) - p || x > Math.max(f.x0, f.x1) + p) return null; const t = Math.max(0, Math.min(1, (x - f.x0) / (f.x1 - f.x0))); return f.y0 + (f.y1 - f.y0) * t; }
+      case 'rampZ': { if (x < f.x0 - p || x > f.x1 + p || z < Math.min(f.z0, f.z1) - p || z > Math.max(f.z0, f.z1) + p) return null; const t = Math.max(0, Math.min(1, (z - f.z0) / (f.z1 - f.z0))); return f.y0 + (f.y1 - f.y0) * stepQ(f, t); }
+      case 'rampX': { if (z < f.z0 - p || z > f.z1 + p || x < Math.min(f.x0, f.x1) - p || x > Math.max(f.x0, f.x1) + p) return null; const t = Math.max(0, Math.min(1, (x - f.x0) / (f.x1 - f.x0))); return f.y0 + (f.y1 - f.y0) * stepQ(f, t); }
       case 'archZ': { if (!inRect(x, z, p, f.x0, f.x1, f.z0, f.z1)) return null; const t = Math.max(0, Math.min(1, (z - f.z0) / (f.z1 - f.z0))); return f.h * Math.sin(Math.PI * t) + 0.04; }
       case 'archX': { if (!inRect(x, z, p, f.x0, f.x1, f.z0, f.z1)) return null; const t = Math.max(0, Math.min(1, (x - f.x0) / (f.x1 - f.x0))); return f.h * Math.sin(Math.PI * t) + 0.04; }
     }
