@@ -3,6 +3,7 @@
 // 안쪽: 가미나리몬 · 나카미세 거리(입구 · 안내데스크 · 추억 공방) → 해자 다리 → 성문 → 천수각(= 별빛 봉안당, 570칸)
 //       서쪽: 오층탑 · 금각사 연못 · 천 개의 도리이 언덕 / 동쪽: 대불전 · 사슴 공원 · 대나무숲 온천
 //       북쪽: 바닷가 산책로 → 바다 위 도리이 / 바깥: 성을 둘러싼 설산(눈 덮인 언덕과 산맥), 서북쪽 먼 후지산 · 벚꽃잎과 눈이 함께 흩날림
+// 시간: 눈이 많이 내리는 흐린 아침 (2026-12-12 변경, 전에는 밤)
 // 모두 이 파일에서 코드로 만듦 (Poly Haven CC0 질감 + 캔버스 그림 + Tripo로 직접 만든 벚나무 · 사슴 · 대불).
 // 실제 상표 · 로고 · 글자 그림 없음. 좌표: x 동쪽, y 위, z 남쪽(+z = 입구 쪽). 단위 m.
 // 걷기 · 카메라 · 봉안당 실내 · 안내데스크 지도 보기 · 자리 이동은 테마5와 같은 방식.
@@ -375,18 +376,16 @@ export function createJapanCastle({ T, renderer, canvas: cv, notify = () => {}, 
     return m;
   }
   // ---------- 하늘 · 빛 ----------
-  // 밤하늘: 실제 별 지도 (NASA/GSFC SVS Deep Star Maps 2020 · Hipparcos-2 · Tycho-2 · Gaia DR2 별의 실제 위치 · 밝기 · 색)
-  // 북위 40도(베이징)에서 본 하늘로 기울이고 아주 천천히 일주운동. 달 = NASA LRO LROC 색 지도
+  // 하늘 (2026-12-12 태현님 요청: 밤 → 눈이 많이 내리는 흐린 아침, 조금 어두운 감성): 잿빛 구름 하늘 · 구름 뒤 흐린 해 · 별 · 달 없음
   const MOON_DIR = new T.Vector3(0.42, 0.66, 0.62).normalize();
   const SUN_DIR = MOON_DIR;
-  const FOG = 0x161c2c;
+  const FOG = 0x9599a2; // 하늘 지평선 색과 같은 눈안개
   const SKY_LAT = 40 * Math.PI / 180, STAR_PH0 = 2.2;
   let moonMesh = null;
   function skyTex(file) { const tx = new T.TextureLoader(LM).load(`${assetBase}theme5/${file}?v=1`); tx.colorSpace = T.SRGBColorSpace; return tx; }
   function sky() {
     const lowRes = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || Math.min(screen.width || 9999, screen.height || 9999) < 700;
-    const st = skyTex(lowRes ? 'night-sky-2k.jpg' : 'night-sky-4k.jpg'); st.generateMipmaps = true; st.minFilter = T.LinearMipmapLinearFilter; st.magFilter = T.LinearFilter; st.wrapS = T.RepeatWrapping; st.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1);
-    const pc = skyTex('night-sky-pole.jpg'); pc.anisotropy = st.anisotropy;
+    const st = null, pc = null; void lowRes;
     const geo = new T.SphereGeometry(3400, 48, 24);
     const mat = new T.ShaderMaterial({
       side: T.BackSide, depthWrite: false, fog: false,
@@ -397,35 +396,21 @@ export function createJapanCastle({ T, renderer, canvas: cv, notify = () => {}, 
         float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
         float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
         void main(){vec3 d=normalize(vDir);float h=d.y;
-          vec3 zen=vec3(.004,.007,.02),mid=vec3(.014,.02,.048),hor=vec3(.13,.09,.085);
-          vec3 col=mix(hor,mid,smoothstep(0.,.2,h));col=mix(col,zen,smoothstep(.16,.75,h));
-          vec3 c=vec3(d.x,d.y*cA-d.z*sA,d.y*sA+d.z*cA);
-          float cp=cos(ph),sp=sin(ph);c=vec3(c.x*cp-c.z*sp,c.y,c.x*sp+c.z*cp);
-          vec2 uv=vec2(atan(c.z,c.x)*.1591549+.5,asin(clamp(c.y,-1.,1.))*.3183099+.5);
-          vec2 gx=dFdx(uv),gy=dFdy(uv);gx.x-=floor(gx.x+.5);gy.x-=floor(gy.x+.5);
-          vec3 st=max(textureGrad(stars,uv,gx,gy).rgb-vec3(.007),0.)*gain;
-          float pw=smoothstep(cos(capR*.94),cos(capR*.8),c.y);
-          if(pw>0.){float cl0=acos(clamp(c.y,-1.,1.));float az=atan(c.z,c.x);vec2 pu=.5+cl0/capR*.5*vec2(cos(az),sin(az));st=mix(st,max(texture2D(pole,pu).rgb-vec3(.007),0.)*gain,pw);}
+          vec3 zen=vec3(.15,.17,.21),mid=vec3(.22,.24,.29),hor=vec3(.3,.32,.36);
+          vec3 col=mix(hor,mid,smoothstep(0.,.25,h));col=mix(col,zen,smoothstep(.2,.85,h));
           float md=max(dot(d,moonDir),0.);
-          float vis=smoothstep(.0,.36,h)*(1.-.6*pow(md,5.));
-          vec2 q=d.xz/(max(h,0.)+.12)*1.4+vec2(time*.003,0.);
-          float n=fbm(q)*.8+fbm(q*3.1)*.3;
-          float cl=smoothstep(.68,1.,n)*smoothstep(.03,.12,h)*(1.-smoothstep(.4,.75,h));
-          col+=st*vis*(1.-cl*.85);
-          col+=vec3(.5,.58,.78)*(pow(md,28.)*.2+pow(md,5.)*.03);
-          vec3 cc=vec3(.04,.05,.075)+vec3(.32,.35,.42)*pow(md,6.);
-          col=mix(col,cc,cl*.65);
-          if(h<0.)col=mix(hor*.8,vec3(.02,.02,.03),clamp(-h*5.,0.,1.));
+          col+=vec3(.16,.14,.11)*pow(md,8.)+vec3(.06,.055,.045)*pow(md,2.);
+          vec2 q=d.xz/(max(h,0.)+.2)*1.1+vec2(time*.006,time*.002);
+          float n=fbm(q)*.75+fbm(q*2.7)*.35;
+          col*=mix(1.,.8,smoothstep(.45,.95,n)*smoothstep(.02,.2,h));
+          col=mix(col,hor,1.-smoothstep(0.,.1,h));
+          if(h<0.)col=hor;
           gl_FragColor=vec4(col*boost,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
     });
     const m = new T.Mesh(geo, mat); m.renderOrder = -10; m.frustumCulled = false; m.name = 't5-sky'; scene.add(m);
-    // 달 (멀리 · 카메라를 따라감)
-    const mm = new T.Mesh(new T.SphereGeometry(66, 40, 20), new T.MeshBasicMaterial({ map: skyTex('moon-lroc-1k.jpg'), fog: false })); mm.material.color.setRGB(2.1, 2.05, 1.95);
-    mm.name = 't5-moon'; mm.renderOrder = -9; mm.frustumCulled = false; scene.add(mm); moonMesh = mm;
-    const halo = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: 0x8a9cd0, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, opacity: 0.7 })); halo.scale.set(520, 520, 1); halo.renderOrder = -8; mm.add(halo);
     return m;
   }
   function skyFollow(t) {
@@ -2194,11 +2179,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     m.onBeforeCompile = (s) => { s.uniforms.tW = treeWind; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float tW;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3][0]*.13+instanceMatrix[3][2]*.07;\n#else\nfloat ph=0.;\n#endif\nfloat sw=max(0.,position.y-1.6)*' + amp + ';transformed.x+=sin(tW*1.3+ph)*sw;transformed.z+=cos(tW*1.1+ph)*sw*.6;'); };
     return m;
   }
-  // 임포스터: 나무를 정면에서 직교 카메라로 찍어 투명 배경 텍스처로 (밤 조명 = 장면 조명과 같은 값)
+  // 임포스터: 나무를 정면에서 직교 카메라로 찍어 투명 배경 텍스처로 (아침 조명 = 장면 조명과 같은 값)
   function bakeImpostor(parts, bg, size = 512) {
     const sc = new T.Scene(), bb = new T.Box3();
     for (const [g, m] of parts) { sc.add(new T.Mesh(g, m)); g.computeBoundingBox(); bb.union(g.boundingBox); }
-    sc.add(new T.HemisphereLight(0x7a8cc0, 0x2c2824, 0.95)); const dl = new T.DirectionalLight(0xb8c8f2, 1.15); dl.position.set(0.4, 1, 1); sc.add(dl);
+    sc.add(new T.HemisphereLight(0xc8d0dc, 0x4a4640, 1.2)); const dl = new T.DirectionalLight(0xeef2f8, 0.55); dl.position.set(0.4, 1, 1); sc.add(dl);
     const hw = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 * 1.04, h = (bb.max.y - Math.max(0, bb.min.y)) * 1.02, cy = Math.max(0, bb.min.y) + h / 2;
     const cam = new T.OrthographicCamera(-hw, hw, h / 2, -h / 2, 0.1, 100); cam.position.set(0, cy, 50); cam.lookAt(0, cy, 0);
     const W = Math.round(size * Math.min(2, (2 * hw) / h) / 4) * 4, rt = new T.WebGLRenderTarget(W, size, { samples: 4 });
@@ -2461,7 +2446,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       col.push(base[0] * (1 - f) + sn[0] * f, base[1] * (1 - f) + sn[1] * f, base[2] * (1 - f) + sn[2] * f); void r;
     }
     g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
-    const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, fog: false, emissive: 0x0c1220, emissiveIntensity: 0.6 }));
+    const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, fog: false, emissive: 0x6a7280, emissiveIntensity: 0.35, transparent: true, opacity: 0.28, depthWrite: false }));
     m.position.set(X, -3, Z); m.name = 't5-fuji'; m.renderOrder = -2; scene.add(m);
   }
   // ---- 땅: 도시 바닥 · 바다 · 언덕 · 먼 산 ----
@@ -3103,7 +3088,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function glowPoints(arr, size, parent, name) {
     if (!arr.length) return null;
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(arr, 3));
-    const p = new T.Points(g, new T.PointsMaterial({ map: glowTex(), size, sizeAttenuation: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: 0xffc890, fog: true }));
+    const p = new T.Points(g, new T.PointsMaterial({ map: glowTex(), size, sizeAttenuation: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: 0xffc890, fog: true, opacity: 0.6 }));
     p.name = name; p.renderOrder = 5; parent.add(p); return p;
   }
   const flagMeshes = [];
@@ -3390,7 +3375,6 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const AMB = { petals: null, P: [], snow: null, S: [], boats: [], flies: null, F: [], beams: [], n: 0 };
   function ambient() {
     const m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), s = new T.Vector3(), e = new T.Euler(), c = new T.Color();
-    try { riverGlints(); } catch (err) { console.warn('[theme6] glints', err); }
     // 1) 벚꽃잎: 캐릭터 둘레에서 흩날림
     {
       const N = 800, pos = new Float32Array(N * 3);
@@ -3402,15 +3386,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       AMB.petals.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\ngl_PointSize=min(gl_PointSize,9.);'); };
       AMB.petals.frustumCulled = false; AMB.petals.name = 't5-petals'; scene.add(AMB.petals);
     }
-    // 1-2) 눈: 벚꽃잎과 섞여 천천히 내림 (휴대폰은 개수 절반 정도)
+    // 1-2) 눈: 많이 내리는 아침 눈 (바람에 비스듬히, 휴대폰은 개수 절반 정도)
     {
-      const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, N = mob ? 800 : 1500, pos = new Float32Array(N * 3);
+      const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, N = mob ? 2600 : 6000, pos = new Float32Array(N * 3);
       for (let i = 0; i < N; i++) { const p = { x: player.x + (rnd() - 0.5) * 70, y: player.y - 1 + rnd() * 24, z: player.z + (rnd() - 0.5) * 70, sp: 0.55 + rnd() * 0.6, ph: rnd() * 6.28 }; AMB.S.push(p); pos.set([p.x, p.y, p.z], i * 3); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
       const tx = canvasTex(32, 32, (cg, w, h) => { cg.clearRect(0, 0, w, h); const gr = cg.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cg.fillStyle = gr; cg.fillRect(0, 0, w, h); });
       tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping;
-      AMB.snow = new T.Points(g, new T.PointsMaterial({ map: tx, size: 0.15, sizeAttenuation: true, transparent: true, depthWrite: false, color: 0xf4f7ff, opacity: 0.95, fog: true }));
-      AMB.snow.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\ngl_PointSize=min(gl_PointSize,5.5);'); };
+      AMB.snow = new T.Points(g, new T.PointsMaterial({ map: tx, size: 0.24, sizeAttenuation: true, transparent: true, depthWrite: false, color: 0xf4f7ff, opacity: 0.95, fog: true }));
+      AMB.snow.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\ngl_PointSize=min(gl_PointSize,9.);'); };
       AMB.snow.frustumCulled = false; AMB.snow.name = 't5-snow'; scene.add(AMB.snow);
     }
     // 2) 배: 불 켠 놀잇배가 바다를 천천히 오감
@@ -3467,7 +3451,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         const f = { x, z, y: 0.6 + rnd() * 2.2, a: rnd() * 6.28, b: rnd() * 6.28, sp: 0.3 + rnd() * 0.5 };
         AMB.F.push(f); pts.push(x, f.y, z); made++;
       }
-      AMB.flies = glowPoints(pts, 0.75, scene, 't5-fireflies'); if (AMB.flies) { AMB.flies.material.color.setHex(0xd8ff80); AMB.flies.frustumCulled = false; }
+      void pts; // 아침 눈 날씨: 반딧불 없음
     }
   }
   // 6) 바다에 비친 불빛 (산책로 등 · 바다 위 도리이)
@@ -3510,7 +3494,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       if (AMB.n % 2 === 1 && !insideNow) {
         const sa = AMB.snow.geometry.attributes.position, d2 = dt * 2, cx = player.x, cz = player.z, cy = player.y;
         AMB.S.forEach((p, i) => {
-          p.y -= p.sp * d2 * 0.75; p.x += (0.25 + Math.sin(t * 0.4 + p.ph) * 0.3) * d2; p.z += Math.cos(t * 0.33 + p.ph) * 0.22 * d2;
+          p.y -= p.sp * d2 * 1.05; p.x += (0.6 + Math.sin(t * 0.4 + p.ph) * 0.35) * d2; p.z += Math.cos(t * 0.33 + p.ph) * 0.22 * d2;
           if (p.y < cy - 1) { p.y = cy + 16 + rnd() * 7; p.x = cx + (rnd() - 0.5) * 70; p.z = cz + (rnd() - 0.5) * 70; }
           if (p.x - cx > 35) p.x -= 70; else if (p.x - cx < -35) p.x += 70;
           if (p.z - cz > 35) p.z -= 70; else if (p.z - cz < -35) p.z += 70;
@@ -3542,7 +3526,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, res = mob ? 384 : 768;
     const wn = new T.TextureLoader(LM).load(texUrl3('waternormals.jpg')); wn.wrapS = wn.wrapT = T.RepeatWrapping;
     const sd = sun ? sun.position.clone().sub(sun.target.position).normalize() : new T.Vector3(0.48, 0.62, 0.62).normalize();
-    const w = new Water(g, { textureWidth: res, textureHeight: res, waterNormals: wn, sunDirection: sd, sunColor: 0xa8b8e0, waterColor: 0x03161a, distortionScale: 0.38, fog: !!scene.fog, alpha: 1.0 });
+    const w = new Water(g, { textureWidth: res, textureHeight: res, waterNormals: wn, sunDirection: sd, sunColor: 0xdfe5ee, waterColor: 0x1d2c33, distortionScale: 0.38, fog: !!scene.fog, alpha: 1.0 });
     w.material.uniforms.size.value = 0.9;
     w.material.fragmentShader = w.material.fragmentShader.replace('float rf0 = 0.3;', 'float rf0 = 0.1;')
       .replace('( vec3( 0.1 ) + reflectionSample * 0.9 + reflectionSample * specularLight )', '( vec3( 0.006, 0.014, 0.016 ) + reflectionSample * vec3( 0.86, 0.93, 0.95 ) + reflectionSample * specularLight )')
@@ -3607,14 +3591,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function build() {
     built = true;
     scene = new T.Scene();
-    scene.fog = new T.Fog(FOG, 300, 3200);
+    scene.fog = new T.Fog(FOG, 8, 300);
     camera = new T.PerspectiveCamera(61, 1, 0.2, 7000);
     materials(); const sk = skyMesh = sky();
-    hemi = new T.HemisphereLight(0x7a8cc0, 0x2c2824, 0.95); scene.add(hemi);
-    sun = new T.DirectionalLight(0xb8c8f2, 1.15); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
+    hemi = new T.HemisphereLight(0xc8d0dc, 0x4a4640, 1.2); scene.add(hemi);
+    sun = new T.DirectionalLight(0xeef2f8, 0.55); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
     const sc = sun.shadow.camera; sc.left = -48; sc.right = 48; sc.top = 48; sc.bottom = -48; sc.near = 10; sc.far = 400; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
     scene.add(sun, sun.target); placeSun(0, 0);
-    try { const es = new T.Scene(); const ek = sk.clone(); ek.material = sk.material.clone(); ek.material.uniforms.stars.value = null; ek.material.uniforms.boost.value = 3.2; es.add(ek); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 1.2; pm.dispose(); } catch (e) { console.warn('[theme6] env', e); }
+    try { const es = new T.Scene(); const ek = sk.clone(); ek.material = sk.material.clone(); ek.material.uniforms.boost.value = 1.0; es.add(ek); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme6] env', e); }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     if (nickname) { playerTag = nameSprite(() => nickname()); visitor.g.add(playerTag); }
@@ -4062,7 +4046,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       else setLook(Math.atan2(-14, 11.5), 0);
       if (playerTag && nickname) playerTag.userData.setText(nickname());
       prevR = { enabled: renderer.shadowMap.enabled, type: renderer.shadowMap.type, tm: renderer.toneMapping, exp: renderer.toneMappingExposure };
-      renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+      renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85;
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     } else if (!on && active) {
       if (saved) setLook(saved.yaw, saved.pitch);
