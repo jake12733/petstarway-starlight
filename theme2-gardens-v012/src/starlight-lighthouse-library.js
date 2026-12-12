@@ -30,7 +30,7 @@ import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singa
 })();
 
 // 로딩 단계 문구 번역 (2026-12-12 번역 점검: 테마5·6 로딩창에 한국어가 남던 문제)
-const LD_TX = [['산과 성벽을 세우고 있어요…', 'Raising mountains and castle walls…', '山と城壁を築いています…', '正在筑起山峦与城墙…', '正在築起山巒與城牆…', 'Levantando montañas y murallas…', 'Élévation des montagnes et des remparts…', 'Berge und Burgmauern entstehen…', 'Đang dựng núi và tường thành…'], ['빛과 그림자를 다듬고 있어요…', 'Polishing light and shadow…', '光と影を整えています…', '正在调整光影…', '正在調整光影…', 'Puliendo luces y sombras…', 'Ajustement de la lumière et des ombres…', 'Licht und Schatten werden verfeinert…', 'Đang tinh chỉnh ánh sáng và bóng đổ…']];
+const LD_TX = [['산과 성벽을 세우고 있어요…', 'Raising mountains and castle walls…', '山と城壁を築いています…', '正在筑起山峦与城墙…', '正在築起山巒與城牆…', 'Levantando montañas y murallas…', 'Élévation des montagnes et des remparts…', 'Berge und Burgmauern entstehen…', 'Đang dựng núi và tường thành…'], ['빛과 그림자를 다듬고 있어요…', 'Polishing light and shadow…', '光と影を整えています…', '正在调整光影…', '正在調整光影…', 'Puliendo luces y sombras…', 'Ajustement de la lumière et des ombres…', 'Licht und Schatten werden verfeinert…', 'Đang tinh chỉnh ánh sáng và bóng đổ…'], ['섬 정원과 크루즈선을 세우고 있어요…', 'Raising the island garden and cruise ship…', '島の庭園とクルーズ船を築いています…', '正在搭建岛屿花园与邮轮…', '正在搭建島嶼花園與郵輪…', 'Levantando el jardín de la isla y el crucero…', 'Construction du jardin de l’île et du paquebot…', 'Inselgarten und Kreuzfahrtschiff entstehen…', 'Đang dựng khu vườn đảo và tàu du lịch…']]; // [2] 테마7 싱가포르 (2026-12-13)
 const ldTx = (k) => { let i = 0; try { i = Math.max(0, ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'].indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko')); } catch (e) { i = 0; } return LD_TX[k][i] || LD_TX[k][1]; };
 
 
@@ -2089,7 +2089,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     t7Prog = Math.max(t7Prog, Math.min(1, f || 0));
     t7Loader.querySelector('.sl-load-fill').style.transform = 'scaleX(' + Math.max(0.04, t7Prog).toFixed(3) + ')';
     let m = msg;
-    if (!m && p) m = p.stage === 'compile' ? ldTx(1) : p.stage === 'done' ? '거의 다 됐어요…' : ldTx(0);
+    if (!m && p) m = p.stage === 'compile' ? ldTx(1) : p.stage === 'done' ? '거의 다 됐어요…' : ldTx(2);
     const st = t7Loader.querySelector('.sl-load-stage'); if (m && st.textContent !== m) st.textContent = m;
   }
   function t7LoaderHide() { t7Loader.classList.remove('is-vis'); t7Timer = setTimeout(() => t7Loader.classList.remove('is-on'), 480); }
