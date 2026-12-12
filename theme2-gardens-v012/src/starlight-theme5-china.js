@@ -4151,6 +4151,20 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       g.strokeStyle = '#d9a84a'; g.lineWidth = 3; g.strokeRect(x0 - 4, y0 - 4, ww + 8, hh + 8);
       g.strokeStyle = '#d9a84a'; g.lineWidth = 2; g.strokeRect(44, h * 0.72, w - 88, h * 0.2); g.beginPath(); g.arc(w / 2, h * 0.82, 22, 0, Math.PI * 2); g.stroke();
     });
+    // 승강기 바깥 옆판 전용 (위: 벽등 자리 비움 · 가운데: 창살 창 또는 부름 단추 자리)
+    const sideTex = (win) => canvasTexHi(256, 512, (g, w, h) => {
+      g.fillStyle = '#6a1a10'; g.fillRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(0,0,0,.25)'); gr.addColorStop(0.5, 'rgba(255,200,150,.08)'); gr.addColorStop(1, 'rgba(0,0,0,.25)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#d9a84a'; g.lineWidth = 6; g.strokeRect(12, 12, w - 24, h - 24); g.lineWidth = 2; g.strokeRect(24, 24, w - 48, h - 48);
+      // 벽등 뒤 금빛 받침 원
+      const lg = g.createRadialGradient(w / 2, h * 0.15, 4, w / 2, h * 0.15, w * 0.36); lg.addColorStop(0, 'rgba(255,214,140,.35)'); lg.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = lg; g.fillRect(0, 0, w, h * 0.3);
+      if (win) {
+        const x0 = 44, y0 = h * 0.31, ww = w - 88, hh = h * 0.33; g.fillStyle = '#f2dca0'; g.fillRect(x0, y0, ww, hh); g.strokeStyle = '#8a2414'; g.lineWidth = 5;
+        for (let x = x0; x <= x0 + ww + 1; x += ww / 5) { g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + hh); g.stroke(); } for (let y = y0; y <= y0 + hh + 1; y += hh / 6) { g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + ww, y); g.stroke(); }
+        g.strokeStyle = '#d9a84a'; g.lineWidth = 3; g.strokeRect(x0 - 4, y0 - 4, ww + 8, hh + 8);
+      }
+      g.strokeStyle = '#d9a84a'; g.lineWidth = 2; g.strokeRect(44, h * 0.72, w - 88, h * 0.2); g.beginPath(); g.arc(w / 2, h * 0.82, 22, 0, Math.PI * 2); g.stroke();
+    });
+    const sideTexW = sideTex(true), sideTexB = sideTex(false);
     const cabTex = canvasTexHi(256, 256, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffe7b0'); gr.addColorStop(1, '#c99448'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       g.strokeStyle = 'rgba(122,74,20,.55)'; g.lineWidth = 2; for (let x = 0; x <= w; x += w / 4) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } g.strokeRect(10, 10, w - 20, h - 20);
@@ -4163,6 +4177,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       goldD: S({ color: 0xa77a2a, metalness: 0.85, roughness: 0.36, emissive: 0x2a1a04, emissiveIntensity: 0.3 }),
       lacq: S({ color: 0x5a1610, roughness: 0.32, metalness: 0.05, emissive: 0x1a0402, emissiveIntensity: 0.4 }),
       panel: S({ map: panelTex, roughness: 0.4, metalness: 0.05, emissive: 0x3a1006, emissiveMap: panelTex, emissiveIntensity: 0.45 }),
+      sideW: S({ map: sideTexW, roughness: 0.4, metalness: 0.05, emissive: 0x3a1006, emissiveMap: sideTexW, emissiveIntensity: 0.45 }),
+      sideB: S({ map: sideTexB, roughness: 0.4, metalness: 0.05, emissive: 0x3a1006, emissiveMap: sideTexB, emissiveIntensity: 0.45 }),
       cab: S({ map: cabTex, roughness: 0.4, metalness: 0.3, emissive: 0xffc070, emissiveMap: cabTex, emissiveIntensity: 0.55, side: T.DoubleSide }),
       cabFloor: S({ map: floorTex, roughness: 0.25, metalness: 0.1 }),
       lamp: S({ color: 0xfff2cc, emissive: 0xffd890, emissiveIntensity: 1.7, roughness: 0.4 }),
@@ -4195,7 +4211,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 바깥 몸체: 양옆 문 주머니(붉은 옻칠 판 + 창살 창) · 옆면 · 위 덮개
     for (const s of [-1, 1]) {
       const px = s * (W / 2 + 0.05 + PW / 2);
-      add(new T.BoxGeometry(PW, top, 0.08), LM.panel, px, top / 2, fz - 0.04);
+      add(new T.BoxGeometry(PW, top, 0.08), s > 0 ? LM.sideB : LM.sideW, px, top / 2, fz - 0.04);
       add(new T.BoxGeometry(0.08, top, fz - 0.08), LM.lacq, s * (hw + 0.01), top / 2, (fz - 0.08) / 2);
       add(new T.BoxGeometry(0.12, 0.1, fz + 0.06), LM.gold, s * (hw + 0.02), 0.05, (fz + 0.06) / 2 - 0.02);
       add(new T.BoxGeometry(PW + 0.06, 0.1, 0.12), LM.gold, px, 0.05, fz + 0.02);
@@ -4204,7 +4220,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       add(new T.BoxGeometry(0.05, H - 0.1, 0.24), LM.goldD, s * (W / 2 + 0.02), H / 2, fz + 0.03);
       add(new T.BoxGeometry(0.3, 0.2, 0.26), LM.gold, s * (W / 2 + 0.1), 0.1, fz + 0.04);
       // 벽 등 (옆판 위쪽)
-      add(new T.BoxGeometry(0.16, 0.36, 0.06), LM.lamp, px, H - 0.42, fz + 0.03); add(new T.BoxGeometry(0.22, 0.05, 0.1), LM.gold, px, H - 0.21, fz + 0.03); add(new T.BoxGeometry(0.22, 0.05, 0.1), LM.gold, px, H - 0.63, fz + 0.03);
+      // 벽등: 옆판 위쪽 빈자리(창살 창 위) · 판에서 살짝 띄움
+      { const ly = top * 0.85; add(new T.BoxGeometry(0.15, 0.3, 0.06), LM.lamp, px, ly, fz + 0.045); add(new T.BoxGeometry(0.21, 0.045, 0.1), LM.gold, px, ly + 0.17, fz + 0.04); add(new T.BoxGeometry(0.21, 0.045, 0.1), LM.gold, px, ly - 0.17, fz + 0.04); add(new T.BoxGeometry(0.03, 0.08, 0.06), LM.gold, px, ly + 0.22, fz + 0.02); }
     }
     add(new T.BoxGeometry(hw * 2 + 0.1, 0.1, fz + 0.1), LM.gold, 0, top + 0.05, (fz + 0.1) / 2 - 0.02);
     // 상인방: 옻칠 보 + 단청 띠 + 금 테 · 가운데 층 표시 메달
