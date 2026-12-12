@@ -1497,7 +1497,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         <div class="ev-body"><p class="ev-t">🏯 테마5 · 중국 명소 성곽</p><p class="ev-d">만리장성이 둘러싼 성곽 안에 천안문 · 자금성 · 천단 · 병마용 · 이화원 · 계림 · 와이탄을 모았어요. 자금성 정전 안 별빛 봉안당에 추모 자리가 있어요.</p><span class="ev-go">테마5로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t6j"><div class="ev-img" style="background-image:url('assets/theme6/elevator-japan.jpg?v=20261211jp1')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">테마6</span></div>
         <div class="ev-body"><p class="ev-t">🏯 테마6 · 일본 명소 성곽</p><p class="ev-d">돌 성벽과 해자로 둘러싼 성 안에 가미나리몬 · 오층탑 · 금각사 · 천 개의 도리이 · 대불과 사슴 · 대나무숲 온천 · 바다 위 도리이를 모았어요. 천수각 1층 별빛 봉안당에 추모 자리가 있어요.</p><span class="ev-go">테마6로 이동 →</span></div></button>
-      <button type="button" class="ev-card" data-ev="t7sg"><div class="ev-img" style="background-image:url('assets/theme7/elevator-singapore.jpg?v=20261213s8')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">테마7</span></div>
+      <button type="button" class="ev-card" data-ev="t7sg"><div class="ev-img" style="background-image:url('assets/theme7/elevator-singapore.jpg?v=20261213ld9')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">테마7</span></div>
         <div class="ev-body"><p class="ev-t">🌴 테마7 · 싱가포르 명소 정원</p><p class="ev-d">밤바다 위 둥근 섬 정원이에요. 선착장에서 반달 샵하우스 광장을 지나 라군을 한 바퀴 돌며 슈퍼트리 숲 · 연꽃 미술관 · 대관람차 · 이중나선 다리 · 두리안 극장 · 구름 숲 돔을 만나요. 마리나 베이 봉안당에 추모 자리가 있어요.</p><span class="ev-go">테마7로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t3"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme3.jpg?v=20261208ev3')"><span class="ev-tag">개인 맞춤</span><span class="ev-badge">지금 여기</span><span class="ev-no">노을 언덕</span></div>
         <div class="ev-body"><p class="ev-t">🌅 노을 언덕 · 나만의 배웅 공간</p><p class="ev-d">우리 아이 이름과 사진으로 꾸미는 나만의 배웅 공간이에요. 노을 지는 언덕과 무지개다리를 아이와 함께 걸으며 마지막 인사를 나눠요.</p><span class="ev-go">노을 언덕으로 이동 →</span></div></button>
@@ -2069,7 +2069,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   function t6LoaderHide() { t6Loader.classList.remove('is-vis'); t6Timer = setTimeout(() => t6Loader.classList.remove('is-on'), 480); }
   // 테마7(싱가포르 명소 정원) 로딩창: 테마6 로딩창과 같은 모양, 그림만 바꿈 (2026-12-13)
   const t7Style = document.createElement('style');
-  t7Style.textContent = t3Style.textContent.replaceAll('#lhT3Loader', '#lhT7Loader').replaceAll('assets/theme3/loading-hall-wide.jpg?v=1', 'assets/theme7/loading-singapore-wide.jpg?v=20261213s8').replaceAll('assets/theme3/loading-hall-tall.jpg?v=1', 'assets/theme7/loading-singapore-tall.jpg?v=20261213s8');
+  t7Style.textContent = t3Style.textContent.replaceAll('#lhT3Loader', '#lhT7Loader').replaceAll('assets/theme3/loading-hall-wide.jpg?v=1', 'assets/theme7/loading-singapore-wide.jpg?v=20261213ld9').replaceAll('assets/theme3/loading-hall-tall.jpg?v=1', 'assets/theme7/loading-singapore-tall.jpg?v=20261213ld9');
   document.head.append(t7Style);
   const t7Loader = t3Loader.cloneNode(true);
   t7Loader.id = 'lhT7Loader';
