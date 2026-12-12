@@ -16,7 +16,7 @@ import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.j
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261211pf2';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261212tr1';
 import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261212g6';
-import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261213s22'; // 테마7 싱가포르 명소 정원 (2026-12-13)
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261213s23'; // 테마7 싱가포르 명소 정원 (2026-12-13)
 
 // 로딩 단계 문구 번역 (2026-12-12 번역 점검: 테마5·6 로딩창에 한국어가 남던 문제)
 const LD_TX = [['산과 성벽을 세우고 있어요…', 'Raising mountains and castle walls…', '山と城壁を築いています…', '正在筑起山峦与城墙…', '正在築起山巒與城牆…', 'Levantando montañas y murallas…', 'Élévation des montagnes et des remparts…', 'Berge und Burgmauern entstehen…', 'Đang dựng núi và tường thành…'], ['빛과 그림자를 다듬고 있어요…', 'Polishing light and shadow…', '光と影を整えています…', '正在调整光影…', '正在調整光影…', 'Puliendo luces y sombras…', 'Ajustement de la lumière et des ombres…', 'Licht und Schatten werden verfeinert…', 'Đang tinh chỉnh ánh sáng và bóng đổ…']];
@@ -1497,7 +1497,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   evDoors.innerHTML = '<div class="d l"></div><div class="d r"></div><div class="ind">1F</div>';
   document.body.append(evDoors);
   // 1층 '등록 자리 확인' 창에서 2층 자리도 보이게
-  window.petstarwayLhSeats = { mine: () => readPaidSeats(), goTheme2: () => rideElevator(true) };
+  window.petstarwayLhSeats = { mine: () => readPaidSeats(), goTheme2: () => rideElevator(true), goSeat: (id) => backToSeatTheme(id) }; // goSeat: 테마3~7 자리로 바로 가기 (2026-12-15)
   // 노을 언덕(3F)은 테마1 지도 안의 개인 공간 → starlight-addons.js 가 window.__slSunsetHill 로 열기/상태/나가기를 알려줌 (2026-12-08 김민찬 대표님 제안)
   const inSunsetHill = () => { try { return !!window.__slSunsetHill?.isActive?.(); } catch (e) { return false; } };
   // 테마3(궁궐 마당, 3F): 별도 장면. 이동·카메라·조이스틱은 테마2와 같은 통로(app.js → lighthouse2)로 들어옴 (2026-12-08)
@@ -1595,7 +1595,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const t = seat.startsWith('SG-') ? [rideSg, () => sgOn, () => getSg()] : seat.startsWith('JP-') ? [rideJapan, () => japanOn, () => getJapan()] : seat.startsWith('CN-') ? [rideChina, () => chinaOn, () => getChina()] : seat.startsWith('PT-') ? [rideUsa, () => usaOn, () => getUsa()] : seat.startsWith('T3-') ? [ridePalace, () => palaceOn, () => getPalace()] : null;
     if (!t) return;
     tpWait(() => document.body.classList.contains('scene-ready') && !evBusy, () => {
-      t[0]();
+      if (!t[1]() || inSunsetHill()) t[0](); // 이미 그 테마면 엘리베이터 없이 자리로만
       tpWait(() => t[1]() && !evBusy, () => setTimeout(() => { try { t[2]()?.goSeat?.(seat); } catch (e) { console.warn('[pay] seat', e); } }, 400), 90000);
     }, 60000);
   }

@@ -339,8 +339,8 @@ INFO.hotel = INFO.seaside;
 // 텔레포트 장소 (테마6이 켜져 있을 때 goSpot). look = 바라볼 점 [x, z]
 export const SINGAPORE_SPOTS = [
   { id: 'entry', label: '⛴️ 물빛 선착장 · 입구', x: 0, z: 114, look: [0, 80] },
-  { id: 'desk', label: '💁 안내데스크', x: -9.5, z: 80, look: [-17, 80] },
-  { id: 'shop', label: '🧸 추억 공방', x: 9.5, z: 80, look: [17, 80] },
+  { id: 'desk', label: '💁 안내데스크', x: -11.2, z: 80, look: [-17, 80] }, // 2026-12-15: 안내 받기 버튼이 바로 뜨는 자리
+  { id: 'shop', label: '🧸 추억 공방', x: 11.2, z: 80, look: [17, 80] },
   { id: 'plaza', label: '⛲ 샵하우스 광장', x: 0, z: 98, look: [0, 74] },
   { id: 'castle', label: '🌺 마리나 베이 봉안당 앞', x: -50, z: 52, look: [-50, 10] },
   { id: 'ossuary', label: '🕯️ 마리나 베이 봉안당 (실내)', fort: 'in' },
@@ -7762,6 +7762,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
 
   // ---------- 그리기 ----------
   let shadowTick = 0, shX = 0, shZ = 0, shY = 0, camBack = 3.725;
+  // 자리 앞에 섰을 때만 카메라를 가까이 (움직이면 원래 거리로) · 2026-12-15
+  let seatCam = false; const SEAT_BACK = 2.4;
   const SLIDE_A = [0.26, -0.26, 0.52, -0.52, 0.79, -0.79, 1.05, -1.05, 1.31, -1.31];
   let skyMesh = null, insideNow = false, lastLang = -1;
   function render(dt, now) {
@@ -7774,6 +7776,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { // 이동
       let f = ov || keepBusy || SGT.ride ? 0 : input.f, s = ov || keepBusy || SGT.ride ? 0 : input.s; const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
       if (len > 0.01) {
+        seatCam = false;
         const yaw = input.yaw, sp = input.speed * dt;
         const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp, dz = (-Math.cos(yaw) * f - Math.sin(yaw) * s) * sp;
         if (!tryMove(player.x + dx, player.z + dz)) { for (const a of SLIDE_A) { const c = Math.cos(a), sn = Math.sin(a); if (tryMove(player.x + (dx * c - dz * sn) * c, player.z + (dx * sn + dz * c) * c)) break; } }
@@ -7787,10 +7790,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { // 카메라 (테마2·3·4와 같은 공식)
       const yaw = input.yaw, pitch = input.pitch;
       const h0 = 1.965 + T.MathUtils.clamp(-pitch * 0.8, -0.2, 0.35);
-      let back = 3.725; const side = 0.65;
+      let back = seatCam ? SEAT_BACK : 3.725; const side = 0.65;
       { const full = back; let ok = 0.6; for (let d = 0.6; d <= full + 1e-6; d += 0.1) { const q = d / full; const x = player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, z = player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q; if (blocked(x, z, player.y + h0, true)) break; ok = d; }
         camBack = !camInit || ok < camBack ? ok : camBack + (ok - camBack) * (1 - Math.exp(-dt * 3.5)); back = camBack; }
-      if (playerTag) playerTag.visible = back > 1.5;
+      if (playerTag) playerTag.visible = back > 1.5 && !seatCam; // 자리 앞에서는 이름표가 칸을 가리지 않게
       const lift = Math.max(0, (2.2 - back) * 0.35);
       const want = new T.Vector3(player.x + Math.sin(yaw) * back + Math.cos(yaw) * side * (back / 3.725), player.y + h0 + lift, player.z + Math.cos(yaw) * back - Math.sin(yaw) * side * (back / 3.725));
       if (!camInit) { camPos.copy(want); camInit = true; }
@@ -7846,7 +7849,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const s = SINGAPORE_SPOTS.find((q) => q.id === id); if (!s || s.x == null) return false;
     if (!built) build();
     if (SGT.ride) wheelOff(true);
-    deskView(null); keepSet(0);
+    deskView(null); keepSet(0); seatCam = false;
     player.x = s.x; player.z = s.z; player.y = surfaceAt(s.x, s.z); camInit = false;
     setLook(Math.atan2(-(s.look[0] - s.x), -(s.look[1] - s.z)), 0);
     return true;
@@ -7938,22 +7941,46 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const IN = FT.inner, hitAt = (x, z, pad) => Math.abs(x) > IN - pad || Math.abs(z) > IN - pad || fortCircles.some(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) < cr + pad) || fortRects.some((b) => inRect(x, z, pad, b[0], b[1], b[2], b[3]));
     const segClear = (ax, az, bx, bz, pad) => { const L = Math.hypot(bx - ax, bz - az), k = Math.max(2, Math.ceil(L / 0.2)); for (let i = 1; i < k; i++) { const u = i / k; if (hitAt(ax + (bx - ax) * u, az + (bz - az) * u, pad)) return false; } return true; };
     const ex = n.lx + n.fx * 0.35, ez = n.lz + n.fz * 0.35;
-    let best = null;
-    for (const a of [0, 0.35, -0.35, 0.6, -0.6, 0.85, -0.85, 1.05, -1.05, 1.25, -1.25]) for (const d of [2.4, 2.9, 1.9, 3.5, 1.6]) {
-      if (best) break;
+    // 2026-12-15 자리 앞 화면 정리: 꽃잎벽 사이가 좁아 칸을 비스듬히 · 멀리서 보던 문제 → 후보 자리를 모두 점수 매겨 가장 정면 · 알맞은 거리 · 가림 없는 곳을 고름
+    const fwx = n.fx * LAY.fc + n.fz * LAY.fs, fwz = -n.fx * LAY.fs + n.fz * LAY.fc;
+    const [tx, tz] = fWorld(n.lx + n.fx * 0.2, n.lz + n.fz * 0.2), sy = LAY.FY + n.y;
+    const BK = SEAT_BACK, SD = 0.65;
+    const camAt = (px, pz, yaw, pitch) => { const h0 = 1.965 + T.MathUtils.clamp(-pitch * 0.8, -0.2, 0.35); let ok = 0.6; for (let d = 0.6; d <= BK + 1e-6; d += 0.1) { const q = d / BK; if (blocked(px + Math.sin(yaw) * d + Math.cos(yaw) * SD * q, pz + Math.cos(yaw) * d - Math.sin(yaw) * SD * q, LAY.FY + h0, true)) break; ok = d; } const lift = Math.max(0, (2.2 - ok) * 0.35), q = ok / 3.725; return [px + Math.sin(yaw) * ok + Math.cos(yaw) * SD * q, LAY.FY + h0 + lift, pz + Math.cos(yaw) * ok - Math.sin(yaw) * SD * q, ok]; };
+    // 화면 높이 맞추기: 그리기 루프의 카메라 식(올려다보기 포함)을 그대로 따라 계산해 칸이 화면 가운데 오게 하는 pitch
+    const lookEl = (c, px, pz, yaw, p) => { const h0 = 1.965 + T.MathUtils.clamp(-p * 0.8, -0.2, 0.35), cy = LAY.FY + h0 + Math.max(0, (2.2 - c[3]) * 0.35); const lx = px - Math.sin(yaw) * 2.4, lz = pz - Math.cos(yaw) * 2.4, ly = LAY.FY + 0.59 + Math.sin(Math.min(p, 0.22)) * 5; const up = T.MathUtils.smoothstep(p, 0.22, 0.96); let qx = lx, qy = ly, qz = lz; if (up > 0) { const el = 0.25 + up * 1.15; qx = lx + (c[0] - Math.sin(yaw) * Math.cos(el) * 12 - lx) * up; qy = ly + (cy + Math.sin(el) * 12 - ly) * up; qz = lz + (c[2] - Math.cos(yaw) * Math.cos(el) * 12 - lz) * up; } return [Math.atan2(qy - cy, Math.hypot(qx - c[0], qz - c[2])), Math.atan2(sy - cy, Math.hypot(tx - c[0], tz - c[2]))]; };
+    const pitchFor = (px, pz, yaw) => { const c = camAt(px, pz, yaw, 0.1); let lo = -0.45, hi = 0.62; for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2, [e, w] = lookEl(c, px, pz, yaw, m); if (e < w) lo = m; else hi = m; } return (lo + hi) / 2; };
+    const losOK = (c) => { const L = Math.hypot(tx - c[0], tz - c[2]), k = Math.max(3, Math.ceil(L / 0.12)); for (let i = 1; i < k; i++) { const u = i / k; if (L * (1 - u) < 0.5) break; if (blocked(c[0] + (tx - c[0]) * u, c[2] + (tz - c[2]) * u, c[1] + (sy - c[1]) * u, true)) return false; } return true; };
+    let best = null, bs = -1e9;
+    const hAng = (ax, az, bx, bz) => { let d = Math.atan2(bx, bz) - Math.atan2(ax, az); while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+    for (const a of [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1]) for (const d of [1.5, 1.9, 2.3, 2.8, 3.4]) {
+      if (Math.cos(a) * 4 + 0.6 < bs) continue; // 이미 더 좋은 자리를 찾았으면 건너뜀 (휴대폰에서 가볍게)
       const c = Math.cos(a), sn = Math.sin(a), nx = n.fx * c - n.fz * sn, nz = n.fx * sn + n.fz * c;
       const plx = n.lx + nx * d, plz = n.lz + nz * d;
-      if (hitAt(plx, plz, 0.55)) continue;
-      const fx = -nx, fz = -nz, cx2 = plx - fx * 3.4 - fz * 0.6, cz2 = plz - fz * 3.4 + fx * 0.6;
-      if (hitAt(cx2, cz2, 0.25) || !segClear(cx2, cz2, plx, plz, 0.15) || !segClear(cx2, cz2, ex, ez, 0.12)) continue;
-      best = [plx, plz];
+      if (hitAt(plx, plz, 0.5) || !segClear(plx, plz, ex, ez, 0.1)) continue;
+      const [wx, wz] = fWorld(plx, plz); if (blocked(wx, wz, LAY.FY) || Math.abs(surfaceAt(wx, wz) - LAY.FY) > 0.2) continue; // 계단 · 높은 바닥 위는 제외
+      const yaw0 = Math.atan2(-(tx - wx), -(tz - wz));
+      for (const dy of [0, 0.16, -0.16, 0.3, -0.3]) {
+        const yaw = yaw0 + dy, pitch = pitchFor(wx, wz, yaw), cm = camAt(wx, wz, yaw, pitch);
+        if (!losOK(cm)) continue;
+        const vx = tx - cm[0], vy = sy - cm[1], vz = tz - cm[2], cd = Math.hypot(vx, vy, vz), hd = Math.hypot(vx, vz) || 1;
+        const front = -(vx * fwx + vz * fwz) / hd;
+        // 화면 가운데에서 칸이 얼마나 벗어나는지 (가로 각도) · 캐릭터 몸 · 이름표에 가리는지
+        const lpx = wx - Math.sin(yaw) * 2.4, lpz = wz - Math.cos(yaw) * 2.4;
+        const hA = hAng(lpx - cm[0], lpz - cm[2], vx, vz);
+        const [eL, eW] = lookEl(cm, wx, wz, yaw, pitch), vA = eW - eL; // 위아래로 벗어난 정도 (pitch 한계에 걸리면 커짐)
+        const px = wx - cm[0], pz = wz - cm[2], pd = Math.hypot(px, pz) || 0.1, pA = Math.abs(hAng(px, pz, vx, vz));
+        const el = Math.atan2(vy, hd), elAt = (h) => Math.atan2(LAY.FY + h - cm[1], pd);
+        const hide = pd < hd && el > elAt(0) && el < elAt(1.3) && pA < Math.atan2(0.34, pd) + 0.03; // 이름표는 자리 앞에서 숨기므로 몸만
+        const sc = front * 4 - Math.abs(cd - 3.6) * 0.55 + (cm[3] >= 1.8 ? 0.5 : cm[3] >= 1.2 ? 0 : -1.2) - (hide ? 4 : 0) - (cd < 2 ? 2 : 0) - Math.abs(hA) * 2.5 - (Math.abs(hA) > 0.24 ? 3 : 0) - (Math.abs(vA) > 0.34 ? 3 : Math.abs(vA) * 1.5);
+        if (sc > bs) { bs = sc; best = [wx, wz, yaw, pitch]; }
+      }
     }
-    // 그래도 없으면(구석 기둥 바로 뒤 칸): 카메라는 조금 당겨져도 캐릭터와 자리 사이는 비어 있는 곳
-    if (!best) for (const a of [0.6, -0.6, 0.85, -0.85, 0.35, -0.35, 0]) for (const d of [1.7, 2.1, 1.4, 1.15]) { if (best) break; const c = Math.cos(a), sn = Math.sin(a), nx = n.fx * c - n.fz * sn, nz = n.fx * sn + n.fz * c, plx = n.lx + nx * d, plz = n.lz + nz * d; if (!hitAt(plx, plz, 0.5) && segClear(plx, plz, ex, ez, 0.1)) best = [plx, plz]; }
-    const [x, z] = best ? fWorld(best[0], best[1]) : fWorld(n.lx + n.fx * 2.4, n.lz + n.fz * 2.4);
-    player.x = x; player.z = z; player.y = LAY.FY; camInit = false;
-    const [tx, tz] = fWorld(n.lx, n.lz);
-    setLook(Math.atan2(-(tx - x), -(tz - z)), 0.08); markSeat(n); return true;
+    // 그래도 없으면(구석 기둥 바로 뒤 칸): 예전처럼 캐릭터와 자리 사이만 비어 있는 곳
+    if (!best) for (const a of [0.6, -0.6, 0.85, -0.85, 0.35, -0.35, 0]) for (const d of [1.7, 2.1, 1.4, 1.15]) { if (best) break; const c = Math.cos(a), sn = Math.sin(a), nx = n.fx * c - n.fz * sn, nz = n.fx * sn + n.fz * c, plx = n.lx + nx * d, plz = n.lz + nz * d; if (!hitAt(plx, plz, 0.5) && segClear(plx, plz, ex, ez, 0.1) && Math.abs(surfaceAt(...fWorld(plx, plz)) - LAY.FY) < 0.2) { const [wx, wz] = fWorld(plx, plz); const yaw = Math.atan2(-(tx - wx), -(tz - wz)); best = [wx, wz, yaw, pitchFor(wx, wz, yaw)]; } }
+    if (!best) { const [wx, wz] = fWorld(n.lx + n.fx * 2.4, n.lz + n.fz * 2.4); best = [wx, wz, Math.atan2(-(tx - wx), -(tz - wz)), 0.08]; }
+    player.x = best[0]; player.z = best[1]; player.y = LAY.FY; camInit = false; seatCam = true;
+    setLook(best[2], best[3]); visitor?.restoreState?.({ heading: best[2] + Math.PI, phase: 0 }, player); // 캐릭터도 자리 쪽을 봄
+    markSeat(n); return true;
   }
   function topView(on) { if (!built) return; if (on) { camera.position.set(0, 520, -8); camera.up.set(0, 0, -1); camera.lookAt(0, 0, -8); } else camera.up.set(0, 1, 0); }
 
