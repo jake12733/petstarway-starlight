@@ -1596,7 +1596,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     if (!t) return;
     tpWait(() => document.body.classList.contains('scene-ready') && !evBusy, () => {
       if (!t[1]() || inSunsetHill()) t[0](); // 이미 그 테마면 엘리베이터 없이 자리로만
-      tpWait(() => t[1]() && !evBusy, () => setTimeout(() => { try { t[2]()?.goSeat?.(seat); } catch (e) { console.warn('[pay] seat', e); } }, 400), 90000);
+      tpWait(() => t[1]() && !evBusy, () => setTimeout(() => { try { if (t[2]()?.goSeat?.(seat)) setTimeout(() => notify('✨ 고른 자리 앞으로 순간이동했어요. 노란 칸이 그 자리예요.'), 900); } catch (e) { console.warn('[pay] seat', e); } }, 400), 90000); // 도착 안내가 '선착장으로 이동' 뒤에 오도록 (2026-12-15)
     }, 60000);
   }
   // 미리보기 점검용 (테마4 안내데스크 · 추억 공방 열기)
