@@ -4669,7 +4669,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (const y of [1.22, 3.8]) { const tg = new T.TorusGeometry(2.02, 0.06, 6, 64); tg.rotateX(Math.PI / 2); meshAdd(tg, gold, X, y, Z, scene, false); }
       for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; meshAdd(new T.BoxGeometry(0.06, 2.6, 0.06), gold, X + Math.cos(a) * 2.03, 2.5, Z + Math.sin(a) * 2.03, scene, false); } }
     // 둘레 반사 연못 (물결 셰이더) + 화강암 테두리
-    { const pg = new T.RingGeometry(3.9, 7.4, 96); pg.rotateX(-Math.PI / 2); const pool = meshAdd(pg, sgPondMat({ deep: 0x041c26, shallow: 0x1f6a78, glow: 0.45, scale: 1.6 }), X, 0.16, Z, scene, false); pool.name = 't7-lotus-pool'; pool.receiveShadow = true;
+    { const pg = new T.RingGeometry(3.9, 7.4, 96); pg.rotateX(-Math.PI / 2); const pool = meshAdd(pg, sgPondMat({ deep: 0x03161c, bot: 0x1e2824, depth: 0.8, abs: 2.0, lum: 0.05, scale: 1.4, amp: 0.05, caus: 0.4 }), X, 0.16, Z, scene, false); pool.name = 't7-lotus-pool'; pool.receiveShadow = true;
       const rg = new T.TorusGeometry(7.55, 0.22, 8, 120); rg.rotateX(Math.PI / 2); meshAdd(rg, granite, X, 0.2, Z);
       const rb = new T.CylinderGeometry(7.75, 7.8, 0.3, 120, 1, true); meshAdd(rb, granite, X, 0.05, Z, scene, false); }
     circ(X, Z, 7.8, 16, -2);
@@ -6419,46 +6419,102 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     inst(spG, M.luxSpire, SP, tag + '-spire');
     return { reds, n: P.reduce((t, a) => t + a.length, 0) };
   }
-  // ---- 연못 · 분수 · 수영장 물 (2026-12-13 태현님 요청: 물 그래픽 고급화): 움직이는 잔물결 + 깊이 색 + 빛 무늬(코스틱) + 하늘 반사 + 달빛 반짝임 ----
+  // ---- 연못 · 분수 · 수영장 물 (2026-12-18 태현님 요청: 물 그래픽 실사) ----
+  //   밤 물 = 어둡고 깊은 청록~남색 몸 + 거울 같은 표면(프레넬: 비스듬히 볼수록 반사, 위에서 보면 바닥 비침)
+  //   반사 = 광장에서 한 번 구운 환경맵(큐브 1회 캡처 → PMREM, 실시간 반사 카메라 없음) + 가로등 하이라이트(조명 반사)
+  //   잔물결 = 노멀맵 2겹 느린 스크롤 · 분수 물줄기 떨어지는 곳 동심원 파문 + 거품 고리 · 얕은 바닥은 타일이 굴절돼 보이고 깊을수록 진해짐 · 바닥 코스틱
+  //   자체 발광으로 밝게 빛나는 하늘색 없음 (수영장만 수중 조명이 바닥을 비춤)
   function sgPondMat(o = {}) {
     const wn = sgPondMat.wn || (sgPondMat.wn = loadTex(texUrl3('waternormals.jpg'), 1, false));
-    const m = new T.MeshStandardMaterial({ color: o.color ?? 0x0b2a33, map: o.map || null, roughness: 0.05, metalness: 0.15, envMapIntensity: 1.2, side: o.side ?? T.FrontSide });
-    const U = { tWN: { value: wn }, wT: WT, pDeep: { value: new T.Color(o.deep ?? 0x06303a) }, pShal: { value: new T.Color(o.shallow ?? 0x2fb8c0) }, pGlow: { value: o.glow ?? 0.6 }, pScale: { value: o.scale ?? 1.0 }, pMask: { value: o.mask ? 1 : 0 } };
-    m.customProgramCacheKey = () => 't7-pond';
+    const keep = !!o.map;
+    const m = new T.MeshStandardMaterial({ color: keep ? 0xffffff : 0x010406, map: o.map || null, roughness: o.rough ?? 0.035, metalness: 0, envMapIntensity: o.env ?? 1.0, side: o.side ?? T.FrontSide });
+    if (sgPondMat.env) m.envMap = sgPondMat.env;
+    (sgPondMat.all ||= []).push(m);
+    const C3 = (h) => new T.Color(h);
+    const U = { tWN: { value: wn }, wT: WT,
+      pDeep: { value: C3(o.deep ?? 0x020f14) }, pBot: { value: C3(o.bot ?? 0x2e3532) }, pUL: { value: C3(o.ul ?? 0x000000) },
+      pP: { value: new T.Vector4(o.depth ?? 0.6, o.abs ?? 1.4, o.lum ?? 0.05, o.tile ?? 0) }, // 깊이 m · 흡수 · 바닥 밝기 · 타일 크기(0 = 돌바닥)
+      pQ: { value: new T.Vector4(o.scale ?? 1, o.amp ?? 0.07, o.caus ?? 0.6, o.mask ? 1 : 0) }, // 물결 크기 · 물결 세기 · 코스틱 · 마스크
+      pJet: { value: new T.Vector4(...(o.jet ? [o.jet.x, o.jet.z, o.jet.land, o.jet.noz] : [0, 0, 0, 0])) }, pJetN: { value: o.jet ? o.jet.n : 0 },
+      pFall: { value: new T.Vector3(...(o.fall ? [o.fall.x, o.fall.z, o.fall.r] : [0, 0, 0])) } };
+    m.userData.pondU = U;
+    m.customProgramCacheKey = () => 't7-pond3';
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tWN;uniform float wT,pGlow,pScale,pMask;uniform vec3 pDeep,pShal;varying vec3 vWP;')
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          vec3 pN = vec3(0., 1., 0.);
-          { vec2 p = vWP.xz * pScale;
-            vec3 nA = texture2D(tWN, p / 3.2 + vec2(wT * .03, wT * .017)).rgb * 2. - 1., nB = texture2D(tWN, p / 1.4 + vec2(-wT * .022, wT * .035)).rgb * 2. - 1., nC = texture2D(tWN, p / .6 + vec2(wT * .05, -wT * .04)).rgb * 2. - 1.;
-            vec2 dn = (nA.xy + nB.xy * .7 + nC.xy * .35) * .2; pN = normalize(vec3(dn.x, 1., dn.y)); normal = normalize((viewMatrix * vec4(pN, 0.)).xyz); }`)
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          { vec3 V = normalize(cameraPosition - vWP); float fr = pow(1. - clamp(dot(V, pN), 0., 1.), 4.);
-            vec2 p = vWP.xz * pScale;
-            float c1 = texture2D(tWN, p / 2.2 + vec2(wT * .04, wT * .02)).b, c2 = texture2D(tWN, p / 1.7 - vec2(wT * .03, wT * .045)).g;
-            float ca = smoothstep(.55, .95, c1 * c2 * 1.9);
-            float wm = pMask > .5 ? clamp((diffuseColor.b - diffuseColor.g * .7) * 6., 0., 1.) : 1.;
-            vec3 body = mix(pDeep, pShal, .3 + .7 * ca);
-            vec3 Rf = reflect(-V, pN); float gl = pow(max(dot(Rf, normalize(vec3(-.35, .8, -.5))), 0.), 180.);
-            totalEmissiveRadiance += wm * (body * pGlow * (1. - fr * .5) + vec3(.14, .18, .32) * fr + vec3(1., .95, .85) * gl * 2.4);
-            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .35, wm * (pMask > .5 ? .55 : 1.)); }`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tWN;uniform float wT,pJetN;uniform vec3 pDeep,pBot,pUL,pFall;uniform vec4 pP,pQ,pJet;varying vec3 vWP;')
+        .replace('#include <normal_fragment_maps>', String.raw`#include <normal_fragment_maps>
+          vec3 pN = vec3(0., 1., 0.); float pFoam = 0., pSpot = 0.;
+          { vec2 p = vWP.xz * pQ.x;
+            vec3 nA = texture2D(tWN, p / 4.1 + vec2(wT * .012, wT * .007)).rgb * 2. - 1., nB = texture2D(tWN, p / 1.9 + vec2(-wT * .009, wT * .014)).rgb * 2. - 1.;
+            vec2 dn = (nA.xy + nB.xy * .6) * pQ.y;
+            if (pJetN > .5) { vec2 q = vWP.xz - pJet.xy; float ang = atan(q.y, q.x), st = 6.2831853 / pJetN, a0 = floor(ang / st + .5) * st; vec2 u = vec2(cos(a0), sin(a0));
+              for (int j = 0; j < 2; j++) { float rr = j == 0 ? pJet.z : pJet.w; vec2 d = q - u * rr; float L = length(d);
+                float env = exp(-L * 2.4) * smoothstep(.02, .12, L); dn += d / (L + 1e-3) * sin(L * 16. - wT * 7.5 + float(j) * 1.7) * env * .16;
+                float wob = texture2D(tWN, vWP.xz * 1.7 + vec2(wT * .4, -wT * .3)).b;
+                pFoam += (1. - smoothstep(.05, .2 + .12 * wob, L)) * (j == 0 ? .8 : .3) + (1. - smoothstep(0., .1, abs(L - fract(wT * .9 + float(j) * .5) * .8))) * env * .35;
+                if (j == 1) pSpot += exp(-L * L * 1.6); } }
+            if (pFall.z > 0.) { float L = length(vWP.xz - pFall.xy) - pFall.z; float aL = abs(L); vec2 rd = normalize(vWP.xz - pFall.xy + 1e-4);
+              dn += rd * sin(aL * 9. - wT * 6.) * exp(-aL * 1.1) * .2; float wob = texture2D(tWN, vWP.xz * .9 + vec2(wT * .25, wT * .2)).g;
+              pFoam += (1. - smoothstep(.1, .9 + .6 * wob, aL)) * .9; }
+            pFoam = clamp(pFoam, 0., 1.);
+            pN = normalize(vec3(dn.x, 1., dn.y)); normal = normalize((viewMatrix * vec4(pN, 0.)).xyz); }`)
+        .replace('#include <emissivemap_fragment>', String.raw`#include <emissivemap_fragment>
+          { float wm = pQ.w > .5 ? clamp((diffuseColor.b - diffuseColor.g * .7) * 6., 0., 1.) : 1.;
+            vec3 V = normalize(cameraPosition - vWP); float cv = clamp(dot(V, pN), 0., 1.), cs = max(cv, .22);
+            float Fr = .02 + .98 * pow(1. - cv, 5.);
+            float dep = pP.x, path = dep / cs;
+            vec2 bp = vWP.xz - pN.xz * dep * 1.1 - V.xz / cs * dep * .3;
+            float mott = texture2D(tWN, bp * .17).b;
+            vec3 bot = pBot * (.75 + .5 * mott);
+            if (pP.w > 0.) { vec2 fg = abs(fract(bp / pP.w) - .5); bot *= 1. - .32 * smoothstep(.43, .48, max(fg.x, fg.y)); }
+            float c1 = texture2D(tWN, bp / 1.7 + vec2(wT * .03, wT * .018)).g, c2 = texture2D(tWN, bp / 1.15 - vec2(wT * .022, wT * .034)).b;
+            float ca = pow(smoothstep(.3, 1., c1 * c2 * 2.3), 2.2);
+            float vis = exp(-path * pP.y);
+            vec3 lit = vec3(pP.z) + pUL * (.35 + .65 * pSpot) * (pJetN > .5 ? pSpot : 1.);
+            vec3 floorC = bot * lit * (1. + ca * pQ.z * 2.2);
+            vec3 body = pDeep * (.6 + .4 * vis) + pUL * .08 * (1. - vis);
+            totalEmissiveRadiance += wm * (1. - Fr) * mix(body, floorC, vis);
+            diffuseColor.rgb = mix(diffuseColor.rgb, pQ.w > .5 ? diffuseColor.rgb * .08 : diffuseColor.rgb, wm);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .82, .84), pFoam * .85 * wm);
+            roughnessFactor = mix(roughnessFactor, .75, pFoam * wm);
+            totalEmissiveRadiance += vec3(.05, .055, .06) * pFoam * wm; }`);
     };
     return m;
   }
+  // 물 반사용 환경맵: 광장 분수 자리에서 큐브 카메라로 한 번만 찍어(128px) PMREM → 모든 연못 · 분수 · 수영장 재질에 씀
+  function sgWaterEnv() {
+    try {
+      const P = SGL.plaza, rt = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType }), cam = new T.CubeCamera(0.4, 900, rt);
+      cam.position.set(P.x, 1.1, P.z); scene.add(cam);
+      const hid = []; scene.traverse((o) => { if ((o.isMesh || o.isPoints) && o.visible && (o.material?.userData?.pondU || /^t7-fountain|^t7-(merlion|jewel)-(splash|mist)/.test(o.name))) { o.visible = false; hid.push(o); } });
+      const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+      cam.update(renderer, scene);
+      renderer.shadowMap.autoUpdate = au; for (const o of hid) o.visible = true; scene.remove(cam);
+      const pm = new T.PMREMGenerator(renderer), env = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose();
+      sgPondMat.env = env; for (const m of sgPondMat.all || []) { m.envMap = env; m.needsUpdate = true; }
+    } catch (e) { console.warn('[theme7] water env', e); }
+  }
   function sgWaterUp() {
     const set = (name, o) => { let n = 0; scene.traverse((m) => { if (m.isMesh && m.name === name) { const old = m.material; m.material = sgPondMat({ ...o, map: o.keepMap ? old.map : null }); n++; } }); return n; };
+    const wpos = (name) => { const f = scene.getObjectByName(name); if (!f) return null; const v = new T.Vector3(), s = new T.Vector3(); f.getWorldPosition(v); f.getWorldScale(s); return { v, s, f }; };
+    const jf = wpos('t7-jewel-fall');
     const r = {
-      jewel: set('t7-jewel-pool', { deep: 0x05384a, shallow: 0x4ad6ea, glow: 0.95, scale: 1.4 }),
-      globe: set('t7-globe-pool', { deep: 0x063848, shallow: 0x48cfe0, glow: 0.8, scale: 1.6 }),
-      raffles: set('t7-raffles-water', { deep: 0x03161e, shallow: 0x1f7684, glow: 0.32, scale: 2.4 }), raffles2: set('t7-raffles-water2', { deep: 0x041c24, shallow: 0x2a8796, glow: 0.36, scale: 3.2 }),
-      ship: set('t7-ship-pool', { deep: 0x04466a, shallow: 0x3fd8f6, glow: 1.0, scale: 1.2 }),
-      mbs: set('t7-mbs-pool', { deep: 0x064c6c, shallow: 0x5fe6ff, glow: 1.1, scale: 1.0 }),
-      ossuary: set('t6-karesansui', { keepMap: true, mask: true, color: 0xffffff, deep: 0x07303a, shallow: 0x3cc2c6, glow: 0.45, scale: 2.2 }),
+      jewel: set('t7-jewel-pool', { deep: 0x031a22, bot: 0x2a3234, depth: 1.1, abs: 1.0, lum: 0.05, tile: 0.5, ul: 0x6fb4c4, amp: 0.1, caus: 0.7, fall: jf ? { x: jf.v.x, z: jf.v.z, r: jf.f.geometry.parameters.radiusBottom * jf.s.x } : null }),
+      globe: set('t7-globe-pool', { deep: 0x03141a, bot: 0x3a4244, depth: 0.6, abs: 1.2, lum: 0.06, tile: 0.3, ul: 0x4a7f8a, scale: 1.4 }),
+      raffles: set('t7-raffles-water', { deep: 0x031015, bot: 0x5a564e, depth: 0.35, abs: 1.6, lum: 0.06, scale: 1.8, amp: 0.06 }), raffles2: set('t7-raffles-water2', { deep: 0x031015, bot: 0x5a564e, depth: 0.2, abs: 1.6, lum: 0.07, scale: 2.4, amp: 0.07 }),
+      ship: set('t7-ship-pool', { deep: 0x032836, bot: 0x8fb8c2, depth: 1.4, abs: 0.55, lum: 0.07, tile: 0.25, ul: 0x58c8e0, scale: 1.0, amp: 0.05 }),
+      mbs: set('t7-mbs-pool', { deep: 0x032836, bot: 0x8fb8c2, depth: 1.2, abs: 0.6, lum: 0.07, tile: 0.25, ul: 0x58c8e0, amp: 0.05 }),
+      ossuary: set('t6-karesansui', { keepMap: true, mask: true, deep: 0x020d12, bot: 0x30383a, depth: 0.4, abs: 1.4, lum: 0.05, scale: 2.0 }),
     };
-    let pl = 0; scene.traverse((m) => { if (m.isMesh && m.material === M.water && m.geometry.type === 'CylinderGeometry') { m.material = sgPondMat({ deep: 0x062e3a, shallow: 0x4fd0dc, glow: 0.85, scale: 1.6 }); pl++; } });
+    // 광장 분수 수반: 얕은 슬레이트 타일 바닥 + 물줄기 12개 (노즐 반지름 3.6 · 떨어지는 곳 1.85) 파문 · 거품 · 노즐 아래 은은한 수중등
+    let pl = 0; scene.traverse((m) => { if (m.isMesh && m.material === M.water && m.geometry.type === 'CylinderGeometry') { const v = new T.Vector3(); m.getWorldPosition(v); m.material = sgPondMat({ deep: 0x03202a, bot: 0x2a3a3e, depth: 0.45, abs: 1.25, lum: 0.045, tile: 0.22, ul: 0xd8c4a0, amp: 0.05, caus: 0.7, jet: { x: v.x, z: v.z, land: 1.85, noz: 3.6, n: 12 } }); pl++; } });
+    // 수면 위에 얹혀 있던 하늘색 · 주황 빛 원판(만화 같은 발광)은 끄고, 수중등은 물 재질 안에서 바닥을 비춤
+    scene.traverse((o) => { if (o.name === 't7-fountain-light') o.visible = false; if (o.name === 't7-fountain-glow' && o.material) { o.material.color.setHex(0xffe2b8); o.material.opacity = 0.16; } });
     r.plaza = pl; LAY.water2 = r;
+    // 연꽃 못(바깥 링)도 같은 재질로 (어둡고 탁한 못)
+    // 한 번만 환경맵 굽기 (장면이 다 그려진 뒤 몇 프레임 지나서)
+    let fr = 0; TICKS.push(() => { if (fr < 0) return; if (++fr > 12) { fr = -1; sgWaterEnv(); } });
   }
   function sgSkyline() {
     const g0 = new T.PlaneGeometry(2600, 560); g0.rotateX(-Math.PI / 2); const gm = new T.Mesh(g0, M.cityGround); gm.position.set(0, -0.35, -600); gm.name = 't7-far-shore'; scene.add(gm);

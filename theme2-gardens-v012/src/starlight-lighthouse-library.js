@@ -13,10 +13,10 @@ import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261213s15';
 import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261213d5';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261213pf5';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261213r5';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261213r5';
-import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261213s31'; // 테마7 싱가포르 명소 정원 (2026-12-13)
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261213pf6';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261213r6';
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261213r6';
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261213s32'; // 테마7 싱가포르 명소 정원 (2026-12-13)
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
 // 자리 등록 항목만 보이게 (2026-12-13 태현님 요청, 1층 ~ 테마7 공통). 화면이 닫히면 그대로 돌아옴.
@@ -782,7 +782,7 @@ if (uHoleOn > 0.5) {
         const pm = new T.PMREMGenerator(renderer);
         scene.environment = pm.fromEquirectangular(skyTexture).texture;
         scene.environmentIntensity = 0.42;
-        if (seaMat) { seaMat.envMap = scene.environment; seaMat.envMapRotation.copy(scene.environmentRotation); seaMat.envMapIntensity = 2.0; seaMat.needsUpdate = true; }
+        if (seaMat) { seaMat.envMap = scene.environment; seaMat.envMapRotation.copy(scene.environmentRotation); seaMat.envMapIntensity = 1.45; seaMat.needsUpdate = true; }
         pm.dispose();
       } catch (e) { console.warn('env map skipped', e); }
     });
@@ -799,12 +799,13 @@ if (uHoleOn > 0.5) {
     seaMap.anisotropy = 8;
     seaU = {
       uSeaT: { value: 0 },
-      uDeep: { value: new T.Color(0x323a6a) },
-      uShallow: { value: new T.Color(0x3a8a90) },
+      uDeep: { value: new T.Color(0x1c3350) }, // 2026-12-14 실사화: 보랏빛 → 노을 아래 깊은 바다 남청색
+      uShallow: { value: new T.Color(0x2c767c) },
+      uSand: { value: new T.Color(0x8f8068) }, // 얕은 물 아래 모래 비침
       uHaze: { value: new T.Color(0xf2b2a0) },
       uRocks: { value: SEA_ROCKS.map(([x, z, r]) => new T.Vector3(x, z, r)) },
     };
-    seaMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0.0, normalMap: seaMap, normalScale: new T.Vector2(0.3, 0.3), fog: false });
+    seaMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0.0, normalMap: seaMap, normalScale: new T.Vector2(0.26, 0.26), fog: false });
     seaMat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, seaU);
       sh.vertexShader = sh.vertexShader
@@ -814,7 +815,7 @@ if (uHoleOn > 0.5) {
         .replace('#include <common>', `#include <common>
 varying vec3 vSeaW;
 uniform float uSeaT;
-uniform vec3 uDeep, uShallow, uHaze;
+uniform vec3 uDeep, uShallow, uHaze, uSand;
 uniform vec3 uRocks[${SEA_ROCKS.length}];
 float seaFoam = 0.0;`)
         .replace('#include <color_fragment>', `#include <color_fragment>
@@ -824,26 +825,28 @@ float seaFoam = 0.0;`)
   float th = atan(-vSeaW.z, vSeaW.x);
   float shoreR = 45.6 + 1.1 * sin(3.0 * th + 0.4) + 0.7 * sin(5.0 * th + 2.1) + 0.45 * sin(9.0 * th + 4.0) + 0.25 * sin(14.0 * th + 1.3);
   float dS = dI - shoreR;
-  float shallow = 1.0 - smoothstep(0.0, 26.0, dS);
-  diffuseColor.rgb = mix(uDeep, uShallow, shallow * 0.8);
+  float shallow = 1.0 - smoothstep(0.0, 20.0, dS);
+  diffuseColor.rgb = mix(uDeep, uShallow, shallow * 0.85);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uSand, (1.0 - smoothstep(0.0, 4.5, dS)) * 0.38); // 물가 바닥 비침
   if (dI < 100.0) {
     float fn = texture2D(normalMap, sw / 4.0 + uSeaT * vec2(0.021, 0.013)).r;
     float fn2 = texture2D(normalMap, sw / 11.0 - uSeaT * vec2(0.008, 0.017)).g;
     float br = fn * 0.6 + fn2 * 0.4;
     float pulse = 0.5 + 0.5 * sin(uSeaT * 0.9 + th * 3.0);
-    float foamI = 1.0 - smoothstep(0.0, 0.9 + pulse * 1.5, dS + (br - 0.5) * 1.6);
-    float wl = sin(dS * 0.85 + uSeaT * 1.15 + sin(th * 7.0) * 0.6);
-    foamI = max(foamI, smoothstep(0.9, 1.0, wl) * (1.0 - smoothstep(1.0, 10.0, dS)) * smoothstep(0.4, 0.75, br) * 0.85);
+    // 물가 흰 거품선: 얇은 띠 + 레이스처럼 끊김 (넓은 흰 얼룩 제거)
+    float foamI = 1.0 - smoothstep(0.0, 0.45 + pulse * 0.75, dS + (br - 0.5) * 0.9);
+    float wl = sin(dS * 1.1 + uSeaT * 1.15 + sin(th * 7.0) * 0.6);
+    foamI = max(foamI, smoothstep(0.965, 1.0, wl) * (1.0 - smoothstep(0.8, 3.5, dS)) * smoothstep(0.5, 0.78, br) * 0.6);
     float foamR = 0.0;
     for (int i = 0; i < ${SEA_ROCKS.length}; i++) {
       vec3 r = uRocks[i];
       float p2 = 0.5 + 0.5 * sin(length(vSeaW.xz - r.xy) * 2.2 - uSeaT * 1.6 + float(i));
       float d = length(vSeaW.xz - r.xy) - r.z;
-      foamR = max(foamR, 1.0 - smoothstep(0.0, 0.7 + p2 * 0.9, d + (br - 0.5) * 1.2));
+      foamR = max(foamR, 1.0 - smoothstep(0.0, 0.35 + p2 * 0.55, d + (br - 0.5) * 0.8));
     }
     float f = max(foamI, foamR * 0.9);
-    seaFoam = clamp(f * smoothstep(0.25, 0.62, br + f * 0.35), 0.0, 1.0);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.92, 0.9), seaFoam * 0.92);
+    seaFoam = clamp(f * smoothstep(0.32, 0.62, br + f * 0.3), 0.0, 1.0);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.92, 0.9), seaFoam * 0.85);
   }
 }`)
         .replace('#include <envmap_physical_pars_fragment>', T.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );', 'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );\n\t\treflectVec.y = max( reflectVec.y, 0.015 ); reflectVec = normalize( reflectVec );'))
@@ -855,8 +858,9 @@ float seaFoam = 0.0;`)
   vec3 n3 = texture2D(normalMap, sw / 6.5 + uSeaT * vec2(0.031, -0.022)).xyz * 2.0 - 1.0;
   float camD = length(vSeaW - cameraPosition);
   float nearW = 1.0 - smoothstep(18.0, 140.0, camD);
-  vec3 mapN = vec3(n1.xy + n2.xy * 0.9 + n3.xy * 0.5 * nearW, n1.z * n2.z * mix(1.0, n3.z, nearW));
-  mapN.xy *= normalScale * mix(1.0, 0.12, smoothstep(20.0, 320.0, camD)) * (1.0 - seaFoam * 0.6);
+  // 큰 물결은 약하게, 잔물결은 가까이에서만: 하늘 반사가 큰 흰 얼룩으로 뭉치지 않게
+  vec3 mapN = vec3(n1.xy * 0.7 + n2.xy * 0.45 + n3.xy * 0.5 * nearW, n1.z * n2.z * mix(1.0, n3.z, nearW));
+  mapN.xy *= normalScale * mix(1.0, 0.07, smoothstep(14.0, 260.0, camD)) * (1.0 - seaFoam * 0.6);
   normal = normalize(tbn * mapN);
 }`)
         .replace('#include <opaque_fragment>', `#include <opaque_fragment>

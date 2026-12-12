@@ -1256,6 +1256,11 @@ const SIGNS = {
     });
     veinTex.wrapS = T.RepeatWrapping; veinTex.wrapT = T.RepeatWrapping; veinTex.repeat.set(3, 1);
     const marble = new T.MeshStandardMaterial({ map: veinTex, color: 0xfffaf2, roughness: 0.22, metalness: 0, envMapIntensity: 0.9, emissive: 0xfff4e4, emissiveMap: veinTex, emissiveIntensity: 0.34, side: T.DoubleSide });
+    // 2026-12-13 실사화: 물에 잠긴 대리석(가운데 기둥 밑동 · 안쪽 턱)이 물 밖처럼 하얗게 빛나 하늘색 띠로 보였음 → 큰 수반 수면 아래만 물빛으로 어둡게
+    marble.onBeforeCompile = (sh) => { sh.uniforms.uWy = { value: 0.14 + WL }; sh.uniforms.uWc = { value: new T.Vector2(F.x, F.z) };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSgW;').replace('#include <project_vertex>', '#include <project_vertex>\nvSgW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSgW;uniform float uWy;uniform vec2 uWc;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (vSgW.y < uWy && length(vSgW.xz - uWc) < 2.99) { float k = 0.55 + 0.45 * smoothstep(uWy, uWy - 0.3, vSgW.y); diffuseColor.rgb *= mix(vec3(1.), vec3(.32, .5, .54), k); totalEmissiveRadiance *= mix(vec3(1.), vec3(.18, .3, .33), k); }'); };
+    marble.customProgramCacheKey = () => 't4-marble-sub1';
     const gold = new T.MeshStandardMaterial({ color: 0xe8c068, roughness: 0.26, metalness: 0.9, envMapIntensity: 1.6, emissive: 0x8a6220, emissiveIntensity: 0.6 });
     const sm = (a, b, x) => { const t2 = Math.min(1, Math.max(0, (x - a) / (b - a))); return t2 * t2 * (3 - 2 * t2); };
     // 프로필 [반지름, 높이]를 Y축으로 돌려 깎음. flute(y) = 세로 홈(16줄) 깊이
@@ -1288,12 +1293,13 @@ const SIGNS = {
     // ---- 수반 바닥 · 안쪽 벽: 모자이크 + 물빛 무늬 + 수중 조명
     const tile = canvasTex(1024, 1024, (g, w) => {
       const c = w / 2, n = 64, s = w / n;
-      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const v = rnd(); g.fillStyle = v < 0.5 ? '#1f6f84' : v < 0.8 ? '#2a8aa0' : v < 0.95 ? '#185c70' : '#3aa3b5'; g.fillRect(i * s + 1, j * s + 1, s - 2, s - 2); }
-      g.strokeStyle = '#d9b45a'; g.lineWidth = 10; g.beginPath(); g.arc(c, c, w * 0.47, 0, 7); g.stroke(); g.lineWidth = 4; g.beginPath(); g.arc(c, c, w * 0.44, 0, 7); g.stroke();
+      g.fillStyle = '#1a2224'; g.fillRect(0, 0, w, w); // 2026-12-13 실사화: 형광 청록 타일 → 물속 돌 모자이크(채도 낮은 청회색 · 줄눈)
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const v = rnd(); g.fillStyle = v < 0.45 ? '#3b5a60' : v < 0.75 ? '#456a6e' : v < 0.92 ? '#324d54' : '#5a7c7a'; g.fillRect(i * s + 1, j * s + 1, s - 2, s - 2); }
+      g.strokeStyle = '#a88a4a'; g.lineWidth = 10; g.beginPath(); g.arc(c, c, w * 0.47, 0, 7); g.stroke(); g.lineWidth = 4; g.beginPath(); g.arc(c, c, w * 0.44, 0, 7); g.stroke();
       g.fillStyle = 'rgba(217,180,90,.9)'; star(g, c, c, w * 0.12, '#d9b45a'); g.strokeStyle = '#d9b45a'; g.lineWidth = 5; g.beginPath(); g.arc(c, c, w * 0.17, 0, 7); g.stroke();
     });
     tile.wrapS = tile.wrapT = T.ClampToEdgeWrapping;
-    const wallTex = canvasTex(1024, 128, (g, w, h) => { const s = 16; for (let i = 0; i < w / s; i++) for (let j = 0; j < h / s; j++) { const v = rnd(); g.fillStyle = v < 0.55 ? '#1f6f84' : v < 0.85 ? '#2a8aa0' : '#185c70'; g.fillRect(i * s + 1, j * s + 1, s - 2, s - 2); } g.fillStyle = '#d9b45a'; g.fillRect(0, 0, w, 10); });
+    const wallTex = canvasTex(1024, 128, (g, w, h) => { const s = 16; g.fillStyle = '#1a2224'; g.fillRect(0, 0, w, h); for (let i = 0; i < w / s; i++) for (let j = 0; j < h / s; j++) { const v = rnd(); g.fillStyle = v < 0.55 ? '#3b5a60' : v < 0.85 ? '#456a6e' : '#324d54'; g.fillRect(i * s + 1, j * s + 1, s - 2, s - 2); } g.fillStyle = '#a88a4a'; g.fillRect(0, 0, w, 10); });
     const CAUSTIC = 'float caus(vec2 uv,float time){vec2 p=mod(uv*6.28318,6.28318)-250.;vec2 i=p;float c=1.;float inten=.005;for(int n=0;n<4;n++){float t=time*(1.-(3.5/float(n+1)));i=p+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x));c+=1./length(vec2(p.x/(sin(i.x+t)/inten),p.y/(cos(i.y+t)/inten)));}c/=4.;c=1.17-pow(c,1.4);return pow(abs(c),8.);}';
     const floorMat = (tex, wall) => new T.ShaderMaterial({
       uniforms: { uT: { value: 0 }, uMap: { value: tex } }, side: wall ? T.BackSide : T.FrontSide,
@@ -1305,7 +1311,7 @@ const SIGNS = {
           float r=length(vL.xz),ang=atan(vL.z,vL.x);
           float spots=pow(max(0.,cos((ang*${NJ}.0)-3.14159)),40.)*smoothstep(2.3,2.95,r);
           float glow=0.55+0.45*smoothstep(0.5,2.9,r);
-          vec3 lit=base*(0.22+0.9*c*glow+spots*1.6)+vec3(0.85,0.95,1.)*c*0.12*glow;
+          vec3 absorb=vec3(.42,.66,.70);vec3 lit=base*absorb*(0.13+0.5*c*glow+spots*0.85)+vec3(.55,.75,.8)*c*0.05*glow; // 물속이라 붉은빛이 먼저 빠지고 어둡게 (자체 발광 줄임)
           ${wall ? 'lit*=0.75+0.5*smoothstep(0.1,0.5,vL.y);' : ''}
           gl_FragColor=vec4(lit,1.);
           #include <tonemapping_fragment>
@@ -1317,7 +1323,7 @@ const SIGNS = {
 
     // ---- 수면 셰이더 (큰 수반 · 아래 그릇 · 위 그릇 공용)
     const wn = new T.TextureLoader(LM).load(texUrl('waternormals.jpg')); wn.wrapS = wn.wrapT = T.RepeatWrapping;
-    const WATER_FS = `uniform float uT,uRing,uJetR,uJets,uRim,uTop,uCalm;uniform sampler2D uN;uniform vec3 uOrg;varying vec3 vW;varying vec3 vL;
+    const WATER_FS = `uniform float uT,uRing,uJetR,uJets,uRim,uTop,uCalm,uDeep;uniform sampler2D uN;uniform vec3 uOrg;varying vec3 vW;varying vec3 vL;
       float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
       vec3 sky(vec3 d){float h=clamp(d.y,0.,1.);vec3 c=mix(vec3(.20,.13,.30),vec3(.04,.06,.15),smoothstep(0.,.14,h));c=mix(c,vec3(.012,.018,.055),smoothstep(.14,.7,h));
@@ -1346,24 +1352,24 @@ const SIGNS = {
         for(int k=0;k<4;k++){vec3 lp=vec3(k<2?-16.:16.,4.6,mod(float(k),2.)<.5?16.:-8.);vec3 L=normalize(lp-vW);spec+=vec3(1.,.9,.7)*pow(max(dot(R,L),0.),900.)*3.;}
         spec+=vec3(.8,.85,1.)*pow(max(dot(R,normalize(vec3(.30,.46,-.84))),0.),1200.)*4.;
         float edge=smoothstep(uRim-0.08,uRim,r);
-        vec3 scat=vec3(.02,.09,.11)*(0.6+0.4*nz.b);
+        vec3 scat=vec3(.012,.05,.062)*(0.6+0.4*nz.b);
         foam=clamp(foam,0.,1.);
         vec3 col=refl*Fr+scat*(1.-Fr)+spec+vec3(.85,.9,.95)*foam*0.55;
-        float a=clamp(Fr+(1.-Fr)*0.38+foam*0.5+edge*0.3,0.,1.);
+        float a=clamp(Fr+(1.-Fr)*uDeep+foam*0.5+edge*0.3,0.,1.);
         gl_FragColor=vec4(col,a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`;
     const waterMats = [];
     const waterDisc = (rad, y, o) => {
-      const m = new T.ShaderMaterial({ uniforms: { uT: { value: 0 }, uN: { value: wn }, uRing: { value: o.ring || 0 }, uJetR: { value: o.jetR || 0 }, uJets: { value: o.jets || 0 }, uRim: { value: rad }, uTop: { value: o.top || 0 }, uCalm: { value: o.calm ?? 1 }, uOrg: { value: new T.Vector3() } },
+      const m = new T.ShaderMaterial({ uniforms: { uT: { value: 0 }, uN: { value: wn }, uRing: { value: o.ring || 0 }, uJetR: { value: o.jetR || 0 }, uJets: { value: o.jets || 0 }, uRim: { value: rad }, uTop: { value: o.top || 0 }, uCalm: { value: o.calm ?? 1 }, uDeep: { value: o.deep ?? 0.56 }, uOrg: { value: new T.Vector3() } },
         vertexShader: 'varying vec3 vW;varying vec3 vL;void main(){vL=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
         fragmentShader: WATER_FS, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor });
       const g = new T.CircleGeometry(rad, 96).rotateX(-Math.PI / 2), w = new T.Mesh(g, m); w.position.y = y; w.renderOrder = 2; G.add(w); waterMats.push(m); return w;
     };
     waterDisc(R_IN, WL, { ring: 1.78, jetR: 2.05, jets: NJ });
-    waterDisc(LOW.r, LOW.y + 0.05, { ring: 1.0, calm: 0.8 });
-    waterDisc(UP.r - 0.02, UP.y, { top: 0.75, calm: 0.7 });
+    waterDisc(LOW.r, LOW.y + 0.05, { ring: 1.0, calm: 0.8, deep: 0.7 }); // 얕은 그릇: 흰 대리석 속이 하늘색으로 환하게 비치던 것 → 물빛을 더 덮음
+    waterDisc(UP.r - 0.02, UP.y, { top: 0.75, calm: 0.7, deep: 0.7 });
 
     // ---- 물 커튼 (그릇 가장자리에서 흘러내림)
     const curtainMat = new T.ShaderMaterial({ uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false, side: T.DoubleSide,

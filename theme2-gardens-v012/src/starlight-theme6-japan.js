@@ -330,26 +330,8 @@ export function createJapanCastle({ T, renderer, canvas: cv, notify = () => {}, 
     M.lattice2 = new T.MeshStandardMaterial({ map: latticeTex2(), emissive: 0xffffff, roughness: 0.7 }); M.lattice2.emissiveMap = M.lattice2.map; M.lattice2.emissiveIntensity = 0.55;
     M.earth = new T.MeshStandardMaterial({ map: earthTex(), roughness: 1 });
     M.terra = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true });
-    M.water = new T.MeshStandardMaterial({ color: 0x03090c, roughness: 0.04, metalness: 0, envMapIntensity: 1.7 });
-    {
-      const wn = loadTex(texUrl3('waternormals.jpg'), 1, false);
-      M.water.customProgramCacheKey = () => 't5-water';
-      M.water.onBeforeCompile = (s) => {
-        s.uniforms.tWN = { value: wn }; s.uniforms.wT = WT;
-        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tWN;uniform float wT;varying vec3 vWP;')
-          .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-            {
-              float wd=length(vWP-cameraPosition);
-              vec2 uA=vWP.xz/9.+vec2(wT*.018,wT*.011),uB=vWP.xz/3.7+vec2(-wT*.014,wT*.021),uC=vWP.xz/1.3+vec2(wT*.03,-wT*.02);
-              vec3 nA=texture2D(tWN,uA).rgb*2.-1.,nB=texture2D(tWN,uB).rgb*2.-1.,nC=texture2D(tWN,uC).rgb*2.-1.;
-              float k=mix(.2,.05,smoothstep(15.,220.,wd));
-              vec2 dn=(nA.xy+nB.xy*.8+nC.xy*.35)*k;
-              vec3 nw=normalize(vec3(dn.x,1.,dn.y));
-              normal=normalize((viewMatrix*vec4(nw,0.)).xyz);
-            }`);
-      };
-    }
+    // (2026-12-14 물 실사) 해자 · 바다 · 바깥 해자 · 쓰쿠바이: 어둡고 깊은 물색 + 프레넬 반사(구운 환경맵) + 절차 노멀맵 2겹 + 얕은 곳 바닥 비침 · 코스틱
+    M.water = waterMatJP();
     M.basin = new T.MeshStandardMaterial({ color: 0x1c2a2c, roughness: 1 });
     M.city = cityMat();
     M.cityGround = new T.MeshStandardMaterial({ color: 0x4c4744, roughness: 1 });
@@ -357,6 +339,61 @@ export function createJapanCastle({ T, renderer, canvas: cv, notify = () => {}, 
     M.concrete = new T.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.6, metalness: 0.1 });
     M.iron = new T.MeshStandardMaterial({ color: 0x22262a, roughness: 0.5, metalness: 0.6 });
     M.rock = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
+  }
+  // ---------- 물 재질 (2026-12-14 태현님 요청: 물 그래픽 실사) ----------
+  // 실시간 반사 카메라 없이: 반사 = 장면 환경맵(시작할 때 한 번 구움, PBR 프레넬), 잔물결 = 절차 노멀맵(256px) 2겹 스크롤
+  // 몸 색 = 굴절 광선이 바닥까지 가는 길이로 흡수(빨강이 먼저 사라짐) → 얕은 곳은 바닥 돌 · 코스틱이 비치고 깊은 곳은 짙은 청록 · 검정
+  // 자체 발광 없음. 깊이는 수면 높이로 구분: 쓰쿠바이(높은 곳) 0.22m · 성 안 해자 1.3m · 바다/바깥 해자 깊음 · 온천은 뿌연 물(0.9m)
+  function waterNormTex() {
+    if (waterNormTex.t) return waterNormTex.t;
+    const N = 256, H = new Float32Array(N * N), W = []; let sd = 911; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 46; i++) { const f = 1 + i * 0.32, a = r() * Math.PI * 2, kx = Math.round(Math.cos(a) * f), ky = Math.round(Math.sin(a) * f); if (!kx && !ky) continue; W.push([kx, ky, r() * 6.283, 1 / Math.pow(Math.hypot(kx, ky), 1.25)]); }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let h = 0; for (const [kx, ky, ph, am] of W) h += am * Math.sin((6.2832 * (kx * x + ky * y)) / N + ph); H[y * N + x] = h; }
+    let mx = 1e-6; const G = new Float32Array(N * N * 2);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = H[y * N + ((x + 1) % N)] - H[y * N + ((x + N - 1) % N)], dy = H[((y + 1) % N) * N + x] - H[((y + N - 1) % N) * N + x]; G[(y * N + x) * 2] = dx; G[(y * N + x) * 2 + 1] = dy; mx = Math.max(mx, Math.abs(dx), Math.abs(dy)); }
+    const cv2 = document.createElement('canvas'); cv2.width = cv2.height = N; const g = cv2.getContext('2d'), im = g.createImageData(N, N);
+    for (let i = 0; i < N * N; i++) { const nx = -G[i * 2] / mx * 0.9, ny = -G[i * 2 + 1] / mx * 0.9, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)); im.data[i * 4] = (nx * 0.5 + 0.5) * 255; im.data[i * 4 + 1] = (ny * 0.5 + 0.5) * 255; im.data[i * 4 + 2] = (nz * 0.5 + 0.5) * 255; im.data[i * 4 + 3] = 255; }
+    g.putImageData(im, 0, 0);
+    const t = new T.CanvasTexture(cv2); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true;
+    return (waterNormTex.t = t);
+  }
+  function waterMatJP(o = {}) {
+    const on = !!o.onsen;
+    const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: on ? 0.16 : 0.05, metalness: 0, envMapIntensity: on ? 0.9 : 1.45 });
+    const wn = waterNormTex();
+    m.customProgramCacheKey = () => (on ? 't6-water-onsen' : 't6-water');
+    m.onBeforeCompile = (s) => {
+      s.uniforms.tWN = { value: wn }; s.uniforms.wT = WT;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+uniform sampler2D tWN;uniform float wT;varying vec3 vWP;
+float wCaus(vec2 p,float t){vec2 q=p;float c=0.;for(int i=0;i<3;i++){float fi=float(i);q+=vec2(sin(q.y*1.3+t*.55+fi*1.7),cos(q.x*1.2-t*.47+fi*2.3))*.55;c+=abs(sin(q.x*1.9)*sin(q.y*2.1));}c/=3.;return smoothstep(.55,.95,1.-c);}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+{
+  vec3 V=normalize(cameraPosition-vWP);float cv=clamp(V.y,.02,1.);
+  float D=${on ? '0.9' : 'vWP.y>2.?0.22:(vWP.y<-.75?40.:1.3)'};
+  float ct=sqrt(clamp(1.-(1.-cv*cv)/1.77,.0,1.));float tn=sqrt(max(0.,1.-ct*ct))/max(ct,.18);
+  vec2 hd=V.xz/max(length(V.xz),1e-4);vec2 bed=vWP.xz-hd*D*tn;
+  float L=D/max(ct,.18);
+  float ca=wCaus(bed*${on ? '1.1' : '0.85'},wT)*exp(-D*.9);
+  vec3 bedC=(vWP.y>2.?vec3(.07,.07,.065):vec3(.15,.14,.11))*(.8+ca*1.1);
+  vec3 ab=${on ? 'vec3(2.0,1.55,1.65)' : 'vec3(1.05,.5,.4)'};
+  vec3 tr=exp(-ab*L*.6);
+  vec3 deepC=${on ? 'vec3(.17,.22,.2)' : 'vec3(.005,.02,.024)'};
+  diffuseColor.rgb=bedC*tr+deepC*(1.-tr);
+}`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{
+  float wd=length(vWP-cameraPosition);
+  vec2 uA=vWP.xz/6.5+vec2(wT*.017,wT*.011),uB=vWP.xz/2.1+vec2(-wT*.024,wT*.019);
+  vec3 nA=texture2D(tWN,uA).rgb*2.-1.,nB=texture2D(tWN,uB).rgb*2.-1.;
+  float k=mix(.24,.05,smoothstep(12.,220.,wd))*${on ? '.45' : '1.'};
+  vec2 dn=(nA.xy+nB.xy*.65)*k;
+  vec3 nw=normalize(vec3(dn.x,1.,dn.y));
+  normal=normalize((viewMatrix*vec4(nw,0.)).xyz);
+}`);
+    };
+    return m;
   }
   // 도시 건물: 창문 불빛을 셰이더로 (건물마다 다른 켜짐 무늬), 인스턴스 색 = 외벽 색
   function cityMat() {
@@ -1188,7 +1225,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     M.woodL = new T.MeshStandardMaterial({ color: 0x6b4a30, roughness: 0.7 });
     M.jwin = new T.MeshStandardMaterial({ map: jwinTex(), roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.55 }); M.jwin.emissiveMap = M.jwin.map;
     { const t = shojiTex(); M.lattice2 = new T.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffd8a0, emissiveIntensity: 0.6, roughness: 0.8 }); }
-    M.onsen = new T.MeshStandardMaterial({ color: 0x5c9c9a, roughness: 0.12, emissive: 0x123a3a, emissiveIntensity: 0.7, transparent: true, opacity: 0.92 });
+    M.onsen = waterMatJP({ onsen: true }); // (2026-12-14 물 실사) 전: 밝은 청록 + 자체 발광 → 뿌연 온천물(발광 없음)
     M.dancheong = new T.MeshStandardMaterial({ color: 0x3a2a20, roughness: 0.7 });
     M.bamboo = new T.MeshStandardMaterial({ color: 0x8aa860, roughness: 0.6 });
     M.neon = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: true });
@@ -2196,7 +2233,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping;
     const list = [];
     for (let i = 0; i < n; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, opacity: 0, color: 0xeaf2f2, fog: true })); sp.renderOrder = 4; scene.add(sp); list.push({ sp, x: x + (rnd() - 0.5) * rx * 1.5, z: z + (rnd() - 0.5) * rz * 1.5, ph: rnd() }); }
-    TICKS.push((t) => { for (const s of list) { const k = (t * 0.12 + s.ph) % 1; s.sp.position.set(s.x + Math.sin(t * 0.3 + s.ph * 6) * 0.3, -0.2 + k * 3.2, s.z); const sc = 1.2 + k * 2.6; s.sp.scale.set(sc, sc, 1); s.sp.material.opacity = 0.3 * Math.sin(Math.PI * k); } });
+    TICKS.push((t) => { for (const s of list) { const k = (t * 0.12 + s.ph) % 1; s.sp.position.set(s.x + Math.sin(t * 0.3 + s.ph * 6) * 0.3, -0.2 + k * 3.2, s.z); const sc = 1.2 + k * 2.6; s.sp.scale.set(sc, sc, 1); s.sp.material.opacity = 0.38 * Math.sin(Math.PI * k); } }); // (2026-12-14 물 실사) 김 0.3 → 0.38
   }
   function onsenBamboo() {
     const t0 = [1, 0], ox = -20.5, oz = -91.6;
@@ -3226,7 +3263,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     {
       const bx = -4.4, bz = hf + 3.0;
       fStone.box([bx, 0, bz], t0, 0.9, 0.9, 0.5, 0);
-      const wt = new T.Mesh(new T.CircleGeometry(0.3, 20), new T.MeshStandardMaterial({ color: 0x1c2a34, roughness: 0.05, metalness: 0.3 })); wt.rotation.x = -Math.PI / 2; wt.position.set(bx, 0.505, bz); FG.add(wt);
+      const wt = new T.Mesh(new T.CircleGeometry(0.3, 20), M.water); wt.rotation.x = -Math.PI / 2; wt.position.set(bx, 0.505, bz); /* (2026-12-14 물 실사) 남색 판 → 얕은 물(바닥 비침) */ FG.add(wt);
       const bam = M.bamboo || new T.MeshStandardMaterial({ color: 0x6f8a3c });
       const sp = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 0.9, 8), bam); sp.rotation.z = Math.PI / 2 - 0.15; sp.position.set(bx + 0.7, 0.72, bz); FG.add(sp);
       const post = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.75, 8), bam); post.position.set(bx + 1.1, 0.375, bz); FG.add(post);

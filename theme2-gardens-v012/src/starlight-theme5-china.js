@@ -345,7 +345,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     M.lattice2 = new T.MeshStandardMaterial({ map: latticeTex2(), emissive: 0xffffff, roughness: 0.7 }); M.lattice2.emissiveMap = M.lattice2.map; M.lattice2.emissiveIntensity = 0.55;
     M.earth = new T.MeshStandardMaterial({ map: earthTex(), roughness: 1 });
     M.terra = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true });
-    M.water = new T.MeshStandardMaterial({ color: 0x03090c, roughness: 0.04, metalness: 0, envMapIntensity: 1.7 });
+    M.water = new T.MeshStandardMaterial({ color: 0x03090c, roughness: 0.04, metalness: 0, envMapIntensity: 1.7 }); // 색은 아래 셰이더에서 보는 각도로 정해요 (2026-12-13 실사 물)
     {
       const wn = loadTex(texUrl3('waternormals.jpg'), 1, false);
       M.water.customProgramCacheKey = () => 't5-water';
@@ -362,6 +362,15 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
               vec2 dn=(nA.xy+nB.xy*.8+nC.xy*.35)*k;
               vec3 nw=normalize(vec3(dn.x,1.,dn.y));
               normal=normalize((viewMatrix*vec4(nw,0.)).xyz);
+              // 실사 물 (2026-12-13): 위에서 볼수록 물속 바닥이 비치고, 비스듬히 볼수록 주변 반사(프레넬은 표준 재질의 환경맵 반사)
+              // 바닥은 장면 빛을 받는 색으로만 섞어요 (자체 발광 없음)
+              vec3 vdW=normalize(cameraPosition-vWP);
+              float ndv=clamp(dot(nw,vdW),0.,1.);
+              vec2 cq=vWP.xz*.42+nw.xz*.9;
+              float c1=texture2D(tWN,cq+vec2(wT*.021,wT*.013)).r,c2=texture2D(tWN,cq*1.31+vec2(-wT*.017,wT*.024)).g;
+              float cau=pow(smoothstep(.32,0.,abs(c1-c2)),2.)*smoothstep(60.,8.,wd);
+              vec3 deepC=vec3(.010,.026,.026),botC=vec3(.075,.088,.060)*(.7+1.1*cau);
+              diffuseColor.rgb=mix(deepC,botC,pow(ndv,1.6)*.62);
             }`);
       };
     }
@@ -1269,7 +1278,6 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         gold: new T.MeshStandardMaterial({ color: 0xe2b24e, metalness: 0.95, roughness: 0.24, emissive: 0x2a1804, emissiveIntensity: 0.4 }),
         dark: new T.MeshStandardMaterial({ color: 0x6a4a1c, metalness: 0.85, roughness: 0.4 }),
         panel: new T.MeshStandardMaterial({ color: 0xcfc7ba, roughness: 0.7, metalness: 0 }),
-        water: new T.MeshStandardMaterial({ color: 0x2c4a48, metalness: 0.35, roughness: 0.08, emissive: 0x0a2020, emissiveIntensity: 0.5 }),
       };
     }
     const VM = vatMats, g = new T.Group(); g.position.set(x, 0, z); scene.add(g);
@@ -1306,7 +1314,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const ring = new T.Mesh(new T.TorusGeometry(0.16, 0.03, 10, 32), VM.gold); ring.position.set(0, -0.2, 0.09); ring.rotation.x = -0.18; h.add(ring);
     }
     // 물 (입술 조금 아래)
-    const w = new T.Mesh(new T.CircleGeometry(1.13, 48), VM.water); w.rotation.x = -Math.PI / 2; w.position.y = Y0 + 1.68; g.add(w);
+    const w = new T.Mesh(new T.CircleGeometry(1.13, 48), M.water); w.rotation.x = -Math.PI / 2; w.position.y = Y0 + 1.68; g.add(w); // 항아리 물도 실사 물 재질 (발광 없앰)
     g.traverse((o) => { if (o.isMesh) { o.userData.keep = 1; if (o !== body) { o.castShadow = false; o.receiveShadow = true; } } });
   }
   const rockLumps = [];
