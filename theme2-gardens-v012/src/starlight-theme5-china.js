@@ -4870,35 +4870,103 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         cols: [[-6.05, 0.3], [6.05, 0.3], [-6.05, 3.9], [6.05, 3.9], [-4.5, -5.45], [4.5, -5.45]],
         wins: [[-W / 2 + 0.02, 2.1, Math.PI / 2, 1.7, 1.9, 2.95], [W / 2 - 0.02, 2.1, -Math.PI / 2, 1.7, 1.9, 2.95], [-3.4, D / 2 - 0.02, Math.PI, 1.6, 1.9, 2.95], [3.4, D / 2 - 0.02, Math.PI, 1.6, 1.9, 2.95]] });
       caisson(G, 0, 0.8, H);
-      { const rg = plane(G, 5.0, 3.8, Mm.rug, 0, 0.012, 1.7, -Math.PI / 2); void rg; }
-      // 다보각 (多宝阁): 크기가 다른 칸이 엇갈린 자단 진열장. 칸마다 진열 자리(showSlots) — 실제 사람들이 만든 장난감이 놓임
-      const duobao = (x0, z0, ry, len, H2, rows) => {
+      { const rg = plane(G, 3.6, 3.6, Mm.rug, 0, 0.012, 1.9, -Math.PI / 2); void rg; }
+      // ---- 궁전풍 유리관 재질 (2026-12-13 태현님 요청: 추억 공방 유리관을 테마에 맞게) ----
+      // 진짜 유리 느낌: 투명 + 약한 반사 줄(캔버스) + 깊이 쓰기 끔(휴대폰 부담 적게, transmission 안 씀) · 모서리 빛 띠 · 노란 황실 비단 깔개
+      const T_glass = tex('glassStreak', 256, 256, (g, w, h) => {
+        g.fillStyle = '#b9d3df'; g.fillRect(0, 0, w, h); { const gv = g.createLinearGradient(0, 0, 0, h); gv.addColorStop(0, 'rgba(255,255,255,0.25)'); gv.addColorStop(1, 'rgba(120,160,180,0.2)'); g.fillStyle = gv; g.fillRect(0, 0, w, h); }
+        for (const [x, ww, a] of [[40, 34, 0.55], [92, 10, 0.4], [170, 22, 0.3]]) { const gr = g.createLinearGradient(x, 0, x + ww, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.save(); g.translate(w / 2, h / 2); g.rotate(-0.5); g.translate(-w / 2, -h / 2); g.fillStyle = gr; g.fillRect(x - 60, -h, ww, h * 3); g.restore(); }
+      });
+      const T_silkY = tex('silkYellow', 256, 256, (g, w, h) => { // 황실 비단: 노랑 + 금 구름 · 원 무늬
+        g.fillStyle = '#e8b830'; g.fillRect(0, 0, w, h);
+        for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(255,240,170,${Math.random() * 0.08})`; g.fillRect(Math.random() * w, Math.random() * h, 1, 3); }
+        g.strokeStyle = 'rgba(190,120,20,0.55)'; g.lineWidth = 3;
+        for (const [cx, cy] of [[64, 64], [192, 192], [192, 64], [64, 192]]) { g.beginPath(); g.arc(cx, cy, 26, 0, Math.PI * 2); g.stroke(); for (let a = 0; a < 3; a++) { g.beginPath(); g.arc(cx - 18 + a * 18, cy + 34, 10, Math.PI, 0); g.stroke(); } }
+      }, 1, 1);
+      const T_cloud = tex('cloudPanel', 512, 256, (g, w, h) => { // 자단 받침 앞판: 금 如意 구름무늬
+        g.fillStyle = '#3a1c1a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d8b25c'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20);
+        const cloud = (x, y, s) => { g.save(); g.translate(x, y); g.scale(s, s); g.lineWidth = 6 / s; g.beginPath(); g.arc(0, 0, 22, Math.PI * 0.9, Math.PI * 2.1); g.arc(30, 6, 16, Math.PI * 1.1, Math.PI * 2.2); g.arc(-28, 8, 14, Math.PI * 0.6, Math.PI * 1.9); g.stroke(); g.beginPath(); g.moveTo(-40, 22); g.quadraticCurveTo(0, 40, 44, 22); g.stroke(); g.restore(); };
+        g.strokeStyle = '#e2bf66'; cloud(w / 2, h / 2 - 6, 1.6); cloud(w * 0.18, h / 2, 0.9); cloud(w * 0.82, h / 2, 0.9);
+      });
+      Object.assign(Mm, {
+        glass: std('glassPal', { color: 0xffffff, map: T_glass, emissiveMap: T_glass, emissive: 0x9fc0d0, emissiveIntensity: 0.18, transparent: true, opacity: 0.2, roughness: 0.04, metalness: 0.3, depthWrite: false, side: T.DoubleSide }),
+        glassEdge: std('glassEdge', { color: 0xf4fbff, emissive: 0xd6eeff, emissiveIntensity: 0.9, transparent: true, opacity: 0.8, depthWrite: false, roughness: 0.1 }),
+        silkY: std('silkY', { map: T_silkY, roughness: 0.65, emissive: 0x6a4a08, emissiveIntensity: 0.35 }), cloudP: std('cloudP', { map: T_cloud, roughness: 0.4 }),
+        caseGlow: std('caseGlow', { color: 0xfff1c8, emissive: 0xffd68a, emissiveIntensity: 1.2 }),
+      });
+      // 유리 상자: 너비 w · 깊이 d · 높이 h, 바닥 y0 (그룹 지역 좌표). 붉은 옻칠 기둥 틀 + 금 모서리 + 모서리 빛 + 위 조명 띠
+      const glassBox = (g, w, d, h, y0, opt = {}) => {
+        for (const [x, z, ry, ww] of [[0, d / 2, 0, w], [0, -d / 2, Math.PI, w], [-w / 2, 0, -Math.PI / 2, d], [w / 2, 0, Math.PI / 2, d]]) { if (opt.noBack && z < 0) continue; const p = plane(g, ww, h, Mm.glass, x, y0 + h / 2, z, 0, ry); p.renderOrder = 2; }
+        if (!opt.noTop) { const t = plane(g, w, d, Mm.glass, 0, y0 + h, 0, -Math.PI / 2); t.renderOrder = 2; }
+        const fm = opt.frame || Mm.red, k = 0.045;
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) { if (opt.noBack && sz < 0) continue; box(g, k, h, k, fm, sx * w / 2, y0, sz * d / 2); const c = box(g, 0.09, 0.09, 0.09, Mm.gold, sx * w / 2, y0 + h - 0.045, sz * d / 2); void c; box(g, 0.08, 0.06, 0.08, Mm.gold, sx * w / 2, y0, sz * d / 2);
+          const e = box(g, 0.012, h - 0.1, 0.012, Mm.glassEdge, sx * (w / 2 - 0.03), y0 + 0.05, sz * (d / 2 - 0.03)); e.renderOrder = 3; }
+        for (const sz of [-1, 1]) { if (opt.noBack && sz < 0) continue; box(g, w + k, k, k, fm, 0, y0 + h - k, sz * d / 2); }
+        for (const sx of [-1, 1]) box(g, k, k, d + k, fm, sx * w / 2, y0 + h - k, 0);
+        for (const sz of [-1, 1]) { if (opt.noBack && sz < 0) continue; for (const yy of [y0 + 0.03, y0 + h - 0.06]) { const e = box(g, w - 0.08, 0.012, 0.012, Mm.glassEdge, 0, yy, sz * (d / 2 - 0.02)); e.renderOrder = 3; } }
+        box(g, w - 0.1, 0.02, 0.03, Mm.caseGlow, 0, y0 + h - 0.07, d / 2 - 0.08); // 위 조명 띠 (안쪽 은은한 빛)
+      };
+      // 다보각 (多宝阁): 크기가 다른 칸이 엇갈린 자단 진열장. glass = 앞에 유리문을 단 유리 진열장(칸마다 장난감 진열 자리) / 아니면 도자 · 옥 · 청동 장식
+      const duobao = (x0, z0, ry, len, H2, rows, glass = false) => {
         const g = new T.Group(); g.position.set(x0, 0, z0); g.rotation.y = ry; G.add(g); const dep = 0.5;
         box(g, len + 0.12, 0.22, dep + 0.06, Mm.zitan, 0, 0, 0); box(g, len + 0.16, 0.1, dep + 0.1, Mm.zitan, 0, H2, 0); box(g, len + 0.2, 0.03, dep + 0.12, Mm.gold, 0, H2 + 0.1, 0);
-        const back = plane(g, len, H2 - 0.22, Mm.lacq, 0, 0.22 + (H2 - 0.22) / 2, -dep / 2 + 0.01); void back;
+        { const f = plane(g, len, 0.2, Mm.cloudP, 0, 0.11, dep / 2 + 0.035); setUV(f, len / 1.6, 1); }
+        const back = plane(g, len, H2 - 0.22, glass ? Mm.silkY : Mm.lacq, 0, 0.22 + (H2 - 0.22) / 2, -dep / 2 + 0.01); if (glass) setUV(back, len / 1.2, (H2 - 0.22) / 1.2);
         for (const s of [-1, 1]) box(g, 0.08, H2 - 0.22, dep, Mm.zitan, s * (len / 2 - 0.04), 0.22, 0);
         const rh = (H2 - 0.22) / rows.length; const fwd = [Math.sin(ry), Math.cos(ry)];
         for (let i = 0; i < rows.length; i++) {
           const y0 = 0.22 + i * rh; if (i) { box(g, len - 0.1, 0.05, dep, Mm.zitan, 0, y0 - 0.025, 0); box(g, len - 0.1, 0.012, 0.02, Mm.gold, 0, y0 + 0.02, dep / 2 - 0.01); }
+          if (glass) { const sk = plane(g, len - 0.1, dep - 0.04, Mm.silkY, 0, y0 + 0.004, 0, -Math.PI / 2); setUV(sk, len / 1.2, 0.4); }
           const cuts = rows[i]; let prev = -len / 2;
           for (let k = 0; k <= cuts.length; k++) {
             const u = k < cuts.length ? -len / 2 + cuts[k] * len : len / 2;
             if (k < cuts.length) box(g, 0.05, rh - 0.03, dep, Mm.zitan, u, y0, 0);
             const mid = (prev + u) / 2, wid = u - prev;
-            if (wid > 0.7) { const dk = (i * 5 + k * 3) % 4, dx = -wid / 2 + 0.14, dm = [Mm.porc, Mm.jade, Mm.bronze, Mm.porc][dk]; const d = dk === 2 ? new T.Mesh(new T.CylinderGeometry(0.06, 0.08, 0.16, 12), dm) : new T.Mesh(new T.SphereGeometry(0.075, 14, 10), dm); d.position.set(prev + 0.14 + (dk === 1 ? 0.02 : 0), y0 + 0.09, -0.1); if (dk !== 2) d.scale.y = 1.35; g.add(d); void dx; }
-            if (wid > 0.35) { const wx = x0 + Math.cos(ry) * mid + Math.sin(ry) * 0.02, wz = z0 - Math.sin(ry) * mid + Math.cos(ry) * 0.02; showSlots.push({ x: r.cx + wx, y: ROOM_Y + y0 + 0.01, z: r.cz + wz, max: Math.min(0.42, rh - 0.14, wid - 0.12), ry: Math.atan2(-fwd[0], -fwd[1]) }); }
+            if (glass && wid > 0.35) { const wx = x0 + Math.cos(ry) * mid + Math.sin(ry) * 0.02, wz = z0 - Math.sin(ry) * mid + Math.cos(ry) * 0.02; showSlots.push({ x: r.cx + wx, y: ROOM_Y + y0 + 0.012, z: r.cz + wz, max: Math.min(0.42, rh - 0.16, wid - 0.14), ry: Math.atan2(-fwd[0], -fwd[1]) }); }
+            else if (!glass && wid > 0.35) { // 장식: 칸 가운데 도자 · 옥 · 청동 (재현품 느낌, 글자 없음)
+              const dk = (i * 5 + k * 3) % 4, s = Math.min(1, (rh - 0.1) / 0.6);
+              if (dk === 0) { const v = new T.Mesh(new T.LatheGeometry([[0, 0], [0.08, 0], [0.13, 0.12], [0.14, 0.22], [0.08, 0.36], [0.06, 0.42], [0.09, 0.46]].map(([a, b]) => new T.Vector2(a * s, b * s)), 20), Mm.porc); v.position.set(mid, y0, -0.02); g.add(v); }
+              else if (dk === 1) { const d2 = new T.Mesh(new T.TorusGeometry(0.11 * s, 0.035 * s, 10, 28), Mm.jade); d2.position.set(mid, y0 + 0.16 * s, -0.06); g.add(d2); box(g, 0.12, 0.03, 0.08, Mm.zitan, mid, y0, -0.06); }
+              else if (dk === 2) { const b2 = new T.Group(); b2.position.set(mid, y0, -0.03); g.add(b2); box(b2, 0.24 * s, 0.16 * s, 0.18 * s, Mm.bronze, 0, 0.06 * s, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(b2, 0.015, 0.015, 0.06 * s, 6, Mm.bronze, sx * 0.09 * s, 0, sz * 0.06 * s); for (const sx of [-1, 1]) box(b2, 0.03, 0.06 * s, 0.03, Mm.bronze, sx * 0.08 * s, 0.22 * s, 0); }
+              else { const p2 = new T.Mesh(new T.SphereGeometry(0.12 * s, 18, 12), Mm.porc); p2.scale.y = 1.25; p2.position.set(mid, y0 + 0.15 * s, -0.04); g.add(p2); }
+              if (wid > 0.75) { const v = new T.Mesh(new T.SphereGeometry(0.06, 12, 10), (i + k) % 2 ? Mm.jade : Mm.porc); v.scale.y = 1.35; v.position.set(prev + 0.13, y0 + 0.08, -0.1); g.add(v); }
+            }
             prev = u;
           }
-          // 칸 사이 작은 도자 · 옥 장식 (진열 장난감이 없을 때도 비어 보이지 않게)
-          if (i === rows.length - 1) for (const q of [0.12, 0.88]) { const v = new T.Mesh(new T.SphereGeometry(0.1, 12, 10), q < 0.5 ? Mm.porc : Mm.jade); v.position.set(-len / 2 + q * len, y0 + 0.1, -0.08); v.scale.y = 1.3; g.add(v); }
+        }
+        if (glass) { // 유리문: 위아래 두 짝씩, 자단 문틀 + 금 손잡이
+          const gh = H2 - 0.22, gz = dep / 2 + 0.012, p = plane(g, len - 0.1, gh - 0.02, Mm.glass, 0, 0.22 + gh / 2, gz); p.renderOrder = 2;
+          for (const x of [-len / 2 + 0.05, 0, len / 2 - 0.05]) box(g, 0.05, gh, 0.03, Mm.zitan, x, 0.22, gz + 0.01);
+          for (const y of [0.22, 0.22 + gh / 2 - 0.02, 0.22 + gh - 0.04]) box(g, len - 0.06, 0.04, 0.03, Mm.zitan, 0, y, gz + 0.01);
+          for (const s of [-1, 1]) { const h2 = new T.Mesh(new T.SphereGeometry(0.025, 10, 8), Mm.gold); h2.position.set(s * 0.06, 0.22 + gh * 0.45, gz + 0.04); g.add(h2); }
+          const e = box(g, len - 0.16, 0.015, 0.015, Mm.glassEdge, 0, 0.22 + gh - 0.08, gz - 0.02); e.renderOrder = 3;
+          box(g, len - 0.2, 0.02, 0.03, Mm.caseGlow, 0, H2 - 0.06, dep / 2 - 0.12);
         }
         const rx = Math.abs(Math.cos(ry)) * len / 2 + Math.abs(Math.sin(ry)) * dep / 2, rz = Math.abs(Math.sin(ry)) * len / 2 + Math.abs(Math.cos(ry)) * dep / 2;
         r.rects.push([x0 - rx - 0.05, x0 + rx + 0.05, z0 - rz - 0.05, z0 + rz + 0.05]);
       };
+      // 독립 유리관: 자단 받침(금 구름무늬 앞판 · 네 다리 · 금 발) + 노란 비단 2단 깔개 + 유리 상자 + 금 꼭대기 장식. 장난감 4개(앞 2 · 뒤 2단 2)
+      const vitrine = (x0, z0, ry = 0) => {
+        const g = new T.Group(); g.position.set(x0, 0, z0); g.rotation.y = ry; G.add(g); const w = 1.4, d = 0.9, top = 0.82, gh = 0.95;
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const lg = cyl(g, 0.045, 0.06, 0.3, 10, Mm.zitan, sx * (w / 2 - 0.08), 0.04, sz * (d / 2 - 0.08)); void lg; cyl(g, 0.07, 0.07, 0.04, 10, Mm.gold, sx * (w / 2 - 0.08), 0, sz * (d / 2 - 0.08)); }
+        box(g, w, top - 0.34, d, Mm.zitan, 0, 0.34, 0); box(g, w + 0.08, 0.05, d + 0.08, Mm.zitan, 0, top - 0.05, 0); box(g, w + 0.1, 0.02, d + 0.1, Mm.gold, 0, top - 0.005, 0);
+        for (const [x, z, ry2, ww] of [[0, d / 2 + 0.002, 0, w], [0, -d / 2 - 0.002, Math.PI, w], [-w / 2 - 0.002, 0, -Math.PI / 2, d], [w / 2 + 0.002, 0, Math.PI / 2, d]]) { const f = plane(g, ww - 0.02, top - 0.4, Mm.cloudP, x, 0.34 + (top - 0.4) / 2, z, 0, ry2); setUV(f, ww / 1.4, 1); }
+        box(g, w - 0.06, 0.02, d - 0.06, Mm.silkY, 0, top, 0); box(g, w - 0.1, 0.16, d * 0.44, Mm.silkY, 0, top + 0.02, -d * 0.2);
+        glassBox(g, w - 0.02, d - 0.02, gh, top + 0.015);
+        box(g, w + 0.06, 0.05, d + 0.06, Mm.zitan, 0, top + gh + 0.02, 0); box(g, w + 0.08, 0.02, d + 0.08, Mm.gold, 0, top + gh + 0.07, 0);
+        const fin = new T.Mesh(new T.SphereGeometry(0.06, 14, 10), Mm.gold); fin.position.set(0, top + gh + 0.16, 0); g.add(fin); cyl(g, 0.05, 0.08, 0.06, 12, Mm.gold, 0, top + gh + 0.09, 0);
+        const fw = [Math.sin(ry), Math.cos(ry)], toyRy = Math.atan2(-fw[0], -fw[1]);
+        const put = (lx, ly, lz) => { const wx = x0 + Math.cos(ry) * lx + Math.sin(ry) * lz, wz = z0 - Math.sin(ry) * lx + Math.cos(ry) * lz; showSlots.push({ x: r.cx + wx, y: ROOM_Y + ly, z: r.cz + wz, max: 0.36, ry: toyRy }); };
+        put(-0.33, top + 0.025, 0.2); put(0.33, top + 0.025, 0.2); put(-0.33, top + 0.185, -0.2); put(0.33, top + 0.185, -0.2);
+        const rx = Math.abs(Math.cos(ry)) * w / 2 + Math.abs(Math.sin(ry)) * d / 2, rz = Math.abs(Math.sin(ry)) * w / 2 + Math.abs(Math.cos(ry)) * d / 2;
+        r.rects.push([x0 - rx - 0.06, x0 + rx + 0.06, z0 - rz - 0.06, z0 + rz + 0.06]);
+      };
+      // 진열 순서 = 장난감이 놓이는 순서: 가운데 독립 유리관 → 좌우 유리 진열장. 뒤 큰 다보각은 장식 전용
+      vitrine(-2.45, 0.05, 0.28); vitrine(2.45, 0.05, -0.28); // 입장 화면(휴대폰 세로 포함)에서 양쪽 유리관이 보이게 안쪽으로
       const ROWS = [[0.22, 0.5, 0.78], [0.33, 0.62], [0.18, 0.45, 0.72], [0.3, 0.55, 0.8]];
+      duobao(-W / 2 + 0.3, -3.0, Math.PI / 2, 3.6, 3.1, [[0.5], [0.33, 0.68], [0.5], [0.4]], true);
+      duobao(W / 2 - 0.3, -3.0, -Math.PI / 2, 3.6, 3.1, [[0.5], [0.33, 0.68], [0.5], [0.4]], true);
       duobao(0, -D / 2 + 0.3, 0, 8.0, 3.3, ROWS);
-      duobao(-W / 2 + 0.3, -3.0, Math.PI / 2, 3.6, 3.1, [[0.5], [0.33, 0.68], [0.5], [0.4]]);
-      duobao(W / 2 - 0.3, -3.0, -Math.PI / 2, 3.6, 3.1, [[0.5], [0.33, 0.68], [0.5], [0.4]]);
       // 작업대: 자단 긴 탁자 + 붓걸이 · 벼루 · 비단 두루마리 · 도자 그릇 · 점토 인형
       const bz = -1.4;
       box(G, 3.8, 0.08, 1.2, Mm.zitan, 0, 0.86, bz); box(G, 3.86, 0.025, 1.26, Mm.gold, 0, 0.94, bz);
@@ -4941,7 +5009,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     ovRoom = false;
     const r = ROOMS[id]; inside = id; roomRoot.visible = true;
     for (const k in ROOMS) if (ROOMS[k].G) ROOMS[k].G.visible = k === id;
-    const [ex, ez] = atCounter ? [-0.95, r.counterZ + 1.75] : r.entry; player.x = r.cx + ex; player.z = r.cz + ez; player.y = ROOM_Y; camInit = false;
+    let [ex, ez] = atCounter ? [-0.95, r.counterZ + 1.75] : r.entry; if (id === 'shop' && innerWidth / Math.max(1, innerHeight) < 0.8) { ex *= 0.45; ez = Math.max(ez, 2.3); } // 휴대폰 세로: 양쪽 유리관이 다 보이게 가운데 쪽에서 입장
+    player.x = r.cx + ex; player.z = r.cz + ez; player.y = ROOM_Y; camInit = false;
     setLook(Math.atan2(ex, -(r.counterZ - 0.9 - ez)) * 0.85, 0.04); if (playerTag) playerTag.visible = false; // 비스듬히 서서 카운터 뒤 직원이 가리지 않게
     visitor?.restoreState?.({ heading: Math.PI, phase: 0 }, player);
     const bar = roomBarEl(); roomBarLang = -1; roomBarText(); bar.classList.add('is-on');
@@ -5007,7 +5076,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       else camera.lookAt(lx, ly, lz);
       const zoom = Math.max(0.65, Math.min(2.2, Number(getZoom?.()) || 1));
       const zf = Math.max(26, Math.min(82, 61 / zoom));
-      const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, 0.65 / camera.aspect)) * 180 / Math.PI;
+      const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, (inside ? 0.8 : 0.65) / camera.aspect)) * 180 / Math.PI; // 실내 세로 화면: 양옆 유리관이 보이게 조금 더 넓게
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     }
     if (ov) { // 안내데스크 지도 보기: 화면 카메라만 목표 위치로 부드럽게 이동

@@ -63,7 +63,7 @@ const MSG = {
   offer: ["💐 헌화대: 꽃 · 맑은 물 · 아이가 좋아하던 간식을 올려 두는 곳이에요.","💐 Offering stand: flowers, fresh water and your pet’s favorite treats.","💐 献花台:花・きれいな水・子が好きだったおやつを供える場所です。","💐 献花台：摆放鲜花、清水和毛孩子爱吃的零食。","💐 獻花台：擺放鮮花、清水和毛孩子愛吃的零食。","💐 Ofrenda: flores, agua fresca y los premios favoritos de tu mascota.","💐 Offrandes : fleurs, eau fraîche et friandises préférées de votre compagnon.","💐 Opfergaben: Blumen, frisches Wasser und die Lieblingsleckerlis deines Tiers.","💐 Bàn dâng hoa: hoa, nước sạch và món ăn vặt bé yêu thích."],
   tsukubai: ["💧 쓰쿠바이: 들어가기 전에 손을 씻고 마음을 가다듬는 돌 물그릇이에요.","💧 Tsukubai: a stone basin to rinse your hands and calm your heart before entering.","💧 つくばい:入る前に手を清め、心を整える石の手水鉢です。","💧 蹲踞：进去前洗手、静心的石水钵。","💧 蹲踞：進去前洗手、靜心的石水缽。","💧 Tsukubai: una pila de piedra para lavarse las manos y serenarse antes de entrar.","💧 Tsukubai : une vasque de pierre pour se laver les mains et s’apaiser avant d’entrer.","💧 Tsukubai: ein Steinbecken, um vor dem Eintreten die Hände zu waschen und zur Ruhe zu kommen.","💧 Tsukubai: chậu đá để rửa tay và tĩnh tâm trước khi vào."],
   niche: [(n) => `🏮 ${n.label} (${n.id}) · 빈 자리`, (n) => `🏮 ${n.labelEn} (${n.id}) · Available`, (n) => `🏮 ${n.labelEn} (${n.id}) · 空き`, (n) => `🏮 ${n.labelEn} (${n.id}) · 空位`, (n) => `🏮 ${n.labelEn} (${n.id}) · 空位`, (n) => `🏮 ${n.labelEn} (${n.id}) · Libre`, (n) => `🏮 ${n.labelEn} (${n.id}) · Libre`, (n) => `🏮 ${n.labelEn} (${n.id}) · Frei`, (n) => `🏮 ${n.labelEn} (${n.id}) · Còn trống`],
-  showHint: ['🧸 공방에서 장난감을 만들면 이 진열 선반에 전시돼요.', '🧸 Toys you make in the workshop are displayed on these shelves.', '🧸 工房で作ったおもちゃはこの飾り棚に展示されます。', '🧸 在工坊制作的玩具会陈列在这些展示架上。', '🧸 在工坊製作的玩具會陳列在這些展示架上。', '🧸 Los juguetes que hagas en el taller se exhiben en estos estantes.', '🧸 Les jouets créés à l’atelier sont exposés sur ces étagères.', '🧸 In der Werkstatt gemachte Spielzeuge werden in diesen Regalen ausgestellt.', '🧸 Đồ chơi làm ở xưởng sẽ được trưng bày trên các kệ này.'],
+  showHint: ['🧸 공방에서 만든 장난감은 이 유리 진열장에 전시돼요.', '🧸 Toys made in the workshop are displayed in these glass cases.', '🧸 工房で作ったおもちゃはこのガラスケースに展示されます。', '🧸 在工坊制作的玩具会展示在这些玻璃展柜里。', '🧸 在工坊製作的玩具會展示在這些玻璃展櫃裡。', '🧸 Los juguetes hechos en el taller se exhiben en estas vitrinas.', '🧸 Les jouets créés à l’atelier sont exposés dans ces vitrines.', '🧸 In der Werkstatt gemachte Spielzeuge werden in diesen Glasvitrinen ausgestellt.', '🧸 Đồ chơi làm ở xưởng được trưng bày trong các tủ kính này.'],
   deer: ['🦌 사슴: 공원에서 쉬고 있는 사슴이에요. 살며시 다가가 보세요.', '🦌 Deer: resting in the park. Approach gently.', '🦌 鹿:公園で休んでいる鹿です。そっと近づいてみて。', '🦌 鹿：在公园里休息的小鹿，轻轻靠近吧。', '🦌 鹿：在公園裡休息的小鹿，輕輕靠近吧。', '🦌 Ciervo: descansa en el parque. Acércate con calma.', '🦌 Cerf : il se repose dans le parc. Approchez doucement.', '🦌 Hirsch: ruht im Park. Nähere dich sanft.', '🦌 Hươu: đang nghỉ trong công viên. Hãy nhẹ nhàng lại gần.'],
 };
 const WALL_KO = { W: '서쪽 벽', N: '북쪽 벽', E: '동쪽 벽', S: '남쪽 벽', I: '가운데 봉안장' };
@@ -4737,11 +4737,49 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       };
       const k3 = (i) => (i % 3 === 0 ? M2.celadon : i % 3 === 1 ? M2.clay : std('kiseto', { color: 0xc9a868, roughness: 0.35 }));
       let decorN = 0;
-      const shelf = (x, z, len, ry, levels, decorAt = () => false) => {
+
+      // ---- 일본 공예관풍 유리관 (2026-12-13): 옻칠 받침 + 히노키 틀 + 금박 가장자리 · 금속 모서리 장식(가나모노) + 투명 유리(약한 반사 줄 · 가장자리 빛) + 쪽빛/금 비단 깔개 + 안쪽 은은한 빛
+      // 휴대폰 성능: 유리 = MeshStandard transparent + depthWrite false (transmission 안 씀), 안쪽 빛은 발광 띠(실제 조명 추가 없음)
+      const glassM = new T.MeshStandardMaterial({ color: 0xd6ecf2, transparent: true, opacity: 0.11, roughness: 0.04, metalness: 0.15, depthWrite: false, side: T.DoubleSide });
+      const streakT = tex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); const gr = g.createLinearGradient(0, h, w, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.36, 'rgba(255,255,255,0)'); gr.addColorStop(0.42, 'rgba(255,255,255,0.55)'); gr.addColorStop(0.47, 'rgba(255,255,255,0.08)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.3)'); gr.addColorStop(0.6, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+      const streakM = new T.MeshBasicMaterial({ map: streakT, transparent: true, opacity: 0.32, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
+      const edgeM = std('glassEdge', { color: 0xf4fbff, emissive: 0xe8f6ff, emissiveIntensity: 0.55, roughness: 0.2, transparent: true, opacity: 0.55, depthWrite: false });
+      const innerM = std('caseLed', { color: 0xfff4dc, emissive: 0xffe0b0, emissiveIntensity: 1.6 });
+      const kana = std('kanamono', { color: 0xc89b3c, metalness: 0.85, roughness: 0.28 });
+      const silkT = (base, line) => tex(256, 256, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); g.strokeStyle = line; g.lineWidth = 2; for (let y = 0; y < h + 32; y += 32) for (let x = 0; x < w + 32; x += 32) { const ox = (y / 32) % 2 ? 16 : 0; for (const rr of [14, 9, 4]) { g.beginPath(); g.arc(x + ox, y, rr, Math.PI, 0); g.stroke(); } } }, 3, 3);
+      const silkAi = std('silkAi', { map: silkT('#1d2f57', 'rgba(170,150,90,0.35)'), color: 0xffffff, roughness: 0.85, emissive: 0x0c1428, emissiveIntensity: 0.6 });
+      const silkKin = std('silkKin', { map: silkT('#b8903e', 'rgba(255,236,180,0.45)'), color: 0xffffff, roughness: 0.55, metalness: 0.3, emissive: 0x3a2a08, emissiveIntensity: 0.5 });
+      const glassPane = (P, w, h, x, y, z, ry = 0, rx = 0) => { const a = plane(P, w, h, glassM, x, y, z, ry, rx); a.renderOrder = 5; const s = plane(P, w * 0.98, h * 0.98, streakM, x, y, z, ry, rx); s.renderOrder = 6; return a; };
+      // 가운데 독립 유리관: 받침(옻칠 · 금 띠 · 히노키 걸레받이) + 비단 깔개 + 유리 상자(히노키 기둥 · 옻칠 위 테 · 금 가장자리 · 가나모노)
+      const vitrine = (x, z, w, d, silk, ry = 0) => {
+        const P = new T.Group(); P.position.set(x, 0, z); P.rotation.y = ry; G.add(P);
+        const bh = 0.8, gh = 0.8, y0 = bh + 0.02;
+        box(P, w + 0.04, 0.09, d + 0.04, M2.hinoki, 0, 0, 0, 1); box(P, w + 0.1, bh - 0.09, d + 0.1, M2.lacq, 0, 0.09, 0);
+        box(P, w + 0.13, 0.03, d + 0.13, M2.gold, 0, bh - 0.03, 0); box(P, w + 0.11, 0.015, d + 0.11, M2.gold, 0, 0.14, 0);
+        for (const sx of [-1, 1]) box(P, 0.012, bh - 0.3, 0.012, M2.gold, sx * (w / 2 + 0.056), 0.18, d / 2 + 0.056), box(P, 0.012, bh - 0.3, 0.012, M2.gold, sx * (w / 2 + 0.056), 0.18, -d / 2 - 0.056);
+        box(P, w, 0.02, d, silk, 0, bh, 0);
+        // 유리 (앞 · 뒤 · 옆 · 위)
+        glassPane(P, w, gh, 0, y0 + gh / 2, d / 2); glassPane(P, w, gh, 0, y0 + gh / 2, -d / 2, Math.PI);
+        glassPane(P, d, gh, w / 2, y0 + gh / 2, 0, Math.PI / 2); glassPane(P, d, gh, -w / 2, y0 + gh / 2, 0, -Math.PI / 2);
+        glassPane(P, w, d, 0, y0 + gh, 0, 0, -Math.PI / 2);
+        // 틀: 히노키 기둥 + 위 옻칠 테 + 금 가장자리 + 유리 가장자리 빛
+        for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { box(P, 0.035, gh, 0.035, M2.hinoki, sx * w / 2, y0, sz * d / 2); box(P, 0.07, 0.07, 0.07, kana, sx * w / 2, y0 + gh - 0.02, sz * d / 2); box(P, 0.06, 0.05, 0.06, kana, sx * w / 2, y0 - 0.01, sz * d / 2); }
+        for (const sz of [-1, 1]) { box(P, w + 0.04, 0.04, 0.04, M2.lacq, 0, y0 + gh - 0.02, sz * d / 2); box(P, w + 0.05, 0.01, 0.045, M2.gold, 0, y0 + gh + 0.02, sz * d / 2); box(P, w - 0.04, 0.006, 0.006, edgeM, 0, y0 + 0.01, sz * (d / 2 + 0.004)); }
+        for (const sx of [-1, 1]) { box(P, 0.04, 0.04, d + 0.04, M2.lacq, sx * w / 2, y0 + gh - 0.02, 0); box(P, 0.045, 0.01, d + 0.05, M2.gold, sx * w / 2, y0 + gh + 0.02, 0); box(P, 0.006, gh - 0.06, 0.006, edgeM, sx * (w / 2 - 0.02), y0 + 0.03, d / 2 + 0.004); }
+        // 안쪽 은은한 빛: 위 테 안쪽 발광 띠
+        for (const sz of [-1, 1]) box(P, w - 0.12, 0.012, 0.025, innerM, 0, y0 + gh - 0.06, sz * (d / 2 - 0.05));
+        G.updateMatrixWorld(true); P.updateMatrixWorld(true);
+        const v = new T.Vector3(), cols = Math.max(2, Math.round(w / 0.62));
+        for (const [row, dz] of [[0, d * 0.2], [1, -d * 0.2]]) for (let c = 0; c < cols - row; c++) { v.set(-w / 2 + (c + 0.5 + row * 0.5) * w / cols, bh + 0.02, dz).applyMatrix4(P.matrixWorld); showSlots.push({ x: v.x, y: v.y, z: v.z, max: 0.42, ry }); }
+        r.rects.push([x - w / 2 - 0.12, x + w / 2 + 0.12, z - d / 2 - 0.12, z + d / 2 + 0.12]);
+        return P;
+      };
+      vitrine(-3.7, 0.5, 1.9, 0.86, silkAi); vitrine(3.7, 0.5, 1.9, 0.86, silkKin);
+      const shelf = (x, z, len, ry, levels, decorAt = () => false, glass = null) => {
         const P = new T.Group(); P.position.set(x, 0, z); P.rotation.y = ry; G.add(P);
         const dep = 0.5, hh = 2.6;
         box(P, len, 0.14, dep, M2.lacq, 0, 0, 0); box(P, len, 0.06, dep + 0.04, M2.lacq, 0, hh, 0);
-        box(P, len, hh, 0.04, std('shelfBack', { map: hinokiT, color: 0xb58a5c, roughness: 0.6 }), 0, 0, -dep / 2 + 0.02, 1);
+        box(P, len, hh, 0.04, glass || std('shelfBack', { map: hinokiT, color: 0xb58a5c, roughness: 0.6 }), 0, 0, -dep / 2 + 0.02, glass ? 0 : 1);
         const cols = Math.max(2, Math.round(len / 0.9));
         for (let c = 0; c <= cols; c++) box(P, 0.05, hh, dep, M2.hinoki, -len / 2 + c * len / cols, 0, 0, 1);
         const slots = [];
@@ -4750,17 +4788,25 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           box(P, len, 0.035, dep, M2.hinoki, 0, y, 0, 1);
           box(P, len, 0.012, 0.012, M2.gold, 0, y + 0.035, dep / 2 - 0.01);
           if (k) box(P, len - 0.1, 0.012, 0.03, std('ledStrip', { color: 0xfff0d0, emissive: 0xffd9a0, emissiveIntensity: 1.4 }), 0, y - 0.03, dep / 2 - 0.06);
-          for (let c = 0; c < cols; c++) { const lx = -len / 2 + (c + 0.5) * len / cols; if (decorAt(k, c, cols)) decor(P, decorN++, lx, y + 0.035, 0.02, (hh - 0.24) / levels - 0.12); else slots.push([lx, y + 0.035, 0.02]); }
+          for (let c = 0; c < cols; c++) { const lx = -len / 2 + (c + 0.5) * len / cols; const dA = decorAt(k, c, cols); if (dA === 'skip') continue; if (glass) box(P, len / cols - 0.06, 0.006, dep - 0.08, glass, lx, y + 0.035, -0.02); if (dA) decor(P, decorN++, lx, y + 0.035, 0.02, (hh - 0.24) / levels - 0.12); else slots.push([lx, y + 0.035, 0.02]); }
+        }
+        if (glass) { // 유리문: 칸마다 유리 + 금 문틀 + 가나모노 + 위 안쪽 발광 띠
+          const gw = len / cols, zf = dep / 2 + 0.015;
+          for (let c = 0; c < cols; c++) { const cx = -len / 2 + (c + 0.5) * gw; glassPane(P, gw - 0.06, hh - 0.2, cx, 0.14 + (hh - 0.2) / 2, zf); for (const sy of [0.15, hh - 0.08]) for (const sx of [-1, 1]) box(P, 0.06, 0.05, 0.02, kana, cx + sx * (gw / 2 - 0.06), sy, zf + 0.01); box(P, 0.012, hh - 0.3, 0.02, edgeM, cx + gw / 2 - 0.05, 0.2, zf); box(P, 0.02, 0.1, 0.03, kana, cx + (c % 2 ? -1 : 1) * (gw / 2 - 0.1), hh * 0.5, zf + 0.02); }
+          for (let c = 0; c <= cols; c++) box(P, 0.03, hh - 0.1, 0.03, M2.gold, -len / 2 + c * gw, 0.12, zf);
+          for (const sy of [0.12, hh - 0.06]) box(P, len, 0.03, 0.035, M2.gold, 0, sy, zf);
+          box(P, len - 0.1, 0.012, 0.03, innerM, 0, hh - 0.1, dep / 2 - 0.08);
         }
         G.updateMatrixWorld(true); P.updateMatrixWorld(true);
         const v = new T.Vector3();
         for (const [lx, ly, lz] of slots) { v.set(lx, ly, lz).applyMatrix4(P.matrixWorld); showSlots.push({ x: v.x, y: v.y, z: v.z, max: Math.min(0.42, (hh - 0.24) / levels - 0.12), ry }); }
         return P;
       };
-      shelf(0, -D / 2 + 0.3, W - 3.2, 0, 4, (k, c) => k === 3 || (k === 2 && c % 3 === 1));
+      shelf(0, -D / 2 + 0.3, 6.0, 0, 4, () => false, silkAi);
+      for (const s of [-1, 1]) shelf(s * 4.7, -D / 2 + 0.3, 3.4, 0, 4, (k, c) => ((k + c + (s > 0 ? 1 : 0)) % 3 === 2 ? 'skip' : true));
       for (let k = 0; k < 7; k++) { const x = -5.4 + k * 1.8; lathe(G, [[0, 0], [0.1, 0], [0.16, 0.12], [0.15, 0.3], [0.09, 0.4], [0.1, 0.44]], k % 3 === 0 ? M2.celadon : k % 3 === 1 ? M2.clay : M2.lacq, x, 2.66, -D / 2 + 0.3, 1 + (k % 2) * 0.25); }
-      shelf(-W / 2 + 0.3, -1.2, 5.0, Math.PI / 2, 3, (k, c) => k === 2 || (c + k) % 2 === 0);
-      shelf(W / 2 - 0.3, -1.2, 5.0, -Math.PI / 2, 3, (k, c) => k === 2 || (c + k) % 2 === 1);
+      shelf(-W / 2 + 0.3, -1.2, 5.0, Math.PI / 2, 3, () => false, silkKin);
+      shelf(W / 2 - 0.3, -1.2, 5.0, -Math.PI / 2, 3, () => false, silkKin);
       r.rects.push([-(W - 3.2) / 2, (W - 3.2) / 2, -D / 2, -D / 2 + 0.6], [-W / 2, -W / 2 + 0.6, -3.8, 1.4], [W / 2 - 0.6, W / 2, -3.8, 1.4]);
       // 뒤 구석: 노렌 걸린 작업실 문 (장식) — 양쪽
       for (const s of [-1, 1]) { const x = s * (W / 2 - 0.85); box(G, 1.2, 0.1, 0.12, M2.lacq, x, 2.3, -D / 2 + 0.08); plane(G, 1.1, 2.25, std('backDoor', { color: 0x2a1a10, roughness: 0.9 }), x, 1.13, -D / 2 + 0.04, 0); plane(G, 1.0, 0.9, M2.noren, x, 1.82, -D / 2 + 0.12, 0); }

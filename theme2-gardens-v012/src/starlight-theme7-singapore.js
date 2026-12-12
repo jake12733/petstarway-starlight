@@ -8038,33 +8038,80 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const lidG = new T.LatheGeometry([[0, 0.31], [0.04, 0.3], [0.03, 0.285], [0.12, 0.27], [0.11, 0.255], [0, 0.255]].map(([a, b]) => new T.Vector2(a, b)), 24);
       const kamcheng = (P, x, y, z, s = 1) => { const k = new T.Group(); k.position.set(x, y, z); k.scale.setScalar(s); P.add(k); k.add(new T.Mesh(kamG, kamM)); k.add(new T.Mesh(lidG, mat.brass)); const kn = new T.Mesh(new T.SphereGeometry(0.03, 10, 8), mat.brass); kn.position.y = 0.32; k.add(kn); };
       const orchid = (P, x, y, z) => { const v = new T.Mesh(new T.CylinderGeometry(0.06, 0.05, 0.2, 16), mat.pot); v.position.set(x, y + 0.1, z); P.add(v); for (let k = 0; k < 2; k++) { const st = new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 0.42, 4), mat.leaf); st.position.set(x + (k - 0.5) * 0.06, y + 0.4, z); st.rotation.z = (k - 0.5) * 0.25; P.add(st); for (let q = 0; q < 4; q++) { const f = new T.Mesh(new T.SphereGeometry(0.035, 8, 6), new T.MeshStandardMaterial({ color: q % 2 ? 0xf6d4ea : 0xffffff, roughness: 0.6 })); f.scale.set(1.3, 0.6, 1); f.position.set(x + (k - 0.5) * 0.12 + q * 0.025 * (k ? 1 : -1), y + 0.5 + q * 0.06, z + 0.02); P.add(f); } } };
-      const cab = (lx0, lz0, along, len, dep, shelves, per, face) => {
-        const g = new T.Group(); g.position.set(lx0, 0, lz0); g.rotation.y = face; G.add(g);
-        ub(g, len, 0.32, dep, mat.mahog, 0, 0.16, 0); ub(g, len + 0.08, 0.14, dep + 0.08, mat.mahog, 0, 2.48, 0); ub(g, len + 0.12, 0.04, dep + 0.12, mat.brass, 0, 2.56, 0);
-        ub(g, len, 2.2, 0.06, silkM, 0, 1.42, -dep / 2 + 0.03, 1 / 1.1);
-        for (const e of [-1, 1]) ub(g, 0.08, 2.2, dep, mat.mahog, e * (len / 2 - 0.04), 1.42, 0);
-        const fwd = new T.Vector3(Math.sin(face), 0, Math.cos(face));
-        for (let k = 0; k < shelves; k++) {
-          const sy = 0.32 + k * (2.0 / shelves);
-          ub(g, len - 0.1, 0.03, dep - 0.08, mat.marbleTop, 0, sy, 0);
-          ub(g, len - 0.14, 0.02, 0.02, mat.lamp, 0, sy + 2.0 / shelves - 0.06, -dep / 2 + 0.1);
-          for (let q = 0; q < per; q++) { const off = -len / 2 + (q + 0.5) * len / per; const wx = r.cx + lx0 + Math.cos(face) * off, wz = r.cz + lz0 - Math.sin(face) * off; showSlots.push({ x: wx, y: ROOM_Y + sy + 0.03, z: wz, max: Math.min(0.42, 2.0 / shelves - 0.12), ry: face }); }
-        }
-        const gl = new T.Mesh(new T.PlaneGeometry(len - 0.1, 2.12), M.glass); gl.position.set(0, 1.4, dep / 2 + 0.01); g.add(gl);
-        // 진열장 위: 캄쳉 항아리 · 난초 화병 · 자수 천 러너
-        { const nJ = Math.max(2, Math.round(len / 1.8)); ub(g, len - 0.2, 0.012, dep - 0.1, embM, 0, 2.587, 0);
-          for (let q = 0; q < nJ; q++) { const off = -len / 2 + (q + 0.5) * len / nJ; if (q % 2 === 0) kamcheng(g, off, 2.59, 0, 0.9 + (q % 3) * 0.12); else orchid(g, off, 2.59, 0); } }
-        for (let q = 1; q < 3; q++) ub(g, 0.03, 2.12, 0.03, mat.brass, -len / 2 + q * len / 3, 1.4, dep / 2 + 0.015);
-        const hx = Math.abs(Math.cos(face)) > 0.5 ? len / 2 : dep / 2, hz = Math.abs(Math.cos(face)) > 0.5 ? dep / 2 : len / 2;
-        r.rects.push([lx0 - hx - 0.05, lx0 + hx + 0.05, lz0 - hz - 0.05, lz0 + hz + 0.05]);
-        void fwd;
+      // (2026-12-13 태현님 요청) 콜로니얼 · 페라나칸풍 유리관: 페라나칸 타일 받침 + 마호가니 틀 + 황동 모서리 · 손잡이 + 코니스/아치 상단
+      // 유리는 가벼운 투명 재질(transparent + depthWrite false) + 가장자리 빛 · 비스듬한 반사 띠로 진짜 유리처럼. 안은 붉은 자수 비단 깔개 + 선반 아래 은은한 등
+      const glassM = new T.MeshStandardMaterial({ color: 0xeaf6ff, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.13, depthWrite: false, side: T.DoubleSide });
+      const edgeM = new T.MeshBasicMaterial({ color: 0xe8f6ff, transparent: true, opacity: 0.55, depthWrite: false });
+      const shineT = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); for (const [x, wd, a] of [[0.18, 0.1, 0.5], [0.34, 0.04, 0.35], [0.7, 0.07, 0.3]]) { const gr = g.createLinearGradient(w * x - w * wd, 0, w * x + w * wd, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,' + a + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.save(); g.translate(w / 2, h / 2); g.rotate(-0.5); g.translate(-w / 2, -h / 2); g.fillStyle = gr; g.fillRect(-w, -h, w * 3, h * 3); g.restore(); } });
+      shineT.wrapS = shineT.wrapT = T.ClampToEdgeWrapping;
+      const shineM = new T.MeshBasicMaterial({ map: shineT, transparent: true, opacity: 0.32, depthWrite: false, blending: T.AdditiveBlending });
+      const innerM = new T.MeshStandardMaterial({ color: 0xffe2b8, emissive: 0xffc98a, emissiveIntensity: 1.4, roughness: 0.5 });
+      const cushM = new T.MeshStandardMaterial({ map: silkT, roughness: 0.6, emissive: 0x3a0a10, emissiveIntensity: 0.45 });
+      // 유리판 (w × h) + 테두리 빛 + 반사 띠
+      const pane = (P, w, h, x, y, z, ry = 0) => {
+        const q = new T.Group(); q.position.set(x, y, z); q.rotation.y = ry; P.add(q);
+        q.add(new T.Mesh(new T.PlaneGeometry(w, h), glassM));
+        const sh = new T.Mesh(new T.PlaneGeometry(w, h), shineM); sh.position.z = 0.002; q.add(sh);
+        for (const [ew, eh, ex, ey] of [[w, 0.012, 0, h / 2 - 0.006], [w, 0.012, 0, -h / 2 + 0.006], [0.012, h, -w / 2 + 0.006, 0], [0.012, h, w / 2 - 0.006, 0]]) { const e = new T.Mesh(new T.PlaneGeometry(ew, eh), edgeM); e.position.set(ex, ey, 0.003); q.add(e); }
+        return q;
       };
-      cab(0, -D / 2 + 0.4, 'x', 7.0, 0.62, 4, 7, 0);
-      // 진열장 옆 바닥: 큰 캄쳉 항아리 한 쌍 + 자수 병풍 느낌의 걸개
+      const tileBase = (P, w, d, h) => { ub(P, w + 0.06, 0.06, d + 0.06, mat.mahogD, 0, 0.03, 0); ub(P, w, h - 0.1, d, M.tileSG, 0, 0.06 + (h - 0.1) / 2, 0, 1 / Math.max(0.2, h - 0.1)); ub(P, w + 0.08, 0.05, d + 0.08, mat.mahog, 0, h - 0.015, 0); ub(P, w + 0.1, 0.018, d + 0.1, mat.brass, 0, h + 0.018, 0); };
+      const brassCap = (P, x, y, z, s = 0.07) => ub(P, s, s, s, mat.brass, x, y, z);
+      // 벽 유리관 (len × dep, 높이 2.35) — 앞 · 옆 유리, 뒤 비단, 선반마다 비단 깔개 + 아래 등, 위 코니스 (+ arch면 아치 박공)
+      const cab = (lx0, lz0, len, dep, shelves, per, face, arch) => {
+        const g = new T.Group(); g.position.set(lx0, 0, lz0); g.rotation.y = face; G.add(g);
+        const BH = 0.42, top = BH + 1.95, iw = len - 0.16;
+        tileBase(g, len, dep, BH);
+        ub(g, iw, top - BH, 0.04, silkM, 0, (BH + top) / 2, -dep / 2 + 0.05, 1 / 1.1);
+        for (const ex of [-1, 1]) for (const ez of [-1, 1]) { ub(g, 0.07, top - BH, 0.07, mat.mahog, ex * (len / 2 - 0.035), (BH + top) / 2, ez * (dep / 2 - 0.035)); brassCap(g, ex * (len / 2 - 0.035), BH + 0.06, ez * (dep / 2 - 0.035), 0.085); brassCap(g, ex * (len / 2 - 0.035), top - 0.05, ez * (dep / 2 - 0.035), 0.085); }
+        const nd = Math.max(2, Math.round(len / 1.2));
+        for (let q = 1; q < nd; q++) { const x = -len / 2 + (q * len) / nd; ub(g, 0.045, top - BH, 0.045, mat.mahog, x, (BH + top) / 2, dep / 2 - 0.025); for (const s of [-1, 1]) cyl(g, 0.012, 0.012, 0.22, mat.brass, x + s * 0.05, BH + 0.95, dep / 2 + 0.012, 8); }
+        for (let q = 0; q < nd; q++) { const x0 = -len / 2 + (q * len) / nd, x1 = x0 + len / nd; pane(g, x1 - x0 - 0.06, top - BH - 0.06, (x0 + x1) / 2, (BH + top) / 2, dep / 2 - 0.02); }
+        for (const ex of [-1, 1]) pane(g, dep - 0.12, top - BH - 0.06, ex * (len / 2 - 0.02), (BH + top) / 2, 0, ex * Math.PI / 2);
+        for (let k = 0; k < shelves; k++) {
+          const sy = BH + 0.02 + k * ((top - BH) / shelves), sh = (top - BH) / shelves;
+          ub(g, iw, 0.025, dep - 0.1, mat.mahogD, 0, sy, 0); ub(g, iw - 0.02, 0.012, dep - 0.14, cushM, 0, sy + 0.018, 0.01, 1 / 0.5);
+          ub(g, iw - 0.06, 0.016, 0.03, innerM, 0, sy + sh - 0.05, dep / 2 - 0.12);
+          if (k) ub(g, iw, 0.012, 0.018, mat.brass, 0, sy + 0.012, dep / 2 - 0.06);
+          for (let q = 0; q < per; q++) { const off = -iw / 2 + (q + 0.5) * iw / per; const wx = r.cx + lx0 + Math.cos(face) * off, wz = r.cz + lz0 - Math.sin(face) * off; showSlots.push({ x: wx, y: ROOM_Y + sy + 0.026, z: wz, max: Math.min(0.4, sh - 0.14), ry: face }); }
+        }
+        ub(g, len, 0.04, dep, mat.mahogD, 0, top, 0);
+        ub(g, len + 0.1, 0.1, dep + 0.1, mat.mahog, 0, top + 0.07, 0); ub(g, len + 0.18, 0.025, dep + 0.18, mat.brass, 0, top + 0.13, 0); ub(g, len + 0.24, 0.09, dep + 0.22, mat.mahog, 0, top + 0.185, 0);
+        let decoY = top + 0.23;
+        if (arch) { // 가운데 아치 박공 (마호가니 + 금 테 + 페라나칸 꽃 메달)
+          const aw = Math.min(1.05, len * 0.3), s = new T.Shape(); s.moveTo(-aw, 0); s.lineTo(-aw, 0.12); s.absarc(0, 0.12, aw, Math.PI, 0, true); s.lineTo(aw, 0); s.lineTo(-aw, 0);
+          const pg = new T.Mesh(new T.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: false, curveSegments: 24 }), mat.mahogD); pg.position.set(0, top + 0.23, dep / 2 - 0.1); g.add(pg);
+          const rim = new T.Mesh(new T.TorusGeometry(aw - 0.06, 0.022, 8, 40, Math.PI), mat.brass); rim.position.set(0, top + 0.35, dep / 2 - 0.01); g.add(rim);
+          const md = new T.Mesh(new T.CircleGeometry(0.22, 24), new T.MeshStandardMaterial({ map: kamT, roughness: 0.3, emissive: 0x2a1006, emissiveIntensity: 0.4 })); md.position.set(0, top + 0.6, dep / 2 - 0.015); g.add(md);
+          const mr = new T.Mesh(new T.TorusGeometry(0.23, 0.025, 8, 32), mat.brass); mr.position.copy(md.position); g.add(mr);
+        }
+        // 유리관 밖 장식: 위 자수 러너 + 캄쳉 항아리 · 난초 (아치 박공 앞은 비움)
+        { ub(g, len - 0.1, 0.012, dep, embM, 0, decoY, 0); const nJ = Math.max(2, Math.round(len / 1.8));
+          for (let q = 0; q < nJ; q++) { const off = -len / 2 + (q + 0.5) * len / nJ; if (arch && Math.abs(off) < Math.min(1.05, len * 0.3) + 0.2) continue; if (q % 2 === 0) kamcheng(g, off, decoY + 0.006, -0.05, 0.9 + (q % 3) * 0.12); else orchid(g, off, decoY + 0.006, -0.05); } }
+        const hx = Math.abs(Math.cos(face)) > 0.5 ? len / 2 : dep / 2, hz = Math.abs(Math.cos(face)) > 0.5 ? dep / 2 : len / 2;
+        r.rects.push([lx0 - hx - 0.08, lx0 + hx + 0.08, lz0 - hz - 0.08, lz0 + hz + 0.08]);
+      };
+      // 가운데 독립 유리관 (박물관 쇼케이스형): 타일 받침대 + 유리 상자 + 황동 모서리 + 비단 방석 + 위 안쪽 등
+      const vitrine = (lx, lz, face = 0) => {
+        const g = new T.Group(); g.position.set(lx, 0, lz); g.rotation.y = face; G.add(g);
+        const w = 0.82, BH = 0.92, GH = 0.72, top = BH + GH;
+        { ub(g, w + 0.16, 0.08, w + 0.16, mat.mahogD, 0, 0.04, 0); ub(g, w, BH - 0.2, w, M.tileSG, 0, 0.08 + (BH - 0.2) / 2, 0, 1 / 0.72); ub(g, w + 0.1, 0.06, w + 0.1, mat.mahog, 0, BH - 0.09, 0); ub(g, w + 0.14, 0.05, w + 0.14, mat.mahog, 0, BH - 0.035, 0); ub(g, w + 0.16, 0.014, w + 0.16, mat.brass, 0, BH - 0.003, 0); }
+        ub(g, w - 0.12, 0.05, w - 0.12, cushM, 0, BH + 0.025, 0, 1 / 0.5);
+        for (const [x, z, ry] of [[0, w / 2, 0], [0, -w / 2, Math.PI], [w / 2, 0, Math.PI / 2], [-w / 2, 0, -Math.PI / 2]]) pane(g, w - 0.02, GH - 0.02, x, BH + GH / 2, z, ry);
+        for (const ex of [-1, 1]) for (const ez of [-1, 1]) { ub(g, 0.035, GH, 0.035, mat.brass, ex * w / 2, BH + GH / 2, ez * w / 2); }
+        ub(g, w + 0.06, 0.06, w + 0.06, mat.mahog, 0, top + 0.03, 0); ub(g, w + 0.1, 0.018, w + 0.1, mat.brass, 0, top + 0.065, 0); ub(g, w - 0.1, 0.012, w - 0.1, innerM, 0, top - 0.008, 0);
+        { const fin = new T.Mesh(new T.SphereGeometry(0.06, 14, 10), mat.brass); fin.position.set(0, top + 0.13, 0); g.add(fin); }
+        showSlots.push({ x: r.cx + lx, y: ROOM_Y + BH + 0.05, z: r.cz + lz, max: 0.42, ry: face });
+        r.rects.push([lx - 0.55, lx + 0.55, lz - 0.55, lz + 0.55]);
+      };
+      // 입장하면 바로 보이는 가운데 유리관 3개 (왼쪽 1 · 오른쪽 2, 문에서 작업대로 가는 길은 비움) (먼저 채워짐) → 그다음 뒤 · 옆 벽 유리관
+      vitrine(-3.4, 0.5, 0.3); vitrine(3.4, 0.5, -0.3); vitrine(2.3, 2.4, -0.15);
+      cab(0, -D / 2 + 0.42, 7.0, 0.62, 4, 7, 0, true);
+      // 유리관 옆 바닥: 큰 캄쳉 항아리 한 쌍 + 자수 걸개 (유리관 밖)
       for (const s of [-1, 1]) { kamcheng(G, s * 4.0, 0, -D / 2 + 0.5, 2.6); r.rects.push([s * 4.0 - 0.5, s * 4.0 + 0.5, -D / 2 + 0.05, -D / 2 + 0.95]); plane(G, 1.1, 1.8, silkM, s * 4.0, 2.55, -D / 2 + 0.03); for (const y of [1.62, 3.48]) ub(G, 1.24, 0.05, 0.05, mat.brass, s * 4.0, y, -D / 2 + 0.06); }
-      cab(-W / 2 + 0.42, -1.0, 'z', 3.6, 0.62, 3, 3, Math.PI / 2);
-      cab(W / 2 - 0.42, -1.0, 'z', 3.6, 0.62, 3, 3, -Math.PI / 2);
-      plaque(G, TXT.shop, 0, 3.6, -D / 2 + 0.08, 0, 2.6, { w: 1024, h: 260, bg: '#7a2e45' });
+      cab(-W / 2 + 0.42, -1.0, 3.6, 0.62, 3, 3, Math.PI / 2, false);
+      cab(W / 2 - 0.42, -1.0, 3.6, 0.62, 3, 3, -Math.PI / 2, false);
+      plaque(G, TXT.shop, 0, 4.12, -D / 2 + 0.08, 0, 2.4, { w: 1024, h: 260, bg: '#7a2e45' });
       // 가운데 작업대 (티크 + 천 두루마리 · 실패 · 스케치 · 시제품)
       { const bz = -1.6;
         ub(G, 3.4, 0.08, 1.3, mat.teak, 0, 0.92, bz); for (const [x, z] of [[-1.55, -0.55], [1.55, -0.55], [-1.55, 0.55], [1.55, 0.55]]) ub(G, 0.1, 0.9, 0.1, mat.teak, x, 0.45, bz + z);
