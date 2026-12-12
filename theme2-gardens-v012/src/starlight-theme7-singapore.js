@@ -5639,10 +5639,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       if (h > 50) {
         BD[sh === 1 ? 0 : sh].push([x, topY - 1.6, z, tw * 1.04, 1.1, td * 1.04, pick(BANDC), rot]);
         if (tiers.length > 1) BD[sh === 1 ? 0 : sh].push([x, h * 0.84 - 0.8, z, w * 0.82 * 1.04, 0.8, d * 0.82 * 1.04, pick(BANDC), rot]);
-        if (lr() < 0.5) { const ch = sh === 3 ? tw * 0.4 : tw * (0.45 + lr() * 0.6); CR[sh <= 1 ? 0 : sh === 2 ? 1 : 2].push([x, topY, z, tw, ch, td, pick(CRC), rot]); top += ch; }
-        if (h > 140 && lr() < 0.6) { const sl = 14 + lr() * 24; SP.push([x, top - 0.5, z, 1.0, sl, 1.0, 0xc8ccd4, 0]); top += sl; }
+        // 2026-12-14 태현님 요청: 지붕 위 금빛 뿔 · 돔 · 첨탑 · 빨간 불빛 없이 건물만 (난수는 그대로 써서 건물 배치는 안 바뀜)
+        if (lr() < 0.5) { if (sh !== 3) lr(); pick(CRC); }
+        if (h > 140 && lr() < 0.6) lr();
       }
-      if (h > 110) reds.push(x, top + 1.5, z);
+      void top;
     }
     const q = new T.Quaternion(), e = new T.Euler(), m4 = new T.Matrix4(), v = new T.Vector3(), s = new T.Vector3(), c = new T.Color();
     const inst = (geo, mat, arr, name) => { if (!arr.length) return; const im = new T.InstancedMesh(geo, mat, arr.length); arr.forEach(([x, y, z, sx, sy, sz, col, ry], i) => { e.set(0, ry || 0, 0); q.setFromEuler(e); v.set(x, y - 0.3, z); s.set(sx, sy, sz); m4.compose(v, q, s); im.setMatrixAt(i, m4); im.setColorAt(i, c.setHex(col)); }); im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.name = name; scene.add(im); };
@@ -5710,7 +5711,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     }
     void [q, m4, v, s, c];
     const lux = sgLuxCity(list, 't7-skyline'), red = lux.reds;
-    const p = glowPoints(red, 9, scene, 't7-skyline-red'); if (p) p.material.color.setHex(0xff5a4a);
+    const p = red.length ? glowPoints(red, 9, scene, 't7-skyline-red') : null; if (p) p.material.color.setHex(0xff5a4a);
     LAY.skyline = list.length;
   }
   function sgBay() {
