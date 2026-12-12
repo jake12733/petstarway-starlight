@@ -353,7 +353,7 @@ export const SINGAPORE_SPOTS = [
   { id: 'jewel', label: '💧 실내 폭포 숲 돔', x: 42, z: 58, look: [60, 70] },
   { id: 'sentosa', label: '🚡 센토사 섬 · 케이블카', x: 74, z: 46, look: [144, 86] },
   { id: 'quay', label: '🛶 클락 키 강변', x: -50, z: 91, look: [-50, 78] },
-  { id: 'raffles', label: '🏨 하얀 콜로니얼 호텔', x: -60, z: 74, look: [-70, 53] },
+  { id: 'raffles', label: '🏨 하얀 콜로니얼 호텔', x: -49, z: 58, look: [-76, 53] },
   { id: 'temple', label: '🛕 차이나타운 불교 사원', x: 61, z: -15, look: [80, -15] },
   { id: 'mosque', label: '🕌 캄퐁 글램 모스크 · 하지 레인', x: -45, z: -60, look: [-66, -56] },
   { id: 'museum', label: '🏛️ 별빛 유산 박물관', x: 45, z: -63, look: [64, -66] },
@@ -4892,7 +4892,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     sentosa: { x: 150, z: 100, rx: 30, rz: 22 },
     car: { a: [82, 40], m: [110, 62], b: [144, 86] },
     quay: { x0: -66, x1: -36, zb: 74, zf: 82 },
-    raffles: { x: -70, z: 53 },
+    raffles: { x: -76, z: 53 }, // 2026-12-14 태현님 요청: 입구가 봉안당 계단 · 길(동쪽)에서 보이게 90° 돌림
     temple: { x: 80, z: -15 },
     mosque: { x: -66, z: -56 },
     haji: { x0: -74, x1: -56, z: -73 },
@@ -5157,7 +5157,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
 
   // ---------- 5. 하얀 콜로니얼 호텔 (래플스풍): 흰 3층 · 붉은 기와 모임지붕 · 베란다 아치 · 가운데 현관 포치 + 박공 ----------
   function sgRaffles() {
-    const P = LMK.raffles, F = lmFrame(P.x, P.z, Math.PI), W = 24, D = 12, FH = 3.5, NF = 3, HT = FH * NF;
+    const P = LMK.raffles, F = lmFrame(P.x, P.z, -Math.PI / 2), W = 24, D = 12, FH = 3.5, NF = 3, HT = FH * NF;
     const wallM = archWinTex('#f3efe6', '#d8cfbe', false, 0.7, 31), wb = lmGB(1);
     // 몸채 (흰 회벽) + 층마다 돌림띠 + 아치 창 띠
     lmBox(F, plasterB, 0, 0, W, D, HT, 0);
@@ -5185,9 +5185,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     lmAdd(wb, wallM, 't7-raffles-win');
     { const r = [F.L(-W / 2 - 0.4, -D / 2 - 0.4), F.L(W / 2 + 0.4, D / 2 + 0.4)]; obs(Math.min(r[0][0], r[1][0]), Math.max(r[0][0], r[1][0]), Math.min(r[0][1], r[1][1]), Math.max(r[0][1], r[1][1]), HT + 8); }
     { const r = [F.L(-W / 2 - 2, -D / 2 - 12), F.L(W / 2 + 2, D / 2 + 2)]; lmKeep(Math.min(r[0][0], r[1][0]), Math.max(r[0][0], r[1][0]), Math.min(r[0][1], r[1][1]), Math.max(r[0][1], r[1][1])); }
-    { const [x, z] = F.L(0, pz - 3); pathSeg(x, z, -53, 64, 4.0); pathSeg(-53, 64, -46.5, 49.5, 4.0); }
-    { const [x, z] = F.L(PW / 2 + 3, pz - 2.5); signPost(x, z, Math.PI, 'raffles'); }
-    infoBox('raffles', P.x, 6, P.z, W, HT + 4, D);
+    { const [x, z] = F.L(0, pz - 3); pathSeg(x, z, x + 1.5, 45.6, 4.0); pathSeg(x + 1.5, 45.6, -50, 45.6, 4.0); }
+    { const [x, z] = F.L(PW / 2 + 3, pz - 2.5); signPost(x, z, F.ry, 'raffles'); }
+    infoBox('raffles', P.x, 6, P.z, D, HT + 4, W);
   }
 
   // ---------- 6. 차이나타운 불교 사원 (불아사풍): 돌 기단 · 붉은 기둥 · 2층 겹지붕(짙은 기와 + 금 용마루) ----------
