@@ -1435,30 +1435,10 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     // (2026-12-13 태현님 요청) 안내 창구 · 직원은 건물 안 안내데스크 방에 있으므로, 바깥벽에 붙어 삐져나오던 불 켠 문 그림 · 카운터 · 직원은 뺌. 문을 누르면 들어가는 판정만 남김
     { const g = new T.Group(); g.name = 't3-desk-window'; scene.add(g); const x = D.x;
       const hb = new T.Mesh(new T.BoxGeometry(2.6, 2.4, 1.2), new T.MeshBasicMaterial({ visible: false })); hb.position.set(x, 1.2, -30.1); hb.userData.facility = 'desk'; g.add(hb); facilityHits.push(hb); }
-    // ---------- 추억 공방: 차일 친 열린 공방 ----------
+    // ---------- 추억 공방 ----------
+    // (2026-12-13 태현님 요청) 공방은 건물 안 추억 공방 방에 있으므로, 바깥에 내놓았던 차일 · 진열대 · 작업대 · 장난감 · 문 그림 · 현판은 뺌. 문을 누르면 들어가는 판정만 남김
     { const g = new T.Group(); g.name = 't3-shop-open'; scene.add(g); const x = S.x;
-      doorGlow(x, true); doorGlow(x - 2.45, true, 2.0); doorGlow(x + 2.45, true, 2.0);
-      // 차일 기둥 · 줄
-      for (const sx of [-1, 1]) { bx(0.12, 2.45, 0.12, x + sx * 3.7, 1.225, -27.3, wood); bx(0.26, 0.08, 0.26, x + sx * 3.7, 0.04, -27.3, wood); }
-      // 진열대 (3단 사다리 선반) 양옆
-      const toys = [];
-      for (const sx of [-1, 1]) { const cx = x + sx * 2.35, cz = -28.7;
-        for (const ex of [-0.82, 0.82]) for (const ez of [-0.22, 0.22]) bx(0.06, 1.5, 0.06, cx + ex, 0.75, cz + ez, wood);
-        for (const [i, y] of [[0, 0.42], [1, 0.86], [2, 1.3]].map(([i, y]) => [i, y])) { bx(1.72, 0.05, 0.5, cx, y, cz + (i - 1) * 0.0, woodL); for (let k = 0; k < 4; k++) toys.push([cx - 0.6 + k * 0.4, y + 0.025, cz + 0.02, i * 4 + k + (sx > 0 ? 12 : 0)]); }
-        addBox(cx - 0.9, cx + 0.9, cz - 0.3, cz + 0.3); }
-      // 가운데 작업대
-      { const cz = -28.55; bx(1.7, 0.07, 0.85, x, 0.82, cz, woodL); for (const ex of [-0.75, 0.75]) for (const ez of [-0.35, 0.35]) bx(0.07, 0.8, 0.07, x + ex, 0.4, cz + ez, wood); bx(1.5, 0.04, 0.7, x, 0.25, cz, wood);
-        toys.push([x - 0.45, 0.855, cz, 3], [x + 0.1, 0.855, cz + 0.1, 7]); addBox(x - 0.9, x + 0.9, cz - 0.45, cz + 0.45); }
-      flush(g);
-      // 흰 차일: 처마 아래에서 앞 기둥까지 살짝 처진 천
-      { const geo = new T.PlaneGeometry(7.8, 3.45, 16, 6); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / 3.9, v = (p.getY(i) + 1.725) / 3.45; p.setZ(i, -Math.sin(v * Math.PI) * 0.16 - (1 - u * u) * 0.08 * Math.sin(v * Math.PI)); } geo.computeVertexNormals(); const ch = new T.Mesh(geo, cloth); ch.rotation.x = -Math.PI / 2 + Math.atan2(0.42, 3.4); ch.position.set(x, 2.62, -29.02); ch.castShadow = true; ch.receiveShadow = true; g.add(ch); }
-      // 장난감: 몸통 · 머리 · 귀 공 → InstancedMesh 하나
-      { const cols = [0xf2b8c6, 0xa8d4f0, 0xf6d77a, 0xb9e2a6, 0xe7b48a, 0xd9c2f0, 0xffffff, 0xc49a6c]; const balls = []; for (const [tx, ty, tz, i] of toys) { const c = cols[i % cols.length], s = 0.85 + ((i * 37) % 5) * 0.06; balls.push([tx, ty + 0.1 * s, tz, 0.11 * s, c], [tx, ty + 0.26 * s, tz + 0.01, 0.085 * s, c], [tx - 0.06 * s, ty + 0.34 * s, tz, 0.032 * s, c], [tx + 0.06 * s, ty + 0.34 * s, tz, 0.032 * s, c]); }
-        const im = new T.InstancedMesh(new T.SphereGeometry(1, 12, 9), new T.MeshStandardMaterial({ roughness: 0.95 }), balls.length), M4 = new T.Matrix4(), cc = new T.Color(); balls.forEach(([bx0, by, bz, r, c], i) => { M4.makeScale(r, r, r); M4.setPosition(bx0, by, bz); im.setMatrixAt(i, M4); im.setColorAt(i, cc.set(c)); }); im.castShadow = true; im.name = 't3-shop-toys'; g.add(im); }
-      // 앞 간판: 차일 앞에 매단 작은 현판
-      { const pq = new T.Mesh(new T.PlaneGeometry(2.1, 0.5), new T.MeshStandardMaterial({ map: plaque('열린 공방 · 구경 환영', 560), roughness: 0.6, side: T.DoubleSide })); pq.position.set(x, 2.06, -27.34); g.add(pq); for (const sx of [-1, 1]) bx(0.015, 0.16, 0.015, x + sx * 0.8, 2.37, -27.34, wood); }
-      flush(g);
-      const hb = new T.Mesh(new T.BoxGeometry(8, 3, 3.6), new T.MeshBasicMaterial({ visible: false })); hb.position.set(x, 1.5, -28.9); hb.userData.facility = 'shop'; g.add(hb); facilityHits.push(hb); }
+      const hb = new T.Mesh(new T.BoxGeometry(2.6, 2.4, 1.2), new T.MeshBasicMaterial({ visible: false })); hb.position.set(x, 1.2, -30.1); hb.userData.facility = 'shop'; g.add(hb); facilityHits.push(hb); }
   }
   function facilitySigns() {
     { const tag = signSprite('🏯 별빛전 · 눌러서 들어가기', 5.2); tag.position.set(0, 23.6, P.hall.zC + P.hall.d / 2 - 2); tag.userData.facility = 'hall'; scene.add(tag); facilityHits.push(tag); }
