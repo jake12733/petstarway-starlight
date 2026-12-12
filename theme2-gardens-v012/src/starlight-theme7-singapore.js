@@ -768,17 +768,113 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     bx(stoneB, 0, 0, tX, pw + 0.6, pd + 0.6, b, Y);
     bx(pavB, 0, 0, tX, pw + 0.4, pd + 0.4, 0.02, Y + b);
     { const r = rectL(-pw / 2 - 0.3, pw / 2 + 0.3, -pd / 2 - 0.3, pd / 2 + 0.3); FLOORS.push({ k: 'rect', x0: r[0], x1: r[1], z0: r[2], z1: r[3], y: b }); }
-    const ch = 3.25, top = Y + b + ch;
+    // (2026-12-13 태현님 요청) 테마7 안내데스크 · 추억 공방: 붉은 기둥 정자 → 주변 샵하우스와 같은 페라나칸 · 식민지풍 파빌리온
+    // 흰 회벽 기둥(받침 · 주두) + 파스텔 아치 아케이드 + 흰 아치 테 · 쐐기돌 + 페라나칸 타일(바닥 · 기단 · 처마 밑 띠) + 흰 코니스 2단
+    // + 앞 곡선 박공(간판 · 금 별 메달) + 낮은 테라코타 지붕 + 안쪽 펜던트 등 · 기둥 등 · 앞 화분(부겐빌레아)
+    // 안내데스크 = 민트 · 앞 3칸 + 옆 2칸 열린 아치, 추억 공방 = 분홍 · 앞 3칸 열린 아치 + 옆 · 뒤는 창 달린 벽(안쪽 진열장)
+    const ch = 3.6, top = Y + b + ch, YS = 2.25, PH = 0.275;
     const colX = [-pw / 2 + 0.3, -pw / 6, pw / 6, pw / 2 - 0.3], colZ = [-pd / 2 + 0.3, pd / 2 - 0.3];
-    // 기둥 · 보 · 지붕(껍데기)은 따로 모아 둠: Tripo 정자 모델이 오면 숨김 (pavModels)
     const PS = { red: new GB(1.2), gold: new GB(1), danc: new GB(4), dark: new GB(2.4), roofs: [], circ: [] }; pavShells[kind] = PS;
-    for (const x of colX) for (const z of colZ) { bx(PS.red, x, z, tX, 0.3, 0.3, ch, Y + b); bx(PS.gold, x, z, tX, 0.42, 0.42, 0.14, Y + b); const [wx, wz] = L(x, z); circ(wx, wz, 0.24, top + 0.4); PS.circ.push(CIRC[CIRC.length - 1]); }
-    for (const z of colZ) { bx(PS.red, 0, z, tX, pw - 0.2, 0.26, 0.42, top - 0.42); bx(PS.danc, 0, z, tX, pw - 0.2, 0.3, 0.2, top - 0.62); bx(PS.gold, 0, z, tX, pw - 0.26, 0.32, 0.06, top - 0.5); } // 금띠: 단청 보보다 2cm 넓게 둘러 보이게 · 윗면은 단청 윗면보다 낮게
-    for (const x of [colX[0], colX[3]]) bx(PS.red, x, 0, tZ, pd - 0.2, 0.26, 0.42, top - 0.42);
-    bx(PS.dark, 0, 0, tX, pw + 0.4, pd + 0.4, 0.25, top);
-    PS.roofs.push({ geo: roofGeo(pw + 2.8, pd + 2.6, 2.7, { ridge: pw - pd + 1.6, lift: 0.75 }), x: cx, y: top + 0.25, z: cz, ry, mat: 'roofK' });
-    obsL(-pw / 2 - 1.4, pw / 2 + 1.4, -pd / 2 - 1.3, pd / 2 + 1.3, 1e9, top - 0.2);
-    PS.plaque = plaque(G, TXT[kind], 0, b + ch - 0.05 - 0.38, -pd / 2 + 0.12, Math.PI, 2.6, { w: 1024, h: 300, bg: kind === 'desk' ? '#2a2350' : '#3d1d1a' }); PS.G = G;
+    const lw = new GB(1.6), lp = new GB(1.6), lt = new GB(1), lg = new GB(1), ls = new GB(1.4), lu = new GB(1);
+    for (const q of [lw, lp, lt, lg, ls, lu]) { const i = GBS.indexOf(q); if (i >= 0) GBS.splice(i, 1); }
+    const isDesk = kind === 'desk', pastel = isDesk ? 0x9fd6c2 : 0xf2b8c6, shopIdx = isDesk ? 0 : 1;
+    const lbox = (B, x, z, w, d, h, y0) => B.box([x, 0, z], [1, 0], w, d, h, y0);
+    const zbox = (B, x, z, w, d, h, y0) => B.box([x, 0, z], [0, 1], w, d, h, y0);
+    // 바닥 타일 · 기단 타일 띠
+    { const x0 = -pw / 2 - 0.2, x1 = pw / 2 + 0.2, z0 = -pd / 2 - 0.2, z1 = pd / 2 + 0.2, y = b + 0.032, s = 0.8;
+      lt.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, 1, 0], [[0, 0], [(x1 - x0) / s, 0], [(x1 - x0) / s, (z1 - z0) / s], [0, (z1 - z0) / s]]);
+      const ex = (pw + 0.6) / 2 + 0.008, ez = (pd + 0.6) / 2 + 0.008, y0 = 0.05, y1 = b - 0.05, v = (y1 - y0) / 0.3;
+      lt.quad([-ex, y0, -ez], [ex, y0, -ez], [ex, y1, -ez], [-ex, y1, -ez], [0, 0, -1], [[0, 0], [2 * ex / 0.3, 0], [2 * ex / 0.3, v], [0, v]]);
+      lt.quad([-ex, y0, ez], [ex, y0, ez], [ex, y1, ez], [-ex, y1, ez], [0, 0, 1], [[0, 0], [2 * ex / 0.3, 0], [2 * ex / 0.3, v], [0, v]]);
+      for (const s2 of [-1, 1]) lt.quad([s2 * ex, y0, -ez], [s2 * ex, y0, ez], [s2 * ex, y1, ez], [s2 * ex, y1, -ez], [s2, 0, 0], [[0, 0], [2 * ez / 0.3, 0], [2 * ez / 0.3, v], [0, v]]); }
+    // 기둥 (받침 · 몸 · 아치 받는 주두 · 위 띠)
+    const piers = [];
+    for (const x of colX) piers.push([x, colZ[0]]);
+    piers.push([colX[0], colZ[1]], [colX[3], colZ[1]]); // 뒤 가운데 기둥은 없음 (안쪽 화면 · 진열장과 겹침 방지)
+    if (isDesk) piers.push([colX[0], 0], [colX[3], 0]); // 옆 아치 가운데 기둥 (공방은 옆이 벽 + 진열장)
+    for (const [x, z] of piers) {
+      lbox(ls, x, z, 0.8, 0.8, 0.34, b); lbox(lw, x, z, 0.7, 0.7, 0.08, b + 0.34);
+      lbox(lw, x, z, 2 * PH, 2 * PH, ch, b); lbox(lw, x, z, 0.72, 0.72, 0.16, b + YS - 0.16); lbox(lg, x, z, 0.74, 0.74, 0.035, b + YS - 0.2);
+      const [wx, wz] = L(x, z); circ(wx, wz, 0.36, top + 0.4); PS.circ.push(CIRC[CIRC.length - 1]);
+    }
+    // 아치 아케이드: 면 가운데 O, 면 방향 t, 바깥 n, 기둥 위치 us
+    const arcade = (O, t, n, us, th = 0.4) => {
+      const P = (u, y, w) => [O[0] + t[0] * u + n[0] * w, b + y, O[1] + t[1] * u + n[1] * w];
+      const nO = [n[0], 0, n[1]], nI = [-n[0], 0, -n[1]], N = 18;
+      for (let i = 0; i < us.length - 1; i++) {
+        const ua = us[i] + PH, ub = us[i + 1] - PH, r = (ub - ua) / 2, uc = (ua + ub) / 2, r2 = r + 0.17;
+        const arc = (a, rr) => [uc - Math.cos(a) * rr, YS + Math.sin(a) * rr];
+        for (let k = 0; k < N; k++) {
+          const a0 = (Math.PI * k) / N, a1 = (Math.PI * (k + 1)) / N, am = (a0 + a1) / 2, p0 = arc(a0, r), p1 = arc(a1, r), q0 = arc(a0, r2), q1 = arc(a1, r2);
+          for (const [w, nh] of [[th / 2, nO], [-th / 2, nI]]) lp.quad(P(p0[0], p0[1], w), P(p1[0], p1[1], w), P(p1[0], ch, w), P(p0[0], ch, w), nh);
+          const inN = [t[0] * Math.cos(am), -Math.sin(am), t[1] * Math.cos(am)], outN = [-inN[0], -inN[1], -inN[2]];
+          lw.quad(P(p0[0], p0[1], -th / 2 - 0.05), P(p1[0], p1[1], -th / 2 - 0.05), P(p1[0], p1[1], th / 2 + 0.05), P(p0[0], p0[1], th / 2 + 0.05), inN);
+          for (const [w0, w1, nh] of [[th / 2, th / 2 + 0.05, nO], [-th / 2, -th / 2 - 0.05, nI]]) {
+            lw.quad(P(p0[0], p0[1], w1), P(p1[0], p1[1], w1), P(q1[0], Math.min(q1[1], ch), w1), P(q0[0], Math.min(q0[1], ch), w1), nh);
+            if (q0[1] < ch && q1[1] < ch) lw.quad(P(q0[0], q0[1], w0), P(q1[0], q1[1], w0), P(q1[0], q1[1], w1), P(q0[0], q0[1], w1), outN);
+          }
+        }
+        // 쐐기돌 (흰색 + 금 테)
+        const kc = P(uc, 0, th / 2 + 0.02), ky = YS + r - 0.1;
+        lw.box([kc[0], 0, kc[2]], t, 0.34, 0.2, Math.min(0.46, ch - ky), b + ky);
+      }
+    };
+    const fz = colZ[0], bz = colZ[1], sx = colX[3];
+    arcade([0, fz], [1, 0], [0, -1], colX);
+    if (isDesk) for (const s of [-1, 1]) arcade([s * sx, 0], [0, 1], [s, 0], [colZ[0], 0, colZ[1]]);
+    // 막힌 벽: 바깥 = 샵하우스 2층 정면 그림(아치 창 · 덧문), 안 = 파스텔 회벽
+    const wall = (O, t, n, u0, u1, w0, w1) => {
+      const P = (u, y, w) => [O[0] + t[0] * u + n[0] * w, b + y, O[1] + t[1] * u + n[1] * w], L2 = u1 - u0, ur = L2 / 4.2;
+      lu.quad(P(u0, 0, w1), P(u1, 0, w1), P(u1, ch, w1), P(u0, ch, w1), [n[0], 0, n[1]], [[0, 0], [ur, 0], [ur, 1], [0, 1]]);
+      lp.quad(P(u1, 0, w0), P(u0, 0, w0), P(u0, ch, w0), P(u1, ch, w0), [-n[0], 0, -n[1]]);
+      lw.box([O[0] + n[0] * (w0 + w1) / 2 + t[0] * (u0 + u1) / 2, 0, O[1] + n[1] * (w0 + w1) / 2 + t[1] * (u0 + u1) / 2], t, L2, w1 - w0 + 0.12, 0.3, b);
+    };
+    { const u0 = colX[0] + PH, u1 = colX[3] - PH;
+      wall([0, pd / 2], [1, 0], [0, 1], u0, u1, -0.24, -0.1); obsL(u0, u1, pd / 2 - 0.26, pd / 2 - 0.08, top + 0.5); }
+    if (!isDesk) for (const s of [-1, 1]) { const u0 = colZ[0] + PH, u1 = colZ[1] - PH; wall([s * pw / 2, 0], [0, 1], [s, 0], u0, u1, -0.44, -0.2); obsL(s * (pw / 2 - 0.46), s * (pw / 2 - 0.18), u0, u1, top + 0.5); }
+    // 엔타블러처: 흰 보 → 타일 띠 → 흰 코니스 2단 (모서리 겹침 없게 앞뒤가 옆을 덮음)
+    const ring = (B, y, h, dep) => { const ex = pw - 0.6 + dep, ez = pd - 0.6 - dep; for (const z of colZ) lbox(B, 0, z, ex, dep, h, y); for (const x of [colX[0], colX[3]]) zbox(B, x, 0, ez, dep, h, y); };
+    const yA = b + ch, yF = yA + 0.36, yC = yF + 0.3, yTop = yC + 0.3;
+    ring(lw, yA, 0.36, 0.66); ring(lp, yF, 0.3, 0.58); ring(lw, yC, 0.16, 1.05); ring(lw, yC + 0.16, 0.14, 1.3);
+    { const ex = (pw - 0.6 + 0.58) / 2 + 0.006, ez = (pd - 0.6 + 0.58) / 2 + 0.006, y0 = yF + 0.02, y1 = yF + 0.28, v = 1;
+      lt.quad([-ex, y0, -ez], [ex, y0, -ez], [ex, y1, -ez], [-ex, y1, -ez], [0, 0, -1], [[0, 0], [2 * ex / 0.26, 0], [2 * ex / 0.26, v], [0, v]]);
+      lt.quad([-ex, y0, ez], [ex, y0, ez], [ex, y1, ez], [-ex, y1, ez], [0, 0, 1], [[0, 0], [2 * ex / 0.26, 0], [2 * ex / 0.26, v], [0, v]]);
+      for (const s of [-1, 1]) lt.quad([s * ex, y0, -ez], [s * ex, y0, ez], [s * ex, y1, ez], [s * ex, y1, -ez], [s, 0, 0], [[0, 0], [2 * ez / 0.26, 0], [2 * ez / 0.26, v], [0, v]]);
+      for (const [a, c] of [[0.012, 0.02], [0.27, 0.02]]) { for (const z of [-ez - 0.004, ez + 0.004]) lbox(lg, 0, z, 2 * ex + 0.01, 0.012, c, yF + a); for (const x of [-ex - 0.004, ex + 0.004]) zbox(lg, x, 0, 2 * ez + 0.01, 0.012, c, yF + a); } }
+    // 천장 (안쪽, 흰 판) + 펜던트 등
+    lw.quad([-pw / 2 + 0.3, yA - 0.01, pd / 2 - 0.3], [pw / 2 - 0.3, yA - 0.01, pd / 2 - 0.3], [pw / 2 - 0.3, yA - 0.01, -pd / 2 + 0.3], [-pw / 2 + 0.3, yA - 0.01, -pd / 2 + 0.3], [0, -1, 0]);
+    for (const x of [-2.2, 2.2]) { lbox(lg, x, -0.9, 0.03, 0.03, 0.62, yA - 0.62); lbox(lg, x, -0.9, 0.34, 0.34, 0.04, yA - 0.05); const [wx, wz] = L(x, -0.9); LAMPS.push([wx, yA - 0.78, wz, 0.2]); glowPts.push(wx, yA - 0.78, wz); }
+    // 앞 기둥 벽등
+    for (const x of [colX[0], colX[3]]) { lbox(lg, x, fz - PH - 0.08, 0.14, 0.16, 0.34, b + 1.9); const [wx, wz] = L(x, fz - PH - 0.24); LAMPS.push([wx, b + 2.3, wz, 0.13]); glowPts.push(wx, b + 2.3, wz); }
+    // 지붕 (낮은 테라코타 모임지붕) · 지붕 아래 막기
+    PS.roofs.push({ geo: roofGeo(pw + 1.5, pd + 1.5, 2.1, { ridge: pw - pd + 0.6, lift: 0.12 }), x: cx, y: yTop - 0.02, z: cz, ry, mat: 'roofK' });
+    obsL(-pw / 2 - 0.9, pw / 2 + 0.9, -pd / 2 - 0.9, pd / 2 + 0.9, 1e9, top - 0.2);
+    // 앞 곡선 박공 (흰 테두리 + 파스텔 안판) · 간판 · 금 별 메달 · 앞 화분 2개 — 재질이 준비된 뒤(sgFinish 전 finishBuilders)에 만듦
+    const gz = fz - 0.33 + 0.02, GW = 2.55;
+    const gShape = (k, w) => { const s = new T.Shape(); s.moveTo(-w, 0); s.lineTo(-w, 0.5 * k); s.quadraticCurveTo(-w, 0.95 * k, -w * 0.66, 0.98 * k); s.quadraticCurveTo(-w * 0.5, 1.0 * k, -w * 0.47, 1.3 * k);
+      s.absarc(0, 1.3 * k, w * 0.47, Math.PI, 0, true); s.quadraticCurveTo(w * 0.5, 1.0 * k, w * 0.66, 0.98 * k); s.quadraticCurveTo(w, 0.95 * k, w, 0.5 * k); s.lineTo(w, 0); s.lineTo(-w, 0); return s; };
+    PS.plaque = plaque(G, TXT[kind], 0, yTop + 0.6, gz - 0.05, Math.PI, 2.5, { w: 1024, h: 300, bg: isDesk ? '#1f5a52' : '#7a2e45' });
+    PS.loc = [[lw, () => M.plaster, 't7-pav-white'], [lp, () => { const m = M.plaster.clone(); m.color.setHex(pastel); return m; }, 't7-pav-pastel'], [lt, () => M.tileSG, 't7-pav-tile'], [lg, () => M.gold, 't7-pav-gold'], [ls, () => M.stoneDark, 't7-pav-stone'], [lu, () => M.shopU[shopIdx], 't7-pav-facade']];
+    PS.post = () => {
+      const pm = M.plaster.clone(); pm.color.setHex(pastel);
+      const ge = new T.ExtrudeGeometry(gShape(1, GW), { depth: 0.3, bevelEnabled: false, curveSegments: 16 }); const gm = new T.Mesh(ge, M.plaster); gm.position.set(0, yTop - 0.02, gz); gm.castShadow = true; gm.name = 't7-pav-gable'; G.add(gm);
+      const gi = new T.ShapeGeometry(gShape(0.86, GW * 0.84), 16); gi.rotateY(Math.PI); const gp = new T.Mesh(gi, pm); gp.position.set(0, yTop + 0.06, gz - 0.012); G.add(gp);
+      const rim = new T.Mesh(new T.TorusGeometry(0.34, 0.05, 8, 32), M.gold); rim.position.set(0, yTop + 1.27, gz - 0.06); G.add(rim);
+      const st = new T.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? 0.11 : 0.26; k ? st.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : st.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      const sm = new T.Mesh(new T.ShapeGeometry(st), new T.MeshStandardMaterial({ color: 0xffd36a, emissive: 0xc98a1a, emissiveIntensity: 0.8, roughness: 0.35, metalness: 0.6 })); sm.rotation.y = Math.PI; sm.position.set(0, yTop + 1.27, gz - 0.07); G.add(sm);
+      // 화분 (청화 유약 항아리 + 부겐빌레아)
+      const pot = new T.LatheGeometry([[0.0, 0], [0.32, 0], [0.42, 0.12], [0.5, 0.42], [0.46, 0.7], [0.36, 0.82], [0.4, 0.88], [0.36, 0.9]].map(([x, y]) => new T.Vector2(x, y)), 24);
+      const potM = new T.MeshStandardMaterial({ color: 0x2f62b0, roughness: 0.22, metalness: 0.1 }), leafM = new T.MeshStandardMaterial({ color: 0x3e7a3a, roughness: 0.85, emissive: 0x0b1a0a, emissiveIntensity: 0.6 }), flM = new T.MeshStandardMaterial({ color: 0xe0399a, roughness: 0.7, emissive: 0x4a0a2a, emissiveIntensity: 0.8 });
+      const R2 = sgRng(isDesk ? 811 : 977);
+      for (const s of [-1, 1]) {
+        const px = s * (pw / 2 + 0.05), pz = -pd / 2 - 0.85, pg = new T.Group(); pg.position.set(px, 0, pz); G.add(pg);
+        const pmh = new T.Mesh(pot, potM); pmh.castShadow = true; pg.add(pmh);
+        for (let k = 0; k < 5; k++) { const lf = new T.Mesh(new T.IcosahedronGeometry(0.34 + R2() * 0.14, 1), leafM); lf.position.set((R2() - 0.5) * 0.5, 1.05 + R2() * 0.4, (R2() - 0.5) * 0.5); lf.castShadow = true; pg.add(lf); }
+        for (let k = 0; k < 14; k++) { const a = R2() * Math.PI * 2, rr = 0.25 + R2() * 0.25; const f = new T.Mesh(new T.IcosahedronGeometry(0.09 + R2() * 0.05, 0), flM); f.position.set(Math.cos(a) * rr, 1.0 + R2() * 0.75, Math.sin(a) * rr); pg.add(f); }
+        const [wx, wz] = L(px, pz); circ(wx, wz, 0.55, 2.2);
+      }
+    };
+    PS.G = G;
     const hitBox = (w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), M.hit); m.position.set(x, y, z); G.add(m); pickables.push({ mesh: m, kind }); };
     const staff = (color, x, z, lab) => {
       try { const st = measuredCharacter(1.65 * 0.9, color); G.add(st.g); st.place(x, b, z); st.update?.(0, 0, 0, 0); G.updateMatrixWorld(true); st.anchorFeet?.(Y + b); st.g.rotation.y = Math.PI; st.g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); const tg = nameSprite(() => lab[langIdx()] || lab[0]); tg.material.depthTest = true; st.g.add(tg); staffList.push(st); } catch (e) { console.warn('[theme7] staff', e); }
@@ -3396,7 +3492,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     };
     roofOf(roofParts, scene); roofOf(fRoofs, FG);
     if (SL.B) { const SG = new T.Group(); SG.name = 't6-stonelantern-proc'; scene.add(SG); add(SL.B, M.stone, SG); roofOf(SL.roofs, SG); SL.group = SG; if (SL.modelOk) SG.visible = false; }
-    for (const [k, PS] of Object.entries(pavShells)) { const SG = new T.Group(); SG.name = 't6-pav-shell-' + k; scene.add(SG); add(PS.red, M.plaster, SG); add(PS.gold, M.gold, SG, false); add(PS.danc, M.copper || M.dancheong, SG, false); add(PS.dark, M.stoneDark, SG); roofOf(PS.roofs, SG); PS.group = SG; if (PS.modelOk) SG.visible = false; }
+    for (const [k, PS] of Object.entries(pavShells)) { const SG = new T.Group(); SG.name = 't6-pav-shell-' + k; scene.add(SG); add(PS.red, M.plaster, SG); add(PS.gold, M.gold, SG, false); add(PS.danc, M.copper || M.dancheong, SG, false); add(PS.dark, M.stoneDark, SG); roofOf(PS.roofs, SG); PS.group = SG; if (PS.modelOk) SG.visible = false; if (PS.loc) for (const [bb, mf, nm] of PS.loc) add(bb, mf(), PS.G, true, nm); if (PS.post) { try { PS.post(); } catch (e) { console.warn('[theme7] pav post', e); } } }
     lanternMeshes(lanternPts, scene); lanternMeshes(fLanterns, FG); lanternMeshes(iLanterns, FG, M.chochin, M.sumi);
     add(iHin, M.hinoki, FG, true, 't6-in-hinoki'); add(iDark, M.sumi, FG, true, 't6-in-sumi'); add(iKey, M.keyaki, FG, true, 't6-in-keyaki');
     glowPts.length && glowPoints(glowPts, 2.2, scene, 't5-glow'); if (LAY.gwGlow) glowPoints(LAY.gwGlow, 3.2, scene, 't5-gw-glow'); glowPoints(bulbPts, 0.55, scene, 't5-bulbs'); glowPoints(fGlow, 2.4, FG, 't5-fort-glow');
