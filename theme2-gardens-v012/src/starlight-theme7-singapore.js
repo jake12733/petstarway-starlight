@@ -639,42 +639,139 @@ export function createSingaporeGarden({ T, renderer, canvas: cv, notify = () => 
   const MOON_DIR = new T.Vector3(0.42, 0.66, 0.62).normalize();
   const SUN_DIR = MOON_DIR;
   const FOG = 0x1c1828; // 열대 밤 (지평선 도시 빛과 비슷한 색)
-  const SKY_LAT = 40 * Math.PI / 180, STAR_PH0 = 2.2;
+  const SKY_LAT = 1.35 * Math.PI / 180, STAR_PH0 = 2.2; // 2026-12-14: 싱가포르 위도(북위 1.35°) 하늘
   let moonMesh = null;
   function skyTex(file) { const tx = new T.TextureLoader(LM).load(`${assetBase}theme5/${file}?v=1`); tx.colorSpace = T.SRGBColorSpace; return tx; }
-  function sky() {
+  // 2026-12-14 태현님 요청: 실사 밤하늘 (NASA Deep Star Maps 2020 별 지도 · 은하수) + NASA LROC 달 + 별똥별
+  // 별 지도 샘플링은 바깥 하늘과 봉안당 둥근 천창이 같이 씀
+  const STARMAP_GLSL = `uniform sampler2D stars,pole;uniform float cA,sA,ph,gain,capR;
+    vec3 starmap(vec3 d){vec3 c=vec3(d.x,d.y*cA-d.z*sA,d.y*sA+d.z*cA);float cp=cos(ph),sp=sin(ph);c=vec3(c.x*cp-c.z*sp,c.y,c.x*sp+c.z*cp);
+      vec2 uv=vec2(atan(c.z,c.x)*.1591549+.5,asin(clamp(c.y,-1.,1.))*.3183099+.5);vec2 gx=dFdx(uv),gy=dFdy(uv);gx.x-=floor(gx.x+.5);gy.x-=floor(gy.x+.5);
+      vec3 st=max(textureGrad(stars,uv,gx,gy).rgb-vec3(.006),0.)*gain;
+      float pw=smoothstep(cos(capR*.94),cos(capR*.8),abs(c.y));
+      if(pw>0.&&c.y>0.){float cl0=acos(clamp(c.y,-1.,1.));float az=atan(c.z,c.x);vec2 pu=.5+cl0/capR*.5*vec2(cos(az),sin(az));st=mix(st,max(texture2D(pole,pu).rgb-vec3(.006),0.)*gain,pw);}
+      return st;}`;
+  let SKY_U = null;
+  function skyUniforms() {
+    if (SKY_U) return SKY_U;
     const lowRes = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || Math.min(screen.width || 9999, screen.height || 9999) < 700;
-    const st = null, pc = null; void lowRes;
+    const st = skyTex(lowRes ? 'night-sky-2k.jpg' : 'night-sky-4k.jpg'); st.generateMipmaps = true; st.minFilter = T.LinearMipmapLinearFilter; st.magFilter = T.LinearFilter; st.wrapS = T.RepeatWrapping; st.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1);
+    const pc = skyTex('night-sky-pole.jpg'); pc.anisotropy = st.anisotropy;
+    SKY_U = { moonDir: { value: MOON_DIR }, time: { value: 0 }, stars: { value: st }, pole: { value: pc }, capR: { value: 32 * Math.PI / 180 }, cA: { value: Math.sin(SKY_LAT) }, sA: { value: Math.cos(SKY_LAT) }, ph: { value: STAR_PH0 }, gain: { value: lowRes ? 2.3 : 2.0 }, boost: { value: 1 } };
+    return SKY_U;
+  }
+  function sky() {
+    const U = skyUniforms();
     const geo = new T.SphereGeometry(3400, 48, 24);
     const mat = new T.ShaderMaterial({
-      side: T.BackSide, depthWrite: false, fog: false,
-      uniforms: { moonDir: { value: MOON_DIR }, time: { value: 0 }, stars: { value: st }, pole: { value: pc }, capR: { value: 32 * Math.PI / 180 }, cA: { value: Math.sin(SKY_LAT) }, sA: { value: Math.cos(SKY_LAT) }, ph: { value: STAR_PH0 }, gain: { value: lowRes ? 2.1 : 1.8 }, boost: { value: 1 } },
+      side: T.BackSide, depthWrite: false, fog: false, uniforms: U,
       vertexShader: 'varying vec3 vDir;void main(){vDir=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
-      fragmentShader: `uniform vec3 moonDir;uniform float time,cA,sA,ph,gain,boost,capR;uniform sampler2D stars,pole;varying vec3 vDir;
+      fragmentShader: `uniform vec3 moonDir;uniform float time,boost;varying vec3 vDir;${STARMAP_GLSL}
         float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
         float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
-        float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+        float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
         void main(){vec3 d=normalize(vDir);float h=d.y;
-          vec3 zen=vec3(.012,.02,.055),mid=vec3(.03,.045,.11),hor=vec3(.2,.13,.2);
-          vec3 col=mix(hor,mid,smoothstep(0.,.25,h));col=mix(col,zen,smoothstep(.2,.85,h));
+          // 열대 도시 밤: 천정은 깊은 남색, 지평선은 도시 불빛이 번진 주황 · 자주
+          vec3 zen=vec3(.006,.01,.03),mid=vec3(.018,.028,.07),hor=vec3(.2,.12,.1);
+          vec3 col=mix(hor,mid,smoothstep(0.,.22,h));col=mix(col,zen,smoothstep(.18,.8,h));
+          col+=vec3(.12,.05,.03)*exp(-max(h,0.)*14.);
           float md=max(dot(d,moonDir),0.);
-          col+=vec3(.16,.14,.11)*pow(md,8.)+vec3(.06,.055,.045)*pow(md,2.);
-          vec2 q=d.xz/(max(h,0.)+.2)*1.1+vec2(time*.006,time*.002);
-          float n=fbm(q)*.75+fbm(q*2.7)*.35;
-          col*=mix(1.,.65,smoothstep(.45,.95,n)*smoothstep(.02,.2,h));col+=vec3(.9,.92,1.)*step(.9965,h21(floor(d.xz/(h+.35)*260.)))*smoothstep(.15,.5,h)*(1.-smoothstep(.5,.9,n));
-          col=mix(col,hor,1.-smoothstep(0.,.1,h));
-          if(h<0.)col=hor;
+          // 대기 산란: 달 둘레 은빛 무리
+          col+=vec3(.55,.62,.8)*(pow(md,300.)*.16+pow(md,30.)*.07+pow(md,4.)*.025);
+          // 별 (달 근처 · 지평선 근처는 빛 때문에 덜 보임)
+          vec3 st=starmap(d);float vis=smoothstep(.02,.32,h)*(1.-.75*pow(md,10.));
+          // 실사 구름: 2층 · 달빛 테두리 · 천천히 흘러감
+          vec2 q=d.xz/(max(h,0.)+.1)*1.2;
+          float n1=fbm(q*.8+vec2(time*.004,time*.0015));float n2=fbm(q*2.6+vec2(time*.009,-time*.003)+n1*1.4);
+          float dens=smoothstep(.5,.92,n1*.75+n2*.42)*smoothstep(.03,.14,h)*(1.-smoothstep(.55,.9,h)*.6);
+          float thin=smoothstep(.62,.95,n1*.85+n2*.25)*smoothstep(.06,.4,h)*.5;
+          float cl=clamp(dens+thin*(1.-dens),0.,1.);
+          float edge=dens*(1.-smoothstep(.3,.95,n2))*pow(md,6.);
+          vec3 cc=mix(vec3(.035,.04,.06),vec3(.13,.1,.11),exp(-max(h,0.)*6.))+vec3(.42,.46,.56)*pow(md,5.)*.9+vec3(.6,.66,.8)*edge*.9;
+          col+=st*vis*(1.-cl*.92);
+          col=mix(col,cc,cl*.8);
+          if(h<0.)col=mix(hor*.85,vec3(.03,.02,.03),clamp(-h*5.,0.,1.));
           gl_FragColor=vec4(col*boost,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
     });
     const m = new T.Mesh(geo, mat); m.renderOrder = -10; m.frustumCulled = false; m.name = 't5-sky'; scene.add(m);
+    // 실사 달: NASA LROC 컬러 지도 + 해 방향 빛(살짝 이지러진 차오르는 달) + 가장자리 어두움 + 지구빛 + 은빛 무리
+    { const mt = skyTex('moon-lroc-1k.jpg'); mt.anisotropy = 4;
+      const phase = 0.5, up = new T.Vector3(0, 1, 0), perp = new T.Vector3().crossVectors(MOON_DIR, up).normalize();
+      const sunW = MOON_DIR.clone().multiplyScalar(-Math.cos(phase)).addScaledVector(perp, Math.sin(phase)).normalize();
+      const mm = new T.Mesh(new T.SphereGeometry(78, 64, 32), new T.ShaderMaterial({ fog: false, depthWrite: false,
+        uniforms: { map: { value: mt }, sunW: { value: sunW } },
+        vertexShader: 'varying vec2 vUv;varying vec3 vN,vV;void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);vec4 wp=modelMatrix*vec4(position,1.);vV=normalize(cameraPosition-wp.xyz);gl_Position=projectionMatrix*viewMatrix*wp;}',
+        fragmentShader: `uniform sampler2D map;uniform vec3 sunW;varying vec2 vUv;varying vec3 vN,vV;
+          void main(){vec3 a=texture2D(map,vUv).rgb;a=pow(a,vec3(1.15))*1.25;
+            float l=dot(normalize(vN),sunW);float lit=smoothstep(-.05,.18,l)*(.55+.45*clamp(l,0.,1.));
+            float mu=clamp(dot(normalize(vN),vV),0.,1.);float limb=.62+.38*pow(mu,.45);
+            vec3 c=a*vec3(1.,.97,.9)*lit*limb*1.45+a*vec3(.05,.06,.09)*(1.-lit);
+            gl_FragColor=vec4(c,1.);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }` }));
+      mm.name = 't5-moon'; mm.renderOrder = -9; mm.frustumCulled = false; scene.add(mm); moonMesh = mm;
+      const halo = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: 0x7f90c0, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, opacity: 0.55 })); halo.scale.set(560, 560, 1); halo.renderOrder = -8; mm.add(halo);
+      const halo2 = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: 0xbfcbe8, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, opacity: 0.35 })); halo2.scale.set(220, 220, 1); halo2.renderOrder = -8; mm.add(halo2); }
+    meteorsInit();
     return m;
+  }
+  // 별똥별: 몇 초마다 하늘 높은 곳에서 빛 꼬리를 끌며 떨어짐 (가끔 밝은 화구)
+  const METEORS = []; let meteorNext = 2.5, meteorLast = 0, mHeadTex = null;
+  const meteorHeadTex = () => (mHeadTex ||= canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(235,242,255,.85)'); gr.addColorStop(0.45, 'rgba(170,190,255,.25)'); gr.addColorStop(1, 'rgba(150,170,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }));
+  function meteorsInit() {
+    const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: true, fog: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+      vertexShader: 'attribute float aT;varying float vT;varying float vS;attribute float aS;void main(){vT=aT;vS=aS;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'uniform float op;uniform vec3 col;varying float vT;varying float vS;void main(){float k=1.-abs(vS);float a=pow(vT,1.8)*(k*k*.6+smoothstep(.55,1.,k)*1.4)*op;gl_FragColor=vec4(col*a*2.6+vec3(1.)*pow(vT,10.)*a*1.5,a);}',
+      uniforms: { op: { value: 0 }, col: { value: new T.Color(0.85, 0.9, 1) } } });
+    for (let k = 0; k < 3; k++) {
+      const g = new T.BufferGeometry(); const N = 12; // 꼬리를 따라 6마디 × 2
+      g.setAttribute('position', new T.BufferAttribute(new Float32Array(N * 3), 3));
+      const at = new Float32Array(N), as = new Float32Array(N); for (let i = 0; i < 6; i++) { at[i * 2] = at[i * 2 + 1] = i / 5; as[i * 2] = -1; as[i * 2 + 1] = 1; }
+      g.setAttribute('aT', new T.BufferAttribute(at, 1)); g.setAttribute('aS', new T.BufferAttribute(as, 1));
+      const idx = []; for (let i = 0; i < 5; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx);
+      const m = new T.Mesh(g, mat.clone()); m.frustumCulled = false; m.renderOrder = -7; m.visible = false; m.name = 't7-meteor'; scene.add(m);
+      const hd = new T.Sprite(new T.SpriteMaterial({ map: meteorHeadTex(), color: 0xdfe8ff, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, opacity: 0 })); hd.renderOrder = -7; hd.visible = false; hd.frustumCulled = false; scene.add(hd);
+      METEORS.push({ m, hd, t0: -1, dur: 1, a: new T.Vector3(), b: new T.Vector3(), len: 0.1, w: 1 });
+    }
+  }
+  const mtA = new T.Vector3(), mtB = new T.Vector3(), mtS = new T.Vector3(), mtV = new T.Vector3();
+  function meteorsTick(t) {
+    if (!METEORS.length || !camera) return;
+    const dt = Math.min(0.1, Math.max(0, t - meteorLast)); meteorLast = t; meteorNext -= dt;
+    if (meteorNext <= 0) {
+      const M0 = METEORS.find((q) => q.t0 < 0);
+      if (M0) { // 하늘 높이 30~70°, 아무 방향에서 · 아래쪽으로 비스듬히
+        const az = Math.random() * Math.PI * 2, el = (30 + Math.random() * 40) * Math.PI / 180, ce = Math.cos(el);
+        M0.a.set(Math.cos(az) * ce, Math.sin(el), Math.sin(az) * ce);
+        const da = (Math.random() - 0.5) * 1.6, drop = 0.6 + Math.random() * 0.7; mtV.set(Math.cos(az + Math.PI / 2 + da), -drop, Math.sin(az + Math.PI / 2 + da)).normalize();
+        const big = Math.random() < 0.15, L = (big ? 0.42 : 0.24) + Math.random() * 0.16;
+        M0.b.copy(M0.a).addScaledVector(mtV, L).normalize(); M0.dur = (big ? 1.5 : 0.7) + Math.random() * 0.6; M0.len = big ? 0.6 : 0.5; M0.w = big ? 30 : 16; M0.t0 = t;
+        M0.m.material.uniforms.col.value.setRGB(big ? 1 : 0.85, big ? 0.88 : 0.92, big ? 0.7 : 1);
+      }
+      meteorNext = 4 + Math.random() * 9;
+    }
+    const R = 2600;
+    for (const q of METEORS) {
+      if (q.t0 < 0) continue;
+      const u = (t - q.t0) / q.dur; if (u >= 1) { q.t0 = -1; q.m.visible = false; q.hd.visible = false; continue; }
+      const head = Math.min(1, u * 1.15), tail = Math.max(0, head - q.len);
+      const pa = q.m.geometry.attributes.position;
+      for (let i = 0; i < 6; i++) { const f = tail + (head - tail) * (i / 5); mtA.lerpVectors(q.a, q.b, f).normalize();
+        mtB.lerpVectors(q.a, q.b, Math.min(1, f + 0.01)).normalize().sub(mtA); mtS.crossVectors(mtB, mtA).normalize().multiplyScalar(q.w * (0.35 + 0.65 * (i / 5)));
+        mtA.multiplyScalar(R).add(camera.position); pa.setXYZ(i * 2, mtA.x - mtS.x, mtA.y - mtS.y, mtA.z - mtS.z); pa.setXYZ(i * 2 + 1, mtA.x + mtS.x, mtA.y + mtS.y, mtA.z + mtS.z); }
+      pa.needsUpdate = true; q.m.visible = true;
+      const op = Math.min(1, u * 6) * (1 - Math.pow(u, 3)); q.m.material.uniforms.op.value = op;
+      q.hd.position.set(pa.getX(10) + pa.getX(11), pa.getY(10) + pa.getY(11), pa.getZ(10) + pa.getZ(11)).multiplyScalar(0.5); q.hd.scale.setScalar(q.w * 4.5); q.hd.material.opacity = op * 0.9; q.hd.material.color.copy(q.m.material.uniforms.col.value); q.hd.visible = true;
+    }
   }
   function skyFollow(t) {
     if (skyMesh) { skyMesh.material.uniforms.time.value = t; skyMesh.material.uniforms.ph.value = STAR_PH0 + t * 0.0004; }
     if (LAY.skyWin) LAY.skyWin.time.value = t;
+    meteorsTick(t);
     if (moonMesh && camera) { moonMesh.position.copy(camera.position).addScaledVector(MOON_DIR, 3000); moonMesh.lookAt(camera.position); moonMesh.rotateY(-Math.PI / 2); }
   }
 
@@ -3261,12 +3358,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       // 빛 우물 (상아 벽 + 금 띠) · 위에 하늘 유리
       const wH = 1.5, wt = canvasTex(512, 128, (g, w, h) => { const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, '#efe7d8'); gr.addColorStop(1, '#b9c3d6'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#c9a24a'; g.fillRect(0, h - 10, w, 6); g.fillRect(0, 4, w, 4); g.strokeStyle = 'rgba(201,162,74,.55)'; g.lineWidth = 2; for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x, 14); g.lineTo(x, h - 16); g.stroke(); } }); wt.repeat.set(6, 1);
       const well = new T.Mesh(new T.CylinderGeometry(Rh, Rh, wH, 72, 1, true), new T.MeshStandardMaterial({ map: wt, emissiveMap: wt, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.7, side: T.BackSide })); well.position.y = F.ceil + wH / 2 - 0.02; FG.add(well);
-      const skyU = { time: { value: 0 }, ph: { value: STAR_PH0 }, moonDir: { value: MOON_DIR } };
+      const skyU = skyUniforms(); // 바깥 하늘과 같은 NASA 별 지도
       const skyM = new T.ShaderMaterial({ uniforms: skyU, clipping: true, side: T.DoubleSide,
         vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec3 vWP;void main(){vec4 wp=modelMatrix*vec4(position,1.);vWP=wp.xyz;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;\n#include <clipping_planes_vertex>\n}',
         fragmentShader: `#include <common>
           #include <clipping_planes_pars_fragment>
-          uniform vec3 moonDir;uniform float time,ph;varying vec3 vWP;
+          uniform vec3 moonDir;uniform float time;varying vec3 vWP;${STARMAP_GLSL}
           float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
           float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
           float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
@@ -3278,8 +3375,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
             float md=max(dot(d,moonDir),0.);col+=vec3(.16,.14,.11)*pow(md,8.)+vec3(.06,.055,.045)*pow(md,2.)+vec3(1.,.97,.9)*smoothstep(.9994,.9997,md);
             vec2 q=d.xz/(h+.2)*1.1+vec2(time*.006,time*.002);float n=fbm(q)*.75+fbm(q*2.7)*.35;
             col*=mix(1.,.65,smoothstep(.45,.95,n)*smoothstep(.02,.2,h));
-            vec2 sq=d.xz/(h+.35)*260.;float st=step(.9935,h21(floor(sq)));float tw=.6+.4*sin(time*2.+h21(floor(sq)+3.)*40.);
-            col+=vec3(.95,.95,1.)*st*tw*1.6*smoothstep(.15,.5,h)*(1.-smoothstep(.5,.9,n));
+            col+=starmap(d)*1.2*smoothstep(.1,.45,h)*(1.-smoothstep(.5,.9,n));
             col=col*1.35+vec3(.012,.018,.03);
             gl_FragColor=vec4(col,1.);
             #include <tonemapping_fragment>
