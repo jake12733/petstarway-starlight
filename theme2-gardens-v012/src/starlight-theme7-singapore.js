@@ -5948,7 +5948,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     lmBox(F, plasterB, 0, -D / 2 + t / 2, door, t, wallTop - doorH, y0 + doorH);
     // 돌림띠 · 처마 · 난간(벽 위) · 모서리 기둥
     ringBox(plasterB, W + 0.5, D + 0.5, 0.6, 0.35, roofY);
-    ringBox(plasterB, W + 0.3, D + 0.3, 0.4, 0.18, y0 + 1.2);
+    // 허리 돌림띠: 앞면은 문 자리를 비움 (2026-12-14 태현님 요청: 입구를 가로지르던 띠 없앰)
+    { const ow = W + 0.3, od = D + 0.3, th = 0.4, h = 0.18, y = y0 + 1.2, gap = door / 2 + 0.42, seg = ow / 2 - gap;
+      lmBox(F, plasterB, 0, od / 2 - th / 2, ow, th, h, y); for (const s of [-1, 1]) lmBox(F, plasterB, s * (ow / 2 - th / 2), 0, th, od - 2 * th, h, y);
+      for (const s of [-1, 1]) lmBox(F, plasterB, s * (gap + seg / 2), -od / 2 + th / 2, seg, th, h, y); }
     ringBox(plasterB, W + 0.1, D + 0.1, 0.6, 0.12, y0 + wallTop + 0.62);
     for (let k = 0; k <= 64; k++) { const u = -W / 2 + 0.4 + k * (W - 0.8) / 64; for (const lz of [-D / 2 + 0.25, D / 2 - 0.25]) { if (lz < 0 && Math.abs(u) < 9.4) continue; lmBox(F, plasterB, u, lz, 0.12, 0.12, 0.62, y0 + wallTop); } }
     for (let k = 0; k <= 44; k++) { const u = -D / 2 + 0.4 + k * (D - 0.8) / 44; for (const lx of [-W / 2 + 0.25, W / 2 - 0.25]) lmBox(F, plasterB, lx, u, 0.12, 0.12, 0.62, y0 + wallTop); }
