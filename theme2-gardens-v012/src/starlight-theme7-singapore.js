@@ -773,7 +773,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 기둥 · 보 · 지붕(껍데기)은 따로 모아 둠: Tripo 정자 모델이 오면 숨김 (pavModels)
     const PS = { red: new GB(1.2), gold: new GB(1), danc: new GB(4), dark: new GB(2.4), roofs: [], circ: [] }; pavShells[kind] = PS;
     for (const x of colX) for (const z of colZ) { bx(PS.red, x, z, tX, 0.3, 0.3, ch, Y + b); bx(PS.gold, x, z, tX, 0.42, 0.42, 0.14, Y + b); const [wx, wz] = L(x, z); circ(wx, wz, 0.24, top + 0.4); PS.circ.push(CIRC[CIRC.length - 1]); }
-    for (const z of colZ) { bx(PS.red, 0, z, tX, pw - 0.2, 0.26, 0.42, top - 0.42); bx(PS.danc, 0, z, tX, pw - 0.2, 0.3, 0.2, top - 0.62); bx(PS.gold, 0, z, tX, pw - 0.2, 0.28, 0.08, top - 0.5); }
+    for (const z of colZ) { bx(PS.red, 0, z, tX, pw - 0.2, 0.26, 0.42, top - 0.42); bx(PS.danc, 0, z, tX, pw - 0.2, 0.3, 0.2, top - 0.62); bx(PS.gold, 0, z, tX, pw - 0.26, 0.32, 0.06, top - 0.5); } // 금띠: 단청 보보다 2cm 넓게 둘러 보이게 · 윗면은 단청 윗면보다 낮게
     for (const x of [colX[0], colX[3]]) bx(PS.red, x, 0, tZ, pd - 0.2, 0.26, 0.42, top - 0.42);
     bx(PS.dark, 0, 0, tX, pw + 0.4, pd + 0.4, 0.25, top);
     PS.roofs.push({ geo: roofGeo(pw + 2.8, pd + 2.6, 2.7, { ridge: pw - pd + 1.6, lift: 0.75 }), x: cx, y: top + 0.25, z: cz, ry, mat: 'roofK' });
@@ -787,8 +787,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       bx(redB, 0, 0.2, tX, 3.8, 0.75, 0.82, Y + b); bx(goldB, 0, 0.2, tX, 4.0, 0.95, 0.08, Y + b + 0.82); bx(goldB, 0, -0.18, tX, 3.8, 0.02, 0.06, Y + b + 0.5);
       obsL(-2.05, 2.05, -0.3, 0.7, b + 1.1);
       const scr = new T.Mesh(new T.PlaneGeometry(6.2, 2.5), new T.MeshStandardMaterial({ map: screenTex(), roughness: 0.8, emissive: 0xffffff, emissiveIntensity: 0.12 }));
-      scr.material.emissiveMap = scr.material.map; scr.position.set(0, b + 1.55, pd / 2 - 0.45); scr.rotation.y = Math.PI; G.add(scr);
-      bx(redB, 0, pd / 2 - 0.36, tX, 6.5, 0.1, 2.9, Y + b); bx(goldB, 0, pd / 2 - 0.41, tX, 6.4, 0.04, 0.08, Y + b + 2.82);
+      scr.material.emissiveMap = scr.material.map; scr.position.set(0, b + 1.55, pd / 2 - 0.42); // (2026-12-13) 기둥 · 보 앞면(2.75)과 뒷벽 금선(2.77) · 뒷벽(2.79) 사이로 옮겨 겹침 없앰 scr.rotation.y = Math.PI; G.add(scr);
+      bx(redB, 0, pd / 2 - 0.36, tX, 6.5, 0.1, 2.9, Y + b); bx(goldB, 0, pd / 2 - 0.41, tX, 6.4, 0.04, 0.06, Y + b + 2.76);
       obsL(-3.3, 3.3, pd / 2 - 0.6, pd / 2, 3.4);
       { const [x, z] = L(-1.5, 0.2); lanternPts.push({ x, y: Y + b + 1.15, z, s: 0.42 }); glowPts.push(x, Y + b + 1.15, z); }
       hitBox(4.2, 2.6, 2.4, 0, b + 1.2, 0.7);
@@ -810,7 +810,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         }
         const gl = new T.Mesh(new T.PlaneGeometry(len - 0.1, 2.05), M.glass);
         const fwd = along === 'x' ? [0, -1] : [lx0 > 0 ? -1 : 1, 0];
-        gl.position.set(lx0 + fwd[0] * (dep / 2), b + 0.3 + 1.02, lz0 + fwd[1] * (dep / 2)); gl.rotation.y = Math.atan2(fwd[0], fwd[1]); G.add(gl);
+        gl.position.set(lx0 + fwd[0] * (dep / 2 + 0.012), b + 0.3 + 1.02, lz0 + fwd[1] * (dep / 2 + 0.012)); gl.rotation.y = Math.atan2(fwd[0], fwd[1]); G.add(gl);
         const rx = along === 'x' ? len / 2 : dep / 2, rz = along === 'x' ? dep / 2 : len / 2; obsL(lx0 - rx - 0.05, lx0 + rx + 0.05, lz0 - rz - 0.05, lz0 + rz + 0.05, 2.6);
       };
       cab(0, pd / 2 - 0.55, 'x', 6.8, 0.55, 4, 7);
@@ -3972,9 +3972,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function sgSupertrees() {
     const GX = SGL.grove.x, GZ = SGL.grove.z, T5 = [[0, 0, 22, 6.4, 0.86], [10, -12, 17, 5.2, 0.76], [12, 10, 15, 4.6, 0.92], [-4, 14, 13, 4.2, 0.7], [20, -2, 12, 4.0, 0.62], [2, -18, 13, 4.2, 0.55], [-6, -8, 11, 3.6, 0.95]];
     for (const [x, z, H, R, hue] of T5) supertree(GX + x, GZ + z, H, R, hue);
+    // (2026-12-13) 야자 잎이 슈퍼트리 · 공중 산책로에 파고들지 않게 비워 둘 자리
+    LAY.keepOut = LAY.keepOut || []; for (const [x, z, , R] of T5) LAY.keepOut.push([GX + x, GZ + z, R]);
     // 공중 산책로 (가장 큰 두 나무 사이 · 장식)
     for (const [a, b] of [[[GX, GZ], [GX + 10, GZ - 12]], [[GX, GZ], [GX + 12, GZ + 10]]]) { const y = 11.5, n = 10;
-      for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n, sag = (t) => Math.sin(t * Math.PI) * -0.5; const pa = [a[0] + (b[0] - a[0]) * t0, y + sag(t0), a[1] + (b[1] - a[1]) * t0], pb = [a[0] + (b[0] - a[0]) * t1, y + sag(t1), a[1] + (b[1] - a[1]) * t1]; beam(steelB, pa, pb, 0.55); for (const s of [-1, 1]) beam(steelB, [pa[0] + s * 0.75, pa[1] + 1.1, pa[2]], [pb[0] + s * 0.75, pb[1] + 1.1, pb[2]], 0.04); glowPts.push(pa[0], pa[1] - 0.4, pa[2]); } }
+      for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n, sag = (t) => Math.sin(t * Math.PI) * -0.5; const pa = [a[0] + (b[0] - a[0]) * t0, y + sag(t0), a[1] + (b[1] - a[1]) * t0], pb = [a[0] + (b[0] - a[0]) * t1, y + sag(t1), a[1] + (b[1] - a[1]) * t1]; beam(steelB, pa, pb, 0.55); LAY.keepOut.push([pa[0], pa[2], 1.4]); for (const s of [-1, 1]) beam(steelB, [pa[0] + s * 0.75, pa[1] + 1.1, pa[2]], [pb[0] + s * 0.75, pb[1] + 1.1, pb[2]], 0.04); glowPts.push(pa[0], pa[1] - 0.4, pa[2]); } }
     signPost(GX - 14, GZ + 20, 0, 'pagoda');
     infoBox('pagoda', GX + 6, 10, GZ, 34, 22, 36);
   }
@@ -4183,6 +4185,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
     const [pw, pf] = palmTree();
     pf.computeBoundingBox(); const bb = pf.boundingBox, rP = Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z) * 0.8;
+    if (LAY.keepOut) for (let i = PALMS.length - 1; i >= 0; i--) { const [x, , z] = PALMS[i]; if (LAY.keepOut.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) < kr + rP * 0.85)) PALMS.splice(i, 1); }
     { const res = treeClear(PALMS.map((t) => t.slice()), rP, 3.5, 9); LAY.palmClear = [PALMS.length, res.shr, res.drop, res.mv]; PALMS.length = 0; for (const t of res.out) PALMS.push(t); }
     const mats = PALMS.map(([x, y, z, s]) => { e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, y, z); const k = s * (0.85 + rnd() * 0.3); sc.set(k, k * (0.85 + rnd() * 0.35), k); return new T.Matrix4().compose(v, q, sc); });
     const bt = palmBarkTex(); bt.repeat.set(1, 4);
@@ -4298,20 +4301,28 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const n = P.length;
     let area = 0; for (let i = 0; i < n; i++) { const [x0, z0] = P[i], [x1, z1] = P[(i + 1) % n]; area += x0 * z1 - x1 * z0; }
     const sg = area > 0 ? 1 : -1;
-    const skipRail = (x, z) => (Math.abs(x) < 4.2 && z > 90) || (Math.abs(z - SGL.bridge.z) < SGL.bridge.w / 2 + 0.6 && Math.abs(x) < 16);
-    let railAcc = 0;
+    // (2026-12-13 태현님 요청) 선착장 입구는 뚫어 둠: 변을 0.5m 이하 조각으로 나눠 입구 · 다리 자리만 정확히 비우고, 끊긴 끝에는 기둥을 세워 마감
+    const jw = SGL.jetty.x1 + 0.35;
+    const gapAt = (x, z) => (Math.abs(x) < jw && z > 90) || (Math.abs(z - SGL.bridge.z) < SGL.bridge.w / 2 + 0.6 && Math.abs(x) < 16);
+    let railAcc = 0; const capPts = [];
     for (let i = 0; i < n; i++) {
       const [x0, z0] = P[i], [x1, z1] = P[(i + 1) % n], L = Math.hypot(x1 - x0, z1 - z0); if (L < 1e-3) continue;
       const tx = (x1 - x0) / L, tz = (z1 - z0) / L, ox = -tz * sg, oz = tx * sg; // ox,oz = 땅 쪽
       concB.quad([x0, -2.6, z0], [x1, -2.6, z1], [x1, 0.03, z1], [x0, 0.03, z0], [-ox, 0, -oz]);
       granB.quad([x0, 0.035, z0], [x1, 0.035, z1], [x1 + ox * 1.6, 0.035, z1 + oz * 1.6], [x0 + ox * 1.6, 0.035, z0 + oz * 1.6], [0, 1, 0]);
-      marbleB.box([(x0 + x1) / 2 + ox * 0.2, 0, (z0 + z1) / 2 + oz * 0.2], [tx, tz], L + 0.05, 0.4, 0.22, 0);
-      const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-      if (skipRail(mx, mz)) continue;
-      ironB.box([mx + ox * 0.45, 0, mz + oz * 0.45], [tx, tz], L + 0.04, 0.06, 0.06, 1.02);
-      ironB.box([mx + ox * 0.45, 0, mz + oz * 0.45], [tx, tz], L + 0.04, 0.03, 0.03, 0.55);
-      railAcc += L; if (railAcc > 2.4) { railAcc = 0; ironB.box([x0 + ox * 0.45, 0, z0 + oz * 0.45], t0, 0.07, 0.07, 1.06, 0); }
+      const K = Math.max(1, Math.ceil(L / 0.5));
+      for (let k = 0; k < K; k++) {
+        const a = (k / K) * L, b = ((k + 1) / K) * L, l = b - a, mx = x0 + tx * (a + l / 2), mz = z0 + tz * (a + l / 2);
+        const gap = gapAt(mx + ox * 0.45, mz + oz * 0.45);
+        if (gap) { if (!gapAt(x0 + tx * (a - 0.5), z0 + tz * (a - 0.5)) || !gapAt(x0 + tx * (b + 0.5), z0 + tz * (b + 0.5))) capPts.push([mx + ox * 0.45, mz + oz * 0.45]); continue; }
+        marbleB.box([mx + ox * 0.2, 0, mz + oz * 0.2], [tx, tz], l + 0.02, 0.4, 0.22, 0);
+        ironB.box([mx + ox * 0.45, 0, mz + oz * 0.45], [tx, tz], l + 0.02, 0.06, 0.06, 1.02);
+        ironB.box([mx + ox * 0.45, 0, mz + oz * 0.45], [tx, tz], l + 0.02, 0.03, 0.03, 0.55);
+        railAcc += l; if (railAcc > 2.4) { railAcc = 0; ironB.box([mx + ox * 0.45, 0, mz + oz * 0.45], t0, 0.07, 0.07, 1.06, 0); }
+      }
     }
+    // 끊긴 난간 끝 마감 기둥 (대리석 몸 + 쇠 갓) · 다리 쪽은 다리 난간이 이어 받으므로 선착장 입구만
+    for (const [px, pz] of capPts) { if (!(pz > 90)) continue; marbleB.box([px, 0, pz], t0, 0.5, 0.5, 1.15, 0); ironB.box([px, 0, pz], t0, 0.62, 0.62, 0.08, 1.15); circ(px, pz, 0.4, 1.3); }
     // 바닷가 산책로 (섬 둘레 안쪽 5m 띠) + 가로등 + 야자
     { const s0 = ISL_S[0] + 0.03, s1 = ISL_S[1] - 0.03, N = 200, d = 5.2; let acc = 0, pv = null;
       for (let k = 0; k < N; k++) {
@@ -4323,10 +4334,22 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     }
     // 물빛 선착장 (나무 데크 · 말뚝 · 등 · 수상 택시)
     { const j = SGL.jetty, cx = (j.x0 + j.x1) / 2, L = j.z1 - j.z0, zc = (j.z0 + j.z1) / 2;
-      woodB.box([cx, 0, zc], [0, 1], L, j.x1 - j.x0, 0.32, -0.26);
-      for (let z = j.z0 + 2; z < j.z1; z += 3.2) for (const s of [-1, 1]) { woodB.box([s * (j.x1 - 0.15), 0, z], t0, 0.34, 0.34, 3.4, -2.6); }
-      for (let z = j.z0 + 6; z < j.z1; z += 6) for (const s of [-1, 1]) sgLamp(s * (j.x1 - 0.35), z, 0.62, 0.06, false);
-      ironB.box([j.x0 + 0.12, 0, zc + 4], [0, 1], L - 8, 0.05, 0.05, 1.0); ironB.box([j.x1 - 0.12, 0, zc + 4], [0, 1], L - 8, 0.05, 0.05, 1.0);
+      let zE = j.z0; while (zE < j.z1 && islR(0, zE + 0.05, 0) <= 1) zE += 0.05; // 방파제 선 (섬 끝)
+      const dz0 = zE - 0.25, dL = j.z1 - dz0, dzc = (dz0 + j.z1) / 2; void L; void zc;
+      woodB.box([cx, 0, dzc], [0, 1], dL, j.x1 - j.x0, 0.3, -0.24);
+      // 데크 테두리 각재 (가장자리 마감)
+      for (const s of [-1, 1]) woodB.box([s * (j.x1 - 0.06), 0, dzc], [0, 1], dL, 0.12, 0.12, -0.36);
+      woodB.box([cx, 0, j.z1 - 0.06], t0, j.x1 - j.x0, 0.12, 0.12, -0.36);
+      for (let z = zE + 1.6; z < j.z1; z += 3.2) for (const s of [-1, 1]) { woodB.box([s * (j.x1 - 0.15), 0, z], t0, 0.34, 0.34, 2.6, -2.6); }
+      for (let z = zE + 4.6; z < j.z1 - 1; z += 6) for (const s of [-1, 1]) sgLamp(s * (j.x1 - 0.35), z, 0.62, 0.06, false);
+      // 난간: 기둥 1.6m 간격 + 위 · 가운데 가로대. 동쪽(+x)은 수상 택시 타는 자리(z 110.5~117.5)를 열어 둠
+      const railRun = (x, za, zb) => { const l = zb - za; if (l < 0.3) return; const zm = (za + zb) / 2; ironB.box([x, 0, zm], [0, 1], l, 0.06, 0.06, 1.0); ironB.box([x, 0, zm], [0, 1], l, 0.03, 0.03, 0.55); const m = Math.max(1, Math.round(l / 1.6)); for (let k = 0; k <= m; k++) ironB.box([x, 0, za + (l * k) / m], t0, 0.07, 0.07, 1.0, 0.06); };
+      const rz0 = zE + 0.9, xr = j.x1 - 0.14;
+      railRun(-xr, rz0, j.z1 - 0.14);
+      railRun(xr, rz0, 110.5); railRun(xr, 117.5, j.z1 - 0.14);
+      { ironB.box([cx, 0, j.z1 - 0.14], t0, 2 * xr, 0.06, 0.06, 1.0); ironB.box([cx, 0, j.z1 - 0.14], t0, 2 * xr, 0.03, 0.03, 0.55); }
+      // 택시 타는 자리: 계단 대신 낮은 고무 범퍼 두 개
+      for (const z of [111, 117]) ironB.box([j.x1 + 0.05, 0, z], t0, 0.18, 0.5, 0.5, -0.35);
       // 수상 택시 (옆에 대어 둠)
       const G = new T.Group(); G.position.set(7.2, lvl + 0.1, 114); G.rotation.y = Math.PI / 2; G.name = 't7-taxi'; scene.add(G);
       const hull = new T.Mesh(new T.CylinderGeometry(1.9, 1.5, 11, 16, 1, false, 0, Math.PI), new T.MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.45 })); hull.rotation.z = Math.PI / 2; hull.rotation.y = Math.PI; hull.scale.set(1, 1, 0.9); G.add(hull);
@@ -4371,11 +4394,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const z0 = za + k * uw, z1 = z0 + uw, q = ci++ % 6, ua = [[0, 0], [1, 0], [1, 1], [0, 1]];
       shopGB[q % 3].quad(V(xs, 0, z1), V(xs, 0, z0), V(xs, H1, z0), V(xs, H1, z1), nf, ua);
       shopUB[q].quad(V(xi, H1, z1), V(xi, H1, z0), V(xi, H2, z0), V(xi, H2, z1), nf, ua);
-      bx(plasterB, (xs + xo) / 2, z0, tD, D - A, 0.24, H1, 0);
+      bx(plasterB, (xs + xo) / 2 - s * 0.08, z0, tD, D - A - 0.04, 0.24, H1, 0); // (2026-12-13) 겹침 정리: 앞 6cm 내밂 · 뒤는 뒷벽 속
       bx(plasterB, (xi + xo) / 2, z0, tD, D + 0.1, 0.28, 1.25, H2);
     }
     bx(plasterB, (xi + xo) / 2, zb, tD, D + 0.1, 0.28, 1.25, H2);
-    bx(plasterB, (xs + xo) / 2, zb, tD, D - A, 0.24, H1, 0);
+    bx(plasterB, (xs + xo) / 2 - s * 0.08, zb, tD, D - A - 0.04, 0.24, H1, 0);
     for (let k = 0; k <= nU; k++) { const zc = za + k * uw; bx(stoneB, s * 5.82, zc, tD, 0.5, 0.5, 0.35, 0); bx(plasterB, s * 5.82, zc, tD, 0.38, 0.38, H1, 0); bx(plasterB, s * 5.82, zc, tD, 0.5, 0.5, 0.18, H1 - 0.3); const [cx, cz] = W(s * 5.82, zc); circ(cx, cz, 0.26, H1 + 0.4); }
     bx(plasterB, s * 5.7, 0, tA, L + 0.2, 0.36, 0.34, H1 - 0.1);
     bx(plasterB, s * 5.5, 0, tA, L + 0.3, 0.5, 0.22, H2 - 0.2); bx(plasterB, s * 5.45, 0, tA, L + 0.4, 0.6, 0.12, H2 + 0.02);
@@ -4384,7 +4407,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     kawaraB.quad(V(xr, yr, za - 0.2), V(xr, yr, zb + 0.2), V(s * (5.6 + D + 0.3), H2 + 0.12, zb + 0.2), V(s * (5.6 + D + 0.3), H2 + 0.12, za - 0.2), [-ix * 0.5, 1, -iz * 0.5]);
     for (const zE of [za, zb]) plasterB.tri3(V(xi, H2, zE), V(xo, H2, zE), V(xr, yr - 0.05, zE), [zE === za ? -tx : tx, 0, zE === za ? -tz : tz]);
     bx(plasterB, xo - s * 0.1, 0, tA, L, 0.2, H2, 0);
-    for (const zE of [za, zb]) bx(plasterB, (xi + xo) / 2, zE, tD, D, 0.2, H2 - H1, H1);
+    for (const zE of [za, zb]) bx(plasterB, (xi + xo) / 2 - s * 0.07, zE, tD, D - 0.06, 0.2, H2 - H1, H1); // 끝벽: 앞 4cm 내밂 · 뒤는 뒷벽 속
     for (let k = -1; k <= 1; k++) { const [cx, cz] = W((xs + xo) / 2, (k * L) / 3); circ(cx, cz, Math.min(L / 3, D) * 0.75, H2 + 4); }
     for (let z = za + uw / 2; z < zb; z += uw) { const [x, zz] = W(s * 6.35, z); LAMPS.push([x, H1 - 0.35, zz, 0.16]); glowPts.push(x, H1 - 0.4, zz); const [gx, gz] = W(s * 5.2, z); glowPts.push(gx, 0.25, gz); }
     return ci;
@@ -4511,7 +4534,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const list = [], q = new T.Quaternion(), m4 = new T.Matrix4(), v = new T.Vector3(), s = new T.Vector3(), c = new T.Color();
     const PAL = [0x6e7a88, 0x8a8e96, 0x5c6672, 0x7d8a8e, 0x4a5462, 0x9aa4b0, 0x3a4250];
     for (const sd of [-1, 1]) {
-      const g0 = new T.PlaneGeometry(700, 1100); g0.rotateX(-Math.PI / 2); const gm = new T.Mesh(g0, M.cityGround); gm.position.set(sd * 680, -0.35, -120); gm.name = 't7-far-shore'; scene.add(gm);
+      const g0 = new T.PlaneGeometry(700, 1100); g0.rotateX(-Math.PI / 2); const gm = new T.Mesh(g0, M.cityGround); gm.position.set(sd * 680, -0.37, -120); gm.name = 't7-far-shore'; scene.add(gm);
       for (let gx = 360; gx <= 980; gx += 26) for (let gz = -640; gz <= 420; gz += 26) {
         if (rnd() < 0.3) continue; const x = sd * (gx + (rnd() - 0.5) * 10), z = gz + (rnd() - 0.5) * 10, near = Math.exp(-Math.pow((gx - 360) / 220, 2));
         const h = 12 + rnd() * 34 + near * (30 + rnd() * 90); list.push([x, z, 12 + rnd() * 12, 12 + rnd() * 12, h, PAL[Math.floor(rnd() * PAL.length)]]);
