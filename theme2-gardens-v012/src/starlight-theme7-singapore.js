@@ -8313,7 +8313,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uHoleOn, uHolePD, uHoleR, uHoleY, uHoleFeet;\nuniform vec2 uHolePC, uHoleRes;\nvarying vec3 vSgW;')
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-if (uHoleOn > 0.5 && vSgW.y > uHoleFeet) {
+if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
   float vd = vViewPosition.z;
   vec2 dd = (gl_FragCoord.xy / uHoleRes - uHolePC) * vec2(uHoleRes.x / uHoleRes.y, 1.0);
   float inC = 1.0 - smoothstep(uHoleR * 0.7, uHoleR, length(dd));
@@ -8321,18 +8321,24 @@ if (uHoleOn > 0.5 && vSgW.y > uHoleFeet) {
   cut = max(cut, 1.25 * step(uHoleY, vSgW.y) * step(vd, uHolePD - 0.3));
   if (vd < 0.75) cut = 2.0;
   float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  if (ign < cut * 0.86) discard;
+  if (ign < cut * 0.86 * uHoleOn) discard;
 }`);
     };
-    m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|sgHole1';
+    m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|sgHole2';
     m.needsUpdate = true;
   };
   let holeScan = 0; const holeTmp = new T.Vector3(), holeRes = new T.Vector2();
-  function holeTick() {
+  // (2026-12-16 태현님 요청) 투명화는 "계단을 오르거나 입구로 들어갈 때 앞이 안 보이는 곳"에서만. 평지 · 상점가 아케이드 · 건물 앞 · 데스크 등은 끔.
+  // 대상 = 높이 차 0.8m 이상인 계단 · 경사로 · 다리(봉안당 돌계단, 관람차 서쪽 계단, 이중나선 다리, 승선교, 배 안 대계단) + 앞뒤 입구 쪽 여유 4.5m (입구를 지나 카메라가 문틀 뒤에 있을 때까지)
+  let holeZones = null, holeAmt = 0;
+  const holeZoneList = () => { const a = []; for (const f of FLOORS) { if (!/^(ramp|arch)/.test(f.k)) continue; const dy = f.k[0] === 'r' ? Math.abs(f.y1 - f.y0) : (f.h || 0); if (dy < 0.8) continue; const m = 4.5; a.push([Math.min(f.x0, f.x1) - m, Math.max(f.x0, f.x1) + m, Math.min(f.z0, f.z1) - m, Math.max(f.z0, f.z1) + m]); } return a; };
+  const inHoleZone = (x, z) => { if (!holeZones) holeZones = holeZoneList(); for (const b of holeZones) if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) return true; return false; };
+  function holeTick(hdt = 0.016) {
     if ((holeScan++ % 120) === 0) scene.traverse((o) => { if ((o.isMesh || o.isInstancedMesh) && o.material && o !== skyMesh && !/sky|water|sea|lagoon/i.test(o.name || '')) for (const m of [].concat(o.material)) patchHole(m); });
-    const on = !ov && !SGT.ride && !seatCam && camInit && !keepBusy && !roomIn && camera.position.distanceTo(player) < 7 && camera.up.y > 0.5;
-    holeU.uHoleOn.value = on ? 1 : 0;
-    if (!on) return;
+    const want = !ov && !SGT.ride && !seatCam && camInit && !keepBusy && !roomIn && camera.position.distanceTo(player) < 7 && camera.up.y > 0.5 && inHoleZone(player.x, player.z);
+    holeAmt = want ? Math.min(1, holeAmt + hdt * 4) : (camInit && !ov && !roomIn ? Math.max(0, holeAmt - hdt * 4) : 0);
+    holeU.uHoleOn.value = holeAmt;
+    if (holeAmt <= 0) return;
     camera.updateMatrixWorld();
     holeTmp.set(player.x, player.y + 0.95, player.z).applyMatrix4(camera.matrixWorldInverse);
     holeU.uHolePD.value = -holeTmp.z;
@@ -8418,7 +8424,7 @@ if (uHoleOn > 0.5 && vSgW.y > uHoleFeet) {
     { const [sx, sy, sz] = sunSnap(player.x, player.y, player.z); if (Math.abs(sun.target.position.x - sx) > 1e-4 || Math.abs(sun.target.position.y - sy) > 1e-4 || Math.abs(sun.target.position.z - sz) > 1e-4) placeSun(player.x, player.z); }
     { shadowTick++; const mv = Math.abs(player.x - shX) + Math.abs(player.z - shZ) + Math.abs(player.y - shY) > 0.005;
       if (mv ? shadowTick % 2 === 0 : shadowTick % 30 === 0) { renderer.shadowMap.needsUpdate = true; shX = player.x; shZ = player.z; shY = player.y; } }
-    holeTick();
+    holeTick(dt);
     renderer.render(scene, camera);
   }
 
