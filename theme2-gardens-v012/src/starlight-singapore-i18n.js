@@ -36,6 +36,16 @@ const TABLE = String.raw`
 🌸 별빛 난초나무: 별이 된 아이들을 기억하며 사계절 내내 꽃을 피우는 난초 꽃나무예요. 하얀 자갈 물결은 아이들이 건너간 바다를 뜻해요. => 🌸 Starlight orchid tree: a flowering tree that blooms all year in memory of our star pets. The white pebble waves stand for the sea they crossed.|🌸 星明かりの蘭の木:星になった子たちを想い、一年中花を咲かせる蘭の花木です。白い小石の波紋は子たちが渡った海を表しています。|🌸 星光兰花树：为纪念化作星星的毛孩子而四季开花的兰花树。白色卵石波纹象征它们渡过的大海。|🌸 星光蘭花樹：為紀念化作星星的毛孩子而四季開花的蘭花樹。白色卵石波紋象徵牠們渡過的大海。|🌸 Árbol de orquídeas estelar: florece todo el año en memoria de nuestras mascotas estrella. Las ondas de guijarros blancos son el mar que cruzaron.|🌸 Arbre aux orchidées étoilé : il fleurit toute l’année en mémoire de nos compagnons devenus étoiles. Les vagues de galets blancs figurent la mer qu’ils ont traversée.|🌸 Sternenlicht-Orchideenbaum: blüht das ganze Jahr in Erinnerung an unsere Sternentiere. Die weißen Kieselwellen stehen für das Meer, das sie überquert haben.|🌸 Cây lan Ánh sao: nở hoa quanh năm để tưởng nhớ các bé đã thành sao. Những gợn sóng sỏi trắng tượng trưng cho biển các bé đã vượt qua.
 🌸 별빛 난초나무 · 자갈 정원 => 🌸 Starlight orchid tree · pebble garden|🌸 星明かりの蘭の木・小石の庭|🌸 星光兰花树 · 卵石花园|🌸 星光蘭花樹 · 卵石花園|🌸 Árbol de orquídeas estelar · jardín de guijarros|🌸 Arbre aux orchidées étoilé · jardin de galets|🌸 Sternenlicht-Orchideenbaum · Kieselgarten|🌸 Cây lan ánh sao · vườn sỏi
 🧸 추억 공방: 장난감 만들기는 본 사이트(테마 엘리베이터 테마7)에서 열려요. => 🧸 Memory Workshop: toy making opens on the main site (theme elevator · Theme 7).|🧸 思い出工房:おもちゃ作りは本サイト(テーマエレベーターのテーマ7)で開きます。|🧸 回忆工坊：玩具制作请在正式网站（主题电梯 · 主题7）进行。|🧸 回憶工坊：玩具製作請在正式網站（主題電梯 · 主題7）進行。|🧸 Taller de recuerdos: la creación de juguetes se abre en el sitio principal (ascensor de temas · tema 7).|🧸 Atelier des souvenirs : la création de jouets s’ouvre sur le site principal (ascenseur des thèmes · thème 7).|🧸 Erinnerungswerkstatt: Spielzeugbau gibt es auf der Hauptseite (Themenaufzug · Thema 7).|🧸 Xưởng kỷ niệm: làm đồ chơi mở trên trang chính (thang máy chủ đề · chủ đề 7).
+머라이언 공원 => Merlion Park|マーライオン公園|鱼尾狮公园|魚尾獅公園|Parque del Merlión|Parc du Merlion|Merlion-Park|Công viên Sư tử biển
+실내 폭포 숲 돔 => Indoor Waterfall Forest Dome|屋内滝の森ドーム|室内瀑布森林穹顶|室內瀑布森林穹頂|Cúpula del bosque y la cascada|Dôme forêt et cascade|Wasserfall-Waldkuppel|Mái vòm rừng và thác nước
+센토사 섬 · 케이블카 => Sentosa Island · Cable Car|セントーサ島・ケーブルカー|圣淘沙岛 · 缆车|聖淘沙島 · 纜車|Isla Sentosa · Teleférico|Île de Sentosa · Téléphérique|Insel Sentosa · Seilbahn|Đảo Sentosa · Cáp treo
+클락 키 강변 => Clarke Quay Riverside|クラーク・キーの川辺|克拉码头河畔|克拉碼頭河畔|Ribera de Clarke Quay|Quais de Clarke Quay|Clarke-Quay-Ufer|Bờ sông Clarke Quay
+하얀 콜로니얼 호텔 => White Colonial Hotel|白いコロニアルホテル|白色殖民地风格酒店|白色殖民地風格酒店|Hotel colonial blanco|Hôtel colonial blanc|Weißes Kolonialhotel|Khách sạn thuộc địa trắng
+차이나타운 불교 사원 => Chinatown Buddhist Temple|チャイナタウンの仏教寺院|牛车水佛寺|牛車水佛寺|Templo budista de Chinatown|Temple bouddhiste de Chinatown|Buddhistischer Tempel in Chinatown|Chùa Phật giáo Chinatown
+캄퐁 글램 모스크 => Kampong Glam Mosque|カンポン・グラムのモスク|甘榜格南清真寺|甘榜格南清真寺|Mezquita de Kampong Glam|Mosquée de Kampong Glam|Moschee in Kampong Glam|Thánh đường Kampong Glam
+하지 레인 벽화 골목 => Haji Lane Mural Alley|ハジ・レーンの壁画路地|哈芝巷壁画小巷|哈芝巷壁畫小巷|Callejón de murales Haji Lane|Ruelle des fresques Haji Lane|Haji Lane mit Wandbildern|Hẻm bích họa Haji Lane
+캄퐁 글램 모스크 · 하지 레인 => Kampong Glam Mosque · Haji Lane|カンポン・グラムのモスク・ハジ・レーン|甘榜格南清真寺 · 哈芝巷|甘榜格南清真寺 · 哈芝巷|Mezquita de Kampong Glam · Haji Lane|Mosquée de Kampong Glam · Haji Lane|Moschee in Kampong Glam · Haji Lane|Thánh đường Kampong Glam · Phố Haji
+센토사 케이블카 정류장 => Sentosa Cable Car Station|セントーサ・ケーブルカー乗り場|圣淘沙缆车站|聖淘沙纜車站|Estación del teleférico de Sentosa|Station du téléphérique de Sentosa|Seilbahnstation Sentosa|Ga cáp treo Sentosa
 `;
 
 const FLOOR7 = ['7F', '7階', '7层', '7樓', 'P7', '7e', '7. OG', 'Tầng 7'];
@@ -47,10 +57,10 @@ for (const line of TABLE.split('\n')) {
   if (ko && arr.length === 8) SINGAPORE_KO_MAP[ko] = arr;
 }
 // 이모지가 붙은 장소 이름 · "7층 · 장소" 이름도 같이 등록
-const SPOT_EMOJI = { '물빛 선착장 · 입구': '⛴️', '샵하우스 광장': '⛲', '유리 온실 봉안당 앞': '🌺', '유리 온실 봉안당 (실내)': '🕯️', '라군 산책로 · 빛의 분수': '🌊', '슈퍼트리 숲': '🌳', '연꽃 미술관': '🪷', '대관람차': '🎡', '구름 숲 폭포 돔': '☁️', '두리안 극장': '🎭', '이중나선 다리': '🌉', '난초 정원': '🌸' };
+const SPOT_EMOJI = { '물빛 선착장 · 입구': '⛴️', '샵하우스 광장': '⛲', '유리 온실 봉안당 앞': '🌺', '유리 온실 봉안당 (실내)': '🕯️', '라군 산책로 · 빛의 분수': '🌊', '슈퍼트리 숲': '🌳', '연꽃 미술관': '🪷', '대관람차': '🎡', '구름 숲 폭포 돔': '☁️', '두리안 극장': '🎭', '이중나선 다리': '🌉', '난초 정원': '🌸', '머라이언 공원': '🦁', '실내 폭포 숲 돔': '💧', '센토사 섬 · 케이블카': '🚡', '클락 키 강변': '🛶', '하얀 콜로니얼 호텔': '🏨', '차이나타운 불교 사원': '🛕', '캄퐁 글램 모스크 · 하지 레인': '🕌' };
 for (const [ko, em] of Object.entries(SPOT_EMOJI)) { const a = SINGAPORE_KO_MAP[ko]; if (a) SINGAPORE_KO_MAP[em + ' ' + ko] = a.map((t) => em + ' ' + t); }
 const BASE = { '안내데스크': ['Info Desk', '案内デスク', '服务台', '服務台', 'Información', 'Accueil', 'Info-Schalter', 'Quầy thông tin'], '추억 공방': ['Memory Workshop', '思い出工房', '回忆工坊', '回憶工坊', 'Taller de recuerdos', 'Atelier souvenirs', 'Erinnerungswerkstatt', 'Xưởng kỷ niệm'] };
-for (const ko of ['유리 온실 별빛 봉안당', '안내데스크', '추억 공방', '샵하우스 광장', '물빛 선착장', '야자수 길', '유리 온실 앞뜰', '슈퍼트리 숲', '대관람차', '두리안 극장', '연꽃 미술관', '구름 숲 폭포 돔', '라군 산책로', '이중나선 다리', '난초 정원', '바닷가 산책로', '싱가포르 명소 정원', '물빛 선착장 · 입구', '유리 온실 봉안당 앞', '유리 온실 봉안당 (실내)', '라군 산책로 · 빛의 분수']) { const a = SINGAPORE_KO_MAP[ko] || BASE[ko]; if (a) SINGAPORE_KO_MAP['7층 · ' + ko] = a.map((t, i) => FLOOR7[i] + SEP[i] + t); }
+for (const ko of ['유리 온실 별빛 봉안당', '안내데스크', '추억 공방', '샵하우스 광장', '물빛 선착장', '야자수 길', '유리 온실 앞뜰', '슈퍼트리 숲', '대관람차', '두리안 극장', '연꽃 미술관', '구름 숲 폭포 돔', '라군 산책로', '이중나선 다리', '난초 정원', '바닷가 산책로', '싱가포르 명소 정원', '물빛 선착장 · 입구', '유리 온실 봉안당 앞', '유리 온실 봉안당 (실내)', '라군 산책로 · 빛의 분수', '머라이언 공원', '실내 폭포 숲 돔', '센토사 케이블카 정류장', '클락 키 강변', '하얀 콜로니얼 호텔', '차이나타운 불교 사원', '캄퐁 글램 모스크', '하지 레인 벽화 골목']) { const a = SINGAPORE_KO_MAP[ko] || BASE[ko]; if (a) SINGAPORE_KO_MAP['7층 · ' + ko] = a.map((t, i) => FLOOR7[i] + SEP[i] + t); }
 
 const L8 = (arr, i) => arr[i] ?? arr[0];
 const tr = (s, i) => (SINGAPORE_KO_MAP[s] ? SINGAPORE_KO_MAP[s][i] : s);
