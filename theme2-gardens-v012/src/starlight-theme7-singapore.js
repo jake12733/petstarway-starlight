@@ -5156,6 +5156,85 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
 
   // ---------- 5. 하얀 콜로니얼 호텔 (래플스풍): 흰 3층 · 붉은 기와 모임지붕 · 베란다 아치 · 가운데 현관 포치 + 박공 ----------
+  // ---------- 르네상스풍 3단 분수 (2026-12-14): 팔각 단 · 큰 아래 수반 · 가운데/위 수반에서 물 장막 · 금 물주둥이 4개 · 꼭대기 물 항아리 든 여인상 ----------
+  function sgRenFountain(fx, fz) {
+    const G = new T.Group(); G.position.set(fx, 0, fz); G.name = 't7-ren-fountain'; scene.add(G);
+    const V2 = (r, y) => new T.Vector2(r, y);
+    const marble = new T.MeshStandardMaterial({ map: M.marble.map, color: 0xf6f0e4, roughness: 0.38, metalness: 0.05, emissive: 0x2a2620, emissiveIntensity: 0.35 });
+    const statueM = new T.MeshStandardMaterial({ color: 0xf5f0e8, roughness: 0.4, metalness: 0.02, emissive: 0x3a352c, emissiveIntensity: 0.45 });
+    const gold = new T.MeshStandardMaterial({ color: 0xe8c475, roughness: 0.25, metalness: 0.92, emissive: 0x8a5c14, emissiveIntensity: 0.45 });
+    const mk = (geo, mat, y = 0, name = 't7-ren-stone', sh = true) => { const m = new T.Mesh(geo, mat); m.position.y = y; m.castShadow = sh; m.receiveShadow = true; m.name = name; G.add(m); return m; };
+    const lathe = (pts, seg = 48) => new T.LatheGeometry(pts.map(([r, y]) => V2(r, y)), seg);
+    // 팔각 단 2단 + 금 테
+    { const a = mk(new T.CylinderGeometry(4.0, 4.1, 0.14, 8), marble, 0.07); a.rotation.y = Math.PI / 8; const b = mk(new T.CylinderGeometry(3.7, 3.75, 0.14, 8), marble, 0.21); b.rotation.y = Math.PI / 8; const g = mk(new T.CylinderGeometry(3.72, 3.72, 0.03, 8), gold, 0.29, 't7-ren-gold', false); g.rotation.y = Math.PI / 8; }
+    // 아래 큰 수반: 몰딩 있는 둥근 벽 (바깥 · 위 테 · 안쪽)
+    mk(lathe([[3.05, 0.28], [3.32, 0.3], [3.38, 0.4], [3.3, 0.5], [3.3, 0.78], [3.42, 0.84], [3.46, 0.95], [3.36, 1.0], [3.12, 1.0], [3.06, 0.9], [3.04, 0.3]]), marble);
+    mk(new T.TorusGeometry(3.43, 0.025, 6, 96).rotateX(Math.PI / 2), gold, 0.9, 't7-ren-gold', false);
+    // 물 (실사 물 셰이더는 sgWaterUp 에서 입힘) + 물 밑 바닥
+    mk(new T.CircleGeometry(3.06, 64).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x14424c, roughness: 0.6 }), 0.31, 't7-ren-floor', false);
+    mk(new T.CircleGeometry(3.06, 64).rotateX(-Math.PI / 2), M.water || marble, 0.82, 't7-raffles-water', false);
+    // 가운데 기둥 (발루스터) + 금 물주둥이 4개 (아래 수반으로 포물선 물줄기)
+    mk(lathe([[0.62, 0.3], [0.62, 0.45], [0.5, 0.55], [0.42, 0.8], [0.55, 1.1], [0.6, 1.3], [0.45, 1.5], [0.3, 1.75], [0.28, 1.95], [0.4, 2.05], [0, 2.05]], 32), marble);
+    const flowTex = (seed, w = 128, h = 256, n = 90) => { const t = canvasTex(w, h, (g) => { g.clearRect(0, 0, w, h); const q = sgRng(seed); for (let x = 0; x < w; x += 2) { const a = 0.18 + 0.5 * Math.abs(Math.sin(x * 0.29 + q() * 2) * Math.cos(x * 0.083)); g.fillStyle = `rgba(225,242,255,${a})`; g.fillRect(x, 0, 2, h); } for (let k = 0; k < n; k++) { g.fillStyle = `rgba(255,255,255,${0.45 + q() * 0.5})`; g.fillRect(q() * w, q() * h, 1 + q() * 2, 6 + q() * 22); } }); t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+    const veilT = flowTex(41), veilT2 = flowTex(43), jetT = flowTex(47, 64, 64, 30);
+    veilT.repeat.set(6, 1); veilT2.repeat.set(4, 1); jetT.repeat.set(1, 3);
+    const wmat = (t, op) => new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: T.DoubleSide, color: 0xcfeaff, opacity: op, blending: T.AdditiveBlending });
+    const jetM = wmat(jetT, 0.7);
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
+      const sp = mk(new T.SphereGeometry(0.13, 12, 8), gold, 1.22, 't7-ren-gold', false); sp.position.x = c * 0.6; sp.position.z = s * 0.6;
+      const nz = mk(new T.CylinderGeometry(0.05, 0.08, 0.22, 10), gold, 1.2, 't7-ren-gold', false); nz.position.x = c * 0.74; nz.position.z = s * 0.74; nz.rotation.z = -c * Math.PI / 2.4; nz.rotation.x = s * Math.PI / 2.4;
+      const curve = new T.QuadraticBezierCurve3(new T.Vector3(c * 0.85, 1.2, s * 0.85), new T.Vector3(c * 1.9, 1.75, s * 1.9), new T.Vector3(c * 2.55, 0.82, s * 2.55));
+      const j = mk(new T.TubeGeometry(curve, 20, 0.05, 6, false), jetM, 0, 't7-ren-jet', false); j.renderOrder = 5; }
+    // 가운데 수반 + 물 + 물 장막
+    mk(lathe([[0.3, 1.95], [0.9, 2.0], [1.5, 2.12], [1.8, 2.3], [1.9, 2.42], [1.84, 2.5], [1.7, 2.46], [1.0, 2.3], [0.3, 2.25]], 48), marble);
+    mk(new T.TorusGeometry(1.88, 0.022, 6, 72).rotateX(Math.PI / 2), gold, 2.44, 't7-ren-gold', false);
+    mk(new T.CircleGeometry(1.72, 48).rotateX(-Math.PI / 2), M.water || marble, 2.43, 't7-raffles-water2', false);
+    { const v = mk(new T.CylinderGeometry(1.9, 2.25, 1.62, 64, 1, true), wmat(veilT, 0.36), 1.66, 't7-ren-veil', false); v.renderOrder = 5; }
+    // 위 기둥 + 위 수반 + 물 장막
+    mk(lathe([[0.36, 2.3], [0.36, 2.42], [0.24, 2.6], [0.2, 2.9], [0.3, 3.1], [0.18, 3.3], [0, 3.3]], 24), marble);
+    mk(lathe([[0.18, 3.25], [0.6, 3.3], [0.95, 3.45], [1.06, 3.6], [1.0, 3.66], [0.9, 3.6], [0.5, 3.5], [0.18, 3.46]], 40), marble);
+    mk(new T.TorusGeometry(1.05, 0.018, 6, 56).rotateX(Math.PI / 2), gold, 3.62, 't7-ren-gold', false);
+    mk(new T.CircleGeometry(0.92, 40).rotateX(-Math.PI / 2), M.water || marble, 3.6, 't7-raffles-water2', false);
+    { const v = mk(new T.CylinderGeometry(1.06, 1.3, 1.16, 48, 1, true), wmat(veilT2, 0.34), 3.04, 't7-ren-veil', false); v.renderOrder = 5; }
+    // 여인상 받침 (금 고리)
+    mk(lathe([[0.34, 3.5], [0.34, 3.66], [0.26, 3.75], [0.24, 4.05], [0.34, 4.12], [0.34, 4.2], [0, 4.2]], 24), marble);
+    mk(new T.TorusGeometry(0.3, 0.03, 6, 32).rotateX(Math.PI / 2), gold, 4.08, 't7-ren-gold', false);
+    // 여인상: 주름진 긴 옷 · 머리 · 오른팔로 어깨 위 물 항아리를 기울여 위 수반으로 물을 부음 (정해진 실존 조각 아님)
+    { const S = new T.Group(); S.position.y = 4.2; S.rotation.y = Math.PI / 2; S.scale.setScalar(1.35); S.name = 't7-ren-statue'; G.add(S);
+      const add = (geo, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, statueM); m.position.set(x, y, z); m.castShadow = true; m.name = 't7-ren-statue'; S.add(m); return m; };
+      const folds = (geo, n, amp, y0, y1) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), w = Math.max(0, Math.min(1, (y1 - y) / (y1 - y0))), k = 1 + amp * w * (Math.sin(a * n) * 0.7 + Math.sin(a * n * 1.7 + 1.3) * 0.3); p.setXYZ(i, x * k, y, z * k); } geo.computeVertexNormals(); return geo; };
+      const lat = (pts, seg) => new T.LatheGeometry(pts.map(([r, y]) => V2(r, y)), seg);
+      const limb = (a, b, r0, r1) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), L = A.distanceTo(B), m = add(new T.CylinderGeometry(r1, r0, L, 10)); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); add(new T.SphereGeometry(r1 * 1.05, 10, 8), ...b); return m; };
+      add(folds(lat([[0.0, 0], [0.38, 0], [0.4, 0.05], [0.34, 0.3], [0.27, 0.6], [0.2, 0.86], [0.17, 0.95]], 48), 9, 0.12, 0, 0.9)); // 긴 치마 (주름)
+      add(lat([[0.17, 0.93], [0.15, 1.0], [0.17, 1.1], [0.2, 1.2], [0.21, 1.28], [0.17, 1.36], [0.07, 1.4], [0.0, 1.41]], 32)); // 허리 · 가슴
+      { const sh = add(new T.CapsuleGeometry(0.075, 0.32, 4, 10)); sh.rotation.z = Math.PI / 2; sh.position.y = 1.33; } // 어깨
+      add(folds(lat([[0.0, 1.02], [0.2, 1.0], [0.23, 0.92], [0.18, 0.8], [0.0, 0.78]], 32), 7, 0.15, 0.78, 1.02)); // 허리 띠 주름
+      add(new T.CylinderGeometry(0.045, 0.055, 0.12, 10), 0, 1.44, 0); // 목
+      { const hd = add(new T.SphereGeometry(0.095, 18, 14), 0, 1.56, 0.0); hd.scale.set(0.92, 1.1, 0.98); }
+      add(new T.SphereGeometry(0.06, 12, 10), 0, 1.62, -0.07); // 올린 머리
+      { const hb = add(new T.TorusGeometry(0.085, 0.014, 6, 24), 0, 1.6, -0.005); hb.rotation.x = Math.PI / 2 - 0.35; } // 머리띠
+      // 오른팔: 어깨 → 팔꿈치 → 손 (항아리 받침)
+      limb([0.2, 1.34, 0], [0.34, 1.52, 0.02], 0.045, 0.04); limb([0.34, 1.52, 0.02], [0.27, 1.76, 0.02], 0.04, 0.035);
+      // 왼팔: 옷자락 쥔 채 아래로
+      limb([-0.2, 1.34, 0], [-0.27, 1.1, 0.05], 0.045, 0.04); limb([-0.27, 1.1, 0.05], [-0.22, 0.88, 0.1], 0.04, 0.035);
+      { const dr = add(folds(lat([[0.0, 0.88], [0.05, 0.86], [0.07, 0.6], [0.09, 0.3], [0.0, 0.28]], 16), 5, 0.3, 0.28, 0.88), -0.22, 0, 0.11); dr.scale.set(1, 1, 0.7); } // 늘어진 옷자락
+      // 물 항아리 (손 위, 바깥으로 기울어 물을 부음)
+      const TH = -2.1, AX = 0.26, AY = 1.76, amph = add(lat([[0, 0], [0.07, 0.01], [0.14, 0.12], [0.13, 0.28], [0.06, 0.38], [0.045, 0.46], [0.07, 0.5]], 18), AX, AY, 0.02); amph.rotation.z = TH;
+      const g1 = new T.Mesh(new T.TorusGeometry(0.135, 0.012, 6, 24).rotateX(Math.PI / 2), gold); g1.position.set(0, 0.2, 0); amph.add(g1);
+      const mouth = new T.Vector3(AX - Math.sin(TH) * 0.5, AY + Math.cos(TH) * 0.5, 0.02);
+      const curve = new T.QuadraticBezierCurve3(mouth, new T.Vector3(mouth.x + 0.22, mouth.y - 0.05, 0.02), new T.Vector3(0.6, -0.44, 0.02));
+      const st = new T.Mesh(new T.TubeGeometry(curve, 16, 0.03, 6, false), jetM); st.renderOrder = 5; st.name = 't7-ren-jet'; S.add(st); }
+    // 물보라 · 물 밑 빛
+    const mist = []; const R2 = sgRng(77);
+    for (let k = 0; k < 60; k++) { const a = R2() * 6.283, rr = 2.05 + R2() * 0.45; mist.push(Math.cos(a) * rr, 0.86 + R2() * 0.35, Math.sin(a) * rr); }
+    for (let k = 0; k < 24; k++) { const a = R2() * 6.283, rr = 1.2 + R2() * 0.2; mist.push(Math.cos(a) * rr, 2.46 + R2() * 0.2, Math.sin(a) * rr); }
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; for (let q = 0; q < 6; q++) { const rr = 2.45 + R2() * 0.25; mist.push(Math.cos(a) * rr + (R2() - 0.5) * 0.2, 0.86 + R2() * 0.25, Math.sin(a) * rr + (R2() - 0.5) * 0.2); } }
+    const mp = glowPoints(mist, 0.5, G, 't7-ren-mist'); if (mp) { mp.material.color.setHex(0xd8ecf6); mp.material.opacity = 0.35; }
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; glowPts.push(fx + Math.cos(a) * 2.75, 0.7, fz + Math.sin(a) * 2.75); }
+    glowPts.push(fx, 2.2, fz);
+    TICKS.push((t) => { veilT.offset.y = (t * 0.55) % 1; veilT2.offset.y = (t * 0.6) % 1; jetT.offset.x = (-t * 1.4) % 1; if (mp) mp.material.opacity = 0.3 + 0.08 * Math.sin(t * 3.1); });
+    circ(fx, fz, 3.55, 7);
+  }
   function sgRaffles() {
     const P = LMK.raffles, F = lmFrame(P.x, P.z, -Math.PI / 2), W = 24, D = 12, FH = 3.5, NF = 3, HT = FH * NF;
     const wallM = archWinTex('#f3efe6', '#d8cfbe', false, 0.7, 31), wb = lmGB(1);
@@ -5179,13 +5258,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { const y0 = FH + 1.4, y1 = y0 + 2.2; lmQuad(F, plasterB, [[-PW / 2 - 0.5, y0, pz - 0.35], [PW / 2 + 0.5, y0, pz - 0.35], [0, y1, pz - 0.35], [0, y1, pz - 0.35]], [0, 0, -1]); lmQuad(F, kawaraB, [[-PW / 2 - 0.7, y0, pz - 0.5], [0, y1 + 0.15, pz - 0.5], [0, y1 + 0.15, pz + 3.8], [-PW / 2 - 0.7, y0, pz + 3.8]], [-0.5, 1, 0]); lmQuad(F, kawaraB, [[0, y1 + 0.15, pz - 0.5], [PW / 2 + 0.7, y0, pz - 0.5], [PW / 2 + 0.7, y0, pz + 3.8], [0, y1 + 0.15, pz + 3.8]], [0.5, 1, 0]); }
     lmBox(F, granB, 0, pz - 0.6, PW + 1.6, 2.6, 0.18, 0);
     // 앞마당: 둥근 화단 + 분수 + 야자 줄
-    { const [fx, fz] = F.L(0, pz - 6.5); lmMesh(new T.CylinderGeometry(2.6, 2.8, 0.5, 32), lmStd(0xe8e2d6), fx, 0.25, fz, 't7-raffles-fount'); const w2 = lmMesh(new T.CircleGeometry(2.3, 32), new T.MeshStandardMaterial({ color: 0x2f7fae, roughness: 0.1, emissive: 0x0e4b6e, emissiveIntensity: 0.9 }), fx, 0.52, fz, 't7-raffles-water', scene, false); w2.rotation.x = -Math.PI / 2; lmMesh(new T.CylinderGeometry(0.3, 0.5, 1.6, 12), lmStd(0xefe9de), fx, 1.1, fz, 't7-raffles-fount'); circ(fx, fz, 2.9, 0.9); glowPts.push(fx, 2.0, fz); }
+    // 2026-12-14 태현님 요청: 앞뜰 분수 = 르네상스풍 3단 대리석 분수 + 꼭대기 물 붓는 여인상 (코드로 만든 모형 · 실존 작품 복제 아님) + 실사 물
+    sgRenFountain(...F.L(0, pz - 7.5));
     for (const s of [-1, 1]) for (const lz of [-4, 2]) { const [x, z] = F.L(s * (W / 2 + 2.6), lz); PALMS.push([x, 0, z, 1.0]); }
     for (let k = 0; k < 6; k++) { const [x, z] = F.L(-W / 2 + 2 + k * (W - 4) / 5, vz - 0.4); LAMPS.push([x, FH - 0.5, z, 0.18]); }
     lmAdd(wb, wallM, 't7-raffles-win');
     { const r = [F.L(-W / 2 - 0.4, -D / 2 - 0.4), F.L(W / 2 + 0.4, D / 2 + 0.4)]; obs(Math.min(r[0][0], r[1][0]), Math.max(r[0][0], r[1][0]), Math.min(r[0][1], r[1][1]), Math.max(r[0][1], r[1][1]), HT + 8); }
     { const r = [F.L(-W / 2 - 2, -D / 2 - 12), F.L(W / 2 + 2, D / 2 + 2)]; lmKeep(Math.min(r[0][0], r[1][0]), Math.max(r[0][0], r[1][0]), Math.min(r[0][1], r[1][1]), Math.max(r[0][1], r[1][1])); }
-    { const [x, z] = F.L(0, pz - 3); pathSeg(x, z, x + 1.5, 45.6, 4.0); pathSeg(x + 1.5, 45.6, -50, 45.6, 4.0); }
+    { const [x, z] = F.L(0, pz - 2.4); pathSeg(x, z, x + 0.6, 45.6, 4.0); pathSeg(x + 0.6, 45.6, -50, 45.6, 4.0); }
     { const [x, z] = F.L(PW / 2 + 3, pz - 2.5); signPost(x, z, F.ry, 'raffles'); }
     infoBox('raffles', P.x, 6, P.z, D, HT + 4, W);
   }
@@ -5837,7 +5917,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const r = {
       jewel: set('t7-jewel-pool', { deep: 0x05384a, shallow: 0x4ad6ea, glow: 0.95, scale: 1.4 }),
       globe: set('t7-globe-pool', { deep: 0x063848, shallow: 0x48cfe0, glow: 0.8, scale: 1.6 }),
-      raffles: set('t7-raffles-water', { deep: 0x0a3442, shallow: 0x58c8d8, glow: 0.7, scale: 1.8 }),
+      raffles: set('t7-raffles-water', { deep: 0x03161e, shallow: 0x1f7684, glow: 0.32, scale: 2.4 }), raffles2: set('t7-raffles-water2', { deep: 0x041c24, shallow: 0x2a8796, glow: 0.36, scale: 3.2 }),
       ship: set('t7-ship-pool', { deep: 0x04466a, shallow: 0x3fd8f6, glow: 1.0, scale: 1.2 }),
       mbs: set('t7-mbs-pool', { deep: 0x064c6c, shallow: 0x5fe6ff, glow: 1.1, scale: 1.0 }),
       ossuary: set('t6-karesansui', { keepMap: true, mask: true, color: 0xffffff, deep: 0x07303a, shallow: 0x3cc2c6, glow: 0.45, scale: 2.2 }),
