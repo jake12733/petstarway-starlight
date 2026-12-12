@@ -13,7 +13,7 @@
 import { josaOnly } from './ko-josa.js?v=20261212k3';
 import { mountStarlightSocial } from './starlight-social.js?v=20261211t5y';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261211pf2';
-import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261211ap1';
+import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261212k4';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261211t5y';
 import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261211pf2';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
@@ -3150,10 +3150,10 @@ export function mountStarlightAddons({
   familyDialog.className = 'sl-dialog';
   familyDialog.innerHTML = `
     <button type="button" class="sl-close" data-sl-close>닫기</button>
-    <h2>📅 생일·기일 D-Day & 👨‍👩‍👧 가족 공동 관리</h2>
+    <h2>📅 기념일 D-Day & 👨‍👩‍👧 가족 공동 관리</h2>
     <p class="sl-sub" id="slFamilySub">소중한 날을 매년 잊지 않게 챙겨드리고, 가족과 함께 아이의 공간을 가꿀 수 있어요.</p>
     <div class="sl-tabs">
-      <button type="button" class="sl-tab is-selected" data-ftab="dday">📅 생일·기일 D-Day</button>
+      <button type="button" class="sl-tab is-selected" data-ftab="dday">📅 기념일 D-Day</button>
       <button type="button" class="sl-tab" data-ftab="family">👨‍👩‍👧 가족 공동 관리</button>
     </div>
     <div id="slDdayTabBody">
@@ -3170,7 +3170,7 @@ export function mountStarlightAddons({
         <div class="sl-field">
           <label for="slAnnivLabel">기념일 종류</label>
           <select id="slAnnivLabel">
-            <option value="무지개다리 기일">무지개다리 기일</option>
+            <!-- (2026-12-12 대표 제안 6-1 · 11/09 정책) 기일 입력은 받지 않음 -->
             <option value="생일">생일</option>
             <option value="입양일">입양일</option>
             <option value="함께한 기념일">함께한 기념일</option>
@@ -3345,7 +3345,7 @@ export function mountStarlightAddons({
     if (!annivs.length) {
       const empty = document.createElement('p');
       empty.className = 'sl-placed-empty';
-      empty.textContent = '아직 등록한 기념일이 없어요. 아래에서 아이의 생일·기일을 등록하면 매년 D-Day 배너와 캘린더(.ics) 알림을 받을 수 있어요.';
+      empty.textContent = '아직 등록한 기념일이 없어요. 아래에서 아이의 생일·입양일 같은 기념일을 등록하면 매년 D-Day 배너와 캘린더(.ics) 알림을 받을 수 있어요.';
       annivList.append(empty);
     } else {
       for (const a of annivs) {

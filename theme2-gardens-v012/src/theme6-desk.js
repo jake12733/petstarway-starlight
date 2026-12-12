@@ -36,7 +36,7 @@ export function createJapanDesk({ japan: china, notify = () => {}, openLegacyGui
   }
   function draw() {
     const all = seats(), cur = all.find((s) => s.id === st.seat);
-    const head = `<div class="t4d-head"><div><p class="t4d-k">JAPAN · INFO DESK</p><h2>💁 일본 명소 성곽 안내데스크</h2><p class="t4d-sub">천수각 별빛 봉안당 안을 위에서 보면서 아이가 머물 자리를 골라 주세요. 5개 구역 · ${all.length.toLocaleString()}석</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
+    const head = `<div class="t4d-head"><div><p class="t4d-k">일본 명소 성곽 · 안내데스크</p><h2>💁 일본 명소 성곽 안내데스크</h2><p class="t4d-sub">천수각 별빛 봉안당 안을 위에서 보면서 아이가 머물 자리를 골라 주세요. 5개 구역 · ${all.length.toLocaleString()}석</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
     let body = '';
     if (st.step === 'pay' && cur) {
       const pet = (() => { try { return localStorage.getItem('petstarway_t4_petname') || ''; } catch { return ''; } })();

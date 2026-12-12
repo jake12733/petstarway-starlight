@@ -467,7 +467,7 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
 
     <div class="sl-tabs" role="tablist">
       <button type="button" class="sl-tab is-selected" id="slTabPreset" role="tab">🎨 무료 프리셋 (80조합)</button>
-      <button type="button" class="sl-tab" id="slTabCustom" role="tab">✨ 직접 커스텀 <span class="sl-price-pill">결제 준비 중</span></button>
+      <button type="button" class="sl-tab" id="slTabCustom" role="tab">✨ 직접 커스텀</button>
     </div>
 
     <!-- Tab 1: 무료 프리셋 -->
@@ -719,14 +719,15 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
       <div class="sl-custom-pass-box" id="slCustomPassBox">
         <div class="sl-pass-head">
           <div>
-            <strong>✨ 나만의 UI 테마 · 방향키 · 캐릭터 커스텀 영구 이용권</strong>
-            <small id="slCustomPassDesc">결제 연결 준비 중 · 지금은 결제 없이 이 브라우저에만 저장돼요</small>
+            <strong>✨ 나만의 UI 테마 · 방향키 · 캐릭터 저장</strong>
+            <small id="slCustomPassDesc">무료 · 이 브라우저에 저장돼요</small>
           </div>
-          <span class="sl-pass-price" id="slCustomPassPrice">2,900원</span>
+          <!-- (2026-12-12 대표 제안 6-2) 가격 · 범위가 정해지기 전까지 유료 문구(이용권 · 가격 · 결제 준비 중)는 보이지 않게 -->
+          <span class="sl-pass-price" id="slCustomPassPrice" hidden></span>
         </div>
         <div class="sl-btn-row">
           <button type="button" class="sl-secondary" id="slCustomPreviewBtn">👀 무료 미리보기 적용</button>
-          <button type="button" class="sl-primary" id="slCustomUnlockBtn">💾 이 브라우저에 저장 (결제 없음)</button>
+          <button type="button" class="sl-primary" id="slCustomUnlockBtn">💾 이 브라우저에 저장</button>
         </div>
       </div>
     </div>
@@ -1419,15 +1420,15 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
 
     // 2,900원 커스텀 이용권 상태 반영
     if (prefs.customPassUnlocked) {
-      passPrice.textContent = '보유 중 ✓';
+      passPrice.textContent = '';
       passPrice.classList.add('is-owned');
-      passDesc.textContent = '2,900원 커스텀 이용권을 보유 중입니다. 변경 즉시 영구 저장할 수 있어요.';
-      unlockBtn.textContent = '✓ 내 커스텀 테마 · 방향키 영구 저장';
+      passDesc.textContent = '저장한 커스텀이 있어요. 바꾸면 이 브라우저에 다시 저장돼요.';
+      unlockBtn.textContent = '💾 내 커스텀 저장';
     } else {
-      passPrice.textContent = `${CUSTOM_PASS_PRICE.toLocaleString()}원`;
+      passPrice.textContent = '';
       passPrice.classList.remove('is-owned');
-      passDesc.textContent = '결제 연결 준비 중 · 지금은 결제 없이 이 브라우저에만 저장돼요';
-      unlockBtn.textContent = '💾 이 브라우저에 저장 (결제 없음)';
+      passDesc.textContent = '무료 · 이 브라우저에 저장돼요';
+      unlockBtn.textContent = '💾 이 브라우저에 저장';
     }
   }
 
@@ -1619,7 +1620,7 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
       applyPrefs({ persist: true });
       renderCustomStudio();
       dialog.close();
-      notify('💾 커스텀 테마·방향키를 이 브라우저에 저장했어요 (결제는 진행되지 않았어요)');
+      notify('💾 커스텀 테마·방향키를 이 브라우저에 저장했어요');
     } else {
       applyPrefs({ persist: true });
       dialog.close();

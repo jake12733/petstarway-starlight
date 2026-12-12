@@ -145,7 +145,7 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
 
   function draw() {
     const all = seats(), cur = all.find((s) => s.id === st.seat);
-    const head = `<div class="t4d-head"><div><p class="t4d-k">WHITE HOUSE · INFO DESK</p><h2>💁 백악관 안내데스크</h2><p class="t4d-sub">펜타곤 봉안당 안을 위에서 보면서 아이가 머물 자리를 골라 주세요. 4개 관 · 1,000석</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
+    const head = `<div class="t4d-head"><div><p class="t4d-k">백악관 별빛 기념관 · 안내데스크</p><h2>💁 백악관 안내데스크</h2><p class="t4d-sub">펜타곤 봉안당 안을 위에서 보면서 아이가 머물 자리를 골라 주세요. 4개 관 · 1,000석</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
     let body = '';
     if (st.step === 'pay' && cur) {
       const pet = (() => { try { return localStorage.getItem('petstarway_t4_petname') || ''; } catch { return ''; } })();

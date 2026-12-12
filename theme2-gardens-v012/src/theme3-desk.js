@@ -21,7 +21,7 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
   const el = document.createElement('aside'); el.id = 't3Desk'; el.className = 'psw-desk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '궁궐 안내데스크');
   document.body.append(el);
   for (const ev of ['keydown', 'keyup']) el.addEventListener(ev, (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
-  const st = { floor: 1, wall: 'N1', seat: null, step: 'pick', busy: false, live: false };
+  const st = { floor: 1, wall: 'N1', seat: null, step: 'pick', busy: false, live: false, photo: null, age: '', scope: 'private', name: undefined };
   let mine = new Set();
   const seats = () => palace.seatList?.() || [];
   const isOpen = () => el.classList.contains('on');
@@ -36,7 +36,7 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
   const floorView = () => palace.deskView({ mode: 'floor', floor: st.floor, wall: st.wall }, { onPick, inset });
   const seatView = () => palace.deskView({ mode: 'seat', id: st.seat }, { onPick, inset });
   const signedIn = () => { try { return !!window.petstarwaySeats?.signedIn?.(); } catch { return false; } };
-  if (!document.getElementById('t3dCodeCss')) { const cs = document.createElement('style'); cs.id = 't3dCodeCss'; cs.textContent = '.t4d-code{font-size:11px;opacity:.6;letter-spacing:.02em}'; document.head.append(cs); }
+  if (!document.getElementById('t3dCodeCss')) { const cs = document.createElement('style'); cs.id = 't3dCodeCss'; cs.textContent = '.t4d-code{font-size:11px;opacity:.6;letter-spacing:.02em}.t3d-photo{display:flex;gap:10px;align-items:center}.t3d-pick{width:72px;height:96px;flex:0 0 72px;border-radius:10px;border:1px dashed rgba(232,196,140,.6);display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.4;color:#e2bd84;cursor:pointer;overflow:hidden;background:rgba(255,255,255,.05)}.t3d-pick img{width:100%;height:100%;object-fit:cover}#t3Desk select.t4d-in{width:100%}'; document.head.append(cs); }
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function refreshMine() {
     mine = new Set(readUsaSeats().map((r) => r.seat));
@@ -58,9 +58,19 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
       const pet = (() => { try { return localStorage.getItem('petstarway_t4_petname') || ''; } catch { return ''; } })();
       body = `<div class="t4d-sec"><p class="t4d-l">자리 등록 · 결제</p><div class="t4d-card"><p>${esc(seatLabel(cur))}<br><small class="t4d-code">자리 번호 ${cur.id}</small></p>
         <div class="t4d-sum"><span>추모 자리 1개월 이용권</span><b>2,900원</b></div>
-        <label class="t4d-l" for="t3dPet" style="display:block;margin-top:10px">자리에 새길 아이 이름</label>
-        <input id="t3dPet" class="t4d-in" maxlength="20" placeholder="예: 콩이" value="${esc(pet)}">
-        <label class="t4d-chk"><input type="checkbox" id="t3dAgree"> 2,900원 1개월 단건 이용권이며 자동결제 없이 직접 재결제하는 것에 동의해요.</label>
+        <label class="t4d-l" for="t3dPet" style="display:block;margin-top:10px">자리에 새길 아이 이름 <span style="color:#ffb4a8">(필수)</span></label>
+        <input id="t3dPet" class="t4d-in" maxlength="20" placeholder="예: 콩이" value="${esc(st.name ?? pet)}">
+        <!-- (2026-12-12 대표 제안 2-2) 기존 자리 등록 기획과 같은 입력: 사진 · 이름 · 나이 · 공개 범위 -->
+        <label class="t4d-l" style="display:block;margin-top:10px">아이 사진 <span style="opacity:.7">(선택 · JPG/PNG/WEBP)</span></label>
+        <div class="t3d-photo"><label class="t3d-pick">${st.photo ? `<img src="${st.photo}" alt="아이 사진 미리보기">` : '<span>📷<br>사진 고르기</span>'}<input id="t3dPhoto" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>
+          <div style="flex:1;min-width:0"><p class="t4d-note" style="margin:0">사진은 추모 자리 액자에 맞춰 줄여서 올라가요.</p>${st.photo ? '<button type="button" class="t4d-b" data-a="photo-x" style="margin-top:6px">사진 빼기</button>' : ''}</div></div>
+        <label class="t4d-l" for="t3dAge" style="display:block;margin-top:10px">나이 <span style="opacity:.7">(선택)</span></label>
+        <input id="t3dAge" class="t4d-in" inputmode="numeric" maxlength="3" placeholder="예: 7 또는 0" value="${esc(st.age || '')}">
+        <label class="t4d-l" for="t3dScope" style="display:block;margin-top:10px">사진 · 이름 공개 범위</label>
+        <select id="t3dScope" class="t4d-in"><option value="private"${st.scope === 'public' ? '' : ' selected'}>나만 보기</option><option value="public"${st.scope === 'public' ? ' selected' : ''}>방문자 공개</option></select>
+        <label class="t4d-chk" id="t3dPubRow"${st.scope === 'public' ? '' : ' hidden'}><input type="checkbox" id="t3dPubAgree"${st.pubAgree ? ' checked' : ''}> 다른 방문자에게 사진과 이름이 보이는 것에 동의해요.</label>
+        <div class="t4d-msg" id="t3dFieldMsg"></div>
+        <label class="t4d-chk"><input type="checkbox" id="t3dAgree"${st.agree ? ' checked' : ''}> 2,900원 1개월 단건 이용권이며 자동결제 없이 직접 재결제하는 것에 동의해요.</label>
         <button type="button" class="t4d-go" data-a="pay" disabled>2,900원 결제하기</button>
         <div class="t4d-msg" id="t3dMsg"></div>
         <p class="t4d-note">결제하기를 누르면 토스페이먼츠 결제창이 열려요.${st.live ? '' : ' 지금은 미리보기라 테스트 결제창이며 실제로 청구되지 않아요.'}</p></div></div>
@@ -89,8 +99,32 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
     el.innerHTML = head + `<div class="t4d-body">${body}</div>` + foot;
     syncPay();
   }
-  function syncPay() { const go = el.querySelector('[data-a="pay"]'); if (go) go.disabled = st.busy || !(el.querySelector('#t3dPet')?.value.trim() && el.querySelector('#t3dAgree')?.checked); }
+  // 입력값 검사: 이름 필수 · 나이는 0~40 숫자 · 방문자 공개면 공개 동의 필요
+  function fieldsOk() {
+    const nm = el.querySelector('#t3dPet'), ag = el.querySelector('#t3dAge'), sc = el.querySelector('#t3dScope'), fm = el.querySelector('#t3dFieldMsg');
+    if (!nm) return false;
+    st.name = nm.value; st.age = ag?.value.trim() || ''; st.scope = sc?.value || 'private';
+    const pubRow = el.querySelector('#t3dPubRow'); if (pubRow) pubRow.hidden = st.scope !== 'public';
+    let err = '';
+    if (st.age && !/^\d{1,2}$/.test(st.age)) err = '나이는 숫자로 적어 주세요. (예: 7 또는 0)'; else if (st.age && +st.age > 40) err = '나이를 다시 확인해 주세요. (0~40)';
+    if (fm) { fm.textContent = err; fm.classList.toggle('on', !!err); }
+    st.pubAgree = !!el.querySelector('#t3dPubAgree')?.checked; st.agree = !!el.querySelector('#t3dAgree')?.checked;
+    const pubOk = st.scope !== 'public' || st.pubAgree;
+    return !!nm.value.trim() && !err && pubOk;
+  }
+  function syncPay() { const go = el.querySelector('[data-a="pay"]'); if (go) go.disabled = st.busy || !(fieldsOk() && el.querySelector('#t3dAgree')?.checked); }
   el.addEventListener('input', syncPay); el.addEventListener('change', syncPay);
+  // 사진: 액자 비율(3:4)로 가운데를 잘라 최대 600px PNG 로 줄임 (결제 서버가 PNG 만 받음)
+  el.addEventListener('change', (e) => {
+    if (e.target?.id !== 't3dPhoto') return; const f = e.target.files?.[0]; if (!f) return;
+    const fm = el.querySelector('#t3dFieldMsg');
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { if (fm) { fm.textContent = 'JPG · PNG · WEBP 사진만 올릴 수 있어요.'; fm.classList.add('on'); } return; }
+    if (f.size > 15 * 1024 * 1024) { if (fm) { fm.textContent = '사진이 너무 커요. 15MB 이하로 골라 주세요.'; fm.classList.add('on'); } return; }
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const W = 450, H = 600, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); const s = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); URL.revokeObjectURL(url); st.photo = c.toDataURL('image/jpeg', 0.86); /* 흰 배경 위 JPEG · 용량 ↓ (세션 저장 한도) */ fieldsOk(); draw(); };
+    im.onerror = () => { URL.revokeObjectURL(url); if (fm) { fm.textContent = '사진을 읽지 못했어요. 다른 사진을 골라 주세요.'; fm.classList.add('on'); } };
+    im.src = url;
+  });
   el.addEventListener('click', async (e) => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const a = b.dataset.a, v = b.dataset.v;
@@ -104,6 +138,7 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
     if (a === 'go' && st.seat) { const id = st.seat; close(); if (palace.goSeat(id)) notify('✨ 고른 자리 앞으로 순간이동했어요. 노란 칸이 그 자리예요.'); return; }
     if (a === 'reg' && st.seat) { st.step = 'pay'; return draw(); }
     if (a === 'back') { st.step = 'pick'; return draw(); }
+    if (a === 'photo-x') { st.photo = null; return draw(); }
     // (2026-12-12 대표 제안 3-2) 공유 링크로 온 가족 · 친구는 이 아이 자리 바로 앞에서 시작
     if (a === 'share' && st.seat) {
       const u = new URL(location.href); for (const k of [...u.searchParams.keys()]) u.searchParams.delete(k); u.hash = ''; u.searchParams.set('t3seat', st.seat);
@@ -124,8 +159,10 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
       try { localStorage.setItem('petstarway_t4_petname', pet); } catch {}
       st.busy = true; syncPay(); b.textContent = '결제창 여는 중…'; msg.classList.remove('on');
       try {
-        if (st.live) await window.petstarwaySeats.pay({ id: s.id, name: pet, description: '3층 ' + seatLabel(s) });
-        else await payTest(s.id, pet);
+        // 사진 · 나이 · 공개 범위도 함께 넘김 (본섭 = 서버 주문에 같이 저장, 미리보기 = 이 기기에만 보관)
+        if (st.live) await window.petstarwaySeats.pay({ id: s.id, name: pet, age: st.age || '', photo: st.photo || null, scope: st.scope === 'public' ? 'public' : 'private', description: '3층 ' + seatLabel(s) });
+        else { try { localStorage.setItem('petstarway.t3.seatInfo.' + s.id, JSON.stringify({ name: pet, age: st.age || '', scope: st.scope || 'private', photo: st.photo || null, at: Date.now() })); } catch {} await payTest(s.id, pet); }
+        st.photo = null; st.age = ''; st.name = undefined; st.agree = false; st.pubAgree = false;
         refreshMine(); st.step = 'pick'; draw();
         notify(`💳 ${s.id} 자리 등록이 끝났어요.${st.live ? '' : ' (테스트 결제 · 실제 청구 없음)'}`);
       } catch (err) {
