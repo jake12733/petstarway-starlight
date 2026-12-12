@@ -4934,8 +4934,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       creamB.quad([LX0, Y1, 149], [LX0, Y1, 134], [LX0, 6.1, 134], [LX0, 6.1, 149], [1, 0, 0]); creamB.quad([LX0, 8.3, 149], [LX0, 8.3, 134], [LX0, YC, 134], [LX0, YC, 149], [1, 0, 0]);
       // 금 기둥선 · 굽도리 · 문틀
       for (const z of [ZL + 0.02, ZR - 0.02]) { gB.box([(AX0 + AX1) / 2, 0, z], t0, AW, 0.04, 0.12, Y0); gB.box([(LX0 + AX0) / 2, 0, z], t0, AX0 - LX0, 0.04, 0.08, Y1); }
-      for (const s of [-1, 1]) { gB.box([s * 1.62, 0, ZL - 0.55], t0, 0.14, 1.2, 2.15, Y0); walB.box([s * 1.62 - s * 0.03, 0, ZL - 0.55], t0, 0.06, 1.1, 2.05, Y0); }
-      gB.box([0, 0, ZL - 0.55], t0, 3.38, 1.2, 0.14, 4.75); creamB.box([0, 0, ZL - 0.55], t0, 3.1, 1.1, 0.05, 4.7);
+      for (const s of [-1, 1]) { walB.box([s * 1.62, 0, ZL - 0.55], t0, 0.14, 1.2, 2.15, Y0); for (const ze of [ZL - 1.14, ZL + 0.03]) gB.box([s * 1.62, 0, ze], t0, 0.17, 0.04, 2.17, Y0); } // 문 안쪽 면: 호두나무 + 앞뒤 금 테 (2026-12-14, 통째 금색 → 깔끔하게)
+      walB.box([0, 0, ZL - 0.55], t0, 3.38, 1.2, 0.14, 4.75); for (const ze of [ZL - 1.14, ZL + 0.03]) gB.box([0, 0, ze], t0, 3.42, 0.04, 0.16, 4.74); creamB.box([0, 0, ZL - 0.55], t0, 3.1, 1.1, 0.05, 4.7);
       marB.quad([-1.6, Y0 + 0.004, 130], [1.6, Y0 + 0.004, 130], [1.6, Y0 + 0.004, ZL], [-1.6, Y0 + 0.004, ZL], [0, 1, 0]); }
     // 라운지 바닥 (남색 카펫 + 금 별 무늬) · 별빛 천장
     const carpT = canvasTex(512 * Q, 512 * Q, (g, w, h) => { g.fillStyle = '#1a2a58'; g.fillRect(0, 0, w, h); { const r = sgRng(4); g.globalAlpha = 0.08; for (let k = 0; k < 900; k++) { g.fillStyle = r() < 0.5 ? '#000' : '#4a5a90'; g.fillRect(r() * w, r() * h, 2, 2); } g.globalAlpha = 1; } g.strokeStyle = 'rgba(216,180,106,.18)'; g.lineWidth = 1.5 * Q; g.beginPath(); for (let k = 0; k < 4; k++) { const a = (k * Math.PI) / 2; g.moveTo(w / 2 + Math.cos(a) * w * 0.16, h / 2 + Math.sin(a) * h * 0.16); g.lineTo(w / 2 + Math.cos(a + Math.PI / 4) * w * 0.32, h / 2 + Math.sin(a + Math.PI / 4) * h * 0.32); g.lineTo(w / 2 + Math.cos(a + Math.PI / 2) * w * 0.16, h / 2 + Math.sin(a + Math.PI / 2) * h * 0.16); } g.stroke(); const st = (cx, cy, r) => { g.fillStyle = '#c9a35a'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? r * 0.42 : r; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.fill(); }; st(w / 2, h / 2, 12 * Q); for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) st(w * x, h * y, 6 * Q); });
@@ -5046,22 +5046,92 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 선미 파노라마 창: 금 창살 + 투명 유리 (밖에서는 선미 판 위 밝은 유리가 보임)
     { for (let z = 134; z <= 149.01; z += 2.5) gB.box([LX0 - 0.05, 0, z], tz, 0.12, 0.14, 2.2, 6.1); gB.box([LX0 - 0.05, 0, 141.5], tz, 15.1, 0.16, 0.12, 8.3); gB.box([LX0 - 0.05, 0, 141.5], tz, 15.1, 0.16, 0.12, 6.0);
       const gp = mesh(new T.PlaneGeometry(15, 2.2), glassM, LX0 - 0.1, 7.2, 141.5, 't7-ship-pano-glass'); gp.rotation.y = Math.PI / 2; }
-    // ===== 승선교: 선착장 끝 → 배 옆구리 문 (티크 바닥 · 유리 옆벽 · 남색 지붕 · 금 기둥 · 빛 줄) =====
+    // ===== 승선교: 선착장 끝 → 배 옆구리 문 (2026-12-14 태현님 요청 "배 들어가는 입구를 더 깔끔하게 · 퀄리티 높게") =====
+    // 크루즈 터미널식 덮개 승선교: 티크 판 바닥 + 남색 금테 카펫 + 흰 걸레받이 · 흰 강철 기둥 + 유리 난간 + 황동 손잡이
+    // + 흰 아치 늑재 위 둥근(배럴) 덮개(위 흰색 · 아래 남색 + 가운데 빛 줄) + 선착장 쪽 흰 아치 입구(금 닻 메달) + 배 쪽 둥근 금테 문
     { const z0 = 120.6, z1 = 130.0, y0 = 0.07, y1 = Y0, hw = 1.45, yAt = (z) => y0 + ((z - z0) / (z1 - z0)) * (y1 - y0);
-      const wood = B(1); wood.quad([-hw, y0, z0], [hw, y0, z0], [hw, y1, z1], [-hw, y1, z1], [0, 1, 0]); wood.quad([-hw, y0 - 0.2, z0], [hw, y0 - 0.2, z0], [hw, y1 - 0.2, z1], [-hw, y1 - 0.2, z1], [0, -1, 0]);
-      for (let z = z0 + 0.6; z < z1; z += 0.6) gB.box([0, 0, z], t0, 2 * hw - 0.1, 0.03, 0.012, yAt(z));
-      addB(wood, new T.MeshStandardMaterial({ color: 0x8a6440, roughness: 0.6, emissive: 0x2a1a0c, emissiveIntensity: 0.7 }), 't7-ship-gangway-floor');
-      const nPost = 7; for (let k = 0; k <= nPost; k++) { const z = z0 + (k * (z1 - z0)) / nPost, y = yAt(z); for (const s of [-1, 1]) gB.box([s * hw, 0, z], t0, 0.1, 0.1, 2.45, y - 0.2); }
-      for (const s of [-1, 1]) { glB.quad([s * hw, y0, z0], [s * hw, y1, z1], [s * hw, y1 + 2.25, z1], [s * hw, y0 + 2.25, z0], [s, 0, 0]); beam(gB, [s * (hw - 0.08), y0 + 1.0, z0], [s * (hw - 0.08), y1 + 1.0, z1], 0.035); }
-      const roof = B(1); roof.quad([-hw - 0.2, y0 + 2.3, z0], [hw + 0.2, y0 + 2.3, z0], [hw + 0.2, y1 + 2.3, z1], [-hw - 0.2, y1 + 2.3, z1], [0, 1, 0]); roof.quad([-hw - 0.2, y0 + 2.22, z0], [hw + 0.2, y0 + 2.22, z0], [hw + 0.2, y1 + 2.22, z1], [-hw - 0.2, y1 + 2.22, z1], [0, -1, 0]);
-      addB(roof, navyV, 't7-ship-gangway-roof');
-      for (const s of [-1, 1]) gB.box([s * (hw + 0.2), 0, (z0 + z1) / 2], tz, Math.hypot(z1 - z0, y1 - y0), 0.06, 0.1, (y0 + y1) / 2 + 2.22);
-      const lp = []; for (let z = z0 + 0.3; z < z1; z += 0.9) lp.push(0, yAt(z) + 2.1, z); const p = glowPoints(lp, 0.5, IG, 't7-ship-gangway-lights'); if (p) p.material.color.setHex(0xffe2b0);
-      for (const z of [126.5, 129.2]) for (const s of [-1, 1]) navyB.box([s * (hw - 0.3), 0, z], t0, 0.3, 0.3, yAt(z) + 1.2, -1.2);
-      // 배 옆구리 문 바깥 금 문틀 + 작은 남색 차양 + 별 빛
-      for (const s of [-1, 1]) gB.box([s * 1.66, 0, 129.95], t0, 0.16, 0.12, 2.3, Y0 - 0.06); gB.box([0, 0, 129.95], t0, 3.5, 0.12, 0.16, 4.72);
-      navyB.box([0, 0, 129.3], t0, 4.0, 1.4, 0.14, 5.05); gB.box([0, 0, 128.62], t0, 4.0, 0.06, 0.16, 5.02);
-      const sp = glowPoints([0, 5.45, 129.9], 1.4, IG, 't7-ship-door-star'); if (sp) sp.material.color.setHex(0xffe6a8); }
+      const LEN = Math.hypot(z1 - z0, y1 - y0), SN = (y1 - y0) / LEN, CS = (z1 - z0) / LEN; // 경사 방향 (z, y)
+      const nUp = [0, CS, -SN]; // 바닥 면 법선
+      const whiteM = new T.MeshStandardMaterial({ color: 0xf3f0e8, roughness: 0.38, metalness: 0.15, emissive: 0x4a4740, emissiveIntensity: 0.55 });
+      const wB = B(1), whiteRib = B(1);
+      // 바닥: 티크 판 (경사 따라 긴 판 · 판 이음 · 미끄럼 방지 홈)
+      const teakT = canvasTex(256 * Q, 512 * Q, (g, w, h) => {
+        g.fillStyle = '#7a5434'; g.fillRect(0, 0, w, h); const n = 8, pw = w / n;
+        for (let i = 0; i < n; i++) { const c = 112 + ((i * 37) % 5) * 6; g.fillStyle = 'rgb(' + (c + 18) + ',' + (c - 24) + ',' + (c - 62) + ')'; g.fillRect(i * pw + 1, 0, pw - 2, h);
+          for (let k = 0; k < 18; k++) { g.fillStyle = 'rgba(60,34,16,' + (0.05 + ((i * 7 + k) % 5) * 0.02) + ')'; g.fillRect(i * pw + 2 + ((k * 13) % (pw - 4)), 0, 1, h); }
+          g.fillStyle = 'rgba(40,22,10,.55)'; g.fillRect(i * pw + 1, ((i * 97) % 7) / 7 * h, pw - 2, 2); }
+        g.fillStyle = 'rgba(30,18,8,.6)'; for (let i = 0; i <= n; i++) g.fillRect(i * pw - 1, 0, 2, h); });
+      teakT.wrapS = teakT.wrapT = T.RepeatWrapping;
+      const deck = B(1), vR = LEN / 2.2;
+      deck.quad([-hw, y0, z0], [hw, y0, z0], [hw, y1, z1], [-hw, y1, z1], nUp, [[0, 0], [1, 0], [1, vR], [0, vR]]);
+      deck.quad([-hw, y0 - 0.22, z0], [hw, y0 - 0.22, z0], [hw, y1 - 0.22, z1], [-hw, y1 - 0.22, z1], [0, -1, 0]);
+      addB(deck, new T.MeshStandardMaterial({ map: teakT, color: 0xffffff, roughness: 0.55, emissive: 0x3a2412, emissiveIntensity: 0.55 }), 't7-ship-gangway-floor');
+      // 가운데 카펫 (남색 + 금 테 두 줄 + 은은한 무늬), 바닥보다 1cm 위
+      const runT = canvasTex(256 * Q, 512 * Q, (g, w, h) => {
+        g.fillStyle = '#1b2c5a'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#d8b46a'; g.fillRect(w * 0.06, 0, w * 0.035, h); g.fillRect(w * 0.905, 0, w * 0.035, h);
+        g.fillStyle = 'rgba(216,180,106,.55)'; g.fillRect(w * 0.13, 0, w * 0.012, h); g.fillRect(w * 0.858, 0, w * 0.012, h);
+        g.fillStyle = 'rgba(216,180,106,.22)'; for (let y = h / 8; y < h; y += h / 4) { g.beginPath(); g.moveTo(w / 2, y - w * 0.16); g.lineTo(w * 0.66, y); g.lineTo(w / 2, y + w * 0.16); g.lineTo(w * 0.34, y); g.closePath(); g.fill(); } });
+      runT.wrapS = runT.wrapT = T.RepeatWrapping;
+      const run = B(1), rw = 0.72, lift = 0.012, vr = LEN / 1.6;
+      run.quad([-rw, y0 + lift, z0 + 0.05], [rw, y0 + lift, z0 + 0.05], [rw, y1 + lift, z1], [-rw, y1 + lift, z1], nUp, [[0, 0], [1, 0], [1, vr], [0, vr]]);
+      addB(run, new T.MeshStandardMaterial({ map: runT, color: 0xffffff, roughness: 0.9, emissive: 0x0d1838, emissiveIntensity: 0.45 }), 't7-ship-gangway-runner');
+      // 미끄럼 방지 황동 줄 (카펫 양옆 바닥에만, 얇게)
+      for (let z = z0 + 0.45; z < z1 - 0.2; z += 0.45) for (const s of [-1, 1]) gB.box([s * (rw + (hw - rw) / 2), 0, z], t0, hw - rw - 0.12, 0.022, 0.008, yAt(z) + 0.004);
+      // 흰 걸레받이 (경사 따라)
+      for (const s of [-1, 1]) { wB.quad([s * hw, y0 - 0.22, z0], [s * hw, y1 - 0.22, z1], [s * hw, y1 + 0.22, z1], [s * hw, y0 + 0.22, z0], [s, 0, 0]); wB.quad([s * (hw - 0.05), y0 + 0.22, z0], [s * (hw - 0.05), y1 + 0.22, z1], [s * (hw - 0.05), y1 - 0.02, z1], [s * (hw - 0.05), y0 - 0.02, z0], [-s, 0, 0]); wB.quad([s * (hw - 0.05), y0 + 0.22, z0], [s * hw, y0 + 0.22, z0], [s * hw, y1 + 0.22, z1], [s * (hw - 0.05), y1 + 0.22, z1], [0, 1, 0]); }
+      // 기둥 6칸 (흰 강철) + 유리 난간 + 황동 둥근 손잡이 + 흰 아치 늑재
+      const nB = 6, HR = 1.02, HT = 2.32, RISE = 0.42, NA = 12;
+      const arcY = (u) => HT + RISE * (1 - u * u); // u = -1 ~ 1 (가로)
+      const ribAt = (z) => { const y = yAt(z), pts = []; for (let i = 0; i <= NA; i++) { const u = -1 + (2 * i) / NA; pts.push([u * (hw + 0.12), y + arcY(u), z]); } for (let i = 0; i < NA; i++) beam(whiteRib, pts[i], pts[i + 1], 0.045); };
+      for (let k = 0; k <= nB; k++) { const z = z0 + 0.12 + (k * (z1 - z0 - 0.24)) / nB, y = yAt(z);
+        for (const s of [-1, 1]) { wB.box([s * hw, 0, z], t0, 0.09, 0.09, HT + 0.05, y - 0.22); gB.box([s * hw, 0, z], t0, 0.12, 0.12, 0.05, y + HR - 0.06); }
+        ribAt(z); }
+      for (const s of [-1, 1]) {
+        glB.quad([s * (hw - 0.02), y0 + 0.24, z0], [s * (hw - 0.02), y1 + 0.24, z1], [s * (hw - 0.02), y1 + HR - 0.04, z1], [s * (hw - 0.02), y0 + HR - 0.04, z0], [s, 0, 0]);
+        beam(gB, [s * (hw - 0.07), y0 + HR, z0 + 0.05], [s * (hw - 0.07), y1 + HR, z1 - 0.05], 0.032);
+        beam(wB, [s * hw, y0 + HR + 0.02, z0], [s * hw, y1 + HR + 0.02, z1], 0.03); // 기둥 위 흰 보
+        beam(wB, [s * (hw + 0.12), y0 + HT, z0 - 0.25], [s * (hw + 0.12), y1 + HT, z1], 0.05); // 덮개 아래 처마 보
+      }
+      // 둥근 덮개: 위 흰색 · 아래 남색, 가장자리 금 테
+      { const top = B(1), und = B(1), za = z0 - 0.25, zb = z1, ya = yAt(za), yb = yAt(zb);
+        for (let i = 0; i < NA; i++) { const u0 = -1 + (2 * i) / NA, u1 = -1 + (2 * (i + 1)) / NA, x0 = u0 * (hw + 0.2), x1 = u1 * (hw + 0.2), h0 = arcY(u0) + 0.04, h1 = arcY(u1) + 0.04, um = (u0 + u1) / 2, nx = 2 * RISE * um / (hw + 0.2), nn = Math.hypot(nx, 1);
+          top.quad([x0, ya + h0, za], [x1, ya + h1, za], [x1, yb + h1, zb], [x0, yb + h0, zb], [nx / nn, 1 / nn, 0]);
+          und.quad([x1, ya + h1 - 0.03, za], [x0, ya + h0 - 0.03, za], [x0, yb + h0 - 0.03, zb], [x1, yb + h1 - 0.03, zb], [-nx / nn, -1 / nn, 0]); }
+        addB(top, whiteM, 't7-ship-gangway-roof'); addB(und, navyV, 't7-ship-gangway-roof-under');
+        for (const s of [-1, 1]) beam(gB, [s * (hw + 0.2), ya + HT + 0.02, za], [s * (hw + 0.2), yb + HT + 0.02, zb], 0.028);
+        // 덮개 앞 끝 테 (흰 아치 띠 + 금 줄)
+        const fr = []; for (let i = 0; i <= NA; i++) { const u = -1 + (2 * i) / NA; fr.push([u * (hw + 0.2), ya + arcY(u) + 0.02, za]); } for (let i = 0; i < NA; i++) { beam(whiteRib, fr[i], fr[i + 1], 0.07); beam(gB, [fr[i][0], fr[i][1] + 0.08, fr[i][2] - 0.02], [fr[i + 1][0], fr[i + 1][1] + 0.08, fr[i + 1][2] - 0.02], 0.022); } }
+      // 빛: 덮개 아래 가운데 빛 줄 + 걸레받이 발밑 등
+      { const lp = []; for (let z = z0 + 0.3; z < z1; z += 0.75) lp.push(0, yAt(z) + HT + RISE - 0.06, z); const p = glowPoints(lp, 0.42, IG, 't7-ship-gangway-lights'); if (p) p.material.color.setHex(0xffe2b0);
+        const fp = []; for (let k = 0; k < nB; k++) { const z = z0 + 0.12 + ((k + 0.5) * (z1 - z0 - 0.24)) / nB; for (const s of [-1, 1]) fp.push(s * (hw - 0.1), yAt(z) + 0.14, z); } const q = glowPoints(fp, 0.22, IG, 't7-ship-gangway-step'); if (q) q.material.color.setHex(0xffd9a0); }
+      // 받침 기둥 (물 속까지 흰 원기둥 + 금 띠)
+      for (const z of [125.2, 129.0]) for (const s of [-1, 1]) { beam(wB, [s * (hw - 0.35), -1.4, z], [s * (hw - 0.35), yAt(z) - 0.22, z], 0.13); gB.box([s * (hw - 0.35), 0, z], t0, 0.3, 0.3, 0.05, yAt(z) - 0.32); }
+      // 선착장 쪽 입구: 흰 사각 기둥 2개(금 머리 · 받침) + 위 아치 판(남색 + 금 닻 · 별 메달)
+      { const zp = z0 - 0.3, yp = yAt(z0);
+        for (const s of [-1, 1]) { wB.box([s * (hw + 0.24), 0, zp], t0, 0.3, 0.3, HT + 0.3, yp - 0.05); gB.box([s * (hw + 0.24), 0, zp], t0, 0.36, 0.36, 0.08, yp - 0.05); gB.box([s * (hw + 0.24), 0, zp], t0, 0.36, 0.36, 0.06, yp + HT + 0.22); }
+        const sh = new T.Shape(), W2 = hw + 0.39, Hb = HT + 0.28; sh.moveTo(-W2, 0); sh.lineTo(W2, 0); sh.lineTo(W2, 0.1); sh.quadraticCurveTo(W2 * 0.55, RISE + 0.62, 0, RISE + 0.66); sh.quadraticCurveTo(-W2 * 0.55, RISE + 0.62, -W2, 0.1); sh.lineTo(-W2, 0);
+        const hole = new T.Path(); hole.moveTo(-hw - 0.08, 0.02); hole.lineTo(hw + 0.08, 0.02); hole.quadraticCurveTo(0, RISE + 0.18, -hw - 0.08, 0.02); sh.holes.push(hole);
+        const ag = new T.ExtrudeGeometry(sh, { depth: 0.22, bevelEnabled: false, curveSegments: 18 }); const am = mesh(ag, whiteM, 0, yp + Hb, zp - 0.11, 't7-ship-gangway-portal'); am.castShadow = false;
+        const pl = new T.Mesh(new T.CircleGeometry(0.27, 32), navyV); pl.position.set(0, yp + Hb + RISE + 0.22, zp - 0.125); pl.rotation.y = Math.PI; IG.add(pl);
+        const ring = new T.Mesh(new T.TorusGeometry(0.28, 0.03, 8, 40), goldM); ring.position.copy(pl.position); IG.add(ring);
+        const anc = new T.Shape(); // 금 닻
+        anc.moveTo(-0.025, 0.16); anc.lineTo(0.025, 0.16); anc.lineTo(0.025, -0.08); anc.quadraticCurveTo(0.1, -0.08, 0.15, 0.0); anc.lineTo(0.17, -0.04); anc.quadraticCurveTo(0.12, -0.15, 0.0, -0.16); anc.quadraticCurveTo(-0.12, -0.15, -0.17, -0.04); anc.lineTo(-0.15, 0.0); anc.quadraticCurveTo(-0.1, -0.08, -0.025, -0.08); anc.lineTo(-0.025, 0.16);
+        const am2 = new T.Mesh(new T.ShapeGeometry(anc), goldM); am2.position.set(0, pl.position.y - 0.01, zp - 0.13); am2.rotation.y = Math.PI; IG.add(am2);
+        const bar = new T.Mesh(new T.BoxGeometry(0.2, 0.035, 0.01), goldM); bar.position.set(0, pl.position.y + 0.1, zp - 0.132); IG.add(bar);
+        const top2 = new T.Mesh(new T.TorusGeometry(0.035, 0.012, 6, 16), goldM); top2.position.set(0, pl.position.y + 0.185, zp - 0.13); IG.add(top2);
+        const lp2 = glowPoints([-hw - 0.24, yp + HT + 0.45, zp - 0.2, hw + 0.24, yp + HT + 0.45, zp - 0.2], 0.55, IG, 't7-ship-gangway-portal-lamp'); if (lp2) lp2.material.color.setHex(0xffe0a8); }
+      // 배 옆구리 문: 흰 문틀(둥근 머리) + 금 테 + 양옆 벽등 + 위 별 빛 (예전 남색 차양 상자는 없앰)
+      { const zd = 129.97, yb = Y0 - 0.06, DW = 1.62, DH = 2.35;
+        const ds = new T.Shape(); ds.moveTo(-DW - 0.22, 0); ds.lineTo(DW + 0.22, 0); ds.lineTo(DW + 0.22, DH); ds.quadraticCurveTo(0, DH + 0.95, -DW - 0.22, DH); ds.lineTo(-DW - 0.22, 0);
+        const dh = new T.Path(); dh.moveTo(-DW, 0.01); dh.lineTo(DW, 0.01); dh.lineTo(DW, DH); dh.quadraticCurveTo(0, DH + 0.7, -DW, DH); dh.lineTo(-DW, 0.01); ds.holes.push(dh);
+        const dm = mesh(new T.ExtrudeGeometry(ds, { depth: 0.14, bevelEnabled: false, curveSegments: 20 }), whiteM, 0, yb, zd - 0.14, 't7-ship-door-frame'); dm.castShadow = false;
+        const gl = []; for (let i = 0; i <= 16; i++) { const t = i / 16, x = -DW - 0.04 + t * 2 * (DW + 0.04), u = x / (DW + 0.04); gl.push([x, yb + DH + 0.02 + 0.36 * (1 - u * u), zd - 0.16]); }
+        for (let i = 0; i < 16; i++) beam(gB, gl[i], gl[i + 1], 0.025);
+        for (const s of [-1, 1]) { beam(gB, [s * (DW + 0.04), yb, zd - 0.16], [s * (DW + 0.04), yb + DH + 0.04, zd - 0.16], 0.025); gB.box([s * (DW + 0.6), 0, zd - 0.08], t0, 0.12, 0.1, 0.32, yb + 1.75); }
+        const sl = glowPoints([-(DW + 0.6), yb + 2.15, zd - 0.2, DW + 0.6, yb + 2.15, zd - 0.2], 0.6, IG, 't7-ship-door-sconce'); if (sl) sl.material.color.setHex(0xffe0a8);
+        const sp = glowPoints([0, yb + DH + 1.15, zd - 0.2], 1.0, IG, 't7-ship-door-star'); if (sp) sp.material.color.setHex(0xffe6a8); }
+      addB(wB, whiteM, 't7-ship-gangway-white'); addB(whiteRib, whiteM, 't7-ship-gangway-ribs'); }
     addB(gB, goldM, 't7-ship-in-gold'); addB(navyB, navyV, 't7-ship-in-navy'); addB(walB, walnut, 't7-ship-in-walnut'); addB(creamB, cream, 't7-ship-in-cream'); addB(marB, marbleM, 't7-ship-in-marble');
     addB(glB, glassM, 't7-ship-in-glass'); addB(carpetB, navyV, 't7-ship-stair-carpet'); addB(blackB2, blackL, 't7-ship-in-black');
     for (const m of IG.children) { m.castShadow = false; m.receiveShadow = false; }
@@ -8186,6 +8256,50 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   let seatCam = false; const SEAT_BACK = 2.4;
   const SLIDE_A = [0.26, -0.26, 0.52, -0.52, 0.79, -0.79, 1.05, -1.05, 1.31, -1.31];
   let skyMesh = null, insideNow = false, lastLang = -1;
+  // (2026-12-14 태현님 요청) 계단 · 다리 입구 · 승선교를 오를 때 앞이 가리지 않게: 테마2 등대와 같은 "가림 구멍"
+  // 카메라와 내 캐릭터 사이(화면에서 캐릭터 둘레)·머리 위에 있는 물체는 점점이 비쳐 보이게. 발밑(캐릭터 발 높이 아래) 바닥 · 계단은 그대로.
+  const holeU = { uHoleOn: { value: 0 }, uHolePC: { value: new T.Vector2(0.5, 0.5) }, uHolePD: { value: 4 }, uHoleR: { value: 0.24 }, uHoleY: { value: 99 }, uHoleFeet: { value: -99 }, uHoleRes: { value: new T.Vector2(1, 1) } };
+  const patchHole = (m) => {
+    if (!m || m.userData.sgHole || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) || m.onBeforeCompile?.toString().includes('vLhW')) return;
+    m.userData.sgHole = true;
+    const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
+    m.onBeforeCompile = (sh, r) => {
+      prev?.call(m, sh, r);
+      Object.assign(sh.uniforms, holeU);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vSgW;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 sw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n sw = instanceMatrix * sw;\n#endif\n sw = modelMatrix * sw; vSgW = sw.xyz; }');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uHoleOn, uHolePD, uHoleR, uHoleY, uHoleFeet;\nuniform vec2 uHolePC, uHoleRes;\nvarying vec3 vSgW;')
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if (uHoleOn > 0.5 && vSgW.y > uHoleFeet) {
+  float vd = vViewPosition.z;
+  vec2 dd = (gl_FragCoord.xy / uHoleRes - uHolePC) * vec2(uHoleRes.x / uHoleRes.y, 1.0);
+  float inC = 1.0 - smoothstep(uHoleR * 0.7, uHoleR, length(dd));
+  float cut = inC * step(vd, uHolePD - 1.0);
+  cut = max(cut, 1.25 * step(uHoleY, vSgW.y) * step(vd, uHolePD - 0.3));
+  if (vd < 0.75) cut = 2.0;
+  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  if (ign < cut * 0.86) discard;
+}`);
+    };
+    m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|sgHole1';
+    m.needsUpdate = true;
+  };
+  let holeScan = 0; const holeTmp = new T.Vector3(), holeRes = new T.Vector2();
+  function holeTick() {
+    if ((holeScan++ % 120) === 0) scene.traverse((o) => { if ((o.isMesh || o.isInstancedMesh) && o.material && o !== skyMesh && !/sky|water|sea|lagoon/i.test(o.name || '')) for (const m of [].concat(o.material)) patchHole(m); });
+    const on = !ov && !SGT.ride && !seatCam && camInit && !keepBusy && !roomIn && camera.position.distanceTo(player) < 7 && camera.up.y > 0.5;
+    holeU.uHoleOn.value = on ? 1 : 0;
+    if (!on) return;
+    camera.updateMatrixWorld();
+    holeTmp.set(player.x, player.y + 0.95, player.z).applyMatrix4(camera.matrixWorldInverse);
+    holeU.uHolePD.value = -holeTmp.z;
+    holeU.uHoleY.value = player.y + 1.75; holeU.uHoleFeet.value = player.y + 0.22;
+    holeTmp.set(player.x, player.y + 0.95, player.z).project(camera);
+    holeU.uHolePC.value.set((holeTmp.x + 1) / 2, (holeTmp.y + 1) / 2);
+    renderer.getDrawingBufferSize(holeRes); holeU.uHoleRes.value.copy(holeRes);
+  }
   function render(dt, now) {
     if (!built || holdRender) return;
     if (!mapReady) { renderer.render(scene, camera); return; }
@@ -8263,6 +8377,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (sun.target.position.x !== Math.round(player.x / 4) * 4 || sun.target.position.z !== Math.round(player.z / 4) * 4 || sun.target.position.y !== Math.round(player.y / 4) * 4) placeSun(player.x, player.z);
     { shadowTick++; const mv = Math.abs(player.x - shX) + Math.abs(player.z - shZ) + Math.abs(player.y - shY) > 0.005;
       if (mv ? shadowTick % 2 === 0 : shadowTick % 30 === 0) { renderer.shadowMap.needsUpdate = true; shX = player.x; shZ = player.z; shY = player.y; } }
+    holeTick();
     renderer.render(scene, camera);
   }
 
