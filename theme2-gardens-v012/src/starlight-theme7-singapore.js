@@ -6840,7 +6840,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const wl = []; for (let k = 0; k < 6; k++) wl.push(-3 + k * 0.95, 1.1, 1.42, -3 + k * 0.95, 1.1, -1.42); const p = glowPoints(wl, 0.9, G, 't7-taxi-win'); if (p) p.material.color.setHex(0xffe0a8);
       circ(7.2, 114, 5.8, 3, -3);
       TICKS.push((t) => { G.position.y = lvl + 0.1 + Math.sin(t * 0.8) * 0.06; G.rotation.z = Math.sin(t * 0.6) * 0.012; });
-      signPost(-5.6, 99.5, 0, 'jetty');
+      // (2026-12-17 태현님 요청) 선착장 표지판은 광장 표지판 자리(-5.2, 104.6)로 옮김 · 여기 있던 것은 없앰
       infoBox('jetty', 0, 1.5, 110, 8, 3, 26);
     }
     // 라군 (물은 바다와 같은 높이 · 막힘만 등록) + 라군 산책로
@@ -6981,7 +6981,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const [x, z] of [[-13, 95], [13, 95], [-5.5, 61], [5.5, 61]]) { meshAdd(new T.CylinderGeometry(1.5, 1.7, 0.6, 24), M.stoneDark, x, 0.3, z); PALMS.push([x, 0.6, z, 1.1]); circ(x, z, 1.8, 0.7); }
     pavilion(C.desk.x, C.desk.z, 'desk', C.desk.ry);
     pavilion(C.shop.x, C.shop.z, 'shop', C.shop.ry);
-    signPost(-5.2, 104.6, 0, 'plaza');
+    signPost(-5.2, 104.6, 0, 'jetty'); // (2026-12-17 태현님 요청) 샵하우스 광장 표지판 없애고 이 자리에 선착장 표지판
   }
   // ---------- 길 (광장 → 라군 · 봉안당 · 슈퍼트리 · 구름 숲 · 두리안 · 난초 정원) ----------
   function sgPaths() {
