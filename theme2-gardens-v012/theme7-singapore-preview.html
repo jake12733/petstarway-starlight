@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>테마 7 · 싱가포르 명소 정원 (미리보기)</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0e1426;font-family:"Pretendard",system-ui,sans-serif}
+  canvas#c{display:block;width:100vw;height:100vh;touch-action:none}
+  #where{position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:7px 16px;border-radius:999px;background:rgba(14,30,40,.82);color:#fff3dc;font:600 14px/1.2 inherit;pointer-events:none}
+  #help{position:fixed;left:14px;bottom:14px;padding:10px 14px;border-radius:12px;background:rgba(14,30,40,.78);color:#f2e8d6;font:12px/1.6 inherit;pointer-events:none}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);padding:10px 18px;border-radius:12px;background:rgba(12,28,38,.92);color:#ffe9bf;font:600 13px/1.3 inherit;opacity:0;transition:opacity .3s;pointer-events:none;max-width:86vw;text-align:center}
+  #toast.on{opacity:1}
+  #map{position:fixed;right:14px;top:14px;width:200px;height:200px;border-radius:12px;background:rgba(14,30,40,.72);border:1px solid rgba(255,214,170,.35)}
+  @media (max-width:700px){#map{width:110px;height:110px;top:auto;bottom:120px;right:10px}#badge{display:none}#help{font-size:11px;right:14px}}
+  #badge{position:fixed;left:14px;top:14px;padding:6px 10px;border-radius:8px;background:#9fe0c8;color:#0f3a30;font:700 12px/1.2 inherit}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="badge">테마 7 · 싱가포르 명소 정원 · 코드 모델</div>
+<div id="where">싱가포르 명소 정원</div>
+<canvas id="map" width="400" height="400"></canvas>
+<div id="help">WASD/방향키 이동 · Shift 달리기 · 마우스 끌기 둘러보기 · 휠 확대<br>안내데스크 클릭 = 봉안당 보기 · 자리 선택 · 1~9 순간이동 · T 위에서 보기</div>
+<div id="toast"></div>
+<script type="module">
+import * as T from './vendor/three.module.js';
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './src/starlight-theme7-singapore.js?v=20261213s1';
+// 미리보기 화면 글자 번역 (2026-12-12 번역 점검) · 언어는 본 사이트와 같은 저장값(petstarway_lang_v1)을 따름
+const PV_LI = (() => { try { return Math.max(0, ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'].indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko')); } catch (e) { return 0; } })();
+const PV_BADGE = ["테마 7 · 싱가포르 명소 정원 · 코드 모델","Theme 7 · Singapore Landmarks Garden · code model","テーマ7・シンガポール名所の庭園・コードモデル","主题7 · 新加坡名胜花园 · 代码模型","主題7 · 新加坡名勝花園 · 程式模型","Tema 7 · Jardín de lugares de Singapur · modelo en código","Thème 7 · Jardin des sites de Singapour · modèle codé","Thema 7 · Garten der Singapur-Wahrzeichen · Code-Modell","Chủ đề 7 · Vườn danh thắng Singapore · mô hình mã"], PV_HELP = ["WASD/방향키 이동 · Shift 달리기 · 마우스 끌기 둘러보기 · 휠 확대<br>안내데스크 클릭 = 봉안당 보기 · 자리 선택 · 1~9 순간이동 · T 위에서 보기","WASD/arrow keys move · Shift run · drag to look around · wheel zoom<br>Click the guide desk = view columbarium · choose a spot · 1–9 teleport · T top view","WASD/矢印キーで移動・Shiftで走る・ドラッグで見回す・ホイールで拡大<br>案内デスクをクリック = 納骨堂を見る・場所を選ぶ・1〜9 瞬間移動・T 上から見る","WASD/方向键移动 · Shift 奔跑 · 拖动鼠标环顾 · 滚轮缩放<br>点击服务台 = 查看灵骨堂 · 选择位置 · 1~9 瞬移 · T 俯视","WASD/方向鍵移動 · Shift 奔跑 · 拖曳滑鼠環顧 · 滾輪縮放<br>點擊服務台 = 查看靈骨堂 · 選擇位置 · 1~9 瞬移 · T 俯視","WASD/flechas: moverse · Shift: correr · arrastrar: mirar · rueda: zoom<br>Clic en recepción = ver columbario · elegir lugar · 1–9 teletransporte · T vista superior","WASD/flèches : se déplacer · Maj : courir · glisser : regarder · molette : zoom<br>Clic sur l’accueil = voir le columbarium · choisir une place · 1–9 téléportation · T vue du dessus","WASD/Pfeiltasten: gehen · Shift: rennen · ziehen: umsehen · Mausrad: Zoom<br>Infoschalter klicken = Kolumbarium ansehen · Platz wählen · 1–9 Teleport · T Draufsicht","WASD/phím mũi tên: di chuyển · Shift: chạy · kéo chuột: nhìn quanh · cuộn: phóng to<br>Nhấn quầy hướng dẫn = xem nhà lưu tro · chọn chỗ · 1–9 dịch chuyển · T nhìn từ trên"], PV_MAP = {"광장":["Plaza","広場","广场","廣場","Plaza","Place","Platz","Quảng trường"],"온실 돔":["Dome","温室ドーム","温室穹顶","溫室穹頂","Cúpula","Dôme","Kuppel","Mái vòm"],"슈퍼트리":["Supertrees","スーパーツリー","超级树","超級樹","Superárboles","Super-arbres","Supertrees","Siêu cây"],"연꽃":["Lotus","蓮","莲花","蓮花","Loto","Lotus","Lotus","Hoa sen"],"관람차":["Wheel","観覧車","摩天轮","摩天輪","Noria","Roue","Riesenrad","Vòng quay"],"두리안":["Durian","ドリアン","榴莲","榴槤","Durián","Durian","Durian","Sầu riêng"],"구름숲":["Cloud forest","雲の森","云雾林","雲霧林","Bosque nuboso","Forêt nuages","Nebelwald","Rừng mây"],"라군":["Lagoon","ラグーン","泻湖","潟湖","Laguna","Lagon","Lagune","Đầm phá"],"다리":["Bridge","橋","桥","橋","Puente","Pont","Brücke","Cầu"],"난초":["Orchids","蘭","兰花","蘭花","Orquídeas","Orchidées","Orchideen","Hoa lan"]}, PV_LOAD = ["불러오는 중…","Loading…","読み込み中…","加载中…","載入中…","Cargando…","Chargement…","Wird geladen…","Đang tải…"];
+const pvMap = (s) => (PV_LI ? (PV_MAP[s] || [])[PV_LI - 1] || s : s);
+if (PV_LI) { document.getElementById('badge').textContent = PV_BADGE[PV_LI]; document.getElementById('help').innerHTML = PV_HELP[PV_LI]; document.documentElement.lang = ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'][PV_LI]; }
+import('./src/starlight-extra-i18n.js?v=20261213s1').catch(() => {}); // 안내데스크 · 알림 등 나머지 글자는 본 사이트 번역기로
+const cv = document.getElementById('c');
+const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+const fit = () => renderer.setSize(innerWidth, innerHeight, false); fit(); addEventListener('resize', fit);
+let yaw = 0, pitch = 0, zoom = 1, toastT = 0;
+const toast = document.getElementById('toast');
+const notify = (m) => { toast.textContent = m; toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 3200); };
+const q = new URLSearchParams(location.search);
+const cn = createSingaporeGarden({ T, renderer, canvas: cv, notify, getZoom: () => zoom, getLook: () => ({ yaw, pitch }), setLook: (y, p) => { yaw = y; pitch = p; }, setWhere: (t) => { const w = document.getElementById('where'); if (w.textContent !== t) w.textContent = t; }, onFacility: (id) => (id === 'shop' ? notify('🧸 추억 공방: 장난감 만들기는 본 사이트(테마 엘리베이터 테마7)에서 열려요.') : openDesk()) });
+let desk = null, deskMod = null;
+const deskLoad = () => deskMod || (deskMod = import('./src/theme7-desk.js?v=20261213s1'));
+function openDesk() { deskLoad().then((m) => { desk = desk || m.createSingaporeDesk({ garden: cn, notify }); desk.open(); }).catch((e) => notify('안내데스크를 열지 못했어요: ' + (e?.message || e))); }
+if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20261213s1').then((m) => m.finishUsaPay(notify));
+cn.setActive(true);
+let ready = false;
+cn.whenReady((f) => { document.getElementById('where').textContent = PV_LOAD[PV_LI] + ' ' + Math.round(f * 100) + '%'; }).then(() => { ready = true; cn.setActive(false); cn.setActive(true); if (q.has('spot')) cn.goSpot(q.get('spot')); if (q.get('desk') === '1') openDesk(); if (q.has('x')) { cn.player.x = +q.get('x'); cn.player.z = +q.get('z'); cn.player.y = cn.surfaceAt(cn.player.x, cn.player.z); yaw = +(q.get('yaw') || 0); pitch = +(q.get('pitch') || 0); } });
+const keys = new Set();
+addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); keys.add(k); if (k === 't') top = !top; const n = +e.key; if (n >= 1 && n <= SINGAPORE_SPOTS.length) { cn.goSpot(SINGAPORE_SPOTS[n - 1].id); notify('✨ ' + SINGAPORE_SPOTS[n - 1].label); } });
+addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+let drag = null, top = q.get('top') === '1';
+cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY; yaw -= dx * 0.005; pitch = Math.max(-0.6, Math.min(0.96, pitch + dy * 0.004)); });
+cv.addEventListener('pointerup', (e) => { if (drag && drag.moved < 6) cn.pickAt(e.clientX, e.clientY); drag = null; });
+cv.addEventListener('wheel', (e) => { zoom = Math.max(0.65, Math.min(2.2, zoom * (e.deltaY < 0 ? 1.08 : 0.93))); e.preventDefault(); }, { passive: false });
+const mp = document.getElementById('map'), mg = mp.getContext('2d');
+const X0 = -124, X1 = 124, Z0 = -128, Z1 = 120, sc = 400 / (X1 - X0), toMap = (x, z) => [(x - X0) * sc, (z - Z0) * sc];
+function drawMap() {
+  mg.clearRect(0, 0, 400, 400);
+  const L = cn.layout;
+  if (cn.ready) {
+    const R = (x0, z0, x1, z1, c) => { const [a, b] = toMap(x0, z0), [c2, d] = toMap(x1, z1); mg.fillStyle = c; mg.fillRect(a, b, c2 - a, d - b); };
+    mg.fillStyle = 'rgba(40,90,140,.35)'; mg.fillRect(0, 0, 400, 400); mg.beginPath(); for (let k = 0; k <= 120; k++) { const a = (k / 120) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), [px, pz] = toMap(Math.sign(c) * Math.pow(Math.abs(c), 0.625) * 100, -2 + Math.sign(s) * Math.pow(Math.abs(s), 0.625) * 108); k ? mg.lineTo(px, pz) : mg.moveTo(px, pz); } mg.fillStyle = 'rgba(60,110,70,.75)'; mg.fill(); { const [a, b] = toMap(0, -36); mg.beginPath(); mg.ellipse(a, b, 34 * sc, 26 * sc, 0, 0, 7); mg.fillStyle = 'rgba(60,120,190,.95)'; mg.fill(); const [c1, d1] = toMap(-12, -112), [c2] = toMap(12, -112), [, d2] = toMap(0, -58); mg.fillRect(c1, d1, c2 - c1, d2 - d1); } { const [a, b] = toMap(0, 80); mg.beginPath(); mg.arc(a, b, 25 * sc, 0, 7); mg.fillStyle = 'rgba(240,220,200,.85)'; mg.fill(); } { const [a, b] = toMap(-3.4, 95), [c, d] = toMap(3.4, 124); mg.fillStyle = 'rgba(200,170,130,.9)'; mg.fillRect(a, b, c - a, d - b); }
+    mg.fillStyle = '#7fd8ff'; { const [a, b] = toMap(L.FX, L.FZ); mg.beginPath(); mg.arc(a, b, 10, 0, 7); mg.fill(); }
+    mg.fillStyle = '#fff3dc'; mg.font = '700 15px sans-serif'; mg.textAlign = 'center'; for (const [s, x, z] of [['광장', 0, 72], ['온실 돔', -50, 0], ['슈퍼트리', 54, 20], ['연꽃', 30, -10], ['관람차', 72, -50], ['두리안', -40, -96], ['구름숲', -76, -42], ['라군', 0, -30], ['다리', 0, -94], ['난초', 44, -98]]) mg.fillText(pvMap(s), ...toMap(x, z));
+  }
+  const p = cn.player, [px, pz] = toMap(p.x, p.z);
+  mg.fillStyle = '#5ee0ff'; mg.beginPath(); mg.arc(px, pz, 7, 0, 7); mg.fill();
+  mg.strokeStyle = '#5ee0ff'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(px, pz); mg.lineTo(px - Math.sin(yaw) * 18, pz - Math.cos(yaw) * 18); mg.stroke();
+}
+let last = performance.now(), frames = 0;
+function loop(now) {
+  const dt = (now - last) / 1000; last = now;
+  const f = Number(keys.has('w') || keys.has('arrowup')) - Number(keys.has('s') || keys.has('arrowdown'));
+  const s = Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'));
+  cn.drive(f, s, keys.has('shift') ? 3.0 * 1.85 : 3.0, yaw, pitch);
+  cn.render(dt, now);
+  if (top && ready && !cn.deskMode) { cn.topView(true); cn.renderOnly(); cn.topView(false); }
+  if ((frames++ % 6) === 0) drawMap();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__t7 = { cn, T, renderer, openDesk, get desk() { return desk; }, get ready() { return ready; }, setLook: (y, p) => { yaw = y; pitch = p; }, setTop: (v) => { top = v; }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, ...cn.debug() }) };
+</script>
+</body>
+</html>
