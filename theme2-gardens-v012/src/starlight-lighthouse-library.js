@@ -2069,7 +2069,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   function t6LoaderHide() { t6Loader.classList.remove('is-vis'); t6Timer = setTimeout(() => t6Loader.classList.remove('is-on'), 480); }
   // 테마7(싱가포르 명소 정원) 로딩창: 테마6 로딩창과 같은 모양, 그림만 바꿈 (2026-12-13)
   const t7Style = document.createElement('style');
-  t7Style.textContent = t3Style.textContent.replaceAll('#lhT3Loader', '#lhT7Loader').replaceAll('assets/theme3/loading-hall-wide.jpg?v=1', 'assets/theme7/loading-singapore-wide.jpg?v=20261213ld9').replaceAll('assets/theme3/loading-hall-tall.jpg?v=1', 'assets/theme7/loading-singapore-tall.jpg?v=20261213ld9');
+  t7Style.textContent = t3Style.textContent.replaceAll('#lhT3Loader', '#lhT7Loader').replaceAll('assets/theme3/loading-hall-wide.jpg?v=1', 'assets/theme7/loading-singapore-wide.jpg?v=20261213ld9').replaceAll('assets/theme3/loading-hall-tall.jpg?v=1', 'assets/theme7/loading-singapore-tall.jpg?v=20261213ld10');
   document.head.append(t7Style);
   const t7Loader = t3Loader.cloneNode(true);
   t7Loader.id = 'lhT7Loader';
