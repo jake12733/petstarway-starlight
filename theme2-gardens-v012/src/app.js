@@ -9,7 +9,7 @@ import {mountSurfaceProbe} from './surface-probe.js';
 import {seatArrivalMessage,seatBlockedMessage} from './owned-toy-controls.js';
 import {mountMyPage} from './my-page.js?v=20261211t5y';
 import {mountStarlightAddons} from './starlight-addons.js?v=20261212k5';
-import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261212k10';
+import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261212k11';
 import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.js?v=20261211t5y';
 import {PORTAL_POS} from './starlight-heaven-portal.js?v=20261211t5y';
 import {WORLD_CHARACTER_SCALE} from './world-character-units.js';

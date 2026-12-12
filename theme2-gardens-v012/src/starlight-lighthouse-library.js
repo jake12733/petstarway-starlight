@@ -14,8 +14,12 @@ import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261212k5';
 import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261212k3';
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261211pf2';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261211ap1';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261212g4';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261212tr1';
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261212g5';
+
+// 로딩 단계 문구 번역 (2026-12-12 번역 점검: 테마5·6 로딩창에 한국어가 남던 문제)
+const LD_TX = [['산과 성벽을 세우고 있어요…', 'Raising mountains and castle walls…', '山と城壁を築いています…', '正在筑起山峦与城墙…', '正在築起山巒與城牆…', 'Levantando montañas y murallas…', 'Élévation des montagnes et des remparts…', 'Berge und Burgmauern entstehen…', 'Đang dựng núi và tường thành…'], ['빛과 그림자를 다듬고 있어요…', 'Polishing light and shadow…', '光と影を整えています…', '正在调整光影…', '正在調整光影…', 'Puliendo luces y sombras…', 'Ajustement de la lumière et des ombres…', 'Licht und Schatten werden verfeinert…', 'Đang tinh chỉnh ánh sáng và bóng đổ…']];
+const ldTx = (k) => { let i = 0; try { i = Math.max(0, ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'].indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko')); } catch (e) { i = 0; } return LD_TX[k][i] || LD_TX[k][1]; };
 
 
 // 테마6(일본)은 본섭(petstarway.com)에서는 아직 숨김 (2026-12-11 · 미리보기에서는 보임 · 본섭 점검은 주소에 ?t6=1)
@@ -1980,7 +1984,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     t6Prog = Math.max(t6Prog, Math.min(1, f || 0));
     t6Loader.querySelector('.sl-load-fill').style.transform = 'scaleX(' + Math.max(0.04, t6Prog).toFixed(3) + ')';
     let m = msg;
-    if (!m && p) m = p.stage === 'compile' ? '빛과 그림자를 다듬고 있어요…' : p.stage === 'done' ? '거의 다 됐어요…' : '산과 성벽을 세우고 있어요…';
+    if (!m && p) m = p.stage === 'compile' ? ldTx(1) : p.stage === 'done' ? '거의 다 됐어요…' : ldTx(0);
     const st = t6Loader.querySelector('.sl-load-stage'); if (m && st.textContent !== m) st.textContent = m;
   }
   function t6LoaderHide() { t6Loader.classList.remove('is-vis'); t6Timer = setTimeout(() => t6Loader.classList.remove('is-on'), 480); }
@@ -1996,7 +2000,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     t5Prog = Math.max(t5Prog, Math.min(1, f || 0));
     t5Loader.querySelector('.sl-load-fill').style.transform = 'scaleX(' + Math.max(0.04, t5Prog).toFixed(3) + ')';
     let m = msg;
-    if (!m && p) m = p.stage === 'compile' ? '빛과 그림자를 다듬고 있어요…' : p.stage === 'done' ? '거의 다 됐어요…' : '산과 성벽을 세우고 있어요…';
+    if (!m && p) m = p.stage === 'compile' ? ldTx(1) : p.stage === 'done' ? '거의 다 됐어요…' : ldTx(0);
     const st = t5Loader.querySelector('.sl-load-stage'); if (m && st.textContent !== m) st.textContent = m;
   }
   function t5LoaderHide() { t5Loader.classList.remove('is-vis'); t5Timer = setTimeout(() => t5Loader.classList.remove('is-on'), 480); }
