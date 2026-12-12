@@ -1432,16 +1432,9 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const doorGlow = (x, shelves, ww = 2.2) => { const m = new T.Mesh(new T.PlaneGeometry(ww, 2.05), new T.MeshBasicMaterial({ map: roomTex(shelves), toneMapped: false })); m.position.set(x, PL + 1.03, FZ + 0.035); P_().add(m); return m; };
     const D = FACILITIES[0], S = FACILITIES[1];
     // ---------- 안내데스크: 안내 창구 ----------
+    // (2026-12-13 태현님 요청) 안내 창구 · 직원은 건물 안 안내데스크 방에 있으므로, 바깥벽에 붙어 삐져나오던 불 켠 문 그림 · 카운터 · 직원은 뺌. 문을 누르면 들어가는 판정만 남김
     { const g = new T.Group(); g.name = 't3-desk-window'; scene.add(g); const x = D.x;
-      doorGlow(x, false);
-      bx(2.3, 1.08, 0.42, x, 0.54, -29.98, wood); bx(2.5, 0.07, 0.6, x, 1.115, -29.98, woodL); bx(2.3, 0.14, 0.03, x, 0.95, -29.755, red); bx(2.3, 0.06, 0.03, x, 0.12, -29.755, red);
-      for (const sx of [-1, 1]) bx(0.09, 1.08, 0.46, x + sx * 1.13, 0.54, -29.98, red);
-      flush(g);
-      const pq = new T.Mesh(new T.PlaneGeometry(1.25, 0.37), new T.MeshStandardMaterial({ map: plaque('안내 창구', 340), roughness: 0.6 })); pq.position.set(x, 0.6, -29.755); g.add(pq);
-      // 안내 직원 (카운터 뒤 마루 위)
-      try { const st = measuredCharacter(1.65 * 0.9, '#3f6b58'); st.g.rotation.y = 0; st.place(x, PL, -30.42); st.update(0, 0, 0, 0); st.anchorFeet?.(PL); st.g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.userData.facility = 'desk'; } }); g.add(st.g); try { const tg = nameSprite('안내 직원'); tg.userData.setText('안내 직원'); st.g.add(tg); } catch (e) {} } catch (e) { console.warn('[theme3] desk staff', e); }
-      const hb = new T.Mesh(new T.BoxGeometry(2.6, 2.4, 1.2), new T.MeshBasicMaterial({ visible: false })); hb.position.set(x, 1.2, -30.1); hb.userData.facility = 'desk'; g.add(hb); facilityHits.push(hb);
-      addBox(x - 1.25, x + 1.25, -30.25, -29.7); }
+      const hb = new T.Mesh(new T.BoxGeometry(2.6, 2.4, 1.2), new T.MeshBasicMaterial({ visible: false })); hb.position.set(x, 1.2, -30.1); hb.userData.facility = 'desk'; g.add(hb); facilityHits.push(hb); }
     // ---------- 추억 공방: 차일 친 열린 공방 ----------
     { const g = new T.Group(); g.name = 't3-shop-open'; scene.add(g); const x = S.x;
       doorGlow(x, true); doorGlow(x - 2.45, true, 2.0); doorGlow(x + 2.45, true, 2.0);
