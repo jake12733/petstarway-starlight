@@ -51,7 +51,7 @@ const SCENES = [
     imgPath: 'assets/hd/turtle.webp',
     badge: '04 · 거북이 · 기념일 · 가족 공동 관리',
     title: '느리게 오래 함께해 준 거북이 친구의 시간',
-    line1: '생일·입양일·무지개다리 기일을 가족과 함께 캘린더에 기억하고',
+    line1: '생일·입양일 같은 기념일을 가족과 함께 캘린더에 기억하고',
     line2: '아름다운 추모 카드로 저장해 언제든 꺼내 볼 수 있어요',
     accent: '#9ee8c8',
     accentSoft: 'rgba(158, 232, 200, 0.26)',

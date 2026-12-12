@@ -11,7 +11,7 @@ import { josa } from './ko-josa.js?v=20261212k3';
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
-import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261211jp3';
+import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261212k5';
 import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261212k3';
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261211pf2';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261211ap1';

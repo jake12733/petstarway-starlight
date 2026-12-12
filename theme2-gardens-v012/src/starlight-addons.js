@@ -12,7 +12,7 @@
 
 import { josaOnly } from './ko-josa.js?v=20261212k3';
 import { mountStarlightSocial } from './starlight-social.js?v=20261211t5y';
-import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261211pf2';
+import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261212k5';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261212k4';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261211t5y';
 import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261211pf2';
@@ -21,7 +21,7 @@ import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, app
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { SOMANG_PROFILE } from './starlight-pet-albums.js';
-import { tx as trX } from './starlight-extra-i18n.js?v=20261211jp3';
+import { tx as trX } from './starlight-extra-i18n.js?v=20261212k5';
 
 const STORAGE_KEY = 'petstarway_starlight_addons_v1';
 const ONLINE_THRESHOLD = 15;
