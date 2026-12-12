@@ -1589,14 +1589,18 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     if (usaDesk) return go();
     import('./theme4-desk.js?v=20261213s1').then((m) => { usaDesk = usaDesk || m.createUsaDesk({ usa: getUsa(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme4] desk', e); guide(); });
   }
-  if (/[?&]t4pay=/.test(location.search)) import('./theme4-desk.js?v=20261213s1').then((m) => { const seat = m.finishUsaPay(notify); if (seat) backToSeatTheme(seat); }).catch(() => {});
+  if (/[?&]t4pay=/.test(location.search)) {
+    // 2026-12-15: 휴대폰 결제창에서 취소하고 돌아와도 테마1 입구가 아니라 그 자리 앞 + 안내데스크(그 자리 선택)로 돌려보냄
+    let pendSeat = ''; try { pendSeat = JSON.parse(sessionStorage.getItem('petstarway.t4.testpay') || 'null')?.seat || ''; } catch {}
+    import('./theme4-desk.js?v=20261213s1').then((m) => { const seat = m.finishUsaPay(notify); if (seat) backToSeatTheme(seat); else if (/^(T3|PT|CN|JP|SG)-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); }).catch(() => {});
+  }
   // 휴대폰 결제창에서 돌아오면 페이지가 새로 열려 테마1 입구에서 시작함 → 결제한 자리의 테마로 다시 데려가서 그 자리 앞에 세움
-  function backToSeatTheme(seat) {
-    const t = seat.startsWith('SG-') ? [rideSg, () => sgOn, () => getSg()] : seat.startsWith('JP-') ? [rideJapan, () => japanOn, () => getJapan()] : seat.startsWith('CN-') ? [rideChina, () => chinaOn, () => getChina()] : seat.startsWith('PT-') ? [rideUsa, () => usaOn, () => getUsa()] : seat.startsWith('T3-') ? [ridePalace, () => palaceOn, () => getPalace()] : null;
+  function backToSeatTheme(seat, retry = false) {
+    const t = seat.startsWith('SG-') ? [rideSg, () => sgOn, () => getSg(), openSgDesk] : seat.startsWith('JP-') ? [rideJapan, () => japanOn, () => getJapan(), openJapanDesk] : seat.startsWith('CN-') ? [rideChina, () => chinaOn, () => getChina(), openChinaDesk] : seat.startsWith('PT-') ? [rideUsa, () => usaOn, () => getUsa(), openUsaDesk] : seat.startsWith('T3-') ? [ridePalace, () => palaceOn, () => getPalace(), openPalaceDesk] : null;
     if (!t) return;
     tpWait(() => document.body.classList.contains('scene-ready') && !evBusy, () => {
       if (!t[1]() || inSunsetHill()) t[0](); // 이미 그 테마면 엘리베이터 없이 자리로만
-      tpWait(() => t[1]() && !evBusy, () => setTimeout(() => { try { if (t[2]()?.goSeat?.(seat)) setTimeout(() => notify('✨ 고른 자리 앞으로 순간이동했어요. 노란 칸이 그 자리예요.'), 900); } catch (e) { console.warn('[pay] seat', e); } }, 400), 90000); // 도착 안내가 '선착장으로 이동' 뒤에 오도록 (2026-12-15)
+      tpWait(() => t[1]() && !evBusy, () => setTimeout(() => { try { if (retry) { setTimeout(() => { try { t[3](seat); } catch (e) {} notify('결제를 취소했어요. 다시 결제하려면 결제하기를 눌러 주세요.'); }, 600); return; } if (t[2]()?.goSeat?.(seat)) setTimeout(() => notify('✨ 고른 자리 앞으로 순간이동했어요. 노란 칸이 그 자리예요.'), 900); } catch (e) { console.warn('[pay] seat', e); } }, 400), 90000); // 도착 안내가 '선착장으로 이동' 뒤에 오도록 (2026-12-15)
     }, 60000);
   }
   // 미리보기 점검용 (테마4 안내데스크 · 추억 공방 열기)
