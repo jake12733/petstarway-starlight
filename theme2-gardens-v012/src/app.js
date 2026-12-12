@@ -2,6 +2,7 @@ import {registrationAccessMessage} from './registration-messages.js';
 import {createPerfTuner} from './perf-tuner.js?v=20261211pf2';
 import {t as trText,drawFittedCanvasText} from './starlight-i18n.js?v=20261130bd';
 import {startupAsset} from './startup-assets.js';
+/* 2026-12-12 대표 제안 1-4: 미리보기(github.io) 주소는 검색엔진에 노출되지 않게 (본섭 petstarway.com 은 그대로) */if(/\.github\.io$/.test(location.hostname)&&!document.querySelector('meta[name="robots"]')){const rb=document.createElement('meta');rb.name='robots';rb.content='noindex,nofollow';document.head.append(rb);}
 const startupStage=detail=>window.dispatchEvent(new CustomEvent('petstarway-startup-stage',{detail}));
 import {readLaunchAccess,launchPeriodText} from './launch-access.js';
 import {mountSurfaceProbe} from './surface-probe.js';
