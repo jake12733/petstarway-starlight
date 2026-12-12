@@ -7,8 +7,8 @@
 //  - GitHub 프리뷰: preview-pay-config.json 의 토스 테스트 클라이언트 키(test_ck_)로 카드 결제창. 실제 청구 없음.
 const AMOUNT = 2900, ORDER_NAME = '추모 자리 1개월 이용권';
 const REG_KEY = 'petstarway_t4_seats_v1', PEND_KEY = 'petstarway.t4.testpay';
-// 테마4 펜타곤 봉안당(PT-관-열-단) · 테마3 별빛전(T3-H층벽구역-단-번) · 테마5 별빛 망루 봉안당(CN-벽-열-단) · 테마6 천수각 별빛 봉안당(JP-벽-열-단)
-export const SEAT_RE = /^(PT-[1-4]-\d{2}-[1-5]|T3-H[1-3](?:N|W|E|IN|IS)[12]-\d-\d{1,2}|CN-[WNESI]-\d{2}-[1-5]|JP-[WNESI]-\d{2}-[1-5])$/;
+// 테마4 펜타곤 봉안당(PT-관-열-단) · 테마3 별빛전(T3-H층벽구역-단-번) · 테마5 별빛 망루 봉안당(CN-벽-열-단) · 테마6 천수각 별빛 봉안당(JP-벽-열-단) · 테마7 유리 온실 별빛 봉안당(SG-벽-열-단, 2026-12-13)
+export const SEAT_RE = /^(PT-[1-4]-\d{2}-[1-5]|T3-H[1-3](?:N|W|E|IN|IS)[12]-\d-\d{1,2}|CN-[WNESI]-\d{2}-[1-5]|JP-[WNESI]-\d{2}-[1-5]|SG-[WNESI]-\d{2}-[1-5])$/;
 
 export function readUsaSeats() {
   try { const a = JSON.parse(localStorage.getItem(REG_KEY) || '[]'); return Array.isArray(a) ? a.filter((r) => SEAT_RE.test(r?.seat || '')) : []; } catch { return []; }

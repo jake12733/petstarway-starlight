@@ -11,11 +11,12 @@ import { josa } from './ko-josa.js?v=20261212k3';
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
-import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261212k5';
+import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261213s1';
 import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261212k3';
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261211pf2';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261212tr1';
 import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261212g6';
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261213s1'; // 테마7 싱가포르 명소 정원 (2026-12-13)
 
 // 로딩 단계 문구 번역 (2026-12-12 번역 점검: 테마5·6 로딩창에 한국어가 남던 문제)
 const LD_TX = [['산과 성벽을 세우고 있어요…', 'Raising mountains and castle walls…', '山と城壁を築いています…', '正在筑起山峦与城墙…', '正在築起山巒與城牆…', 'Levantando montañas y murallas…', 'Élévation des montagnes et des remparts…', 'Berge und Burgmauern entstehen…', 'Đang dựng núi và tường thành…'], ['빛과 그림자를 다듬고 있어요…', 'Polishing light and shadow…', '光と影を整えています…', '正在调整光影…', '正在調整光影…', 'Puliendo luces y sombras…', 'Ajustement de la lumière et des ombres…', 'Licht und Schatten werden verfeinert…', 'Đang tinh chỉnh ánh sáng và bóng đổ…']];
@@ -24,6 +25,8 @@ const ldTx = (k) => { let i = 0; try { i = Math.max(0, ['ko', 'en', 'ja', 'zh-CN
 
 // 테마6(일본)은 본섭(petstarway.com)에서는 아직 숨김 (2026-12-11 · 미리보기에서는 보임 · 본섭 점검은 주소에 ?t6=1)
 const T6_ON = !/(^|\.)petstarway\.com$/.test(location.hostname) || /[?&](t6|review)=1\b/.test(location.search);
+// 테마7(싱가포르 명소 정원): 본섭에서는 승인 전까지 ?t7=1 / ?review=1 일 때만 보임 (2026-12-13)
+const T7_ON = !/(^|\.)petstarway\.com$/.test(location.hostname) || /[?&](t7|review)=1\b/.test(location.search);
 // (2026-12-12 대표 제안 6-3) 실제 정부 건물 · 해외 명소 테마(테마4 백악관 · 테마5 중국 명소)는 공개 전 검토가 끝날 때까지 본섭에서 숨김.
 // 미리보기에서는 그대로 보임 · 본섭 점검은 주소에 ?review=1 · 검토가 끝나면 아래 값을 true 로 바꾸면 바로 공개됨
 const SENSITIVE_THEMES_APPROVED = false;
@@ -484,6 +487,7 @@ if (uHoleOn > 0.5) {
   const keysDown = new Set();
   let shift = false, visitor = null, playerTag = null;
   let palace = null, palaceOn = false; let usa = null, usaOn = false; let china = null, chinaOn = false; // 테마5 만리장성 (엘리베이터 5F, 2026-12-10)
+  let sg = null, sgOn = false; // 테마7 싱가포르 명소 정원 (엘리베이터 테마7, 2026-12-13)
   let japan = null, japanOn = false; // 테마6 일본 명소 성곽 (엘리베이터 6F, 2026-12-11)
    // 테마4 백악관 광장 (엘리베이터 4F, 2026-12-09) // 테마3 궁궐 마당 (엘리베이터 3F)
   const boardFaces = [];
@@ -1439,6 +1443,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   #lhElevator .ev-card[data-ev="t4u"] .ev-no{color:#bfe3ff;border-color:#7fb2e6}
   #lhElevator .ev-card[data-ev="t5c"] .ev-no{color:#ffd0a8;border-color:#e0703a}
   #lhElevator .ev-card[data-ev="t6j"] .ev-no{color:#ffc8d8;border-color:#e07090}
+  #lhElevator .ev-card[data-ev="t7sg"] .ev-no{color:#bff3df;border-color:#3fbf98}
   #lhElevator .ev-list{grid-template-columns:repeat(3,1fr)}
   .sl-dock-grid > #slTheme2LighthouseBtn:nth-child(odd):last-child{grid-column:1/-1}
   #lhElevator .ev-tag{position:absolute;left:12px;top:10px;z-index:1;padding:4px 9px;border-radius:999px;background:rgba(255,140,90,.92);color:#2a1206;font-size:11px;font-weight:800;letter-spacing:.02em}
@@ -1481,10 +1486,12 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         <div class="ev-body"><p class="ev-t">🏯 테마5 · 중국 명소 성곽</p><p class="ev-d">만리장성이 둘러싼 성곽 안에 천안문 · 자금성 · 천단 · 병마용 · 이화원 · 계림 · 와이탄을 모았어요. 자금성 정전 안 별빛 봉안당에 추모 자리가 있어요.</p><span class="ev-go">테마5로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t6j"><div class="ev-img" style="background-image:url('assets/theme6/elevator-japan.jpg?v=20261211jp1')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">테마6</span></div>
         <div class="ev-body"><p class="ev-t">🏯 테마6 · 일본 명소 성곽</p><p class="ev-d">돌 성벽과 해자로 둘러싼 성 안에 가미나리몬 · 오층탑 · 금각사 · 천 개의 도리이 · 대불과 사슴 · 대나무숲 온천 · 바다 위 도리이를 모았어요. 천수각 1층 별빛 봉안당에 추모 자리가 있어요.</p><span class="ev-go">테마6로 이동 →</span></div></button>
+      <button type="button" class="ev-card" data-ev="t7sg"><div class="ev-img" style="background-image:url('assets/theme7/elevator-singapore.jpg?v=20261213s1')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">테마7</span></div>
+        <div class="ev-body"><p class="ev-t">🌴 테마7 · 싱가포르 명소 정원</p><p class="ev-d">밤바다 위 둥근 섬 정원이에요. 선착장에서 반달 샵하우스 광장을 지나 라군을 한 바퀴 돌며 슈퍼트리 숲 · 연꽃 미술관 · 대관람차 · 이중나선 다리 · 두리안 극장 · 구름 숲 돔을 만나요. 유리 온실 봉안당에 추모 자리가 있어요.</p><span class="ev-go">테마7로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t3"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme3.jpg?v=20261208ev3')"><span class="ev-tag">개인 맞춤</span><span class="ev-badge">지금 여기</span><span class="ev-no">노을 언덕</span></div>
         <div class="ev-body"><p class="ev-t">🌅 노을 언덕 · 나만의 배웅 공간</p><p class="ev-d">우리 아이 이름과 사진으로 꾸미는 나만의 배웅 공간이에요. 노을 지는 언덕과 무지개다리를 아이와 함께 걸으며 마지막 인사를 나눠요.</p><span class="ev-go">노을 언덕으로 이동 →</span></div></button>
     </div></div>`;
-  document.body.append(elev); if (!T6_ON) elev.querySelector('[data-ev="t6j"]').style.display = 'none'; if (!T45_ON) for (const k of ['t4u', 't5c']) { const c = elev.querySelector(`[data-ev="${k}"]`); if (c) c.style.display = 'none'; }
+  document.body.append(elev); if (!T6_ON) elev.querySelector('[data-ev="t6j"]').style.display = 'none'; if (!T7_ON) elev.querySelector('[data-ev="t7sg"]').style.display = 'none'; if (!T45_ON) for (const k of ['t4u', 't5c']) { const c = elev.querySelector(`[data-ev="${k}"]`); if (c) c.style.display = 'none'; }
   const evDoors = document.createElement('div');
   evDoors.id = 'lhEvDoors';
   evDoors.innerHTML = '<div class="d l"></div><div class="d r"></div><div class="ind">1F</div>';
@@ -1507,14 +1514,14 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   function openPalaceDesk(seat) {
     const go = () => (seat && palaceDesk.openSeat ? palaceDesk.openSeat(seat) : palaceDesk.open());
     if (palaceDesk) return go();
-    import('./theme3-desk.js?v=20261212k4').then((m) => { palaceDesk = palaceDesk || m.createPalaceDesk({ palace: getPalace(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme3] desk', e); guide(); });
+    import('./theme3-desk.js?v=20261213s1').then((m) => { palaceDesk = palaceDesk || m.createPalaceDesk({ palace: getPalace(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme3] desk', e); guide(); });
   }
   window.__lhPalace = () => ({ palace, desk: openPalaceDesk, shop: () => openWorkshop() });
   // ---------- (2026-12-12 대표 제안 3-2) 테마3 '아이 보러 가기' · 공유 링크 · 로그인 후 이어서 결제 ----------
   // 내 별빛 궁궐 자리 목록: 서버(로그인) + 이 기기 테스트 결제 기록
   async function myPalaceSeats() {
     const out = new Map(), api = window.petstarwaySeats;
-    try { const m = await import('./theme4-desk.js?v=20261211jp2'); for (const r of m.readUsaSeats()) if (/^T3-H/.test(r.seat)) out.set(r.seat, r.name || r.pet || ''); } catch (e) {}
+    try { const m = await import('./theme4-desk.js?v=20261213s1'); for (const r of m.readUsaSeats()) if (/^T3-H/.test(r.seat)) out.set(r.seat, r.name || r.pet || ''); } catch (e) {}
     if (api?.signedIn?.() && api.mine) { try { for (const r of (await api.mine()) || []) { const id = r?.seatId || r?.id || ''; if (/^T3-H/.test(id)) out.set(id, r?.name || r?.petName || out.get(id) || ''); } } catch (e) {} }
     return [...out].map(([id, name]) => ({ id, name }));
   }
@@ -1580,12 +1587,12 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && usaDesk.openSeat ? usaDesk.openSeat(seat) : usaDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (usaDesk) return go();
-    import('./theme4-desk.js?v=20261211jp2').then((m) => { usaDesk = usaDesk || m.createUsaDesk({ usa: getUsa(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme4] desk', e); guide(); });
+    import('./theme4-desk.js?v=20261213s1').then((m) => { usaDesk = usaDesk || m.createUsaDesk({ usa: getUsa(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme4] desk', e); guide(); });
   }
-  if (/[?&]t4pay=/.test(location.search)) import('./theme4-desk.js?v=20261211jp2').then((m) => { const seat = m.finishUsaPay(notify); if (seat) backToSeatTheme(seat); }).catch(() => {});
+  if (/[?&]t4pay=/.test(location.search)) import('./theme4-desk.js?v=20261213s1').then((m) => { const seat = m.finishUsaPay(notify); if (seat) backToSeatTheme(seat); }).catch(() => {});
   // 휴대폰 결제창에서 돌아오면 페이지가 새로 열려 테마1 입구에서 시작함 → 결제한 자리의 테마로 다시 데려가서 그 자리 앞에 세움
   function backToSeatTheme(seat) {
-    const t = seat.startsWith('JP-') ? [rideJapan, () => japanOn, () => getJapan()] : seat.startsWith('CN-') ? [rideChina, () => chinaOn, () => getChina()] : seat.startsWith('PT-') ? [rideUsa, () => usaOn, () => getUsa()] : seat.startsWith('T3-') ? [ridePalace, () => palaceOn, () => getPalace()] : null;
+    const t = seat.startsWith('SG-') ? [rideSg, () => sgOn, () => getSg()] : seat.startsWith('JP-') ? [rideJapan, () => japanOn, () => getJapan()] : seat.startsWith('CN-') ? [rideChina, () => chinaOn, () => getChina()] : seat.startsWith('PT-') ? [rideUsa, () => usaOn, () => getUsa()] : seat.startsWith('T3-') ? [ridePalace, () => palaceOn, () => getPalace()] : null;
     if (!t) return;
     tpWait(() => document.body.classList.contains('scene-ready') && !evBusy, () => {
       t[0]();
@@ -1608,7 +1615,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && chinaDesk.openSeat ? chinaDesk.openSeat(seat) : chinaDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (chinaDesk) return go();
-    import('./theme5-desk.js?v=20261211jp2').then((m) => { chinaDesk = chinaDesk || m.createChinaDesk({ china: getChina(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme5] desk', e); guide(); });
+    import('./theme5-desk.js?v=20261213s1').then((m) => { chinaDesk = chinaDesk || m.createChinaDesk({ china: getChina(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme5] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마5 안내데스크 · 추억 공방 열기)
   window.__lhChina = () => ({ china, desk: openChinaDesk, shop: () => openWorkshop() });
@@ -1626,7 +1633,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && japanDesk.openSeat ? japanDesk.openSeat(seat) : japanDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (japanDesk) return go();
-    import('./theme6-desk.js?v=20261211jp3').then((m) => { japanDesk = japanDesk || m.createJapanDesk({ japan: getJapan(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme6] desk', e); guide(); });
+    import('./theme6-desk.js?v=20261213s1').then((m) => { japanDesk = japanDesk || m.createJapanDesk({ japan: getJapan(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme6] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마6 안내데스크 · 추억 공방 열기)
   window.__lhJapan = () => ({ japan, desk: openJapanDesk, shop: () => openWorkshop() });
@@ -1637,11 +1644,31 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     document.body.classList.remove('lh-theme6-on');
     document.body.classList.toggle('lh-theme2-on', active);
   }
-  const leaveSpecial = () => { leavePalace(); leaveUsa(); leaveChina(); leaveJapan(); };
+  // 테마7(싱가포르 명소 정원, 2026-12-13): 테마6과 같은 방식. 안내데스크 = 유리 온실 봉안당 지도 + 자리 선택 + 결제창 (theme7-desk.js)
+  const getSg = () => sg || (sg = createSingaporeGarden({ T, renderer, canvas: cv, notify, getZoom, getLook, setLook, setWhere, avatarHeight, wherePrefix: '7층', nickname: readNickname, onFacility: (id) => (id === 'desk' ? openSgDesk() : openWorkshop()), onSeat: (id) => seatTap(sg, id, openSgDesk) }));
+  let sgDesk = null;
+  function openSgDesk(seat) {
+    const go = () => (seat && sgDesk.openSeat ? sgDesk.openSeat(seat) : sgDesk.open());
+    if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
+    if (sgDesk) return go();
+    import('./theme7-desk.js?v=20261213s1').then((m) => { sgDesk = sgDesk || m.createSingaporeDesk({ garden: getSg(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme7] desk', e); guide(); });
+  }
+  // 미리보기 점검용 (테마7 안내데스크 · 추억 공방 열기) · 본섭 배포 전 제거
+  window.__lhSingapore = () => ({ sg, desk: openSgDesk, shop: () => openWorkshop() });
+  function leaveSg() {
+    if (!sgOn) return;
+    try { sgDesk?.close(); sg.setActive(false); } catch (e) { console.warn('[theme7] leave', e); }
+    sgOn = false;
+    document.body.classList.remove('lh-theme7-on');
+    document.body.classList.toggle('lh-theme2-on', active);
+  }
+  const leaveSpecial = () => { leavePalace(); leaveUsa(); leaveChina(); leaveJapan(); leaveSg(); };
   function openElevator() {
-    const hill = inSunsetHill(), pal = palaceOn && !hill, us = usaOn && !hill, cn = chinaOn && !hill, jp = japanOn && !hill;
-    const here1 = !active && !hill && !pal && !us && !cn && !jp, here2 = active && !hill && !pal && !us && !cn && !jp;
-    elev.querySelector('[data-ev="ind"]').textContent = hill ? '노을 언덕' : jp ? '테마6' : cn ? '테마5' : us ? '테마4' : pal ? '테마3' : active ? '테마2' : '테마1'; // (2026-12-12 대표 제안 3-1) 층(F) 대신 테마 번호로 표시 → 별빛전 안 실제 층과 헷갈리지 않게
+    const hill = inSunsetHill(), pal = palaceOn && !hill, us = usaOn && !hill, cn = chinaOn && !hill, jp = japanOn && !hill, sgp = sgOn && !hill;
+    const here1 = !active && !hill && !pal && !us && !cn && !jp && !sgp, here2 = active && !hill && !pal && !us && !cn && !jp && !sgp;
+    elev.querySelector('[data-ev="ind"]').textContent = hill ? '노을 언덕' : sgp ? '테마7' : jp ? '테마6' : cn ? '테마5' : us ? '테마4' : pal ? '테마3' : active ? '테마2' : '테마1'; // (2026-12-12 대표 제안 3-1) 층(F) 대신 테마 번호로 표시 → 별빛전 안 실제 층과 헷갈리지 않게
+    elev.querySelector('[data-ev="t7sg"]').classList.toggle('is-here', sgp);
+    elev.querySelector('[data-ev="t7sg"] .ev-go').textContent = sgp ? '지금 이 테마에 있어요' : '테마7로 이동 →';
     elev.querySelector('[data-ev="t6j"]').classList.toggle('is-here', jp);
     elev.querySelector('[data-ev="t6j"] .ev-go').textContent = jp ? '지금 이 테마에 있어요' : '테마6로 이동 →';
     elev.querySelector('[data-ev="t5c"]').classList.toggle('is-here', cn);
@@ -1667,8 +1694,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       try { window.__slSunsetHill.exit(); } catch (e) { console.warn('[theme2] sunset exit', e); }
       if (!toTheme2) return;
     }
-    if (palaceOn || usaOn || chinaOn || japanOn) {
-      // 테마3·4·5·6에서 테마1/테마2로
+    if (palaceOn || usaOn || chinaOn || japanOn || sgOn) {
+      // 테마3·4·5·6·7에서 테마1/테마2로
       if (evBusy) return;
       evBusy = true;
       if (toTheme2) {
@@ -1727,6 +1754,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         if (usaOn) leaveUsa();                               // 테마4에서 오면 먼저 나오기
         if (chinaOn) leaveChina();
         if (japanOn) leaveJapan();
+        if (sgOn) leaveSg();
         if (active) setActive(false, true);                 // 테마2에서 오면 조용히 나오기
         pal = getPalace(); pal.setActive(true);
         palaceOn = true;
@@ -1751,6 +1779,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         if (palaceOn) leavePalace();
         if (chinaOn) leaveChina();
         if (japanOn) leaveJapan();
+        if (sgOn) leaveSg();
         if (active) setActive(false, true);
         u = getUsa(); u.setActive(true);
         usaOn = true;
@@ -1776,6 +1805,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         if (palaceOn) leavePalace();
         if (usaOn) leaveUsa();
         if (japanOn) leaveJapan();
+        if (sgOn) leaveSg();
         if (active) setActive(false, true);
         c = getChina(); c.setActive(true);
         chinaOn = true;
@@ -1801,6 +1831,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         if (palaceOn) leavePalace();
         if (usaOn) leaveUsa();
         if (chinaOn) leaveChina();
+        if (sgOn) leaveSg();
         if (active) setActive(false, true);
         c = getJapan(); c.setActive(true);
         japanOn = true;
@@ -1812,6 +1843,32 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     }, 240);
   }
   window.__lhRideJapan = rideJapan;
+  function rideSg() {
+    if (!T7_ON) return;
+    closeElevator();
+    if (sgOn && !inSunsetHill()) { notify('🌴 지금 테마7 · 싱가포르 명소 정원에 있어요.'); return; }
+    if (evBusy) return;
+    evBusy = true;
+    if (inSunsetHill()) { try { window.__slSunsetHill.exit(); } catch (e) { console.warn('[theme7] sunset exit', e); } }
+    t7LoaderShow();
+    setTimeout(async () => {
+      let c = null;
+      try {
+        if (palaceOn) leavePalace();
+        if (usaOn) leaveUsa();
+        if (chinaOn) leaveChina();
+        if (japanOn) leaveJapan();
+        if (active) setActive(false, true);
+        c = getSg(); c.setActive(true);
+        sgOn = true;
+        document.body.classList.add('lh-theme2-on', 'lh-theme7-on');
+      } catch (e) { console.warn('[theme7] elevator', e); }
+      try { if (c?.whenReady) await c.whenReady((f, p) => t7LoaderSet(f, p)); c?.setActive(false); c?.setActive(true); } catch (e) { console.warn('[theme7] ready', e); }
+      t7LoaderSet(1, null, '준비 완료! 싱가포르 명소 정원으로 들어갑니다');
+      setTimeout(() => { t7LoaderHide(); evBusy = false; notify('🌴 7층 · 물빛 선착장으로 이동했어요.'); }, 380);
+    }, 240);
+  }
+  window.__lhRideSingapore = rideSg; // 미리보기 점검용 · 본섭 배포 전 제거
   window.__lhRideElevator = rideElevator; // 다른 기능(노을 언덕 등)에서 테마 전환을 부를 수 있게
   window.__lhRidePalace = ridePalace;
 
@@ -1836,10 +1893,10 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   function tpGo(id) {
     closeElevator();
     if (id === 't4-hill') { rideSunsetHill(); return; }
-    const s1 = TP_T1.find((s) => s.id === id), s2 = TP_T2.find((s) => s.id === id), s3 = PALACE_SPOTS.find((s) => 't3-' + s.id === id), s4 = USA_SPOTS.find((s) => 'u4-' + s.id === id), s5 = CHINA_SPOTS.find((s) => 'c5-' + s.id === id), s6 = JAPAN_SPOTS.find((s) => 'j6-' + s.id === id);
+    const s1 = TP_T1.find((s) => s.id === id), s2 = TP_T2.find((s) => s.id === id), s3 = PALACE_SPOTS.find((s) => 't3-' + s.id === id), s4 = USA_SPOTS.find((s) => 'u4-' + s.id === id), s5 = CHINA_SPOTS.find((s) => 'c5-' + s.id === id), s6 = JAPAN_SPOTS.find((s) => 'j6-' + s.id === id), s7 = SINGAPORE_SPOTS.find((s) => 's7-' + s.id === id);
     if (s1) {
       const run = () => { const api = window.petstarwayT1Tp; if (!api) return; if (s1.fn === 'garden') api.garden(s1.i); else api[s1.fn]?.(); };
-      if (active || palaceOn || usaOn || chinaOn || japanOn || inSunsetHill()) { rideElevator(false); tpWait(() => !active && !palaceOn && !usaOn && !chinaOn && !japanOn && !evBusy && !inSunsetHill(), () => setTimeout(run, 250)); } else run();
+      if (active || palaceOn || usaOn || chinaOn || japanOn || sgOn || inSunsetHill()) { rideElevator(false); tpWait(() => !active && !palaceOn && !usaOn && !chinaOn && !japanOn && !sgOn && !evBusy && !inSunsetHill(), () => setTimeout(run, 250)); } else run();
       return;
     }
     if (s2) {
@@ -1854,7 +1911,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         setLook(yaw, 0); visitor?.restoreState?.({ heading: yaw + Math.PI, phase: 0 }, player);
         notify('✨ ' + josa('2층 · ' + tpName(s2.label), '로') + ' 순간이동했어요.');
       };
-      if (!active || palaceOn || usaOn || chinaOn || japanOn || inSunsetHill()) { rideElevator(true); tpWait(() => active && !palaceOn && !usaOn && !chinaOn && !japanOn && !evBusy && modelReady, () => setTimeout(run, 300)); } else run();
+      if (!active || palaceOn || usaOn || chinaOn || japanOn || sgOn || inSunsetHill()) { rideElevator(true); tpWait(() => active && !palaceOn && !usaOn && !chinaOn && !japanOn && !sgOn && !evBusy && modelReady, () => setTimeout(run, 300)); } else run();
       return;
     }
     if (s3) {
@@ -1873,6 +1930,10 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       const run = () => { if (getJapan().goSpot(s6.id)) notify('✨ ' + josa('6층 · ' + tpName(s6.label), '로') + ' 순간이동했어요.'); };
       if (!japanOn || inSunsetHill()) { rideJapan(); tpWait(() => japanOn && !evBusy, () => setTimeout(run, 200), 70000); } else run();
     }
+    if (s7) {
+      const run = () => { if (getSg().goSpot(s7.id)) notify('✨ ' + josa('7층 · ' + tpName(s7.label), '로') + ' 순간이동했어요.'); };
+      if (!sgOn || inSunsetHill()) { rideSg(); tpWait(() => sgOn && !evBusy, () => setTimeout(run, 200), 70000); } else run();
+    }
   }
   // 텔레포트 목록은 테마당 4곳만 보여줌 (2026-12-09 태현님 요청)
   const TP_PICK = {
@@ -1883,17 +1944,19 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     u4: ['u4-entry', 'u4-hall', 'u4-bay', 'u4-phall'],
     c5: ['c5-entry', 'c5-desk', 'c5-shop', 'c5-ossuary'],
     j6: ['j6-entry', 'j6-desk', 'j6-shop', 'j6-ossuary'],
+    s7: ['s7-entry', 's7-desk', 's7-shop', 's7-ossuary'],
   };
   window.__slTeleport = {
     groups: () => {
-      const hill = inSunsetHill(), pal = palaceOn && !hill, us = usaOn && !hill, cn = chinaOn && !hill, jp = japanOn && !hill;
+      const hill = inSunsetHill(), pal = palaceOn && !hill, us = usaOn && !hill, cn = chinaOn && !hill, jp = japanOn && !hill, sgp = sgOn && !hill;
       return [
-        { key: 't1', title: '🌸 테마1 · 별빛 벚꽃 정원', here: !active && !hill && !pal && !us && !cn && !jp, spots: TP_T1 },
-        { key: 't2', title: '🗼 테마2 · 등대 별빛 서고', here: active && !hill && !pal && !us && !cn && !jp, spots: TP_T2 },
+        { key: 't1', title: '🌸 테마1 · 별빛 벚꽃 정원', here: !active && !hill && !pal && !us && !cn && !jp && !sgp, spots: TP_T1 },
+        { key: 't2', title: '🗼 테마2 · 등대 별빛 서고', here: active && !hill && !pal && !us && !cn && !jp && !sgp, spots: TP_T2 },
         { key: 't3', title: '🏯 테마3 · 별빛 궁궐 마당', here: pal, spots: PALACE_SPOTS.map((s) => ({ id: 't3-' + s.id, label: s.label })) },
         ...(T45_ON ? [{ key: 'u4', title: '🗽 테마4 · 백악관 광장', here: us, spots: USA_SPOTS.map((s) => ({ id: 'u4-' + s.id, label: s.label })) },
         { key: 'c5', title: '🏯 테마5 · 중국 명소 성곽', here: cn, spots: CHINA_SPOTS.map((s) => ({ id: 'c5-' + s.id, label: s.label })) }] : []),
         ...(T6_ON ? [{ key: 'j6', title: '🏯 테마6 · 일본 명소 성곽', here: jp, spots: JAPAN_SPOTS.map((s) => ({ id: 'j6-' + s.id, label: s.label })) }] : []),
+        ...(T7_ON ? [{ key: 's7', title: '🌴 테마7 · 싱가포르 명소 정원', here: sgp, spots: SINGAPORE_SPOTS.map((s) => ({ id: 's7-' + s.id, label: s.label })) }] : []),
         { key: 't4', title: '🌅 노을 언덕', here: hill, spots: [{ id: 't4-hill', label: '🌅 노을 언덕 열기' }] },
       ].map((g) => ({ ...g, spots: (TP_PICK[g.key] ? TP_PICK[g.key].map((id) => g.spots.find((s) => s.id === id)).filter(Boolean) : g.spots).map(({ id, label }) => ({ id, label, chip: false })) }));
     },
@@ -1910,6 +1973,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     else if (b.dataset.ev === 't4u') rideUsa();
     else if (b.dataset.ev === 't5c') rideChina();
     else if (b.dataset.ev === 't6j') rideJapan();
+    else if (b.dataset.ev === 't7sg') rideSg();
     else if (b.dataset.ev === 't3') rideSunsetHill();
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && elev.classList.contains('is-on')) closeElevator(); });
@@ -1988,6 +2052,32 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const st = t6Loader.querySelector('.sl-load-stage'); if (m && st.textContent !== m) st.textContent = m;
   }
   function t6LoaderHide() { t6Loader.classList.remove('is-vis'); t6Timer = setTimeout(() => t6Loader.classList.remove('is-on'), 480); }
+  // 테마7(싱가포르 명소 정원) 로딩창: 테마6 로딩창과 같은 모양, 그림만 바꿈 (2026-12-13)
+  const t7Style = document.createElement('style');
+  t7Style.textContent = t3Style.textContent.replaceAll('#lhT3Loader', '#lhT7Loader').replaceAll('assets/theme3/loading-hall-wide.jpg?v=1', 'assets/theme7/loading-singapore-wide.jpg?v=20261213s1').replaceAll('assets/theme3/loading-hall-tall.jpg?v=1', 'assets/theme7/loading-singapore-tall.jpg?v=20261213s1');
+  document.head.append(t7Style);
+  const t7Loader = t3Loader.cloneNode(true);
+  t7Loader.id = 'lhT7Loader';
+  t7Loader.querySelector('.sl-load-title').textContent = '싱가포르 명소 정원 · 유리 온실 별빛 봉안당';
+  t7Loader.querySelector('.sl-load-stage').textContent = '싱가포르 명소 정원을 불러오는 중입니다…';
+  t7Loader.querySelector('.sl-load-caption').textContent = '수상 택시가 섬 정원으로 가고 있습니다';
+  document.body.append(t7Loader);
+  let t7Timer = 0, t7Prog = 0;
+  function t7LoaderShow() {
+    clearTimeout(t7Timer); t7Prog = 0;
+    const fill = t7Loader.querySelector('.sl-load-fill'); fill.style.transition = 'none'; fill.style.transform = 'scaleX(0.04)';
+    t7Loader.querySelector('.sl-load-stage').textContent = '싱가포르 명소 정원을 불러오는 중입니다…';
+    t7Loader.classList.add('is-on');
+    requestAnimationFrame(() => { t7Loader.classList.add('is-vis'); fill.style.transition = ''; });
+  }
+  function t7LoaderSet(f, p, msg) {
+    t7Prog = Math.max(t7Prog, Math.min(1, f || 0));
+    t7Loader.querySelector('.sl-load-fill').style.transform = 'scaleX(' + Math.max(0.04, t7Prog).toFixed(3) + ')';
+    let m = msg;
+    if (!m && p) m = p.stage === 'compile' ? ldTx(1) : p.stage === 'done' ? '거의 다 됐어요…' : ldTx(0);
+    const st = t7Loader.querySelector('.sl-load-stage'); if (m && st.textContent !== m) st.textContent = m;
+  }
+  function t7LoaderHide() { t7Loader.classList.remove('is-vis'); t7Timer = setTimeout(() => t7Loader.classList.remove('is-on'), 480); }
   let t5Timer = 0, t5Prog = 0;
   function t5LoaderShow() {
     clearTimeout(t5Timer); t5Prog = 0;
@@ -2139,7 +2229,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   }
 
   function setActive(on, quiet = false) {
-    if (palaceOn || usaOn || chinaOn || japanOn) {           // 테마3·4·5·6에 있을 때 밖에서 부르면(1층 내 자리로 순간이동 등) 먼저 그 테마에서 나옴
+    if (palaceOn || usaOn || chinaOn || japanOn || sgOn) {           // 테마3·4·5·6·7에 있을 때 밖에서 부르면(1층 내 자리로 순간이동 등) 먼저 그 테마에서 나옴
       leaveSpecial();
       if (!on && !active) { notify('🌸 1층 · 별빛 벚꽃 정원으로 돌아왔어요.'); return; }
     }
@@ -2692,16 +2782,17 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   }
 
   return {
-    get active() { return active || palaceOn || usaOn || chinaOn || japanOn; },
-    get theme() { return japanOn ? 6 : chinaOn ? 5 : usaOn ? 4 : palaceOn ? 3 : active ? 2 : 1; },
+    get active() { return active || palaceOn || usaOn || chinaOn || japanOn || sgOn; },
+    get theme() { return sgOn ? 7 : japanOn ? 6 : chinaOn ? 5 : usaOn ? 4 : palaceOn ? 3 : active ? 2 : 1; },
     setActive,
-    render: (dt, now) => (japanOn ? japan.render(dt, now) : chinaOn ? china.render(dt, now) : usaOn ? usa.render(dt, now) : palaceOn ? palace.render(dt, now) : render(dt, now)),
-    drive: (f, s, speed, yaw, pitch) => (japanOn ? japan.drive(f, s, speed, yaw, pitch) : chinaOn ? china.drive(f, s, speed, yaw, pitch) : usaOn ? usa.drive(f, s, speed, yaw, pitch) : palaceOn ? palace.drive(f, s, speed, yaw, pitch) : drive(f, s, speed, yaw, pitch)),
-    pickAt: (x, y) => (japanOn ? japan.pickAt(x, y) : chinaOn ? china.pickAt(x, y) : usaOn ? usa.pickAt(x, y) : palaceOn ? palace.pickAt(x, y) : pick(x, y)),
+    render: (dt, now) => (sgOn ? sg.render(dt, now) : japanOn ? japan.render(dt, now) : chinaOn ? china.render(dt, now) : usaOn ? usa.render(dt, now) : palaceOn ? palace.render(dt, now) : render(dt, now)),
+    drive: (f, s, speed, yaw, pitch) => (sgOn ? sg.drive(f, s, speed, yaw, pitch) : japanOn ? japan.drive(f, s, speed, yaw, pitch) : chinaOn ? china.drive(f, s, speed, yaw, pitch) : usaOn ? usa.drive(f, s, speed, yaw, pitch) : palaceOn ? palace.drive(f, s, speed, yaw, pitch) : drive(f, s, speed, yaw, pitch)),
+    pickAt: (x, y) => (sgOn ? sg.pickAt(x, y) : japanOn ? japan.pickAt(x, y) : chinaOn ? china.pickAt(x, y) : usaOn ? usa.pickAt(x, y) : palaceOn ? palace.pickAt(x, y) : pick(x, y)),
     ridePalace,
     rideUsa,
     rideChina,
     rideJapan,
+    rideSg,
     TOTAL,
   };
 }
