@@ -729,15 +729,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     m.position.set(x, y, z); m.rotation.y = ry; parent.add(m); return m;
   }
   // 나무 병풍 그림 (노을 산 + 성벽, 글자 없음)
+  // 안내데스크 뒤 그림: 눈 덮인 산과 소나무 (중국 테마의 만리장성 · 붉은 해 그림과 겹치지 않게)
   function screenTex() {
     return canvasTex(1024, 512, (g, w, h) => {
-      const sk = g.createLinearGradient(0, 0, 0, h); sk.addColorStop(0, '#f3c48e'); sk.addColorStop(0.55, '#f7dcb4'); sk.addColorStop(1, '#efe3cc'); g.fillStyle = sk; g.fillRect(0, 0, w, h);
-      g.fillStyle = 'rgba(222,96,60,.85)'; g.beginPath(); g.arc(w * 0.72, h * 0.3, h * 0.09, 0, Math.PI * 2); g.fill();
-      const ridge = (y0, amp, col, seed) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 8) g.lineTo(x, y0 - Math.abs(Math.sin(x * 0.006 + seed)) * amp - Math.sin(x * 0.021 + seed * 2) * amp * 0.25); g.lineTo(w, h); g.fill(); };
-      ridge(h * 0.62, h * 0.22, 'rgba(120,130,150,.55)', 1); ridge(h * 0.74, h * 0.2, 'rgba(70,96,90,.75)', 2.5); ridge(h * 0.9, h * 0.16, 'rgba(40,64,50,.92)', 4);
-      g.strokeStyle = '#8a6a4a'; g.lineWidth = 7; g.beginPath(); for (let x = 0; x <= w; x += 8) { const y = h * 0.74 - Math.abs(Math.sin(x * 0.006 + 2.5)) * h * 0.2 - Math.sin(x * 0.021 + 5) * h * 0.05 + 6; if (x) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
-      for (let x = 60; x < w; x += 170) { const y = h * 0.74 - Math.abs(Math.sin(x * 0.006 + 2.5)) * h * 0.2 - Math.sin(x * 0.021 + 5) * h * 0.05; g.fillStyle = '#7a5a3e'; g.fillRect(x - 10, y - 16, 20, 18); g.fillStyle = '#ffb05a'; g.fillRect(x - 3, y - 11, 6, 6); }
-      g.strokeStyle = '#5a3a22'; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14);
+      const sk = g.createLinearGradient(0, 0, 0, h); sk.addColorStop(0, '#c9ced6'); sk.addColorStop(0.6, '#e4e6ea'); sk.addColorStop(1, '#eeeeee'); g.fillStyle = sk; g.fillRect(0, 0, w, h);
+      const ridge = (y0, amp, col, seed) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 8) g.lineTo(x, y0 - Math.abs(Math.sin(x * 0.005 + seed)) * amp - Math.sin(x * 0.019 + seed * 2) * amp * 0.2); g.lineTo(w, h); g.fill(); };
+      ridge(h * 0.6, h * 0.24, 'rgba(150,160,176,.6)', 1); ridge(h * 0.72, h * 0.18, 'rgba(206,212,220,.95)', 2.5); ridge(h * 0.88, h * 0.12, 'rgba(236,238,242,1)', 4);
+      for (let x = 30; x < w; x += 46 + (x * 7) % 30) { const y = h * (0.86 + ((x * 13) % 9) / 100), s = 18 + (x % 5) * 4; g.fillStyle = '#3c4a44'; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x, y - s * (1.4 - k * 0.35)); g.lineTo(x - s * (0.35 + k * 0.12), y - s * (0.5 - k * 0.3)); g.lineTo(x + s * (0.35 + k * 0.12), y - s * (0.5 - k * 0.3)); g.fill(); } }
+      g.strokeStyle = '#4a3a2a'; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14);
     });
   }
   const woodB = new GB(1.4), marbleB = new GB(1.6), plasterB = new GB(2.2), granB = new GB(4.8), earthB = new GB(2.4), tileYB = new GB(1.1), tileBB = new GB(1.1), dancB = new GB(4), latB = new GB(2.2), ironB = new GB(1), concB = new GB(3);
@@ -3097,9 +3096,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const geo = new T.PlaneGeometry(w, h, banner ? 2 : 8, banner ? 6 : 3);
     if (banner) geo.translate(0, -h / 2, 0); else geo.translate(w / 2, -h / 2, 0);
     const tx = canvasTex(128, banner ? 384 : 96, (g, W, H) => {
-      g.fillStyle = banner ? (f.yellow ? '#e0a62a' : '#c4281c') : '#c4281c'; g.fillRect(0, 0, W, H);
-      g.fillStyle = banner ? (f.yellow ? '#a8261a' : '#e8b44a') : '#e8b44a'; g.fillRect(0, 0, W, H * 0.06); g.fillRect(0, H * 0.94, W, H * 0.06);
-      if (banner) { g.fillStyle = f.yellow ? '#a8261a' : '#f2c45a'; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(W / 2, H * (0.25 + k * 0.25), W * 0.18, 0, Math.PI * 2); g.fill(); } }
+      // 일본 노보리 깃발: 쪽빛 · 흰 천에 물결 줄무늬 (중국 테마의 빨강 · 노랑 원무늬 깃발과 겹치지 않게, 문장 없음)
+      const nb = f.yellow ? ['#f1ede4', '#2a3d63'] : ['#2a3d63', '#f1ede4'];
+      g.fillStyle = banner ? nb[0] : '#c4281c'; g.fillRect(0, 0, W, H);
+      g.fillStyle = banner ? nb[1] : '#e8b44a'; g.fillRect(0, 0, W, H * 0.06); g.fillRect(0, H * 0.94, W, H * 0.06);
+      if (banner) { g.fillRect(0, 0, W * 0.12, H); g.strokeStyle = nb[1]; g.lineWidth = 7; for (let k = 0; k < 4; k++) { const y0 = H * (0.2 + k * 0.17); g.beginPath(); for (let x = W * 0.12; x <= W; x += 4) { const y = y0 + Math.sin(x * 0.11 + k) * 6; if (x <= W * 0.12) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); } }
       else { g.fillStyle = '#f2c45a'; for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(W - 2, H * (0.1 + k * 0.2)); g.lineTo(W - 18, H * (0.2 + k * 0.2)); g.lineTo(W - 2, H * (0.3 + k * 0.2)); g.fill(); } }
     });
     const m = new T.Mesh(geo, new T.MeshStandardMaterial({ map: tx, side: T.DoubleSide, roughness: 0.85 }));
@@ -3314,15 +3315,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
             im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; im.name = 't5-karst-' + t; scene.add(im);
           }
         }
-        // 정원 바위: 태호석 · 바위 덩어리
+        // 정원 바위: 일본 정원석 (낮은 바위만, 중국 테마의 태호석은 쓰지 않음)
         if (PM.taihu && PM.bld && rockLumps.length) {
           const oldR = scene.getObjectByName('t5-rocks-old'); if (oldR) scene.remove(oldR);
-          const rk = { taihu: [], bld: [] }; rockLumps.forEach((r, i) => (i % 2 ? rk.bld : rk.taihu).push(r));
+          const rk = { taihu: [], bld: [] }; rockLumps.forEach((r) => rk.bld.push(r));
           for (const t of ['taihu', 'bld']) {
             const list = rk[t]; if (!list.length) continue;
             const src = PM[t]; src.material.roughness = 0.95; src.material.metalness = 0;
             const im = new T.InstancedMesh(src.geometry, src.material, list.length);
-            list.forEach(([x, z, r], i) => { const sc = t === 'taihu' ? r * 2.3 : r * 1.0; e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, -0.05, z); s.set(sc, sc, sc); m4.compose(v, q, s); im.setMatrixAt(i, m4); });
+            list.forEach(([x, z, r], i) => { const sc = t === 'taihu' ? r * 2.3 : r * (0.9 + (i % 3) * 0.2); e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, -0.05, z); s.set(sc, sc * (0.55 + (i % 2) * 0.2), sc); m4.compose(v, q, s); im.setMatrixAt(i, m4); });
             im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; im.name = 't5-rocks-' + t; scene.add(im);
           }
         }
