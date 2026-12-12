@@ -5592,6 +5592,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { const a = F.L(-(W - 2.4) / 2 - 0.1, -4.3), b = F.L((W - 2.4) / 2 + 0.1, 5.5); obs(Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1]), 30);
       const c = F.L(-W / 2 - 1.5, -D / 2 - 1.5), d = F.L(W / 2 + 1.5, D / 2 + 1.5); lmKeep(Math.min(c[0], d[0]) - 1, Math.max(c[0], d[0]) + 1, Math.min(c[1], d[1]) - 1, Math.max(c[1], d[1]) + 1); const e = F.L(-8, -D / 2 - 7), f = F.L(8, -D / 2 - 1.5); lmKeep(Math.min(e[0], f[0]), Math.max(e[0], f[0]), Math.min(e[1], f[1]), Math.max(e[1], f[1])); }
     pathSeg(63, -33, 63.5, -15, 4.0); pathSeg(63.5, -15, 66, P.z, 4.0);
+    { const [x, z] = F.L(0, -D / 2 - 1.95); pathSeg(66, P.z, x, z, 7.0); } // 앞마당 포장: 길 끝 ~ 사원 앞 계단 (2026-12-14 길 마감: 계단 앞 3m 풀밭 메움, 향로는 마당 가운데)
     { const [x, z] = F.L(4.6, -D / 2 - 4.2); signPost(x, z, F.ry + Math.PI, 'temple'); }
     infoBox('temple', P.x, 7, P.z, D, 14, W);
   }
@@ -6391,12 +6392,51 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return false;
   }
   // 띠 모양 포장 (두 점 사이, 폭 w)
+  // 길 마감 (2026-12-14 태현님 요청: 길끼리 만나는 곳 마감): 연석은 길을 다 깐 뒤 한 번에 —
+  //   다른 길 포장 위로 지나가는 연석 토막은 빼고, 다른 길에 닿는 끝은 둥근 포장 + 바깥쪽 둥근 연석으로 이음
+  let sgCurbsDone = false;
   function pathSeg(ax, az, bx, bz, w, B = pavB, y = 0.05) {
-    SG_SEGS.push([ax, az, bx, bz, w]);
+    const s = [ax, az, bx, bz, w, B, y]; SG_SEGS.push(s);
     const L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * w / 2, nz = (bx - ax) / L * w / 2;
     B.quad([ax - nx, y, az - nz], [bx - nx, y, bz - nz], [bx + nx, y, bz + nz], [ax + nx, y, az + nz], [0, 1, 0]);
-    darkB.box([(ax + bx) / 2 - nx, 0, (az + bz) / 2 - nz], [(bx - ax) / L, (bz - az) / L], L, 0.22, 0.1, 0);
-    darkB.box([(ax + bx) / 2 + nx, 0, (az + bz) / 2 + nz], [(bx - ax) / L, (bz - az) / L], L, 0.22, 0.1, 0);
+    if (sgCurbsDone) sgSegCurbs(s);
+  }
+  // 길 s 의 포장 안쪽인가 (m = 가장자리에서 안쪽으로 뺄 여유)
+  function inSegPave(x, z, s, m) {
+    const [ax, az, bx, bz, w] = s, dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = ((x - ax) * dx + (z - az) * dz) / L2, r = w / 2 - m;
+    if (t >= 0 && t <= 1) return Math.hypot(x - ax - dx * t, z - az - dz * t) < r;
+    if (t < 0) return !!s.capA && Math.hypot(x - ax, z - az) < r;
+    return !!s.capB && Math.hypot(x - bx, z - bz) < r;
+  }
+  const onOtherPave = (x, z, s) => { for (const o of SG_SEGS) if (o !== s && inSegPave(x, z, o, 0.08)) return true; return false; };
+  // 점 목록(폴리라인)을 따라 연석: 다른 길 위인 토막은 빼고, 이어지는 토막은 한 상자로 합침
+  function curbAlong(pts, s) {
+    let run = null;
+    const flush = () => { if (!run) return; const [a, b] = run, L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > 0.05) darkB.box([(a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2], [(b[0] - a[0]) / L, (b[1] - a[1]) / L], L + 0.04, 0.22, 0.1, 0); run = null; };
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i], b = pts[i + 1], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+      if (onOtherPave(mx, mz, s)) { flush(); continue; }
+      if (run && Math.abs(Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.atan2(run[1][1] - run[0][1], run[1][0] - run[0][0])) < 0.02) run[1] = b; else { flush(); run = [a, b]; }
+    }
+    flush();
+  }
+  function sgSegCurbs(s) {
+    const [ax, az, bx, bz, w] = s, L = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / L, uz = (bz - az) / L, r = w / 2;
+    for (const sd of [-1, 1]) { const ox = -uz * r * sd, oz = ux * r * sd, n = Math.max(1, Math.ceil(L / 0.35)), pts = [];
+      for (let k = 0; k <= n; k++) pts.push([ax + ox + (bx - ax) * k / n, az + oz + (bz - az) * k / n]); curbAlong(pts, s); }
+    // 끝 둥근 연석 (바깥쪽 반원)
+    for (const [cx, cz, cap, dir] of [[ax, az, s.capA, -1], [bx, bz, s.capB, 1]]) { if (!cap) continue; const a0 = Math.atan2(uz * dir, ux * dir), pts = [];
+      for (let k = 0; k <= 14; k++) { const a = a0 - Math.PI / 2 + Math.PI * k / 14; pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); } curbAlong(pts, s); }
+  }
+  function sgPathCurbs() {
+    // 다른 길에 닿는 끝 → 둥근 포장으로 틈 메움
+    for (const s of SG_SEGS) { const [ax, az, bx, bz, w, B, y] = s;
+      const touch = (x, z) => SG_SEGS.some((o) => o !== s && segDist(x, z, o) < o[4] / 2 + 0.4 && w <= o[4] + 1); // 넓은 길이 좁은 길에 닿는 끝은 둥글게 안 함 (불룩 튀어나옴 방지)
+      s.capA = touch(ax, az); s.capB = touch(bx, bz);
+      for (const [cx, cz, cap] of [[ax, az, s.capA], [bx, bz, s.capB]]) { if (!cap) continue; const N = 20;
+        for (let k = 0; k < N; k++) { const a = k * Math.PI * 2 / N, b2 = (k + 1) * Math.PI * 2 / N; B.tri3([cx, y, cz], [cx + Math.cos(a) * w / 2, y, cz + Math.sin(a) * w / 2], [cx + Math.cos(b2) * w / 2, y, cz + Math.sin(b2) * w / 2], [0, 1, 0]); } } }
+    for (const s of SG_SEGS) sgSegCurbs(s);
+    sgCurbsDone = true;
   }
 
   // ---------- 바다 · 섬 땅 · 방파제 · 난간 · 바닷가 산책로 · 물빛 선착장 ----------
@@ -6783,6 +6823,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     try { sgShip(); } catch (e) { console.warn('[theme7] ship', e); }
     try { sgLandmarks(); } catch (e) { console.warn('[theme7] landmarks', e); }
     try { sgMuseum(); } catch (e) { console.warn('[theme7] museum', e); }
+    try { sgPathCurbs(); } catch (e) { console.warn('[theme7] curbs', e); }
     finishBuilders();
     sgFinish();
     sgGlassRail();
