@@ -5418,6 +5418,90 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const red = []; for (const x of xs) red.push(x, HT + 6.6, Z - 6); const rp = glowPoints(red, 4, scene, 't7-hotel-red'); if (rp) rp.material.color.setHex(0xff4a3a);
     infoBox('hotel', OX, 30, Z, 110, 70, 20);
   }
+  // ---- 고급 도시 건물 (2026-12-13 태현님 요청): 유리 커튼월 · 금빛 핀 · 석재 클래식 3가지 외벽 + 각진 · 테이퍼 · 팔각 · 12각 타워, 셋백, 금빛 왕관 · 꼭대기 빛 띠 · 첨탑 ----
+  function luxCityMat() {
+    const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.5 });
+    m.onBeforeCompile = (s) => {
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCP;varying vec3 vCN;varying float vSeed;')
+        .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+          { vec4 wq = vec4(transformed, 1.0); vec3 n0 = objectNormal;
+          #ifdef USE_INSTANCING
+            wq = instanceMatrix * wq; { vec3 isc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); n0 = mat3(instanceMatrix) * (n0 / (isc * isc)); } vSeed = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
+          #else
+            vSeed = 0.37;
+          #endif
+          vCP = (modelMatrix * wq).xyz; vCN = normalize(mat3(modelMatrix) * n0); }`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCP;varying vec3 vCN;varying float vSeed;\nfloat lxH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          { vec3 n = normalize(vCN); float side = 1.0 - step(0.5, abs(n.y));
+            vec2 tg = normalize(vec2(-n.z, n.x) + 1e-5); float u = dot(vCP.xz, tg), v = vCP.y;
+            float mode = floor(vSeed * 3.0);
+            float cw = mode < 0.5 ? 1.6 : (mode < 1.5 ? 1.2 : 2.6), fh = 3.6;
+            float fl = floor(v / fh), cl = floor(u / cw);
+            vec2 f = vec2(fract(u / cw), fract(v / fh));
+            float win = mode < 0.5 ? step(0.05, f.x) * step(f.x, 0.95) * step(0.1, f.y) * step(f.y, 0.94)
+              : (mode < 1.5 ? step(0.22, f.x) * step(f.x, 0.78) * step(0.08, f.y) * step(f.y, 0.96) : step(0.2, f.x) * step(f.x, 0.8) * step(0.18, f.y) * step(f.y, 0.86));
+            win *= side * step(5.0, v);
+            float r = lxH(vec2(floor(fl / 4.0) * 1.3 + vSeed * 71.0, floor(cl / 3.0) * 2.7 + vSeed * 29.0)) * 0.6 + lxH(vec2(fl, cl + vSeed * 9.0)) * 0.4;
+            float lit = step(0.56 + 0.16 * vSeed, r) * win;
+            vec3 wc = mix(vec3(1.0, 0.80, 0.52), vec3(0.86, 0.92, 1.0), step(0.8, lxH(vec2(cl * 0.31 + vSeed, fl * 0.17))));
+            totalEmissiveRadiance += wc * lit * (0.6 + 0.45 * lxH(vec2(fl, cl + 7.0)));
+            float band = side * step(fract(v / (fh * 10.0)), 0.035) * step(8.0, v);
+            float fin = (mode > 0.5 && mode < 1.5) ? side * step(fract(u / (cw * 4.0)), 0.07) : 0.0;
+            totalEmissiveRadiance += vec3(1.0, 0.78, 0.42) * (band * 0.6 + fin * 0.32);
+            float glass = win * (1.0 - lit);
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.3 + vec3(0.03, 0.05, 0.09) * (0.6 + v / 300.0), glass * (mode < 1.5 ? 0.85 : 0.55)); }`);
+    };
+    return m;
+  }
+  function sgLuxCity(list0, tag) {
+    const lr = sgRng(tag === 't7-skyline' ? 9101 : 9202);
+    const flat = (g) => { const h = g.toNonIndexed(); h.computeVertexNormals(); return h; };
+    const box = new T.BoxGeometry(1, 1, 1); box.translate(0, 0.5, 0);
+    const tap = new T.CylinderGeometry(0.39, 0.5, 1, 4, 1); tap.rotateY(Math.PI / 4); tap.scale(Math.SQRT2, 1, Math.SQRT2); tap.translate(0, 0.5, 0);
+    const oct = new T.CylinderGeometry(0.5, 0.5, 1, 8, 1); oct.rotateY(Math.PI / 8); oct.translate(0, 0.5, 0);
+    const r12 = new T.CylinderGeometry(0.5, 0.5, 1, 12, 1); r12.translate(0, 0.5, 0);
+    const SH = [box, flat(tap), flat(oct), flat(r12)];
+    const p4 = new T.ConeGeometry(0.5, 1, 4, 1); p4.rotateY(Math.PI / 4); p4.scale(Math.SQRT2, 1, Math.SQRT2); p4.translate(0, 0.5, 0);
+    const p8 = new T.ConeGeometry(0.5, 1, 8, 1); p8.rotateY(Math.PI / 8); p8.translate(0, 0.5, 0);
+    const dm = new T.SphereGeometry(0.5, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2); dm.scale(1, 2, 1);
+    const CRG = [flat(p4), flat(p8), flat(dm)], spG = new T.ConeGeometry(0.5, 1, 6, 1); spG.translate(0, 0.5, 0);
+    const P = [[], [], [], []], BD = [[], [], [], []], CR = [[], [], []], SP = [], reds = [];
+    const FAC = [0x1c2838, 0x22343c, 0x343a44, 0x5a4934, 0x8c7856, 0xcfc8bb, 0x2a2e36, 0x46525f, 0x6b5a48];
+    const BANDC = [0xffd08a, 0xffd08a, 0xbfe4ff, 0xd9b8ff, 0x8ff0e0, 0xffe6b8];
+    const CRC = [0xd9b56c, 0xd59a84, 0xc8ccd4, 0xe6c88a];
+    const pick = (a) => a[Math.floor(lr() * a.length)];
+    let px = NaN, pz = NaN;
+    for (const [x, z, w0, d0, h] of list0) {
+      if (x === px && z === pz) continue; px = x; pz = z;
+      const r = lr(), sh = h < 40 ? (r < 0.72 ? 0 : 1) : r < 0.34 ? 0 : r < 0.56 ? 1 : r < 0.8 ? 2 : 3;
+      const w = w0, d = sh === 0 ? d0 : w0, rot = sh === 0 && lr() < 0.25 ? (lr() - 0.5) * 0.7 : sh === 2 && lr() < 0.5 ? Math.PI / 8 : 0;
+      const col = pick(FAC);
+      const tiers = h > 70 && sh !== 1 && lr() < 0.6 ? [[0, 0.56, 1], [0.56, 0.84, 0.82], [0.84, 1, 0.64]] : [[0, 1, 1]];
+      if (h > 60 && lr() < 0.45) P[0].push([x, 0, z, w * 1.4, Math.min(16, 5 + h * 0.08), d * 1.4, pick([0xcfc8bb, 0x8c7856, 0x343a44]), rot]);
+      let topY = 0, tw = w, td = d;
+      for (const [a, b, k] of tiers) { P[sh].push([x, h * a, z, w * k, h * (b - a), d * k, col, rot]); topY = h * b; tw = w * k * (sh === 1 ? 0.78 : 1); td = d * k * (sh === 1 ? 0.78 : 1); }
+      let top = topY;
+      if (h > 50) {
+        BD[sh === 1 ? 0 : sh].push([x, topY - 1.6, z, tw * 1.04, 1.1, td * 1.04, pick(BANDC), rot]);
+        if (tiers.length > 1) BD[sh === 1 ? 0 : sh].push([x, h * 0.84 - 0.8, z, w * 0.82 * 1.04, 0.8, d * 0.82 * 1.04, pick(BANDC), rot]);
+        if (lr() < 0.5) { const ch = sh === 3 ? tw * 0.4 : tw * (0.45 + lr() * 0.6); CR[sh <= 1 ? 0 : sh === 2 ? 1 : 2].push([x, topY, z, tw, ch, td, pick(CRC), rot]); top += ch; }
+        if (h > 140 && lr() < 0.6) { const sl = 14 + lr() * 24; SP.push([x, top - 0.5, z, 1.0, sl, 1.0, 0xc8ccd4, 0]); top += sl; }
+      }
+      if (h > 110) reds.push(x, top + 1.5, z);
+    }
+    const q = new T.Quaternion(), e = new T.Euler(), m4 = new T.Matrix4(), v = new T.Vector3(), s = new T.Vector3(), c = new T.Color();
+    const inst = (geo, mat, arr, name) => { if (!arr.length) return; const im = new T.InstancedMesh(geo, mat, arr.length); arr.forEach(([x, y, z, sx, sy, sz, col, ry], i) => { e.set(0, ry || 0, 0); q.setFromEuler(e); v.set(x, y - 0.3, z); s.set(sx, sy, sz); m4.compose(v, q, s); im.setMatrixAt(i, m4); im.setColorAt(i, c.setHex(col)); }); im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.name = name; scene.add(im); };
+    M.luxCity ||= luxCityMat();
+    M.luxBand ||= new T.MeshBasicMaterial({ color: 0xffffff });
+    M.luxCrown ||= new T.MeshStandardMaterial({ color: 0xffffff, metalness: 0.8, roughness: 0.25, emissive: 0xffbe62, emissiveIntensity: 0.42, flatShading: true });
+    M.luxSpire ||= new T.MeshStandardMaterial({ color: 0xffffff, metalness: 0.9, roughness: 0.2, emissive: 0x30343a, emissiveIntensity: 0.6 });
+    P.forEach((a, i) => inst(SH[i], M.luxCity, a, tag));
+    BD.forEach((a, i) => inst(SH[i], M.luxBand, a, tag + '-band'));
+    CR.forEach((a, i) => inst(CRG[i], M.luxCrown, a, tag + '-crown'));
+    inst(spG, M.luxSpire, SP, tag + '-spire');
+    return { reds, n: P.reduce((t, a) => t + a.length, 0) };
+  }
   function sgSkyline() {
     const g0 = new T.PlaneGeometry(2600, 560); g0.rotateX(-Math.PI / 2); const gm = new T.Mesh(g0, M.cityGround); gm.position.set(0, -0.35, -600); gm.name = 't7-far-shore'; scene.add(gm);
     const list = [], q = new T.Quaternion(), m4 = new T.Matrix4(), v = new T.Vector3(), s = new T.Vector3(), c = new T.Color();
@@ -5429,11 +5513,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const w = 12 + rnd() * 14, d = 12 + rnd() * 14; list.push([x, z, w, d, h, PAL[Math.floor(rnd() * PAL.length)]]);
       if (h > 120 && rnd() < 0.5) list.push([x, z, w * 0.6, d * 0.6, h + 12 + rnd() * 30, PAL[Math.floor(rnd() * PAL.length)]]);
     }
-    const geo = new T.BoxGeometry(1, 1, 1); geo.translate(0, 0.5, 0);
-    const im = new T.InstancedMesh(geo, M.city, list.length);
-    list.forEach(([x, z, w, d, h, col], i) => { v.set(x, -0.3, z); s.set(w, h, d); m4.compose(v, q, s); im.setMatrixAt(i, m4); c.setHex(col); im.setColorAt(i, c); });
-    im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.name = 't7-skyline'; scene.add(im);
-    const red = []; for (const [x, z, , , h] of list) if (h > 110) red.push(x, h + 2, z);
+    void [q, m4, v, s, c];
+    const lux = sgLuxCity(list, 't7-skyline'), red = lux.reds;
     const p = glowPoints(red, 9, scene, 't7-skyline-red'); if (p) p.material.color.setHex(0xff5a4a);
     LAY.skyline = list.length;
   }
@@ -5853,10 +5934,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         const h = 12 + rnd() * 34 + near * (30 + rnd() * 90); list.push([x, z, 12 + rnd() * 12, 12 + rnd() * 12, h, PAL[Math.floor(rnd() * PAL.length)]]);
       }
     }
-    const geo = new T.BoxGeometry(1, 1, 1); geo.translate(0, 0.5, 0);
-    const im = new T.InstancedMesh(geo, M.city, list.length);
-    list.forEach(([x, z, w, d, h, col], i) => { v.set(x, -0.3, z); s.set(w, h, d); m4.compose(v, q, s); im.setMatrixAt(i, m4); c.setHex(col); im.setColorAt(i, c); });
-    im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.name = 't7-skyring'; scene.add(im);
+    void [q, m4, v, s, c];
+    { const lux = sgLuxCity(list, 't7-skyring'); if (lux.reds.length) { const pr = glowPoints(lux.reds, 8, scene, 't7-skyring-red'); if (pr) pr.material.color.setHex(0xff5a4a); } }
     // 남쪽: 멀리 작은 섬들 (낮은 언덕 + 불빛 몇 개)
     const hm = new T.MeshStandardMaterial({ color: 0x141a20, roughness: 1 });
     const lights = [];
