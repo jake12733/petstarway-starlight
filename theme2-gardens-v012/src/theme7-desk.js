@@ -2,18 +2,20 @@
 // 테마3·4 안내데스크와 같은 방식: 관문 광장 안내데스크(직원)를 누르면 카메라가 꼭대기 별빛 망루 봉안당을 위에서(지붕 · 천장은 잘라서) 보여 주고,
 // 오른쪽(모바일은 아래) 패널에서 벽 → 구역 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마3·4와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
-// 자리 번호: SG-벽-열-단 (예: SG-N-07-3). 벽 = W 서 · N 북 · E 동 · S 남(문 양옆) · I 가운데 봉안장
+// 자리 번호: SG-벽-열-단 (예: SG-N-07-3). 키 = W 서쪽 정원 · N 북쪽 정원 · E 동쪽 정원 · S 입구 꽃잎길 · I 모퉁이 정원 4곳 (2026-12-14 배치 바꿈, 번호 체계는 그대로)
 import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261213s1';
 
+// 2026-12-14 연꽃 만다라 배치: 연못에서 퍼지는 꽃잎 벽 8장 사이 정원 · 서/북/동 정원 끝 육각 별빛 등탑 (자리 번호는 예전 그대로)
 const WALLS = [
-  { k: 'W', name: '서쪽 벽', bays: 3 },
-  { k: 'N', name: '북쪽 벽', bays: 3 },
-  { k: 'E', name: '동쪽 벽', bays: 3 },
-  { k: 'S', name: '남쪽 벽', bays: 2 },
-  { k: 'I', name: '가운데 봉안장', bays: 8 },
+  { k: 'W', name: '서쪽 꽃잎 정원', bays: 3 },
+  { k: 'N', name: '북쪽 꽃잎 정원', bays: 3 },
+  { k: 'E', name: '동쪽 꽃잎 정원', bays: 3 },
+  { k: 'S', name: '입구 꽃잎길', bays: 2 },
+  { k: 'I', name: '모퉁이 꽃잎 정원', bays: 8 },
 ];
+const CORNER = ['북서', '남서', '북동', '남동'];
 const wallName = (k) => (WALLS.find((w) => w.k === k) || WALLS[0]).name;
-const bayName = (w, b) => (w === 'I' ? `봉안장 ${Math.ceil(b / 2)} · ${b % 2 ? '바깥면' : '안쪽면'}` : w === 'S' ? (b === 1 ? '문 오른쪽' : '문 왼쪽') : `${b}구역`);
+const bayName = (w, b) => (w === 'I' ? `${CORNER[Math.ceil(b / 2) - 1]} 정원 · ${b % 2 ? '왼쪽' : '오른쪽'} 꽃잎벽` : b === 3 ? '별빛 등탑' : `${b === 1 ? '왼쪽' : '오른쪽'} 꽃잎벽`);
 const seatLabel = (s) => `마리나 베이 별빛 봉안당 · ${wallName(s.wall)} · ${bayName(s.wall, s.bay)} · ${s.c}번 ${s.row}단`;
 
 export function createSingaporeDesk({ garden: china, notify = () => {}, openLegacyGuide = null }) {
@@ -60,7 +62,7 @@ export function createSingaporeDesk({ garden: china, notify = () => {}, openLega
         grid.push(`<button type="button" class="${cls}" data-a="seat" data-v="${s.id}" title="${s.id}${m ? ' · 내 자리' : ' · 빈자리'}"><b>${m ? '★' : '○'}</b>${r}단 ${c}</button>`);
       }
       body = `<div class="t4d-sec"><div class="t4d-row"><button type="button" class="t4d-b${st.view === 'all' ? ' on' : ''}" data-a="view" data-v="all">🗺️ 봉안당 전체 보기</button><button type="button" class="t4d-b${st.view === 'wall' ? ' on' : ''}" data-a="view" data-v="wall">🧱 고른 구역 앞에서 보기</button></div></div>
-        <div class="t4d-sec"><p class="t4d-l">① 벽 <span>문(남쪽)에서 들어가 볼 때 기준 · 지도 이름표를 눌러도 돼요</span></p><div class="t4d-row">${WALLS.map(wallBtn).join('')}</div></div>
+        <div class="t4d-sec"><p class="t4d-l">① 정원 <span>연꽃 연못에서 정원 쪽을 볼 때 왼쪽 · 오른쪽 · 지도 이름표를 눌러도 돼요</span></p><div class="t4d-row">${WALLS.map(wallBtn).join('')}</div></div>
         <div class="t4d-sec"><p class="t4d-l">② 구역 <span>한 구역 = 6칸 × 5단</span></p><div class="t4d-row">${Array.from({ length: W.bays }, (_, i) => i + 1).map((b) => `<button type="button" class="t4d-b${st.bay === b ? ' on' : ''}" data-a="bay" data-v="${b}" style="flex:1 1 ${W.bays > 4 ? '22%' : '30%'}">${bayName(st.wall, b)}</button>`).join('')}</div></div>
         <div class="t4d-sec"><p class="t4d-l">③ 칸 선택 <span>○ 빈자리 · ★ 내 자리 · 위가 5단 · 숫자 = 왼쪽부터 번호</span></p><div class="t4d-grid" style="grid-template-columns:repeat(6,1fr)">${grid.join('') || '<p class="t4d-note">봉안당을 준비하고 있어요…</p>'}</div></div>
         ${cur ? `<div class="t4d-card"><p>선택한 자리<br><b>${esc(seatLabel(cur))}</b><br><code>${cur.id}</code>${mine.has(cur.id) ? ' · ★ 내가 등록한 자리' : ' · 빈자리'}</p>
