@@ -357,6 +357,7 @@ export const SINGAPORE_SPOTS = [
   { id: 'temple', label: '🛕 차이나타운 불교 사원', x: 61, z: -15, look: [80, -15] },
   { id: 'mosque', label: '🕌 캄퐁 글램 모스크 · 하지 레인', x: -45, z: -60, look: [-66, -56] },
   { id: 'museum', label: '🏛️ 별빛 유산 박물관', x: 45, z: -63, look: [64, -66] },
+  { id: 'ship', label: '🛳️ 별빛 크루즈 (실내)', x: 0, z: 133.5, look: [-8, 141.5] },
 ];
 
 export function createSingaporeGarden({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '7층', nickname = null, onFacility = () => {}, onSeat = () => false }) {
@@ -4690,6 +4691,256 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 선체 = 단면을 이어 붙인 곡면(뱃머리 경사 · 선미 판 · 둥근 바닥), 선체 그림 = 둥근 창 · 산책 갑판 창 · 금띠 · 배 이름(코드로 그림)
   // 위 = 객실 6층(발코니 창 · 불 켠 방), 층마다 흰 슬래브 + 하늘색 LED 줄, 함교(유리) · 함교 날개 · 굴뚝 · 돛대 · 레이더 · 구명정 · 수영장 · 물미끄럼틀 · 장식 전구 · 계류 밧줄
   // 휴대폰 부담: 선체 1메시 + 재질별로 묶은 메시 몇 개 · 그림자 없음 · 점광원 없음
+  // ---------- 별빛 크루즈 승선 · 실내 (2026-12-14 태현님 요청: 배 안에 들어갈 수 있게 + 고급 실내) ----------
+  // 선착장 끝 → 유리 승선교(오르막) → 옆구리 문 → 그랜드 아트리움(대리석 바닥 · 남색 비단 벽 · 금 기둥 · 샹들리에 · 그랜드 피아노 · 안내 데스크)
+  // → 가운데 대계단 → 2층 선미 별빛 라운지(별 천장 · 바 · 소파 · 선미 파노라마 창). 좌표는 모두 세계 좌표 (배 가운데 z = 141.5)
+  const SHIP_IN = { zc: 141.5, ZL: 131.1, ZR: 151.9, AX0: -20, AX1: 5.3, LX0: -61.4, Y0: 2.7, Y1: 5.8, YC: 8.6, SW: 2.4, SX: -11 };
+  const SHIPW = [[-1.45, 1.45, 120.6, 132.8], [-21, 5.3, 131.1, 151.9], [-61.4, -19, 131.1, 151.9]];
+  const inShip = (x, z, p = 0) => { for (const [x0, x1, z0, z1] of SHIPW) if (x > x0 + p && x < x1 - p && z > z0 + p && z < z1 - p) return true; return false; };
+  function sgShipInterior() {
+    const S = SHIP_IN, zc = S.zc, ZL = S.ZL, ZR = S.ZR, AX0 = S.AX0, AX1 = S.AX1, LX0 = S.LX0, Y0 = S.Y0, Y1 = S.Y1, YC = S.YC, SW = S.SW, SX = S.SX;
+    const IG = new T.Group(); IG.name = 't7-ship-interior'; scene.add(IG);
+    const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, Q = mob ? 0.5 : 1;
+    const t0 = [1, 0], tz = [0, 1];
+    const B = (s = 1) => lmGB(s);
+    const addB = (b, mat, name) => { if (b.empty) return null; const m = new T.Mesh(b.geo(), mat); m.name = name; IG.add(m); return m; };
+    const mesh = (geo, mat, x, y, z, name) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.name = name || 't7-ship-in'; IG.add(m); return m; };
+    // 빛 받는 실내 재질: 그림 자체가 은은하게 빛남 (점광원 없음)
+    const lit = (map, k = 0.42, o = {}) => new T.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: k, roughness: 0.55, ...o });
+    const goldM = new T.MeshStandardMaterial({ color: 0xe8c475, roughness: 0.25, metalness: 0.9, emissive: 0x8a5c14, emissiveIntensity: 0.5 });
+    const navyV = new T.MeshStandardMaterial({ color: 0x1b2c5a, roughness: 0.85, emissive: 0x0d1838, emissiveIntensity: 0.6 }); // 남색 벨벳
+    const walnut = new T.MeshStandardMaterial({ color: 0x5a3520, roughness: 0.45, emissive: 0x2a1408, emissiveIntensity: 0.55 });
+    const cream = new T.MeshStandardMaterial({ color: 0xf1eadc, roughness: 0.5, emissive: 0x6a604c, emissiveIntensity: 0.6 });
+    const marbleM = new T.MeshStandardMaterial({ map: M.marble.map, color: 0xf6f0e4, roughness: 0.3, emissive: 0x3a352c, emissiveIntensity: 0.5 });
+    const glassM = new T.MeshStandardMaterial({ color: 0xbfe2ff, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.16, depthWrite: false, side: T.DoubleSide });
+    const blackL = new T.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 0.15, metalness: 0.4, emissive: 0x050508, emissiveIntensity: 1 });
+    const gB = B(1), navyB = B(1), walB = B(1), creamB = B(1), marB = B(2.4), glB = B(1), carpetB = B(1), blackB2 = B(1);
+    // 벽 면 하나 (안쪽을 봄): a → b, 높이 y0 ~ y1, 그림 한 칸 = unit m, 세로는 yb ~ yt 를 0 ~ 1 로
+    const wallQ = (bld, ax, az, bx, bz, y0, y1, nx, nz, unit, yb, yt, uo = 0) => { const L = Math.hypot(bx - ax, bz - az), u0 = uo / unit, u1 = (uo + L) / unit, v0 = (y0 - yb) / (yt - yb), v1 = (y1 - yb) / (yt - yb); bld.quad([ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], [nx, 0, nz], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]); };
+    // ===== 그림 =====
+    // 아트리움 벽: 아래 호두나무 징두리 + 금 띠 · 위 남색 비단(다마스크) 판 + 금 테 · 금 기둥선 · 위 크림 코니스
+    const atrWallT = canvasTex(512 * Q, 1024 * Q, (g, w, h) => {
+      const py = (y) => h - (y / 5.9) * h, px = (x) => (x / 3) * w;
+      g.fillStyle = '#f1eadc'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#4e2c18'; g.fillRect(0, py(1.15), w, h - py(1.15));
+      g.strokeStyle = '#6e4428'; g.lineWidth = 3 * Q; for (const x of [0.25, 1.55]) g.strokeRect(px(x), py(1.0), px(1.2), py(0.15) - py(1.0));
+      g.fillStyle = '#d8b46a'; g.fillRect(0, py(1.2), w, py(1.12) - py(1.2));
+      const dm = g.createLinearGradient(0, py(5.0), 0, py(1.3)); dm.addColorStop(0, '#1a2c5c'); dm.addColorStop(1, '#13224a'); g.fillStyle = dm; g.fillRect(px(0.3), py(5.0), px(2.4), py(1.3) - py(5.0));
+      g.globalAlpha = 0.16; g.fillStyle = '#c9a85a'; for (let y = 1.5; y < 4.9; y += 0.55) for (let x = 0.45; x < 2.7; x += 0.55) { const ox = ((Math.round(y / 0.55) % 2) * 0.27); g.beginPath(); const cx = px(x + ox), cy = py(y); g.moveTo(cx, cy - 10 * Q); g.lineTo(cx + 7 * Q, cy); g.lineTo(cx, cy + 10 * Q); g.lineTo(cx - 7 * Q, cy); g.fill(); } g.globalAlpha = 1;
+      g.strokeStyle = '#d8b46a'; g.lineWidth = 5 * Q; g.strokeRect(px(0.3), py(5.0), px(2.4), py(1.3) - py(5.0)); g.lineWidth = 2 * Q; g.strokeRect(px(0.42), py(4.88), px(2.16), py(1.42) - py(4.88));
+      g.fillStyle = '#e8d6a6'; g.fillRect(0, 0, px(0.18), h); g.fillRect(w - px(0.18), 0, px(0.18), h); g.fillStyle = '#d8b46a'; g.fillRect(px(0.05), py(5.2), px(0.08), py(1.2) - py(5.2)); g.fillRect(w - px(0.13), py(5.2), px(0.08), py(1.2) - py(5.2));
+      g.fillStyle = '#efe6d2'; g.fillRect(0, 0, w, py(5.35)); g.fillStyle = '#d8b46a'; g.fillRect(0, py(5.38), w, 4 * Q); for (let x = 0; x < w; x += 12 * Q) g.fillRect(x, py(5.55), 6 * Q, 6 * Q);
+    });
+    const atrWallM = lit(atrWallT, 0.48);
+    // 라운지 벽: 호두나무 판 + 밤바다 창 띠 (도시 불빛) + 금 창살
+    const lngDraw = (emit) => (g, w, h) => {
+      const py = (y) => h - (y / 2.8) * h, px = (x) => (x / 3) * w;
+      g.fillStyle = emit ? '#000' : '#5a3520'; g.fillRect(0, 0, w, h);
+      if (!emit) { g.strokeStyle = '#7a4a2a'; g.lineWidth = 3 * Q; g.strokeRect(px(0.2), py(0.85), px(2.6), py(0.12) - py(0.85)); }
+      const sea = g.createLinearGradient(0, py(2.3), 0, py(1.0)); sea.addColorStop(0, emit ? '#1a2850' : '#0d1530'); sea.addColorStop(0.55, emit ? '#24366a' : '#16244a'); sea.addColorStop(0.6, emit ? '#0a1430' : '#08102a'); sea.addColorStop(1, emit ? '#132048' : '#0a1434');
+      g.fillStyle = sea; g.fillRect(px(0.25), py(2.3), px(2.5), py(1.0) - py(2.3));
+      const r = sgRng(5); for (let k = 0; k < 40; k++) { g.fillStyle = r() < 0.5 ? '#ffd9a0' : '#fff2d8'; const x = px(0.25 + r() * 2.5), y = py(1.62 + r() * 0.12); g.fillRect(x, y, 2 * Q, 2 * Q); g.globalAlpha = 0.35; g.fillRect(x, y + 4 * Q, 2 * Q, 10 * Q); g.globalAlpha = 1; }
+      for (let k = 0; k < 18; k++) { g.fillStyle = '#ffffff'; g.fillRect(px(0.25 + r() * 2.5), py(2.0 + r() * 0.28), 1.5 * Q, 1.5 * Q); }
+      g.fillStyle = emit ? '#3a2a0a' : '#d8b46a'; g.fillRect(px(0.2), py(2.35), px(2.6), 5 * Q); g.fillRect(px(0.2), py(1.0), px(2.6), 5 * Q); g.fillRect(px(1.47), py(2.3), px(0.06), py(1.0) - py(2.3)); g.fillRect(px(0.2), py(2.3), px(0.06), py(1.0) - py(2.3)); g.fillRect(px(2.74), py(2.3), px(0.06), py(1.0) - py(2.3));
+      if (!emit) { g.fillStyle = '#efe6d2'; g.fillRect(0, 0, w, py(2.55)); g.fillStyle = '#d8b46a'; g.fillRect(0, py(2.6), w, 4 * Q); }
+    };
+    const lngWallM = new T.MeshStandardMaterial({ map: canvasTex(512 * Q, 512 * Q, lngDraw(false)), emissiveMap: canvasTex(512 * Q, 512 * Q, lngDraw(true)), emissive: 0xffffff, emissiveIntensity: 1.0, roughness: 0.5 });
+    // 아트리움 바닥: 크림 대리석 타일 + 금 줄눈 + 남색 테두리 + 가운데 나침반 별 무늬
+    const AW = AX1 - AX0, AD = ZR - ZL, MCX = (AX0 + AX1) / 2 + 2, MCZ = zc;
+    const floorT = canvasTex(Math.round(2048 * Q), Math.round(2048 * Q * AD / AW), (g, w, h) => {
+      const sx = w / AW, sz = h / AD, px = (x) => (x - AX0) * sx, pz = (z) => (z - ZL) * sz;
+      g.fillStyle = '#eee6d6'; g.fillRect(0, 0, w, h);
+      const r = sgRng(11); g.globalAlpha = 0.12; g.strokeStyle = '#9a8a74'; g.lineWidth = 1.2 * Q; for (let k = 0; k < 80; k++) { let x = r() * w, y = r() * h; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 10; j++) { x += (r() - 0.5) * 60 * Q; y += (r() - 0.5) * 60 * Q; g.lineTo(x, y); } g.stroke(); } g.globalAlpha = 1;
+      g.strokeStyle = '#c9a35a'; g.lineWidth = 1.5 * Q; for (let x = AX0; x <= AX1; x += 1.25) { g.beginPath(); g.moveTo(px(x), 0); g.lineTo(px(x), h); g.stroke(); } for (let z = ZL; z <= ZR; z += 1.25) { g.beginPath(); g.moveTo(0, pz(z)); g.lineTo(w, pz(z)); g.stroke(); }
+      g.strokeStyle = '#18264e'; g.lineWidth = 0.7 * sx; g.strokeRect(0.6 * sx, 0.6 * sz, w - 1.2 * sx, h - 1.2 * sz); g.strokeStyle = '#d8b46a'; g.lineWidth = 0.08 * sx; g.strokeRect(1.05 * sx, 1.05 * sz, w - 2.1 * sx, h - 2.1 * sz); g.strokeRect(0.2 * sx, 0.2 * sz, w - 0.4 * sx, h - 0.4 * sz);
+      const cx = px(MCX), cy = pz(MCZ), R0 = 4.2 * sx;
+      g.fillStyle = '#16244c'; g.beginPath(); g.arc(cx, cy, R0, 0, 7); g.fill(); g.strokeStyle = '#d8b46a'; g.lineWidth = 0.12 * sx; g.stroke();
+      g.fillStyle = '#efe6d2'; g.beginPath(); g.arc(cx, cy, R0 * 0.86, 0, 7); g.fill(); g.fillStyle = '#1b2c5a'; g.beginPath(); g.arc(cx, cy, R0 * 0.8, 0, 7); g.fill();
+      const star = (n, ro, ri, col, rot = 0) => { g.fillStyle = col; g.beginPath(); for (let k = 0; k < n * 2; k++) { const a = rot + (k * Math.PI) / n, rr = k % 2 ? ri : ro; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); g.fill(); };
+      star(8, R0 * 0.78, R0 * 0.2, '#b8913f', Math.PI / 8); star(4, R0 * 0.78, R0 * 0.16, '#e8c475'); star(16, R0 * 0.34, R0 * 0.2, '#efe6d2'); g.fillStyle = '#d8b46a'; g.beginPath(); g.arc(cx, cy, R0 * 0.12, 0, 7); g.fill();
+      g.strokeStyle = '#d8b46a'; g.lineWidth = 0.04 * sx; for (const k of [0.92, 0.95]) { g.beginPath(); g.arc(cx, cy, R0 * k, 0, 7); g.stroke(); }
+      // 대계단 앞 남색 카펫 길
+      g.fillStyle = '#1b2c5a'; g.fillRect(px(SX - 0.2), pz(zc - 1.5), px(MCX - R0 / sx - 0.2) - px(SX - 0.2), 3 * sz); g.fillStyle = '#d8b46a'; g.fillRect(px(SX - 0.2), pz(zc - 1.5), px(MCX - R0 / sx - 0.2) - px(SX - 0.2), 0.06 * sz); g.fillRect(px(SX - 0.2), pz(zc + 1.44), px(MCX - R0 / sx - 0.2) - px(SX - 0.2), 0.06 * sz);
+    });
+    floorT.wrapS = floorT.wrapT = T.ClampToEdgeWrapping;
+    { const f = mesh(new T.PlaneGeometry(AW, AD).rotateX(-Math.PI / 2), lit(floorT, 0.42, { roughness: 0.22, metalness: 0.05 }), (AX0 + AX1) / 2, Y0 + 0.005, (ZL + ZR) / 2, 't7-ship-atrium-floor'); f.receiveShadow = false; }
+    // 아트리움 천장: 크림 격자 우물천장 + 금 테 · 가운데 타원 빛 돔
+    const ceilT = canvasTex(256 * Q, 256 * Q, (g, w, h) => { g.fillStyle = '#efe6d2'; g.fillRect(0, 0, w, h); g.fillStyle = '#e2d6bc'; g.fillRect(w * 0.1, h * 0.1, w * 0.8, h * 0.8); g.fillStyle = '#f6efe0'; g.fillRect(w * 0.18, h * 0.18, w * 0.64, h * 0.64); g.strokeStyle = '#d8b46a'; g.lineWidth = 3 * Q; g.strokeRect(w * 0.1, h * 0.1, w * 0.8, h * 0.8); g.fillStyle = '#d8b46a'; g.beginPath(); g.arc(w / 2, h / 2, 6 * Q, 0, 7); g.fill(); });
+    { const cb = B(3); cb.quad([AX0, YC, ZL], [AX1, YC, ZL], [AX1, YC, ZR], [AX0, YC, ZR], [0, -1, 0]); addB(cb, lit(ceilT, 0.5), 't7-ship-atrium-ceil'); }
+    { const domeT = canvasTex(512 * Q, 512 * Q, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, '#fff4da'); gr.addColorStop(0.55, '#f6d9a0'); gr.addColorStop(0.9, '#d8a65a'); gr.addColorStop(1, '#7a5a2a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(160,110,40,.55)'; g.lineWidth = 3 * Q; for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(w / 2 + Math.cos(a) * w / 2, h / 2 + Math.sin(a) * h / 2); g.stroke(); } for (const k of [0.25, 0.5, 0.75]) { g.beginPath(); g.arc(w / 2, h / 2, (w / 2) * k, 0, 7); g.stroke(); } });
+      const d = mesh(new T.CircleGeometry(1, 48).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ map: domeT }), MCX, YC - 0.01, MCZ, 't7-ship-dome'); d.scale.set(5.2, 1, 4.2);
+      const ring = mesh(new T.TorusGeometry(1, 0.03, 6, 64).rotateX(Math.PI / 2), goldM, MCX, YC - 0.03, MCZ, 't7-ship-dome-ring'); ring.scale.set(5.3, 1, 4.3); }
+    // 샹들리에: 금 고리 3단 + 크리스털 방울 빛
+    { const cy = YC - 0.05, pts = [];
+      mesh(new T.CylinderGeometry(0.05, 0.05, 1.3, 8), goldM, MCX, cy - 0.65, MCZ, 't7-ship-chand');
+      for (const [r, y] of [[2.3, 7.35], [1.65, 6.95], [1.0, 6.6]]) { mesh(new T.TorusGeometry(r, 0.045, 6, 64).rotateX(Math.PI / 2), goldM, MCX, y, MCZ, 't7-ship-chand'); const n = Math.round(r * 16); for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2; for (let q = 0; q < 3; q++) pts.push(MCX + Math.cos(a) * r, y - 0.12 - q * 0.16, MCZ + Math.sin(a) * r); } for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; beam(gB, [MCX, cy - 0.4, MCZ], [MCX + Math.cos(a) * r, y, MCZ + Math.sin(a) * r], 0.02); } }
+      mesh(new T.SphereGeometry(0.42, 20, 14), new T.MeshBasicMaterial({ color: 0xfff1d0 }), MCX, 6.25, MCZ, 't7-ship-chand-ball');
+      const cp = glowPoints(pts, 0.42, IG, 't7-ship-crystals'); if (cp) { cp.material.color.setHex(0xfff4e0); cp.material.opacity = 0.95; }
+      const cp2 = glowPoints([MCX, 6.9, MCZ, MCX, 7.4, MCZ], 4.5, IG, 't7-ship-chand-glow'); if (cp2) { cp2.material.color.setHex(0xffd9a0); cp2.material.opacity = 0.5; } }
+    // ===== 벽 =====
+    { const aw = B(1);
+      wallQ(aw, AX0, ZL, -1.55, ZL, Y0, YC, 0, 1, 3, Y0, YC, 0); wallQ(aw, 1.55, ZL, AX1, ZL, Y0, YC, 0, 1, 3, Y0, YC, 1.55 - AX0); wallQ(aw, -1.55, ZL, 1.55, ZL, 4.75, YC, 0, 1, 3, Y0, YC, -1.55 - AX0);
+      wallQ(aw, AX1, ZR, AX0, ZR, Y0, YC, 0, -1, 3, Y0, YC, 0);
+      wallQ(aw, AX1, ZL, AX1, ZR, Y0, YC, -1, 0, 3, Y0, YC, 0);
+      wallQ(aw, AX0, ZR, AX0, ZL, Y0, Y1, 1, 0, 3, Y0, YC, 0); // 발코니 아래 벽
+      addB(aw, atrWallM, 't7-ship-atrium-wall');
+      const lw = B(1);
+      wallQ(lw, LX0, ZL, AX0, ZL, Y1, YC, 0, 1, 3, Y1, YC, 0); wallQ(lw, AX0, ZR, LX0, ZR, Y1, YC, 0, -1, 3, Y1, YC, 0);
+      // 선미 파노라마 창 둘레 벽 (창 z 134 ~ 149, y 6.1 ~ 8.3)
+      wallQ(lw, LX0, ZR, LX0, 149, Y1, YC, 1, 0, 3, Y1, YC, 0); wallQ(lw, LX0, 134, LX0, ZL, Y1, YC, 1, 0, 3, Y1, YC, 0);
+      addB(lw, lngWallM, 't7-ship-lounge-wall');
+      creamB.quad([LX0, Y1, 149], [LX0, Y1, 134], [LX0, 6.1, 134], [LX0, 6.1, 149], [1, 0, 0]); creamB.quad([LX0, 8.3, 149], [LX0, 8.3, 134], [LX0, YC, 134], [LX0, YC, 149], [1, 0, 0]);
+      // 금 기둥선 · 굽도리 · 문틀
+      for (const z of [ZL + 0.02, ZR - 0.02]) { gB.box([(AX0 + AX1) / 2, 0, z], t0, AW, 0.04, 0.12, Y0); gB.box([(LX0 + AX0) / 2, 0, z], t0, AX0 - LX0, 0.04, 0.08, Y1); }
+      for (const s of [-1, 1]) { gB.box([s * 1.62, 0, ZL - 0.55], t0, 0.14, 1.2, 2.15, Y0); walB.box([s * 1.62 - s * 0.03, 0, ZL - 0.55], t0, 0.06, 1.1, 2.05, Y0); }
+      gB.box([0, 0, ZL - 0.55], t0, 3.38, 1.2, 0.14, 4.75); creamB.box([0, 0, ZL - 0.55], t0, 3.1, 1.1, 0.05, 4.7);
+      marB.quad([-1.6, Y0 + 0.004, 130], [1.6, Y0 + 0.004, 130], [1.6, Y0 + 0.004, ZL], [-1.6, Y0 + 0.004, ZL], [0, 1, 0]); }
+    // 라운지 바닥 (남색 카펫 + 금 별 무늬) · 별빛 천장
+    const carpT = canvasTex(512 * Q, 512 * Q, (g, w, h) => { g.fillStyle = '#1a2a58'; g.fillRect(0, 0, w, h); { const r = sgRng(4); g.globalAlpha = 0.08; for (let k = 0; k < 900; k++) { g.fillStyle = r() < 0.5 ? '#000' : '#4a5a90'; g.fillRect(r() * w, r() * h, 2, 2); } g.globalAlpha = 1; } g.strokeStyle = 'rgba(216,180,106,.18)'; g.lineWidth = 1.5 * Q; g.beginPath(); for (let k = 0; k < 4; k++) { const a = (k * Math.PI) / 2; g.moveTo(w / 2 + Math.cos(a) * w * 0.16, h / 2 + Math.sin(a) * h * 0.16); g.lineTo(w / 2 + Math.cos(a + Math.PI / 4) * w * 0.32, h / 2 + Math.sin(a + Math.PI / 4) * h * 0.32); g.lineTo(w / 2 + Math.cos(a + Math.PI / 2) * w * 0.16, h / 2 + Math.sin(a + Math.PI / 2) * h * 0.16); } g.stroke(); const st = (cx, cy, r) => { g.fillStyle = '#c9a35a'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? r * 0.42 : r; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.fill(); }; st(w / 2, h / 2, 12 * Q); for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) st(w * x, h * y, 6 * Q); });
+    { const cb = B(4); cb.quad([LX0, Y1, ZL], [AX0, Y1, ZL], [AX0, Y1, ZR], [LX0, Y1, ZR], [0, 1, 0]); addB(cb, lit(carpT, 0.6, { roughness: 0.95 }), 't7-ship-lounge-carpet'); }
+    // 라운지 천장 가장자리 금빛 간접등 + 펜던트 조명 줄
+    { const cv = B(1); for (const z of [ZL + 0.6, ZR - 0.6]) cv.box([(LX0 + AX0) / 2, 0, z], t0, AX0 - LX0 - 1, 0.08, 0.05, YC - 0.25); addB(cv, new T.MeshBasicMaterial({ color: 0xffcf7a }), 't7-ship-lounge-cove');
+      const pend = []; for (let x = LX0 + 4; x < AX0 - 2; x += 4) for (const z of [zc - 4.2 + 2.1, zc + 2.1, zc - 2.1 - 2.1 + 6.3 - 4.2]) { pend.push([x, z]); }
+      for (let x = LX0 + 4; x < AX0 - 2; x += 4.5) for (const dz of [-6.4, 0, 6.4]) { const z = zc + dz; mesh(new T.CylinderGeometry(0.008, 0.008, 1.2, 4), goldM, x, YC - 0.6, z, 't7-ship-pend'); LAMPS.push([x, YC - 1.25, z, 0.17]); } void pend; }
+    const starCeil = canvasTex(512 * Q, 512 * Q, (g, w, h) => { g.fillStyle = '#0a1230'; g.fillRect(0, 0, w, h); const r = sgRng(23); for (let k = 0; k < 220; k++) { const a = r(); g.fillStyle = a < 0.15 ? '#ffe3a8' : '#ffffff'; g.globalAlpha = 0.4 + r() * 0.6; const s = (a < 0.08 ? 2.6 : 1.3) * Q; g.beginPath(); g.arc(r() * w, r() * h, s, 0, 7); g.fill(); } g.globalAlpha = 1; });
+    { const cb = B(4); cb.quad([LX0, YC, ZL], [AX0, YC, ZL], [AX0, YC, ZR], [LX0, YC, ZR], [0, -1, 0]); addB(cb, new T.MeshBasicMaterial({ map: starCeil }), 't7-ship-lounge-stars'); }
+    // 발코니 앞면 (금 띠) + 유리 난간 · 금 손잡이
+    for (const s of [-1, 1]) { const za = zc + s * SW, zb = s < 0 ? ZL : ZR, zm = (za + zb) / 2, L = Math.abs(zb - za);
+      gB.box([AX0 + 0.05, 0, zm], tz, L, 0.12, 0.3, Y1 - 0.32); creamB.box([AX0 - 0.05, 0, zm], tz, L, 0.1, 0.34, Y1 - 0.34);
+      glB.box([AX0 + 0.08, 0, zm], tz, L, 0.03, 1.0, Y1); gB.box([AX0 + 0.08, 0, zm], tz, L, 0.08, 0.06, Y1 + 1.0);
+      for (let z = Math.min(za, zb); z <= Math.max(za, zb) + 0.01; z += 1.5) gB.box([AX0 + 0.08, 0, z], t0, 0.06, 0.06, 1.0, Y1); }
+    // ===== 대계단: 대리석 디딤 · 남색 카펫 · 금 디딤코 · 금 난간 · 기둥 등 =====
+    { const n = 16, run = (SX - AX0) / n, rise = (Y1 - Y0) / n;
+      for (let k = 0; k < n; k++) { const xa = SX - k * run, xb = xa - run, ht = Y0 + (k + 1) * rise, xm = (xa + xb) / 2;
+        marB.box([xm, 0, zc], t0, run + 0.01, 2 * SW, ht - Y0, Y0);
+        carpetB.box([xm - 0.02, 0, zc], t0, run, 2 * SW - 0.9, 0.02, ht);
+        gB.box([xa - 0.03, 0, zc], t0, 0.06, 2 * SW - 0.88, 0.035, ht - 0.01);
+        for (const s of [-1, 1]) navyB.box([xm, 0, zc + s * (SW + 0.03)], t0, run + 0.01, 0.08, ht - Y0, Y0); }
+      for (const s of [-1, 1]) { const z = zc + s * (SW - 0.08);
+        beam(gB, [SX + 0.3, Y0 + 1.0, z], [AX0, Y1 + 1.0, z], 0.05);
+        for (let k = 0; k <= n; k += 1) { const x = SX - k * run, yb = Y0 + Math.min(n, k + 0.5) * rise; gB.box([x, 0, z], t0, 0.035, 0.035, Y0 + 1.0 + (Y1 - Y0) * (k / n) - yb + 0.02, yb); }
+        navyB.box([SX + 0.3, 0, z], t0, 0.42, 0.42, 1.15, Y0); gB.box([SX + 0.3, 0, z], t0, 0.5, 0.5, 0.06, Y0 + 1.15); gB.box([SX + 0.3, 0, z], t0, 0.5, 0.5, 0.08, Y0);
+        LAMPS.push([SX + 0.3, Y0 + 1.48, z, 0.24]); glowPts.push(SX + 0.3, Y0 + 1.48, z);
+        navyB.box([AX0 + 0.25, 0, z], t0, 0.36, 0.36, 1.1, Y1); gB.box([AX0 + 0.25, 0, z], t0, 0.44, 0.44, 0.06, Y1 + 1.1); LAMPS.push([AX0 + 0.25, Y1 + 1.4, z, 0.2]); } }
+    // 발코니 아래 벽: 별자리 그림 2판 (남색 · 금 선)
+    { const muT = canvasTex(1024 * Q, 384 * Q, (g, w, h) => { g.fillStyle = '#101c40'; g.fillRect(0, 0, w, h); const r = sgRng(91); for (let k = 0; k < 160; k++) { g.fillStyle = `rgba(255,240,210,${0.3 + r() * 0.6})`; g.fillRect(r() * w, r() * h, 1.5 * Q, 1.5 * Q); } g.strokeStyle = '#d8b46a'; g.lineWidth = 1.6 * Q; for (let c = 0; c < 5; c++) { let x = w * (0.1 + c * 0.19) + r() * 30, y = h * (0.3 + r() * 0.4); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (r() - 0.3) * 70 * Q; y += (r() - 0.5) * 70 * Q; g.lineTo(x, y); } g.stroke(); } g.fillStyle = '#e8c475'; for (let k = 0; k < 26; k++) { g.beginPath(); g.arc(r() * w, r() * h, 3 * Q, 0, 7); g.fill(); } g.strokeStyle = '#d8b46a'; g.lineWidth = 6 * Q; g.strokeRect(4, 4, w - 8, h - 8); });
+      const mm = new T.MeshBasicMaterial({ map: muT });
+      for (const s of [-1, 1]) { const zm = zc + s * (SW + (ZR - zc - SW) / 2), L = (ZR - zc - SW) - 1.6; const p = mesh(new T.PlaneGeometry(L, 2.0), mm, AX0 + 0.03, Y0 + 1.55, zm, 't7-ship-mural'); p.rotation.y = Math.PI / 2; gB.box([AX0 + 0.04, 0, zm], tz, L + 0.2, 0.06, 0.1, Y0 + 0.5); gB.box([AX0 + 0.04, 0, zm], tz, L + 0.2, 0.06, 0.1, Y0 + 2.55); } }
+    // ===== 기둥 (대리석 + 금 받침 · 머리) =====
+    for (const x of [-16, -9.5, -3, 2.5]) for (const s of [-1, 1]) { const z = zc + s * 7.4;
+      mesh(new T.CylinderGeometry(0.36, 0.36, YC - Y0 - 0.9, 20), marbleM, x, (Y0 + YC) / 2, z, 't7-ship-col');
+      mesh(new T.CylinderGeometry(0.5, 0.52, 0.45, 20), goldM, x, Y0 + 0.225, z, 't7-ship-col-gold'); mesh(new T.CylinderGeometry(0.58, 0.4, 0.45, 20), goldM, x, YC - 0.225, z, 't7-ship-col-gold');
+      mesh(new T.TorusGeometry(0.37, 0.03, 6, 24).rotateX(Math.PI / 2), goldM, x, Y0 + 2.2, z, 't7-ship-col-gold');
+      circ(x, z, 0.55, YC, Y0 - 0.5); }
+    // 벽 등 (촛대형)
+    for (let x = AX0 + 1.5; x < AX1 - 0.5; x += 3) for (const [z, s] of [[ZL, 1], [ZR, -1]]) { if (Math.abs(x) < 2.2 && s > 0) continue; gB.box([x, 0, z + s * 0.08], t0, 0.16, 0.14, 0.42, 4.4); LAMPS.push([x, 4.95, z + s * 0.28, 0.13]); glowPts.push(x, 4.95, z + s * 0.35); }
+    for (let x = LX0 + 2; x < AX0 - 1; x += 3) for (const [z, s] of [[ZL, 1], [ZR, -1]]) { LAMPS.push([x, 7.6, z + s * 0.2, 0.1]); }
+    // ===== 가운데: 남색 벨벳 둥근 소파 + 금 화분 · 꽃 =====
+    { const ox = MCX, oz = MCZ;
+      mesh(new T.CylinderGeometry(1.75, 1.8, 0.46, 40), navyV, ox, Y0 + 0.23, oz, 't7-ship-ottoman'); mesh(new T.TorusGeometry(1.78, 0.035, 6, 64).rotateX(Math.PI / 2), goldM, ox, Y0 + 0.05, oz, 't7-ship-ottoman');
+      mesh(new T.CylinderGeometry(0.95, 1.0, 0.95, 32), navyV, ox, Y0 + 0.7, oz, 't7-ship-ottoman');
+      // 가운데 조형: 금 받침 기둥 + 금 혼천의(세 고리) + 가운데 빛나는 별
+      mesh(new T.CylinderGeometry(0.22, 0.4, 1.1, 24), goldM, ox, Y0 + 1.7, oz, 't7-ship-urn'); mesh(new T.CylinderGeometry(0.42, 0.42, 0.08, 24), goldM, ox, Y0 + 1.2, oz, 't7-ship-urn');
+      { const ar = new T.Group(); ar.position.set(ox, Y0 + 3.05, oz); ar.name = 't7-ship-armillary'; IG.add(ar);
+        for (const [rx, rz, rr] of [[Math.PI / 2, 0, 0.95], [0, 0, 0.95], [Math.PI / 2, 0.41, 0.8], [0.4, Math.PI / 2, 0.7]]) { const t = new T.Mesh(new T.TorusGeometry(rr, 0.035, 8, 64), goldM); t.rotation.set(rx, 0, rz); ar.add(t); }
+        const ax = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 2.3, 8), goldM); ax.rotation.z = 0.41; ar.add(ax);
+        const sg = new T.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? 0.16 : 0.4; if (k) sg.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else sg.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+        const st = new T.Mesh(new T.ExtrudeGeometry(sg, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1 }).translate(0, 0, -0.06), new T.MeshBasicMaterial({ color: 0xffe2a0 })); ar.add(st);
+        TICKS.push((t) => { if (!IG.visible) return; ar.rotation.y = t * 0.25; st.rotation.y = -t * 0.6; }); }
+      { const fpp = glowPoints([ox, Y0 + 3.05, oz], 2.6, IG, 't7-ship-star-glow'); if (fpp) { fpp.material.color.setHex(0xffd890); fpp.material.opacity = 0.7; } }
+      circ(ox, oz, 1.95, Y0 + 4.2, Y0 - 0.5); }
+    // ===== 그랜드 피아노 (검은 칠 + 금 다리 끝) =====
+    { const px = -1.2, pz = zc + 4.6, sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(1.5, 0); sh.lineTo(1.5, 0.35); sh.bezierCurveTo(1.5, 1.2, 0.9, 1.3, 0.75, 1.75); sh.bezierCurveTo(0.6, 2.3, 0.1, 2.3, 0, 2.0); sh.lineTo(0, 0);
+      const bg = new T.ExtrudeGeometry(sh, { depth: 0.32, bevelEnabled: false, curveSegments: 18 }); bg.rotateX(-Math.PI / 2); bg.translate(-0.75, 0, 1.0);
+      const P = new T.Group(); P.position.set(px, Y0, pz); P.rotation.y = -Math.PI / 2 + 0.35; P.name = 't7-ship-piano'; IG.add(P);
+      const body = new T.Mesh(bg, blackL); body.position.y = 0.66; P.add(body);
+      const lid = new T.Mesh(new T.ShapeGeometry(sh, 18).rotateX(-Math.PI / 2).translate(-0.75, 0, 1.0), new T.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 0.15, metalness: 0.4, side: T.DoubleSide })); const lp = new T.Group(); lp.position.set(-0.75, 0.99, 0); P.add(lp); lid.position.x = 0.75; lp.add(lid); lp.rotation.z = 0.5;
+      { const stk = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 0.75, 6), blackL); stk.position.set(0.55, 1.3, -0.1); stk.rotation.z = -0.15; P.add(stk); }
+      for (const [x, z] of [[-0.6, 0.8], [0.6, 0.8], [0, -1.0]]) { const lg = new T.Mesh(new T.CylinderGeometry(0.06, 0.05, 0.66, 10), blackL); lg.position.set(x, 0.33, z); P.add(lg); const gc = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 0.06, 10), goldM); gc.position.set(x, 0.03, z); P.add(gc); }
+      const keys = new T.Mesh(new T.BoxGeometry(1.4, 0.04, 0.22), new T.MeshStandardMaterial({ color: 0xf5f2ea, roughness: 0.3, emissive: 0x403c34, emissiveIntensity: 0.6 })); keys.position.set(0, 0.9, 1.1); P.add(keys);
+      const bench = new T.Mesh(new T.BoxGeometry(0.95, 0.1, 0.38), navyV); bench.position.set(0, 0.5, 1.75); P.add(bench); for (const x of [-0.4, 0.4]) for (const z of [1.6, 1.9]) { const l = new T.Mesh(new T.BoxGeometry(0.05, 0.45, 0.05), blackL); l.position.set(x, 0.225, z); P.add(l); }
+      circ(px, pz, 1.55, Y0 + 2, Y0 - 0.5); }
+    // ===== 소파 쉼터 2곳 (남색 벨벳 소파 · 금 유리 탁자 · 깔개 · 스탠드) =====
+    const rugT = canvasTex(256 * Q, 256 * Q, (g, w, h) => { g.fillStyle = '#efe4cc'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1b2c5a'; g.lineWidth = 10 * Q; g.strokeRect(10 * Q, 10 * Q, w - 20 * Q, h - 20 * Q); g.strokeStyle = '#c9a35a'; g.lineWidth = 3 * Q; g.strokeRect(24 * Q, 24 * Q, w - 48 * Q, h - 48 * Q); g.beginPath(); g.arc(w / 2, h / 2, w * 0.18, 0, 7); g.stroke(); }, 1, 1);
+    const sofa = (x, z, ry, len = 2.4) => { const t = [Math.cos(ry), -Math.sin(ry)], n = [-t[1], t[0]];
+      navyB.box([x, 0, z], t, len, 0.9, 0.42, Y0 + 0.06); navyB.box([x - n[0] * 0.38, 0, z - n[1] * 0.38], t, len, 0.18, 0.95, Y0 + 0.06);
+      for (const s of [-1, 1]) navyB.box([x + t[0] * s * (len / 2 - 0.1), 0, z + t[1] * s * (len / 2 - 0.1)], t, 0.2, 0.9, 0.65, Y0 + 0.06);
+      gB.box([x, 0, z], t, len + 0.04, 0.94, 0.06, Y0); };
+    const lounge = (cx, cz, name) => { mesh(new T.PlaneGeometry(4.6, 3.6).rotateX(-Math.PI / 2), lit(rugT, 0.4, { roughness: 0.95 }), cx, Y0 + 0.012, cz, name + '-rug');
+      sofa(cx, cz - 1.25, 0); sofa(cx, cz + 1.25, Math.PI);
+      gB.box([cx, 0, cz], t0, 1.4, 0.8, 0.05, Y0 + 0.4); glB.box([cx, 0, cz], t0, 1.36, 0.76, 0.03, Y0 + 0.45); for (const [a, b] of [[-0.65, -0.35], [0.65, -0.35], [-0.65, 0.35], [0.65, 0.35]]) gB.box([cx + a, 0, cz + b], t0, 0.04, 0.04, 0.4, Y0);
+      for (const s of [-1, 1]) { gB.box([cx + s * 1.75, 0, cz - 1.3], t0, 0.05, 0.05, 1.45, Y0); LAMPS.push([cx + s * 1.75, Y0 + 1.6, cz - 1.3, 0.2]); }
+      obs(cx - 1.5, cx + 1.5, cz - 1.8, cz + 1.8, Y0 + 1.0, Y0 - 0.5); };
+    lounge(-15, zc - 5.0, 't7-ship-lounge-a'); lounge(-15, zc + 5.0, 't7-ship-lounge-b');
+    // ===== 안내 데스크 (호두나무 + 금 위판) · 뒤벽 금 이름판 =====
+    { const R = 4.2, cx = AX1 + 2.0; for (let k = 0; k < 9; k++) { const a0 = Math.PI - 0.62 + (k * 1.24) / 9, a1 = a0 + 1.24 / 9, am = (a0 + a1) / 2, x = cx + Math.cos(am) * R, z = zc + Math.sin(am) * R, L = R * 1.24 / 9 + 0.05, t = [-Math.sin(am), Math.cos(am)];
+        walB.box([x, 0, z], t, L, 0.6, 1.08, Y0); gB.box([x, 0, z], t, L, 0.7, 0.06, Y0 + 1.08); gB.box([x + Math.cos(am) * -0.31, 0, z + Math.sin(am) * -0.31], t, L, 0.02, 0.05, Y0 + 0.55); }
+      obs(cx - R - 0.5, AX1, zc - 3, zc + 3, Y0 + 1.2, Y0 - 0.5);
+      const sgT = canvasTex(1024 * Q, 256 * Q, (g, w, h) => { g.fillStyle = '#14224a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d8b46a'; g.lineWidth = 6 * Q; g.strokeRect(8 * Q, 8 * Q, w - 16 * Q, h - 16 * Q); g.fillStyle = '#e8c475'; g.font = `bold ${Math.round(96 * Q)}px Georgia, 'Times New Roman', serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PETSTARWAY', w / 2, h * 0.47); g.font = `${Math.round(30 * Q)}px Georgia, serif`; g.fillText('★  STARLIGHT CRUISE  ★', w / 2, h * 0.82); });
+      const sg = mesh(new T.PlaneGeometry(6.4, 1.6), new T.MeshBasicMaterial({ map: sgT }), AX1 - 0.03, 5.3, zc, 't7-ship-sign'); sg.rotation.y = -Math.PI / 2;
+      for (const s of [-1, 1]) { const m = mesh(new T.PlaneGeometry(1.6, 3.6), new T.MeshStandardMaterial({ color: 0x9aa6b8, roughness: 0.05, metalness: 1, emissive: 0x2a3040, emissiveIntensity: 0.6 }), AX1 - 0.03, Y0 + 2.2, zc + s * 6.2, 't7-ship-mirror'); m.rotation.y = -Math.PI / 2; gB.box([AX1 - 0.05, 0, zc + s * 6.2], tz, 1.8, 0.06, 3.8, Y0 + 0.3); } }
+    // 화분 (금 화분 + 둥근 나무) 네 모서리
+    for (const [x, z] of [[AX1 - 1.0, ZL + 1.0], [AX1 - 1.0, ZR - 1.0], [AX0 + 1.0, ZL + 1.0], [AX0 + 1.0, ZR - 1.0]]) { mesh(new T.CylinderGeometry(0.42, 0.32, 0.7, 20), goldM, x, Y0 + 0.35, z, 't7-ship-pot'); const t = mesh(new T.IcosahedronGeometry(0.75, 1), M.hedge || cream, x, Y0 + 1.6, z, 't7-ship-tree'); t.scale.set(1, 1.35, 1); circ(x, z, 0.6, Y0 + 2.5, Y0 - 0.5); }
+    // ===== 라운지: 바 · 술병 선반 · 의자 · 원탁 · 기둥 =====
+    { const bx0 = -38, bx1 = -27, bz = ZL + 2.2;
+      walB.box([(bx0 + bx1) / 2, 0, bz], t0, bx1 - bx0, 0.75, 1.05, Y1); gB.box([(bx0 + bx1) / 2, 0, bz], t0, bx1 - bx0 + 0.1, 0.9, 0.06, Y1 + 1.05); ledB_(bx0, bx1, bz);
+      walB.box([(bx0 + bx1) / 2, 0, ZL + 0.25], t0, bx1 - bx0, 0.4, 2.6, Y1);
+      const bot = [], r = sgRng(61); for (let k = 0; k < 3; k++) for (let x = bx0 + 0.4; x < bx1 - 0.3; x += 0.3) bot.push([x, Y1 + 1.05 + k * 0.5, ZL + 0.5, r()]);
+      for (let k = 0; k < 3; k++) gB.box([(bx0 + bx1) / 2, 0, ZL + 0.5], t0, bx1 - bx0 - 0.2, 0.3, 0.03, Y1 + 1.02 + k * 0.5);
+      const bg = new T.CylinderGeometry(0.045, 0.05, 0.3, 8), bim = new T.InstancedMesh(bg, new T.MeshBasicMaterial({ color: 0xffffff }), bot.length), m4 = new T.Matrix4(), col = new T.Color();
+      bot.forEach(([x, y, z, c], i) => { m4.makeTranslation(x, y + 0.15, z); bim.setMatrixAt(i, m4); col.setHSL(c < 0.4 ? 0.08 + c * 0.1 : c < 0.7 ? 0.3 + c * 0.1 : 0.6, 0.7, 0.55); bim.setColorAt(i, col); }); bim.name = 't7-ship-bottles'; IG.add(bim);
+      for (let x = bx0 + 0.8; x < bx1 - 0.5; x += 1.25) { mesh(new T.CylinderGeometry(0.04, 0.04, 0.75, 8), goldM, x, Y1 + 0.375, bz + 0.85, 't7-ship-stool'); mesh(new T.CylinderGeometry(0.24, 0.22, 0.1, 16), navyV, x, Y1 + 0.78, bz + 0.85, 't7-ship-stool'); }
+      obs(bx0, bx1, ZL, bz + 0.45, Y1 + 1.2, Y1 - 0.5); }
+    function ledB_(x0, x1, z) { const l = B(1); l.box([(x0 + x1) / 2, 0, z + 0.39], t0, x1 - x0, 0.02, 0.03, Y1 + 0.95); addB(l, new T.MeshBasicMaterial({ color: 0xffd58f }), 't7-ship-bar-led'); }
+    { const tables = []; for (const x of [-56, -51, -46, -41]) for (const z of [zc - 6.4, zc, zc + 6.4]) if (!(x === -56 && z === zc)) tables.push([x, z]);
+      for (const [x, z] of tables) { mesh(new T.CylinderGeometry(0.55, 0.55, 0.04, 24), goldM, x, Y1 + 0.72, z, 't7-ship-table'); mesh(new T.CylinderGeometry(0.05, 0.2, 0.72, 10), goldM, x, Y1 + 0.36, z, 't7-ship-table'); glowPts.push(x, Y1 + 0.85, z);
+        for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.5, cx = x + Math.cos(a) * 1.05, cz = z + Math.sin(a) * 1.05, t = [Math.cos(a + Math.PI / 2), -Math.sin(a + Math.PI / 2)], n = [Math.cos(a), Math.sin(a)];
+          creamB.box([cx, 0, cz], [-n[1], n[0]], 0.7, 0.7, 0.42, Y1 + 0.02); navyB.box([cx + n[0] * 0.3, 0, cz + n[1] * 0.3], [-n[1], n[0]], 0.72, 0.14, 0.9, Y1 + 0.02); void t; }
+        circ(x, z, 1.5, Y1 + 1.2, Y1 - 0.5); }
+      // 창가 둥근 무대 (금 별 무늬)
+      const stT = canvasTex(512 * Q, 512 * Q, (g, w, h) => { g.fillStyle = '#efe6d2'; g.beginPath(); g.arc(w / 2, h / 2, w / 2, 0, 7); g.fill(); g.fillStyle = '#1b2c5a'; g.beginPath(); g.arc(w / 2, h / 2, w * 0.46, 0, 7); g.fill(); g.fillStyle = '#d8b46a'; g.beginPath(); for (let k = 0; k < 16; k++) { const a = (k * Math.PI) / 8, rr = k % 2 ? w * 0.12 : w * 0.42; g.lineTo(w / 2 + Math.cos(a) * rr, h / 2 + Math.sin(a) * rr); } g.fill(); });
+      mesh(new T.CylinderGeometry(3.0, 3.05, 0.1, 48), lit(stT, 0.45), -56.5, Y1 + 0.05, zc, 't7-ship-stage');
+      for (const x of [-44, -32]) for (const s of [-1, 1]) { const z = zc + s * 4.2; mesh(new T.CylinderGeometry(0.3, 0.3, YC - Y1 - 0.5, 16), goldM, x, (Y1 + YC) / 2, z, 't7-ship-lcol'); circ(x, z, 0.45, YC, Y1 - 0.5); } }
+    // 선미 파노라마 창: 금 창살 + 투명 유리 (밖에서는 선미 판 위 밝은 유리가 보임)
+    { for (let z = 134; z <= 149.01; z += 2.5) gB.box([LX0 - 0.05, 0, z], tz, 0.12, 0.14, 2.2, 6.1); gB.box([LX0 - 0.05, 0, 141.5], tz, 15.1, 0.16, 0.12, 8.3); gB.box([LX0 - 0.05, 0, 141.5], tz, 15.1, 0.16, 0.12, 6.0);
+      const gp = mesh(new T.PlaneGeometry(15, 2.2), glassM, LX0 - 0.1, 7.2, 141.5, 't7-ship-pano-glass'); gp.rotation.y = Math.PI / 2; }
+    // ===== 승선교: 선착장 끝 → 배 옆구리 문 (티크 바닥 · 유리 옆벽 · 남색 지붕 · 금 기둥 · 빛 줄) =====
+    { const z0 = 120.6, z1 = 130.0, y0 = 0.07, y1 = Y0, hw = 1.45, yAt = (z) => y0 + ((z - z0) / (z1 - z0)) * (y1 - y0);
+      const wood = B(1); wood.quad([-hw, y0, z0], [hw, y0, z0], [hw, y1, z1], [-hw, y1, z1], [0, 1, 0]); wood.quad([-hw, y0 - 0.2, z0], [hw, y0 - 0.2, z0], [hw, y1 - 0.2, z1], [-hw, y1 - 0.2, z1], [0, -1, 0]);
+      for (let z = z0 + 0.6; z < z1; z += 0.6) gB.box([0, 0, z], t0, 2 * hw - 0.1, 0.03, 0.012, yAt(z));
+      addB(wood, new T.MeshStandardMaterial({ color: 0x8a6440, roughness: 0.6, emissive: 0x2a1a0c, emissiveIntensity: 0.7 }), 't7-ship-gangway-floor');
+      const nPost = 7; for (let k = 0; k <= nPost; k++) { const z = z0 + (k * (z1 - z0)) / nPost, y = yAt(z); for (const s of [-1, 1]) gB.box([s * hw, 0, z], t0, 0.1, 0.1, 2.45, y - 0.2); }
+      for (const s of [-1, 1]) { glB.quad([s * hw, y0, z0], [s * hw, y1, z1], [s * hw, y1 + 2.25, z1], [s * hw, y0 + 2.25, z0], [s, 0, 0]); beam(gB, [s * (hw - 0.08), y0 + 1.0, z0], [s * (hw - 0.08), y1 + 1.0, z1], 0.035); }
+      const roof = B(1); roof.quad([-hw - 0.2, y0 + 2.3, z0], [hw + 0.2, y0 + 2.3, z0], [hw + 0.2, y1 + 2.3, z1], [-hw - 0.2, y1 + 2.3, z1], [0, 1, 0]); roof.quad([-hw - 0.2, y0 + 2.22, z0], [hw + 0.2, y0 + 2.22, z0], [hw + 0.2, y1 + 2.22, z1], [-hw - 0.2, y1 + 2.22, z1], [0, -1, 0]);
+      addB(roof, navyV, 't7-ship-gangway-roof');
+      for (const s of [-1, 1]) gB.box([s * (hw + 0.2), 0, (z0 + z1) / 2], tz, Math.hypot(z1 - z0, y1 - y0), 0.06, 0.1, (y0 + y1) / 2 + 2.22);
+      const lp = []; for (let z = z0 + 0.3; z < z1; z += 0.9) lp.push(0, yAt(z) + 2.1, z); const p = glowPoints(lp, 0.5, IG, 't7-ship-gangway-lights'); if (p) p.material.color.setHex(0xffe2b0);
+      for (const z of [126.5, 129.2]) for (const s of [-1, 1]) navyB.box([s * (hw - 0.3), 0, z], t0, 0.3, 0.3, yAt(z) + 1.2, -1.2);
+      // 배 옆구리 문 바깥 금 문틀 + 작은 남색 차양 + 별 빛
+      for (const s of [-1, 1]) gB.box([s * 1.66, 0, 129.95], t0, 0.16, 0.12, 2.3, Y0 - 0.06); gB.box([0, 0, 129.95], t0, 3.5, 0.12, 0.16, 4.72);
+      navyB.box([0, 0, 129.3], t0, 4.0, 1.4, 0.14, 5.05); gB.box([0, 0, 128.62], t0, 4.0, 0.06, 0.16, 5.02);
+      const sp = glowPoints([0, 5.45, 129.9], 1.4, IG, 't7-ship-door-star'); if (sp) sp.material.color.setHex(0xffe6a8); }
+    addB(gB, goldM, 't7-ship-in-gold'); addB(navyB, navyV, 't7-ship-in-navy'); addB(walB, walnut, 't7-ship-in-walnut'); addB(creamB, cream, 't7-ship-in-cream'); addB(marB, marbleM, 't7-ship-in-marble');
+    addB(glB, glassM, 't7-ship-in-glass'); addB(carpetB, navyV, 't7-ship-stair-carpet'); addB(blackB2, blackL, 't7-ship-in-black');
+    for (const m of IG.children) { m.castShadow = false; m.receiveShadow = false; }
+    // ===== 바닥 · 충돌 =====
+    FLOORS.push({ k: 'rampZ', x0: -1.45, x1: 1.45, z0: 120.6, z1: 130.0, y0: 0.02, y1: Y0 });
+    FLOORS.push({ k: 'rect', x0: -1.6, x1: 1.6, z0: 129.9, z1: ZL + 0.2, y: Y0 });
+    FLOORS.push({ k: 'rect', x0: AX0 - 0.4, x1: AX1, z0: ZL, z1: ZR, y: Y0 });
+    FLOORS.push({ k: 'rampX', x0: SX, x1: AX0, z0: zc - SW, z1: zc + SW, y0: Y0, y1: Y1 });
+    FLOORS.push({ k: 'rect', x0: LX0, x1: AX0, z0: ZL, z1: ZR, y: Y1 });
+    obs(LX0 - 0.6, -1.55, ZL - 0.6, ZL, 9.8, 2.0); obs(1.55, AX1 + 0.6, ZL - 0.6, ZL, 9.8, 2.0);
+    obs(-1.95, -1.5, 129.4, ZL, 9.8, 2.0); obs(1.5, 1.95, 129.4, ZL, 9.8, 2.0); obs(-1.6, 1.6, 129.4, ZL, 9.8, 4.75);
+    obs(LX0 - 0.6, AX1 + 0.6, ZR, ZR + 0.6, 9.8, 2.0); obs(AX1, AX1 + 0.6, ZL, ZR, 9.8, 2.0); obs(LX0 - 0.6, LX0, ZL, ZR, 9.8, 5.0);
+    obs(LX0 - 0.6, AX1 + 0.6, 129.4, ZR + 0.6, 9.9, YC + 0.05);
+    obs(LX0, AX0 - 0.3, ZL, ZR, Y1 - 0.05, 3.5);
+    obs(AX0 - 0.6, AX0, ZL, zc - SW, Y1 - 0.05, 2.0); obs(AX0 - 0.6, AX0, zc + SW, ZR, Y1 - 0.05, 2.0);
+    obs(AX0 - 0.1, AX0 + 0.25, ZL, zc - SW, Y1 + 1.2, Y1 - 0.05); obs(AX0 - 0.1, AX0 + 0.25, zc + SW, ZR, Y1 + 1.2, Y1 - 0.05);
+    for (const s of [-1, 1]) obs(AX0 - 0.2, SX + 0.55, zc + s * (SW + 0.02) - 0.08, zc + s * (SW + 0.02) + 0.08, 9.0, 2.0);
+    // 가까울 때만 그림 (멀리서는 배 껍데기에 가려 안 보임)
+    TICKS.push(() => { const p = camera.position; IG.visible = p.z > 117 && p.x > LX0 - 6 && p.x < AX1 + 8; });
+    LAY.shipIn = { ZL, ZR, AX0, AX1, LX0, Y0, Y1 };
+  }
   function sgShip() {
     const R = sgRng(77131), X0 = -62, X1 = 62, LEN = X1 - X0, ZC = 141.5, B = 11.5, D = 7.5, HD = 9.2;
     const G = new T.Group(); G.name = 't7-ship'; const GY = -0.3; G.position.set(0, GY, ZC); scene.add(G);
@@ -4743,7 +4994,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (const side of [-1, 1]) {
         const base = pos.length / 3;
         for (let i = 0; i <= NS; i++) for (let j = 0; j <= NV; j++) { const p = hp(i, j, side); pos.push(p[0], p[1], p[2]); uv.push(side < 0 ? (X1 - p[0]) / LEN : (p[0] - X0) / LEN, vOf(p[1])); }
-        for (let i = 0; i < NS; i++) for (let j = 0; j < NV; j++) { const a = base + i * (NV + 1) + j, b = a + NV + 1, c = b + 1, d = a + 1; if (side < 0) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c); }
+        for (let i = 0; i < NS; i++) for (let j = 0; j < NV; j++) { if (side < 0 && (i === 39 || i === 40) && (j === 4 || j === 5)) continue; // 승선 문 (2026-12-14)
+          const a = base + i * (NV + 1) + j, b = a + NV + 1, c = b + 1, d = a + 1; if (side < 0) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c); }
       }
       // 선미 판 (평평한 꼬리): 그림의 창 없는 끝 줄(u≈0)을 써서 띠 색만 보이게
       const ring = []; for (let j = 0; j <= NV; j++) ring.push(hp(0, j, -1)); for (let j = NV - 1; j >= 0; j--) ring.push(hp(0, j, 1));
@@ -4860,7 +5112,6 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const bwm = meshOf(bw, new T.MeshStandardMaterial({ color: 0xf1efe9, roughness: 0.5, emissive: 0x23252b, emissiveIntensity: 1, side: T.DoubleSide }), 't7-ship-bulwark');
       const xb = X1 - 9, yb = sheer((xb - X0) / LEN);
       for (const s of [-1, 1]) { dk.box([xb, 0, s * 2.4], [1, 0], 1.6, 1.3, 0.9, yb); dk.box([xb - 4, 0, s * 3.6], [1, 0], 0.5, 0.5, 0.7, sheer((xb - 4 - X0) / LEN)); dk.box([xb - 8, 0, s * 4.6], [1, 0], 0.5, 0.5, 0.7, sheer((xb - 8 - X0) / LEN)); }
-      dk.box([X0 + 3, 0, -5], [1, 0], 0.5, 0.5, 0.7, sheer(3 / LEN)); dk.box([X0 + 3, 0, 5], [1, 0], 0.5, 0.5, 0.7, sheer(3 / LEN));
       meshOf(dk, dkM, 't7-ship-winches');
       const jm = new T.Mesh(new T.CylinderGeometry(0.1, 0.16, 6, 8), whiteM); jm.position.set(X1 - 3.5, sheer((X1 - 3.5 - X0) / LEN) + 3, 0); G.add(jm);
       const bl = glowPoints([X1 - 3.5, sheer((X1 - 3.5 - X0) / LEN) + 6.1, 0, X0 + 1, sheer(0) + 1.4, 0], 1.6, G, 't7-ship-nav-lights'); if (bl) bl.material.color.setHex(0xffffff);
@@ -4880,6 +5131,41 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         const mid = new T.Vector3((a.x + b.x) / 2, Math.min(a.y, b.y) + 0.9, (a.z + b.z) / 2);
         const r = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([a, mid, b]), 40, 0.07, 6, false), ropeM); r.name = 't7-ship-rope'; scene.add(r);
       } }
+    // --- 선미 꾸밈 (2026-12-14 태현님 요청: 배 뒤쪽): 선미 판 금 이름 · 라운지 파노라마 창 · 둥근 창 줄 · 층마다 유리 난간 테라스 · 선미 갑판 자쿠지 2개 · 둥근 소파 · 선베드 · 줄 전구
+    { const gM = new T.MeshStandardMaterial({ color: 0xe8c475, roughness: 0.25, metalness: 0.9, emissive: 0x8a5c14, emissiveIntensity: 0.55 }), gb = own(new GB(1)), glb = own(new GB(1)), wb = own(new GB(1)), nb = own(new GB(1)), hb = own(new GB(2));
+      const xs = X0 - 0.04, tZ = [0, 1], tX = [1, 0];
+      const winM = new T.MeshStandardMaterial({ color: 0x2a2116, roughness: 0.08, metalness: 0.4, emissive: 0xffc988, emissiveIntensity: 0.6 });
+      const pw = new T.Mesh(new T.PlaneGeometry(15, 2.2), winM); pw.position.set(xs - 0.01, 7.5, 0); pw.rotation.y = -Math.PI / 2; pw.name = 't7-ship-stern-window'; G.add(pw);
+      for (let z = -7.5; z <= 7.51; z += 2.5) gb.box([xs - 0.03, 0, z], tZ, 0.12, 0.08, 2.2, 6.4);
+      for (const y of [6.26, 8.6]) gb.box([xs - 0.03, 0, 0], tZ, 15.3, 0.08, 0.14, y);
+      gb.box([xs - 0.03, 0, 0], tZ, 16.5, 0.06, 0.08, 5.95); gb.box([xs - 0.03, 0, 0], tZ, 16.5, 0.06, 0.05, 5.75);
+      const nmT = canvasTex(1024, 192, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#e2bd6e'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "bold 104px Georgia, 'Times New Roman', serif"; g.fillText('PETSTARWAY', w / 2, h * 0.4); g.font = '40px Georgia, serif'; g.fillText('★   SINGAPORE   ★', w / 2, h * 0.86); });
+      nmT.wrapS = nmT.wrapT = T.ClampToEdgeWrapping;
+      const nm = new T.Mesh(new T.PlaneGeometry(12.5, 2.35), new T.MeshBasicMaterial({ map: nmT, transparent: true, depthWrite: false })); nm.position.set(xs - 0.02, 4.0, 0); nm.rotation.y = -Math.PI / 2; nm.name = 't7-ship-stern-name'; G.add(nm);
+      const ports = []; for (let z = -8.4; z <= 8.41; z += 1.4) { if (Math.abs(z) < 0.5) continue; ports.push(xs - 0.05, 2.2, z); } const pp = glowPoints(ports, 0.7, G, 't7-ship-stern-ports'); if (pp) pp.material.color.setHex(0xffd9a0);
+      // 층마다 선미 쪽 유리 난간 테라스 + 금 손잡이 + 끝 화분 + 빛 줄
+      const tl = [];
+      for (let k = 0; k < NK - 1; k++) { const d = DK[k], y = HD + k * (DH + SL) + DH + SL, x = d.xa - 0.3, hw = d.hw * 0.86;
+        glb.box([x, 0, 0], tZ, 2 * hw, 0.04, 1.0, y); gb.box([x, 0, 0], tZ, 2 * hw + 0.05, 0.08, 0.06, y + 1.0);
+        for (const s of [-1, 1]) { hb.box([x + 0.6, 0, s * (hw - 0.5)], tX, 0.9, 0.9, 0.55, y); nb.box([x + 0.6, 0, s * (hw - 0.5)], tX, 1.0, 1.0, 0.35, y); }
+        for (let z = -hw + 0.6; z <= hw - 0.6; z += 0.9) tl.push(x - 0.04, y + 1.08, z); }
+      const tlp = glowPoints(tl, 0.42, G, 't7-ship-stern-terrace-lights'); if (tlp) tlp.material.color.setHex(0xffe6b0);
+      // 선미 갑판: 자쿠지 2개 (흰 테 + 금 고리 + 물) · 가운데 둥근 남색 소파 · 선베드 4개
+      const dy = (x) => sheer((x - X0) / LEN);
+      for (const s of [-1, 1]) { const x = -58.4, z = s * 3.5, y = dy(x);
+        const rim = new T.Mesh(new T.CylinderGeometry(1.55, 1.6, 0.7, 40), whiteM); rim.position.set(x, y + 0.35, z); G.add(rim);
+        const gr = new T.Mesh(new T.TorusGeometry(1.56, 0.04, 6, 48).rotateX(Math.PI / 2), gM); gr.position.set(x, y + 0.7, z); G.add(gr);
+        const w = new T.Mesh(new T.CircleGeometry(1.38, 40).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x3cc2de, roughness: 0.08, emissive: 0x1689b0, emissiveIntensity: 1.1 })); w.position.set(x, y + 0.66, z); w.name = 't7-ship-pool'; G.add(w);
+        const bub = []; const r = sgRng(30 + s); for (let k = 0; k < 26; k++) { const a = r() * 6.28, rr = r() * 1.2; bub.push(x + Math.cos(a) * rr, y + 0.7 + r() * 0.08, z + Math.sin(a) * rr); } const bp = glowPoints(bub, 0.22, G, 't7-ship-jacuzzi-bubbles'); if (bp) bp.material.color.setHex(0xe8fbff); }
+      { const x = -59.2, y = dy(x); const so = new T.Mesh(new T.CylinderGeometry(1.25, 1.3, 0.45, 32), new T.MeshStandardMaterial({ color: 0x1b2c5a, roughness: 0.85, emissive: 0x0d1838, emissiveIntensity: 0.6 })); so.position.set(x, y + 0.23, 0); G.add(so); const sr = new T.Mesh(new T.TorusGeometry(1.28, 0.03, 6, 40).rotateX(Math.PI / 2), gM); sr.position.set(x, y + 0.46, 0); G.add(sr); }
+      for (const s of [-1, 1]) for (const x of [-59.8, -56.8]) { const y = dy(x); wb.box([x, 0, s * 7.6], tX, 1.9, 0.68, 0.32, y); nb.box([x - 0.15, 0, s * 7.6], tX, 1.2, 0.62, 0.06, y + 0.33); }
+      // 줄 전구: 1층 객실 뒤 모서리 → 선미 난간
+      { const A = [], cat = (a, b, sag) => { const n = 14; for (let k = 0; k <= n; k++) { const t = k / n; A.push(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag, a[2] + (b[2] - a[2]) * t); } };
+        const d0 = DK[0], yt = HD + DH; for (const s of [-1, 0, 1]) cat([d0.xa, yt, s * d0.hw * 0.9], [X0 + 0.6, dy(X0 + 0.6) + 1.3, s * 8.5], 0.5);
+        const sp = glowPoints(A, 0.5, G, 't7-ship-stern-string'); if (sp) sp.material.color.setHex(0xfff0c8); }
+      meshOf(gb, gM, 't7-ship-stern-gold'); meshOf(glb, new T.MeshStandardMaterial({ color: 0xa8d8ea, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.22, depthWrite: false, side: T.DoubleSide }), 't7-ship-stern-glass');
+      meshOf(wb, whiteM, 't7-ship-stern-white'); meshOf(nb, new T.MeshStandardMaterial({ color: 0x1b2c5a, roughness: 0.8, emissive: 0x0d1838, emissiveIntensity: 0.6 }), 't7-ship-stern-navy'); meshOf(hb, M.hedge || whiteM, 't7-ship-stern-plants'); }
+    try { sgShipInterior(); } catch (e) { console.warn('[theme7] ship interior', e); }
   }
 
   // ================= 싱가포르 실제 명소 축소판 추가 (2026-12-13 태현님 요청) =================
@@ -6060,7 +6346,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   };
   const islR = (x, z, p = 0) => { const I = SGL.isl; return Math.pow(Math.abs(x) / (I.ax - p), I.n) + Math.pow(Math.abs(z - I.cz) / (I.az - p), I.n); };
   const inJetty = (x, z, p = 0) => { const j = SGL.jetty; return x > j.x0 + p && x < j.x1 - p && z > j.z0 && z < j.z1 - p; };
-  function onIsland(x, z, p = 0) { return islR(x, z, p) <= 1 || inJetty(x, z, p); }
+  function onIsland(x, z, p = 0) { return islR(x, z, p) <= 1 || inJetty(x, z, p) || inShip(x, z, p); }
   // 섬 둘레 점 (s = 각도, d = 안쪽으로 들어온 거리)
   function islPt(s, d = 0) { const I = SGL.isl, c = Math.cos(s), sn = Math.sin(s); return [Math.sign(c) * Math.pow(Math.abs(c), 2 / I.n) * (I.ax - d), I.cz + Math.sign(sn) * Math.pow(Math.abs(sn), 2 / I.n) * (I.az - d)]; }
   // 라군 둘레 점 (t = 각도, d = 바깥으로 나간 거리)
@@ -6170,7 +6456,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const rz0 = zE + 0.9, xr = j.x1 - 0.14;
       railRun(-xr, rz0, j.z1 - 0.14);
       railRun(xr, rz0, 110.5); railRun(xr, 117.5, j.z1 - 0.14);
-      { ironB.box([cx, 0, j.z1 - 0.14], t0, 2 * xr, 0.06, 0.06, 1.0); ironB.box([cx, 0, j.z1 - 0.14], t0, 2 * xr, 0.03, 0.03, 0.55); }
+      for (const s of [-1, 1]) { const a = s * 1.6, b = s * xr, m = (a + b) / 2, l = Math.abs(b - a); ironB.box([m, 0, j.z1 - 0.14], t0, l, 0.06, 0.06, 1.0); ironB.box([m, 0, j.z1 - 0.14], t0, l, 0.03, 0.03, 0.55); ironB.box([a, 0, j.z1 - 0.14], t0, 0.09, 0.09, 1.1, 0.06); } // 승선교 자리 비움 (2026-12-14)
       // 택시 타는 자리: 계단 대신 낮은 고무 범퍼 두 개
       for (const z of [111, 117]) ironB.box([j.x1 + 0.05, 0, z], t0, 0.18, 0.5, 0.5, -0.35);
       // 수상 택시 (옆에 대어 둠)
@@ -6931,10 +7217,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (blocked(nx, nz, player.y)) return false;
     player.x = nx; player.z = nz; return true;
   }
-  const ZONE_KO = { hall: '마리나 베이 별빛 봉안당', desk: '안내데스크', shop: '추억 공방', square: '샵하우스 광장', jetty: '물빛 선착장', walk: '야자수 길', front: '마리나 베이 봉안당 앞뜰', pagoda: '슈퍼트리 숲', torii: '대관람차', daibutsu: '두리안 극장', kinkaku: '연꽃 미술관', onsen: '구름 숲 폭포 돔', bund: '라군 산책로', bridge: '이중나선 다리', orchid: '난초 정원', seaside: '바닷가 산책로', lawn: '싱가포르 명소 정원', merlion: '머라이언 공원', jewel: '실내 폭포 숲 돔', sentosa: '센토사 케이블카 정류장', quay: '클락 키 강변', raffles: '하얀 콜로니얼 호텔', temple: '차이나타운 불교 사원', mosque: '캄퐁 글램 모스크', haji: '하지 레인 벽화 골목', museum: '별빛 유산 박물관' };
+  const ZONE_KO = { hall: '마리나 베이 별빛 봉안당', desk: '안내데스크', shop: '추억 공방', square: '샵하우스 광장', jetty: '물빛 선착장', walk: '야자수 길', front: '마리나 베이 봉안당 앞뜰', pagoda: '슈퍼트리 숲', torii: '대관람차', daibutsu: '두리안 극장', kinkaku: '연꽃 미술관', onsen: '구름 숲 폭포 돔', bund: '라군 산책로', bridge: '이중나선 다리', orchid: '난초 정원', seaside: '바닷가 산책로', lawn: '싱가포르 명소 정원', merlion: '머라이언 공원', jewel: '실내 폭포 숲 돔', sentosa: '센토사 케이블카 정류장', quay: '클락 키 강변', raffles: '하얀 콜로니얼 호텔', ship: '별빛 크루즈 · 그랜드 아트리움', shipL: '별빛 크루즈 · 선미 라운지', temple: '차이나타운 불교 사원', mosque: '캄퐁 글램 모스크', haji: '하지 레인 벽화 골목', museum: '별빛 유산 박물관' };
   function zoneAt(x, z) {
     const [lx, lz] = fLocal(x, z);
     if (inFortBox(lx, lz, 0)) return 'hall';
+    if (inShip(x, z) && z > 130) return x < SHIP_IN.AX0 ? 'shipL' : 'ship';
     const P = SGL.plaza;
     if (z > 103.5 && Math.abs(x) < 6) return 'jetty';
     if (Math.hypot(x - P.x, z - P.z) < P.Rf + 4) { for (const k of ['desk', 'shop']) { const p = pavInfo[k]; if (p && Math.hypot(x - p.cx, z - p.cz) < 6.5) return k; } return 'square'; }
@@ -6962,7 +7249,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return 'lawn';
   }
   // 위치 표시 번역 (2026-12-12 태현님 요청: 번역 점검) · 한국어는 기존 문구 그대로
-  const ZONE_L = { hall: ["Marina Bay Starlight Columbarium","マリーナベイ 星明かりの納骨堂","滨海湾星光灵骨堂","濱海灣星光靈骨堂","Columbario Estelar de Marina Bay","Columbarium étoilé de Marina Bay","Sternenlicht-Kolumbarium Marina Bay","Nhà lưu tro Ánh sao Marina Bay"], desk: ["Guide Desk","案内デスク","服务台","服務台","Recepción","Accueil","Infoschalter","Quầy hướng dẫn"], shop: ["Memory Workshop","思い出工房","回忆工坊","回憶工坊","Taller de recuerdos","Atelier des souvenirs","Erinnerungswerkstatt","Xưởng kỷ niệm"], square: ["Shophouse Crescent","ショップハウス広場","店屋广场","店屋廣場","Plaza de shophouses","Place des shophouses","Shophouse-Platz","Quảng trường nhà phố"], jetty: ["Waterfront Jetty","水辺の桟橋","水岸码头","水岸碼頭","Muelle del paseo","Embarcadère","Uferanleger","Bến tàu ven nước"], walk: ["Palm Avenue","ヤシ並木","棕榈大道","棕櫚大道","Avenida de palmeras","Allée des palmiers","Palmenallee","Đại lộ cọ"], front: ["Marina Bay Columbarium forecourt","マリーナベイの納骨堂の前庭","滨海湾灵骨堂前庭","濱海灣靈骨堂前庭","Explanada del Columbario de Marina Bay","Parvis du columbarium de Marina Bay","Vorplatz des Kolumbariums Marina Bay","Sân trước Nhà lưu tro Marina Bay"], bridge: ["Double Helix Bridge","二重らせんの橋","双螺旋桥","雙螺旋橋","Puente de doble hélice","Pont à double hélice","Doppelhelix-Brücke","Cầu xoắn kép"], orchid: ["Orchid Garden","蘭の庭園","兰花园","蘭花園","Jardín de orquídeas","Jardin des orchidées","Orchideengarten","Vườn lan"], seaside: ["Seawall Promenade","海辺の遊歩道","海滨步道","海濱步道","Paseo marítimo","Promenade du bord de mer","Uferpromenade","Đường dạo ven biển"], pagoda: ["Supertree Grove","スーパーツリーの森","超级树林","超級樹林","Bosque de superárboles","Bosquet des super-arbres","Supertree-Hain","Rừng Siêu cây"], torii: ["Observation Wheel","大観覧車","摩天轮","摩天輪","Noria panorámica","Grande roue","Riesenrad","Vòng quay ngắm cảnh"], daibutsu: ["Durian Theatre Domes","ドリアン劇場","榴莲剧院","榴槤劇院","Teatro Durián","Théâtre Durian","Durian-Theater","Nhà hát Sầu riêng"], kinkaku: ["Lotus Art Museum","蓮の花の美術館","莲花美术馆","蓮花美術館","Museo de arte Loto","Musée d’art du Lotus","Lotus-Kunstmuseum","Bảo tàng nghệ thuật Hoa sen"], onsen: ["Cloud Forest Waterfall Dome","雲の森の滝ドーム","云雾森林瀑布穹顶","雲霧森林瀑布穹頂","Cúpula del bosque nuboso","Dôme de la forêt des nuages","Nebelwald-Wasserfallkuppel","Mái vòm thác Rừng mây"], bund: ["Lagoon Promenade","ラグーン遊歩道","泻湖步道","潟湖步道","Paseo de la laguna","Promenade du lagon","Lagunenpromenade","Đường dạo đầm phá"], lawn: ["Singapore Landmarks Garden","シンガポール名所の庭園","新加坡名胜花园","新加坡名勝花園","Jardín de lugares de Singapur","Jardin des sites de Singapour","Garten der Singapur-Wahrzeichen","Vườn danh thắng Singapore"], merlion: ["Merlion Park","マーライオン公園","鱼尾狮公园","魚尾獅公園","Parque del Merlión","Parc du Merlion","Merlion-Park","Công viên Sư tử biển"], jewel: ["Indoor Waterfall Forest Dome","屋内滝の森ドーム","室内瀑布森林穹顶","室內瀑布森林穹頂","Cúpula del bosque y la cascada","Dôme forêt et cascade","Wasserfall-Waldkuppel","Mái vòm rừng và thác nước"], sentosa: ["Sentosa Cable Car Station","セントーサ・ケーブルカー乗り場","圣淘沙缆车站","聖淘沙纜車站","Estación del teleférico de Sentosa","Station du téléphérique de Sentosa","Seilbahnstation Sentosa","Ga cáp treo Sentosa"], quay: ["Clarke Quay Riverside","クラーク・キーの川辺","克拉码头河畔","克拉碼頭河畔","Ribera de Clarke Quay","Quais de Clarke Quay","Clarke-Quay-Ufer","Bờ sông Clarke Quay"], raffles: ["White Colonial Hotel","白いコロニアルホテル","白色殖民地风格酒店","白色殖民地風格酒店","Hotel colonial blanco","Hôtel colonial blanc","Weißes Kolonialhotel","Khách sạn thuộc địa trắng"], temple: ["Chinatown Buddhist Temple","チャイナタウンの仏教寺院","牛车水佛寺","牛車水佛寺","Templo budista de Chinatown","Temple bouddhiste de Chinatown","Buddhistischer Tempel in Chinatown","Chùa Phật giáo Chinatown"], mosque: ["Kampong Glam Mosque","カンポン・グラムのモスク","甘榜格南清真寺","甘榜格南清真寺","Mezquita de Kampong Glam","Mosquée de Kampong Glam","Moschee in Kampong Glam","Thánh đường Kampong Glam"], haji: ["Haji Lane Mural Alley","ハジ・レーンの壁画路地","哈芝巷壁画小巷","哈芝巷壁畫小巷","Callejón de murales Haji Lane","Ruelle des fresques Haji Lane","Haji Lane mit Wandbildern","Hẻm bích họa Haji Lane"], museum: ["Starlight Heritage Museum","星明かりの遺産博物館","星光遗产博物馆","星光遺產博物館","Museo del Patrimonio Estelar","Musée du patrimoine étoilé","Sternenlicht-Kulturerbe-Museum","Bảo tàng Di sản Ánh sao"] };
+  const ZONE_L = { hall: ["Marina Bay Starlight Columbarium","マリーナベイ 星明かりの納骨堂","滨海湾星光灵骨堂","濱海灣星光靈骨堂","Columbario Estelar de Marina Bay","Columbarium étoilé de Marina Bay","Sternenlicht-Kolumbarium Marina Bay","Nhà lưu tro Ánh sao Marina Bay"], desk: ["Guide Desk","案内デスク","服务台","服務台","Recepción","Accueil","Infoschalter","Quầy hướng dẫn"], shop: ["Memory Workshop","思い出工房","回忆工坊","回憶工坊","Taller de recuerdos","Atelier des souvenirs","Erinnerungswerkstatt","Xưởng kỷ niệm"], square: ["Shophouse Crescent","ショップハウス広場","店屋广场","店屋廣場","Plaza de shophouses","Place des shophouses","Shophouse-Platz","Quảng trường nhà phố"], jetty: ["Waterfront Jetty","水辺の桟橋","水岸码头","水岸碼頭","Muelle del paseo","Embarcadère","Uferanleger","Bến tàu ven nước"], walk: ["Palm Avenue","ヤシ並木","棕榈大道","棕櫚大道","Avenida de palmeras","Allée des palmiers","Palmenallee","Đại lộ cọ"], front: ["Marina Bay Columbarium forecourt","マリーナベイの納骨堂の前庭","滨海湾灵骨堂前庭","濱海灣靈骨堂前庭","Explanada del Columbario de Marina Bay","Parvis du columbarium de Marina Bay","Vorplatz des Kolumbariums Marina Bay","Sân trước Nhà lưu tro Marina Bay"], bridge: ["Double Helix Bridge","二重らせんの橋","双螺旋桥","雙螺旋橋","Puente de doble hélice","Pont à double hélice","Doppelhelix-Brücke","Cầu xoắn kép"], orchid: ["Orchid Garden","蘭の庭園","兰花园","蘭花園","Jardín de orquídeas","Jardin des orchidées","Orchideengarten","Vườn lan"], seaside: ["Seawall Promenade","海辺の遊歩道","海滨步道","海濱步道","Paseo marítimo","Promenade du bord de mer","Uferpromenade","Đường dạo ven biển"], pagoda: ["Supertree Grove","スーパーツリーの森","超级树林","超級樹林","Bosque de superárboles","Bosquet des super-arbres","Supertree-Hain","Rừng Siêu cây"], torii: ["Observation Wheel","大観覧車","摩天轮","摩天輪","Noria panorámica","Grande roue","Riesenrad","Vòng quay ngắm cảnh"], daibutsu: ["Durian Theatre Domes","ドリアン劇場","榴莲剧院","榴槤劇院","Teatro Durián","Théâtre Durian","Durian-Theater","Nhà hát Sầu riêng"], kinkaku: ["Lotus Art Museum","蓮の花の美術館","莲花美术馆","蓮花美術館","Museo de arte Loto","Musée d’art du Lotus","Lotus-Kunstmuseum","Bảo tàng nghệ thuật Hoa sen"], onsen: ["Cloud Forest Waterfall Dome","雲の森の滝ドーム","云雾森林瀑布穹顶","雲霧森林瀑布穹頂","Cúpula del bosque nuboso","Dôme de la forêt des nuages","Nebelwald-Wasserfallkuppel","Mái vòm thác Rừng mây"], bund: ["Lagoon Promenade","ラグーン遊歩道","泻湖步道","潟湖步道","Paseo de la laguna","Promenade du lagon","Lagunenpromenade","Đường dạo đầm phá"], lawn: ["Singapore Landmarks Garden","シンガポール名所の庭園","新加坡名胜花园","新加坡名勝花園","Jardín de lugares de Singapur","Jardin des sites de Singapour","Garten der Singapur-Wahrzeichen","Vườn danh thắng Singapore"], merlion: ["Merlion Park","マーライオン公園","鱼尾狮公园","魚尾獅公園","Parque del Merlión","Parc du Merlion","Merlion-Park","Công viên Sư tử biển"], jewel: ["Indoor Waterfall Forest Dome","屋内滝の森ドーム","室内瀑布森林穹顶","室內瀑布森林穹頂","Cúpula del bosque y la cascada","Dôme forêt et cascade","Wasserfall-Waldkuppel","Mái vòm rừng và thác nước"], sentosa: ["Sentosa Cable Car Station","セントーサ・ケーブルカー乗り場","圣淘沙缆车站","聖淘沙纜車站","Estación del teleférico de Sentosa","Station du téléphérique de Sentosa","Seilbahnstation Sentosa","Ga cáp treo Sentosa"], quay: ["Clarke Quay Riverside","クラーク・キーの川辺","克拉码头河畔","克拉碼頭河畔","Ribera de Clarke Quay","Quais de Clarke Quay","Clarke-Quay-Ufer","Bờ sông Clarke Quay"], raffles: ["White Colonial Hotel","白いコロニアルホテル","白色殖民地风格酒店","白色殖民地風格酒店","Hotel colonial blanco","Hôtel colonial blanc","Weißes Kolonialhotel","Khách sạn thuộc địa trắng"], temple: ["Chinatown Buddhist Temple","チャイナタウンの仏教寺院","牛车水佛寺","牛車水佛寺","Templo budista de Chinatown","Temple bouddhiste de Chinatown","Buddhistischer Tempel in Chinatown","Chùa Phật giáo Chinatown"], mosque: ["Kampong Glam Mosque","カンポン・グラムのモスク","甘榜格南清真寺","甘榜格南清真寺","Mezquita de Kampong Glam","Mosquée de Kampong Glam","Moschee in Kampong Glam","Thánh đường Kampong Glam"], haji: ["Haji Lane Mural Alley","ハジ・レーンの壁画路地","哈芝巷壁画小巷","哈芝巷壁畫小巷","Callejón de murales Haji Lane","Ruelle des fresques Haji Lane","Haji Lane mit Wandbildern","Hẻm bích họa Haji Lane"], museum: ["Starlight Heritage Museum","星明かりの遺産博物館","星光遗产博物馆","星光遺產博物館","Museo del Patrimonio Estelar","Musée du patrimoine étoilé","Sternenlicht-Kulturerbe-Museum","Bảo tàng Di sản Ánh sao"], ship: ["Starlight Cruise · Grand Atrium","星明かりクルーズ・グランドアトリウム","星光邮轮 · 大中庭","星光郵輪 · 大中庭","Crucero Estelar · Gran atrio","Croisière étoilée · Grand atrium","Sternenlicht-Kreuzfahrt · Grand Atrium","Du thuyền Ánh sao · Sảnh lớn"], shipL: ["Starlight Cruise · Stern Lounge","星明かりクルーズ・船尾ラウンジ","星光邮轮 · 船尾酒廊","星光郵輪 · 船尾酒廊","Crucero Estelar · Salón de popa","Croisière étoilée · Salon arrière","Sternenlicht-Kreuzfahrt · Heck-Lounge","Du thuyền Ánh sao · Phòng chờ đuôi tàu"] };
   const WP_FL = (n, i) => [n + '층', n + 'F', n + '階', n + '层', n + '樓', 'P' + n, n + 'e', n + '. OG', 'Tầng ' + n][i] || n + 'F';
   const wpL = (i) => { const m = /^(\d+)층$/.exec(wherePrefix || ''); return m ? WP_FL(m[1], i) : wherePrefix; };
   const wSep = (i) => (i === 2 ? '・' : ' · ');
