@@ -546,6 +546,25 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       }
       for (let a = 0; a < seg; a++) for (let b = 0; b < segU; b++) { const p = base + a * (segU + 1) + b, q = p + segU + 1; idx.push(p, p + 1, q, p + 1, q + 1, q); }
     }
+    // (2026-12-13 마감) 내림마루 · 용마루 덮개: 네 비탈이 만나는 모서리 선이 갈라져 보이던 것을 반원 기와 마루로 덮음 (지붕 면과 같은 식을 따라감)
+    if (opt.caps !== false) {
+      const rr = Math.max(0.035, Math.min(0.2, Math.min(w, d) * 0.018)), A = 7, cap = (fn, t0, t1, n, r) => {
+        const b0 = pos.length / 3; let len = 0, prev = null;
+        for (let i = 0; i <= n; i++) {
+          const t = t0 + (t1 - t0) * i / n, c = fn(t), ca0 = fn(Math.max(0, t - 2e-3)), cb0 = fn(Math.min(1, t + 2e-3));
+          let tx = cb0[0] - ca0[0], ty = cb0[1] - ca0[1], tz = cb0[2] - ca0[2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+          let ux = -ty * tx, uy = 1 - ty * ty, uz = -ty * tz; const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;
+          const sx = ty * uz - tz * uy, sy = tz * ux - tx * uz, sz = tx * uy - ty * ux;
+          if (prev) len += Math.hypot(c[0] - prev[0], c[1] - prev[1], c[2] - prev[2]); prev = c;
+          for (let k = 0; k <= A; k++) { const an = -Math.PI / 4 + (Math.PI * 1.5) * k / A, ca = Math.cos(an) * r, sa = Math.sin(an) * r; pos.push(c[0] + sx * ca + ux * sa, c[1] + sy * ca + uy * sa + r * 0.25, c[2] + sz * ca + uz * sa); uv.push(len / 1.1, k / A * 0.35); }
+        }
+        for (let i = 0; i < n; i++) for (let k = 0; k < A; k++) { const p = b0 + i * (A + 1) + k, q = p + A + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
+      };
+      const yAt = (t) => h * Math.pow(t, 1.65) + lift * Math.pow(1 - t, 2);
+      for (const [ex, ez, rx] of [[-w / 2, d / 2, -rl / 2], [w / 2, d / 2, rl / 2], [w / 2, -d / 2, rl / 2], [-w / 2, -d / 2, -rl / 2]])
+        cap((t) => [ex + (rx - ex) * t, yAt(t), ez - ez * t], 0.03, tMax, Math.max(6, seg + 2), rr);
+      if (tMax >= 1 && rl > 0.05) cap((t) => [-rl / 2 + rl * t, h, 0], 0, 1, Math.max(2, Math.round(rl / 0.8)), rr * 1.25);
+    }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     return g.toNonIndexed();
   }
@@ -571,7 +590,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function roofT(list, w, d, h, opt, x, y, z, ry, mat, th, soff, gold) {
     list.push({ geo: roofGeo(w, d, h, opt), x, y, z, ry, mat });
     list.push({ geo: eaveGeo(w, d, opt, th), x, y, z, ry, mat: soff });
-    list.push({ geo: roofGeo(w, d, h, opt), x, y: y - th, z, ry, mat: soff });
+    list.push({ geo: roofGeo(w, d, h, { ...opt, caps: false }), x, y: y - th, z, ry, mat: soff });
     if (gold) list.push({ geo: eaveGeo(w + 0.04, d + 0.04, opt, 0.1, 0.03), x, y, z, ry, mat: gold });
   }
   // 가라하후 (곡선 박공): 가운데가 둥글게 솟고 양끝이 살짝 들린 작은 지붕 + 흰 박공 면 + 금 테. 앞 = +z
@@ -785,7 +804,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // (2026-12-13 태현님 요청) 직원 · 카운터 · 진열장은 실내(ROOMS)로 옮김. 바깥 정자는 들어가는 건물: 앞면을 쇼지 미닫이로 막고
     // 가운데 문에 쪽빛 노렌 + 신발 벗는 돌. 문 앞까지 걸어오거나 정자를 누르면 실내로 들어감
     {
-      const fz = -pd / 2 + 0.36, x0 = -pw / 2 + 0.42, x1 = pw / 2 - 0.42, sh = 2.3, n = 6, pwid = (x1 - x0) / n;
+      // (2026-12-13 마감) 앞면 너비를 모델 벽 · 기둥 안쪽에 맞춤 (안내데스크 모델 기둥 ±3.76, 공방 벽 ±4.25) → 옆으로 삐져나온 끝 없앰
+      const hw = kind === 'desk' ? 3.66 : 4.2, eaveY = kind === 'desk' ? 3.78 : 3.98;
+      // 공방 모델은 앞 벽면(-2.92)에 파란 띠 · 거친 회벽이 있어 앞면을 그 앞(-3.0)으로 내어 덮음
+      const fz = kind === 'desk' ? -pd / 2 + 0.36 : -3.0, x0 = -hw, x1 = hw, sh = 2.3, n = 6, pwid = (x1 - x0) / n;
       const shT = canvasTex(256, 512, (g, w, h) => {
         const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fff6e0'); gr.addColorStop(1, '#f3e1b8'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
         g.fillStyle = '#7a5434'; const fw = 12; g.fillRect(0, 0, fw, h); g.fillRect(w - fw, 0, fw, h); g.fillRect(0, 0, w, fw); g.fillRect(0, h - 46, w, 46);
@@ -804,6 +826,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       { const rt = canvasTex(512, 64, (g, w, h) => { g.fillStyle = '#f3e1b8'; g.fillRect(0, 0, w, h); g.strokeStyle = '#6a4428'; g.lineWidth = 4; for (let x = 0; x <= w; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } g.strokeRect(2, 2, w - 4, h - 4); });
         const rm = new T.MeshStandardMaterial({ map: rt, emissiveMap: rt, emissive: 0xffd9a0, emissiveIntensity: 0.35, roughness: 0.9 });
         add(new T.Mesh(new T.PlaneGeometry(x1 - x0, 0.42), rm), 0, b + 0.06 + sh + 0.12 + 0.21, fz, Math.PI); }
+      // 란마 위 ~ 처마 밑 틈 막기: 회벽 머리벽 + 아래 나게시(검은 띠) — 정자 속 빈 곳이 보이지 않게
+      { const ry0 = b + 0.06 + sh + 0.12 + 0.42, hh = eaveY - ry0 + (kind === 'desk' ? 0.25 : 0.4);
+        const pl = new T.MeshStandardMaterial({ color: kind === 'desk' ? 0xe9dfcc : 0xf3efe6, roughness: 0.92 });
+        add(new T.Mesh(new T.BoxGeometry(x1 - x0 + 0.1, hh, 0.08), pl), 0, ry0 + hh / 2, fz + 0.06);
+        add(new T.Mesh(new T.BoxGeometry(x1 - x0 + 0.14, 0.1, 0.12), frM), 0, ry0 + 0.03, fz + 0.01);
+        // 양 끝 기둥: 바닥 ~ 처마 밑까지 (앞면 끝 마감)
+        for (const s of [-1, 1]) add(new T.Mesh(new T.BoxGeometry(0.16, eaveY + 0.2 - b, 0.18), frM), s * (hw + 0.03), b + (eaveY + 0.2 - b) / 2, fz + 0.01);
+      }
       // 가운데 문: 노렌 3폭 (가운데 두 장 쇼지 앞)
       for (let k = 0; k < 3; k++) { const t = nrT.clone(); t.needsUpdate = true; t.repeat.set(1 / 3, 1); t.offset.x = k / 3; const m = new T.MeshStandardMaterial({ map: t, roughness: 0.95, side: T.DoubleSide }); add(new T.Mesh(new T.PlaneGeometry(0.56, 1.0), m), -0.58 + k * 0.58, b + 0.06 + sh - 0.5, fz - 0.14, Math.PI); }
       add(new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 1.9, 8), frM), 0, b + 0.06 + sh - 0.01, fz - 0.14).rotation.z = Math.PI / 2;
@@ -1551,6 +1581,39 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // pavdesk = 히노키 기둥 · 쇼지 벽 · 회색 기와 팔작지붕 찻집풍, pavshop = 교토 마치야풍 공방(검은 격자 · 흰 회벽 · 눈 덮인 맞배지붕)
   // 모델 앞(열린 쪽) = 모델 +Z, 바닥 높이 · 앞 처마 높이는 너비 1 기준으로 잼. 모델이 오면 코드 기둥 · 지붕은 숨김
   const PAV_MODEL = { desk: { f: 'pavdesk.glb', floor: 0.0553, eave: 0.462, midPosts: true }, shop: { f: 'pavshop.glb', floor: 0.0738, eave: 0.502, midPosts: false } };
+
+  // (2026-12-13 마감) 공방(마치야) 모델의 옆 · 뒤 벽 텍스처가 거칠고(번진 검은 선) 옆 아래 격자가 뚫려 속이 보임 →
+  // 깨끗한 마치야 벽(아래 검은 격자 + 판벽, 위 흰 회벽 + 검은 기둥 · 보)을 벽 바로 바깥에 덧댐. 박공 쪽은 지붕 선 아래 오각형
+  function shopSkin(G, ky) {
+    const b = C.pav.base, eaveY = 0.5 * ky - 0.238 - 0.12, X = 4.4, Z = 3.05;
+    const wallTex = (w, h, top) => canvasTex(Math.round(w * 64), Math.round(h * 64), (g, cw, ch) => {
+      const m = cw / w, Y = (y) => ch - (y - b) * m; // y(세계 높이) → 캔버스
+      g.fillStyle = '#f4f0e6'; g.fillRect(0, 0, cw, ch);
+      for (let i = 0; i < 2200; i++) { g.fillStyle = 'rgba(120,110,90,' + (Math.random() * 0.05) + ')'; g.fillRect(Math.random() * cw, Math.random() * ch, 2, 2); }
+      const wood = '#2a1a12';
+      // 아래 판벽 + 격자 (속이 막힌 검은 판 위)
+      g.fillStyle = '#3a271b'; g.fillRect(0, Y(b + 1.05), cw, Y(b) - Y(b + 1.05));
+      g.fillStyle = '#21140d'; for (let x = 6; x < cw; x += 0.11 * m) g.fillRect(x, Y(b + 1.05), 0.045 * m, Y(b) - Y(b + 1.05));
+      g.fillStyle = wood; g.fillRect(0, Y(b + 1.12), cw, 0.08 * m);
+      // 기둥 (끝 + 약 1.8m 간격) · 보 (처마 밑 · 중간)
+      const nP = Math.max(2, Math.round(w / 1.8)); for (let k = 0; k <= nP; k++) { const x = Math.min(cw - 0.16 * m, Math.max(0, k * cw / nP - 0.08 * m)); g.fillRect(x, 0, 0.16 * m, ch); }
+      g.fillRect(0, Y(eaveY) - 0.06 * m, cw, 0.14 * m); g.fillRect(0, Y(b + 2.3), cw, 0.1 * m);
+      if (top) { g.lineWidth = 0.14 * m; g.strokeStyle = wood; g.beginPath(); g.moveTo(0, Y(eaveY)); g.lineTo(cw / 2, Y(top)); g.lineTo(cw, Y(eaveY)); g.stroke(); g.fillRect(cw / 2 - 0.08 * m, Y(top), 0.16 * m, Y(eaveY) - Y(top)); g.fillRect(cw * 0.25, Y((eaveY + top) / 2 + 0.1), cw * 0.5, 0.08 * m); }
+    });
+    const panel = (w, top, x, z, ry) => {
+      const eg = top ? eaveY + 0.18 : eaveY;
+      const sh = new T.Shape(); sh.moveTo(-w / 2, b); sh.lineTo(w / 2, b); sh.lineTo(w / 2, eg); if (top) sh.lineTo(0, top); sh.lineTo(-w / 2, eg); sh.closePath();
+      const geo = new T.ShapeGeometry(sh), H = (top || eaveY) - b, uv = geo.attributes.uv, ps = geo.attributes.position;
+      for (let i = 0; i < ps.count; i++) uv.setXY(i, (ps.getX(i) + w / 2) / w, (ps.getY(i) - b) / H);
+      const t = wallTex(w, H, top); const m = new T.Mesh(geo, new T.MeshStandardMaterial({ map: t, roughness: 0.92 }));
+      m.position.set(x, 0, z); m.rotation.y = ry; m.receiveShadow = true; m.castShadow = true; G.add(m); return m;
+    };
+    const top = 0.7 * ky - 0.238 - 0.25; // 박공 꼭대기: 지붕 마루 아래
+    panel(2 * Z, top, X, 0, Math.PI / 2); panel(2 * Z, top, -X, 0, -Math.PI / 2); // 박공 쪽 (지역 ±x)
+    panel(2 * X, 0, 0, Z, 0); // 뒤 (지역 +z)
+    const pm = new T.MeshStandardMaterial({ color: 0x2a1a12, roughness: 0.6 });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const p = new T.Mesh(new T.BoxGeometry(0.2, eaveY - b + 0.05, 0.2), pm); p.position.set(sx * (X - 0.06), b + (eaveY - b + 0.05) / 2, sz * (Z - 0.03)); p.castShadow = true; G.add(p); }
+  }
   function pavModels() {
     for (const [kind, P] of Object.entries(PAV_MODEL)) {
       const PS = pavShells[kind]; if (!PS || !PS.G) continue;
@@ -1563,6 +1626,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         const mesh = new T.Mesh(g, mt); mesh.scale.set(kx, ky, kz); mesh.position.set(0, yoff, 0); mesh.rotation.y = Math.PI; mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 't6-pav-' + kind;
         PS.G.add(mesh);
         PS.modelOk = true; if (PS.group) PS.group.visible = false;
+        if (kind === 'shop') try { shopSkin(PS.G, ky); } catch (e) { console.warn('[theme6] shop skin', e); }
         // 간판은 앞 처마 바로 아래로
         if (PS.plaque) PS.plaque.position.y = Math.max(PS.plaque.position.y, yoff + P.eave * ky - 0.5);
         // 가운데 앞기둥이 없는 모델이면 보이지 않는 기둥 충돌을 없앰
@@ -2872,7 +2936,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 현판
     { const pl = plaque(FG, TXT.fort, 0, 8.45, hf + 0.13, 0, 6.4, { w: 1024, h: 230, bg: '#1c1a18' }); pickables.push({ mesh: pl, kind: 'info', key: 'hall' }); }
     // 1층 처마 + 박공
-    fDark.box([0, 0, 0], t0, hf * 2 + 0.6, hf * 2 + 0.6, 0.35, h1 - 0.3);
+    fDark.box([0, 0, 0], t0, hf * 2 + 0.6, hf * 2 + 0.6, 0.2, h1 - 0.3); // (2026-12-13 마감) 0.35 → 0.2: 윗면이 1층 지붕 면 위로 삐져나와 검은 삼각 조각이 보이던 것
     roofT(fRoofs, hf * 2 + 6.4, hf * 2 + 6.4, 3.6, { tMax: 0.46, lift: 1.9 }, 0, h1 - 0.2, 0, 0, 'roofK', 0.6, 'soffitW', 'goldD');
     hafu(0, h1 + 0.5, hf + 1.4, 0, 10, 3.6, 2.4, fKawara, fPlaster, fGold);
     for (const s of [-1, 1]) hafu(s * (hf + 1.4), h1 + 0.5, 0, (s * Math.PI) / 2, 9, 3.4, 2.4, fKawara, fPlaster, fGold);

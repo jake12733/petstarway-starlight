@@ -2408,6 +2408,44 @@ const SIGNS = {
     const P = holo.pts; if (P) { const a = P.pts.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + P.sp[i] * Math.min(dt, 0.1) * 1.6; if (y > 21) y -= 22; a.setY(i, y); } a.needsUpdate = true; }
   }
 
+
+  // ---------- 백악관 창문 마감 (2026-12-13 태현님 요청: 마감 안 된 그래픽 정리) ----------
+  // 지도 모델의 창은 벽에 붙은 평평한 빛 판뿐이라 '구멍 난 벽'처럼 보였음 → 흰 대리석 창틀 · 창살 · 창턱 · 머릿돌(1층은 삼각 박공)을 붙임. 인스턴스 2개로 그려 가벼움
+  function whWindowTrim() {
+    const W = [];
+    const up = [11.76, 14.56], lo = [3.5, 9.1];
+    for (const x of [-21.84, -9.8, 9.8, 21.84]) W.push({ a: 'z', n: -17.93, s: 1, c: x, w: 1.96, y: up });
+    for (const x of [-8.4, 8.4]) W.push({ a: 'z', n: -17.93, s: 1, c: x, w: 1.68, y: [2.1, 7.7], ped: true });
+    for (const sx of [-1, 1]) for (const z of [-23.6, -29.2, -34.8, -40.4, -45.3]) { W.push({ a: 'x', n: sx * 23.869, s: sx, c: z, w: 1.96, y: up }); W.push({ a: 'x', n: sx * 23.869, s: sx, c: z, w: 1.96, y: lo, ped: true }); }
+    for (const x of [-19.6, -14, -8.4, -2.8, 2.8, 8.4, 14, 19.6]) { W.push({ a: 'z', n: -48.871, s: -1, c: x, w: 1.96, y: up }); W.push({ a: 'z', n: -48.871, s: -1, c: x, w: 1.96, y: lo, ped: true }); }
+    const trim = [], bars = [];
+    // u = 벽을 따라, v = 위, d = 벽 밖으로 (창 유리 면 기준)
+    const put = (arr, wn, u, v, d, su, sv, sd, rz = 0) => arr.push({ wn, u, v, d, su, sv, sd, rz });
+    for (const wn of W) {
+      const w = wn.w, y0 = wn.y[0], y1 = wn.y[1], h = y1 - y0, fw = 0.16;
+      put(trim, wn, -w / 2 - fw / 2, (y0 + y1) / 2, 0, fw, h + fw * 2, 0.16); put(trim, wn, w / 2 + fw / 2, (y0 + y1) / 2, 0, fw, h + fw * 2, 0.16);
+      put(trim, wn, 0, y1 + fw / 2, 0, w + fw * 2, fw, 0.16); put(trim, wn, 0, y0 - fw / 2, 0, w + fw * 2, fw, 0.16);
+      put(trim, wn, 0, y0 - fw - 0.07, 0.07, w + 0.56, 0.14, 0.3);                       // 창턱
+      put(trim, wn, 0, y1 + fw + 0.08, 0.07, w + 0.6, 0.16, 0.3);                          // 머릿돌
+      if (wn.ped) { const pw = (w + 0.7) / 2, ang = 0.32, len = pw / Math.cos(ang); for (const k of [-1, 1]) put(trim, wn, k * pw / 2, y1 + fw + 0.16 + Math.tan(ang) * pw / 2, 0.06, len + 0.06, 0.13, 0.26, -k * ang); }
+      else put(trim, wn, 0, y1 + fw + 0.22, 0.05, w + 0.36, 0.1, 0.22);
+      put(bars, wn, 0, (y0 + y1) / 2, 0.015, 0.06, h, 0.03);                             // 세로 창살
+      const nh = Math.max(1, Math.round(h / 0.95) - 1); for (let i = 1; i <= nh; i++) put(bars, wn, 0, y0 + h * i / (nh + 1), 0.015, w, 0.06, 0.03);
+    }
+    const unit = new T.BoxGeometry(1, 1, 1);
+    const mk = (list, mat) => {
+      const im = new T.InstancedMesh(unit, mat, list.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), sc = new T.Vector3();
+      list.forEach((b, i) => {
+        const wn = b.wn, d = wn.n + wn.s * b.d;
+        if (wn.a === 'z') { p.set(wn.c + wn.s * b.u, b.v, d); e.set(0, wn.s > 0 ? 0 : Math.PI, b.rz); }
+        else { p.set(d, b.v, wn.c - wn.s * b.u); e.set(0, wn.s * Math.PI / 2, b.rz); }
+        q.setFromEuler(e); m4.compose(p, q, sc.set(b.su, b.sv, b.sd)); im.setMatrixAt(i, m4);
+      });
+      im.castShadow = false; im.receiveShadow = true; im.name = 't4-wh-wintrim'; scene.add(im); return im;
+    };
+    mk(trim, M.M_wh_trim);
+    mk(bars, new T.MeshStandardMaterial({ color: 0xf2ede2, roughness: 0.55, emissive: 0xe8e0d0, emissiveIntensity: 0.42 }));
+  }
   function pentBridge() {
     const B = PBR, L1 = B.L1, W = B.W, sm = (o) => new T.MeshStandardMaterial(o), li = langIdx();
     // 2026-12-09: Poly Haven CC0 sandstone_blocks_08 (돌다리 몸체) · cobblestone_floor_08 (바닥) 실사 텍스처, 난간은 백악관과 같은 흰 대리석
@@ -2502,6 +2540,14 @@ const SIGNS = {
       for (const s2 of [-1, 1]) box(pg, 0.42, PG_H + 0.42, JD, MARB, s2 * (PG_HW + 0.21), (PG_H + 0.42) / 2, -JD / 2);
       box(pg, PG_HW * 2 + 0.84, 0.42, JD, MARB, 0, PG_H + 0.21, -JD / 2);
       box(pg, 4.4, 0.42, 0.24, GOLD, 0, PG_H + 0.2, 0.08); for (const s2 of [-1, 1]) box(pg, 0.38, PG_H + 0.4, 0.24, GOLD, s2 * (PG_HW + 0.19), (PG_H + 0.4) / 2, 0.08);
+      // 2026-12-13 마감: 문 위로 지도 모델의 창 조각(흰 띠 · 검은 칸)이 문틀에 반쯤 잘려 떠 보이던 것 → 대리석 머릿단(엔타블러처) + 금 띠 + 금 별 명판으로 덮음. 양옆 붙임기둥으로 문틀과 이어 줌
+      { const CW = PG_HW * 2 + 2.6, y0 = PG_H + 0.42, CH = 2.9;
+        box(pg, CW, CH, 0.6, MARB, 0, y0 + CH / 2, -0.05);
+        box(pg, CW + 0.5, 0.26, 0.9, MARB, 0, y0 + CH + 0.13, 0.0); box(pg, CW + 0.7, 0.12, 1.0, GOLD, 0, y0 + CH + 0.32, 0.0);
+        box(pg, CW + 0.2, 0.1, 0.66, GOLD, 0, y0 + 0.62, -0.03); box(pg, CW + 0.3, 0.2, 0.7, MARB, 0, y0 + 0.1, -0.03);
+        box(pg, 3.2, 1.3, 0.1, NAVY, 0, y0 + 1.62, 0.3); box(pg, 3.4, 1.5, 0.06, GOLD, 0, y0 + 1.62, 0.27);
+        { const st = new T.Mesh(new T.OctahedronGeometry(0.42, 0), GOLD); st.scale.set(1, 1, 0.35); st.position.set(0, y0 + 1.62, 0.42); pg.add(st); }
+        for (const s2 of [-1, 1]) { box(pg, 0.7, PG_H + 0.42 + CH, 0.5, MARB, s2 * (CW / 2 - 0.35), (PG_H + 0.42 + CH) / 2, -0.1); box(pg, 0.9, 0.36, 0.7, MARB, s2 * (CW / 2 - 0.35), 0.18, -0.05); } }
       pgOutBox = new T.Mesh(new T.BoxGeometry(PG_HW * 2 - 0.03, PG_H - 0.04, 0.8), pgMat()); pgOutBox.position.set(0, PG_H / 2, -0.4); pg.add(pgOutBox); // 문틀 안쪽 면과 겹쳐 깜빡이지 않게 살짝 작게
       pickables.push({ mesh: pgOutBox, kind: 'phenter' });
     }
@@ -2518,7 +2564,7 @@ const SIGNS = {
     const sc = sun.shadow.camera; sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 10; sc.far = 260; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target); placeSun(0, 0);
     try { const es = new T.Scene(); const sk = scene.children.find((o) => o.renderOrder === -10); if (sk) es.add(sk.clone()); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme4] env', e); }
-    bay(); loadMap(); hallInterior(); flowers(); fountain(); lampHeads(); signs(); flag(); nightLights(); ggTowers(); pentHall(); pentBridge(); pentHolo();
+    bay(); loadMap(); hallInterior(); flowers(); fountain(); lampHeads(); signs(); flag(); nightLights(); ggTowers(); pentHall(); pentBridge(); pentHolo(); whWindowTrim();
     { const amb = new T.PointLight(0xfff0dc, 0, 0); scene.add(amb); } for (const [x, z] of [[-11, -25], [11, -25], [-11, -34], [11, -34], [0, -21.5], [0, -30]].map(([x, z]) => [wx(x), wz(z)])) { const l = new T.PointLight(0xffe6c4, 40, 30, 1.4); l.position.set(x, H.top - 3.2, z); scene.add(l); lightsInside.push(l); }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });

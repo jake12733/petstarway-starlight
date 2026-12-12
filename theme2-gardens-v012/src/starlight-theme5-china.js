@@ -335,7 +335,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     const tY = tileTex('#f2c14a', '#a8741c', '#7a4f10'), tB = tileTex('#4f86d8', '#1f3f86', '#142a5a'), tG = tileTex('#4fae7a', '#1f6a46', '#123f2a');
     M.roofY = new T.MeshStandardMaterial({ map: tY, roughness: 0.32, metalness: 0.15, side: T.DoubleSide, emissive: 0x2a1a00, emissiveIntensity: 0.25 });
     M.roofB = new T.MeshStandardMaterial({ map: tB, roughness: 0.3, metalness: 0.15, side: T.DoubleSide, emissive: 0x06102a, emissiveIntensity: 0.3 });
-    M.roofG = new T.MeshStandardMaterial({ map: tG, roughness: 0.32, metalness: 0.15, side: T.DoubleSide });
+    M.roofG = new T.MeshStandardMaterial({ map: tG, roughness: 0.6, metalness: 0.05, side: T.DoubleSide }); // 2026-12-13: 등불에 하얗게 번쩍이던 반사 줄임
     M.tileY = new T.MeshStandardMaterial({ map: tY, roughness: 0.35, metalness: 0.1 });
     M.tileB = new T.MeshStandardMaterial({ map: tB, roughness: 0.35, metalness: 0.1 });
     M.plaster = new T.MeshStandardMaterial({ map: noiseTex('#8c271c', ['#7a1f16', '#9e3326', '#6a1a12'], 1400, 256, 1, 1), roughness: 0.9 });
@@ -559,13 +559,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           const u = b / segU, ex = S.e0[0] + (S.e1[0] - S.e0[0]) * u, ez = S.e0[1] + (S.e1[1] - S.e0[1]) * u, rx = S.r0[0] + (S.r1[0] - S.r0[0]) * u, rz = S.r0[1] + (S.r1[1] - S.r0[1]) * u;
           const x = ex + (rx - ex) * t, z = ez + (rz - ez) * t, edge = Math.pow(Math.abs(u - 0.5) * 2, 3);
           const y = h * Math.pow(t, 1.65) + lift * edge * Math.pow(1 - t, 2);
-          pos.push(x, y, z); uv.push(Math.hypot(S.e1[0] - S.e0[0], S.e1[1] - S.e0[1]) * u / 2.2, t * Math.hypot(h, d / 2) / 2.2);
+          // 기와 골: 처마 방향으로 평행 투영 (옆 삼각면에서 부채꼴로 모이지 않게, 2026-12-13)
+          const eL = Math.hypot(S.e1[0] - S.e0[0], S.e1[1] - S.e0[1]) || 1; pos.push(x, y, z); uv.push(((x - S.e0[0]) * (S.e1[0] - S.e0[0]) + (z - S.e0[1]) * (S.e1[1] - S.e0[1])) / eL / 2.2, t * Math.hypot(h, d / 2) / 2.2);
         }
       }
       for (let a = 0; a < seg; a++) for (let b = 0; b < segU; b++) { const p = base + a * (segU + 1) + b, q = p + segU + 1; idx.push(p, p + 1, q, p + 1, q + 1, q); }
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-    return g.toNonIndexed();
+    const ng = g.toNonIndexed(); ng.userData.rf = { w, d, h, rl, lift, tMax }; if (opt.noTrim) ng.userData.rf.no = true; return ng; // rf: 지붕 마감(roofTrimParts)용
   }
   // 처마 두께: 지붕 바깥 테두리(t = 0) 선을 따라 아래로 내려오는 띠 (roofGeo와 같은 식) (2026-12-11)
   function eaveGeo(w, d, opt = {}, th = 0.5, y0 = 0) {
@@ -587,10 +588,61 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   // 두꺼운 처마 지붕 = 유리기와 지붕 + 처마 앞 띠 + 단청 처마 밑면 + 처마 끝 금선
   function roofT5(list, w, d, h, opt, x, y, z, mat, th) {
-    list.push({ geo: roofGeo(w, d, h, opt), x, y, z, ry: 0, mat });
+    const rg = roofGeo(w, d, h, opt); rg.userData.rf.eave = true; // 처마 띠 · 밑면은 아래에서 직접 (자동 마감은 마루만)
+    list.push({ geo: rg, x, y, z, ry: 0, mat });
     list.push({ geo: eaveGeo(w, d, opt, th), x, y, z, ry: 0, mat: 'soffitC' });
-    list.push({ geo: roofGeo(w, d, h, opt), x, y: y - th, z, ry: 0, mat: 'soffitC' });
+    const sg = roofGeo(w, d, h, opt); delete sg.userData.rf; list.push({ geo: sg, x, y: y - th, z, ry: 0, mat: 'soffitC' });
     list.push({ geo: eaveGeo(w + 0.04, d + 0.04, opt, 0.1, 0.03), x, y, z, ry: 0, mat: 'goldD' });
+  }
+  // 지붕 마감 (2026-12-13 태현님 요청: 건물 마감 정리) — roofGeo 지붕마다 자동으로
+  // ① 추녀마루(네 모서리 이음선을 덮는 기와 마루, 끝은 살짝 들림) ② 용마루 + 양 끝 막음 ③ 처마 두께 띠 + 단청 밑면 + 금선 (roofT5처럼, 이미 있으면 건너뜀)
+  // 같은 재질끼리 roofOf에서 한 메시로 합쳐지므로 메시 수는 재질당 1개만 늘어남
+  function roofTrimParts(rf) {
+    const { w, d, h, rl, lift, tMax } = rf, out = [];
+    const k = Math.min(0.42, Math.max(0.09, Math.min(w, d) * 0.02));
+    const yAt = (t, edge) => h * Math.pow(Math.max(0, t), 1.65) + lift * edge * Math.pow(1 - t, 2);
+    { // ① ② 마루 (기와 마루 재질)
+      const P = [], N = [], U = [];
+      const quad = (a, b, c, e, hint, ua = 0, ub = 1) => {
+        const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ac = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        let n = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]]; const L = Math.hypot(...n) || 1; n = n.map((q) => q / L);
+        let tri = [[a, 0, 0], [b, 1, 0], [c, 1, 1], [a, 0, 0], [c, 1, 1], [e, 0, 1]];
+        if (n[0] * hint[0] + n[1] * hint[1] + n[2] * hint[2] < 0) { n = n.map((q) => -q); tri = [tri[0], tri[2], tri[1], tri[3], tri[5], tri[4]]; }
+        for (const [p, s, v] of tri) { P.push(p[0], p[1], p[2]); N.push(n[0], n[1], n[2]); U.push(ua + (ub - ua) * s, v * 0.25); }
+      };
+      // 단면이 사각인 마루: pts = 가운데 선 [x, y, z], wd = 너비, ht = 높이 (35%는 지붕 속에 묻힘)
+      const tube = (pts, wd, ht, caps) => {
+        const sec = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; let sx = -(b[2] - a[2]), sz = b[0] - a[0]; const L = Math.hypot(sx, sz) || 1; sx /= L; sz /= L;
+          const y0 = p[1] - ht * 0.35, y1 = p[1] + ht * 0.65; return { lt: [p[0] - sx * wd / 2, y1, p[2] - sz * wd / 2], rt: [p[0] + sx * wd / 2, y1, p[2] + sz * wd / 2], lb: [p[0] - sx * wd / 2, y0, p[2] - sz * wd / 2], rb: [p[0] + sx * wd / 2, y0, p[2] + sz * wd / 2], s: [sx, 0, sz] }; });
+        let acc = 0;
+        for (let i = 0; i < sec.length - 1; i++) { const A = sec[i], B = sec[i + 1], ln = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1], pts[i + 1][2] - pts[i][2]), u0 = acc / 0.45, u1 = (acc += ln) / 0.45;
+          quad(A.lt, B.lt, B.rt, A.rt, [0, 1, 0], u0, u1); quad(A.lb, B.lb, B.lt, A.lt, A.s.map((q) => -q), u0, u1); quad(A.rt, B.rt, B.rb, A.rb, A.s, u0, u1); }
+        const cap = (S, dir) => quad(S.lb, S.rb, S.rt, S.lt, dir);
+        if (caps[0]) { const a = pts[0], b = pts[1]; cap(sec[0], [a[0] - b[0], a[1] - b[1], a[2] - b[2]]); }
+        if (caps[1]) { const n = pts.length, a = pts[n - 1], b = pts[n - 2]; cap(sec[n - 1], [a[0] - b[0], a[1] - b[1], a[2] - b[2]]); }
+      };
+      const tm = Math.min(1, tMax);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        const e = [sx * w / 2, sz * d / 2], r = [sx * rl / 2, 0], pts = [];
+        const ts = [-0.03, -0.01, 0.02, 0.06, 0.11, 0.17, 0.24]; for (let i = 1; i <= 8; i++) ts.push(0.24 + (tm - 0.24) * (i / 8)); // 끝 쪽을 촘촘히 → 부드럽게 들린 추녀
+        for (const t of ts) pts.push([e[0] + (r[0] - e[0]) * t, yAt(t, 1) + (t < 0.24 ? k * 1.0 * Math.pow(1 - Math.max(0, t) / 0.24, 2) : 0), e[1] + (r[1] - e[1]) * t]);
+        tube(pts, k * 1.5, k * 1.35, [true, tm < 0.98]);
+      }
+      if (tMax > 0.98) {
+        if (rl > 0.05) { tube([[-rl / 2 - k * 0.8, h, 0], [rl / 2 + k * 0.8, h, 0]], k * 1.9, k * 2.3, [true, true]);
+          for (const s of [-1, 1]) tube([[s * (rl / 2 + k * 0.3), h - k * 0.4, 0], [s * (rl / 2 + k * 0.55), h + k * 2.4, 0]], k * 2.1, k * 1.6, [true, true]); } // 양 끝 막음(치문 자리)
+        else tube([[0, h - k, 0], [0, h + k * 1.6, 0]], k * 2.2, k * 2.2, [true, true]); // 꼭대기 막음
+      }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+      out.push([g, 'ridge']);
+    }
+    if (!rf.eave) { // ③ 처마 두께 + 단청 밑면 + 금선
+      const th = Math.min(0.4, Math.max(0.1, Math.min(w, d) * 0.026)), o = { lift };
+      out.push([eaveGeo(w, d, o, th), 'soffitC']);
+      const sg = roofGeo(w, d, h, { ridge: rl, lift, tMax: Math.min(tMax, 0.5), seg: 3 }); delete sg.userData.rf; sg.translate(0, -th, 0); out.push([sg, 'soffitC']);
+      out.push([eaveGeo(w + 0.04, d + 0.04, o, Math.min(0.1, th * 0.45), 0.03), 'goldD']);
+    }
+    return out;
   }
 
   // ---------- 성벽 ----------
@@ -770,7 +822,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const x of colX) for (const z of colZ) { bx(redB, x, z, tX, 0.3, 0.3, ch, Y + b); bx(goldB, x, z, tX, 0.42, 0.42, 0.14, Y + b); const [wx, wz] = L(x, z); circ(wx, wz, 0.24, top + 0.4); }
     for (const z of colZ) { bx(redB, 0, z, tX, pw - 0.2, 0.26, 0.42, top - 0.42); bx(dancB, 0, z, tX, pw - 0.2, 0.3, 0.2, top - 0.62); bx(goldB, 0, z, tX, pw - 0.2, 0.28, 0.08, top - 0.5); }
     for (const x of [colX[0], colX[3]]) bx(redB, x, 0, tZ, pd - 0.2, 0.26, 0.42, top - 0.42);
-    bx(darkB, 0, 0, tX, pw + 0.4, pd + 0.4, 0.25, top);
+    // 처마 밑 마감 (2026-12-13): 검은 판 대신 기둥머리 금 받침 + 단청 평방(지붕 밑면까지 올라가 벽-지붕 틈을 막음) + 두공 줄
+    for (const x of colX) for (const z of colZ) bx(goldB, x, z, tX, 0.38, 0.38, 0.1, top - 0.1);
+    for (const z of colZ) bx(dancB, 0, z, tX, pw + 0.34, 0.34, 0.56, top);
+    for (const x of [colX[0], colX[3]]) bx(dancB, x, 0, tZ, pd - 0.32, 0.34, 0.74, top); // 앞 평방 안쪽에서 끝나게 (겹친 면 깜빡임 방지)
+    { const brk = (lx, lz, t, len) => { const n = Math.max(2, Math.round(len / 0.6)); for (let i = 0; i <= n; i++) { const u = -len / 2 + (len * i) / n; const [px, pz] = t === tX ? [lx + u, lz] : [lx, lz + u];
+        bx(goldB, px, pz, t, 0.16, 0.5, 0.06, top + 0.12); bx(redB, px, pz, t, 0.12, 0.46, 0.12, top + 0.18); bx(goldB, px, pz, t, 0.22, 0.44, 0.05, top + 0.3); } };
+      for (const z of colZ) brk(0, z, tX, pw - 0.1); for (const x of [colX[0], colX[3]]) brk(x, 0, tZ, pd - 0.9); }
     roofParts.push({ geo: roofGeo(pw + 2.8, pd + 2.6, 2.7, { ridge: pw - pd + 1.6, lift: 0.75 }), x: cx, y: top + 0.25, z: cz, ry, mat: 'roofG' });
     obsL(-pw / 2 - 1.4, pw / 2 + 1.4, -pd / 2 - 1.3, pd / 2 + 1.3, 1e9, top - 0.2);
     plaque(G, TXT[kind], 0, b + ch - 0.05 - 0.38, -pd / 2 + 0.12, Math.PI, 2.6, { w: 1024, h: 300, bg: kind === 'desk' ? '#2a2350' : '#3d1d1a' });
@@ -862,7 +920,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       if (o.latSides) for (const s of [-1, 1]) { const x = cx + s * (iw / 2 + 0.02); latB.quad([x, y1, cz - id / 2 + 0.3], [x, y1, cz + id / 2 - 0.3], [x, y2, cz + id / 2 - 0.3], [x, y2, cz - id / 2 + 0.3], [s, 0, 0]); }
     }
     for (const s of [-1, 1]) { dancB.box([cx, 0, cz + s * d / 2], t0, w + 0.7, 0.62, 0.7, y0 + ch - 0.7); dancB.box([cx + s * w / 2, 0, cz], [0, 1], d + 0.7, 0.62, 0.7, y0 + ch - 0.7); }
-    darkB.box([cx, 0, cz], t0, w + 0.9, d + 0.9, 0.3, y0 + ch);
+    // 처마 밑 (2026-12-13): 검은 돌판 대신 단청 평방 + 금 · 붉은 두공 줄 (덩어리처럼 보이지 않게)
+    dancB.box([cx, 0, cz], t0, w + 0.9, d + 0.9, 0.3, y0 + ch);
+    { const yb = y0 + ch + 0.04, row = (ax, az, bx2, bz2, nx2, nz2) => { const L = Math.hypot(bx2 - ax, bz2 - az), n = Math.max(2, Math.round(L / 0.75)), tt = [(bx2 - ax) / L, (bz2 - az) / L];
+        for (let i = 0; i <= n; i++) { const px = ax + (bx2 - ax) * i / n + nx2 * 0.02, pz = az + (bz2 - az) * i / n + nz2 * 0.02; goldB.box([px, 0, pz], tt, 0.2, 0.42, 0.07, yb); redB.box([px, 0, pz], tt, 0.14, 0.36, 0.12, yb + 0.07); goldB.box([px, 0, pz], tt, 0.26, 0.3, 0.06, yb + 0.19); } };
+      const hx = (w + 0.9) / 2, hz = (d + 0.9) / 2; row(cx - hx, cz - hz, cx + hx, cz - hz, 0, -1); row(cx - hx, cz + hz, cx + hx, cz + hz, 0, 1); row(cx - hx, cz - hz, cx - hx, cz + hz, -1, 0); row(cx + hx, cz - hz, cx + hx, cz + hz, 1, 0); }
     const over = o.over ?? 2.4, top = y0 + ch + 0.3;
     if (o.double) {
       roofParts.push({ geo: roofGeo(w + over * 2, d + over * 2, o.h1 || 3.2, { tMax: 0.44, lift: o.lift || 1.2 }), x: cx, y: top, z: cz, mat });
@@ -1094,7 +1156,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 노란 기와 덮개 (담장 · 성벽 위)
   function yellowCoping(ax, az, bx, bz, y, mat = 'roofY', d = 1.8, h = 0.7) {
     const L = Math.hypot(bx - ax, bz - az); if (L < 0.5) return;
-    roofParts.push({ geo: roofGeo(L + d * 0.5, d, h, { ridge: L, lift: 0.08, seg: 3 }), x: (ax + bx) / 2, y, z: (az + bz) / 2, ry: Math.atan2(-(bz - az), bx - ax), mat });
+    const g = roofGeo(L + d * 0.5, d, h, { ridge: L, lift: 0.08, seg: 3 }); g.userData.rf.eave = true; // 담장 덮개: 처마 밑면 생략 (담장 위라 안 보임), 마루만
+    roofParts.push({ geo: g, x: (ax + bx) / 2, y, z: (az + bz) / 2, ry: Math.atan2(-(bz - az), bx - ax), mat });
   }
 
   // ================= 금수하 + 다리 다섯 =================
@@ -1780,7 +1843,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const xyz = (arr, from, st) => { for (let j = from; j < arr.length; j += st) { const [x, z] = P(arr[j], arr[j + 2]); arr[j] = x; arr[j + 1] = Y(arr[j + 1]); arr[j + 2] = z; } };
     xyz(glowPts, nG, 3); xyz(bulbPts, nB, 3); xyz(rockParts.p, nRk, 3); xyz(flowerPts, nFl, 4);
     for (let i = nL; i < lanternPts.length; i++) { const l = lanternPts[i], a = P(l.x, l.z); l.x = a[0]; l.z = a[1]; l.y = Y(l.y); l.s = (l.s || 1) * s; }
-    for (let i = nR; i < roofParts.length; i++) { const r = roofParts[i], a = P(r.x, r.z); r.geo = r.geo.clone(); r.geo.scale(s, s, s); r.x = a[0]; r.z = a[1]; r.y = Y(r.y); }
+    for (let i = nR; i < roofParts.length; i++) { const r = roofParts[i], a = P(r.x, r.z); r.geo = r.geo.clone(); r.geo.scale(s, s, s); if (r.geo.userData.rf) r.geo.userData.rf.s = (r.geo.userData.rf.s || 1) * s; r.x = a[0]; r.z = a[1]; r.y = Y(r.y); }
     const tl = (L, from) => { for (let i = from; i < L.length; i++) { const t = L[i], a = P(t[0], t[2]); t[0] = a[0]; t[2] = a[1]; t[1] = Y(t[1]); t[3] *= s; } };
     for (const k in treeLists) tl(treeLists[k], nT[k] || 0);
     tl(bigPines, nBp);
@@ -2990,7 +3053,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     add(tileYB, M.tileY); add(tileBB, M.tileB); add(dancB, M.dancheong, scene, false); add(latB, M.lattice2, scene, false); add(ironB, M.iron); add(concB, M.concrete, scene, false, 't5-concrete');
     add(fStone, M.stone, FG, true, 't5-fort-stone'); add(fFloor, M.floor, FG, false); add(fRed, M.red, FG); add(fGold, M.gold, FG, false); add(fWood, M.wood, FG); add(fDark, M.stoneDark, FG);
     add(fPlaster, M.plaster, FG, true, 't5-hall-wall'); add(fMarble, M.marble, FG); add(fDanc, M.dancheong, FG, false); add(fLat, M.lattice2, FG, false);
-    const roofOf = (list, parent) => {
+    const roofOf = (list0, parent) => {
+      const list = list0.slice(); // 지붕 마감 자동 추가 (추녀마루 · 용마루 · 처마 띠 · 밑면) 2026-12-13
+      for (const r of list0) { const rf = r.geo.userData?.rf; if (!rf || rf.no) continue; const mk = r.mat || 'roof';
+        for (const [g, kind] of roofTrimParts(rf)) { if (rf.s && rf.s !== 1) g.scale(rf.s, rf.s, rf.s); let key = kind;
+          if (kind === 'ridge') { key = mk + 'Rg'; if (!M[key]) { const b = M[mk] || M.roof; const m = b.clone(); m.color = b.color.clone().multiplyScalar(0.72); m.side = T.FrontSide; M[key] = m; } }
+          list.push({ geo: g, x: r.x, y: r.y, z: r.z, ry: r.ry, mat: key }); } }
       const groups = {}; for (const r of list) (groups[r.mat || 'roof'] ||= []).push(r);
       for (const [mk, arr] of Object.entries(groups)) {
         const P = [], N = [], U = [];

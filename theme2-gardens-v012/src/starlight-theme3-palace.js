@@ -430,7 +430,9 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   }
 
   // ---------- 조각 만들기 ----------
-  const box = (w, h, d, mat, x, y, z, parent = P_(), shadow = true) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m; };
+  // (2026-12-13 마감 점검) 돌 기단 · 축대 · 화단 상자: 상자 크기와 상관없이 돌 줄눈 크기가 같게 (긴 축대에서 돌이 늘어나 뭉개져 보이던 문제)
+  const stoneUV = (geo, w, h, d) => { const uv = geo.attributes.uv; if (!uv) return geo; const F = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let f = 0; f < 6; f++) { const [fw, fh] = F[f]; for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * fw / 5.12, uv.getY(i) * fh / 1.28); } } uv.needsUpdate = true; return geo; };
+  const box = (w, h, d, mat, x, y, z, parent = P_(), shadow = true) => { const geo = new T.BoxGeometry(w, h, d); if (M && (mat === M.stone || mat === M.stonePlain || mat?.userData?.stoneUV)) stoneUV(geo, w, h, d); const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m; };
   // 한옥 지붕: 처마 곡선(가운데 처지고 네 귀가 들림) + 기와 + 처마 밑 단청색
   function hipRoof(w, d, h, over, lift, x, y, z, parent = P_()) {
     const W2 = w / 2 + over, D2 = d / 2 + over, nx = 28, nz = 18;
@@ -550,14 +552,27 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   }
   function walls() {
     const W = P.wall, h = W.h;
-    const seg = (x0, z0, x1, z1) => {
+    // (2026-12-13 마감 점검) 담장: 돌 줄눈이 보이는 아랫단 + 회벽 + 기와 지붕(양쪽 경사 기와 · 용마루 · 처마 끝 막새줄)
+    //   예전엔 삼각 기둥 하나를 얹어 지붕이 뭉툭한 남색 관처럼 보이고, 모서리에서 지붕이 끊겨 보였음 → 모서리는 서로 겹쳐 이어지게
+    const baseMat = new T.MeshStandardMaterial({ map: M.stone.map, color: 0xa39a8c, roughness: 0.9 }); baseMat.userData.stoneUV = true;
+    const capMat = M.tile.clone(); capMat.side = T.DoubleSide; capMat.color.setHex(0xb4b9c0);
+    const RY = h + 0.46, EY = h + 0.1, EX = 0.66; // 용마루 높이 · 처마 끝 높이 · 처마 끝 가로 위치(벽 두께 0.55 + 내민 처마)
+    const capGeo = (len) => { const pos = [], uv = [], idx = [], sl = Math.hypot(EX, RY - EY), z0 = -len / 2, z1 = len / 2;
+      for (const s of [-1, 1]) { const b = pos.length / 3; pos.push(0, RY, z0, s * EX, EY, z0, s * EX, EY, z1, 0, RY, z1); uv.push(z0, 0, z0, sl / 0.5, z1, sl / 0.5, z1, 0); if (s > 0) idx.push(b, b + 2, b + 1, b, b + 3, b + 2); else idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+    const seg = (x0, z0, x1, z1, e0 = 0.4, e1 = 0.4) => {
       const len = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, rot = Math.atan2(x1 - x0, z1 - z0);
       const g = new T.Group(); g.position.set(cx, 0, cz); g.rotation.y = rot;
-      box(0.7, 0.9, len, M.wallBase, 0, 0.45, 0, g); box(0.55, h - 0.9, len, M.wallPlaster, 0, 0.9 + (h - 0.9) / 2, 0, g);
-      const cap = new T.Mesh(new T.CylinderGeometry(0.62, 0.62, len, 3, 1), M.tile); cap.rotation.x = -Math.PI / 2; cap.position.y = h + 0.18; cap.scale.set(1, 1, 0.45); cap.castShadow = true; g.add(cap);
+      const L = len + e0 + e1, off = (e1 - e0) / 2; // 모서리 쪽은 조금 더 길게 → 이웃 담장과 겹쳐서 이음새가 안 보임
+      box(0.7, 0.9, len + Math.min(e0, 0.35) + Math.min(e1, 0.35), baseMat, 0, 0.45, (Math.min(e1, 0.35) - Math.min(e0, 0.35)) / 2, g);
+      box(0.55, h - 0.9 + 0.12, len + Math.min(e0, 0.275) + Math.min(e1, 0.275), M.wallPlaster, 0, 0.9 + (h - 0.9 + 0.12) / 2, (Math.min(e1, 0.275) - Math.min(e0, 0.275)) / 2, g);
+      box(0.62, 0.1, L, M.ridge, 0, h + 0.05, off, g, false);                                // 기와 받침(검은 띠 대신 얇은 와구)
+      const cap = new T.Mesh(capGeo(L), capMat); cap.position.z = off; cap.castShadow = true; cap.receiveShadow = true; g.add(cap);
+      const rg = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, L + 0.1, 8, 1), M.ridge); rg.rotation.x = Math.PI / 2; rg.position.set(0, RY + 0.04, off); rg.castShadow = true; g.add(rg); // 용마루
+      for (const s of [-1, 1]) { const ed = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, L, 6, 1), M.ridge); ed.rotation.x = Math.PI / 2; ed.position.set(s * EX, EY - 0.02, off); g.add(ed); } // 처마 끝 막새 줄
       P_().add(g);
     };
-    seg(-W.x, W.zS, -P.gate.w / 2 - 0.3, W.zS); seg(P.gate.w / 2 + 0.3, W.zS, W.x, W.zS);
+    seg(-W.x, W.zS, -P.gate.w / 2 - 0.3, W.zS, 0.4, 0); seg(P.gate.w / 2 + 0.3, W.zS, W.x, W.zS, 0, 0.4);
     seg(-W.x, W.zS, -W.x, W.zN); seg(W.x, W.zS, W.x, W.zN); seg(-W.x, W.zN, W.x, W.zN);
     addBox(-W.x, -P.gate.w / 2, W.zS - 0.4, W.zS + 0.4); addBox(P.gate.w / 2, W.x, W.zS - 0.4, W.zS + 0.4);
   }

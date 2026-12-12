@@ -1200,6 +1200,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const x of [colX[0], colX[3]]) { lbox(lg, x, fz - PH - 0.08, 0.14, 0.16, 0.34, b + 1.9); const [wx, wz] = L(x, fz - PH - 0.24); LAMPS.push([wx, b + 2.3, wz, 0.13]); glowPts.push(wx, b + 2.3, wz); }
     // 지붕 (낮은 테라코타 모임지붕) · 지붕 아래 막기
     PS.roofs.push({ geo: roofGeo(pw + 1.5, pd + 1.5, 2.1, { ridge: pw - pd + 0.6, lift: 0.12 }), x: cx, y: yTop - 0.02, z: cz, ry, mat: 'roofK' });
+    // (2026-12-15 마감 점검) 처마 끝 흰 띠 + 처마 밑판: 얇은 기와 한 장 밑(검은 띠)이 보이던 것 정리
+    { const ew = pw + 1.5, ed = pd + 1.5, fh = 0.17, fy = yTop - 0.02 - fh + 0.015; for (const s of [-1, 1]) { lbox(lw, 0, s * (ed / 2 - 0.05), ew, 0.1, fh, fy); zbox(lw, s * (ew / 2 - 0.05), 0, ed - 0.2, 0.1, fh, fy); } }
+    PS.roofs.push({ geo: roofGeo(pw + 1.5, pd + 1.5, 2.1, { ridge: pw - pd + 0.6, lift: 0.12 }), x: cx, y: yTop - 0.17, z: cz, ry, mat: 'soffitW' });
     obsL(-pw / 2 - 0.9, pw / 2 + 0.9, -pd / 2 - 0.9, pd / 2 + 0.9, 1e9, top - 0.2);
     // 앞 곡선 박공 (흰 테두리 + 파스텔 안판) · 간판 · 금 별 메달 · 앞 화분 2개 — 재질이 준비된 뒤(sgFinish 전 finishBuilders)에 만듦
     const gz = fz - 0.33 + 0.02, GW = 2.55;
@@ -4398,6 +4401,16 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
 
   // ---------- 샵하우스 거리 (나카미세 자리): 2층 파스텔 상가 + 다섯 자 길 아케이드 ----------
+  // (2026-12-15 마감 점검) 박공 방화벽: 지붕 경사를 따라 올라가는 오각 벽 (네모 벽이 지붕 위로 삐죽 나오던 것 · 계단진 박공 끝 정리)
+  // axis 'z' = 벽면이 z = c 평면(옆으로 x 따라 단면), 'x' = 벽면이 x = c 평면(z 따라 단면). p0 → pr(용마루) → p1
+  function gableParapet(B, axis, c, p0, pr, p1, yBase, yEave, yRidge, th = 0.3) {
+    const P = (u, y, w) => (axis === 'z' ? [u, y, c + w] : [c + w, y, u]), nW = (s) => (axis === 'z' ? [0, 0, s] : [s, 0, 0]), nU = (s) => (axis === 'z' ? [s, 0, 0] : [0, 0, s]);
+    for (const w of [-th / 2, th / 2]) { const n = nW(Math.sign(w)); const A = P(p0, yBase, w), Bq = P(p0, yEave, w), Cq = P(pr, yRidge, w), Dq = P(p1, yEave, w), Eq = P(p1, yBase, w); B.tri3(A, Bq, Cq, n); B.tri3(A, Cq, Dq, n); B.tri3(A, Dq, Eq, n); }
+    B.quad(P(p0, yEave, -th / 2), P(pr, yRidge, -th / 2), P(pr, yRidge, th / 2), P(p0, yEave, th / 2), [0, 1, 0]);
+    B.quad(P(pr, yRidge, -th / 2), P(p1, yEave, -th / 2), P(p1, yEave, th / 2), P(pr, yRidge, th / 2), [0, 1, 0]);
+    B.quad(P(p0, yBase, -th / 2), P(p0, yEave, -th / 2), P(p0, yEave, th / 2), P(p0, yBase, th / 2), nU(Math.sign(p0 - pr)));
+    B.quad(P(p1, yBase, -th / 2), P(p1, yEave, -th / 2), P(p1, yEave, th / 2), P(p1, yBase, th / 2), nU(Math.sign(p1 - pr)));
+  }
   function sgShophouses() {
     const tz = [0, 1], segs = [[52, 76], [84, 92]], D = 3.6, A = 1.5, H1 = 3.6, H2 = 7.0, U4 = [[0, 0], [1, 0], [1, 1], [0, 1]];
     let ci = 0;
@@ -4414,9 +4427,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         shopUB[q].quad(s < 0 ? [xi, H1, z1] : [xi, H1, z0], s < 0 ? [xi, H1, z0] : [xi, H1, z1], s < 0 ? [xi, H2, z0] : [xi, H2, z1], s < 0 ? [xi, H2, z1] : [xi, H2, z0], nf, ua);
         // 가게 사이 칸막이 벽 + 지붕 위 방화벽
         plasterB.box([(xs + xo) / 2, 0, z0], [1, 0], D - A, 0.24, H1, 0);
-        plasterB.box([(xi + xo) / 2, 0, z0], [1, 0], D + 0.1, 0.28, 1.25, H2);
+        gableParapet(plasterB, 'z', z0, s * 5.22, s * (5.6 + D * 0.55), s * (5.6 + D + 0.26), H2 - 0.05, H2 + 0.36, H2 + 1.59);
       }
-      plasterB.box([(xi + xo) / 2, 0, zb], [1, 0], D + 0.1, 0.28, 1.25, H2);
+      gableParapet(plasterB, 'z', zb, s * 5.22, s * (5.6 + D * 0.55), s * (5.6 + D + 0.26), H2 - 0.05, H2 + 0.36, H2 + 1.59);
       plasterB.box([(xs + xo) / 2, 0, zb], [1, 0], D - A, 0.24, H1, 0);
       // 기둥 (아케이드) · 2층 바닥 보 · 처마 돌림띠
       for (let k = 0; k <= n; k++) { const zc = za + k * uw; stoneB.box([s * 5.82, 0, zc], [1, 0], 0.5, 0.5, 0.35, 0); plasterB.box([s * 5.82, 0, zc], [1, 0], 0.38, 0.38, H1, 0); plasterB.box([s * 5.82, 0, zc], [1, 0], 0.5, 0.5, 0.18, H1 - 0.3); circ(s * 5.82, zc, 0.26, H1 + 0.4); }
@@ -4424,8 +4437,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       plasterB.box([s * 5.5, 0, zm], tz, L + 0.3, 0.5, 0.22, H2 - 0.2); plasterB.box([s * 5.45, 0, zm], tz, L + 0.4, 0.6, 0.12, H2 + 0.02);
       // 지붕 (앞 · 뒤 경사) + 박공 끝
       const yr = H2 + 1.35, xr = s * (5.6 + D * 0.55);
-      kawaraB.quad([s * 5.3, H2 + 0.12, za - 0.2], [s * 5.3, H2 + 0.12, zb + 0.2], [xr, yr, zb + 0.2], [xr, yr, za - 0.2], [-s * 0.5, 1, 0]);
-      kawaraB.quad([xr, yr, za - 0.2], [xr, yr, zb + 0.2], [s * (5.6 + D + 0.3), H2 + 0.12, zb + 0.2], [s * (5.6 + D + 0.3), H2 + 0.12, za - 0.2], [s * 0.5, 1, 0]);
+      kawaraB.quad([s * 5.3, H2 + 0.12, za - 0.12], [s * 5.3, H2 + 0.12, zb + 0.12], [xr, yr, zb + 0.12], [xr, yr, za - 0.12], [-s * 0.5, 1, 0]);
+      kawaraB.quad([xr, yr, za - 0.12], [xr, yr, zb + 0.12], [s * (5.6 + D + 0.3), H2 + 0.12, zb + 0.12], [s * (5.6 + D + 0.3), H2 + 0.12, za - 0.12], [s * 0.5, 1, 0]);
+      plasterB.box([s * (5.6 + D + 0.17), 0, zm], tz, L + 0.24, 0.26, 0.24, H2 - 0.12); // 뒤 처마 막이 (얇은 기와 밑이 보이던 것)
       for (const zE of [za, zb]) plasterB.tri3([xi, H2, zE], [xo, H2, zE], [xr, yr - 0.05, zE], [0, 0, zE === za ? -1 : 1]);
       // 뒷벽 · 옆벽 + 창
       plasterB.box([xo - s * 0.1, 0, zm], tz, L, 0.2, H2, 0);
@@ -5612,16 +5626,17 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       shopGB[k % 3].quad([x0, 0, zs], [x1, 0, zs], [x1, H1, zs], [x0, H1, zs], [0, 0, 1], U4);
       shopUB[q].quad([x0, H1, zf], [x1, H1, zf], [x1, H2, zf], [x0, H2, zf], [0, 0, 1], U4);
       plasterB.box([x0, 0, (zb + zs + 0.1) / 2], [0, 1], zs - zb + 0.1, 0.24, H1, 0);
-      plasterB.box([x0, 0, (zb + zf) / 2], [0, 1], zf - zb + 0.1, 0.28, 1.25, H2);
+      gableParapet(plasterB, 'x', x0, zf + 0.26, zb + (zf - zb) * 0.45, zb - 0.26, H2 - 0.05, H2 + 0.36, H2 + 1.59);
     }
-    plasterB.box([Q.x1, 0, (zb + zs + 0.1) / 2], [0, 1], zs - zb + 0.1, 0.24, H1, 0); plasterB.box([Q.x1, 0, (zb + zf) / 2], [0, 1], zf - zb + 0.1, 0.28, 1.25, H2);
+    plasterB.box([Q.x1, 0, (zb + zs + 0.1) / 2], [0, 1], zs - zb + 0.1, 0.24, H1, 0); gableParapet(plasterB, 'x', Q.x1, zf + 0.26, zb + (zf - zb) * 0.45, zb - 0.26, H2 - 0.05, H2 + 0.36, H2 + 1.59);
     tileFB.quad([Q.x0, 0.04, zs], [Q.x1, 0.04, zs], [Q.x1, 0.04, zf], [Q.x0, 0.04, zf], [0, 1, 0], [[0, 0], [(Q.x1 - Q.x0) / 0.8, 0], [(Q.x1 - Q.x0) / 0.8, A / 0.8], [0, A / 0.8]]);
     plasterB.quad([Q.x0, H1 - 0.02, zs], [Q.x1, H1 - 0.02, zs], [Q.x1, H1 - 0.02, zf], [Q.x0, H1 - 0.02, zf], [0, -1, 0]);
     for (let k = 0; k <= n; k++) { const x = Q.x0 + k * uw; stoneB.box([x, 0, zf - 0.2], [1, 0], 0.5, 0.5, 0.35, 0); plasterB.box([x, 0, zf - 0.2], [1, 0], 0.38, 0.38, H1, 0); circ(x, zf - 0.2, 0.26, H1 + 0.4); LAMPS.push([x + uw / 2, H1 - 0.35, zf - 0.55, 0.16]); }
     plasterB.box([(Q.x0 + Q.x1) / 2, 0, zf - 0.1], [1, 0], Q.x1 - Q.x0 + 0.2, 0.36, 0.34, H1 - 0.1); plasterB.box([(Q.x0 + Q.x1) / 2, 0, zf + 0.1], [1, 0], Q.x1 - Q.x0 + 0.3, 0.5, 0.22, H2 - 0.2);
     const yr = H2 + 1.35, zr = zb + (zf - zb) * 0.45;
-    kawaraB.quad([Q.x0 - 0.2, H2 + 0.12, zf + 0.3], [Q.x1 + 0.2, H2 + 0.12, zf + 0.3], [Q.x1 + 0.2, yr, zr], [Q.x0 - 0.2, yr, zr], [0, 1, 0.5]);
-    kawaraB.quad([Q.x0 - 0.2, yr, zr], [Q.x1 + 0.2, yr, zr], [Q.x1 + 0.2, H2 + 0.12, zb - 0.3], [Q.x0 - 0.2, H2 + 0.12, zb - 0.3], [0, 1, -0.5]);
+    kawaraB.quad([Q.x0 - 0.12, H2 + 0.12, zf + 0.3], [Q.x1 + 0.12, H2 + 0.12, zf + 0.3], [Q.x1 + 0.12, yr, zr], [Q.x0 - 0.12, yr, zr], [0, 1, 0.5]);
+    kawaraB.quad([Q.x0 - 0.12, yr, zr], [Q.x1 + 0.12, yr, zr], [Q.x1 + 0.12, H2 + 0.12, zb - 0.3], [Q.x0 - 0.12, H2 + 0.12, zb - 0.3], [0, 1, -0.5]);
+    plasterB.box([(Q.x0 + Q.x1) / 2, 0, zb - 0.17], [1, 0], Q.x1 - Q.x0 + 0.24, 0.26, 0.24, H2 - 0.12); // 뒤 처마 막이
     for (const xE of [Q.x0, Q.x1]) { plasterB.tri3([xE, H2, zb], [xE, H2, zf], [xE, yr - 0.05, zr], [xE === Q.x0 ? -1 : 1, 0, 0]); plasterB.box([xE, 0, (zb + zf) / 2], [0, 1], zf - zb, 0.2, H2 - H1, H1); }
     plasterB.box([(Q.x0 + Q.x1) / 2, 0, zb + 0.1], [1, 0], Q.x1 - Q.x0, 0.2, H2, 0);
     winRow(winB, (Q.x0 + Q.x1) / 2, zb - 0.02, 'x', -1, Q.x1 - Q.x0 - 1.6, 1.2, n, 0.9, 1.5); winRow(winB, (Q.x0 + Q.x1) / 2, zb - 0.02, 'x', -1, Q.x1 - Q.x0 - 1.6, 4.4, n * 2, 0.75, 1.6);
@@ -5744,6 +5759,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     lmBox(F, plasterB, 0, 0, W + 1.1, D + 1.1, 0.4, HT);
     // 붉은 기와 모임지붕 + 지붕창
     roofParts.push({ geo: roofGeo(W + 2.2, D + 2.2, 4.2, { ridge: W - D, lift: 0.05 }), x: P.x, y: HT + 0.4, z: P.z, ry: F.ry, mat: 'roofRF' });
+    // (2026-12-15 마감 점검) 처마 끝 흰 띠 + 처마 밑판
+    { const ew = W + 2.2, ed = D + 2.2, fh = 0.24, fy = HT + 0.4 - fh + 0.012; for (const s of [-1, 1]) { lmBox(F, plasterB, 0, s * (ed / 2 - 0.06), ew, 0.12, fh, fy); lmBox(F, plasterB, s * (ew / 2 - 0.06), 0, 0.12, ed - 0.24, fh, fy); } }
+    roofParts.push({ geo: roofGeo(W + 2.2, D + 2.2, 4.2, { ridge: W - D, lift: 0.05 }), x: P.x, y: HT + 0.17, z: P.z, ry: F.ry, mat: 'soffitW' });
     // 앞 베란다 (1층 흰 아치 기둥 줄)
     const vz = -D / 2 - 1.6;
     for (let k = 0; k <= 10; k++) { const lx = -W / 2 + 1 + k * (W - 2) / 10; lmBox(F, plasterB, lx, vz, 0.42, 0.42, FH, 0); lmBox(F, plasterB, lx, vz, 0.6, 0.6, 0.25, 0); const [x, z] = F.L(lx, vz); circ(x, z, 0.3, FH + 0.4); }
@@ -5752,8 +5770,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 가운데 현관 포치: 기둥 4 + 삼각 박공 + 시계 · 문장 없음
     const pz = vz - 3.4, PW = 6.4;
     for (const lx of [-PW / 2, -PW / 6, PW / 6, PW / 2]) { lmBox(F, marbleB, lx, pz, 0.55, 0.55, FH + 0.6, 0); lmBox(F, plasterB, lx, pz, 0.75, 0.75, 0.3, FH + 0.6); const [x, z] = F.L(lx, pz); circ(x, z, 0.38, FH + 1.4); }
-    lmBox(F, plasterB, 0, pz + 1.6, PW + 1.0, 4.0, 0.5, FH + 0.9);
-    { const y0 = FH + 1.4, y1 = y0 + 2.2; lmQuad(F, plasterB, [[-PW / 2 - 0.5, y0, pz - 0.35], [PW / 2 + 0.5, y0, pz - 0.35], [0, y1, pz - 0.35], [0, y1, pz - 0.35]], [0, 0, -1]); lmQuad(F, kawaraB, [[-PW / 2 - 0.7, y0, pz - 0.5], [0, y1 + 0.15, pz - 0.5], [0, y1 + 0.15, pz + 3.8], [-PW / 2 - 0.7, y0, pz + 3.8]], [-0.5, 1, 0]); lmQuad(F, kawaraB, [[0, y1 + 0.15, pz - 0.5], [PW / 2 + 0.7, y0, pz - 0.5], [PW / 2 + 0.7, y0, pz + 3.8], [0, y1 + 0.15, pz + 3.8]], [0.5, 1, 0]); }
+    lmBox(F, plasterB, 0, (pz - 0.4 + (-D / 2)) / 2, PW + 1.0, -D / 2 - (pz - 0.4), 0.5, FH + 0.9); // (2026-12-15) 포치 보를 본관 벽까지
+    { const y0 = FH + 1.4, y1 = y0 + 2.2; lmQuad(F, plasterB, [[-PW / 2 - 0.5, y0, pz - 0.35], [PW / 2 + 0.5, y0, pz - 0.35], [0, y1, pz - 0.35], [0, y1, pz - 0.35]], [0, 0, -1]); const zB = -D / 2 - 0.02; // (2026-12-15) 포치 지붕을 본관 벽까지 이어 붙임 (지붕과 벽 사이 빈틈 · 떠 있는 지붕 정리)
+      lmQuad(F, kawaraB, [[-PW / 2 - 0.7, y0, pz - 0.5], [0, y1 + 0.15, pz - 0.5], [0, y1 + 0.15, zB], [-PW / 2 - 0.7, y0, zB]], [-0.5, 1, 0]); lmQuad(F, kawaraB, [[0, y1 + 0.15, pz - 0.5], [PW / 2 + 0.7, y0, pz - 0.5], [PW / 2 + 0.7, y0, zB], [0, y1 + 0.15, zB]], [0.5, 1, 0]);
+      // 박공 경사 코니스 (흰 띠) + 지붕 밑판 + 처마 끝 띠: 종이처럼 얇던 포치 지붕 끝 정리
+      const th = 0.2;
+      for (const s of [-1, 1]) { const xe = s * (PW / 2 + 0.7);
+        lmQuad(F, plasterB, [[xe, y0, pz - 0.5], [0, y1 + 0.15, pz - 0.5], [0, y1 + 0.15 - th, pz - 0.5], [xe, y0 - th, pz - 0.5]], [0, 0, -1]);
+        lmQuad(F, plasterB, [[xe, y0 - th, pz - 0.5], [0, y1 + 0.15 - th, pz - 0.5], [0, y1 + 0.15 - th, zB], [xe, y0 - th, zB]], [-s * 0.5, -1, 0]);
+        lmQuad(F, plasterB, [[xe, y0, pz - 0.5], [xe, y0, zB], [xe, y0 - th, zB], [xe, y0 - th, pz - 0.5]], [s, 0, 0]); } }
     lmBox(F, granB, 0, pz - 0.6, PW + 1.6, 2.6, 0.18, 0);
     // 앞마당: 둥근 화단 + 분수 + 야자 줄
     // 2026-12-14 태현님 요청: 앞뜰 분수 = 르네상스풍 3단 대리석 분수 + 꼭대기 물 붓는 여인상 (코드로 만든 모형 · 실존 작품 복제 아님) + 실사 물
@@ -5784,10 +5809,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 겹지붕: 아래(넓음) · 2층 몸 · 위 지붕
     const TR = [{ geo: roofGeo(W + 3.6, D + 2.4, 3.0, { ridge: W - D + 2, lift: 0.9 }), x: P.x, y: y0 + H1, z: P.z, ry: F.ry, mat: 'roofK', bell: true }];
     const y2 = y0 + H1 + 1.6, H2 = 4.4;
-    lmBox(F, rb, 0, 0.4, W - 6, D - 5.4, H2, y2 - 0.4);
+    lmBox(F, rb, 0, 0.4, W - 6, D - 5.4, H2 + 0.6, y2 - 1.0); // (2026-12-15) 아래 지붕에 묻히게 (지붕-벽 사이 틈 없앰)
     winWall(F, wb, -W / 2 + 3.2, W / 2 - 3.2, -3.42, [0, 0, -1], y2 + 0.4, y2 + 3.4, 5);
     TR.push({ geo: roofGeo(W - 1.8, D - 2.4, 3.4, { ridge: W - D - 1, lift: 1.1 }), x: F.L(0, 0.4)[0], y: y2 + H2 - 0.4, z: F.L(0, 0.4)[1], ry: F.ry, mat: 'roofK', bell: true });
     roofLux(TR, goldB, bronzeB); for (const r of TR) { r.mat = 'roofTP'; roofParts.push(r); }
+    // (2026-12-15 마감 점검) 처마 끝 두께 띠 (금빛 도는 청동): 종이처럼 얇던 겹지붕 끝 정리
+    for (const [w, d, h, o, y, x, z] of [[W + 3.6, D + 2.4, 3.0, { ridge: W - D + 2, lift: 0.9 }, y0 + H1, P.x, P.z], [W - 1.8, D - 2.4, 3.4, { ridge: W - D - 1, lift: 1.1 }, y2 + H2 - 0.4, F.L(0, 0.4)[0], F.L(0, 0.4)[1]]]) {
+      roofParts.push({ geo: eaveGeo(w, d, o, 0.16), x, y, z, ry: F.ry, mat: 'soffitT' });
+    }
     // 정문 (금 테 붉은 문) + 금 현판 + 돌사자 한 쌍
     { const db = lmGB(1); lmBox(F, db, 0, -4.3, 3.0, 0.12, 4.0, y0); lmAdd(db, new T.MeshStandardMaterial({ color: 0x6e1010, roughness: 0.5, emissive: 0x2a0404, emissiveIntensity: 0.6 }), 't7-temple-door');
       lmBox(F, goldB, 0, -4.33, 3.4, 0.1, 0.2, y0 + 4.0); for (const s of [-1, 1]) lmBox(F, goldB, s * 1.6, -4.33, 0.2, 0.1, 4.0, y0);
@@ -5853,12 +5882,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const side of [-1, 1]) for (let k = 0; k < n; k++) {
       const x0 = HJ.x0 + k * uw, x1 = x0 + uw, zf = z0 + side * lane / 2, zbk = zf + side * dep, b = lmGB(1); hb.push([b, mural(900 + k * 7 + (side + 1) * 31)]);
       b.quad(side < 0 ? [x1, 0, zf] : [x0, 0, zf], side < 0 ? [x0, 0, zf] : [x1, 0, zf], side < 0 ? [x0, HH, zf] : [x1, HH, zf], side < 0 ? [x1, HH, zf] : [x0, HH, zf], [0, 0, -side], [[0, 0], [1, 0], [1, 1], [0, 1]]);
-      plasterB.box([x0, 0, (zf + zbk) / 2 - side * 0.05], [0, 1], dep + 0.1, 0.25, HH + 0.5, 0);
+      plasterB.box([x0, 0, (zf + zbk) / 2 - side * 0.05], [0, 1], dep + 0.1, 0.25, HH, 0); gableParapet(plasterB, 'x', x0, zf - side * 0.56, zf + side * dep * 0.5, zbk + side * 0.26, HH - 0.05, HH + 0.34, HH + 1.54);
       kawaraB.quad([x0 - 0.1, HH + 0.1, zf - side * 0.6], [x1 + 0.1, HH + 0.1, zf - side * 0.6], [x1 + 0.1, HH + 1.3, zf + side * dep * 0.5], [x0 - 0.1, HH + 1.3, zf + side * dep * 0.5], [0, 1, -side * 0.5]);
       kawaraB.quad([x0 - 0.1, HH + 1.3, zf + side * dep * 0.5], [x1 + 0.1, HH + 1.3, zf + side * dep * 0.5], [x1 + 0.1, HH + 0.1, zbk + side * 0.3], [x0 - 0.1, HH + 0.1, zbk + side * 0.3], [0, 1, side * 0.5]);
       for (const xE of [x0, x1]) plasterB.tri3([xE, HH, zf], [xE, HH, zbk], [xE, HH + 1.25, zf + side * dep * 0.5], [xE === x0 ? -1 : 1, 0, 0]);
     }
-    for (const side of [-1, 1]) { const zf = z0 + side * lane / 2, zbk = zf + side * dep; plasterB.box([HJ.x1, 0, (zf + zbk) / 2 - side * 0.05], [0, 1], dep + 0.1, 0.25, HH + 0.5, 0); plasterB.box([(HJ.x0 + HJ.x1) / 2, 0, zbk], [1, 0], HJ.x1 - HJ.x0, 0.25, HH, 0); winRow(winB, (HJ.x0 + HJ.x1) / 2, zbk + side * 0.14, 'x', side, HJ.x1 - HJ.x0 - 1.4, 3.6, n * 2, 0.8, 1.4);
+    for (const side of [-1, 1]) { const zf = z0 + side * lane / 2, zbk = zf + side * dep; plasterB.box([HJ.x1, 0, (zf + zbk) / 2 - side * 0.05], [0, 1], dep + 0.1, 0.25, HH, 0); gableParapet(plasterB, 'x', HJ.x1, zf - side * 0.56, zf + side * dep * 0.5, zbk + side * 0.26, HH - 0.05, HH + 0.34, HH + 1.54); plasterB.box([(HJ.x0 + HJ.x1) / 2, 0, zbk], [1, 0], HJ.x1 - HJ.x0, 0.25, HH, 0); winRow(winB, (HJ.x0 + HJ.x1) / 2, zbk + side * 0.14, 'x', side, HJ.x1 - HJ.x0 - 1.4, 3.6, n * 2, 0.8, 1.4);
       obs(HJ.x0 - 0.15, HJ.x1 + 0.15, Math.min(zf, zbk) - 0.05, Math.max(zf, zbk) + 0.05, HH + 4); }
     hb.forEach(([b, m]) => lmAdd(b, m, 't7-haji-mural'));
     granB.quad([HJ.x0, 0.03, z0 - lane / 2], [HJ.x1, 0.03, z0 - lane / 2], [HJ.x1, 0.03, z0 + lane / 2], [HJ.x0, 0.03, z0 + lane / 2], [0, 1, 0]);
@@ -5871,6 +5900,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
 
   function sgLandmarks() {
     M.roofRF = M.roofK.clone(); // 지붕 금장식(roofLux) 안 붙게 다른 이름으로
+    M.soffitT = new T.MeshStandardMaterial({ color: 0x2f4a3e, roughness: 0.5, metalness: 0.3, side: T.DoubleSide, emissive: 0x14261e, emissiveIntensity: 0.6 }); // (2026-12-15) 사원 처마 끝 띠 (기와와 같은 청록)
     M.roofTP = new T.MeshStandardMaterial({ map: tileTex('#5d7a6c', '#3a5247', '#203029'), roughness: 0.4, metalness: 0.15, side: T.DoubleSide, emissive: 0x14261e, emissiveIntensity: 0.55 });
     for (const [nm, fn] of [['merlion', sgMerlion], ['jewel', sgJewel], ['sentosa', sgSentosa], ['quay', sgQuay], ['raffles', sgRaffles], ['temple', sgTemple], ['mosque', sgMosque]]) { try { fn(); } catch (e) { console.warn('[theme7] landmark ' + nm, e); } }
   }
