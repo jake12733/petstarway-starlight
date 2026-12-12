@@ -3542,7 +3542,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function finishBuilders() {
     try { roofLux(roofParts, goldB, bronzeB); roofLux(fRoofs, fGold, null); } catch (e) { console.warn('[theme6] roof lux', e); }
     // 깜빡임(z-fighting) 방지: 벽 · 바닥에 거의 붙은 얇은 면 재질은 깊이를 살짝 앞으로 당김 (2026-12-11)
-    for (const [mk, f, un] of [['jwin', -1, -4], ['lattice2', -1, -4], ['black', -1, -3], ['keyaki', -1, -3], ['hinoki', -1, -2], ['granite', -1, -2], ['goldLeaf', -1, -2], ['dancheong', -1, -3]]) { const m = M[mk]; if (!m) continue; m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = un; }
+    for (const [mk, f, un] of [['jwin', -1, -4], ['lattice2', -1, -4], ['black', -1, -3], ['keyaki', -1, -3], ['hinoki', -1, -2], ['granite', -2, -4], ['gravel', -2, -4], ['stoneDark', -1, -2], ['goldLeaf', -1, -2], ['goldD', -1, -3], ['dancheong', -1, -3]]) { const m = M[mk]; if (!m) continue; m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = un; }
     const add = (b, mat, parent = scene, shadow = true, name = '') => { if (b.empty) return null; const m = new T.Mesh(b.geo(), mat); m.castShadow = shadow; m.receiveShadow = true; m.name = name; parent.add(m); return m; };
     add(stoneB, M.stone, scene, true, 't5-wall-stone'); add(floorB, M.floor, scene, false, 't5-wall-deck'); add(redB, M.red); add(goldB, M.gold, scene, false); add(darkB, M.stoneDark); M.plazaFloor.polygonOffset = true; M.plazaFloor.polygonOffsetFactor = -2; M.plazaFloor.polygonOffsetUnits = -6; add(pavB, M.plazaFloor, scene, false, 't5-plaza-floor'); add(woodB, M.wood);
     add(marbleB, M.marble, scene, true, 't5-marble'); add(plasterB, M.plaster, scene, true, 't5-plaster'); add(granB, M.granite, scene, false, 't5-granite'); add(earthB, M.earth, scene, true, 't5-earth');
@@ -3553,7 +3553,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     
     add(fStone, M.stone, FG, true, 't5-fort-stone'); add(fFloor, M.floor, FG, false); add(fRed, M.red, FG); add(fGold, M.gold, FG, false); add(fWood, M.wood, FG); add(fDark, M.stoneDark, FG);
     add(fPlaster, M.plaster, FG, true, 't5-hall-wall'); add(fMarble, M.marble, FG); add(fDanc, M.dancheong, FG, false); add(fLat, M.lattice2, FG, false);
-    add(fBlack, M.black, FG); add(fKawara, M.roofK, FG); add(fWin, M.jwin, FG, false);
+    add(fBlack, M.black, FG); { const km = M.roofK.clone(); km.onBeforeCompile = M.roofK.onBeforeCompile; if (M.roofK.customProgramCacheKey) km.customProgramCacheKey = M.roofK.customProgramCacheKey; km.polygonOffset = true; km.polygonOffsetFactor = -1; km.polygonOffsetUnits = -3; add(fKawara, km, FG, true, 't6-keep-hafu-kawara'); } // 천수각 박공 기와가 큰 지붕 면 위 0.1m에 거의 나란히 놓여 멀리서 깜빡이던 것 add(fWin, M.jwin, FG, false);
     const roofOf = (list, parent) => {
       const groups = {}; for (const r of list) (groups[r.mat || 'roof'] ||= []).push(r);
       for (const [mk, arr] of Object.entries(groups)) {
@@ -3792,7 +3792,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     built = true;
     scene = new T.Scene();
     scene.fog = new T.Fog(FOG, 8, 300);
-    camera = new T.PerspectiveCamera(61, 1, 0.2, 7000);
+    camera = new T.PerspectiveCamera(61, 1, 0.3, 7000); // (2026-12-13 깜빡임) near 0.2 → 0.3 기본, 바깥에서 카메라가 멀리 있으면 아래에서 0.45까지 올림 (깊이 정밀도 ↑)
     materials(); const sk = skyMesh = sky();
     hemi = new T.HemisphereLight(0xc8d0dc, 0x4a4640, 1.2); scene.add(hemi);
     sun = new T.DirectionalLight(0xeef2f8, 0.55); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
@@ -4525,7 +4525,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const zoom = Math.max(0.65, Math.min(2.2, Number(getZoom?.()) || 1));
       const zf = Math.max(26, Math.min(82, 61 / zoom));
       const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, 0.65 / camera.aspect)) * 180 / Math.PI;
-      if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      // 깊이 정밀도: 실내 · 천수각 층 · 카메라가 벽에 붙어 당겨졌을 때는 0.2, 평소 바깥(카메라 3.7m 뒤)은 0.45 (16비트 깊이 휴대폰에서 겹친 면 깜빡임 절반)
+      const nearW = inRoom || keepFl ? 0.2 : T.MathUtils.clamp(0.2 + (back - 1.4) * 0.11, 0.2, 0.45);
+      if (Math.abs(camera.fov - fov) > 0.01 || Math.abs(camera.near - nearW) > 0.02) { camera.fov = fov; camera.near = nearW; camera.updateProjectionMatrix(); }
     }
     if (ov) { // 안내데스크 지도 보기: 화면 카메라만 목표 위치로 부드럽게 이동
       ovT = Math.min(1, ovT + dt * 1.25); const k = 1 - Math.pow(1 - ovT, 3);

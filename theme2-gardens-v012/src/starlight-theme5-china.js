@@ -628,7 +628,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         for (const t of ts) pts.push([e[0] + (r[0] - e[0]) * t, yAt(t, 1) + (t < 0.24 ? k * 1.0 * Math.pow(1 - Math.max(0, t) / 0.24, 2) : 0), e[1] + (r[1] - e[1]) * t]);
         tube(pts, k * 1.5, k * 1.35, [true, tm < 0.98]);
       }
-      if (tMax > 0.98) {
+      if (tMax > 0.98 && !rf.noRidge) {
         if (rl > 0.05) { tube([[-rl / 2 - k * 0.8, h, 0], [rl / 2 + k * 0.8, h, 0]], k * 1.9, k * 2.3, [true, true]);
           for (const s of [-1, 1]) tube([[s * (rl / 2 + k * 0.3), h - k * 0.4, 0], [s * (rl / 2 + k * 0.55), h + k * 2.4, 0]], k * 2.1, k * 1.6, [true, true]); } // 양 끝 막음(치문 자리)
         else tube([[0, h - k, 0], [0, h + k * 1.6, 0]], k * 2.2, k * 2.2, [true, true]); // 꼭대기 막음
@@ -784,7 +784,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   function plaque(parent, textArr, x, y, z, ry, w, opt = {}) {
     const tx = plaqueTex(textArr, opt); LANG_REDRAW.push(tx.userData.redraw);
-    const m = new T.Mesh(new T.PlaneGeometry(w, w * (opt.h || 256) / (opt.w || 1024)), new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6 }));
+    const m = new T.Mesh(new T.PlaneGeometry(w, w * (opt.h || 256) / (opt.w || 1024)), new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })); // 벽에 붙은 현판: 깊이를 살짝 앞으로 (깜빡임 방지)
     m.position.set(x, y, z); m.rotation.y = ry; parent.add(m); return m;
   }
   // 나무 병풍 그림 (노을 산 + 성벽, 글자 없음)
@@ -820,7 +820,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const ch = 3.25, top = Y + b + ch;
     const colX = [-pw / 2 + 0.3, -pw / 6, pw / 6, pw / 2 - 0.3], colZ = [-pd / 2 + 0.3, pd / 2 - 0.3];
     for (const x of colX) for (const z of colZ) { bx(redB, x, z, tX, 0.3, 0.3, ch, Y + b); bx(goldB, x, z, tX, 0.42, 0.42, 0.14, Y + b); const [wx, wz] = L(x, z); circ(wx, wz, 0.24, top + 0.4); }
-    for (const z of colZ) { bx(redB, 0, z, tX, pw - 0.2, 0.26, 0.42, top - 0.42); bx(dancB, 0, z, tX, pw - 0.2, 0.3, 0.2, top - 0.62); bx(goldB, 0, z, tX, pw - 0.2, 0.28, 0.08, top - 0.5); }
+    for (const z of colZ) { bx(redB, 0, z, tX, pw - 0.2, 0.26, 0.42, top - 0.42); bx(dancB, 0, z, tX, pw - 0.16, 0.34, 0.2, top - 0.62); bx(goldB, 0, z, tX, pw - 0.24, 0.38, 0.08, top - 0.5); } // 단청 띠 앞면이 기둥 앞면(같은 자리)보다 2cm 앞으로 // 끝면이 같은 자리에 겹쳐 깜빡이지 않게 길이 2cm씩 엇갈림 (2026-12-13)
     for (const x of [colX[0], colX[3]]) bx(redB, x, 0, tZ, pd - 0.2, 0.26, 0.42, top - 0.42);
     // 처마 밑 마감 (2026-12-13): 검은 판 대신 기둥머리 금 받침 + 단청 평방(지붕 밑면까지 올라가 벽-지붕 틈을 막음) + 두공 줄
     for (const x of colX) for (const z of colZ) bx(goldB, x, z, tX, 0.38, 0.38, 0.1, top - 0.1);
@@ -831,7 +831,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (const z of colZ) brk(0, z, tX, pw - 0.1); for (const x of [colX[0], colX[3]]) brk(x, 0, tZ, pd - 0.9); }
     roofParts.push({ geo: roofGeo(pw + 2.8, pd + 2.6, 2.7, { ridge: pw - pd + 1.6, lift: 0.75 }), x: cx, y: top + 0.25, z: cz, ry, mat: 'roofG' });
     obsL(-pw / 2 - 1.4, pw / 2 + 1.4, -pd / 2 - 1.3, pd / 2 + 1.3, 1e9, top - 0.2);
-    plaque(G, TXT[kind], 0, b + ch - 0.05 - 0.38, -pd / 2 + 0.12, Math.PI, 2.6, { w: 1024, h: 300, bg: kind === 'desk' ? '#2a2350' : '#3d1d1a' });
+    plaque(G, TXT[kind], 0, b + ch - 0.05 - 0.38, -pd / 2 + 0.08, Math.PI, 2.6, { w: 1024, h: 300, bg: kind === 'desk' ? '#2a2350' : '#3d1d1a' });
     const hitBox = (w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), M.hit); m.position.set(x, y, z); G.add(m); pickables.push({ mesh: m, kind }); };
     // (2026-12-13 태현님 요청) 들어가는 건물: 열린 칸을 붉은 판벽 + 빛 비치는 격자창으로 막고, 앞 가운데 칸에 붉은 두 짝 문(금 문못).
     // 직원 · 카운터 · 진열장은 실내(enterRoom)로 옮김. 건물을 누르거나 앞 버튼(들어가기)을 누르면 실내로
@@ -856,7 +856,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       bx(redB, 0, fz, tX, dw, 0.16, top - 0.42 - (b + dh), Y + b + dh); bx(goldB, 0, fz, tX, dw, 0.22, 0.06, Y + b + dh);
       for (const s of [-1, 1]) bx(redB, s * (leaf + (dw / 2 - leaf) / 2), fz, tX, dw / 2 - leaf, 0.16, dh, Y + b);
       for (const s of [-1, 1]) { const m = new T.Mesh(new T.BoxGeometry(leaf - 0.04, dh - 0.02, 0.1), M.red); m.position.set(s * leaf / 2, b + dh / 2, fz - 0.02); G.add(m);
-        const lp = new T.Mesh(new T.PlaneGeometry(leaf - 0.24, 0.8), pavLatM); lp.position.set(s * leaf / 2, b + dh - 0.62, fz - 0.08); lp.rotation.y = Math.PI; G.add(lp);
+        const lp = new T.Mesh(new T.PlaneGeometry(leaf - 0.24, 0.8), pavLatM); lp.position.set(s * leaf / 2, b + dh - 0.62, fz - 0.1); // 문짝 앞면에서 3cm 띄움 (깜빡임 방지) lp.rotation.y = Math.PI; G.add(lp);
         for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const st = new T.Mesh(new T.SphereGeometry(0.035, 8, 6), M.gold); st.position.set(s * leaf / 2 + (j - 1) * 0.24, b + 0.35 + i * 0.36, fz - 0.08); G.add(st); }
         const rg = new T.Mesh(new T.TorusGeometry(0.075, 0.016, 8, 20), M.gold); rg.position.set(s * 0.14, b + 1.25, fz - 0.09); G.add(rg); }
       const yd = Y + b + dh * 0.62;
@@ -945,6 +945,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 용마루 + 양 끝 치미
   function ridgeDeco(cx, cz, len, y, mat, ry) {
     const B = mat === 'roofB' ? tileBB : tileYB, t = [Math.cos(ry), -Math.sin(ry)];
+    for (let i = roofParts.length - 1; i >= Math.max(0, roofParts.length - 6); i--) { const r = roofParts[i], rf = r.geo.userData?.rf; if (rf && Math.abs(r.x - cx) < 0.5 && Math.abs(r.z - cz) < 0.5) { rf.noRidge = true; break; } } // 자동 용마루와 겹쳐 깜빡이지 않게
     B.box([cx, 0, cz], t, Math.max(0.6, len), 0.55, 0.55, y - 0.25);
     for (const s of [-1, 1]) { const x = cx + t[0] * s * len / 2, z = cz + t[1] * s * len / 2; B.box([x, 0, z], t, 0.7, 0.6, 1.5, y - 0.1); B.box([x - t[0] * s * 0.3, 0, z - t[1] * s * 0.3], t, 0.5, 0.5, 0.6, y + 1.3); }
   }
@@ -1206,8 +1207,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const nx = -tz, nz = tx; obs(Math.min(ax, bx) - Math.abs(nx) * th / 2, Math.max(ax, bx) + Math.abs(nx) * th / 2, Math.min(az, bz) - Math.abs(nz) * th / 2, Math.max(az, bz) + Math.abs(nz) * th / 2, 3.4);
     };
     const [g0, g1] = FC.sideGate;
-    for (const s of [-1, 1]) { const x = s * FC.x; wall(x, FC.z1, x, g1); wall(x, g0, x, FC.z0 + 3.5); }
-    wall(-FC.x + 3.5, FC.z0, -FC.northGate, FC.z0); wall(FC.northGate, FC.z0, FC.x - 3.5, FC.z0);
+    // 담장 끝은 문 기둥 속 5cm 안쪽에서 끝나게 (끝면이 문 기둥 면과 겹쳐 깜빡이지 않게, 2026-12-13)
+    for (const s of [-1, 1]) { const x = s * FC.x; wall(x, FC.z1, x, g1 + 0.05); wall(x, g0 - 0.05, x, FC.z0 + 3.5); }
+    wall(-FC.x + 3.5, FC.z0, -FC.northGate - 0.05, FC.z0); wall(FC.northGate + 0.05, FC.z0, FC.x - 3.5, FC.z0);
     // 옆문 (동 · 서): 문 위 지붕 있는 문루
     for (const s of [-1, 1]) {
       const x = s * FC.x, zc = (g0 + g1) / 2;
@@ -1753,7 +1755,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         const n0 = roofParts.length; roofT5(roofParts, d + 1.6, w + 1.8, i ? 1.15 : 0.95, { ridge: d - 1, lift: 0.55 }, x, y0 + hh, z, 'roofG', 0.12);
         for (let j = n0; j < roofParts.length; j++) roofParts[j].ry = Math.PI / 2;
         // 가는 노란 용마루 + 양 끝 살짝 들린 장식
-        if (i) { const ry = y0 + hh + 1.15, rl = d - 1; tileYB.box([x, 0, z], t, rl, 0.2, 0.2, ry - 0.08); for (const sg of [-1, 1]) { tileYB.box([x, 0, z + sg * rl / 2], t, 0.24, 0.24, 0.42, ry - 0.06); tileYB.box([x, 0, z + sg * (rl / 2 + 0.1)], t, 0.18, 0.18, 0.16, ry + 0.34); } }
+        if (i) { roofParts[n0].geo.userData.rf.noRidge = true; const ry = y0 + hh + 1.15, rl = d - 1; tileYB.box([x, 0, z], t, rl, 0.2, 0.2, ry - 0.08); for (const sg of [-1, 1]) { tileYB.box([x, 0, z + sg * rl / 2], t, 0.24, 0.24, 0.42, ry - 0.06); tileYB.box([x, 0, z + sg * (rl / 2 + 0.1)], t, 0.18, 0.18, 0.16, ry + 0.34); } }
         for (const a of [-1, 1]) for (const b of [-1, 1]) { lanternPts.push({ x: x + a * (w / 2 + 0.55), y: y0 + hh - 0.35, z: z + b * (d / 2 + 0.4), s: 0.45 }); }
       }
       for (const a of [-1, 1]) redB.box([x + a * 1.35, 0, z], t, 5.2, 0.08, 0.08, 2.9 + 0.75);
@@ -1907,7 +1909,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (const s of [-1, 1]) { lanternPts.push({ x: x + s * 3.4, y: 5.2, z: fz + sz * 0.5, s: 1.0 }); glowPts.push(x + s * 3.4, 5.15, fz + sz * 0.6); }
     }
     for (let a = -W / 2 + 0.7; a <= W / 2 - 0.6; a += 1.9) for (const sz of [-1, 1]) stoneB.box([x + a, 0, z + sz * (D / 2 - 0.3)], t0, 1.1, 0.6, 1.4, H);
-    darkB.box([x, 0, z], t0, W + 0.4, D + 0.4, 0.35, H - 0.35);
+    darkB.box([x, 0, z], t0, W + 0.4, D + 0.4, 0.37, H - 0.35); // 성문 돌 윗면보다 2cm 위 (같은 높이 겹침 방지)
     hall(x, z, 19, 8, 4.4, H, { double: true, mat: 'roofG', over: 2.6, h1: 2.6, dh: 2.6, h2: 4.6, lift: 1.3, bay: 3.8 });
     obs(x - W / 2, x + W / 2, z - D / 2, z + D / 2, 40);
     tw.top = H; tw.y = C.wallH;
@@ -2198,7 +2200,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const tall = (x, z, r0, r1, h, seg) => { const m = meshAdd(new T.CylinderGeometry(r1, r0, h, seg, 1, true), glassMat(seg, Math.round(h / 16)), x, h / 2 - 0.1, z, scene, false); m.rotation.y = 0.3; return m; };
       tall(150, -330, 22, 12, 236, 9); meshAdd(new T.ConeGeometry(12, 18, 9), M.concrete, 150, 236 + 9, -330, scene, false);
       for (let k = 0; k < 9; k++) { const s = 1 - k * 0.09; gbox(90, -372, 34 * s, 34 * s, 22, k * 22); } meshAdd(new T.ConeGeometry(5, 26, 8), M.gold, 90, 9 * 22 + 13, -372, scene, false);
-      { const x = 128, z = -405, w = 40, d = 30, h = 210; gbox(x, z, w, d, h - 34, 0); for (const s of [-1, 1]) gbox(x + s * (w / 2 - 5), z, 10, d, 34, h - 34); gbox(x, z, w, d, 8, h - 8); }
+      { const x = 128, z = -405, w = 40, d = 30, h = 210; gbox(x, z, w, d, h - 34, 0); for (const s of [-1, 1]) gbox(x + s * (w / 2 - 5), z, 10, d, 34, h - 34); gbox(x, z, w + 0.6, d + 0.6, 8.3, h - 8); } // 위 판을 기둥보다 30cm 크게 (같은 면 겹침 → 먼 거리 깜빡임 방지)
       const gl = []; for (const [x, z, h] of [[150, -330, 236], [90, -372, 198], [128, -405, 210]]) for (let y = 30; y < h; y += 30) gl.push(x, y, z + 24);
       const p = glowPoints(gl, 7, scene, 't5-pudong-glow'); if (p) p.material.color.setHex(0xa8d0ff);
     }
@@ -3374,7 +3376,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     built = true;
     scene = new T.Scene();
     scene.fog = new T.Fog(FOG, 300, 3200);
-    camera = new T.PerspectiveCamera(61, 1, 0.2, 7000);
+    camera = new T.PerspectiveCamera(61, 1, 0.3, 7000); // near 0.2 → 0.3: 깊이 정밀도 1.5배 (먼 곳 겹친 면 깜빡임 줄임). 실내 · 계단 · 벽 앞 잘림 없음 확인 (2026-12-13)
     materials(); const sk = skyMesh = sky();
     hemi = new T.HemisphereLight(0x7a8cc0, 0x2c2824, 0.95); scene.add(hemi);
     sun = new T.DirectionalLight(0xb8c8f2, 1.15); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
@@ -3389,7 +3391,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   // 빛 방향은 하늘의 해보다 조금 높게
   const LIGHT_DIR = new T.Vector3(0.48, 0.62, 0.62).normalize();
-  function placeSun(px, pz) { const sx = Math.round(px / 4) * 4, sz = Math.round(pz / 4) * 4, sy = Math.round(player.y / 4) * 4; sun.target.position.set(sx, sy, sz); sun.position.set(sx + LIGHT_DIR.x * 180, sy + LIGHT_DIR.y * 180, sz + LIGHT_DIR.z * 180); sun.target.updateMatrixWorld(); }
+  // 그림자 카메라를 그림자 텍셀(96m / 1536 = 6.25cm) 단위로 맞춰 옮김 → 4m마다 옮길 때 그림자 가장자리가 출렁이지(떨리지) 않게 (2026-12-13)
+  const SH_X = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), LIGHT_DIR).normalize(), SH_Y = new T.Vector3().crossVectors(LIGHT_DIR, SH_X), SH_TX = 96 / 1536;
+  let sunKey = '';
+  function placeSun(px, pz) { const sx = Math.round(px / 4) * 4, sz = Math.round(pz / 4) * 4, sy = Math.round(player.y / 4) * 4; sunKey = sx + ',' + sy + ',' + sz;
+    const p = new T.Vector3(sx, sy, sz), a = Math.round(p.dot(SH_X) / SH_TX) * SH_TX, b = Math.round(p.dot(SH_Y) / SH_TX) * SH_TX, c = p.dot(LIGHT_DIR);
+    p.copy(SH_X).multiplyScalar(a).addScaledVector(SH_Y, b).addScaledVector(LIGHT_DIR, c);
+    sun.target.position.copy(p); sun.position.copy(p).addScaledVector(LIGHT_DIR, 180); sun.target.updateMatrixWorld(); }
 
   // ---------- 높이 · 충돌 ----------
   const inRect = (x, z, r, x0, x1, z0, z1) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r;
@@ -4873,9 +4881,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         for (const [w, d, x, z] of [[W, z0 + D / 2, 0, (z0 - D / 2) / 2], [W, D / 2 - z1, 0, (z1 + D / 2) / 2], [x0 + W / 2, hs, (x0 - W / 2) / 2, hz], [W / 2 - x1, hs, (x1 + W / 2) / 2, hz]]) { const ce = plane(G, w, d, opt.ceil, x, H, z, Math.PI / 2); setUV(ce, w / 1.6, d / 1.6); } }
       for (const [w, x, z, ry] of [[W, 0, -D / 2, 0], [W, 0, D / 2, Math.PI], [D, -W / 2, 0, Math.PI / 2], [D, W / 2, 0, -Math.PI / 2]]) {
         plane(G, w, H, opt.wall, x, H / 2, z, 0, ry); // 위 벽
-        const dado = new T.Mesh(new T.BoxGeometry(w, 1.0, 0.08), opt.dado); dado.position.set(x + Math.sin(ry) * 0.04, 0.5, z + Math.cos(ry) * 0.04); dado.rotation.y = ry; G.add(dado);
-        const tr = new T.Mesh(new T.BoxGeometry(w, 0.06, 0.12), Mm.gold); tr.position.set(x + Math.sin(ry) * 0.06, 1.03, z + Math.cos(ry) * 0.06); tr.rotation.y = ry; G.add(tr);
-        const bm = new T.Mesh(new T.BoxGeometry(w, 0.5, 0.3), Mm.beam); bm.position.set(x + Math.sin(ry) * 0.15, H - 0.25, z + Math.cos(ry) * 0.15); bm.rotation.y = ry; setUV(bm, w / 4, 1); G.add(bm);
+        const sw = Math.abs(Math.sin(ry)) > 0.5; // 옆벽: 모서리에서 앞 · 뒷벽 띠와 겹치지 않게 두께만큼 짧게 (모서리 깜빡임 방지, 2026-12-13)
+        const dado = new T.Mesh(new T.BoxGeometry(sw ? w - 0.16 : w, 1.0, 0.08), opt.dado); dado.position.set(x + Math.sin(ry) * 0.04, 0.5, z + Math.cos(ry) * 0.04); dado.rotation.y = ry; G.add(dado);
+        const tr = new T.Mesh(new T.BoxGeometry(sw ? w - 0.24 : w, 0.06, 0.12), Mm.gold); tr.position.set(x + Math.sin(ry) * 0.06, 1.03, z + Math.cos(ry) * 0.06); tr.rotation.y = ry; G.add(tr);
+        const bm = new T.Mesh(new T.BoxGeometry(sw ? w - 0.6 : w, 0.5, 0.3), Mm.beam); bm.position.set(x + Math.sin(ry) * 0.15, H - 0.25, z + Math.cos(ry) * 0.15); bm.rotation.y = ry; setUV(bm, w / 4, 1); G.add(bm);
       }
       // 붉은 옻칠 기둥 (금 받침 · 금 주두)
       for (const [x, z] of opt.cols) { cyl(G, 0.22, 0.24, H - 0.5, 20, Mm.red, x, 0.18, z); cyl(G, 0.34, 0.36, 0.18, 20, Mm.stone, x, 0, z); cyl(G, 0.27, 0.25, 0.14, 20, Mm.gold, x, H - 0.66, z); cyl(G, 0.25, 0.25, 0.05, 20, Mm.gold, x, 0.18, z); r.rects.push([x - 0.36, x + 0.36, z - 0.36, z + 0.36]); }
@@ -5032,9 +5041,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       // 진열 순서 = 장난감이 놓이는 순서: 가운데 독립 유리관 → 좌우 유리 진열장. 뒤 큰 다보각은 장식 전용
       vitrine(-2.45, 0.05, 0.28); vitrine(2.45, 0.05, -0.28); // 입장 화면(휴대폰 세로 포함)에서 양쪽 유리관이 보이게 안쪽으로
       const ROWS = [[0.22, 0.5, 0.78], [0.33, 0.62], [0.18, 0.45, 0.72], [0.3, 0.55, 0.8]];
-      duobao(-W / 2 + 0.3, -3.0, Math.PI / 2, 3.6, 3.1, [[0.5], [0.33, 0.68], [0.5], [0.4]], true);
-      duobao(W / 2 - 0.3, -3.0, -Math.PI / 2, 3.6, 3.1, [[0.5], [0.33, 0.68], [0.5], [0.4]], true);
-      duobao(0, -D / 2 + 0.3, 0, 8.0, 3.3, ROWS);
+      // 벽에서 40cm (뒷판 · 선반이 벽의 금 띠 · 벽면과 겹쳐 깜빡이지 않게, 2026-12-13)
+      duobao(-W / 2 + 0.4, -3.0, Math.PI / 2, 3.6, 3.1, [[0.5], [0.33, 0.68], [0.5], [0.4]], true);
+      duobao(W / 2 - 0.4, -3.0, -Math.PI / 2, 3.6, 3.1, [[0.5], [0.33, 0.68], [0.5], [0.4]], true);
+      duobao(0, -D / 2 + 0.4, 0, 8.0, 3.3, ROWS);
       // 작업대: 자단 긴 탁자 + 붓걸이 · 벼루 · 비단 두루마리 · 도자 그릇 · 점토 인형
       const bz = -1.4;
       box(G, 3.8, 0.08, 1.2, Mm.zitan, 0, 0.86, bz); box(G, 3.86, 0.025, 1.26, Mm.gold, 0, 0.94, bz);
@@ -5170,7 +5180,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     facBarSet(facNear());
     showTick();
     { const li = langIdx(); if (li !== lastLang) { if (lastLang >= 0) for (const f of LANG_REDRAW) { try { f(); } catch (e) { void e; } } lastLang = li; t5Fonts(); } }
-    if (sun.target.position.x !== Math.round(player.x / 4) * 4 || sun.target.position.z !== Math.round(player.z / 4) * 4 || sun.target.position.y !== Math.round(player.y / 4) * 4) placeSun(player.x, player.z);
+    if (sunKey !== Math.round(player.x / 4) * 4 + ',' + Math.round(player.y / 4) * 4 + ',' + Math.round(player.z / 4) * 4) { placeSun(player.x, player.z); renderer.shadowMap.needsUpdate = true; }
     { shadowTick++; const mv = Math.abs(player.x - shX) + Math.abs(player.z - shZ) + Math.abs(player.y - shY) > 0.005;
       if (mv ? shadowTick % 2 === 0 : shadowTick % 30 === 0) { renderer.shadowMap.needsUpdate = true; shX = player.x; shZ = player.z; shY = player.y; } }
     renderer.render(scene, camera);

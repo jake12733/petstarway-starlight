@@ -578,7 +578,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   }
   function corridor(sx) { // 행각: 안쪽 기둥 줄 + 추모 칸 벽 + 지붕
     const C = P.corridor, len = C.zS - C.zN;
-    for (let i = 0; i < 4; i++) place('corridor', { x: sx * (C.xIn - 0.3 + 2.5), y: 0, z: C.zS - (i + 0.5) * len / 4, s: 1, ry: sx < 0 ? Math.PI / 2 : -Math.PI / 2 });
+    for (let i = 0; i < 4; i++) place('corridor', { x: sx * (C.xIn - 0.3 + 2.5), y: (i % 2) * 0.012, z: C.zS - (i + 0.5) * len / 4, s: 1, ry: sx < 0 ? Math.PI / 2 : -Math.PI / 2 }); // (2026-12-13 깜빡임 점검) 회랑 모델 4칸이 이음매에서 0.2m 겹침 → 한 칸 건너 1.2cm 올려 겹친 바닥·지붕이 번갈아 깜빡이지 않게
     inCat('corridor', () => corridorShell(sx));
     corridorNiches(sx);
   }
@@ -894,13 +894,13 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
         ring(OW, OH, MOLD * 0.3, 0.03, 0.15, gD);
         ring(OW - MOLD * 0.5, OH - MOLD * 0.5, MOLD * 0.62, 0.03, 0.12, gB);
         ring(PW + 2 * MAT + 0.04, PHh + 2 * MAT + 0.04, 0.025, 0.03, 0.13, gD);
-        { const [a, b] = L(0.03, 0.04); B(cx - PW / 2 - MAT, cx + PW / 2 + MAT, a, b, fY - PHh / 2 - MAT, fY + PHh / 2 + MAT, matC); }
+        { const [a, b] = L(0.03, 0.05); B(cx - PW / 2 - MAT, cx + PW / 2 + MAT, a, b, fY - PHh / 2 - MAT, fY + PHh / 2 + MAT, matC); } // (2026-12-13 깜빡임 점검) 바탕 · 그림 사이를 2cm로 벌림 (멀리서 겹쳐 깜빡이던 것)
         const fn = typeof k === 'number' ? 'hanbok-pet-' + k + '.jpg' : k, url0 = (globalThis.__glbMap || {})[fn] || assetBase + 'theme3/tex/' + fn;
         const pmat = new T.MeshStandardMaterial({ color: 0xe9dcc2, roughness: 0.65 });
         const ld = (u, n) => loader0.load(u, (tx) => { tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; pmat.map = tx; pmat.emissive.set(0xffffff); pmat.emissiveMap = tx; pmat.emissiveIntensity = 0.14; pmat.color.set(0xffffff); pmat.needsUpdate = true; }, undefined, () => { if (n < 4) setTimeout(() => ld(url0 + (url0.includes('?') ? '&' : '?') + 'r=' + Date.now(), n + 1), 1200 * (n + 1)); });
         ld(url0, 0);
         const m = new T.Mesh(new T.PlaneGeometry(PW, PHh), pmat);
-        m.position.set(cx, fY, Z(wl + s * 0.045)); m.rotation.y = face; P0.add(m);
+        m.position.set(cx, fY, Z(wl + s * 0.07)); m.rotation.y = face; P0.add(m);
         // 액자등 (놋쇠 막대 + 따뜻한 빛)
         if (op.lamp !== false) { const [a, b] = L(0.03, 0.2); B(cx - 0.015, cx + 0.015, a, b, fY + OH / 2 + 0.08, fY + OH / 2 + 0.11, brass); }
         if (op.lamp !== false) { const [a, b] = L(0.17, 0.25); B(cx - OW * 0.3, cx + OW * 0.3, a, b, fY + OH / 2 + 0.06, fY + OH / 2 + 0.12, brass); B(cx - OW * 0.28, cx + OW * 0.28, a, b, fY + OH / 2 + 0.05, fY + OH / 2 + 0.06, lampM); }
@@ -918,8 +918,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       // 비단 러너
       { const rt = canvasTex(128, 512, (g, w, h) => { g.fillStyle = '#7a1f2b'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d9b25a'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.lineWidth = 2; g.strokeRect(20, 20, w - 40, h - 40);
           g.fillStyle = 'rgba(217,178,90,.6)'; for (let y = 56; y < h - 40; y += 56) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 6 : 14; g.lineTo(w / 2 + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); } });
-        const rm = new T.MeshStandardMaterial({ map: rt, roughness: 0.8 });
-        B(-0.34, 0.34, lB - 1.225, lB - 0.6, top, top + 0.006, rm); B(-0.34, 0.34, lB - 1.237, lB - 1.227, F1 + 0.42, top + 0.006, rm); }
+        const rm = new T.MeshStandardMaterial({ map: rt, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }); // (2026-12-13 깜빡임 점검) 추모단 면에 바짝 붙은 러너 → 앞으로 당겨 그림 + 1.2cm 띄움
+        B(-0.34, 0.34, lB - 1.232, lB - 0.6, top, top + 0.012, rm); B(-0.34, 0.34, lB - 1.252, lB - 1.234, F1 + 0.42, top + 0.012, rm); }
       // 놋쇠 촛대 + 흔들리는 불꽃
       const flameGeo = new T.LatheGeometry([[0, 0], [0.011, 0.007], [0.016, 0.02], [0.012, 0.036], [0.005, 0.052], [0, 0.064]].map(([r, y]) => new T.Vector2(r, y)), 16);
       const coreGeo = flameGeo.clone(); coreGeo.scale(0.5, 0.55, 0.5);
@@ -1106,7 +1106,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     built = true;
     scene = new T.Scene();
     scene.fog = new T.Fog(0xe9dccb, 120, 520);
-    camera = new T.PerspectiveCamera(61, 1, 0.1, 1600);
+    camera = new T.PerspectiveCamera(61, 1, 0.25, 1600); // (2026-12-13 깜빡임 점검) near 0.1 → 0.25: 먼 건물 깊이 정밀도 2.5배
     mats();
     sky(); loadMap(); try { skyBoards3(); } catch (e) { console.warn('[theme3] sky boards', e); }
     try { const es = new T.Scene(); const sk = scene.children.find((o) => o.renderOrder === -10); if (sk) es.add(sk.clone()); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.35; pm.dispose(); } catch (e) { console.warn('[theme3] env', e); }
@@ -1228,6 +1228,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
         if (m.map && (m.alphaTest > 0 || m.transparent)) { m.alphaTest = 0.35; m.alphaToCoverage = true; m.transparent = false; m.depthWrite = true; m.side = T.DoubleSide; } // 잎·꽃 카드
         if (cfg.glow && m.map) { m.emissive = new T.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = cfg.glow; }
         if (!m.map && cfg.tint) tintByHeight(mesh.geometry, cfg.tint, m); // 텍스처 없이 온 모델: 높이별 색
+        if (m.name === 'hk_dan') { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; }
+        if (m.name === 'hk_plaster') { m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 2; } // 회벽은 바탕면 → 같은 면에 붙은 붉은 인방·기둥(hk_woodred)이 앞에 오게 (회랑 모델 안 겹친 면) // (2026-12-13 깜빡임 점검) 정전 단청 띠가 같은 면의 널판(hk_plank)과 겹쳐 깜빡임 → 단청이 앞에 오게
         m.needsUpdate = true;
       }
       const im = new T.InstancedMesh(mesh.geometry, mesh.material, list.length);

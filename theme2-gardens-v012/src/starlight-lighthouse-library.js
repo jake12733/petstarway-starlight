@@ -12,11 +12,11 @@ import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261213s15';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261213d3';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261213pf3';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261213r3';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261213r3';
-import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261213s27'; // 테마7 싱가포르 명소 정원 (2026-12-13)
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261213d4';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261213pf4';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261213r4';
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261213r4';
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261213s28'; // 테마7 싱가포르 명소 정원 (2026-12-13)
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
 // 자리 등록 항목만 보이게 (2026-12-13 태현님 요청, 1층 ~ 테마7 공통). 화면이 닫히면 그대로 돌아옴.
@@ -756,7 +756,7 @@ if (uHoleOn > 0.5) {
     scene = new T.Scene();
     scene.background = new T.Color(0xf2a98e);
     scene.fog = new T.Fog(0xf0ae9c, 140, 560);
-    camera = new T.PerspectiveCamera(61, 1, 0.1, 1400);
+    camera = new T.PerspectiveCamera(61, 1, 0.2, 1400); // 2026-12-14 near 0.1→0.2: 중원거리 겹친 면 깜빡임 줄임 (0.75 안쪽은 가림 구멍이 어차피 지움)
     try { buildSkyBoards(); } catch (e) { console.warn('[theme2] sky boards', e); }
     const tex = (c, rx = 1, ry = 1) => {
       const t = new T.CanvasTexture(c);
@@ -2775,9 +2775,13 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     shopStaff?.update(dt, 0, 0, t);
     if (inside === 'desk' && !staffWelcomed2 && Math.hypot(player.x - (-25), player.z - (-1.6)) < 0.9 && !document.querySelector('dialog[open]')) { staffWelcomed2 = true; guide(); }
     if (sunShadow) {
-      const snap = (v) => Math.round(v / 0.5) * 0.5;
+      // 2026-12-14 걸을 때 그림자 떨림 방지: 해 방향 기준 그림자 텍셀 단위로 맞춤 (기존: 월드 0.5m 단위라 0.5m마다 그림자 가장자리가 출렁임)
       const fx = pick2.open ? 0 : player.x, fy = pick2.open ? floorY(pick2.level) : player.y, fz = pick2.open ? 0 : player.z;
-      const tx = snap(fx), ty = fy, tz = snap(fz);
+      const SZ = SUN_SHADOW_DIR, sxL = Math.hypot(SZ.z, SZ.x) || 1, ax = SZ.z / sxL, az = -SZ.x / sxL; // x축 = up × z
+      const bx = SZ.y * az, by = SZ.z * ax - SZ.x * az, bz = -SZ.y * ax; // y축 = z × x
+      const tex = (2 * SHADOW_HALF) / (sunShadow.shadow.mapSize.x || 2048);
+      const pa = Math.round((fx * ax + fz * az) / tex) * tex, pb = Math.round((fx * bx + fy * by + fz * bz) / tex) * tex, pc = fx * SZ.x + fy * SZ.y + fz * SZ.z;
+      const tx = ax * pa + bx * pb + SZ.x * pc, ty = by * pb + SZ.y * pc, tz = az * pa + bz * pb + SZ.z * pc;
       sunShadow.target.position.set(tx, ty, tz);
       sunShadow.position.set(tx + SUN_SHADOW_DIR.x * 140, ty + SUN_SHADOW_DIR.y * 140, tz + SUN_SHADOW_DIR.z * 140);
       sunShadow.target.updateMatrixWorld();

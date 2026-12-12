@@ -1535,6 +1535,7 @@ const SIGNS = {
     for (const [name, at] of Object.entries(g.attributes)) { const n = at.itemSize, arr = new at.array.constructor(keep.length * 3 * n); keep.forEach((i, k) => { for (let j = 0; j < 3 * n; j++) arr[k * 3 * n + j] = at.array[i * n + j]; }); ng.setAttribute(name, new T.BufferAttribute(arr, n, at.normalized)); }
     ng.computeBoundingBox(); ng.computeBoundingSphere(); o.geometry = ng; g0.dispose(); if (g !== g0) g.dispose();
   }
+
   function loadMap() {
     modelState.map = 'loading';
     new GLTFLoader(LM).load(glbUrl(`map-${U.ver}.glb`), (g) => {
@@ -1553,6 +1554,10 @@ const SIGNS = {
       // 2026-12-11 깜빡임: 전광판(LED_)은 건물 벽에서 2cm만 떠 있어서 멀리서 보면 벽과 번갈아 보이며 줄무늬로 깜빡였음 → leds()에서 polygonOffset으로 항상 앞에 그림.
       // 바닥 T4_ground_1 · _2 는 연석 옆면이 같은 평면에 겹쳐 있어 위쪽 포장(_2)이 항상 이기게 함.
       if (o.name === 'T4_ground_2' && o.material) { o.material = o.material.clone(); o.material.polygonOffset = true; o.material.polygonOffsetFactor = -1; o.material.polygonOffsetUnits = -2; }
+      // 2026-12-13 깜빡임 점검: 바닷가 연석 띠(_8) 윗면이 바닥(_1)과 같은 높이(y 0)라 산책로 가장자리가 줄무늬로 깜빡였음 → 연석이 이기게. 백악관 실내 벽지(_8)도 바깥 껍데기 안쪽 면과 3.5cm라 먼 끝벽이 깜빡여 실내 벽이 이기게 (둘 다 바깥쪽 면만 그리는 재질이라 밖에서는 영향 없음)
+      if ((o.name === 'T4_ground_8' || o.name === 'T4_whitehouse_8') && o.material && !Array.isArray(o.material)) { const w8 = o.name === 'T4_whitehouse_8'; o.material = o.material.clone(); o.material.polygonOffset = true; o.material.polygonOffsetFactor = w8 ? -0.5 : -1; o.material.polygonOffsetUnits = w8 ? 0 : -2; } // 벽지는 기울기 몫만 살짝(-0.5): 더 세게 당기면 벽 앞 소품 · 액자와 다시 다툼
+      // 껍데기(_1)는 반대로 살짝 뒤로 밀어 둠: 안쪽 면은 벽지 뒤로, 바깥 면에 붙은 코니스 · 기둥 장식(_2)이 늘 앞에 보이게
+      if (o.name === 'T4_whitehouse_1' && o.material && !Array.isArray(o.material)) { o.material = o.material.clone(); o.material.polygonOffset = true; o.material.polygonOffsetFactor = 1; o.material.polygonOffsetUnits = 2; }
         if (/T4_towers/.test(o.name)) o.castShadow = false;
         // 분수 자리의 둥근 받침은 새 분수가 대신함 (2026-12-09)
         if (/T4_ground/.test(o.name)) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2; if (bb.max.x - bb.min.x < 8 && bb.max.z - bb.min.z < 8 && Math.abs(cx - U.fountain.x) < 1 && Math.abs(cz - U.fountain.z) < 1) o.visible = false; }
@@ -2557,7 +2562,7 @@ const SIGNS = {
     built = true;
     scene = new T.Scene();
     scene.fog = new T.Fog(0x161b38, 170, 1050);
-    camera = new T.PerspectiveCamera(61, 1, 0.1, 2400);
+    camera = new T.PerspectiveCamera(61, 1, 0.2, 2400); // near 0.1 → 0.2 (2026-12-13 깜빡임 점검: 먼 겹친 면 깊이 정밀도 2배)
     materials(); sky();
     hemi = new T.HemisphereLight(0x6a7bc0, 0x2a2430, 0.62); scene.add(hemi);
     sun = new T.DirectionalLight(0xa8bcff, 0.85); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
@@ -2570,7 +2575,9 @@ const SIGNS = {
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     if (nickname) { playerTag = nameSprite(() => nickname()); visitor.g.add(playerTag); }
   }
-  function placeSun(px, pz) { const sx = Math.round(px / 4) * 4, sz = Math.round(pz / 4) * 4; sun.target.position.set(sx, 0, sz); sun.position.set(sx + 34, 62, sz + 40); sun.target.updateMatrixWorld(); }
+  // 그림자 중심을 그림자 지도 한 칸(텍셀) 단위로 맞춤 → 4m마다 중심이 옮겨질 때 그림자 가장자리가 반 칸씩 밀려 '떨리던' 것 줄임 (2026-12-13)
+  const sunQ = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(new T.Vector3(34, 62, 40), new T.Vector3(0, 0, 0), new T.Vector3(0, 1, 0))), sunQi = sunQ.clone().invert(), sunV = new T.Vector3();
+  function placeSun(px, pz) { const sx = Math.round(px / 4) * 4, sz = Math.round(pz / 4) * 4, sc = sun.shadow.camera, tx = (sc.right - sc.left) / sun.shadow.mapSize.x; sunV.set(sx, 0, sz).applyQuaternion(sunQi); sunV.x = Math.round(sunV.x / tx) * tx; sunV.y = Math.round(sunV.y / tx) * tx; sunV.applyQuaternion(sunQ); sun.target.position.copy(sunV); sun.position.set(sunV.x + 34, sunV.y + 62, sunV.z + 40); sun.target.updateMatrixWorld(); }
 
   function whereName() {
     if (inPH(player.x, player.z)) { const w = phWing(player.x - PHL.x, player.z - PHL.z, 0); return w ? `${wherePrefix} · 펜타곤 봉안당 ${w.side}관` : `${wherePrefix} · 펜타곤 명예의 전당`; }
@@ -2669,7 +2676,7 @@ const SIGNS = {
     } finally { holdRender = false; }
   }
 
-  let shadowTick = 0, shX = 0, shZ = 0, shY = 0, camBack = 3.725;
+  let shadowTick = 0, shX = 0, shZ = 0, shY = 0, camBack = 3.725, sunKey = '';
   const SLIDE_A = [0.26, -0.26, 0.52, -0.52, 0.79, -0.79, 1.05, -1.05, 1.31, -1.31];
   function render(dt, now) {
     if (!built || holdRender) return;
@@ -2750,7 +2757,7 @@ const SIGNS = {
     // 전광판: 홍보 그림 · 영상 갱신 (ledUpdate)
     if (ledCanvases.length && !phInside) ledUpdate(t);
     const fl = 0.85 + Math.sin(t * 2.1) * 0.08; for (const l of lightsInside) l.intensity = 40 * fl; if (pgDoorLit && !phInside && lightsInside.length) lightsInside[lightsInside.length - 1].intensity = 5 * fl; // 문 앞 빌린 등은 은은하게
-    if (sun.target.position.x !== Math.round(player.x / 4) * 4 || sun.target.position.z !== Math.round(player.z / 4) * 4) placeSun(player.x, player.z);
+    { const kx = Math.round(player.x / 4) * 4, kz = Math.round(player.z / 4) * 4; if (sunKey !== kx + ',' + kz) { sunKey = kx + ',' + kz; placeSun(player.x, player.z); } }
     if (sea) sea.material.uniforms.time.value = t * 0.5;
     waveFlag(t);
     { const b = (Math.sin(t * 3) > 0.2) ? 1 : 0.15; for (const r of beacons) r.material.opacity = b; }

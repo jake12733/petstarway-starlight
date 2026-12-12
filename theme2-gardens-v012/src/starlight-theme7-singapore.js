@@ -1201,7 +1201,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 지붕 (낮은 테라코타 모임지붕) · 지붕 아래 막기
     PS.roofs.push({ geo: roofGeo(pw + 1.5, pd + 1.5, 2.1, { ridge: pw - pd + 0.6, lift: 0.12 }), x: cx, y: yTop - 0.02, z: cz, ry, mat: 'roofK' });
     // (2026-12-15 마감 점검) 처마 끝 흰 띠 + 처마 밑판: 얇은 기와 한 장 밑(검은 띠)이 보이던 것 정리
-    { const ew = pw + 1.5, ed = pd + 1.5, fh = 0.17, fy = yTop - 0.02 - fh + 0.015; for (const s of [-1, 1]) { lbox(lw, 0, s * (ed / 2 - 0.05), ew, 0.1, fh, fy); zbox(lw, s * (ew / 2 - 0.05), 0, ed - 0.2, 0.1, fh, fy); } }
+    { const ew = pw + 1.5, ed = pd + 1.5, fh = 0.17, fy = yTop - 0.02 - fh - 0.004; for (const s of [-1, 1]) { lbox(lw, 0, s * (ed / 2 - 0.05), ew, 0.1, fh, fy); zbox(lw, s * (ew / 2 - 0.05), 0, ed - 0.2, 0.1, fh, fy); } }
     PS.roofs.push({ geo: roofGeo(pw + 1.5, pd + 1.5, 2.1, { ridge: pw - pd + 0.6, lift: 0.12 }), x: cx, y: yTop - 0.17, z: cz, ry, mat: 'soffitW' });
     obsL(-pw / 2 - 0.9, pw / 2 + 0.9, -pd / 2 - 0.9, pd / 2 + 0.9, 1e9, top - 0.2);
     // 앞 곡선 박공 (흰 테두리 + 파스텔 안판) · 간판 · 금 별 메달 · 앞 화분 2개 — 재질이 준비된 뒤(sgFinish 전 finishBuilders)에 만듦
@@ -3297,7 +3297,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const T0 = 0.6, yb = -0.4, H = top - yb;
     const wall = (ax, az, bx, bz, nx, nz) => { // a→b 를 따라, 바깥 법선 (nx, nz)
       const Lw = Math.hypot(bx - ax, bz - az); if (Lw < 0.2) return; const dx = (bx - ax) / Lw, dz = (bz - az) / Lw, cx = (ax + bx) / 2 - nx * T0 / 2, czz = (az + bz) / 2 - nz * T0 / 2;
-      navyB.box([cx, 0, czz], [dx, dz], Lw, T0, H, yb);
+      navyB.box([cx, 0, czz], [dx, dz], Lw, T0, H - 0.03, yb); // (2026-12-16) 위 마당 대리석과 같은 높이 겹침(깜빡임) 없앰
       const fx = (ax + bx) / 2 + nx * 0.03, fz = (az + bz) / 2 + nz * 0.03;
       for (const y of [0.55, top - 0.75]) gtB.box([fx, 0, fz], [dx, dz], Lw, 0.07, 0.09, y);
       gtB.box([(ax + bx) / 2 + nx * 0.06, 0, (az + bz) / 2 + nz * 0.06], [dx, dz], Lw + 0.14, 0.16, 0.12, top - 0.06);
@@ -5760,7 +5760,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 붉은 기와 모임지붕 + 지붕창
     roofParts.push({ geo: roofGeo(W + 2.2, D + 2.2, 4.2, { ridge: W - D, lift: 0.05 }), x: P.x, y: HT + 0.4, z: P.z, ry: F.ry, mat: 'roofRF' });
     // (2026-12-15 마감 점검) 처마 끝 흰 띠 + 처마 밑판
-    { const ew = W + 2.2, ed = D + 2.2, fh = 0.24, fy = HT + 0.4 - fh + 0.012; for (const s of [-1, 1]) { lmBox(F, plasterB, 0, s * (ed / 2 - 0.06), ew, 0.12, fh, fy); lmBox(F, plasterB, s * (ew / 2 - 0.06), 0, 0.12, ed - 0.24, fh, fy); } }
+    { const ew = W + 2.2, ed = D + 2.2, fh = 0.24, fy = HT + 0.4 - fh - 0.004; for (const s of [-1, 1]) { lmBox(F, plasterB, 0, s * (ed / 2 - 0.06), ew, 0.12, fh, fy); lmBox(F, plasterB, s * (ew / 2 - 0.06), 0, 0.12, ed - 0.24, fh, fy); } }
     roofParts.push({ geo: roofGeo(W + 2.2, D + 2.2, 4.2, { ridge: W - D, lift: 0.05 }), x: P.x, y: HT + 0.17, z: P.z, ry: F.ry, mat: 'soffitW' });
     // 앞 베란다 (1층 흰 아치 기둥 줄)
     const vz = -D / 2 - 1.6;
@@ -7119,6 +7119,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     finishBuilders();
     sgFinish();
     sgGlassRail();
+    // (2026-12-16 깜빡임 정리) 벽 · 돌에 붙은 창 · 금 띠 · 간판 · 벽화 · 액자는 깊이를 살짝 앞으로 당김 (멀리서 겹친 면이 번갈아 보이던 깜빡임)
+    try { const po = (m) => { for (const q of Array.isArray(m) ? m : [m]) { if (!q || q.polygonOffset || q.transparent) continue; q.polygonOffset = true; q.polygonOffsetFactor = -1; q.polygonOffsetUnits = -4; } }, own = new Map(); // 같이 쓰는 재질(회벽 등)은 복제해서 장식에만 적용
+      for (const k of ['jwin', 'sgGold', 'sgLed']) po(M[k]);
+      const re = /-win$|-plaque$|-door$|-mural$|-stained$|-fanlight$|-band$|^t7-mus-(frame|art|batik|compass|star)|^t7-mbs-trim$|^t7-pav-(tile|gold)$|^t7-dome-steel$|^t7-ship-(led|stern-(window|name|gold)|sign|mural)$/;
+      scene.traverse((o) => { if (!o.isMesh || !re.test(o.name) || Array.isArray(o.material) || !o.material || o.material.transparent) return; const m = o.material; if (!own.has(m)) own.set(m, m.polygonOffset ? m : m.clone()); o.material = own.get(m); po(o.material); }); } catch (e) { console.warn('[theme7] zfix', e); }
     try { trees(); } catch (e) { console.warn('[theme7] trees', e); }
     try { palmBuild(); } catch (e) { console.warn('[theme7] palms', e); }
     try { ambient(); } catch (e) { console.warn('[theme7] ambient', e); }
@@ -7140,7 +7145,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     built = true;
     scene = new T.Scene();
     scene.fog = new T.Fog(FOG, 40, 760);
-    camera = new T.PerspectiveCamera(61, 1, 0.2, 7000);
+    camera = new T.PerspectiveCamera(61, 1, 0.3, 7000); // (2026-12-16 깜빡임 정리) near 0.2 → 0.3: 먼 겹친 면 깊이 정밀도 1.5배 (실내 · 승선교 · 계단 · 좁은 길 잘림 없음 확인)
     materials(); const sk = skyMesh = sky();
     hemi = new T.HemisphereLight(0x8a9ad0, 0x3a3028, 0.62); scene.add(hemi);
     sun = new T.DirectionalLight(0xb8c8f0, 0.32); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
@@ -7155,7 +7160,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   // 빛 방향은 하늘의 해보다 조금 높게
   const LIGHT_DIR = new T.Vector3(0.48, 0.62, 0.62).normalize();
-  function placeSun(px, pz) { const sx = Math.round(px / 4) * 4, sz = Math.round(pz / 4) * 4, sy = Math.round(player.y / 4) * 4; sun.target.position.set(sx, sy, sz); sun.position.set(sx + LIGHT_DIR.x * 180, sy + LIGHT_DIR.y * 180, sz + LIGHT_DIR.z * 180); sun.target.updateMatrixWorld(); }
+  // (2026-12-16 깜빡임 정리) 그림자 카메라를 빛 공간 텍셀 격자에 맞춰 옮김: 걸을 때 4m마다 그림자 경계가 통째로 출렁이던 것 없앰
+  const SUN_X = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), LIGHT_DIR).normalize(), SUN_Y = new T.Vector3().crossVectors(LIGHT_DIR, SUN_X).normalize(), sunTmp = new T.Vector3();
+  function sunSnap(px, py, pz) { const sc = sun.shadow.camera, tx = (sc.right - sc.left) / sun.shadow.mapSize.x, p = sunTmp.set(px, py, pz);
+    const st = tx * Math.max(1, Math.round(4 / tx)); // 약 4m 간격(텍셀 정수배)으로만 옮김 → 안쪽 그림자는 그대로, 바깥 경계만 가끔 바뀜
+    const a = Math.round(p.dot(SUN_X) / st) * st, b = Math.round(p.dot(SUN_Y) / st) * st, c = Math.round(p.dot(LIGHT_DIR) / 4) * 4;
+    return [SUN_X.x * a + SUN_Y.x * b + LIGHT_DIR.x * c, SUN_X.y * a + SUN_Y.y * b + LIGHT_DIR.y * c, SUN_X.z * a + SUN_Y.z * b + LIGHT_DIR.z * c]; }
+  function placeSun(px, pz) { const [sx, sy, sz] = sunSnap(px, player.y, pz); sun.target.position.set(sx, sy, sz); sun.position.set(sx + LIGHT_DIR.x * 180, sy + LIGHT_DIR.y * 180, sz + LIGHT_DIR.z * 180); sun.target.updateMatrixWorld(); }
 
   // ================= 천수각 2~6층 전시관 · 계단 (2026-12-12, 태현님 요청) =================
   // 봉안당 안은 엘리베이터 대신 계단. 층마다 일본 대표 그림(퍼블릭 도메인 원화) · 유물(재현 모형)을 전시.
@@ -8404,7 +8415,7 @@ if (uHoleOn > 0.5 && vSgW.y > uHoleFeet) {
     showTick();
     if (LAY.musLoad && Math.hypot(player.x - MUSL.x, player.z - MUSL.z) < 70) LAY.musLoad();
     { const li = langIdx(); if (li !== lastLang) { if (lastLang >= 0) for (const f of LANG_REDRAW) { try { f(); } catch (e) { void e; } } lastLang = li; } }
-    if (sun.target.position.x !== Math.round(player.x / 4) * 4 || sun.target.position.z !== Math.round(player.z / 4) * 4 || sun.target.position.y !== Math.round(player.y / 4) * 4) placeSun(player.x, player.z);
+    { const [sx, sy, sz] = sunSnap(player.x, player.y, player.z); if (Math.abs(sun.target.position.x - sx) > 1e-4 || Math.abs(sun.target.position.y - sy) > 1e-4 || Math.abs(sun.target.position.z - sz) > 1e-4) placeSun(player.x, player.z); }
     { shadowTick++; const mv = Math.abs(player.x - shX) + Math.abs(player.z - shZ) + Math.abs(player.y - shY) > 0.005;
       if (mv ? shadowTick % 2 === 0 : shadowTick % 30 === 0) { renderer.shadowMap.needsUpdate = true; shX = player.x; shZ = player.z; shY = player.y; } }
     holeTick();
