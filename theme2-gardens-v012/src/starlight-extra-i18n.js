@@ -15,7 +15,7 @@ import { PALACE_KO_MAP, PALACE_RULES, nameTokens } from './starlight-palace-i18n
 import { CHINA_KO_MAP, CHINA_RULES } from './starlight-china-i18n.js?v=20261210t5w';
 import { JAPAN_KO_MAP, JAPAN_RULES } from './starlight-japan-i18n.js?v=20261211jp3';
 import { SINGAPORE_KO_MAP, SINGAPORE_RULES } from './starlight-singapore-i18n.js?v=20261213s15'; // 테마7 싱가포르 (2026-12-13)
-import { INDIA_KO_MAP, INDIA_RULES } from './starlight-india-i18n.js?v=20261213i1'; // 테마8 인도 (2026-12-13)
+import { INDIA_KO_MAP, INDIA_RULES } from './starlight-india-i18n.js?v=20261213i2'; // 테마8 인도 (2026-12-13)
 
 export const EXTRA_KO_MAP = {
   // ── 장소 · 간판 ──
