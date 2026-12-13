@@ -874,7 +874,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       // 가운데 문: 노렌 3폭 (가운데 두 장 쇼지 앞)
       for (let k = 0; k < 3; k++) { const t = nrT.clone(); t.needsUpdate = true; t.repeat.set(1 / 3, 1); t.offset.x = k / 3; const m = new T.MeshStandardMaterial({ map: t, roughness: 0.95, side: T.DoubleSide }); add(new T.Mesh(new T.PlaneGeometry(0.56, 1.0), m), -0.58 + k * 0.58, b + 0.06 + sh - 0.5, fz - 0.14, Math.PI); }
       add(new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 1.9, 8), frM), 0, b + 0.06 + sh - 0.01, fz - 0.14).rotation.z = Math.PI / 2;
-      add(new T.Mesh(new T.BoxGeometry(1.5, 0.12, 0.7), new T.MeshStandardMaterial({ color: 0x8a8580, roughness: 0.9 })), 0, b + 0.06, fz - 0.62); // 신발 벗는 돌
+      // (2026-12-16 마감) 신발 벗는 돌이 기단 끝에서 반쯤 밖으로 나가 바닥 위 33cm에 떠 있었음 → 기단 앞 땅 위에 앉힌 디딤돌(높이 20cm)로
+      add(new T.Mesh(new T.BoxGeometry(1.5, 0.2, 0.62), new T.MeshStandardMaterial({ color: 0x8a8580, roughness: 0.9 })), 0, 0.1, -pd / 2 - 0.3 - 0.31);
       // 정자 안은 막음 (문 앞까지만)
       obsL(-pw / 2 - 0.2, pw / 2 + 0.2, fz - 0.21, pd / 2 + 0.2, top + 0.2);
       hitBox(pw - 0.6, 2.8, 0.6, 0, b + 1.4, fz - 0.2);
@@ -883,6 +884,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return G;
   }
   // ================= v2 세계: 공통 도우미 =================
+  const ISLES = []; // (2026-12-16 마감) 연못 섬: 바깥 땅 격자가 섬 둘레 밖으로 삐져나오지 않게 compoundGround 에서 잘라냄
   const TICKS = [], HOLES = [], bigPines = [], treeLists = { pine: [], broad: [], cypress: [], willow: [], small: [] };
   // 대리석 난간: (ax,az)→(bx,bz), 바닥 높이 y (또는 함수 yAt(t))
   function balustrade(ax, az, bx, bz, y, opt = {}) {
@@ -991,7 +993,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       if (o.curb !== false) marbleB.box([(x0 + x1) / 2 + ox * 0.18, 0, (z0 + z1) / 2 + oz * 0.18], [tx, tz], L + 0.05, 0.36, 0.28, 0.0);
     }
     for (const [ix, iz, ir] of o.isl || []) {
-      const cg = new T.CylinderGeometry(ir, ir, depth + 0.5, 40, 1, true); const cm = meshAdd(cg, M.stone, ix, lvl - depth + (depth + 0.5) / 2, iz, scene, false); void cm;
+      ISLES.push([ix, iz, ir]);
+      // (2026-12-16 마감) 섬 돌벽 윗끝이 돌 띠(0.04)를 1cm 뚫고 올라와 줄이 보였음 → 돌 띠 바깥 가장자리(ir + 0.05)에 맞추고 띠 아래(0.035)에서 끝냄
+      const cg = new T.CylinderGeometry(ir + 0.05, ir + 0.05, depth + 0.485, 40, 1, true); const cm = meshAdd(cg, M.stone, ix, lvl - depth + (depth + 0.485) / 2, iz, scene, false); void cm;
       const top = new T.CircleGeometry(ir, 40); top.rotateX(-Math.PI / 2); meshAdd(top, terrainMat || (terrainMat = terrainMaterial(true)), ix, 0.0, iz, scene, false).geometry.setAttribute('color', new T.Float32BufferAttribute(new Array(top.attributes.position.count).fill(0).flatMap(() => [0.36, 0.46, 0.22]), 3));
       const rg = new T.RingGeometry(ir - 1.3, ir + 0.05, 40); rg.rotateX(-Math.PI / 2); const uv = rg.attributes.uv, ps = rg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i) / 4.8, ps.getZ(i) / 4.8); meshAdd(rg, M.granite, ix, 0.04, iz, scene, false);
     }
@@ -1802,12 +1806,21 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 가운데 벽돌 길: 돌판(0.02)보다 확실히 위(0.05) + 앞당김 → 멀리서도 처음부터 끝까지 깔려 보이게 (전엔 1cm 차이라 가까이 갈 때만 보였음)
     pavB.quad([-3.2, 0.05, SQ.z0], [3.2, 0.05, SQ.z0], [3.2, 0.05, SQ.z1], [-3.2, 0.05, SQ.z1], [0, 1, 0]);
     const curb = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / L, tz = (bz - az) / L; darkB.box([(ax + bx) / 2, 0, (az + bz) / 2], [tx, tz], L, 0.35, 0.14, 0); };
-    curb(SQ.x0, SQ.z1, SQ.x1, SQ.z1); curb(SQ.x0, SQ.z0 + 0.2, SQ.x0, 60); curb(SQ.x0, 92, SQ.x0, SQ.z1); curb(SQ.x1, SQ.z0 + 0.2, SQ.x1, 60); curb(SQ.x1, 92, SQ.x1, SQ.z1);
+    // (2026-12-16 마감) 뒤쪽 모서리: 옆 연석과 만나는 바깥 모서리가 17cm 비어 있었음 → 양끝을 반 폭만큼 늘려 모서리를 채움
+    // 앞쪽: 연석이 해자 난간 20cm 앞에서 잘린 단면으로 끝났음 → 난간까지 이어 끝을 감춤
+    curb(SQ.x0 - 0.175, SQ.z1, SQ.x1 + 0.175, SQ.z1); curb(SQ.x0, SQ.z0 + 0.02, SQ.x0, 59.6); curb(SQ.x0, 92.4, SQ.x0, SQ.z1); curb(SQ.x1, SQ.z0 + 0.02, SQ.x1, 59.6); curb(SQ.x1, 92.4, SQ.x1, SQ.z1);
     // (2026-12-13 도로 마감) 광장 옆 트인 구간(z 60~92)은 돌판이 눈 · 풀에 그냥 끊겨 있었고, 연석(14cm)은 뭉툭하게 끝나 검은 덩어리처럼 튀어나와 보였음
     // → 연석 끝을 두 단(9cm · 5cm)으로 낮추고, 트인 구간은 낮은 경계석(5cm)으로 이어 마감 (걸어서 넘을 수 있음)
+    // (2026-12-16 마감) 계단처럼 끊긴 두 토막(9cm · 5cm, 폭 35 → 30cm)을 1m 경사 끝돌로 바꿔 높이 · 폭이 끊김 없이 이어지게
+    const curbRamp = (x, zA, zB, hA, hB, w = 0.35) => {
+      const hw = w / 2, a0 = [x - hw, 0, zA], a1 = [x + hw, 0, zA], b0 = [x - hw, 0, zB], b1 = [x + hw, 0, zB];
+      const A0 = [x - hw, hA, zA], A1 = [x + hw, hA, zA], B0 = [x - hw, hB, zB], B1 = [x + hw, hB, zB], sz = Math.sign(zB - zA);
+      darkB.quad(A0, A1, B1, B0, [0, 1, 0]); darkB.quad(a0, b0, B0, A0, [-1, 0, 0]); darkB.quad(a1, b1, B1, A1, [1, 0, 0]);
+      darkB.quad(a0, a1, A1, A0, [0, 0, -sz]); darkB.quad(b0, b1, B1, B0, [0, 0, sz]);
+    };
     for (const x of [SQ.x0, SQ.x1]) {
-      darkB.box([x, 0, 60.25], [0, 1], 0.5, 0.35, 0.09, 0); darkB.box([x, 0, 91.75], [0, 1], 0.5, 0.35, 0.09, 0);
-      darkB.box([x, 0, 76], [0, 1], 31.0, 0.3, 0.05, 0);
+      curbRamp(x, 59.6, 60.6, 0.14, 0.05); curbRamp(x, 92.4, 91.4, 0.14, 0.05);
+      darkB.box([x, 0, 76], [0, 1], 30.8, 0.35, 0.05, 0);
     }
     // 가운데 벽돌 길 양옆 얇은 경계석 (돌판 위, 높이 4cm)
     for (const s of [-1, 1]) darkB.box([s * 3.23, 0, (SQ.z0 + SQ.z1) / 2], [0, 1], SQ.z1 - SQ.z0, 0.12, 0.075, 0);
@@ -2234,7 +2247,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         for (const zz of [za, zb]) meshAdd(new T.SphereGeometry(0.2, 8, 6), M.bronze, bx + s * (hw - 0.15), (zz === za ? 0 : 0) + 1.1, zz);
         obs(bx + s * hw - 0.2, bx + s * hw + 0.2, za, zb, 3, -10);
       }
-      for (const zz of [(m.z0 + m.z1) / 2 - 1, (m.z0 + m.z1) / 2 + 1]) for (const s of [-1, 1]) woodB.box([bx + s * (hw - 0.4), 0, zz], [1, 0], 0.3, 0.3, 0.6, lvl - 0.3);
+      // (2026-12-16 마감) 다리 기둥이 물 위 30cm에서 끝나 다리 밑에 떠 있었음 → 다리 바닥 밑까지 올리고 두 기둥 위에 가로보
+      for (const zz of [(m.z0 + m.z1) / 2 - 1, (m.z0 + m.z1) / 2 + 1]) {
+        const yT = yAt((zz - za) / (zb - za)) - 0.005;
+        for (const s of [-1, 1]) woodB.box([bx + s * (hw - 0.4), 0, zz], [1, 0], 0.3, 0.3, yT - (lvl - 0.3), lvl - 0.3);
+        woodB.box([bx, 0, zz], [1, 0], 2 * (hw - 0.4) + 0.3, 0.26, 0.2, yT - 0.2);
+      }
       FLOORS.push({ k: 'archZ', x0: bx - hw, x1: bx + hw, z0: za, z1: zb, h: hh });
       PASS.push([bx - hw, bx + hw, za, zb]);
     }
@@ -3121,7 +3139,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const x0 = HOLE_C.x0, x1 = HOLE_C.x1, z0 = RIV.z1, z1 = HOLE_C.z1, st = 2, nx = Math.round((x1 - x0) / st), nz = Math.round((z1 - z0) / st);
     const pos = [], col = [], idx = [];
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + (i * (x1 - x0)) / nx, z = z0 + (j * (z1 - z0)) / nz; pos.push(x, 0, z); const n = 0.5 + 0.5 * Math.sin(x * 0.11 + z * 0.07) * Math.sin(x * 0.05 - z * 0.09); col.push(0.3 + n * 0.06, 0.4 + n * 0.06, 0.18 + n * 0.03); }
-    const holeAt = (x, z) => HOLES.some((h) => x > h.x0 && x < h.x1 && z > h.z0 && z < h.z1) || !!inWater(x, z);
+    const holeAt = (x, z) => HOLES.some((h) => x > h.x0 && x < h.x1 && z > h.z0 && z < h.z1) || !!inWater(x, z) || ISLES.some(([ix, iz, ir]) => (x - ix) ** 2 + (z - iz) ** 2 < (ir + 0.3) ** 2);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const xa = x0 + (i * (x1 - x0)) / nx, za = z0 + (j * (z1 - z0)) / nz, xb = xa + (x1 - x0) / nx, zb = za + (z1 - z0) / nz;
       const nh = [holeAt((xa + xb) / 2, (za + zb) / 2), holeAt(xa, za), holeAt(xb, za), holeAt(xa, zb), holeAt(xb, zb)].filter(Boolean).length;

@@ -8177,22 +8177,47 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       else put(b, new T.PlaneGeometry(p.x1 - p.x0, p.z1 - p.z0), (p.x0 + p.x1) / 2, b.pY, (p.z0 + p.z1) / 2, 0, -Math.PI / 2); }
   }
   // 포장 가장자리 밝은 경계석 (걷기 막지 않음 · 길끼리 이어지는 곳 · 물가 · 건물 앞은 비움)
+  // (마감 정리 2026-12-15) 5cm 간격으로 정확히 끊고 맞물림: 길이 만나는 꼭짓점 = 모서리 블록 · 물가/건물 앞에서 끝나는 곳 = 둥근 끝돌
+  // 가로등 · 작은 기둥 때문에 1.4m 이하로 끊기던 틈은 이어 붙임 · 둥근 광장 둘레는 끊김 없는 원호 띠
   function curbsBuild() {
-    const bc = batch('curb', M.curb, { uvS: 1, shadow: false });
-    const skip = (x, z) => isPaved(x, z) || inWater(x, z, 0.2) || NOCURB.some((q) => x > q[0] && x < q[1] && z > q[2] && z < q[3]) || HOLES8.some((h) => x > h[0] - 0.4 && x < h[1] + 0.4 && z > h[2] - 0.4 && z < h[3] + 0.4) || blockedStatic(x, z);
-    const seg = (ax, az, bx, bz, ox, oz) => { // 바깥쪽 (ox, oz)
-      const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 0.8)), ry = Math.atan2(bz - az, bx - ax);
-      let run = -1;
-      for (let i = 0; i <= n; i++) {
-        const t = (i + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, ok = i < n && !skip(x + ox * 0.35, z + oz * 0.35);
-        if (ok && run < 0) run = i;
-        if (!ok && run >= 0) { const t0 = run / n, t1 = i / n, len = L * (t1 - t0); const cx = ax + (bx - ax) * (t0 + t1) / 2, cz = az + (bz - az) * (t0 + t1) / 2; put(bc, new T.BoxGeometry(len, 0.08, 0.26), cx, 0.04, cz, -ry); run = -1; }
-      }
-    };
-    for (const p of PAVE) {
-      if (p.r) { const n = Math.max(12, Math.round(p.r * 2 * Math.PI / 0.9)); for (let k = 0; k < n; k++) { const a = (k + 0.5) / n * Math.PI * 2, x = p.cx + Math.cos(a) * p.r, z = p.cz + Math.sin(a) * p.r; if (skip(x + Math.cos(a) * 0.35, z + Math.sin(a) * 0.35)) continue; put(bc, new T.BoxGeometry(0.26, 0.08, p.r * 2 * Math.PI / n + 0.04), x, 0.04, z, -a); } continue; }
-      seg(p.x0, p.z0, p.x1, p.z0, 0, -1); seg(p.x0, p.z1, p.x1, p.z1, 0, 1); seg(p.x0, p.z0, p.x0, p.z1, -1, 0); seg(p.x1, p.z0, p.x1, p.z1, 1, 0);
+    const bc = batch('curb', M.curb, { uvS: 1, shadow: false }), CW = 0.26, CH = 0.08, ST = 0.05, GAPF = 1.4;
+    const noCurb = (x, z) => inWater(x, z, 0.2) || NOCURB.some((q) => x > q[0] && x < q[1] && z > q[2] && z < q[3]) || HOLES8.some((h) => x > h[0] - 0.4 && x < h[1] + 0.4 && z > h[2] - 0.4 && z < h[3] + 0.4);
+    const RECTS = PAVE.filter((p) => !p.r), BX = [], BZ = []; for (const p of RECTS) { BX.push(p.x0, p.x1); BZ.push(p.z0, p.z1); }
+    const snap = (v, list) => { let best = v, d = 0.09; for (const q of list) { const e = Math.abs(q - v); if (e < d) { d = e; best = q; } } return best; };
+    const CORN = new Map(), corner = (x, z) => { const k = Math.round(x * 50) + ',' + Math.round(z * 50); if (!CORN.has(k)) CORN.set(k, [x, z]); };
+    const box = (g) => { g.userData.r8skip = 1; return g; };
+    const cap = (x, z, dx, dz) => { const g = new T.CylinderGeometry(CW / 2, CW / 2, CH, 10, 1, false, Math.atan2(dx, dz) - Math.PI / 2, Math.PI); put(bc, box(g), x, CH / 2, z); };
+    // 표본 상태: 0 = 경계석 · 1 = 다른 포장(이음) · 2 = 물가 · 건물 앞(끝) · 3 = 막힘(작으면 이어 붙임)
+    const states = (n, at) => { const s = new Uint8Array(n); for (let i = 0; i < n; i++) s[i] = at((i + 0.5) / n);
+      for (let i = 0; i < n;) { if (s[i] !== 3) { i++; continue; } let j = i; while (j < n && s[j] === 3) j++; const L = (j - i); if (i > 0 && j < n && s[i - 1] === 0 && s[j] === 0 && L * ST <= GAPF) s.fill(0, i, j); i = j; }
+      for (let i = 0; i < n; i++) if (s[i] === 3) s[i] = 2; return s; };
+    for (const p of RECTS) {
+      for (const [ax, az, bx, bz, ox, oz] of [[p.x0, p.z0, p.x1, p.z0, 0, -1], [p.x0, p.z1, p.x1, p.z1, 0, 1], [p.x0, p.z0, p.x0, p.z1, -1, 0], [p.x1, p.z0, p.x1, p.z1, 1, 0]]) {
+        const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / ST)), alongX = Math.abs(bx - ax) > 0.001;
+        const s = states(n, (t) => { const x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (isPaved(x + ox * 0.06, z + oz * 0.06)) return 1; if (noCurb(x + ox * 0.35, z + oz * 0.35)) return 2; if (blockedStatic(x + ox * 0.35, z + oz * 0.35)) return 3; return 0; });
+        for (let i = 0; i < n;) { if (s[i]) { i++; continue; } let j = i; while (j < n && !s[j]) j++;
+          let t0 = i / n, t1 = j / n; const e0 = i === 0 ? 'c' : s[i - 1] === 1 ? 'c' : 'k', e1 = j === n ? 'c' : s[j] === 1 ? 'c' : 'k';
+          let x0 = ax + (bx - ax) * t0, z0 = az + (bz - az) * t0, x1 = ax + (bx - ax) * t1, z1 = az + (bz - az) * t1;
+          if (alongX) { if (e0 === 'c') x0 = snap(x0, BX); if (e1 === 'c') x1 = snap(x1, BX); } else { if (e0 === 'c') z0 = snap(z0, BZ); if (e1 === 'c') z1 = snap(z1, BZ); }
+          const len = Math.hypot(x1 - x0, z1 - z0); i = j; if (len < 0.2) continue;
+          put(bc, box(new T.BoxGeometry(alongX ? len : CW, CH, alongX ? CW : len)), (x0 + x1) / 2, CH / 2, (z0 + z1) / 2);
+          const dx = (x1 - x0) / len, dz = (z1 - z0) / len;
+          if (e0 === 'c') corner(x0, z0); else cap(x0, z0, -dx, -dz);
+          if (e1 === 'c') corner(x1, z1); else cap(x1, z1, dx, dz); } }
     }
+    // 둥근 포장 둘레: 끊김 없는 원호 띠 (끝 = 이음이면 모서리 블록 · 아니면 끝돌)
+    for (const p of PAVE) { if (!p.r) continue; const n = Math.max(24, Math.ceil((p.r * 2 * Math.PI) / ST));
+      const s = states(n, (t) => { const a = t * Math.PI * 2, x = p.cx + Math.cos(a) * p.r, z = p.cz + Math.sin(a) * p.r, c = Math.cos(a), d = Math.sin(a); if (isPaved(x + c * 0.06, z + d * 0.06)) return 1; if (noCurb(x + c * 0.35, z + d * 0.35)) return 2; if (blockedStatic(x + c * 0.35, z + d * 0.35)) return 3; return 0; });
+      const all = s.every((v) => v === 0);
+      const arc = (a0, a1) => { const sh = new T.Shape(), ro = p.r + CW / 2, ri = p.r - CW / 2; sh.absarc(0, 0, ro, -a1, -a0, false); sh.absarc(0, 0, ri, -a0, -a1, true); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth: CH, bevelEnabled: false, curveSegments: Math.max(8, Math.ceil(((a1 - a0) * p.r) / 0.25)) }); g.rotateX(-Math.PI / 2); put(bc, box(g), p.cx, 0, p.cz); };
+      if (all) { arc(0, Math.PI); arc(Math.PI, Math.PI * 2); continue; }
+      let st = 0; while (s[st] === 0) st++; // 끊긴 곳에서 시작해 한 바퀴
+      for (let q = 0; q < n;) { const i = (st + q) % n; if (s[i]) { q++; continue; } let r = q; while (r < n && !s[(st + r) % n]) r++;
+        const a0 = ((st + q) / n) * Math.PI * 2, a1 = ((st + r) / n) * Math.PI * 2, prevS = s[(st + q - 1 + n) % n], nextS = s[(st + r) % n]; q = r; if ((a1 - a0) * p.r < 0.2) continue; arc(a0, a1);
+        for (const [a, sv, sg] of [[a0, prevS, -1], [a1, nextS, 1]]) { const x = p.cx + Math.cos(a) * p.r, z = p.cz + Math.sin(a) * p.r; if (sv === 1) corner(x, z); else cap(x, z, -Math.sin(a) * sg, Math.cos(a) * sg); } } }
+    // 모서리 블록: 경계석보다 1cm 넓고 1.2cm 높게 (옆면 · 윗면 겹침 깜빡임 없게)
+    for (const [x, z] of CORN.values()) put(bc, box(new T.BoxGeometry(CW + 0.02, CH + 0.012, CW + 0.02)), x, (CH + 0.012) / 2, z);
+    LAY.curbs = { corners: CORN.size };
   }
   const blockedStatic = (x, z) => { for (const o of OBS) if (x > o[0] && x < o[1] && z > o[2] && z < o[3] && o[4] > 0.5) return true; for (const c of CIRC) if (Math.hypot(x - c[0], z - c[1]) < c[2] && c[3] > 0.5) return true; return Math.abs(x - LAY.FX) < HT.hx + HT.bat + 0.3 && z > LAY.FZ - HT.zb - HT.bat - 0.3 && z < LAY.FZ + HT.zf + HT.stairL + 0.3; };
 
@@ -8288,7 +8313,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function bazaarBuild() {
     const S = ST, bs = batch('sand', M.sand), bm = batch('marble', M.marble), bg = batch('gold', M.gold), bw = batch('woodD', M.woodD), bl = batch('winLit', M.winLit, { uvS: 0, po: true, shadow: false });
     const plasters = [batch('sand', M.sand), batch('sandD', M.sandD)]; // 차타 초크: 붉은 사암 아치 가게
-    pave(-S.x, S.x, 56, C.gate.z - C.gate.depth / 2);
+    pave(-S.x, S.x, 56, C.gate.z - C.gate.depth / 2); for (const sd of [-1, 1]) pave(sd * S.x, sd * 6.62, 56, C.gate.z - C.gate.depth / 2); // (마감 정리) 가게 앞 0.4m 잔디 띠 → 가게 앞선까지 포장 (걷는 범위 · 충돌 그대로)
     pave(-48, 48, 44.5, 62); // 바자르 광장 (정원 둘레길과 이어짐)
     const units = [[62, 66.2], [66.2, 70.3], [79.7, 83.8], [83.8, 87.9], [87.9, 92], [92, 95.6]];
     const goods = [batch('spiceY', M.spice[0], { uvS: 0 }), batch('spiceR', M.spice[1], { uvS: 0 }), batch('spiceG', M.spice[2], { uvS: 0 })], brass = batch('brass', M.brass);
@@ -8313,6 +8338,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (let k = 0; k < 3; k++) { const gz = cz - L * 0.28 + k * L * 0.28; put(goods[(k + ci) % 3], new T.ConeGeometry(0.26, 0.3, 14), xf + sd * 0.75, 0.85 + 0.15, gz); }
       put(brass, new T.SphereGeometry(0.18, 10, 8).scale(1, 0.8, 1), xf + sd * 0.55, 0.98, cz + L * 0.4 - 0.4);
       obs(Math.min(xf + sd * 0.25, xb), Math.max(xf + sd * 0.25, xb), z0, z1);
+      pave(Math.min(xf, xf + sd * 1.62), Math.max(xf, xf + sd * 1.62), z0, z1); NOCURB.push([Math.min(xf, xf + sd * 1.8), Math.max(xf, xf + sd * 1.8), z0 - 0.05, z1 + 0.05]); // (마감 정리) 가게 안 진열대 밑 잔디 → 바닥돌 (뒤 벽 앞까지)
       // 차양 (거리 쪽으로 기울어짐)
       // 가게 앞 흰 아치 (차타 초크 아케이드) · 아치 안 놋등
       put(bm, archWall(L - 0.1, 3.05, 0.3, [{ cx: 0, w: L - 1.1, s: 1.85, h: 2.85 }]), xf - sd * 0.05, 0, cz, Math.PI / 2); void aw;
@@ -8359,8 +8385,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const H = g.half, RW = g.ring, ch = g.ch, chN = g.chN || ch; // chN: 타지마할로 가는 남북 수로 (넓게 · 잔잔하게)
     // 둘레길 (붉은 사암 포장) · 가운데 십자길 · 가운데 네모 둘레길
     pave(-H - RW, H + RW, H, H + RW); pave(-H - RW, H + RW, -H - RW, -H); pave(-H - RW, -H, -H, H); pave(H, H + RW, -H, H);
-    for (const sd of [-1, 1]) { pave(sd * (chN + 0.3), sd * (chN + 3.1), g.deck, H); pave(sd * (chN + 0.3), sd * (chN + 3.1), -H, -g.deck); pave(g.deck, H, sd * (ch + 0.3), sd * (ch + 3.1)); pave(-H, -g.deck, sd * (ch + 0.3), sd * (ch + 3.1)); }
-    for (const sd of [-1, 1]) { pave(-23, 23, sd * 21 - 1, sd * 21 + 1); pave(sd * 21 - 1, sd * 21 + 1, -23, 23); }
+    for (const sd of [-1, 1]) { pave(sd * (chN + 0.3), sd * (chN + 3.1), g.deck - 1.4, H); pave(sd * (chN + 0.3), sd * (chN + 3.1), -H, -g.deck + 1.4); pave(g.deck - 1.4, H, sd * (ch + 0.3), sd * (ch + 3.1)); pave(-H, -g.deck + 1.4, sd * (ch + 0.3), sd * (ch + 3.1)); } // (마감 정리) 십자길을 둥근 대리석 광장 밑까지 넣어 잔디 쐐기 틈 없앰
+    for (const sd of [-1, 1]) { pave(-22, 22, sd * 21 - 1, sd * 21 + 1); pave(sd * 21 - 1, sd * 21 + 1, -22, 22); } // (마감 정리) 네모 둘레길 모서리 1m 튀어나온 토막 없앰
+    for (const sd of [-1, 1]) { pave(-chN - 0.3, chN + 0.3, sd > 0 ? H - 1.7 : -H, sd > 0 ? H : -H + 1.7); pave(sd > 0 ? H - 1.7 : -H, sd > 0 ? H : -H + 1.7, -ch - 0.3, ch + 0.3); } // (마감 정리) 수로 끝과 둘레길 사이 잔디 조각 → 포장으로 이음
     // 수로 4갈래 (물 + 대리석 테) · 물은 둘레길 앞(±38)에서 끝남
     const L0 = g.deck, L1 = H - 2, wm = pondMat({ deep: 0x1a3029, bot: 0x6a5a44, depth: 0.35, abs: 1.6, lum: 0.13, tile: 0, amp: 0.022, rough: 0.02, depth: 0.6, abs: 1.2 });
     const wg = [];
@@ -8507,7 +8534,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function goldenBuild() {
     const cx = -72, cz = -62, P = 12, RW = 4.5, bmw = batch('marbleW', M.marbleW), bm = batch('marble', M.marble), bgt = batch('goldT', M.goldT), bk = batch('shade', M.shade, { po: true }), bd = batch('winDark', M.winDark, { uvS: 0, po: true, shadow: false });
     pave(cx - P - RW, cx + P + RW, cz - P - RW, cz - P - 0.45, 'marble'); pave(cx - P - RW, cx + P + RW, cz + P + 0.45, cz + P + RW, 'marble');
-    pave(cx - P - RW, cx - P - 0.45, cz - P, cz + P, 'marble'); pave(cx + P + 0.45, cx + P + RW, cz - P, cz + P, 'marble');
+    pave(cx - P - RW, cx - P - 0.45, cz - P - 0.45, cz + P + 0.45, 'marble'); pave(cx + P + 0.45, cx + P + RW, cz - P - 0.45, cz + P + 0.45, 'marble'); // (마감 정리) 네 모서리 0.45m 잔디 틈 메움
     NOCURB.push([cx - P - 1, cx + P + 1, cz - P - 1, cz + P + 1]);
     pool(cx - P, cx + P, cz - P, cz + P, 0.12, { deep: 0x1c2e2a, bot: 0x5a4c38, depth: 1.3, abs: 1.0, lum: 0.1, amp: 0.035, rough: 0.02, envAt: [cx, 1.6, cz + 9] }, 't8-water-golden');
     rimRect(bm, cx - P, cx + P, cz - P, cz + P, 0.32, 0.45);
@@ -8656,7 +8683,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // ---- 쿠트브 미나르 (동북): 5층 홈 파인 테이퍼 탑 (아래 3층 붉은 사암 · 위 2층 대리석) · 발코니 띠(무카르나스 받침) · 아치 회랑 · 쇠기둥 ----
   function minarBuild() {
     const x = 66, z = -108, bs = batch('sand', M.sand), bd = batch('sandD', M.sandD), bm = batch('sandW', M.sandW), bw = batch('marbleW', M.marbleW);
-    paveC(x, z, 10); pave(64.4, 67.6, -97.95, -42.2);
+    paveC(x, z, 10); pave(64.4, 67.6, -99.5, -42.2); // (마감 정리) 둥근 광장과 길 사이 틈 없앰
     const stories = [[3.4, 2.85, 11, 0], [2.85, 2.4, 8.6, 1], [2.4, 2.02, 7.2, 2], [2.02, 1.76, 5.2, 3], [1.76, 1.56, 4.6, 3]]; let y = 0;
     stories.forEach(([r0, r1, h, kind], si) => {
       const g = new T.CylinderGeometry(r1, r0, h, 72, 6); const p = g.attributes.position, nF = 24;

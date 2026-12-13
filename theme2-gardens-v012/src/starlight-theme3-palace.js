@@ -1161,16 +1161,61 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     slab(T1.x, T1.zS, T1.zN, T1.y); slab(T2.x, T2.zS, T2.zN, T2.y);
     const steps = (zLow, zHigh, y0, y1) => { for (let i = 0; i < 6; i++) { const zz = zLow - (zLow - zHigh) * (i + 0.5) / 6, yy = y0 + (y1 - y0) * (i + 1) / 6; box(S.w * 2, yy, (zLow - zHigh) / 6 + 0.01, M.stonePlain, 0, yy / 2, zz, P_(), false); } };
     steps(S.s1[0], S.s1[1], 0, T1.y); steps(S.s2[0], S.s2[1], T1.y, T2.y);
-    // 돌난간 (계단 자리는 비움)
-    const rail = (x0, x1, z0, z1, y) => { const len = Math.hypot(x1 - x0, z1 - z0); const r = box(Math.abs(x1 - x0) > 0.01 ? len : 0.18, 0.75, Math.abs(z1 - z0) > 0.01 ? len : 0.18, M.stonePlain, (x0 + x1) / 2, y + 0.38, (z0 + z1) / 2); addBox(x0 - 0.12, x1 + 0.12, z0 - 0.12, z1 + 0.12, y + 0.75); return r; };
-    for (const sx of [-1, 1]) {
-      rail(sx * S.w, sx * T1.x, T1.zS + 0.1, T1.zS + 0.1, T1.y); rail(sx * T1.x, sx * T1.x, T1.zS, T1.zN, T1.y);
-      rail(sx * S.w, sx * T2.x, T2.zS + 0.1, T2.zS + 0.1, T2.y); rail(sx * T2.x, sx * T2.x, T2.zS, T2.zN, T2.y);
-      for (const [zA, zB, top] of [[S.s1[0], S.s1[1], T1.y + 0.7], [S.s2[0], S.s2[1], T2.y + 0.7]]) { // 계단 옆 돌 소맷돌
-        const x = sx * (S.w + 0.15); box(0.3, top, Math.abs(zA - zB), M.stonePlain, x, top / 2, (zA + zB) / 2); addBox(x - 0.15, x + 0.15, zA, zB);
+    /* (2026-12-15 마감 정리) 월대 돌난간 · 소맷돌 · 갑석 · 지대석
+       예전: 난간이 축대 바깥으로 9~19cm 튀어나와 떠 있고, 앞 난간과 옆 난간 모서리가 1cm 벌어짐, 끝은 잘린 면 그대로,
+       계단 옆 소맷돌이 계단 발치까지 1.9m 높이 그대로 서 있어 벽처럼 보이고, 계단 위 둥근 돌기둥이 소맷돌에 반쯤 박혀 있었음,
+       축대 윗단은 돌 줄이 반 토막으로 잘린 채 끝나고, 아랫단은 박석에 칼로 자른 듯 닿음
+       → 난간은 축대 안쪽으로 들여 앉히고 덮개돌 · 모서리 · 끝 · 계단 기둥(네모 엄지기둥 + 머릿돌)과 사이 기둥으로 마감,
+         소맷돌은 계단 따라 비스듬히 내려오게, 축대 윗단엔 5cm 내민 갑석, 아랫단엔 지대석. 돌 줄눈은 세상 좌표로 맞춰 이음마다 이어짐.
+       충돌 상자는 예전 그대로(길 폭 · 계단 폭 같음). 모두 재질 둘로 묶어 그리기 2번(예전 상자 16개 → 2개) */
+    const rail = (x0, x1, z0, z1, y) => { addBox(x0 - 0.12, x1 + 0.12, z0 - 0.12, z1 + 0.12, y + 0.75); };
+    const TQ = { cap: [], base: [] };
+    const wUV = (g) => { const p = g.attributes.position, uv = new Float32Array(p.count * 2), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), n = new T.Vector3();
+      for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); n.subVectors(c, b).cross(a.clone().sub(b)); const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+        for (let k = 0; k < 3; k++) { const x = p.getX(i + k), y = p.getY(i + k), z = p.getZ(i + k); let u, v; if (ay >= ax && ay >= az) { u = x; v = z; } else if (ax >= az) { u = z; v = y; } else { u = x; v = y; } uv[(i + k) * 2] = u / 5.12; uv[(i + k) * 2 + 1] = v / 1.28; } }
+      g.setAttribute('uv', new T.BufferAttribute(uv, 2)); return g; };
+    /* 모서리를 살짝 깎은 돌 상자 (b = 깎은 폭) */
+    const tb = (key, x0, x1, y0, y1, z0, z1, b = 0.012) => { const w = Math.abs(x1 - x0), h = y1 - y0, d = Math.abs(z1 - z0); let g;
+      if (b > 0) { const sh = new T.Shape(); sh.moveTo(-w / 2 + b, -h / 2 + b); sh.lineTo(w / 2 - b, -h / 2 + b); sh.lineTo(w / 2 - b, h / 2 - b); sh.lineTo(-w / 2 + b, h / 2 - b); sh.closePath();
+        g = new T.ExtrudeGeometry(sh, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 1 }); g.translate(0, 0, -(d - 2 * b) / 2); }
+      else g = new T.BoxGeometry(w, h, d);
+      g = g.index ? g.toNonIndexed() : g; g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); TQ[key].push(wUV(g)); };
+    /* 소맷돌: 계단 따라 비스듬히 (z, y 윤곽을 x 방향 두께 0.3으로) */
+    const cheek = (x0, zA, zB, y0, y1) => { const sh = new T.Shape(), b = 0.015, W = 0.3 - 2 * b; const pts = [[zA, y0], [zA, y0 + 0.62], [zB + 0.4, y1 + 0.74], [zB, y1 + 0.74], [zB, y0]];
+      sh.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]); sh.closePath();
+      let g = new T.ExtrudeGeometry(sh, { depth: W, bevelEnabled: true, bevelThickness: b, bevelSize: 0.004, bevelSegments: 1 }); g.rotateY(-Math.PI / 2); g = g.toNonIndexed(); g.translate(x0 + 0.3 - b, 0, 0); TQ.cap.push(wUV(g)); };
+    const post = (x, z, y) => { tb('cap', x - 0.14, x + 0.14, y + 0.02, y + 0.92, z - 0.14, z + 0.14, 0.01); tb('cap', x - 0.17, x + 0.17, y + 0.92, y + 0.98, z - 0.17, z + 0.17, 0.015); tb('cap', x - 0.1, x + 0.1, y + 0.98, y + 1.05, z - 0.1, z + 0.1, 0.03); };
+    const along = (a0, a1, step) => { const n = Math.max(1, Math.round(Math.abs(a1 - a0) / step)), o = []; for (let i = 1; i < n; i++) o.push(a0 + (a1 - a0) * i / n); return o; };
+    for (const [Tt, st, base0] of [[T1, S.s1, 0], [T2, S.s2, T1.y]]) {
+      const y = Tt.y, xs = S.w + 0.15, zF = Tt.zS - 0.13, zE = Tt.zN + 0.15;
+      /* 갑석 (축대 윗단, 바깥으로 5cm) */
+      for (const sx of [-1, 1]) { const X = (a, b2) => sx < 0 ? [-b2, -a] : [a, b2];
+        tb('cap', ...X(S.w + 0.28, Tt.x + 0.05), y - 0.07, y + 0.025, Tt.zS - 0.3, Tt.zS + 0.05);
+        tb('cap', ...X(Tt.x - 0.3, Tt.x + 0.05), y - 0.07, y + 0.025, Tt.zN + 0.3, Tt.zS - 0.3);
+        /* 지대석 (축대 아랫단, 4cm 내밂) */
+        tb('base', ...X(S.w + 0.28, Tt.x + 0.04), base0, base0 + 0.15, Tt.zS - 0.1, Tt.zS + 0.04, 0.008);
+        tb('base', ...X(Tt.x - 0.1, Tt.x + 0.04), base0, base0 + 0.15, Tt.zN + 0.1, Tt.zS - 0.1, 0.008);
+        /* 난간: 몸돌 + 덮개돌, 앞(계단 기둥 → 모서리 기둥) · 옆(모서리 → 뒤 끝 기둥) */
+        const xc = sx * (Tt.x - 0.13);
+        tb('cap', ...X(xs, Tt.x - 0.13), y + 0.02, y + 0.74, zF - 0.09, zF + 0.09, 0);
+        tb('cap', ...X(xs, Tt.x - 0.13), y + 0.74, y + 0.81, zF - 0.13, zF + 0.13, 0.015);
+        tb('cap', xc - 0.09, xc + 0.09, y + 0.02, y + 0.74, zE, zF, 0);
+        tb('cap', xc - 0.13, xc + 0.13, y + 0.74, y + 0.81, zE, zF, 0.015);
+        post(sx * xs, zF, y); post(xc, zF, y); post(xc, zE, y);
+        for (const x of along(xs, Tt.x - 0.13, 2.4)) post(sx * x, zF, y);
+        for (const z of along(zF, zE, 2.4)) post(xc, z, y);
+        /* 소맷돌 (충돌은 예전 상자 그대로) */
+        cheek(sx < 0 ? -(S.w + 0.3) : S.w, st[0], st[1], base0, y); addBox(sx * (S.w + 0.15) - 0.15, sx * (S.w + 0.15) + 0.15, st[0], st[1]);
       }
-      for (const [y, zS] of [[T1.y, T1.zS], [T2.y, T2.zS]]) { const x = sx * (S.w + 0.15); const p = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 1.1, 8), M.stonePlain); p.position.set(x, y + 0.55, zS + 0.1); P_().add(p); }
+      tb('cap', -(Tt.x + 0.05), Tt.x + 0.05, y - 0.07, y + 0.025, Tt.zN - 0.05, Tt.zN + 0.3);
+      tb('base', -(Tt.x + 0.04), Tt.x + 0.04, base0, base0 + 0.15, Tt.zN - 0.04, Tt.zN + 0.1, 0.008);
     }
+    for (const sx of [-1, 1]) { rail(sx * S.w, sx * T1.x, T1.zS + 0.1, T1.zS + 0.1, T1.y); rail(sx * T1.x, sx * T1.x, T1.zS, T1.zN, T1.y); rail(sx * S.w, sx * T2.x, T2.zS + 0.1, T2.zS + 0.1, T2.y); rail(sx * T2.x, sx * T2.x, T2.zS, T2.zN, T2.y); }
+    const baseM = new T.MeshStandardMaterial({ map: M.stone.map, color: 0xb6aea0, roughness: 0.9 });
+    for (const [key, mat, nm] of [['cap', M.stonePlain, 't3-terrace-rail'], ['base', baseM, 't3-terrace-base']]) { const gs = TQ[key]; let n = 0; for (const g of gs) n += g.attributes.position.count; const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let o = 0;
+      for (const g of gs) { if (!g.attributes.normal) g.computeVertexNormals(); pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); uv.set(g.attributes.uv.array, o * 2); o += g.attributes.position.count; g.dispose(); }
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.computeBoundingSphere();
+      const m = new T.Mesh(geo, mat); m.name = nm; m.castShadow = key === 'cap'; m.receiveShadow = true; P_().add(m); }
     // 월대 위 큰 꽃 화분 (시안의 분홍 화분)
     for (const sx of [-1, 1]) { const x = sx * 6.5, z = -25.8; /* (2026-12-14 화단 실사화) GLB 화분 대신 돌 화분(돋을새김 테) + 모란. 예전 꽃 난수 개수만큼 rnd() 소모 */ for (let i = 0; i < 600; i++) rnd(); fbPlanter(x, T1.y, z, sx < 0 ? FBC.moPink : [FBC.moPink[0], FBC.moWhite[0], FBC.jakPink[0]], 5200 + sx, sx); addBox(x - 0.7, x + 0.7, z - 0.7, z + 0.7, T1.y + 0.9); } // 정전이 커져 상월대 앞이 기단에 덮임 → 하월대로
   }

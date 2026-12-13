@@ -1005,18 +1005,33 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const bg = new T.ShapeGeometry(new T.Shape(pts.map(([x, z]) => new T.Vector2(x, -z))), 12); bg.rotateX(-Math.PI / 2); meshAdd(bg, M.basin, 0, lvl - depth, 0, scene, false);
     let area = 0; for (let i = 0; i < pts.length; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length]; area += x0 * z1 - x1 * z0; }
     const sgn = area > 0 ? 1 : -1;
-    for (let i = 0; i < pts.length; i++) {
-      const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length], L = Math.hypot(x1 - x0, z1 - z0) || 1, tx = (x1 - x0) / L, tz = (z1 - z0) / L;
-      const ox = tz * sgn, oz = -tx * sgn;
+    // 2026-12-13 마감: 물가 판석 · 대리석 테를 토막(구간마다 따로 + 늘려 겹침)이 아니라 꼭짓점 연귀(miter)로 이은 하나의 띠로 →
+    // 바깥 끝선 톱니 · 테 토막 사이 쐐기 틈 · 겹친 판석(깜빡임) 없앰. 테 윗모서리는 살짝 둥글게(모따기 2cm)
+    const NP = pts.length, segN = [], mit = [];
+    for (let i = 0; i < NP; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % NP], L = Math.hypot(x1 - x0, z1 - z0) || 1; segN.push([((z1 - z0) / L) * sgn, (-(x1 - x0) / L) * sgn]); }
+    for (let i = 0; i < NP; i++) { const a = segN[(i - 1 + NP) % NP], b = segN[i]; let mx = a[0] + b[0], mz = a[1] + b[1]; const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml; const k = 1 / Math.max(0.6, mx * b[0] + mz * b[1]); mit.push([mx * k, mz * k]); }
+    const off = (i, w) => [pts[i % NP][0] + mit[i % NP][0] * w, pts[i % NP][1] + mit[i % NP][1] * w];
+    const cw = 0.36, ch = 0.28, bv = 0.02;
+    for (let i = 0; i < NP; i++) {
+      const j = (i + 1) % NP, [x0, z0] = pts[i], [x1, z1] = pts[j], [ox, oz] = segN[i];
       stoneB.quad([x0, lvl - depth, z0], [x1, lvl - depth, z1], [x1, 0.04, z1], [x0, 0.04, z0], [-ox, 0, -oz]);
-      const [p0, p1] = [pts[(i - 1 + pts.length) % pts.length], pts[(i + 2) % pts.length]];
-      const ext = 0.15; void p0; void p1;
-      (o.rimB || granB).quad([x0 - tx * ext, 0.035, z0 - tz * ext], [x1 + tx * ext, 0.035, z1 + tz * ext], [x1 + tx * ext + ox * rim, 0.035, z1 + tz * ext + oz * rim], [x0 - tx * ext + ox * rim, 0.035, z0 - tz * ext + oz * rim], [0, 1, 0]);
-      if (o.curb !== false) marbleB.box([(x0 + x1) / 2 + ox * 0.18, 0, (z0 + z1) / 2 + oz * 0.18], [tx, tz], L + 0.05, 0.36, 0.28, 0.0);
+      const [a0x, a0z] = off(i, 0), [a1x, a1z] = off(j, 0), [b0x, b0z] = off(i, rim), [b1x, b1z] = off(j, rim);
+      (o.rimB || granB).quad([a0x, 0.035, a0z], [a1x, 0.035, a1z], [b1x, 0.035, b1z], [b0x, 0.035, b0z], [0, 1, 0]);
+      (o.rimB || granB).quad([b0x, -0.03, b0z], [b1x, -0.03, b1z], [b1x, 0.035, b1z], [b0x, 0.035, b0z], [ox, 0, oz]); // 판석 바깥 끝 옆면 (잔디 위에 얇게 떠 보이지 않게)
+      if (o.curb !== false) {
+        const P = (k, w, y) => { const [x, z] = off(k, w); return [x, y, z]; };
+        marbleB.quad(P(i, 0, 0.04), P(j, 0, 0.04), P(j, 0, ch - bv), P(i, 0, ch - bv), [-ox, 0, -oz]); // 물 쪽 면 (아래 돌벽에 이어짐)
+        marbleB.quad(P(i, 0, ch - bv), P(j, 0, ch - bv), P(j, bv, ch), P(i, bv, ch), [-ox, 1, -oz]);
+        marbleB.quad(P(i, bv, ch), P(j, bv, ch), P(j, cw - bv, ch), P(i, cw - bv, ch), [0, 1, 0]); // 윗면
+        marbleB.quad(P(i, cw - bv, ch), P(j, cw - bv, ch), P(j, cw, ch - bv), P(i, cw, ch - bv), [ox, 1, oz]);
+        marbleB.quad(P(i, cw, ch - bv), P(j, cw, ch - bv), P(j, cw, 0.035), P(i, cw, 0.035), [ox, 0, oz]); // 바깥 면 (판석 위에 앉음)
+      }
     }
     for (const [ix, iz, ir] of o.isl || []) {
-      const cg = new T.CylinderGeometry(ir, ir, depth + 0.5, 40, 1, true); const cm = meshAdd(cg, M.stone, ix, lvl - depth + (depth + 0.5) / 2, iz, scene, false); void cm;
-      const top = new T.CircleGeometry(ir, 40); top.rotateX(-Math.PI / 2); meshAdd(top, terrainMat || (terrainMat = terrainMaterial(true)), ix, 0.0, iz, scene, false).geometry.setAttribute('color', new T.Float32BufferAttribute(new Array(top.attributes.position.count).fill(0).flatMap(() => [0.36, 0.46, 0.22]), 3));
+      // 2026-12-13 마감: 섬 돌벽 위끝이 판석 테(0.04)보다 1cm 솟고 · 풀 원판 가장자리가 테 밑에서 삼각형으로 비치던 것 → 돌벽은 테 바로 아래(0.03)까지, 풀 원판은 테 안쪽까지만, 테 바깥 끝에 옆면(두께) 추가
+      const cg = new T.CylinderGeometry(ir, ir, depth + 0.48, 40, 1, true); const cm = meshAdd(cg, M.stone, ix, lvl - depth + (depth + 0.48) / 2, iz, scene, false); void cm;
+      { const eg = new T.CylinderGeometry(ir + 0.05, ir + 0.05, 0.07, 40, 1, true); const ua = eg.attributes.uv; for (let k = 0; k < ua.count; k++) ua.setXY(k, ua.getX(k) * (Math.PI * 2 * (ir + 0.05)) / 4.8, ua.getY(k) * 0.07 / 4.8); meshAdd(eg, M.granite, ix, 0.005, iz, scene, false); }
+      const top = new T.CircleGeometry(ir - 1.2, 40); top.rotateX(-Math.PI / 2); meshAdd(top, terrainMat || (terrainMat = terrainMaterial(true)), ix, 0.0, iz, scene, false).geometry.setAttribute('color', new T.Float32BufferAttribute(new Array(top.attributes.position.count).fill(0).flatMap(() => [0.36, 0.46, 0.22]), 3));
       const rg = new T.RingGeometry(ir - 1.3, ir + 0.05, 40); rg.rotateX(-Math.PI / 2); const uv = rg.attributes.uv, ps = rg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i) / 4.8, ps.getZ(i) / 4.8); meshAdd(rg, M.granite, ix, 0.04, iz, scene, false);
     }
     return addWater({ pts, isl: o.isl, y: lvl });
@@ -2344,7 +2359,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       if (nh === 5) continue;
       if (nh) {
         const sub = 8, dx = (xb - xa) / sub, dz = (zb - za) / sub;
-        for (let q2 = 0; q2 < sub; q2++) for (let p2 = 0; p2 < sub; p2++) { const sx = xa + p2 * dx, sz = za + q2 * dz; if (holeAt(sx + dx / 2, sz + dz / 2)) continue; const base = pos.length / 3; for (const [vx, vz] of [[sx, sz], [sx + dx, sz], [sx, sz + dz], [sx + dx, sz + dz]]) { pos.push(vx, 0, vz); const n = 0.5 + 0.5 * Math.sin(vx * 0.11 + vz * 0.07) * Math.sin(vx * 0.05 - vz * 0.09); col.push(0.3 + n * 0.06, 0.4 + n * 0.06, 0.18 + n * 0.03); } idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3); }
+        for (let q2 = 0; q2 < sub; q2++) for (let p2 = 0; p2 < sub; p2++) { const sx = xa + p2 * dx, sz = za + q2 * dz; if (holeAt(sx + dx / 2, sz + dz / 2)) continue; if (inWater(sx + 0.01, sz + 0.01) || inWater(sx + dx - 0.01, sz + 0.01) || inWater(sx + 0.01, sz + dz - 0.01) || inWater(sx + dx - 0.01, sz + dz - 0.01)) continue; /* 2026-12-13 마감: 물가 · 섬 가장자리에서 풀 조각이 물 위로 삐져나와 톱니처럼 보이던 것 (물에 걸친 칸은 비움 · 물가 판석 테가 덮음) */ const base = pos.length / 3; for (const [vx, vz] of [[sx, sz], [sx + dx, sz], [sx, sz + dz], [sx + dx, sz + dz]]) { pos.push(vx, 0, vz); const n = 0.5 + 0.5 * Math.sin(vx * 0.11 + vz * 0.07) * Math.sin(vx * 0.05 - vz * 0.09); col.push(0.3 + n * 0.06, 0.4 + n * 0.06, 0.18 + n * 0.03); } idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3); }
         continue;
       }
       const a = j * (nx + 1) + i, b = a + 1, c2 = a + nx + 1, d = c2 + 1; idx.push(a, c2, b, b, c2, d);
@@ -5156,6 +5171,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       if (!opt.hole) { const ce = plane(G, W, D, opt.ceil, 0, H, 0, Math.PI / 2); setUV(ce, W / 1.6, D / 1.6); }
       else { const [hx, hz, hs] = opt.hole, x0 = hx - hs / 2, x1 = hx + hs / 2, z0 = hz - hs / 2, z1 = hz + hs / 2; // 가운데 藻井 구멍을 남긴 천장
         for (const [w, d, x, z] of [[W, z0 + D / 2, 0, (z0 - D / 2) / 2], [W, D / 2 - z1, 0, (z1 + D / 2) / 2], [x0 + W / 2, hs, (x0 - W / 2) / 2, hz], [W / 2 - x1, hs, (x1 + W / 2) / 2, hz]]) { const ce = plane(G, w, d, opt.ceil, x, H, z, Math.PI / 2); setUV(ce, w / 1.6, d / 1.6); } }
+      const skG = [];
       for (const [w, x, z, ry] of [[W, 0, -D / 2, 0], [W, 0, D / 2, Math.PI], [D, -W / 2, 0, Math.PI / 2], [D, W / 2, 0, -Math.PI / 2]]) {
         plane(G, w, H, opt.wall, x, H / 2, z, 0, ry); // 위 벽
         const sw = Math.abs(Math.sin(ry)) > 0.5; // 옆벽: 모서리에서 앞 · 뒷벽 띠와 겹치지 않게 두께만큼 짧게 (모서리 깜빡임 방지, 2026-12-13)
@@ -5163,8 +5179,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         const parts = (full) => (ry === Math.PI ? [[-full / 2, -0.93], [0.93, full / 2]] : [[-full / 2, full / 2]]);
         for (const [a, b] of parts(sw ? w - 0.16 : w)) { const c = (a + b) / 2, dado = new T.Mesh(new T.BoxGeometry(b - a, 1.0, 0.08), opt.dado); dado.position.set(x + Math.sin(ry) * 0.04 + Math.cos(ry) * c, 0.5, z + Math.cos(ry) * 0.04 - Math.sin(ry) * c); dado.rotation.y = ry; G.add(dado); }
         for (const [a, b] of parts(sw ? w - 0.24 : w)) { const c = (a + b) / 2, tr = new T.Mesh(new T.BoxGeometry(b - a, 0.06, 0.12), Mm.gold); tr.position.set(x + Math.sin(ry) * 0.06 + Math.cos(ry) * c, 1.03, z + Math.cos(ry) * 0.06 - Math.sin(ry) * c); tr.rotation.y = ry; G.add(tr); }
+        for (const [a, b] of parts(sw ? w - 0.24 : w)) { const c = (a + b) / 2, sk = new T.BoxGeometry(b - a, 0.1, 0.11); sk.rotateY(ry); sk.translate(x + Math.sin(ry) * 0.055 + Math.cos(ry) * c, 0.0515, z + Math.cos(ry) * 0.055 - Math.sin(ry) * c); skG.push(sk); } // 걸레받이 (2026-12-13 마감: 아래 띠와 바닥 사이)
         const bm = new T.Mesh(new T.BoxGeometry(sw ? w - 0.6 : w, 0.5, 0.3), Mm.beam); bm.position.set(x + Math.sin(ry) * 0.15, H - 0.25, z + Math.cos(ry) * 0.15); bm.rotation.y = ry; setUV(bm, w / 4, 1); G.add(bm);
       }
+      { const sm = new T.Mesh(mergeUV(skG), Mm.zitan); sm.name = 't5-room-skirting'; G.add(sm); }
       // 붉은 옻칠 기둥 (금 받침 · 금 주두)
       for (const [x, z] of opt.cols) { cyl(G, 0.22, 0.24, H - 0.5, 20, Mm.red, x, 0.18, z); cyl(G, 0.34, 0.36, 0.18, 20, Mm.stone, x, 0, z); cyl(G, 0.27, 0.25, 0.14, 20, Mm.gold, x, H - 0.66, z); cyl(G, 0.25, 0.25, 0.05, 20, Mm.gold, x, 0.18, z); r.rects.push([x - 0.36, x + 0.36, z - 0.36, z + 0.36]); }
       // 격자창 (빛 비치는 창호)
@@ -5185,6 +5203,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (const [x, z, ry] of [[0, -hs / 2, 0], [0, hs / 2, Math.PI], [-hs / 2, 0, Math.PI / 2], [hs / 2, 0, -Math.PI / 2]]) { const w = plane(g, hs, 0.7, Mm.beamDS, x, 0.35, z, 0, ry); setUV(w, 1, 1); }
       for (let i = 0; i < 3; i++) { const s = hs - 0.3 - i * 0.55, y = 0.7 + i * 0.22; const rg = new T.Mesh(new T.RingGeometry(s / 2 - 0.3, s / 2 + 0.25, 8), Mm.gold); rg.rotation.x = Math.PI / 2; rg.rotation.z = Math.PI / 8; rg.position.y = y; g.add(rg);
         const wl = new T.Mesh(new T.CylinderGeometry(s / 2 - 0.29, s / 2 - 0.29, 0.22, 8, 1, true), i % 2 ? Mm.goldIn : Mm.beamIn); wl.rotation.y = Math.PI / 8; wl.position.y = y + 0.11; g.add(wl); }
+      // 2026-12-13 마감: 네모 우물벽 위 모서리 4곳 (팔각 금테 바깥) 이 뚫려 하늘(검정)이 보이던 것 → 팔각 구멍 난 덮개 판 (금테보다 5mm 위, 금테 뒤에 숨는 만큼 겹침)
+      { const sq = new T.Shape([[-hs / 2, -hs / 2], [hs / 2, -hs / 2], [hs / 2, hs / 2], [-hs / 2, hs / 2]].map(([a, b]) => new T.Vector2(a, b))), ho = new T.Path(), R0 = (hs - 0.3) / 2 + 0.2;
+        for (let k = 0; k <= 8; k++) { const a = Math.PI / 8 + (k / 8) * Math.PI * 2; if (k) ho.lineTo(Math.cos(a) * R0, Math.sin(a) * R0); else ho.moveTo(Math.cos(a) * R0, Math.sin(a) * R0); }
+        sq.holes.push(ho); const lg = new T.ShapeGeometry(sq); lg.rotateX(Math.PI / 2); const lid = new T.Mesh(lg, Mm.gold); lid.position.y = 0.705; g.add(lid); }
       const top = new T.Mesh(new T.CircleGeometry(0.62, 8), Mm.coffer); top.rotation.x = Math.PI / 2; top.rotation.z = Math.PI / 8; top.position.y = 1.36; g.add(top);
       const pearl = new T.Mesh(new T.SphereGeometry(0.2, 24, 16), Mm.pearl); pearl.position.y = 0.95; g.add(pearl); cyl(g, 0.01, 0.01, 0.25, 6, Mm.gold, 0, 1.1, 0);
       light(g, 0, 0.5, 0, 6, 4, 0xffe0a0); };

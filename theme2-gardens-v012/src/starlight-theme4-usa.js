@@ -1055,6 +1055,8 @@ const SIGNS = {
     { const G = station(-1); deco(G, [[ZC - H.z1, -11.2], [-11.2, -5.95], [5.95, 11.2], [11.2, ZC - H.z0]], [-11.2, 11.2], true); box(G, 11.9, 0.08, 0.06, K.gold, 0, 9.4, 0.03 + DZ); frame(G, -5.5, 5.5, 9.8, 11.2, K.trim, 0.06, 0.04 + DZ);
       const bz = -8.57; box(G, 2.4, 0.08, 0.62, K.walnut, bz, 0.46, 0.55); box(G, 2.3, 0.1, 0.56, K.velvet, bz, 0.55, 0.55); for (const sx of [-1, 1]) box(G, 0.08, 0.42, 0.56, K.walnutD, bz + sx * 1.1, 0.21, 0.55); solid(G, bz - 1.25, bz + 1.25, 0, 0.9);
       }
+    // 2026-12-14 마감: 앞벽(정면 안쪽 z -18.98) 벽기둥만 걸레받이가 없어 흰 벽이 바닥에 그대로 닿아 보였음 → 다른 벽과 같은 걸레받이(높이 14cm)를 창 · 문 사이 벽마다
+    { const ops = [...U.openings].sort((a, b) => a[0] - b[0]); let x = H.x0; for (const [a, b] of [...ops, [H.x1, H.x1]]) { if (a - x > 0.05) box(hallG, a - x, 0.14, 0.08, K.trim, (x + a) / 2, Y + 0.07, H.z1 - 0.045); x = b; } }
     { const G = station(1); deco(G, [[H.z0 - ZC, -11.2], [-11.2, -5.95], [5.95, 11.2], [11.2, H.z1 - ZC]], [-11.2, 11.2], true); box(G, 11.9, 0.08, 0.06, K.gold, 0, 9.4, 0.03 + DZ); frame(G, -5.5, 5.5, 9.8, 11.2, K.trim, 0.06, 0.04 + DZ);
       const bz = 8.57; box(G, 2.4, 0.08, 0.62, K.walnut, bz, 0.46, 0.55); box(G, 2.3, 0.1, 0.56, K.velvet, bz, 0.55, 0.55); for (const sx of [-1, 1]) box(G, 0.08, 0.42, 0.56, K.walnutD, bz + sx * 1.1, 0.21, 0.55); solid(G, bz - 1.25, bz + 1.25, 0, 0.9);
       }
@@ -1573,6 +1575,8 @@ const SIGNS = {
     // ---- 석회암 테두리돌 (화단 가장자리 위 9cm, 바깥으로 2cm 내밀어 화단 옆면과 같은 면이 안 생기게). 돌 결 · 1.2m마다 이음매는 셰이더로
     const cop = [];
     for (const [x0, x1, z0, z1] of U.beds) { const y = BED_Y + 0.045, h = 0.09, t = 0.16, o = 0.02; cop.push([(x0 + x1) / 2, y, z0 - o + t / 2, x1 - x0 + 2 * o, h, t], [(x0 + x1) / 2, y, z1 + o - t / 2, x1 - x0 + 2 * o, h, t], [x0 - o + t / 2, y, (z0 + z1) / 2, t, h, z1 - z0 + 2 * o - 2 * t], [x1 + o - t / 2, y, (z0 + z1) / 2, t, h, z1 - z0 + 2 * o - 2 * t]); }
+    // 2026-12-14 마감: 지도 화단 상자(T4_ground_6) 옆면이 거의 검게 나와 테두리돌 아래가 '빈 틈'처럼 보였음 → 같은 석회암 판을 네 옆면에 붙임(상자 면보다 1.2cm 바깥, 테두리돌이 0.8cm 더 내밂). 같은 인스턴스라 그리기 횟수 그대로
+    for (const [x0, x1, z0, z1] of U.beds) { const vt = 0.025, vo = 0.012, yb = -0.02, yt = BED_Y - 0.002, vy = (yb + yt) / 2, vh = yt - yb; cop.push([(x0 + x1) / 2, vy, z0 - vo + vt / 2, x1 - x0 + 2 * vo, vh, vt], [(x0 + x1) / 2, vy, z1 + vo - vt / 2, x1 - x0 + 2 * vo, vh, vt], [x0 - vo + vt / 2, vy, (z0 + z1) / 2, vt, vh, z1 - z0 + 2 * vo - 2 * vt], [x1 + vo - vt / 2, vy, (z0 + z1) / 2, vt, vh, z1 - z0 + 2 * vo - 2 * vt]); }
     const copM = new T.MeshStandardMaterial({ color: 0xd6cdb9, roughness: 0.82, emissive: 0x4a4436, emissiveIntensity: 0.35 });
     const NOISE3 = 'float fbH(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\nfloat fbN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(fbH(i),fbH(i+vec3(1,0,0)),f.x),mix(fbH(i+vec3(0,1,0)),fbH(i+vec3(1,1,0)),f.x),f.y),mix(mix(fbH(i+vec3(0,0,1)),fbH(i+vec3(1,0,1)),f.x),mix(fbH(i+vec3(0,1,1)),fbH(i+vec3(1,1,1)),f.x),f.y),f.z);}';
     copM.onBeforeCompile = (sh) => {
@@ -2767,8 +2771,20 @@ const SIGNS = {
         }
         // 섬 주차장(아스팔트)도 잔디와 맞닿는 네 변에 같은 연석
         if (U.parking) { const [x0, x1, z0, z1] = U.parking, h = CW / 2; seg(x0 - h, z0, x1 + h, z0); seg(x0 - h, z1, x1 + h, z1); seg(x0, z0 + h, x0, z1 - h); seg(x1, z0 + h, x1, z1 - h); }
+        // 2026-12-14 마감 점검 (태현님 '요런 데도 마감 깔끔하게'): [x, z, 길이, 방향, 폭, 바닥, 윗면] — 폭 · 높이를 따로 주는 연석
+        { const seg2 = (x0, z0, x1, z1, w, yb, yt) => { const l = Math.hypot(x1 - x0, z1 - z0); list.push([(x0 + x1) / 2, (z0 + z1) / 2, l, Math.atan2(x1 - x0, z1 - z0), w, yb, yt]); };
+          // 앞마당 오각형 모서리: 두 변 연석이 바깥쪽에서 안 만나 생기던 작은 홈 → 모서리 블록 (대각선이 바깥을 향하게)
+          for (let k = 0; k < 5; k++) { const A = AV(k), a = Math.atan2(A[0] - pp.x, A[1] - pp.z) + Math.PI / 4; list.push([A[0], A[1], CW * 1.02, a, CW * 1.02, CB, CT]); }
+          // 광장 북쪽 연석이 x 23에서 끊겨 판석이 도로와 맞붙던 곳 → 같은 높이 · 폭(0.45 × 0.18)으로 동쪽 끝(x 45.55)까지 이음
+          seg2(22.95, -49.775, 45.55, -49.775, 0.45, 0, 0.18);
+          // 북동쪽 도시 판 끝(x 46, z -33 아래)이 물 쪽으로 잘린 면 그대로 → 같은 연석 테두리 (모서리는 서로 겹쳐 맞물림)
+          seg2(45.775, -33.0, 45.775, -330, 0.45, 0, 0.18); seg2(42.5, -33.225, 46.0, -33.225, 0.45, 0, 0.18);
+          // 광장 쪽 다리 입구: 돌다리 포장(s -1.6)이 광장 판석 위에서 잘린 채 끝나던 가장자리 → 낮은 화강암 띠(윗면 3cm, 걸려 넘어질 높이 아님)로 끝 · 양옆을 마감
+          { const B = PBR, P2 = (s, u) => [B.S[0] + B.ux * s - B.uz * u, B.S[1] + B.uz * s + B.ux * u], hw2 = B.W / 2 + 0.11;
+            seg2(...P2(-1.6 - 0.113, -(hw2 + 0.003)), ...P2(-1.6 - 0.113, hw2 + 0.003), 0.22, -0.02, 0.03); // 포장 끝 바로 바깥에 붙임(포장 판과 겹치지 않게 → 깜빡임 없음)
+            for (const s2 of [-1, 1]) seg2(...P2(-1.823, s2 * (hw2 + 0.003)), ...P2(-0.8, s2 * (hw2 + 0.003)), 0.22, -0.02, 0.03); } }
         const cm = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), M.M_curb || STONE, list.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
-        list.forEach(([x, z, l, ry], i) => { q.setFromEuler(e.set(0, ry, 0)); m4.compose(v.set(x, (CB + CT) / 2, z), q, sc.set(CW, CT - CB, l)); cm.setMatrixAt(i, m4); });
+        list.forEach(([x, z, l, ry, w = CW, yb = CB, yt = CT], i) => { q.setFromEuler(e.set(0, ry, 0)); m4.compose(v.set(x, (yb + yt) / 2, z), q, sc.set(w, yt - yb, l)); cm.setMatrixAt(i, m4); });
         cm.name = 't4-curbs'; cm.receiveShadow = true; cm.castShadow = false; scene.add(cm);
       }
     }

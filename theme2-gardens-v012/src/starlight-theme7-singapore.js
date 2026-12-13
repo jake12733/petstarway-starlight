@@ -3459,6 +3459,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const panel = (cx, cz, ry, len) => { const tx = lt.clone(); tx.needsUpdate = true; tx.repeat.set(Math.max(1, Math.round(len / 2.2)), 1); const m = new T.Mesh(new T.PlaneGeometry(len, F.ceil), new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffe6c4, emissiveIntensity: 0.42, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); m.position.set(cx, F.ceil / 2, cz); m.rotation.y = ry; FG.add(m); m.receiveShadow = true; };
       panel(0, -I + 0.02, 0, I * 2); panel(-I + 0.02, 0, Math.PI / 2, I * 2); panel(I - 0.02, 0, -Math.PI / 2, I * 2); // 유리 외벽과 1cm → 2cm (2026-12-16 깜빡임)
       for (const s of [-1, 1]) panel(s * (dw + I) / 2, I - 0.02, Math.PI, I - dw);
+      { const sk = [], bx = (w, d, x, z) => sk.push(new T.BoxGeometry(w, 0.14, d).translate(x, 0.07, z)); bx(I * 2, 0.05, 0, -I + 0.045); bx(0.05, I * 2, -I + 0.045, 0); bx(0.05, I * 2, I - 0.045, 0); for (const s of [-1, 1]) bx(I - dw, 0.05, s * (dw + I) / 2, I - 0.045);
+        const skm = new T.Mesh(mergeSimple(sk), M.sgTeakD); skm.name = 't7-hall-skirting'; FG.add(skm); } // (2026-12-17 마감) 벽-바닥 걸레받이 (티크)
       // 벽 = 칸 없이 비움 · 별빛 아치 창 11개 (황동 틀 + 별 유리 + 연꽃 선)
       const at = canvasTex(256, 512, (g, w, h) => {
         const arch = (m) => { g.beginPath(); g.moveTo(m, h - m); g.lineTo(m, w / 2); g.arc(w / 2, w / 2, w / 2 - m, Math.PI, 0); g.lineTo(w - m, h - m); g.closePath(); };
@@ -5649,7 +5651,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     obs(Q.x0 - 0.1, Q.x1 + 0.1, zb - 0.1, zs + 0.05, H2 + 4); lmKeep(Q.x0 - 1, Q.x1 + 1, zb - 1.5, zf + 7);
     // 강변 데크 (나무) + 꽃잎 모양 차양(밤에 색이 바뀜) + 식탁
     const dz0 = zf + 0.6, dz1 = zf + 5.2;
-    woodB.quad([Q.x0 + 4, 0.06, dz0], [Q.x1, 0.06, dz0], [Q.x1, 0.06, dz1], [Q.x0 + 4, 0.06, dz1], [0, 1, 0]);
+    woodB.box([(Q.x0 + 4 + Q.x1) / 2, 0, (zf + 0.02 + dz1) / 2], [1, 0], Q.x1 - Q.x0 - 4, dz1 - zf - 0.02, 0.065, 0); // (2026-12-17 마감) 아케이드와 데크 사이 60cm 잔디 틈 · 종이처럼 얇던 데크 끝 → 두께 있는 데크를 아케이드 앞까지
     const bell = []; for (let k = 0; k <= 12; k++) { const t = k / 12; bell.push(new T.Vector2(0.15 + 2.3 * Math.sin(t * Math.PI / 2) * (1 - 0.15 * t), 4.6 - 1.6 * t + 0.6 * t * t)); }
     const bellG = new T.LatheGeometry(bell, 6), bellMs = [];
     const cols = [0xff9ad5, 0x9ad8ff, 0xffe08a, 0xb9a2ff];
@@ -5829,17 +5831,18 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const pq = lmGB(1); lmBox(F, pq, 0, -4.3, 3.6, 0.1, 1.0, y0 + 4.5); lmAdd(pq, new T.MeshStandardMaterial({ color: 0xd9a640, metalness: 0.7, roughness: 0.3, emissive: 0x5a3a08, emissiveIntensity: 0.7 }), 't7-temple-plaque');
       for (const s of [-1, 1]) { const [x, z] = F.L(s * 2.6, -D / 2 - 2.4); const g = new T.Group(); g.position.set(x, 0.45, z); g.rotation.y = F.ry + Math.PI; g.name = 't7-temple-lion'; scene.add(g); const sm = lmStd(0x9a958c, { roughness: 0.8 });
         const add3 = (geo, px, py, pz, sx = 1, sy = 1, sz = 1) => { const o = new T.Mesh(geo, sm); o.position.set(px, py, pz); o.scale.set(sx, sy, sz); o.castShadow = true; g.add(o); };
-        add3(new T.BoxGeometry(0.9, 0.5, 0.9), 0, 0.25, 0); add3(new T.SphereGeometry(0.42, 12, 10), 0, 0.85, 0.1, 1, 1.1, 0.9); add3(new T.SphereGeometry(0.34, 12, 10), 0, 1.45, -0.05, 1.1, 1, 1); add3(new T.SphereGeometry(0.16, 10, 8), 0, 1.38, -0.36); circ(x, z, 0.6, 2.2); } }
+        add3(new T.BoxGeometry(0.9, 0.5, 0.9), 0, 0.25, 0); lmBox(F, granB, s * 2.6, -D / 2 - 2.4, 1.25, 1.0, 0.4, 0.05); /* (2026-12-17 마감) 돌사자가 앞마당 위 40cm 떠 있던 것 → 화강암 대좌 */ add3(new T.SphereGeometry(0.42, 12, 10), 0, 0.85, 0.1, 1, 1.1, 0.9); add3(new T.SphereGeometry(0.34, 12, 10), 0, 1.45, -0.05, 1.1, 1, 1); add3(new T.SphereGeometry(0.16, 10, 8), 0, 1.38, -0.36); circ(x, z, 0.6, 2.2); } }
     // 금 용마루 끝 장식 + 붉은 등 줄
     { const yt = y2 + H2 - 0.4 + 3.4; for (const s of [-1, 1]) { const [x, z] = F.L(s * (W - D - 1) / 2, 0.4); goldB.box([x, 0, z], F.tX, 0.4, 0.4, 1.2, yt - 0.2); } const [cx, cz] = F.L(0, 0.4); goldB.box([cx, 0, cz], F.tX, 0.7, 0.7, 0.9, yt - 0.1); glowPts.push(cx, yt + 1.0, cz); }
     for (let k = 0; k < 8; k++) { const [x, z] = F.L(-W / 2 + 1 + k * (W - 2) / 7, -D / 2 - 0.6); lanternPts.push({ x, y: y0 + H1 - 0.6, z, s: 0.38 }); glowPts.push(x, y0 + H1 - 0.6, z); }
     // 큰 향로 (앞마당)
-    { const [x, z] = F.L(0, -D / 2 - 5.5); lmMesh(new T.CylinderGeometry(0.9, 0.7, 1.1, 16), lmStd(0x5a4632, { metalness: 0.6, roughness: 0.35 }), x, 0.8, z, 't7-temple-urn'); lmMesh(new T.CylinderGeometry(1.05, 1.05, 0.12, 16), M.gold, x, 1.4, z, 't7-temple-urn'); circ(x, z, 1.0, 1.6); }
+    { const [x, z] = F.L(0, -D / 2 - 5.5); lmMesh(new T.CylinderGeometry(0.9, 0.7, 1.1, 16), lmStd(0x5a4632, { metalness: 0.6, roughness: 0.35 }), x, 0.8, z, 't7-temple-urn'); lmMesh(new T.CylinderGeometry(0.66, 0.8, 0.2, 16), lmStd(0x8f897e, { roughness: 0.8 }), x, 0.15, z, 't7-temple-urn-base'); /* (2026-12-17 마감) 향로가 20cm 떠 있던 것 → 돌 받침 */ lmMesh(new T.CylinderGeometry(1.05, 1.05, 0.12, 16), M.gold, x, 1.4, z, 't7-temple-urn'); circ(x, z, 1.0, 1.6); }
     lmAdd(wb, redM, 't7-temple-win'); lmAdd(rb, new T.MeshStandardMaterial({ color: 0x9a1d1d, roughness: 0.6, emissive: 0x2a0606, emissiveIntensity: 0.7 }), 't7-temple-red');
     { const a = F.L(-(W - 2.4) / 2 - 0.1, -4.3), b = F.L((W - 2.4) / 2 + 0.1, 5.5); obs(Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1]), 30);
       const c = F.L(-W / 2 - 1.5, -D / 2 - 1.5), d = F.L(W / 2 + 1.5, D / 2 + 1.5); lmKeep(Math.min(c[0], d[0]) - 1, Math.max(c[0], d[0]) + 1, Math.min(c[1], d[1]) - 1, Math.max(c[1], d[1]) + 1); const e = F.L(-8, -D / 2 - 7), f = F.L(8, -D / 2 - 1.5); lmKeep(Math.min(e[0], f[0]), Math.max(e[0], f[0]), Math.min(e[1], f[1]), Math.max(e[1], f[1])); }
     pathSeg(60, -30, 63.5, -15, 4.0); pathSeg(63.5, -15, 66, P.z, 4.0);
-    { const [x, z] = F.L(0, -D / 2 - 1.95); pathSeg(66, P.z, x, z, 7.0); } // 앞마당 포장: 길 끝 ~ 사원 앞 계단 (2026-12-14 길 마감: 계단 앞 3m 풀밭 메움, 향로는 마당 가운데)
+    { const [x, z] = F.L(0, -D / 2 - 1.95); pathSeg(66, P.z, x, z, 7.0); }
+    sgPolyPave([[63.6, P.z - 2], [66.3, P.z - 3.5], [66.3, P.z + 3.5], [63.6, P.z + 2]], [[0, 1], [2, 3]]); // (2026-12-17 마감) 좁은 길 → 넓은 앞마당 계단형 꺾임 → 비스듬히 벌어지게 (연석도 비스듬히) // 앞마당 포장: 길 끝 ~ 사원 앞 계단 (2026-12-14 길 마감: 계단 앞 3m 풀밭 메움, 향로는 마당 가운데)
     { const [x, z] = F.L(4.6, -D / 2 - 4.2); signPost(x, z, F.ry + Math.PI, 'temple'); }
     infoBox('temple', P.x, 7, P.z, D, 14, W);
   }
@@ -5870,6 +5873,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       lmMesh(new T.SphereGeometry(0.9, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), goldD, x, 10.5, z, 't7-mosque-minidome'); lmMesh(new T.ConeGeometry(0.12, 1.0, 8), goldD, x, 11.8, z, 't7-mosque-minidome'); circ(x, z, 0.95, 12); glowPts.push(x, 9.4, z); }
     // 앞 현관 (뾰족 아치 3칸 + 초록 문)
     { const fz = -D / 2 - 1.4; for (const lx of [-3.3, -1.1, 1.1, 3.3]) { lmBox(F, sb, lx, fz, 0.5, 0.5, 4.2, 0.45); const [x, z] = F.L(lx, fz); circ(x, z, 0.32, 5); } lmBox(F, sb, 0, fz + 0.6, 7.6, 2.2, 0.6, 4.65); lmBox(F, sb, 0, fz, 7.4, 0.4, 1.0, 3.6); lmBox(F, goldB, 0, fz - 0.21, 7.4, 0.02, 0.08, 4.62);
+      lmBox(F, stoneB, 0, -D / 2 - 1.3, 8.6, 1.4, 0.45, 0); { const a = F.L(-4.3, -D / 2 - 0.6), b = F.L(4.3, -D / 2 - 2.0); FLOORS.push({ k: 'rect', x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[1], b[1]), z1: Math.max(a[1], b[1]), y: 0.45 }); } // (2026-12-17 마감) 현관 기둥이 기단 밖 45cm 떠 있던 것 → 현관 기단
       const dm = lmGB(1); lmBox(F, dm, 0, -D / 2 - 0.04, 2.4, 0.08, 3.4, 0.45); lmAdd(dm, new T.MeshStandardMaterial({ color: 0x1f5a3a, roughness: 0.5, emissive: 0x0a2416, emissiveIntensity: 0.6 }), 't7-mosque-door'); }
     lmAdd(wb, sandM, 't7-mosque-win'); lmAdd(sb, new T.MeshStandardMaterial({ color: 0xe8d6ab, roughness: 0.75, emissive: 0x2a2416, emissiveIntensity: 0.55 }), 't7-mosque-wall');
     const up = []; for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; up.push(cx + Math.cos(a) * 4.5, dy + 3.6, cz + Math.sin(a) * 4.5); } const pu = glowPoints(up, 2.2, scene, 't7-mosque-uplight'); if (pu) pu.material.color.setHex(0xffe0a0);
@@ -7053,7 +7057,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return P;
   }
   // 포장된 곳 (나무 안 심음)
-  const SG_SEGS = [];
+  const SG_SEGS = [], SG_POLYS = []; // SG_POLYS: (2026-12-17 마감) 비스듬한 이음 포장 [{ pts, edges }]
+  function sgPolyPave(pts, edges, y = 0.05) { SG_POLYS.push({ pts, edges, y }); for (let i = 1; i + 1 < pts.length; i++) pavB.tri3([pts[0][0], y, pts[0][1]], [pts[i][0], y, pts[i][1]], [pts[i + 1][0], y, pts[i + 1][1]], [0, 1, 0]); }
+  const sgInPolyM = (x, z, p, m) => { if (!sgInPoly(x, z, p.pts)) return false; const q = p.pts; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; if (segDist(x, z, [a[0], a[1], b[0], b[1]]) < m) return false; } return true; };
   const segDist = (x, z, s) => { const [ax, az, bx, bz] = s, dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
   function sgPaved(x, z, p = 0) {
     const P = SGL.plaza;
@@ -7112,7 +7118,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return false;
   }
   // (2026-12-17 도로 마감) 광장 · 산책로 위로 지나가던 연석 토막(검은 턱)도 빼도록 넓은 포장까지 봄
-  const onOtherPave = (x, z, s) => { if (sgAreaPave(x, z, 0.08)) return true; for (const o of SG_SEGS) if (o !== s && inSegPave(x, z, o, 0.08)) return true; return false; };
+  const onOtherPave = (x, z, s) => { if (sgAreaPave(x, z, 0.08)) return true; if (SG_POLYS.some((p) => sgInPolyM(x, z, p, 0.08))) return true; for (const o of SG_SEGS) if (o !== s && inSegPave(x, z, o, 0.08)) return true; return false; };
   // 연석 (2026-12-17 태현님 요청: 도로 마감) = 밝은 화강암 얇은 띠: 폭 20cm · 포장보다 4cm 높음 · 한 덩어리(그리기 1번). 걷기 · 높이 판정은 안 바꿈 (보이기만)
   function curbStrip(q, top) {
     const n = q.length; if (n < 2) return;
@@ -7153,7 +7159,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function sgPathCurbs() {
     // (2026-12-17 도로 마감) 끊긴 길 끝: 건물 · 돔 · 계단 · 산책로 1~5m 앞에서 멈추던 길은 늘여 잇고, 갈 곳 없는 끝은 둥글게, 넓은 길의 삐죽한 끝은 연석으로 마감
     //   [끝 x, 끝 z, 늘일 m | 'cap' | 'end']
-    const FIX = [[40, 2, 'end'], [-62.6, 53, 'end'], [71.5, -15, 'end'], [-57.4, -56, 'end'], [47.9, 63, 'end'], [49.8, -66, 'end'], [-76, 37.3, 'cap'], [-74, -18.9, 1.55], [37, -80, 2.3], [47.9, 63, 0.35], [-41, -52, 4.9], [-55.5, -73, 0.6], [49.8, -66, 1.3], [-50, 46.8, 'end'], [66, -15, 'end']];
+    const FIX = [[40, 2, 'end'], [-62.6, 53, 'end'], [71.5, -15, 0.45], [-57.4, -56, 'end'], [47.9, 63, 'end'], [49.8, -66, 'end'], [-76, 37.3, 'cap'], [-74, -18.9, 1.55], [37, -80, 2.3], [47.9, 63, 0.35], [-41, -52, 4.9], [-55.5, -73, 0.6], [49.8, -66, 1.3], [-50, 46.8, 'end'], [66, -15, 'end']];
     for (const s of SG_SEGS) for (const [X, Z, v] of FIX) for (const e of [0, 1]) {
       const ex = s[e * 2], ez = s[e * 2 + 1], ox = s[2 - e * 2], oz = s[3 - e * 2]; if (Math.abs(ex - X) > 0.3 || Math.abs(ez - Z) > 0.3) continue;
       if (v === 'cap') { s[e ? 'forceB' : 'forceA'] = true; continue; }
@@ -7164,6 +7170,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     }
     // 하지 레인 길 끝(풀밭에서 끊김) → 모스크 길로 잇기
     pathSeg(-45, -63, -46.6, -53.4, 3.6);
+    sgPolyPave([[-56.3, -74.8], [-54.62, -74.8], [-54.62, -74.62], [-56.3, -72.9]], [[0, 1], [1, 2]]); // (2026-12-17 마감) 하지 레인 동쪽 끝 ~ 비스듬한 길 사이 잔디 쐐기 → 포장으로 메움
     // 다른 길에 닿는 끝 → 둥근 포장으로 틈 메움
     for (const s of SG_SEGS) { const [ax, az, bx, bz, w, B, y] = s;
       const touch = (x, z) => SG_SEGS.some((o) => o !== s && segDist(x, z, o) < o[4] / 2 + 0.4 && w <= o[4] + 1); // 넓은 길이 좁은 길에 닿는 끝은 둥글게 안 함 (불룩 튀어나옴 방지)
@@ -7172,6 +7179,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         for (let k = 0; k < N; k++) { const a = k * Math.PI * 2 / N, b2 = (k + 1) * Math.PI * 2 / N; B.tri3([cx, y, cz], [cx + Math.cos(a) * w / 2, y, cz + Math.sin(a) * w / 2], [cx + Math.cos(b2) * w / 2, y, cz + Math.sin(b2) * w / 2], [0, 1, 0]); } } }
     for (const s of SG_SEGS) sgSegCurbs(s);
     try { sgAreaCurbs(); } catch (e) { console.warn('[theme7] area curbs', e); }
+    // (2026-12-17 마감) 비스듬한 이음 포장 가장자리 연석 · 하지 레인 서쪽 끝 끝돌 · 클락 키 아케이드 앞 (데크 없는 쪽) 끝돌
+    for (const p of SG_POLYS) for (const [i, j] of p.edges) { const a = p.pts[i], b = p.pts[j], n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.3)), q = []; for (let k = 0; k <= n; k++) q.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); curbPath(q, (x, z) => SG_SEGS.some((o) => inSegPave(x, z, o, 0.08)) || sgAreaPave(x, z, 0.08), p.y + 0.04); }
+    { const H = LMK.haji; curbPath([[H.x0 - 0.06, H.z - 1.8], [H.x0 - 0.06, H.z + 1.8]], () => false, 0.07); }
+    { const Q = LMK.quay; curbPath([[Q.x0 + 0.1, Q.zf + 0.08], [Q.x0 + 4, Q.zf + 0.08]], () => false, 0.09); }
     sgCurbsDone = true;
   }
   // 광장 원판 · 바닷가 산책로 안쪽 · 라군 산책로 바깥 가장자리 (풀밭과 만나는 곳) 연석 (2026-12-17)
@@ -7468,7 +7479,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function sgOrchid() {
     const X = SGL.orchid.x, Z = SGL.orchid.z;
     sgGazebo(X, Z, 4.2);
-    for (let k = 0; k < 5; k++) { const a = -0.4 + k * 0.55, r = 10.5, x = X + Math.cos(a + Math.PI) * r, z = Z + Math.sin(a + Math.PI) * r * 0.7; const pts = []; for (let j = 0; j <= 12; j++) { const u = j / 12; pts.push(new T.Vector3(x - 1.4 + 2.8 * u, 0.1 + Math.sin(Math.PI * u) * 3.0, z)); } const tb = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 16, 0.07, 5), M.steelW); scene.add(tb); for (let q = 0; q < 30; q++) { const u = rnd(); _fpArch.push(x - 1.4 + 2.8 * u + (rnd() - 0.5) * 0.3, 0.1 + Math.sin(Math.PI * u) * 3.0 + (rnd() - 0.5) * 0.3, z + (rnd() - 0.5) * 0.4, rnd() < 0.6 ? 1 : 0); } }
+    for (let k = 0; k < 5; k++) { const a = -0.4 + k * 0.55, r = 10.5, x = X + Math.cos(a + Math.PI) * r, z = Z + Math.sin(a + Math.PI) * r * 0.7; const pts = []; for (let j = 0; j <= 12; j++) { const u = j / 12; pts.push(new T.Vector3(x - 1.4 + 2.8 * u, -0.08 + Math.sin(Math.PI * u) * 3.18, z)); /* (2026-12-17 마감) 아치 다리가 땅 위 8cm 떠 있던 것 → 땅에 박히게 */ } const tb = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 16, 0.07, 5), M.steelW); scene.add(tb); for (let q = 0; q < 30; q++) { const u = rnd(); _fpArch.push(x - 1.4 + 2.8 * u + (rnd() - 0.5) * 0.3, 0.1 + Math.sin(Math.PI * u) * 3.0 + (rnd() - 0.5) * 0.3, z + (rnd() - 0.5) * 0.4, rnd() < 0.6 ? 1 : 0); } }
     FLORA.push({ k: 'pts', zone: 'orchid', sp: 'vine', pts: _fpArch }); // (2026-12-17) 아치 덩굴 부겐빌레아 (sgFlora)
     for (let k = 0; k < 520; k++) { const a = rnd() * 6.283, r = 6.5 + rnd() * 7; const x = X + Math.cos(a) * r, z = Z + Math.sin(a) * r * 0.8; if (!onIsland(x, z, 7)) continue; _fpX.push(x, 0.32, z, rnd() < 0.55 ? 1 : 0); }
     FLORA.push({ k: 'bands', zone: 'orchid', X, Z, y: 0.06, bands: [[6.9, 8.9, 'orchidA', 0.8, 0], [11.7, 13.5, 'orchidB', 0.8, 0]] }); // (2026-12-17) 잔디 위 점 꽃 대신 연석 두른 띠 화단 두 줄 (sgFlora)
@@ -8536,6 +8547,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         const nx = Math.round(Math.sin(ry)), nz = Math.round(Math.cos(ry)), wx = Math.abs(nz) ? w : 0.06, wz = Math.abs(nx) ? w : 0.06;
         ub(G, wx || 0.06, 1.05, wz || 0.06, mat.mahog, x + nx * 0.03, 0.525, z + nz * 0.03);
         ub(G, Math.abs(nz) ? w : 0.09, 0.05, Math.abs(nx) ? w : 0.09, mat.brass, x + nx * 0.045, 1.07, z + nz * 0.045);
+        ub(G, Math.abs(nz) ? w : 0.085, 0.12, Math.abs(nx) ? w : 0.085, mat.mahogD, x + nx * 0.0425, 0.06, z + nz * 0.0425); // (2026-12-17 마감) 걸레받이
         const tb = ub(G, Math.abs(nz) ? w : 0.03, 0.32, Math.abs(nx) ? w : 0.03, M.tileSG, x + nx * 0.02, 1.27, z + nz * 0.02, 1 / 0.32);
         void tb;
         ub(G, Math.abs(nz) ? w : 0.05, 0.3, Math.abs(nx) ? w : 0.05, M.tileSG, x + nx * 0.03, H - 0.62, z + nz * 0.03, 1 / 0.3);
@@ -8643,6 +8655,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         const nx = Math.round(Math.sin(ry)), nz = Math.round(Math.cos(ry)), A = (a) => (Math.abs(nz) ? w : a), B = (a) => (Math.abs(nx) ? w : a);
         ub(G, A(0.04), 0.95, B(0.04), M.tileSG, x + nx * 0.02, 0.475, z + nz * 0.02, 1 / 0.32);
         ub(G, A(0.08), 0.07, B(0.08), mat.white, x + nx * 0.04, 0.98, z + nz * 0.04);
+        ub(G, A(0.07), 0.12, B(0.07), mat.mahogD, x + nx * 0.035, 0.06, z + nz * 0.035); // (2026-12-17 마감) 걸레받이
         ub(G, A(0.18), 0.16, B(0.18), mat.white, x + nx * 0.09, H - 0.08, z + nz * 0.09);
       }
       { const c = plane(G, W, D, mat.white, 0, H, 0); c.rotation.x = Math.PI / 2; for (let k = -3; k <= 3; k++) ub(G, 0.2, 0.24, D, mat.mahogD, k * (W / 7), H - 0.12, 0); }
