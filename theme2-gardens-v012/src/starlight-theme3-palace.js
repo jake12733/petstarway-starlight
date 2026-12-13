@@ -566,7 +566,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       const L = len + e0 + e1, off = (e1 - e0) / 2; // 모서리 쪽은 조금 더 길게 → 이웃 담장과 겹쳐서 이음새가 안 보임
       box(0.7, 0.9, len + Math.min(e0, 0.35) + Math.min(e1, 0.35), baseMat, 0, 0.45, (Math.min(e1, 0.35) - Math.min(e0, 0.35)) / 2, g);
       box(0.55, h - 0.9 + 0.12, len + Math.min(e0, 0.275) + Math.min(e1, 0.275), M.wallPlaster, 0, 0.9 + (h - 0.9 + 0.12) / 2, (Math.min(e1, 0.275) - Math.min(e0, 0.275)) / 2, g);
-      box(0.62, 0.1, L, M.ridge, 0, h + 0.05, off, g, false);                                // 기와 받침(검은 띠 대신 얇은 와구)
+      box(0.62, 0.1, L + 0.03, M.ridge, 0, h + 0.05, off, g, false); // (2026-12-14) 대문 옆 끝면이 회벽 끝면과 같은 면 → 1.5cm 내밂                                // 기와 받침(검은 띠 대신 얇은 와구)
       const cap = new T.Mesh(capGeo(L), capMat); cap.position.z = off; cap.castShadow = true; cap.receiveShadow = true; g.add(cap);
       const rg = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, L + 0.1, 8, 1), M.ridge); rg.rotation.x = Math.PI / 2; rg.position.set(0, RY + 0.04, off); rg.castShadow = true; g.add(rg); // 용마루
       for (const s of [-1, 1]) { const ed = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, L, 6, 1), M.ridge); ed.rotation.x = Math.PI / 2; ed.position.set(s * EX, EY - 0.02, off); g.add(ed); } // 처마 끝 막새 줄
@@ -636,11 +636,11 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       const bz = C.zS - (b + 0.5) * bay, a = list[b % list.length], info = { title: a[1], by: a[2], desc: a[3], side: sx < 0 ? '서' : '동', bay: b + 1 };
       box(0.12, FH, FW, M.woodDark, wallX + face * 0.06, yc, bz, P_(), false);                                  // 액자 틀
       box(0.42, 0.32, FW - 0.4, M.woodDark, wallX + face * 0.21, C.floorY + 0.16, bz);                              // 아래 받침장
-      const mat = new T.Mesh(new T.PlaneGeometry(FW - 0.2, FH - 0.2), matM); mat.position.set(wallX + face * 0.125, yc, bz); mat.rotation.y = ry; mat.receiveShadow = true; P_().add(mat);
+      const mat = new T.Mesh(new T.PlaneGeometry(FW - 0.2, FH - 0.2), matM); mat.position.set(wallX + face * 0.135, yc, bz); /* (2026-12-14 깜빡임 2차) 틀 · 바탕 · 비단 · 그림 · 이름패 사이 5mm → 1.5cm */ mat.rotation.y = ry; mat.receiveShadow = true; P_().add(mat);
       const silk = new T.Mesh(unit, silkM), pm = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0 }), pic = new T.Mesh(unit, pm);
-      silk.position.set(wallX + face * 0.13, py, bz); pic.position.set(wallX + face * 0.136, py, bz); silk.rotation.y = pic.rotation.y = ry; silk.visible = pic.visible = false; P_().add(silk, pic);
+      silk.position.set(wallX + face * 0.15, py, bz); pic.position.set(wallX + face * 0.165, py, bz); silk.rotation.y = pic.rotation.y = ry; silk.visible = pic.visible = false; P_().add(silk, pic);
       const pl = new T.Mesh(new T.PlaneGeometry(1.4, 0.26), new T.MeshStandardMaterial({ map: artPlaque(a[1], a[2]), roughness: 0.7, emissive: 0xffffff, emissiveIntensity: 0.12 }));
-      pl.material.emissiveMap = pl.material.map; pl.position.set(wallX + face * 0.13, yc - FH / 2 + 0.23, bz); pl.rotation.y = ry; P_().add(pl);
+      pl.material.emissiveMap = pl.material.map; pl.position.set(wallX + face * 0.15, yc - FH / 2 + 0.23, bz); pl.rotation.y = ry; P_().add(pl);
       for (const o of [mat, pic, pl]) { o.userData.art = info; artHits.push(o); }
       const nm = 'art-k' + String(a[0]).padStart(2, '0') + '.jpg';
       new T.TextureLoader(LM).load((globalThis.__glbMap || {})[nm] || assetBase + 'theme3/tex/' + nm + '?v=1', (tx) => {
@@ -704,15 +704,15 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const holeA = [3.0, 3.0 + 22 * 0.27, ys[0] + 0.05, -3.8], holeB = [-6.5, -6.5 + 23 * 0.27, -2.4, -0.95] /* 구멍 끝 = 계단 끝 (틈 없이) */, CZ = [-6.95, 6.95, -2.65, 2.65];
     const fl1 = [IN], fl2 = minus(IN, holeA), fl3 = minus(CZ, holeB);
     for (const r of fl1) hP(r[0], r[1], r[2], r[3], F1 + 0.003, tm(oakTex, (r[1] - r[0]) / 2.4, (r[3] - r[2]) / 2.4));
-    for (const r of fl2) { hP(r[0], r[1], r[2], r[3], F2, tm(oakTex, (r[1] - r[0]) / 2.4, (r[3] - r[2]) / 2.4)); B(r[0], r[1], r[2], r[3], C1, F2 - 0.004, white); hP(r[0], r[1], r[2], r[3], C1 - 0.002, tm(slatTex, (r[1] - r[0]) / 1.2, 1), true); }
-    for (const r of fl3) { hP(r[0], r[1], r[2], r[3], F3, tm(oakTex, (r[1] - r[0]) / 2.4, (r[3] - r[2]) / 2.4)); B(r[0], r[1], r[2], r[3], C2c, F3 - 0.004, white); hP(r[0], r[1], r[2], r[3], C2c - 0.002, tm(slatTex, (r[1] - r[0]) / 1.2, 1), true); }
+    for (const r of fl2) { hP(r[0], r[1], r[2], r[3], F2, tm(oakTex, (r[1] - r[0]) / 2.4, (r[3] - r[2]) / 2.4)); B(r[0], r[1], r[2], r[3], C1, F2 - 0.004, white); hP(r[0], r[1], r[2], r[3], C1 - 0.006, tm(slatTex, (r[1] - r[0]) / 1.2, 1), true); } // (2026-12-14 깜빡임 2차) 천장 루버를 흰 판 밑면에서 2mm → 6mm
+    for (const r of fl3) { hP(r[0], r[1], r[2], r[3], F3, tm(oakTex, (r[1] - r[0]) / 2.4, (r[3] - r[2]) / 2.4)); B(r[0], r[1], r[2], r[3], C2c, F3 - 0.004, white); } // (2026-12-14 깜빡임 2차) 2층 가운데 천장 루버가 아래 줄과 두 겹(1mm 차)으로 겹쳐 깜빡임 → 한 겹만 남김
     // 2층: 둘레 마감벽(흰 벽 + 아래 오크 판) · 둘레 천장 · 가운데 높은 천장 턱
     const W2 = [-10.7, 10.7, -5.2, 5.2];
     for (const [x0, x1, l0, l1] of [[W2[0] - 0.1, W2[0], W2[2], W2[3]], [W2[1], W2[1] + 0.1, W2[2], W2[3]], [W2[0] - 0.1, W2[1] + 0.1, W2[2] - 0.1, W2[2]], [W2[0] - 0.1, W2[1] + 0.1, W2[3], W2[3] + 0.1]]) { B(x0, x1, l0, l1, C1, C2 + 0.05, white); }
     for (const [x0, x1, l0, l1, nx, nl] of [[W2[0], W2[0] + 0.03, W2[2], W2[3]], [W2[1] - 0.03, W2[1], W2[2], W2[3]], [W2[0], W2[1], W2[2], W2[2] + 0.03], [W2[0], W2[1], W2[3] - 0.03, W2[3]]]) B(x0, x1, l0, l1, F2, F2 + 0.95, oak);
     for (const r of minus(W2, [-7, 7, -2.7, 2.7])) hP(r[0], r[1], r[2], r[3], C2, tm(slatTex, (r[1] - r[0]) / 1.2, 1), true);
     for (const [x0, x1, l0, l1] of [[-7.05, 7.05, -2.75, -2.65], [-7.05, 7.05, 2.65, 2.75], [-7.05, -6.95, -2.7, 2.7], [6.95, 7.05, -2.7, 2.7]]) B(x0, x1, l0, l1, C2 - 0.01, C2c, white);
-    for (const r of minus([-7, 7, -2.7, 2.7], holeB)) hP(r[0], r[1], r[2], r[3], C2c - 0.003, tm(slatTex, (r[1] - r[0]) / 1.2, 1), true); // 2→3층 계단 위(holeB)는 천장 비움 = 뚫린 계단실 (2026-12-09 태현님 요청)
+    for (const r of minus([-7, 7, -2.7, 2.7], holeB)) hP(r[0], r[1], r[2], r[3], C2c - 0.008, tm(slatTex, (r[1] - r[0]) / 1.2, 1), true); // 2→3층 계단 위(holeB)는 천장 비움 = 뚫린 계단실 (2026-12-09 태현님 요청)
     // 3층: 별빛 천장
     const starTex = canvasTex(1024, 400, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0d1533'); gr.addColorStop(1, '#23275a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); let sd = 11; const rn = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 520; i++) { const r = rn() < 0.06 ? 2.6 : rn() * 1.4 + 0.5; g.fillStyle = 'rgba(255,' + (226 + rn() * 29 | 0) + ',' + (180 + rn() * 70 | 0) + ',' + (0.55 + rn() * 0.45) + ')'; g.beginPath(); g.arc(rn() * w, rn() * h, r, 0, 7); g.fill(); } });
     const ceilM = new T.MeshBasicMaterial({ map: starTex, color: 0xffffff }); hP(CZ[0], CZ[1], CZ[2], CZ[3], C3, ceilM, true); // 3층: 천상열차분야지도 천장 (조선 천문도 목판본, 퍼블릭 도메인 · 로드 전엔 별빛)
@@ -855,7 +855,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     // 2층: 북쪽 벽 (두 장) · 동서 벽 · 가운데 양면 봉안장
     for (const sx of [-1, 1]) cnt[1] += cabinet({ ...S2, dep: 0.45, cx: sx * 5.12, cly: W2[3], len: 10.1, nx: 0, nly: -1, wall: '북쪽 벽', tag: 'N', bay: sx < 0 ? 1 : 2 });
     for (const sx of [-1, 1]) cnt[1] += cabinet({ ...S2, dep: 0.45, cx: sx * W2[1], cly: -0.2, len: 9.8, nx: -sx, nly: 0, wall: sx < 0 ? '서쪽 벽' : '동쪽 벽', tag: sx < 0 ? 'W' : 'E', bay: 1 });
-    B(0.8, 6.2, 1.22, 1.28, F2, F2 + 0.28 + 4 * 0.59 + 0.1, walnut);                              // 양면장 가운데 판
+    B(0.78, 6.22, 1.22, 1.28, F2, F2 + 0.28 + 4 * 0.59 + 0.1, walnut); // (2026-12-14 깜빡임 2차) 양면장 끝면이 가운데 판 끝면과 같은 면 → 판을 2cm 내밀어 마구리로                              // 양면장 가운데 판
     cnt[1] += cabinet({ ...S2, rows: 4, cx: 3.5, cly: 1.25, len: 5.4, nx: 0, nly: 1, dep: 0.3, wall: '가운데 봉안장 북면', tag: 'IN', bay: 1 });
     cnt[1] += cabinet({ ...S2, rows: 4, cx: 3.5, cly: 1.25, len: 5.4, nx: 0, nly: -1, dep: 0.3, wall: '가운데 봉안장 남면', tag: 'IS', bay: 1 });
     // 3층: 동쪽 벽 · 서쪽 벽(계단 구멍 옆은 비움) — 큰 프리미엄 칸
@@ -999,8 +999,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       const post = new T.Mesh(new T.BoxGeometry(0.1, 0.95, 0.1), walnut); post.position.y = 0.475; sg.add(post);
       const foot = new T.Mesh(new T.BoxGeometry(0.5, 0.05, 0.36), walnut); foot.position.y = 0.025; sg.add(foot);
       const frame = new T.Mesh(new T.BoxGeometry(1.48, 1.12, 0.06), walnut); frame.position.y = 1.45; sg.add(frame);
-      const face = new T.Mesh(new T.PlaneGeometry(1.38, 1.02), new T.MeshBasicMaterial({ map: tx, toneMapped: false })); face.position.set(0, 1.45, 0.032); sg.add(face);
-      const back = face.clone(); back.rotation.y = Math.PI; back.position.z = -0.032; sg.add(back);
+      const face = new T.Mesh(new T.PlaneGeometry(1.38, 1.02), new T.MeshBasicMaterial({ map: tx, toneMapped: false })); face.position.set(0, 1.45, 0.042); sg.add(face); // (2026-12-14 깜빡임 2차) 판과 2mm → 1.2cm
+      const back = face.clone(); back.rotation.y = Math.PI; back.position.z = -0.042; sg.add(back);
       sg.rotation.y = 0.35; guideSign = sg; CB(-2.15, -1.35, -4.55, -4.15, -Infinity, F1 + 2); }
     wallPanel('별빛전 이야기', ['궁궐 정전을 본뜬 3층 집이에요.', '1층 추모홀에서 인사하고,', '2층 봉안실 · 3층 가족실에서', '아이를 만나요.'], -8.12, F1 + 1.9, ys[0] + 0.07, Math.PI, 1.58);
     wallPanel('봉안 안내', ['칸을 누르면 자리 번호가 보여요.', '번호로 자리를 찾아오세요.', '꽃 · 편지는 추모단 앞에.'], -9.88, F1 + 1.9, ys[0] + 0.07, Math.PI, 1.58);
@@ -1035,7 +1035,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     pendant(-1.2, 0, C3, 0.3); pendant(2.8, 0, C3, 0.3);
     // ---------- 바깥 2층 현판 ----------
     { const sg = canvasTex(320, 128, (g, w, h) => { g.fillStyle = '#1f2f4a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c56a'; g.lineWidth = 9; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#f5e2a8'; g.font = 'bold 64px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('별빛전', w / 2, h / 2 + 3); });
-      const s = new T.Mesh(new T.PlaneGeometry(2.7, 1.1), new T.MeshStandardMaterial({ map: sg, roughness: 0.6, emissive: 0xffffff, emissiveMap: sg, emissiveIntensity: 0.15 })); s.position.set(0, y0 + H.zc2 + 0.5, zC + 2.92 + 0.03); P0.add(s); }
+      const s = new T.Mesh(new T.PlaneGeometry(2.7, 1.1), new T.MeshStandardMaterial({ map: sg, roughness: 0.6, emissive: 0xffffff, emissiveMap: sg, emissiveIntensity: 0.15 })); s.position.set(0, y0 + H.zc2 + 0.5, zC + 2.92 + 0.07); s.material.polygonOffset = true; s.material.polygonOffsetFactor = -1; s.material.polygonOffsetUnits = -2; P0.add(s); } // (2026-12-14 깜빡임 2차) 별빛전 현판이 공포(hk_bracket)와 3cm → 7cm
     // ---------- 조명: 내가 있는 층으로 따라감 (그림자 없음) ----------
     const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     const LP = [[[-5, F1 + 3.2, 0.5, 15], [5, F1 + 3.2, 0.5, 15], [0, F1 + 2.8, 3.6, 12]], [[-6, F2 + 2.6, 0, 15], [6, F2 + 2.6, 0, 15], [0, F2 + 3.2, 0, 12]], [[-3.5, F3 + 2.2, 0, 10], [3.5, F3 + 2.2, 0, 10], [0, F3 + 2.2, -1, 8]]];
@@ -1117,8 +1117,9 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     P_().add(sun, sun.target);
     // 바닥: 담장 밖 잔디 · 담장 안 박석
     const outer = new T.Mesh(new T.PlaneGeometry(700, 700), M.grass); outerPlane = outer; realT.grassPlane.push(outer); outer.rotation.x = -Math.PI / 2; outer.position.y = -0.02; outer.receiveShadow = true; P_().add(outer);
-    const pav = new T.Mesh(new T.PlaneGeometry(P.wall.x * 2, P.wall.zS - P.wall.zN + 6), M.paving); pav.rotation.x = -Math.PI / 2; pav.position.set(0, 0.001, (P.wall.zS + P.wall.zN) / 2 + 3); pav.receiveShadow = true; realT.court.push(pav);
+    const pav = new T.Mesh(new T.PlaneGeometry(P.wall.x * 2, P.wall.zS - P.wall.zN + 6), M.paving); pav.rotation.x = -Math.PI / 2; pav.position.set(0, 0.012, (P.wall.zS + P.wall.zN) / 2 + 3); /* (2026-12-14 깜빡임 2차) 0.001 → 0.012: 땅과 1cm 이상 떨어뜨림 (휴대폰 16비트 깊이에서도 안 겹침) */ pav.receiveShadow = true; realT.court.push(pav);
     M.paving.map.repeat.set(P.wall.x * 2 / 6, (P.wall.zS - P.wall.zN + 6) / 6); P_().add(pav);
+    M.paving.polygonOffset = true; M.paving.polygonOffsetFactor = -1; M.paving.polygonOffsetUnits = -4; // (2026-12-14 깜빡임 2차) 박석 판이 Blender 땅(t3_ground) 위 1~3mm에 떠 있어 휴대폰(16비트 깊이)에서 마당 전체가 깜빡임 → 박석이 항상 앞에
     { // (2026-12-13 도로 마감) 대문 밖 박석 띠(담장 남쪽 6m)가 잔디와 경계석 없이 칼로 자른 듯 끝나던 것 → 얇은 화강암 경계석(폭 22cm · 높이 6cm)을 바깥 세 변에 두름. 한 덩어리 = 그리기 1번
       const Wl = P.wall, zE = Wl.zS + 6, parts = [[Wl.x * 2 + 0.22, 0, zE], [0.22, -Wl.x, (Wl.zS + 0.35 + zE) / 2, zE - Wl.zS - 0.35], [0.22, Wl.x, (Wl.zS + 0.35 + zE) / 2, zE - Wl.zS - 0.35]];
       const pos = [], nor = [], uv = [];
@@ -2051,7 +2052,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       { const pts = []; for (let i = 0; i <= 10; i++) { const s = i / 10; pts.push(new T.Vector2(0.05 + 0.06 * Math.sin(Math.PI * s), s * 0.3)); } const v = new T.Mesh(new T.LatheGeometry(pts, 20), new T.MeshPhysicalMaterial({ color: 0xdfe8e4, roughness: 0.2, clearcoat: 0.8 })); v.position.set(2.1, 1.08, -2.15); v.castShadow = true; G.add(v); for (let i = 0; i < 5; i++) { const f = new T.Mesh(new T.SphereGeometry(0.045, 8, 6), std({ color: [0xe85a7a, 0xf3d24a, 0xffffff][i % 3] })); f.position.set(2.1 + Math.cos(i * 1.3) * 0.08, 1.48 + (i % 2) * 0.06, -2.15 + Math.sin(i * 1.3) * 0.08); G.add(f); } }
       // 뒷벽: 천문도 · 조선 과학 기구 한지 그림 (1층 앞벽과 같은 그림)
       { const fr = ub(4.9, 2.8, 0.08, K.dark, 0, 2.62, -D / 2 + 0.06, G); fr.castShadow = false;
-        const mu = new T.Mesh(new T.PlaneGeometry(4.6, 2.5), std({ color: 0xffffff, roughness: 0.9 })); mu.position.set(0, 2.62, -D / 2 + 0.105); G.add(mu);
+        const mu = new T.Mesh(new T.PlaneGeometry(4.6, 2.5), std({ color: 0xffffff, roughness: 0.9 })); mu.position.set(0, 2.62, -D / 2 + 0.135); /* (2026-12-14 깜빡임 2차) 벽화가 틀(5mm)·가로 인방(같은 면)과 겹쳐 깜빡임 → 인방보다 1.5cm 앞으로 */ G.add(mu);
         new T.TextureLoader(LM).load((globalThis.__glbMap || {})['mural-cheonsang-w.jpg'] || assetBase + 'theme3/tex/mural-cheonsang-w.jpg?v=3', (tx) => { tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; mu.material.map = tx; mu.material.needsUpdate = true; }); }
       for (const sx of [-1, 1]) { ub(1.3, 0.95, 0.55, K.dark, sx * 5.4, 0.475, -D / 2 + 0.33, G); ub(1.36, 0.05, 0.6, K.light, sx * 5.4, 0.97, -D / 2 + 0.33, G); for (const ox of [-0.32, 0.32]) ub(0.16, 0.2, 0.02, K.brass, sx * 5.4 + ox, 0.6, -D / 2 + 0.6, G, false); r.rects.push([sx * 5.4 - 0.7, sx * 5.4 + 0.7, -D / 2, -D / 2 + 0.62]); }
       for (const sx of [-1, 1]) { bench(sx * (W / 2 - 0.55), 0.6, 3.2, true, G, { rects: r.rects, cx: 0, cz: 0 }); planter(sx * (W / 2 - 0.6), D / 2 - 0.7, G); r.rects.push([sx * (W / 2 - 0.6) - 0.35, sx * (W / 2 - 0.6) + 0.35, D / 2 - 1.05, D / 2 - 0.35]); standLamp(sx * 6.25, -3.4, G); r.rects.push([sx * 6.25 - 0.3, sx * 6.25 + 0.3, -3.7, -3.1]); }
@@ -2099,7 +2100,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       const glass = new T.MeshPhysicalMaterial({ color: 0xeef6f8, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false, side: T.DoubleSide });
       for (const [vx, vz] of [[-5.6, -2.6], [-5.6, 0.4], [-5.6, 3.4], [4.6, 3.9]]) {
         ub(1.75, 0.8, 0.95, K.dark, vx, 0.4, vz, G); ub(1.8, 0.04, 1.0, K.light, vx, 0.82, vz, G);
-        const gl = new T.Mesh(new T.BoxGeometry(1.7, 0.78, 0.9), glass); gl.position.set(vx, 1.23, vz); gl.renderOrder = 3; G.add(gl);
+        const gl = new T.Mesh(new T.BoxGeometry(1.7, 0.78, 0.9), glass); gl.position.set(vx, 1.237, vz); /* (2026-12-14 깜빡임 2차) 유리 밑면이 진열대 윗면과 같은 높이 → 7mm 띄움 */ gl.renderOrder = 3; G.add(gl);
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) ub(0.035, 0.8, 0.035, K.brass, vx + sx * 0.85, 1.23, vz + sz * 0.45, G, false);
         ub(1.76, 0.035, 0.96, K.dark, vx, 1.63, vz, G);
         ub(0.34, 0.08, 0.34, K.cream, vx, 0.88, vz, G);

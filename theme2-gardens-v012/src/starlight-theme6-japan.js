@@ -3143,7 +3143,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const [wall, cx, cz, nx, nz] of [['W', -wb, 0, 1, 0], ['N', 0, -wb, 0, 1], ['E', wb, 0, -1, 0]]) for (const s of [-1, 1]) { const off = s * (3 * nb.pitch + nb.bayGap / 2), Lx = -nz, Lz = nx; iKey.box([cx + Lx * off + nx * 0.15, 0, cz + Lz * off + nz * 0.15], [nx, nz], 0.3, 0.34, 4.25, 0); void wall; }
     const geo = cubbyGeo(nb.cw, nb.ch, nb.D, 0.05), CM = cubbyMaterials();
     nicheMesh = new T.InstancedMesh(geo, CM.mats, list.length); nicheMesh.name = 't5-niches';
-    const gMat = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), gCat = [], gDog = [];
+    // (2026-12-14 깜빡임) 봉안 칸 앞면이 히노키 몸통(polygonOffset -1,-2)과 3cm 차이라 휴대폰에서 히노키가 칸을 뚫고 깜빡임 → 칸을 더 앞으로 당김
+    for (const m of (Array.isArray(CM.mats) ? CM.mats : [CM.mats])) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -5; }
+    const gMat = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -7 }), gCat = [], gDog = [];
     for (const n of list) ((n.col + n.row) % 2 ? gDog : gCat).push(n);
     const gcM = new T.InstancedMesh(petGlassGeo('cat'), gMat, gCat.length), gdM = new T.InstancedMesh(petGlassGeo('dog'), gMat, gDog.length); gcM.name = 't6-glass-cat'; gdM.name = 't6-glass-dog';
     GLASS.push({ m: gcM, list: gCat }, { m: gdM, list: gDog });
@@ -4087,6 +4089,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const feltM = new T.MeshStandardMaterial({ color: 0x8a1c18, roughness: 1 }), velvetM = new T.MeshStandardMaterial({ color: 0x1d2440, roughness: 0.95 }), ropeM = new T.MeshStandardMaterial({ color: 0x7a0f18, roughness: 0.75 });
     const stripM = new T.MeshBasicMaterial({ color: 0xfff0d2 }), lensM = new T.MeshBasicMaterial({ color: 0xfff4dc }), lensGeo = new T.SphereGeometry(0.038, 10, 8);
     glassM.opacity = 0.09; glassM.metalness = 0.4; glassM.roughness = 0.02;
+    // (2026-12-14 깜빡임) 벽 전시 겹 순서를 깊이 단계로 고정: 벽 < 비단(-1) < 옻칠 테(-1) < 금 테(-2) < 족자 바탕(-2) < 흰 대지(-3) < 족자 안 바탕(-4) < 그림(-5) — 휴대폰 16비트 깊이에서 멀리 볼 때 겹이 뒤바뀌며 깜빡이던 것
+    { const po = (m, u) => { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = u; }; po(lacqM, -1); po(goldM, -2); po(mountM, -2); po(matM, -3); po(mountIn, -4); }
     const silkTx = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#262a35'; g.fillRect(0, 0, w, h); for (let k = 0; k < 500; k++) { g.fillStyle = k % 2 ? 'rgba(255,255,255,.04)' : 'rgba(0,0,0,.07)'; g.fillRect((k * 29.3) % w, (k * 71.7) % h, 1, 3 + (k % 6)); } });
     const poolTx = canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
     poolTx.wrapS = poolTx.wrapT = T.ClampToEdgeWrapping;
@@ -4126,9 +4130,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         wall(0, -hz, 0, hx * 2); wall(0, hz, Math.PI, hx * 2); wall(-hx, 0, Math.PI / 2, hz * 2); wall(hx, 0, -Math.PI / 2, hz * 2);
         const ct = keepCeilTex(); ct.repeat.set((hx * 2) / 2.4, (hz * 2) / 2.4);
         const c = new T.Mesh(new T.PlaneGeometry(hx * 2, hz * 2), new T.MeshStandardMaterial({ map: ct, emissiveMap: ct, emissive: 0xffe0a8, emissiveIntensity: 0.3, roughness: 0.35, metalness: 0.45 })); c.rotation.x = Math.PI / 2; c.position.y = H; G.add(c);
-        for (const [cx, cz] of [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]]) { const px = cx - Math.sign(cx) * 0.14, pz = cz - Math.sign(cz) * 0.14; bL.box([px, 0, pz], t0, 0.28, 0.28, H, 0); for (const yy of [0.5, H - 1.15]) bG.box([px, 0, pz], t0, 0.3, 0.3, 0.12, yy); }
+        for (const [cx, cz] of [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]]) { const px = cx - Math.sign(cx) * 0.14, pz = cz - Math.sign(cz) * 0.14; bL.box([px, 0, pz], t0, 0.28, 0.28, H - 0.006, 0); for (const yy of [0.5, H - 1.15]) bG.box([px, 0, pz], t0, 0.3, 0.3, 0.12, yy); }
         // 벽 위 둘레 금선 (천장과 만나는 곳)
-        for (const [x0, z0, ry0, len] of [[0, -hz + 0.03, 0, hx * 2], [0, hz - 0.03, 0, hx * 2], [-hx + 0.03, 0, 1, hz * 2], [hx - 0.03, 0, 1, hz * 2]]) bG.box([x0, 0, z0], ry0 ? [0, 1] : t0, len, 0.06, 0.06, H - 0.06);
+        for (const [x0, z0, ry0, len] of [[0, -hz + 0.03, 0, hx * 2], [0, hz - 0.03, 0, hx * 2], [-hx + 0.03, 0, 1, hz * 2], [hx - 0.03, 0, 1, hz * 2]]) bG.box([x0, 0, z0], ry0 ? [0, 1] : t0, len, 0.06, 0.054, H - 0.06); // (2026-12-14 깜빡임) 윗면이 천장과 같은 높이 → 0.6cm 낮춤
       }
       // 천장 트랙 조명 (벽에서 조금 떨어진 네모 레일 + 작품마다 스포트 등)
       const TRK = H - 0.14, TRo = Math.min(1.5, Math.min(hx, hz) * 0.32), rx = hx - TRo, rz = hz - TRo;
@@ -4146,7 +4150,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           const s = kL(KEEP_FLOOR_NAMES[k]); let f = 84; g.font = `700 ${f}px "Noto Serif KR","Noto Serif JP","Noto Serif SC",serif`; while (g.measureText(s).width > W - 120 && f > 30) { f -= 4; g.font = `700 ${f}px "Noto Serif KR","Noto Serif JP","Noto Serif SC",serif`; }
           const gg = g.createLinearGradient(0, Hh * 0.25, 0, Hh * 0.75); gg.addColorStop(0, '#f7dd96'); gg.addColorStop(0.5, '#d9ac4e'); gg.addColorStop(1, '#a8782c'); g.fillStyle = gg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, W / 2, Hh / 2 + 4); });
         tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping; LANG_REDRAW.push(tx.userData.redraw);
-        const bd = new T.Mesh(new T.PlaneGeometry(2.6, 0.56), new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.3, metalness: 0.3 })); bd.position.set(bx0 - dn.dir * 0.03, yb, dn.z); bd.rotation.y = ryb; G.add(bd);
+        const bd = new T.Mesh(new T.PlaneGeometry(2.6, 0.56), new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.3, metalness: 0.3, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 })); bd.position.set(bx0 - dn.dir * 0.04, yb, dn.z); /* (2026-12-14 깜빡임) 옻칠 판에서 0.5cm → 1.5cm + 깊이 앞당김 */ bd.rotation.y = ryb; G.add(bd);
         bL.box([bx0, 0, dn.z], [0, 1], 2.7, 0.05, 0.64, yb - 0.32);
         for (const s2 of [-1.05, 1.05]) beam(bG, [bx0, H, dn.z + s2], [bx0, yb + 0.32, dn.z + s2], 0.012); }
       // ---- 전시물 (박물관식: 벽 유리 진열장 · 유리 진열대 · 병풍 진열장 · 스포트 조명 · 금 설명판) ----
@@ -4154,16 +4158,17 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const rectT = (cx, cz, tx, along, depth) => { const ax = Math.abs(tx) > 0.5 ? along : depth, az = Math.abs(tx) > 0.5 ? depth : along; RECT.push([cx - ax / 2, cx + ax / 2, cz - az / 2, cz + az / 2]); };
       const plane = (w2, h2, mat, x2, y2, z2, ry2, ro = 0) => { const m = new T.Mesh(new T.PlaneGeometry(w2, h2), mat); m.position.set(x2, y2, z2); m.rotation.y = ry2; if (ro) m.renderOrder = ro; G.add(m); return m; };
       const pool = (w2, h2, x2, y2, z2, ry2, op = 0.3, flat = false) => { const m = new T.Mesh(new T.PlaneGeometry(w2, h2), poolM(op)); m.position.set(x2, y2, z2); if (flat) m.rotation.x = -Math.PI / 2; else m.rotation.y = ry2; m.renderOrder = 1; G.add(m); return m; };
-      const silk = (w2, h2, x2, y2, z2, ry2) => { const st = silkTx.clone(); st.needsUpdate = true; st.repeat.set(w2 / 1.2, h2 / 1.2); return plane(w2, h2, new T.MeshStandardMaterial({ map: st, roughness: 0.92, emissive: 0x2a2f3c, emissiveIntensity: 0.6 }), x2, y2, z2, ry2); };
-      const artMat = () => new T.MeshStandardMaterial({ color: 0x8a8070, emissive: 0x000000, emissiveIntensity: 0.7, roughness: 0.75 });
+      const silk = (w2, h2, x2, y2, z2, ry2) => { const st = silkTx.clone(); st.needsUpdate = true; st.repeat.set(w2 / 1.2, h2 / 1.2); return plane(w2, h2, new T.MeshStandardMaterial({ map: st, roughness: 0.92, emissive: 0x2a2f3c, emissiveIntensity: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), x2, y2, z2, ry2); };
+      const artMat = () => new T.MeshStandardMaterial({ color: 0x8a8070, emissive: 0x000000, emissiveIntensity: 0.7, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -5 });
       const sizeOf = (it, inner) => { const ar = KEEP_AR[it.key] || 1; if (it.kind === 'scroll') { const h = Math.min(1.6, inner - 1.15); return { w: h * ar, h, tw: h * ar + 0.3 }; } const big = it.kind === 'frame', av = inner - 0.45; let w = ar >= 1 ? (big ? Math.min(2.8, 1.15 * ar + 0.2) : 1.7) : 1.45 * ar, h = w / ar; if (h > av) { h = av; w = h * ar; } return { w, h, tw: w + 0.26 }; };
       // 금 액자 + 흰 대지 + 그림 (p = 벽/칸막이 면 위 점, f = 앞쪽)
       const framed = (it, px, pz, fx, fz, cy, w, h) => {
         const ry = Math.atan2(fx, fz), tx = fz, tz = -fx;
         bL.box([px + fx * 0.012, 0, pz + fz * 0.012], [tx, tz], w + 0.3, 0.024, h + 0.3, cy - h / 2 - 0.15);
-        bG.box([px + fx * 0.035, 0, pz + fz * 0.035], [tx, tz], w + 0.26, 0.03, h + 0.26, cy - h / 2 - 0.13);
-        plane(w + 0.16, h + 0.16, matM, px + fx * 0.052, cy, pz + fz * 0.052, ry);
-        const im = artMat(); const pm = plane(w, h, im, px + fx * 0.055, cy, pz + fz * 0.055, ry);
+        bG.box([px + fx * 0.045, 0, pz + fz * 0.045], [tx, tz], w + 0.26, 0.03, h + 0.26, cy - h / 2 - 0.13);
+        // (2026-12-14 깜빡임) 금 액자 · 흰 대지 · 그림 사이가 0.2~0.3cm라 휴대폰에서 깜빡임 → 1.2~1.6cm씩 띄움
+        plane(w + 0.16, h + 0.16, matM, px + fx * 0.072, cy, pz + fz * 0.072, ry);
+        const im = artMat(); const pm = plane(w, h, im, px + fx * 0.088, cy, pz + fz * 0.088, ry);
         pickables.push({ mesh: pm, kind: 'gal', item: it, fl: k }); KITEMS.push({ it, mat: im });
       };
       // 벽 유리 진열장: 같은 벽 작품을 모아 한 줄 긴 진열장으로 (아래 옻칠 받침 · 비단 뒷벽 · 유리 · 위 조명 덮개 · 금 테두리)
@@ -4184,16 +4189,16 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           bG.box(C(CD + 0.028), [tx, tz], L + 0.04, 0.02, 0.03, top + 0.01); bG.box(C(CD + 0.028), [tx, tz], L + 0.04, 0.02, 0.02, top + 0.22);
           bS.box(C(CD * 0.55), [tx, tz], L - 0.1, 0.05, 0.012, top - 0.012);
           for (const s of [-1, 1]) { const ex = x0 + tx * s * (L / 2), ez = z0 + tz * s * (L / 2); bL.box([ex + fx * (CD / 2) - tx * s * 0.025, 0, ez + fz * (CD / 2) - tz * s * 0.025], [tx, tz], 0.05, CD, top - base, base); bG.box([ex + fx * CD - tx * s * 0.03, 0, ez + fz * CD - tz * s * 0.03], [tx, tz], 0.035, 0.035, top - base, base); }
-          silk(L - 0.1, inner, x0 + fx * 0.01, base + inner / 2, z0 + fz * 0.01, ry);
+          silk(L - 0.1, inner, x0 + fx * 0.015, base + inner / 2, z0 + fz * 0.015, ry);
           const gl = plane(L - 0.1, inner, glassM, x0 + fx * CD, base + inner / 2, z0 + fz * CD, ry, 3);
           rectT(x0 + fx * (CD / 2 + 0.02), z0 + fz * (CD / 2 + 0.02), tx, L + 0.06, CD + 0.08); void gl;
           for (const e of c) {
             const it = e.it, px = x0 + tx * (e.at - (a0 + a1) / 2), pz = z0 + tz * (e.at - (a0 + a1) / 2);
             if (it.kind === 'scroll') {
               const h = e.h, w = e.w, cy = base + inner / 2 + 0.06;
-              plane(w + 0.26, h + 0.95, mountM, px + fx * 0.03, cy + 0.08, pz + fz * 0.03, ry); plane(w + 0.1, h + 0.36, mountIn, px + fx * 0.034, cy + 0.04, pz + fz * 0.034, ry);
-              const im = artMat(); const pm = plane(w, h, im, px + fx * 0.038, cy, pz + fz * 0.038, ry);
-              for (const yy of [cy - h / 2 - 0.4, cy + h / 2 + 0.55]) { const a = [px + fx * 0.05 - tx * (w / 2 + 0.19), yy, pz + fz * 0.05 - tz * (w / 2 + 0.19)], b = [px + fx * 0.05 + tx * (w / 2 + 0.19), yy, pz + fz * 0.05 + tz * (w / 2 + 0.19)]; beam(bL, a, b, 0.028); for (const q of [a, b]) beam(bG, [q[0] - tx * 0.03, yy, q[2] - tz * 0.03], [q[0] + tx * 0.03, yy, q[2] + tz * 0.03], 0.034); }
+              plane(w + 0.26, h + 0.95, mountM, px + fx * 0.035, cy + 0.08, pz + fz * 0.035, ry); plane(w + 0.1, h + 0.36, mountIn, px + fx * 0.052, cy + 0.04, pz + fz * 0.052, ry); // (2026-12-14 깜빡임) 0.4cm 간격 → 1.7~1.8cm
+              const im = artMat(); const pm = plane(w, h, im, px + fx * 0.07, cy, pz + fz * 0.07, ry);
+              for (const yy of [cy - h / 2 - 0.4, cy + h / 2 + 0.55]) { const a = [px + fx * 0.075 - tx * (w / 2 + 0.19), yy, pz + fz * 0.075 - tz * (w / 2 + 0.19)], b = [px + fx * 0.075 + tx * (w / 2 + 0.19), yy, pz + fz * 0.075 + tz * (w / 2 + 0.19)]; beam(bL, a, b, 0.028); for (const q of [a, b]) beam(bG, [q[0] - tx * 0.03, yy, q[2] - tz * 0.03], [q[0] + tx * 0.03, yy, q[2] + tz * 0.03], 0.034); }
               pickables.push({ mesh: pm, kind: 'gal', item: it, fl: k }); KITEMS.push({ it, mat: im });
               pool(w + 1.3, h + 1.8, px + fx * 0.014, cy + 0.1, pz + fz * 0.014, ry, 0.34);
               spot(px + fx * TRo, pz + fz * TRo, [px, cy, pz]);
@@ -4287,7 +4292,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       // 가운데 벤치 (2 · 3층)
       for (const bz2 of k === 1 ? [-3.2, 3.2] : k === 2 ? [-2.6] : []) { for (const sx of [-1.05, 1.05]) bL.box([sx, 0, bz2], t0, 0.1, 0.46, 0.36, 0); bG.box([0, 0, bz2], t0, 2.42, 0.52, 0.03, 0.33); bV.box([0, 0, bz2], t0, 2.36, 0.48, 0.12, 0.36); RECT.push([-1.25, 1.25, bz2 - 0.3, bz2 + 0.3]); }
       // 3층 가운데 칸막이 벽 (양면에 그림)
-      if (k === 2) { bL.box([0, 0, 0.6], t0, 6.6, 0.3, 2.95, 0); bG.box([0, 0, 0.6], t0, 6.7, 0.36, 0.06, 2.95); bG.box([0, 0, 0.6], t0, 6.64, 0.33, 0.03, 0.12); silk(6.5, 2.6, 0, 1.55, 0.6 - 0.152, Math.PI); silk(6.5, 2.6, 0, 1.55, 0.6 + 0.152, 0); RECT.push([-3.35, 3.35, 0.4, 0.8]); }
+      if (k === 2) { bL.box([0, 0, 0.6], t0, 6.6, 0.3, 2.95, 0); bG.box([0, 0, 0.6], t0, 6.7, 0.36, 0.06, 2.95); bG.box([0, 0, 0.6], t0, 6.64, 0.33, 0.03, 0.12); silk(6.5, 2.6, 0, 1.55, 0.6 - 0.165, Math.PI); silk(6.5, 2.6, 0, 1.55, 0.6 + 0.165, 0); /* (2026-12-14 깜빡임) 칸막이 면에서 0.2cm → 1.5cm */ RECT.push([-3.35, 3.35, 0.4, 0.8]); }
       const add = (b, mat, nm) => { if (b.empty) return; const m = new T.Mesh(b.geo(), mat); m.receiveShadow = true; m.name = nm; G.add(m); GBS.splice(GBS.indexOf(b), 1); };
       add(bF, floorM, 't6-keep-floor'); add(bH, M.keyaki, 't6-keep-stair-tread'); add(bD, M.sumi, 't6-keep-sumi'); add(bK, M.keyaki, 't6-keep-keyaki');
       add(bL, lacqM, 't6-keep-lacquer'); add(bG, goldM, 't6-keep-gold'); add(bFe, feltM, 't6-keep-felt'); add(bV, velvetM, 't6-keep-velvet'); add(bR, ropeM, 't6-keep-rope'); add(bS, stripM, 't6-keep-lightstrip');
@@ -4790,8 +4795,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       { const x0 = -W / 2 + 0.25, x1 = -3.55, cx = (x0 + x1) / 2, w = x1 - x0;
         box(G, w, 0.18, 0.95, M2.lacq, cx, 0, bz + 0.48); box(G, w, 0.02, 0.9, std('tokoFloor', { map: texRep(hinokiT, 2, 1), color: 0xc8a070, roughness: 0.3 }), cx, 0.18, bz + 0.47);
         box(G, 0.16, H - 0.4, 0.16, std('tokoPost', { color: 0x6a4a2e, roughness: 0.6 }), x1, 0, bz + 0.95); // 도코바시라
-        plane(G, w - 0.1, 2.5, std('tokoWall', { map: texRep(plasterT, 1, 1), color: 0xe7d6b0, roughness: 0.95 }), cx, 0.2 + 1.25, bz + 0.005, 0);
-        plane(G, 0.62, 1.65, M2.scroll, cx, 1.35, bz + 0.03, 0); box(G, 0.72, 0.04, 0.04, M2.lacq, cx, 2.18, bz + 0.05);
+        plane(G, w - 0.1, 2.5, std('tokoWall', { map: texRep(plasterT, 1, 1), color: 0xe7d6b0, roughness: 0.95 }), cx, 0.2 + 1.25, bz + 0.012, 0); /* (2026-12-14 깜빡임) 0.5cm → 1.2cm */
+        plane(G, 0.62, 1.65, M2.scroll, cx, 1.35, bz + 0.045, 0); box(G, 0.72, 0.04, 0.04, M2.lacq, cx, 2.18, bz + 0.065); /* (2026-12-14 깜빡임) 족자를 도코노마 벽에서 3.3cm 띄움 (전 2.5cm) */
         ikebana(G, cx - 0.45, 0.2, bz + 0.5, 1.2);
         lathe(G, [[0, 0], [0.1, 0], [0.13, 0.06], [0.12, 0.12], [0.08, 0.14]], M2.gold, cx + 0.5, 0.2, bz + 0.5); // 작은 향로
         r.rects.push([x0 - 0.3 + 0.0, x1 + 0.1, -D / 2, bz + 1.0]); }
@@ -4805,9 +4810,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         lathe(G, [[0, 0], [0.07, 0], [0.1, 0.12], [0.06, 0.26], [0.04, 0.32]], M2.celadon, cx + 0.2, 1.6, bz + 0.22);
         r.rects.push([x0 - 0.1, x1 + 0.3, -D / 2, bz + 0.65]); }
       // 옆벽: 쇼지 창 (빛) + 위 란마
-      for (const s of [-1, 1]) { shojiWall(G, D - 3.0, s * (W / 2 - 0.02), 0.2, s < 0 ? Math.PI / 2 : -Math.PI / 2, 0.92, 1.55); }
+      for (const s of [-1, 1]) { shojiWall(G, D - 3.0, s * (W / 2 - 0.035), 0.2, s < 0 ? Math.PI / 2 : -Math.PI / 2, 0.92, 1.55); }
       // 앞벽 양옆: 금병풍 대신 쇼지
-      for (const s of [-1, 1]) shojiWall(G, W / 2 - 1.6, s * (W / 4 + 0.6), D / 2 - 0.02, Math.PI, 0.92, 1.55);
+      for (const s of [-1, 1]) shojiWall(G, W / 2 - 1.6, s * (W / 4 + 0.6), D / 2 - 0.035, Math.PI, 0.92, 1.55);
       // 카운터 (히노키 몸통 + 옻칠 상판 + 금 테) · 직원 · 호출 종 · 안내 책자
       { const cz = r.counterZ, cw = 4.6;
         box(G, cw, 0.98, 0.7, M2.hinoki, 0, 0, cz, 1.2); box(G, cw + 0.16, 0.07, 0.86, M2.lacq, 0, 0.98, cz); box(G, cw + 0.18, 0.02, 0.88, M2.gold, 0, 0.965, cz);
@@ -4882,7 +4887,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         const P = new T.Group(); P.position.set(x, 0, z); P.rotation.y = ry; G.add(P);
         const bh = 0.8, gh = 0.8, y0 = bh + 0.02;
         box(P, w + 0.04, 0.09, d + 0.04, M2.hinoki, 0, 0, 0, 1); box(P, w + 0.1, bh - 0.09, d + 0.1, M2.lacq, 0, 0.09, 0);
-        box(P, w + 0.13, 0.03, d + 0.13, M2.gold, 0, bh - 0.03, 0); box(P, w + 0.11, 0.015, d + 0.11, M2.gold, 0, 0.14, 0);
+        box(P, w + 0.13, 0.03, d + 0.13, M2.gold, 0, bh - 0.026, 0); /* (2026-12-14 깜빡임) 금 띠 윗면이 옻칠 받침 윗면과 같은 높이 → 4mm 올림 */ box(P, w + 0.11, 0.015, d + 0.11, M2.gold, 0, 0.14, 0);
         for (const sx of [-1, 1]) box(P, 0.012, bh - 0.3, 0.012, M2.gold, sx * (w / 2 + 0.056), 0.18, d / 2 + 0.056), box(P, 0.012, bh - 0.3, 0.012, M2.gold, sx * (w / 2 + 0.056), 0.18, -d / 2 - 0.056);
         box(P, w, 0.02, d, silk, 0, bh, 0);
         // 유리 (앞 · 뒤 · 옆 · 위)
@@ -4955,8 +4960,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       }
       // 앞쪽 양옆: 쇼지 창 + 손님 의자(옻칠 긴 의자 · 붉은 깔개) + 우산
       for (const s of [-1, 1]) {
-        shojiWall(G, 4.2, s * (W / 2 - 0.02), 3.4, s < 0 ? Math.PI / 2 : -Math.PI / 2, 0.92, 1.6);
-        shojiWall(G, W / 2 - 1.8, s * (W / 4 + 0.7), D / 2 - 0.02, Math.PI, 0.92, 1.6);
+        shojiWall(G, 4.2, s * (W / 2 - 0.035), 3.4, s < 0 ? Math.PI / 2 : -Math.PI / 2, 0.92, 1.6);
+        shojiWall(G, W / 2 - 1.8, s * (W / 4 + 0.7), D / 2 - 0.035, Math.PI, 0.92, 1.6);
         const x = s * 4.6, z = 3.2; box(G, 1.8, 0.42, 0.6, M2.lacq, x, 0, z); box(G, 1.8, 0.03, 0.62, M2.red, x, 0.42, z); r.rects.push([x - 1.0, x + 1.0, z - 0.4, z + 0.4]);
         const um = new T.Mesh(new T.ConeGeometry(0.75, 0.35, 20, 1, true), std('umb', { color: 0xb3262a, roughness: 0.7, side: T.DoubleSide })); um.position.set(s * (W / 2 - 1.0), 2.0, 4.6); G.add(um); cyl(G, 0.015, 0.015, 2.0, M2.lacq, s * (W / 2 - 1.0), 0, 4.6, 6);
       }

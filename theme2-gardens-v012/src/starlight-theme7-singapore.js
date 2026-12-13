@@ -3456,9 +3456,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 실내 벽 마감
     {
       const lt = sgInWallTex();
-      const panel = (cx, cz, ry, len) => { const tx = lt.clone(); tx.needsUpdate = true; tx.repeat.set(Math.max(1, Math.round(len / 2.2)), 1); const m = new T.Mesh(new T.PlaneGeometry(len, F.ceil), new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffe6c4, emissiveIntensity: 0.42, roughness: 0.8 })); m.position.set(cx, F.ceil / 2, cz); m.rotation.y = ry; FG.add(m); m.receiveShadow = true; };
-      panel(0, -I + 0.01, 0, I * 2); panel(-I + 0.01, 0, Math.PI / 2, I * 2); panel(I - 0.01, 0, -Math.PI / 2, I * 2);
-      for (const s of [-1, 1]) panel(s * (dw + I) / 2, I - 0.01, Math.PI, I - dw);
+      const panel = (cx, cz, ry, len) => { const tx = lt.clone(); tx.needsUpdate = true; tx.repeat.set(Math.max(1, Math.round(len / 2.2)), 1); const m = new T.Mesh(new T.PlaneGeometry(len, F.ceil), new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffe6c4, emissiveIntensity: 0.42, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); m.position.set(cx, F.ceil / 2, cz); m.rotation.y = ry; FG.add(m); m.receiveShadow = true; };
+      panel(0, -I + 0.02, 0, I * 2); panel(-I + 0.02, 0, Math.PI / 2, I * 2); panel(I - 0.02, 0, -Math.PI / 2, I * 2); // 유리 외벽과 1cm → 2cm (2026-12-16 깜빡임)
+      for (const s of [-1, 1]) panel(s * (dw + I) / 2, I - 0.02, Math.PI, I - dw);
       // 벽 = 칸 없이 비움 · 별빛 아치 창 11개 (황동 틀 + 별 유리 + 연꽃 선)
       const at = canvasTex(256, 512, (g, w, h) => {
         const arch = (m) => { g.beginPath(); g.moveTo(m, h - m); g.lineTo(m, w / 2); g.arc(w / 2, w / 2, w / 2 - m, Math.PI, 0); g.lineTo(w - m, h - m); g.closePath(); };
@@ -3470,8 +3470,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         g.restore(); arch(16); g.strokeStyle = '#8a6a2a'; g.lineWidth = 3; g.stroke();
       });
       const AW = 2.5, AH = 5.0, ag = [];
-      for (const [x, z, ry] of [[0, -I + 0.04, 0], [-8.6, -I + 0.04, 0], [8.6, -I + 0.04, 0], [-I + 0.04, 0, Math.PI / 2], [-I + 0.04, -8.6, Math.PI / 2], [-I + 0.04, 8.6, Math.PI / 2], [I - 0.04, 0, -Math.PI / 2], [I - 0.04, -8.6, -Math.PI / 2], [I - 0.04, 8.6, -Math.PI / 2], [-8.6, I - 0.04, Math.PI], [8.6, I - 0.04, Math.PI]]) { const p = new T.PlaneGeometry(AW, AH); p.rotateY(ry); p.translate(x, 1.4 + AH / 2, z); ag.push(p.toNonIndexed()); }
-      const am = new T.Mesh(mergeUV(ag), new T.MeshStandardMaterial({ map: at, emissiveMap: at, emissive: 0xffffff, emissiveIntensity: 0.85, roughness: 0.3, metalness: 0.2, transparent: true, alphaTest: 0.5 })); am.name = 't7-star-arches'; FG.add(am);
+      for (const [x, z, ry] of [[0, -I + 0.05, 0], [-8.6, -I + 0.05, 0], [8.6, -I + 0.05, 0], [-I + 0.05, 0, Math.PI / 2], [-I + 0.05, -8.6, Math.PI / 2], [-I + 0.05, 8.6, Math.PI / 2], [I - 0.05, 0, -Math.PI / 2], [I - 0.05, -8.6, -Math.PI / 2], [I - 0.05, 8.6, -Math.PI / 2], [-8.6, I - 0.05, Math.PI], [8.6, I - 0.05, Math.PI]]) { const p = new T.PlaneGeometry(AW, AH); p.rotateY(ry); p.translate(x, 1.4 + AH / 2, z); ag.push(p.toNonIndexed()); }
+      const am = new T.Mesh(mergeUV(ag), new T.MeshStandardMaterial({ map: at, emissiveMap: at, emissive: 0xffffff, emissiveIntensity: 0.85, roughness: 0.3, metalness: 0.2, transparent: true, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 })); am.name = 't7-star-arches'; FG.add(am);
     }
     // 기둥 4개 → 와시(창호지)로 감싼 빛 기둥: 칸을 가리던 검은 기둥 대신 은은한 빛
     // 네 모퉁이: 티크 화분 + 큰 열대 잎 (예전 빛 기둥 자리)
@@ -4941,7 +4941,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       wallQ(aw, AX0, ZL, -1.55, ZL, Y0, YC, 0, 1, 3, Y0, YC, 0); wallQ(aw, 1.55, ZL, AX1, ZL, Y0, YC, 0, 1, 3, Y0, YC, 1.55 - AX0); wallQ(aw, -1.55, ZL, 1.55, ZL, 4.75, YC, 0, 1, 3, Y0, YC, -1.55 - AX0);
       wallQ(aw, AX1, ZR, AX0, ZR, Y0, YC, 0, -1, 3, Y0, YC, 0);
       wallQ(aw, AX1, ZL, AX1, ZR, Y0, YC, -1, 0, 3, Y0, YC, 0);
-      wallQ(aw, AX0, ZR, AX0, ZL, Y0, Y1, 1, 0, 3, Y0, YC, 0); // 발코니 아래 벽
+      wallQ(aw, AX0, ZR, AX0, ZL, Y0, Y1 - 0.34, 1, 0, 3, Y0, YC, 0); // 발코니 아래 벽 (위 0.34m 는 크림 띠가 맡음: 같은 면 겹침 깜빡임 방지 2026-12-16)
       addB(aw, atrWallM, 't7-ship-atrium-wall');
       const lw = B(1);
       wallQ(lw, LX0, ZL, AX0, ZL, Y1, YC, 0, 1, 3, Y1, YC, 0); wallQ(lw, AX0, ZR, LX0, ZR, Y1, YC, 0, -1, 3, Y1, YC, 0);
@@ -4965,7 +4965,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { const cb = B(4); cb.quad([LX0, YC, ZL], [AX0, YC, ZL], [AX0, YC, ZR], [LX0, YC, ZR], [0, -1, 0]); addB(cb, new T.MeshBasicMaterial({ map: starCeil }), 't7-ship-lounge-stars'); }
     // 발코니 앞면 (금 띠) + 유리 난간 · 금 손잡이
     for (const s of [-1, 1]) { const za = zc + s * SW, zb = s < 0 ? ZL : ZR, zm = (za + zb) / 2, L = Math.abs(zb - za);
-      gB.box([AX0 + 0.05, 0, zm], tz, L, 0.12, 0.3, Y1 - 0.32); creamB.box([AX0 - 0.05, 0, zm], tz, L, 0.1, 0.34, Y1 - 0.34);
+      gB.box([AX0 + 0.05, 0, zm], tz, L, 0.12, 0.3, Y1 - 0.32); creamB.box([AX0 - 0.05, 0, zm], tz, L, 0.1, 0.336, Y1 - 0.34); /* 윗면은 라운지 카펫보다 4mm 아래 */
       glB.box([AX0 + 0.08, 0, zm], tz, L, 0.03, 1.0, Y1); gB.box([AX0 + 0.08, 0, zm], tz, L, 0.08, 0.06, Y1 + 1.0);
       for (let z = Math.min(za, zb); z <= Math.max(za, zb) + 0.01; z += 1.5) gB.box([AX0 + 0.08, 0, z], t0, 0.06, 0.06, 1.0, Y1); }
     // ===== 대계단: 대리석 디딤 · 남색 카펫 · 금 디딤코 · 금 난간 · 기둥 등 =====
@@ -4974,7 +4974,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         marB.box([xm, 0, zc], t0, run + 0.01, 2 * SW, ht - Y0, Y0);
         carpetB.box([xm - 0.02, 0, zc], t0, run, 2 * SW - 0.9, 0.02, ht);
         gB.box([xa - 0.03, 0, zc], t0, 0.06, 2 * SW - 0.88, 0.035, ht - 0.01);
-        for (const s of [-1, 1]) navyB.box([xm, 0, zc + s * (SW + 0.03)], t0, run + 0.01, 0.08, ht - Y0, Y0); }
+        for (const s of [-1, 1]) navyB.box([xm, 0, zc + s * (SW + 0.03)], t0, run + 0.01, 0.08, ht - Y0 + 0.012, Y0); } // 옆판을 디딤보다 1.2cm 높게 (윗면 겹침 깜빡임 방지)
       for (const s of [-1, 1]) { const z = zc + s * (SW - 0.08);
         beam(gB, [SX + 0.3, Y0 + 1.0, z], [AX0, Y1 + 1.0, z], 0.05);
         for (let k = 0; k <= n; k += 1) { const x = SX - k * run, yb = Y0 + Math.min(n, k + 0.5) * rise; gB.box([x, 0, z], t0, 0.035, 0.035, Y0 + 1.0 + (Y1 - Y0) * (k / n) - yb + 0.02, yb); }
@@ -6240,13 +6240,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     obsL(-W / 2, -door / 2, -D / 2, -D / 2 + t, 12); obsL(door / 2, W / 2, -D / 2, -D / 2 + t, 12);
     { const a = F.L(-W / 2 - 2, -D / 2 - 7), b = F.L(W / 2 + 2, D / 2 + 2); lmKeep(Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])); }
     // ---- 실내: 바닥 · 벽 · 천장(돔 구멍) · 안쪽 드럼 · 스테인드글라스 돔 ----
-    { const ft = musFloorTex(); ft.repeat.set((W - 1) / 2.4, (D - 1) / 2.4); const fm = lmMesh(new T.PlaneGeometry(W - 1, D - 1), new T.MeshStandardMaterial({ map: ft, roughness: 0.2, metalness: 0.05, emissive: 0x1a1814, emissiveIntensity: 0.4 }), 0, y0 + 0.035, 0, 't7-mus-floor', MG, false); fm.rotation.x = -Math.PI / 2; fm.receiveShadow = true; }
+    { const ft = musFloorTex(); ft.repeat.set((W - 1) / 2.4, (D - 1) / 2.4); const fm = lmMesh(new T.PlaneGeometry(W - 1, D - 1), new T.MeshStandardMaterial({ map: ft, roughness: 0.2, metalness: 0.05, emissive: 0x1a1814, emissiveIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), 0, y0 + 0.035, 0, 't7-mus-floor', MG, false); fm.rotation.x = -Math.PI / 2; fm.receiveShadow = true; }
     { const ct = canvasTex(512, 512, (g, w, h) => { const c = w / 2; g.clearRect(0, 0, w, h); g.fillStyle = '#c9a24a'; g.beginPath(); g.arc(c, c, c - 4, 0, Math.PI * 2); g.fill(); g.fillStyle = '#1f3d3a'; g.beginPath(); g.arc(c, c, c - 18, 0, Math.PI * 2); g.fill(); for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, rr = k % 2 ? c * 0.55 : c * 0.9; g.fillStyle = k % 4 === 0 ? '#e8c870' : k % 2 ? '#efe5d0' : '#b8954e'; g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.cos(a - 0.16) * rr * 0.32, c + Math.sin(a - 0.16) * rr * 0.32); g.lineTo(c + Math.cos(a) * rr, c + Math.sin(a) * rr); g.lineTo(c + Math.cos(a + 0.16) * rr * 0.32, c + Math.sin(a + 0.16) * rr * 0.32); g.closePath(); g.fill(); } });
       const cm = lmMesh(new T.CircleGeometry(3.4, 64), new T.MeshStandardMaterial({ map: ct, transparent: true, roughness: 0.25, metalness: 0.2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), 0, y0 + 0.05, 0, 't7-mus-compass', MG, false); cm.rotation.x = -Math.PI / 2; }
     { const wt = musWallTex(); const wall = (len, x, z, wry) => { const tx = wt.clone(); tx.needsUpdate = true; tx.repeat.set(len / 3, 1); const m = lmMesh(new T.PlaneGeometry(len, H), new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.2, roughness: 0.85 }), x, y0 + H / 2, z, 't7-mus-wall', MG, false); m.rotation.y = wry; m.receiveShadow = true; };
-      wall(W - 2 * t, 0, D / 2 - t - 0.01, Math.PI); wall(D - 2 * t, -W / 2 + t + 0.01, 0, Math.PI / 2); wall(D - 2 * t, W / 2 - t - 0.01, 0, -Math.PI / 2);
-      for (const s of [-1, 1]) wall(W / 2 - t - door / 2, s * (door / 2 + (W / 2 - t - door / 2) / 2), -D / 2 + t + 0.01, 0);
-      { const lm = lmMesh(new T.PlaneGeometry(door, H - doorH), new T.MeshStandardMaterial({ color: 0xefe7d8, roughness: 0.8, emissive: 0x2a261e, emissiveIntensity: 0.4 }), 0, y0 + doorH + (H - doorH) / 2, -D / 2 + t + 0.01, 't7-mus-wall', MG, false); void lm; }
+      wall(W - 2 * t, 0, D / 2 - t - 0.025, Math.PI); wall(D - 2 * t, -W / 2 + t + 0.025, 0, Math.PI / 2); wall(D - 2 * t, W / 2 - t - 0.025, 0, -Math.PI / 2); // 바깥 회벽과 1cm → 2.5cm (2026-12-16 깜빡임)
+      for (const s of [-1, 1]) wall(W / 2 - t - door / 2, s * (door / 2 + (W / 2 - t - door / 2) / 2), -D / 2 + t + 0.025, 0);
+      { const lm = lmMesh(new T.PlaneGeometry(door, H - doorH), new T.MeshStandardMaterial({ color: 0xefe7d8, roughness: 0.8, emissive: 0x2a261e, emissiveIntensity: 0.4 }), 0, y0 + doorH + (H - doorH) / 2, -D / 2 + t + 0.025, 't7-mus-wall', MG, false); void lm; }
       for (const [x, z, a] of [[0, -D / 2 + t, 0], [0, D / 2 - t, Math.PI]]) void [x, z, a]; }
     { const ct = musCeilTex(); ct.repeat.set(W / 3, D / 3); const sh = new T.Shape(); sh.moveTo(-W / 2 + t, -D / 2 + t); sh.lineTo(W / 2 - t, -D / 2 + t); sh.lineTo(W / 2 - t, D / 2 - t); sh.lineTo(-W / 2 + t, D / 2 - t); sh.closePath(); const hp = new T.Path(); hp.absarc(0, 0, 4.2, 0, Math.PI * 2, true); sh.holes.push(hp);
       const cg = new T.ShapeGeometry(sh, 64); const uv = cg.attributes.uv, ps = cg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i) / 3, ps.getY(i) / 3); cg.rotateX(Math.PI / 2);
@@ -6263,7 +6263,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const [fx, fz, fry] = wallAt(wall, pos, 0.05), nx = Math.sin(fry), nz = Math.cos(fry);
       const fr = lmMesh(new T.BoxGeometry(wd + 0.26, ht + 0.26, 0.08), musMat.brass, fx, cy, fz, 't7-mus-frame', MG, false); fr.rotation.y = fry;
       const mat = new T.MeshBasicMaterial({ color: 0x6a6258 }); artMats.push([key, mat]);
-      const pm = lmMesh(new T.PlaneGeometry(wd, ht), mat, fx + nx * 0.045, cy, fz + nz * 0.045, 't7-mus-art', MG, false); pm.rotation.y = fry;
+      const pm = lmMesh(new T.PlaneGeometry(wd, ht), mat, fx + nx * 0.056, cy, fz + nz * 0.056, 't7-mus-art', MG, false); pm.rotation.y = fry;
       pickables.push({ mesh: pm, kind: 'info', key: 'art_' + key });
       const lt = lmMesh(new T.BoxGeometry(Math.min(0.9, wd * 0.4), 0.06, 0.16), musMat.brass, fx + nx * 0.12, cy + ht / 2 + 0.24, fz + nz * 0.12, 't7-mus-artlamp', MG, false); lt.rotation.y = fry;
       { const ax = fx + nx * 0.25, az = fz + nz * 0.25, [wx, wz] = F.L(ax, az); glowPts.push(wx, cy + ht / 2 + 0.16, wz); }
@@ -7270,8 +7270,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // (2026-12-16 깜빡임 정리) 벽 · 돌에 붙은 창 · 금 띠 · 간판 · 벽화 · 액자는 깊이를 살짝 앞으로 당김 (멀리서 겹친 면이 번갈아 보이던 깜빡임)
     try { const po = (m) => { for (const q of Array.isArray(m) ? m : [m]) { if (!q || q.polygonOffset || q.transparent) continue; q.polygonOffset = true; q.polygonOffsetFactor = -1; q.polygonOffsetUnits = -4; } }, own = new Map(); // 같이 쓰는 재질(회벽 등)은 복제해서 장식에만 적용
       for (const k of ['jwin', 'sgGold', 'sgLed']) po(M[k]);
-      const re = /-win$|-plaque$|-door$|-mural$|-stained$|-fanlight$|-band$|^t7-mus-(frame|art|batik|compass|star)|^t7-mbs-trim$|^t7-pav-(tile|gold)$|^t7-dome-steel$|^t7-ship-(led|stern-(window|name|gold)|sign|mural)$/;
-      scene.traverse((o) => { if (!o.isMesh || !re.test(o.name) || Array.isArray(o.material) || !o.material || o.material.transparent) return; const m = o.material; if (!own.has(m)) own.set(m, m.polygonOffset ? m : m.clone()); o.material = own.get(m); po(o.material); }); } catch (e) { console.warn('[theme7] zfix', e); }
+      const re = /-win$|-plaque$|-door$|-mural$|-stained$|-fanlight$|-band$|^t7-mus-(frame|art|batik|compass|star)|^t7-mbs-trim$|^t7-pav-(tile|gold)$|^t7-dome-steel$|^t7-ship-(led|stern-(window|name|gold)|sign|mural|in-gold)$/;
+      const other = new Set(); scene.traverse((o) => { if (o.isMesh && !re.test(o.name)) for (const q of Array.isArray(o.material) ? o.material : [o.material]) other.add(q); }); // (2026-12-16) 다른 메시와 같이 쓰는 재질만 복제 (그림처럼 나중에 map 을 넣는 재질은 그대로 써야 보임)
+      scene.traverse((o) => { if (!o.isMesh || !re.test(o.name) || Array.isArray(o.material) || !o.material || o.material.transparent) return; const m = o.material; if (!own.has(m)) own.set(m, m.polygonOffset || !other.has(m) ? m : m.clone()); o.material = own.get(m); po(o.material); });
+      scene.traverse((o) => { if (o.isMesh && /^t7-(mus-art|pav-tile)$/.test(o.name) && o.material && !Array.isArray(o.material)) { if (o.name === 't7-pav-tile') o.material = o.material.clone(); o.material.polygonOffset = true; o.material.polygonOffsetFactor = -3; o.material.polygonOffsetUnits = -10; } }); } catch (e) { console.warn('[theme7] zfix', e); }
     try { trees(); } catch (e) { console.warn('[theme7] trees', e); }
     try { palmBuild(); } catch (e) { console.warn('[theme7] palms', e); }
     try { ambient(); } catch (e) { console.warn('[theme7] ambient', e); }
@@ -8186,7 +8188,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       }
       // 앞벽 안쪽 문 (마호가니 두 짝 + 유리 + 부채꼴 채광창)
       { const z = D / 2 - 0.04;
-        for (const s of [-1, 1]) { ub(G, 0.74, 2.75, 0.08, mat.mahog, s * 0.38, 1.375, z); plane(G, 0.5, 1.45, nightM, s * 0.38, 1.95, z - 0.05, Math.PI); ub(G, 0.04, 0.3, 0.06, mat.brass, s * 0.08, 1.25, z - 0.07); }
+        for (const s of [-1, 1]) { ub(G, 0.74, 2.75, 0.08, mat.mahog, s * 0.38, 1.375, z - 0.025); plane(G, 0.5, 1.45, nightM, s * 0.38, 1.95, z - 0.078, Math.PI); ub(G, 0.04, 0.3, 0.06, mat.brass, s * 0.08, 1.25, z - 0.1); /* 문짝을 황동 띠 앞으로 (2026-12-16) */ }
         const fanw = new T.Mesh(new T.CircleGeometry(0.78, 24, 0, Math.PI), nightM); fanw.position.set(0, 2.8, z - 0.03); fanw.rotation.y = Math.PI; G.add(fanw);
         const fr = new T.Mesh(new T.TorusGeometry(0.8, 0.07, 8, 24, Math.PI), mat.white); fr.position.set(0, 2.8, z - 0.05); G.add(fr);
         for (const s of [-1, 1]) ub(G, 0.16, 2.9, 0.16, mat.white, s * 0.86, 1.45, z - 0.06);
@@ -8272,11 +8274,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (const s of [-1, 1]) for (const z of [-1.2, 2.6]) {
         const x = s * (W / 2 - 0.02), ry = s > 0 ? -Math.PI / 2 : Math.PI / 2;
         plane(G, 1.4, 2.1, shutM, x - s * 0.01, 2.25, z, ry);
-        ub(G, 0.16, 0.08, 1.7, mat.white, x - s * 0.08, 1.16, z); ub(G, 0.12, 0.12, 1.7, mat.white, x - s * 0.06, 3.36, z);
+        const sd = z < 0 ? 0.1 : 0.16; ub(G, sd, 0.08, 1.7, mat.white, x - s * sd / 2, 1.16, z); ub(G, 0.12, 0.12, 1.7, mat.white, x - s * 0.06, 3.36, z); // 진열장 뒤 창턱은 얕게 (비단 뒤판과 같은 면 겹침 방지)
       }
       // 앞벽 문
       { const z = D / 2 - 0.04;
-        for (const s of [-1, 1]) { ub(G, 0.72, 2.6, 0.08, mat.shutter, s * 0.37, 1.3, z); plane(G, 0.48, 1.2, shutM, s * 0.37, 1.9, z - 0.05, Math.PI); }
+        // (2026-12-16 깜빡임) 문짝 앞면이 흰 징두리 띠 앞면과 같은 깊이(D/2-0.08)라 줄무늬로 깜빡임 → 문짝 1.5cm 앞으로, 덧문 창도 함께
+        for (const s of [-1, 1]) { ub(G, 0.72, 2.6, 0.08, mat.shutter, s * 0.37, 1.3, z - 0.015); plane(G, 0.48, 1.2, shutM, s * 0.37, 1.9, z - 0.068, Math.PI); }
         for (const s of [-1, 1]) ub(G, 0.14, 2.75, 0.14, mat.white, s * 0.82, 1.375, z - 0.06); ub(G, 1.78, 0.18, 0.16, mat.white, 0, 2.75, z - 0.06);
         hit(G, 'exit', 1.6, 2.6, 0.5, 0, 1.3, D / 2 - 0.3); }
       // 유리 진열장 (뒤 1 + 옆 2) — 사람들이 만든 장난감 전시 자리 (showSlots)

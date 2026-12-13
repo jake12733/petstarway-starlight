@@ -2697,13 +2697,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 실내 천장 판 + 우물반자
     fDark.box([0, 0, 0], t0, I * 2, I * 2, h1 - F.ceil, F.ceil);
     fFloor.box([0, 0, 0], t0, I * 2, I * 2, 0.02, -0.01);
-    { const c = new T.Mesh(new T.PlaneGeometry(I * 2, I * 2), new T.MeshStandardMaterial({ map: cofferTex(), roughness: 0.7, emissive: 0x2a1a10, emissiveIntensity: 0.25 })); c.rotation.x = Math.PI / 2; c.position.y = F.ceil - 0.02; FG.add(c); }
+    { const c = new T.Mesh(new T.PlaneGeometry(I * 2, I * 2), new T.MeshStandardMaterial({ map: cofferTex(), roughness: 0.7, emissive: 0x2a1a10, emissiveIntensity: 0.25, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })); c.rotation.x = Math.PI / 2; c.position.y = F.ceil - 0.03; FG.add(c); }
     // 실내 벽 마감 (아래 옻칠 · 나무판 · 회벽 · 구름 띠)
     {
       const lt = liningTex();
-      const panel = (cx, cz, ry, len) => { const tx = lt.clone(); tx.needsUpdate = true; tx.repeat.set(Math.max(1, Math.round(len / 2.2)), 1); const m = new T.Mesh(new T.PlaneGeometry(len, F.ceil), new T.MeshStandardMaterial({ map: tx, roughness: 0.8 })); m.position.set(cx, F.ceil / 2, cz); m.rotation.y = ry; FG.add(m); m.receiveShadow = true; };
-      panel(0, -I + 0.01, 0, I * 2); panel(-I + 0.01, 0, Math.PI / 2, I * 2); panel(I - 0.01, 0, -Math.PI / 2, I * 2);
-      for (const s of [-1, 1]) panel(s * (dw + I) / 2, I - 0.01, Math.PI, I - dw);
+      const panel = (cx, cz, ry, len) => { const tx = lt.clone(); tx.needsUpdate = true; tx.repeat.set(Math.max(1, Math.round(len / 2.2)), 1); const m = new T.Mesh(new T.PlaneGeometry(len, F.ceil), new T.MeshStandardMaterial({ map: tx, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })); m.position.set(cx, F.ceil / 2, cz); m.rotation.y = ry; FG.add(m); m.receiveShadow = true; };
+      // 벽에서 3cm 띄움 + polygonOffset (1cm였을 때 멀리서 · 깊이 정밀도 낮은 폰에서 벽과 겹쳐 깜빡임, 2026-12-13)
+      panel(0, -I + 0.03, 0, I * 2); panel(-I + 0.03, 0, Math.PI / 2, I * 2); panel(I - 0.03, 0, -Math.PI / 2, I * 2);
+      for (const s of [-1, 1]) panel(s * (dw + I) / 2, I - 0.03, Math.PI, I - dw);
     }
     // 기둥 4개
     for (const [x, z] of COLS_IN) { fRed.box([x, 0, z], t0, 0.62, 0.62, F.ceil, 0); fGold.box([x, 0, z], t0, 0.8, 0.8, 0.22, 0); fGold.box([x, 0, z], t0, 0.8, 0.8, 0.3, F.ceil - 0.3); fortCircles.push([x, z, 0.5]); }
@@ -2772,7 +2773,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       fortCircles.push([ALTAR.x, ALTAR.z, ALTAR.r + 0.15]);
       // 문 → 제단 붉은 길 깔개
       const run = canvasTex(64, 512, (g2, w, h) => { g2.fillStyle = '#8a1c14'; g2.fillRect(0, 0, w, h); g2.fillStyle = '#d9a84a'; g2.fillRect(3, 0, 5, h); g2.fillRect(w - 8, 0, 5, h); for (let y = 20; y < h; y += 40) { g2.beginPath(); g2.arc(w / 2, y, 6, 0, Math.PI * 2); g2.fill(); } }, 1, 3);
-      const rm = new T.Mesh(new T.PlaneGeometry(2.4, I - ALTAR.r - 1.6 - ALTAR.z), new T.MeshStandardMaterial({ map: run, roughness: 0.9 })); rm.rotation.x = -Math.PI / 2; rm.position.set(0, 0.012, (I + ALTAR.z + ALTAR.r + 1.6) / 2); rm.receiveShadow = true; FG.add(rm);
+      const rm = new T.Mesh(new T.PlaneGeometry(2.4, I - ALTAR.r - 1.6 - ALTAR.z), new T.MeshStandardMaterial({ map: run, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })); rm.rotation.x = -Math.PI / 2; rm.position.set(0, 0.02, // 바닥에서 2mm → 1cm + polygonOffset (깜빡임)
+ (I + ALTAR.z + ALTAR.r + 1.6) / 2); rm.receiveShadow = true; FG.add(rm);
     }
     // 매다는 큰 등불 8개
     for (const x of [-8, 0, 8]) for (const z of [-8, 0, 8]) { if (!x && !z) continue; fLanterns.push({ x, y: 6.1, z, s: 1.35 }); fGlow.push(x, 6.05, z); fGold.box([x, 0, z], t0, 0.03, 0.03, F.ceil - 6.7, 6.7); }
@@ -4108,7 +4110,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const ft = new T.Mesh(new T.CylinderGeometry(0.16, 0.2, 0.05, 14), GM.gold); ft.position.y = 0.025; g.add(ft);
     const bd = new T.Group(); bd.position.set(0, 0.66, 0); bd.rotation.x = -0.95; g.add(bd);
     const back = new T.Mesh(new T.BoxGeometry(0.86, 0.52, 0.04), GM.wood); back.position.z = -0.022; bd.add(back); const rim = new T.Mesh(new T.BoxGeometry(0.9, 0.56, 0.02), GM.gold); rim.position.z = -0.045; bd.add(rim);
-    const face = new T.Mesh(new T.PlaneGeometry(0.82, 0.48), new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.6 })); face.userData.keep = 1; bd.add(face);
+    const face = new T.Mesh(new T.PlaneGeometry(0.82, 0.48), new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })); face.position.z = 0.004; face.userData.keep = 1; bd.add(face); // 판에서 2mm → 6mm (깜빡임)
     const hit = new T.Mesh(new T.BoxGeometry(1.0, 1.0, 0.7), M.hit); hit.position.y = 0.5; g.add(hit); g.userData.hit = hit;
     return g;
   }
@@ -4965,8 +4967,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (const [w, x, z, ry] of [[W, 0, -D / 2, 0], [W, 0, D / 2, Math.PI], [D, -W / 2, 0, Math.PI / 2], [D, W / 2, 0, -Math.PI / 2]]) {
         plane(G, w, H, opt.wall, x, H / 2, z, 0, ry); // 위 벽
         const sw = Math.abs(Math.sin(ry)) > 0.5; // 옆벽: 모서리에서 앞 · 뒷벽 띠와 겹치지 않게 두께만큼 짧게 (모서리 깜빡임 방지, 2026-12-13)
-        const dado = new T.Mesh(new T.BoxGeometry(sw ? w - 0.16 : w, 1.0, 0.08), opt.dado); dado.position.set(x + Math.sin(ry) * 0.04, 0.5, z + Math.cos(ry) * 0.04); dado.rotation.y = ry; G.add(dado);
-        const tr = new T.Mesh(new T.BoxGeometry(sw ? w - 0.24 : w, 0.06, 0.12), Mm.gold); tr.position.set(x + Math.sin(ry) * 0.06, 1.03, z + Math.cos(ry) * 0.06); tr.rotation.y = ry; G.add(tr);
+        // 문 벽(+z)은 문 자리(가운데 ±0.93)를 비움: 아래 띠 · 금띠가 문짝 바로 뒤 1cm에서 겹쳐 깜빡이고 금띠가 문을 가로지르던 것 (2026-12-13)
+        const parts = (full) => (ry === Math.PI ? [[-full / 2, -0.93], [0.93, full / 2]] : [[-full / 2, full / 2]]);
+        for (const [a, b] of parts(sw ? w - 0.16 : w)) { const c = (a + b) / 2, dado = new T.Mesh(new T.BoxGeometry(b - a, 1.0, 0.08), opt.dado); dado.position.set(x + Math.sin(ry) * 0.04 + Math.cos(ry) * c, 0.5, z + Math.cos(ry) * 0.04 - Math.sin(ry) * c); dado.rotation.y = ry; G.add(dado); }
+        for (const [a, b] of parts(sw ? w - 0.24 : w)) { const c = (a + b) / 2, tr = new T.Mesh(new T.BoxGeometry(b - a, 0.06, 0.12), Mm.gold); tr.position.set(x + Math.sin(ry) * 0.06 + Math.cos(ry) * c, 1.03, z + Math.cos(ry) * 0.06 - Math.sin(ry) * c); tr.rotation.y = ry; G.add(tr); }
         const bm = new T.Mesh(new T.BoxGeometry(sw ? w - 0.6 : w, 0.5, 0.3), Mm.beam); bm.position.set(x + Math.sin(ry) * 0.15, H - 0.25, z + Math.cos(ry) * 0.15); bm.rotation.y = ry; setUV(bm, w / 4, 1); G.add(bm);
       }
       // 붉은 옻칠 기둥 (금 받침 · 금 주두)
@@ -5075,7 +5079,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         for (const s of [-1, 1]) box(g, 0.08, H2 - 0.22, dep, Mm.zitan, s * (len / 2 - 0.04), 0.22, 0);
         const rh = (H2 - 0.22) / rows.length; const fwd = [Math.sin(ry), Math.cos(ry)];
         for (let i = 0; i < rows.length; i++) {
-          const y0 = 0.22 + i * rh; if (i) { box(g, len - 0.1, 0.05, dep, Mm.zitan, 0, y0 - 0.025, 0); box(g, len - 0.1, 0.012, 0.02, Mm.gold, 0, y0 + 0.02, dep / 2 - 0.01); }
+          const y0 = 0.22 + i * rh; if (i) { box(g, len - 0.1, 0.05, dep, Mm.zitan, 0, y0 - 0.025, 0); box(g, len - 0.1, 0.012, 0.02, Mm.gold, 0, y0 + 0.02, dep / 2 - 0.004); } // 금줄 앞면이 선반 앞면과 같은 면이라 깜빡임 → 6mm 앞으로
           if (glass) { const sk = plane(g, len - 0.1, dep - 0.04, Mm.silkY, 0, y0 + 0.004, 0, -Math.PI / 2); setUV(sk, len / 1.2, 0.4); }
           const cuts = rows[i]; let prev = -len / 2;
           for (let k = 0; k <= cuts.length; k++) {
@@ -5095,7 +5099,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           }
         }
         if (glass) { // 유리문: 위아래 두 짝씩, 자단 문틀 + 금 손잡이
-          const gh = H2 - 0.22, gz = dep / 2 + 0.012, p = plane(g, len - 0.1, gh - 0.02, Mm.glass, 0, 0.22 + gh / 2, gz); p.renderOrder = 2;
+          const gh = H2 - 0.22, gz = dep / 2 + 0.012, p = plane(g, len - 0.1, gh - 0.02, Mm.glass, 0, 0.22 + gh / 2, gz + 0.008); p.renderOrder = 2; // 유리를 선반 끝에서 2cm (문틀 안)
           for (const x of [-len / 2 + 0.05, 0, len / 2 - 0.05]) box(g, 0.05, gh, 0.03, Mm.zitan, x, 0.22, gz + 0.01);
           for (const y of [0.22, 0.22 + gh / 2 - 0.02, 0.22 + gh - 0.04]) box(g, len - 0.06, 0.04, 0.03, Mm.zitan, 0, y, gz + 0.01);
           for (const s of [-1, 1]) { const h2 = new T.Mesh(new T.SphereGeometry(0.025, 10, 8), Mm.gold); h2.position.set(s * 0.06, 0.22 + gh * 0.45, gz + 0.04); g.add(h2); }

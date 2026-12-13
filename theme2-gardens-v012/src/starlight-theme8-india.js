@@ -12,7 +12,7 @@ import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
 
 export const INDIA = {
-  ver: 'v6-room',
+  ver: 'v7-zf',
   bounds: { x0: -121, x1: 121, z0: -129.6, z1: 119 },
   square: { x0: -16, x1: 16, z0: 56, z1: 96 },
   gate: { z: 98, half: 13, depth: 4.5, pass: 2.6, archH: 8.4, h: 14 },
@@ -7381,7 +7381,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   // 도형 묶음 (같은 재질끼리 한 번에 그려 draw call 을 줄임)
   const BATCH = new Map();
-  function batch(key, mat, o = {}) { let b = BATCH.get(key); if (!b) { b = { key, mat, geos: [], parent: o.parent || null, shadow: o.shadow !== false, recv: o.recv !== false, uvS: o.uvS ?? 2.4, name: o.name || 't8-' + key, po: !!o.po }; BATCH.set(key, b); } return b; }
+  function batch(key, mat, o = {}) { let b = BATCH.get(key); if (!b) { b = { key, mat, geos: [], parent: o.parent || null, shadow: o.shadow !== false, recv: o.recv !== false, uvS: o.uvS ?? 2.4, name: o.name || 't8-' + key, po: o.po === true ? 1 : (o.po || 0) }; BATCH.set(key, b); } return b; }
   function put(b, g, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) {
     if (!g.userData.r8skip) r8deco(b, g, x, y, z, ry, rx, rz);
     if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); if (ry) g.rotateY(ry); g.translate(x, y, z);
@@ -7418,10 +7418,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   // 아치 구멍이 뚫린 벽 판 (가로 W · 높이 H · 두께 t, 가운데 x 기준). 구멍 = [{cx, w, s, h, y0}]
   function archWall(W, H, t, holes = []) {
-    const sh = new T.Shape(); sh.moveTo(-W / 2, 0); sh.lineTo(W / 2, 0); sh.lineTo(W / 2, H); sh.lineTo(-W / 2, H); sh.closePath();
-    for (const o of holes) { const p = new T.Path(); const y0 = o.y0 || 0; const a = o.w / 2, k = o.h - o.s;
-      if (o.round) { p.moveTo(o.cx - a, y0 + 0.001); p.lineTo(o.cx - a, y0 + o.s); p.absarc(o.cx, y0 + o.s, a, Math.PI, 0, true); p.lineTo(o.cx + a, y0 + 0.001); p.closePath(); sh.holes.push(p); continue; }
-      p.moveTo(o.cx - a, y0 + 0.001); p.lineTo(o.cx - a, y0 + o.s); p.bezierCurveTo(o.cx - a, y0 + o.s + k * 0.55, o.cx - a * 0.25, y0 + o.h - k * 0.12, o.cx, y0 + o.h); p.bezierCurveTo(o.cx + a * 0.25, y0 + o.h - k * 0.12, o.cx + a, y0 + o.s + k * 0.55, o.cx + a, y0 + o.s); p.lineTo(o.cx + a, y0 + 0.001); p.closePath(); sh.holes.push(p); }
+    const sh = new T.Shape(), low = holes.filter((o) => !(o.y0 > 0.001)).sort((a, b) => a.cx - b.cx), up = holes.filter((o) => o.y0 > 0.001);
+    sh.moveTo(-W / 2, 0);
+    for (const o of low) { const a = o.w / 2, k = o.h - o.s; sh.lineTo(o.cx - a, 0); sh.lineTo(o.cx - a, o.s);
+      if (o.round) sh.absarc(o.cx, o.s, a, Math.PI, 0, true); else { sh.bezierCurveTo(o.cx - a, o.s + k * 0.55, o.cx - a * 0.25, o.h - k * 0.12, o.cx, o.h); sh.bezierCurveTo(o.cx + a * 0.25, o.h - k * 0.12, o.cx + a, o.s + k * 0.55, o.cx + a, o.s); }
+      sh.lineTo(o.cx + a, 0); }
+    sh.lineTo(W / 2, 0); sh.lineTo(W / 2, H); sh.lineTo(-W / 2, H); sh.closePath();
+    for (const o of up) { const p = new T.Path(); const y0 = o.y0; const a = o.w / 2, k = o.h - o.s;
+      if (o.round) { p.moveTo(o.cx - a, y0); p.lineTo(o.cx - a, y0 + o.s); p.absarc(o.cx, y0 + o.s, a, Math.PI, 0, true); p.lineTo(o.cx + a, y0); p.closePath(); sh.holes.push(p); continue; }
+      p.moveTo(o.cx - a, y0); p.lineTo(o.cx - a, y0 + o.s); p.bezierCurveTo(o.cx - a, y0 + o.s + k * 0.55, o.cx - a * 0.25, y0 + o.h - k * 0.12, o.cx, y0 + o.h); p.bezierCurveTo(o.cx + a * 0.25, y0 + o.h - k * 0.12, o.cx + a, y0 + o.s + k * 0.55, o.cx + a, y0 + o.s); p.lineTo(o.cx + a, y0); p.closePath(); sh.holes.push(p); }
     const g = new T.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -t / 2); g.userData.r8wall = [W, H, t, holes]; return g;
   }
   // 아치 모양 판(속이 찬 것) — 움푹 들어간 감실 · 문 판 · 창 유리
@@ -7699,10 +7704,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   function paveBuild() {
     // 포장 (같은 높이 평면 → polygonOffset 으로 깜빡임 방지)
-    const bp = batch('pave', M.pave, { po: true, uvS: 2.6, shadow: false }), bm = batch('paveM', M.marble, { po: true, uvS: 3, shadow: false }), bd = batch('paveD', M.dirt, { po: true, uvS: 4, shadow: false }), br = batch('paveR', M.sand, { po: true, uvS: 2.2, shadow: false }), bk = batch('paveP', M.pink, { po: true, uvS: 2.2, shadow: false });
+    const bp = batch('pave', M.pave, { po: 1, uvS: 2.6, shadow: false }), bm = batch('paveM', M.marble, { po: 3, uvS: 3, shadow: false }), bd = batch('paveD', M.dirt, { po: 1, uvS: 4, shadow: false }), br = batch('paveR', M.sand, { po: 2, uvS: 2.2, shadow: false }), bk = batch('paveP', M.pink, { po: 4, uvS: 2.2, shadow: false }); bp.pY = 0.02; bd.pY = 0.017; br.pY = 0.024; bm.pY = 0.028; bk.pY = 0.032;
     for (const p of PAVE) { const b = p.m === 'marble' ? bm : p.m === 'dirt' ? bd : p.m === 'red' ? br : p.m === 'pink' ? bk : bp;
-      if (p.r) put(b, new T.CircleGeometry(p.r, 48), p.cx, 0.02, p.cz, 0, -Math.PI / 2);
-      else put(b, new T.PlaneGeometry(p.x1 - p.x0, p.z1 - p.z0), (p.x0 + p.x1) / 2, 0.02, (p.z0 + p.z1) / 2, 0, -Math.PI / 2); }
+      if (p.r) put(b, new T.CircleGeometry(p.r, 48), p.cx, b.pY, p.cz, 0, -Math.PI / 2);
+      else put(b, new T.PlaneGeometry(p.x1 - p.x0, p.z1 - p.z0), (p.x0 + p.x1) / 2, b.pY, (p.z0 + p.z1) / 2, 0, -Math.PI / 2); }
   }
   // 포장 가장자리 밝은 경계석 (걷기 막지 않음 · 길끼리 이어지는 곳 · 물가 · 건물 앞은 비움)
   function curbsBuild() {
@@ -7727,8 +7732,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // ================= 남쪽: 대문 앞뜰 · 붉은 사암 무굴식 대문 · 둘레 성벽 =================
   // 아치 테두리 (바깥 아치 - 안쪽 아치)
   function archRing(wo, so, ho, wi, si, hi, t) {
-    const sh = archPath(new T.Shape(), 0, wo, so, ho, true); const p = new T.Path(); const a = wi / 2, k = hi - si;
-    p.moveTo(-a, 0); p.lineTo(-a, si); p.bezierCurveTo(-a, si + k * 0.55, -a * 0.25, hi - k * 0.12, 0, hi); p.bezierCurveTo(a * 0.25, hi - k * 0.12, a, si + k * 0.55, a, si); p.lineTo(a, 0); p.closePath(); sh.holes.push(p);
+    const ao = wo / 2, ko = ho - so, a = Math.max(0.01, wi / 2 - 0.012), hI = Math.max(si + 0.01, hi - 0.012), k = hI - si, sh = new T.Shape();
+    sh.moveTo(-ao, 0); sh.lineTo(-a, 0); sh.lineTo(-a, si); sh.bezierCurveTo(-a, si + k * 0.55, -a * 0.25, hI - k * 0.12, 0, hI); sh.bezierCurveTo(a * 0.25, hI - k * 0.12, a, si + k * 0.55, a, si); sh.lineTo(a, 0);
+    sh.lineTo(ao, 0); sh.lineTo(ao, so); sh.bezierCurveTo(ao, so + ko * 0.55, ao * 0.25, ho - ko * 0.12, 0, ho); sh.bezierCurveTo(-ao * 0.25, ho - ko * 0.12, -ao, so + ko * 0.55, -ao, so); sh.closePath();
     const g = new T.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -t / 2); return g;
   }
   function kanguras(b, ax, az, bx, bz, y, step = 1.2, s = 0.5) { // 성가퀴 (뾰족 머리 작은 돌)
@@ -7805,7 +7811,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       put(pb, new T.BoxGeometry(D - 1.6, H, L - 0.12), xm + sd * 0.8, H / 2, cz);
       put(pb, new T.BoxGeometry(1.6, H - 3.1, L - 0.12), xf + sd * 0.8, 3.1 + (H - 3.1) / 2, cz);
       for (const zz of [z0 + 0.3, z1 - 0.3]) put(bs, new T.BoxGeometry(0.34, 3.1, 0.34), xf + sd * 0.2, 1.55, zz);
-      put(bs, new T.BoxGeometry(0.3, 0.26, L), xf - sd * 0.05, 3.1, cz); put(bs, new T.BoxGeometry(D + 0.2, 0.3, L + 0.04), xm, H, cz);
+      put(bs, new T.BoxGeometry(0.36, 0.26, L), xf - sd * 0.07, 3.1, cz); put(bs, new T.BoxGeometry(D + 0.2, 0.3, L + 0.04), xm, H, cz);
       for (let k = 0; k < Math.floor(L / 0.75); k++) put(bs, new T.BoxGeometry(0.3, 0.55, 0.3), xf + sd * 0.12, H + 0.3 + 0.27, z0 + 0.4 + k * 0.75);
       { // 자로카 (튀어나온 창 + 작은 돔)
         const jx = xf - sd * 0.45, jy = 3.9; put(bs, new T.BoxGeometry(0.9, 0.25, 1.7), jx, jy, cz); put(bs, new T.BoxGeometry(0.9, 0.2, 1.8), jx, jy + 1.7, cz);
@@ -8569,10 +8575,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 묶음마다 실사 덧칠한 복제 재질 (원본 M.* 는 다른 곳에서 그대로)
   const R8C = new Map();
   function real8Mat(mat, po) {
-    const key = mat.uuid + (po ? 'p' : ''); let m = R8C.get(key); if (m) return m;
+    const key = mat.uuid + (po ? 'p' + po : ''); let m = R8C.get(key); if (m) return m;
     const ok = mat.isMeshStandardMaterial && !mat.transparent && !Object.prototype.hasOwnProperty.call(mat, 'onBeforeCompile') && !(mat.emissive && mat.emissive.getHex() > 0x101010 && mat.emissiveIntensity > 0.5);
     m = ok || po ? mat.clone() : mat;
-    if (po) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; }
+    if (po) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4 * po; }
     if (ok) { m.userData = { ...mat.userData }; realify(m, { ab: true, grime: mat.userData.r8g ?? 1, macro: mat.userData.r8m ?? 1 }); }
     R8C.set(key, m); return m;
   }
@@ -8585,7 +8591,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   let R8S = null;
   const r8sets = () => R8S || (R8S = { dark: new Set([M.winDark, M.shade, M.doorGlow, M.winLit]), stone: new Set([M.sand, M.sandD, M.pink, M.amberS, M.basalt, M.mysW, M.mbStone, M.sandW, M.granite, M.marbleW]) });
   const r8frameMat = (x, z) => (x < -48 && z > 50) ? M.pinkW : (x > 80 && z < -66) ? M.sandW : (x > 95 && z > 60) ? M.sandW : (x < -60 && z > -30 && z < 2) ? M.mbStone : (x > -77 && x < -67 && z > -67 && z < -57) ? M.gold : M.marbleW;
-  function r8roundRing(wo, so, wi, t) { const sh = new T.Shape(), ao = wo / 2, ai = wi / 2; sh.moveTo(-ao, 0); sh.lineTo(ao, 0); sh.lineTo(ao, so); sh.absarc(0, so, ao, 0, Math.PI, false); sh.closePath(); const p = new T.Path(); p.moveTo(-ai, 0); p.lineTo(-ai, so); p.absarc(0, so, ai, Math.PI, 0, true); p.lineTo(ai, 0); p.closePath(); sh.holes.push(p); const g = new T.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 12 }); g.translate(0, 0, -t / 2); return g; }
+  function r8roundRing(wo, so, wi, t) { const sh = new T.Shape(), ao = wo / 2, ai = Math.max(0.01, wi / 2 - 0.012); sh.moveTo(-ao, 0); sh.lineTo(-ai, 0); sh.lineTo(-ai, so); sh.absarc(0, so, ai, Math.PI, 0, true); sh.lineTo(ai, 0); sh.lineTo(ao, 0); sh.lineTo(ao, so); sh.absarc(0, so, ao, 0, Math.PI, false); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 12 }); g.translate(0, 0, -t / 2); return g; }
   const R8DECO = { arches: 0, boxes: 0, brackets: 0 };
   function r8deco(b, g, x, y, z, ry, rx, rz) {
     if (b.parent || rx || rz || !M.marbleW) return;
@@ -8594,14 +8600,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       if (!S.dark.has(b.mat)) return;
       const [w, s, h, round] = ua, f = Math.min(0.34, Math.max(0.08, w * 0.09)), D = Math.min(0.42, Math.max(0.12, w * 0.1)), fm = r8frameMat(x, z), fb = batch('r8fr-' + fm.uuid, fm);
       const r = round ? r8roundRing(w + 2 * f, s, w, D) : archRing(w + 2 * f, s, h + f * 1.3, w, s, h, D); r.translate(0, 0, D / 2); r.userData.r8skip = 1; put(fb, r, x, y, z, ry);
-      if (b.mat !== M.doorGlow && y > 0.3) { const q = new T.BoxGeometry(w + 2 * f + 0.16, 0.1, D + 0.1); q.translate(0, -0.05, (D + 0.1) / 2); q.userData.r8skip = 1; put(fb, q, x, y, z, ry); }
+      if (b.mat !== M.doorGlow && y > 0.3) { const q = new T.BoxGeometry(w + 2 * f + 0.16, 0.1, D + 0.1); q.translate(0, -0.035, (D + 0.1) / 2); q.userData.r8skip = 1; put(fb, q, x, y, z, ry); }
       R8DECO.arches++; return;
     }
     const uw = g.userData && g.userData.r8wall;
     if (uw && S.stone.has(b.mat)) { // 아치 뚫린 벽: 구멍마다 앞뒤 액자 테 + 위 코니스 · 받침 + 끝 기둥 (기단 몰딩은 문을 막으니 생략)
       const [W, H, t, holes] = uw, fm = b.mat === M.marbleW ? M.marble : r8frameMat(x, z), fb = batch('r8fr-' + fm.uuid, fm);
       for (const o of holes) { const f = Math.min(0.42, Math.max(0.1, o.w * 0.08)), D = Math.min(0.32, Math.max(0.12, o.w * 0.06));
-        for (const sd of [1, -1]) { const r = o.round ? r8roundRing(o.w + 2 * f, o.s, o.w, D) : archRing(o.w + 2 * f, o.s, o.h + f * 1.3, o.w, o.s, o.h, D); r.translate(o.cx, o.y0 || 0, sd * (t / 2 + D / 2)); r.userData.r8skip = 1; put(fb, r, x, y, z, ry); } R8DECO.arches++; }
+        for (const sd of [1, -1]) { const r = o.round ? r8roundRing(o.w + 2 * f, o.s, o.w - 0.03, D) : archRing(o.w + 2 * f, o.s, o.h + f * 1.3, o.w - 0.03, o.s, o.h - 0.015, D); r.translate(o.cx, o.y0 || 0, sd * (t / 2 + D / 2)); r.userData.r8skip = 1; put(fb, r, x, y, z, ry); } R8DECO.arches++; }
       const add = (gw, gh, gd, yy, ox = 0, oz = 0) => { const q = new T.BoxGeometry(gw, gh, gd); q.translate(ox, yy + gh / 2, oz); q.userData.r8skip = 1; put(b, q, x, y, z, ry); };
       if (H >= 2.6 && W >= 2.6) { add(W + 0.44, 0.12, t + 0.44, H - 0.095); add(W + 0.28, 0.14, t + 0.28, H - 0.235); add(W + 0.14, 0.1, t + 0.14, H - 0.335); R8DECO.walls = (R8DECO.walls || 0) + 1;
         if (!R8LOW && H >= 3.4) { const n = Math.max(1, Math.floor((W - 0.4) / 0.95)); for (let k = 0; k <= n; k++) for (const sd of [-1, 1]) { add(0.12, 0.27, 0.16, H - 0.62, -W / 2 + 0.2 + (W - 0.4) * k / n, sd * (t / 2 + 0.08)); R8DECO.brackets++; } }
@@ -8658,7 +8664,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 높은 드럼 위 양파 돔 + 금 피니얼 · 지붕 네 귀 차트리 · 기단 네 모서리 미나렛 4개(발코니 띠 3개, 바깥으로 살짝 기울어짐)
   function shell(F, Y) {
     const hf = F.half, I = F.inner, th = hf - I, dw = F.door, P = { parent: FG };
-    const bw = batch('shW', M.marbleW, P), bm = batch('shM', M.marble, P), bg = batch('shG', M.gold, P), bi = batch('shI', M.inlay, { ...P, uvS: 0, po: true }), bl = batch('shL', M.winLit, { ...P, uvS: 0, po: true, shadow: false });
+    const bw = batch('shW', M.marbleW, P), bm = batch('shM', M.marble, { ...P, po: true }), bg = batch('shG', M.gold, P), bi = batch('shI', M.inlay, { ...P, uvS: 0, po: true }), bl = batch('shL', M.winLit, { ...P, uvS: 0, po: true, shadow: false });
     const bsh = batch('shS', M.shade, { ...P, po: true });
     const DOOR = { w: dw * 2, s: 3.0, h: 4.6 };
     const HX = 17, E = 2.6, R = hf + E, CH = 5.6, RC = R - CH; // 바깥 높이 · 이완 깊이 · 팔각 반지름 · 깎기
@@ -9796,7 +9802,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       if (item === 'pot') rg(IN.brass, potG(1.15), x + nx * 0.1, y0, z + nz * 0.1); else diyaR(x + nx * 0.1, y0, z + nz * 0.1, 1.3); };
     // 붉은 사암 잘리 창 (노을빛) : 벽 중심 (wx, wz) 기준 u 위치
     const jaliWinR = (wx, wz, ry, u, y0 = 0.95, w = 1.3, s = 1.35, h = 2.15) => { const c = Math.cos(ry), sn = Math.sin(ry), x = wx + c * u, z = wz - sn * u, nx = sn, nz = c;
-      rg(IN.jali, archSolid(w, s, h, 0.02), x + nx * 0.012, y0, z + nz * 0.012, ry);
+      rg(IN.jali, archSolid(w + 0.04, s, h + 0.03, 0.02), x + nx * 0.012, y0, z + nz * 0.012, ry);
       rg(IN.sand, archWall(w + 0.6, h + 0.35, 0.14, [{ cx: 0, w, s, h }]), x + nx * 0.07, y0, z + nz * 0.07, ry);
       rbox(IN.sandD, w + 0.8, 0.08, 0.26, x + nx * 0.13, y0 - 0.04, z + nz * 0.13, ry); };
     // 조각 티크 문 (두 짝 + 놋 징 + 붉은 사암 뾰족 아치 테 + 위 잘리) — 앞벽 안쪽
@@ -9842,9 +9848,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const ah = H - CY - 0.1; // 아치 판 높이 (CY+0.1 ~ 천장)
       const arcade = (x, z, ry, span, hw, ho) => { rg(IN.sand, archWall(span, ah, 0.36, [{ cx: ho || 0, w: hw, s: 0.12, h: Math.min(ah - 0.32, hw * 0.62) }]), x, CY + 0.1, z, ry);
         rg(IN.marble, archRing(hw + 0.16, 0.12, Math.min(ah - 0.32, hw * 0.62) + 0.1, hw, 0.12, Math.min(ah - 0.32, hw * 0.62), 0.38), x + Math.cos(ry) * (ho || 0), CY + 0.1, z - Math.sin(ry) * (ho || 0), ry); };
-      for (const z of [-1.6, 2.4]) arcade(0, z, 0, 9.4, 8.1); // 가운데 큰 아치 (카운터를 액자처럼)
-      for (const s of [-1, 1]) arcade(s * 4.4, 0.4, Math.PI / 2, 4.4, 3.3); // 기둥 사이 옆 아치
-      for (const s of [-1, 1]) for (const z of [-1.6, 2.4]) arcade(s * 5.75, z, 0, 2.9, 2.0, s * 0.12); // 기둥 → 옆벽 아치
+      // v7: 아치 판끼리 같은 면으로 겹치지 않게 (가운데 판 끝 = 기둥 중심, 옆 판은 가운데 판 안에 3cm만 묻힘, 벽 쪽 판은 기둥 중심 → 벽)
+      for (const z of [-1.6, 2.4]) arcade(0, z, 0, 8.8, 7.9); // 가운데 큰 아치 (카운터를 액자처럼)
+      for (const s of [-1, 1]) arcade(s * 4.4, 0.4, Math.PI / 2, 3.7, 3.0); // 기둥 사이 옆 아치
+      for (const s of [-1, 1]) for (const z of [-1.6, 2.4]) arcade(s * 5.7, z, 0, 2.6, 1.9, s * 0.09); // 기둥 → 옆벽 아치
       // 옆벽: 붉은 사암 잘리 창 2 (노을빛) + 사이 감실 (디야)
       for (const s of [-1, 1]) { const wx = s * W / 2, ry = s > 0 ? -Math.PI / 2 : Math.PI / 2, uz = (z) => s * z;
         jaliWinR(wx, 0, ry, uz(-0.3), 1.0, 1.3, 1.45, 2.3); jaliWinR(wx, 0, ry, uz(3.6), 1.0, 1.3, 1.45, 2.3); nicheR(wx, 0, ry, uz(1.5), 1.35, 'diya', 0.6, 0.75, 1.15); nicheR(wx, 0, ry, uz(-3.3), 1.35, 'pot', 0.6, 0.75, 1.15); }
