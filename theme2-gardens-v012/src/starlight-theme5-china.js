@@ -108,7 +108,9 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   let mapReady = false, holdRender = false, terrainErr = null;
   const player = { x: C.spawn.x, y: 4, z: C.spawn.z };
   // 실내(안내데스크 · 추억 공방) 상태 (2026-12-13)
-  let inside = null, ovRoom = false, roomRoot = null, roomsBuilt = false, roomBar = null; const ROOM_Y = -60, roomHits = [], roomHidden = [], roomStaff = {};
+  let inside = null, ovRoom = false, roomRoot = null, roomsBuilt = false, roomBar = null;
+  const DRAGON_FX = []; // 금룡 아우라 · 물결 (위에서 보기 지도에서는 숨김, 2026-12-15)
+  let disposed = false, envRT = null; const ROOM_Y = -60, roomHits = [], roomHidden = [], roomStaff = {};
   const ROOMS = { desk: { cx: -14, cz: 0, W: 14, D: 10, H: 5.6, counterZ: -1.5, entry: [-1.15, 2.7], rects: [] }, shop: { cx: 14, cz: 0, W: 13, D: 12, H: 5.6, counterZ: -1.4, entry: [-1.2, 3.4], rects: [] } };
   const input = { f: 0, s: 0, speed: 3, yaw: 0, pitch: 0 };
   const camPos = new T.Vector3(); let camInit = false;
@@ -1929,6 +1931,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       // 기둥 사이 낙양 창살
       for (let i = 0; i < n; i++) { const xa = x0 + ((x1 - x0) * i) / n + 0.14, xb = x0 + ((x1 - x0) * (i + 1)) / n - 0.14; for (const s of [-1, 1]) fretQuad(xa, z + s * (w / 2 + 0.01), xb, z + s * (w / 2 + 0.01), ch - 0.62, ch - 0.15); }
       roofParts.push({ geo: roofGeo(x1 - x0 + 2.4, w + 2.2, 1.5, { ridge: x1 - x0, lift: 0.25, seg: 5 }), x: (x0 + x1) / 2, y: ch + 0.3, z, ry: 0, mat: 'roofG' });
+      OBS.push([x0 - 1.2, x1 + 1.2, z - (w + 2.2) / 2, z + (w + 2.2) / 2, ch + 0.3 + 1.5 + 0.35, ch + 0.2, 1]); // 카메라 전용(7번째 값 1): 축소 장랑 지붕을 카메라가 뚫고 넘어가 화면이 지붕으로 덮이던 것 막음 (2026-12-15)
       for (let i = 0; i < n; i += 3) { const x = x0 + ((x1 - x0) * (i + 0.5)) / n; lanternPts.push({ x, y: ch - 0.25, z, s: 0.55 }); glowPts.push(x, ch - 0.3, z); }
     }
     // 불향각 (돌 기단 위 팔각 3층)
@@ -2625,7 +2628,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const shell = new T.Mesh(bg, new T.ShaderMaterial({ uniforms: { uT: dU.uT }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.BackSide,
       vertexShader: 'uniform float uT; varying float vI; void main(){ vec3 p = position + normal * (0.85 + 0.15 * sin(uv.y * 5.0 - uT * 1.7)); vec4 mv = modelViewMatrix * vec4(p, 1.0); vec3 n = normalize(normalMatrix * normal); vI = pow(abs(dot(n, normalize(-mv.xyz))), 2.2) * 0.75; gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'uniform float uT; varying float vI; void main(){ gl_FragColor = vec4(vec3(1.0, 0.62, 0.2) * vI * (0.9 + 0.25 * sin(uT * 1.3)), 1.0); }' }));
-    shell.name = 't5-dragon-aura'; shell.renderOrder = 5; G.add(shell);
+    shell.name = 't5-dragon-aura'; shell.renderOrder = 5; G.add(shell); DRAGON_FX.push(shell);
     // 등지느러미 (바깥쪽) + 꼬리 불꽃
     for (let i = 8; i < N - 12; i += 3) {
       const f = fr[i], h = 0.25 + f.r * 0.55, tp = f.p.clone().addScaledVector(f.n, -(f.r + h)).addScaledVector(f.tg, -h * 0.7);
@@ -2782,7 +2785,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         }
       }
       const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); wg.setAttribute('aR', new T.Float32BufferAttribute(RD, 3)); wg.setAttribute('aP', new T.Float32BufferAttribute(PH, 1)); wg.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); wg.setIndex(IX);
-      const wm = new T.Mesh(wg, wavM); wm.name = 't5-dragon-waves'; wm.renderOrder = 6; wm.frustumCulled = false; G.add(wm); }
+      const wm = new T.Mesh(wg, wavM); wm.name = 't5-dragon-waves'; wm.renderOrder = 6; wm.frustumCulled = false; G.add(wm); DRAGON_FX.push(wm); }
     let lastT = null;
     dragonTick = (t) => {
       if (!G.visible) return;
@@ -3674,7 +3677,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     sun = new T.DirectionalLight(0xb8c8f2, 1.15); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
     const sc = sun.shadow.camera; sc.left = -48; sc.right = 48; sc.top = 48; sc.bottom = -48; sc.near = 10; sc.far = 400; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
     scene.add(sun, sun.target); placeSun(0, 0);
-    try { const es = new T.Scene(); const ek = sk.clone(); ek.material = sk.material.clone(); ek.material.uniforms.stars.value = null; ek.material.uniforms.boost.value = 3.2; es.add(ek); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 1.2; pm.dispose(); } catch (e) { console.warn('[theme5] env', e); }
+    try { const es = new T.Scene(); const ek = sk.clone(); ek.material = sk.material.clone(); for (const u of Object.values(ek.material.uniforms)) if (u && u.value && u.value.isTexture) { u.value.dispose(); u.value = null; } /* 복제된 하늘 텍스처(아직 안 불러옴)가 'Texture marked for update but no image data' 경고를 냄 (2026-12-15) */ ek.material.uniforms.boost.value = 3.2; es.add(ek); const pm = new T.PMREMGenerator(renderer); envRT = pm.fromScene(es, 0.02); scene.environment = envRT.texture; scene.environmentIntensity = 1.2; pm.dispose(); } catch (e) { console.warn('[theme5] env', e); }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     if (nickname) { playerTag = nameSprite(() => nickname()); visitor.g.add(playerTag); }
@@ -3750,13 +3753,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       return forCam ? yl < F.h1 + 12 : true;
     }
     const cl = cell(x, z);
-    for (const o of cl.o) { if (!inRect(x, z, r, o[0], o[1], o[2], o[3])) continue; if (forCam ? y > o[5] && y < o[4] : o[5] < y + 1.7 && o[4] > y + 0.45) return true; }
+    for (const o of cl.o) { if (o[6] && !forCam) continue; if (!inRect(x, z, r, o[0], o[1], o[2], o[3])) continue; if (forCam ? y > o[5] && y < o[4] : o[5] < y + 1.7 && o[4] > y + 0.45) return true; }
     for (const c of cl.c) { if (Math.hypot(x - c[0], z - c[1]) >= c[2] + r) continue; if (forCam ? y > c[4] && y < c[3] : c[4] < y + 1.7 && c[3] > y + 0.45) return true; }
     if (forCam) return y < surfaceAt(x, z) + 0.2;
     if (inWater(x, z) && !onPass(x, z)) return true;
     if (HOLES.some((h) => x > h.x0 - r && x < h.x1 + r && z > h.z0 - r && z < h.z1 + r) && !onPass(x, z)) return true;
     return false;
   }
+  // 카메라 전용 지붕 칸(OBS 7번째 값) 아래에 있으면 그 지붕 밑면 높이 (없으면 null)
+  function camRoofAt(x, z) { let u = null; for (const o of cell(x, z).o) if (o[6] && x > o[0] && x < o[1] && z > o[2] && z < o[3]) u = u == null ? o[5] : Math.min(u, o[5]); return u; }
   function tryMove(nx, nz) {
     const gy = surfaceAt(nx, nz);
     if (gy - player.y > 0.5) return false;
@@ -4321,6 +4326,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const hit = new T.Mesh(new T.BoxGeometry(1.0, 1.0, 0.7), M.hit); hit.position.y = 0.5; g.add(hit); g.userData.hit = hit;
     return g;
   }
+  function zoomEscKey(e) { if (ZOOM.on && (e.key === 'Escape' || e.key === 'Esc')) galZoomClose(); }
   function zoomUI() {
     if (ZOOM.el) return ZOOM.el;
     const el = document.createElement('div'); el.id = 't5Zoom';
@@ -4332,7 +4338,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     el.addEventListener('pointerdown', (e) => { if (e.target.closest('.zp')) return; ZOOM.drag = { x: e.clientX, ry: ZOOM.ry }; try { el.setPointerCapture(e.pointerId); } catch (er) { void er; } });
     el.addEventListener('pointermove', (e) => { if (ZOOM.drag) { ZOOM.ry = ZOOM.drag.ry + (e.clientX - ZOOM.drag.x) * 0.012; ZOOM.auto = 0; } });
     el.addEventListener('pointerup', () => { ZOOM.drag = null; });
-    window.addEventListener('keydown', (e) => { if (ZOOM.on && (e.key === 'Escape' || e.key === 'Esc')) galZoomClose(); }, true);
+    window.addEventListener('keydown', zoomEscKey, true);
     return (ZOOM.el = el);
   }
   // 확대해서 볼 유물을 새로 만듦 (Tripo · 코드 모양 · 그림 · 병마용)
@@ -4893,6 +4899,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   let selected = null;
   function markSeat(n) { if (!selMarker || !n) return; selMarker.position.set(n.lx + n.fx * (NICHE.D + 0.02), n.y, n.lz + n.fz * (NICHE.D + 0.02)); selMarker.rotation.y = n.ry; selMarker.visible = true; }
   function pick(clientX, clientY) {
+    if (disposed || !built) return null;
     if (!active || !camera || !mapReady) return false;
     const rect = cv.getBoundingClientRect();
     ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
@@ -4925,13 +4932,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
 
   // ---------- 켜기 · 끄기 · 준비 ----------
   function setActive(on) {
+    if (disposed) return;
     if (on && !built) build();
     if (on && !active) {
       saved = getLook(); camInit = false;
       galReset();
       if (mapReady && !terrainErr) { const sp = CHINA_SPOTS[0]; player.x = sp.x; player.z = sp.z; player.y = surfaceAt(sp.x, sp.z); setLook(Math.atan2(-(sp.look[0] - sp.x), -(sp.look[1] - sp.z)), 0); }
       else setLook(Math.atan2(-14, 11.5), 0);
-      if (playerTag && nickname) playerTag.userData.setText(nickname());
+      if (playerTag && nickname) playerTag.userData.setText(nickname); // 함수로 넘겨 언어 바뀔 때 다시 그림
       prevR = { enabled: renderer.shadowMap.enabled, type: renderer.shadowMap.type, tm: renderer.toneMapping, exp: renderer.toneMappingExposure };
       renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
@@ -4954,6 +4962,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return { f, ready: built && mapReady && iDone >= lmPend, items: [iDone, lmPend], models: [mapReady ? 1 : 0, 1] };
   }
   async function whenReady(onProgress = () => {}, maxMs = 45000) {
+    if (disposed) return;
     if (!built) build();
     const t0 = performance.now(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
     holdRender = true;
@@ -5008,8 +5017,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     } catch (e) { console.warn('[theme5] showcase', e?.message || e); return null; }
     finally { showBusy = false; }
   }
-  window.addEventListener('petstarway-account-ready', () => { showKey = null; showLast = 0; });
-  window.addEventListener('petstarway-account-clear', () => { showKey = null; showClear(); });
+  const onAcctReady = () => { showKey = null; showLast = 0; }, onAcctClear = () => { showKey = null; showClear(); };
+  window.addEventListener('petstarway-account-ready', onAcctReady);
+  window.addEventListener('petstarway-account-clear', onAcctClear);
   function showTick() {
     if (inside === 'shop') {
       if (!showNear) { showNear = true; refreshShowcase(true).then((n) => { if (n === 0 && !showHinted) { showHinted = true; notify(MSG.showHint[langIdx()] || MSG.showHint[0]); } }); }
@@ -5024,8 +5034,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (k === facKey) return;
     facKey = k;
     if (!facBar && id) {
-      const st = document.createElement('style');
-      st.textContent = '#t5FacBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:30;display:flex;gap:8px}#t5FacBar[hidden]{display:none}#t5FacBar button{padding:9px 16px;border-radius:999px;border:1px solid #f3c48a;background:#f3c48a;color:#3a1712;font:600 13px/1.2 var(--t5f,serif);cursor:pointer;box-shadow:0 6px 18px rgba(30,10,10,.35)}';
+      const st = document.createElement('style'); st.id = 't5FacBarCss';
+      st.textContent = '#t5FacBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:30;display:flex;gap:8px}#t5FacBar[hidden]{display:none}@media (max-width:760px){#t5FacBar{top:auto;bottom:calc(232px + env(safe-area-inset-bottom,0px))}}#t5FacBar button{padding:9px 16px;border-radius:999px;border:1px solid #f3c48a;background:#f3c48a;color:#3a1712;font:600 13px/1.2 var(--t5f,serif);cursor:pointer;box-shadow:0 6px 18px rgba(30,10,10,.35)}';
       document.head.append(st);
       facBar = document.createElement('div'); facBar.id = 't5FacBar'; facBar.hidden = true; facBar.innerHTML = '<button type="button"></button>';
       facBar.addEventListener('click', (e) => { e.stopPropagation(); const f = facBar.dataset.id; if (f) enterRoom(f); });
@@ -5369,8 +5379,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   function roomBarEl() {
     if (roomBar) return roomBar;
-    const st = document.createElement('style');
-    st.textContent = '#t5RoomBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:30;display:none;gap:8px}#t5RoomBar.is-on{display:flex}#t5RoomBar button{padding:9px 16px;border-radius:999px;border:1px solid #f3c48a;background:#f3c48a;color:#3a1712;font:600 13px/1.2 var(--t5f,serif);cursor:pointer;box-shadow:0 6px 18px rgba(30,10,10,.35)}#t5RoomBar button[data-act="exit"]{background:rgba(40,16,14,.82);color:#fbe7c6}body:has(.psw-desk.on) #t5RoomBar,body:has(dialog[open]) #t5RoomBar{display:none}@media (max-width:700px){#t5RoomBar{top:auto;bottom:206px}#t5RoomBar button{padding:8px 13px;font-size:12.5px;white-space:nowrap}}';
+    const st = document.createElement('style'); st.id = 't5RoomBarCss';
+    st.textContent = '#t5RoomBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:30;display:none;gap:8px}#t5RoomBar.is-on{display:flex}@media (max-width:760px){#t5RoomBar{top:auto;bottom:calc(232px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}}#t5RoomBar button{padding:9px 16px;border-radius:999px;border:1px solid #f3c48a;background:#f3c48a;color:#3a1712;font:600 13px/1.2 var(--t5f,serif);cursor:pointer;box-shadow:0 6px 18px rgba(30,10,10,.35)}#t5RoomBar button[data-act="exit"]{background:rgba(40,16,14,.82);color:#fbe7c6}body:has(.psw-desk.on) #t5RoomBar,body:has(dialog[open]) #t5RoomBar{display:none}@media (max-width:700px){#t5RoomBar{top:auto;bottom:206px}#t5RoomBar button{padding:8px 13px;font-size:12.5px;white-space:nowrap}}';
     document.head.append(st);
     roomBar = document.createElement('div'); roomBar.id = 't5RoomBar';
     roomBar.innerHTML = '<button type="button" data-act="main"></button><button type="button" data-act="exit"></button>';
@@ -5416,7 +5426,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const SLIDE_A = [0.26, -0.26, 0.52, -0.52, 0.79, -0.79, 1.05, -1.05, 1.31, -1.31];
   let skyMesh = null, insideNow = false, lastLang = -1;
   function render(dt, now) {
-    if (!built || holdRender) return;
+    if (!built || holdRender || disposed) return;
     if (!mapReady) { renderer.render(scene, camera); return; }
     dt = Math.min(dt, 0.1);
     rideStep(dt);
@@ -5439,12 +5449,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     visitor?.updatePose(player, input.yaw, dt, t, player.y, false);
     { // 카메라 (테마2·3·4와 같은 공식)
       const yaw = input.yaw, pitch = input.pitch;
-      const h0 = (inside ? 1.6 : 1.965) + T.MathUtils.clamp(-pitch * 0.8, -0.2, 0.35);
+      let h0 = (inside ? 1.6 : 1.965) + T.MathUtils.clamp(-pitch * 0.8, -0.2, 0.35);
       let back = 3.725; const side = 0.65;
+      // 낮은 회랑(축소 장랑) 지붕: 카메라 길이 지붕 밑을 지나면 카메라를 처마 아래 높이로 내려 지붕이 화면을 덮지 않게 (2026-12-15)
+      let camRu = null; if (!inside) for (let d = 0; d <= back + 1e-6; d += 0.3) { const q = d / back, ru = camRoofAt(player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q); if (ru != null && ru - player.y > 1 && (camRu == null || ru < camRu)) camRu = ru; }
+      if (camRu != null) h0 = Math.max(0.9, Math.min(h0, camRu - 0.12 - player.y));
       { const full = back; let ok = 0.6; for (let d = 0.6; d <= full + 1e-6; d += 0.1) { const q = d / full; const x = player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, z = player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q; if (blocked(x, z, player.y + h0, true)) break; ok = d; }
         camBack = !camInit || ok < camBack ? ok : camBack + (ok - camBack) * (1 - Math.exp(-dt * 3.5)); back = camBack; }
       if (playerTag) playerTag.visible = !inside && back > 1.5; // 실내에서는 내 이름표 숨김 (직원을 가리지 않게)
-      const lift = Math.max(0, (2.2 - back) * 0.35);
+      const lift = camRu != null ? 0 : Math.max(0, (2.2 - back) * 0.35);
       const want = new T.Vector3(player.x + Math.sin(yaw) * back + Math.cos(yaw) * side * (back / 3.725), player.y + h0 + lift, player.z + Math.cos(yaw) * back - Math.sin(yaw) * side * (back / 3.725));
       if (!camInit) { camPos.copy(want); camInit = true; }
       camPos.lerp(want, 1 - Math.exp(-Math.min(0.1, dt) * 24));
@@ -5532,10 +5545,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     L('W', -10.4, 0); L('N', 0, -10.6); L('E', 10.4, 0); L('S', 0, 11.6); L('I', 0, 6.6, 7); L('star', 0, -3.6, 6.5);
     return ovLbl;
   }
+  // 금룡 아우라 · 물결 셰이더는 잘라내기 평면을 안 따라서 위에서 보기 지도를 덮음 → 지도 보기 동안 숨김 (2026-12-15)
+  function dragonFx(on) { for (const o of DRAGON_FX) o.visible = on; }
   let ovCutSave = null; const OV_CLIP = [new T.Plane(new T.Vector3(0, -1, 0), 0)];
   function ovCut(on) {
-    if (on && !ovCutSave) { OV_CLIP[0].constant = LAY.FY + 4.5; ovCutSave = { clip: renderer.clippingPlanes, exp: renderer.toneMappingExposure }; renderer.clippingPlanes = OV_CLIP; renderer.toneMappingExposure = 1.3; }
-    else if (!on && ovCutSave) { renderer.clippingPlanes = ovCutSave.clip || []; renderer.toneMappingExposure = ovCutSave.exp; ovCutSave = null; }
+    if (on && !ovCutSave) { OV_CLIP[0].constant = LAY.FY + 4.5; ovCutSave = { clip: renderer.clippingPlanes, exp: renderer.toneMappingExposure }; renderer.clippingPlanes = OV_CLIP; renderer.toneMappingExposure = 1.3; dragonFx(false); }
+    else if (!on && ovCutSave) { renderer.clippingPlanes = ovCutSave.clip || []; renderer.toneMappingExposure = ovCutSave.exp; ovCutSave = null; dragonFx(true); }
   }
   const W3 = (lx, y, lz) => { const [x, z] = fWorld(lx, lz); return [x, LAY.FY + y, z]; };
   const WALL_VIEW = { W: [-1, 0], N: [0, -1], E: [1, 0], S: [0, 1] };
@@ -5592,10 +5607,54 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const [tx, tz] = fWorld(n.lx, n.lz);
     setLook(Math.atan2(-(tx - x), -(tz - z)), 0.08); markSeat(n); return true;
   }
-  function topView(on) { if (!built) return; if (on) { camera.position.set(0, 520, -8); camera.up.set(0, 0, -1); camera.lookAt(0, 0, -8); } else camera.up.set(0, 1, 0); }
+
+  // ---------- 해제 (2026-12-15, 테마 전환 메모리 정리 H4) ----------
+  // 씬(+ 전시 확대 · 승강기 씬)의 geometry · material · texture, 환경맵 · 그림자 맵 해제, 엔진이 붙인 화면 요소(facBar · roomBar · 확대 · 승강기 덮개) 제거,
+  // window 이벤트 해제, 승강기 소리(AudioContext) 닫기. 해제 뒤 이 엔진은 다시 못 씀 → 다시 들어올 때 createChinaWall로 새로 만들 것.
+  function dispose() {
+    if (disposed) return;
+    try { rideAbort(); } catch (e) { void e; }
+    try { if (ZOOM.on) galZoomClose(); } catch (e) { void e; }
+    try { if (active) setActive(false); else { deskView(null); facBarSet(''); } } catch (e) { console.warn('[theme5] dispose: off', e); }
+    try { galReset(); } catch (e) { void e; }
+    try { showClear(); } catch (e) { void e; }
+    disposed = true; active = false; mapReady = false;
+    window.removeEventListener('keydown', zoomEscKey, true);
+    window.removeEventListener('petstarway-account-ready', onAcctReady);
+    window.removeEventListener('petstarway-account-clear', onAcctClear);
+    for (const el of [facBar, roomBar, ZOOM.el, RIDE.el]) { try { el?.remove(); } catch (e) { void e; } }
+    for (const id of ['t5FacBarCss', 't5RoomBarCss']) document.getElementById(id)?.remove();
+    try { if (RIDE.au && RIDE.au.close) RIDE.au.close(); } catch (e) { void e; }
+    const seen = new Set();
+    const freeTex = (t) => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); try { t.dispose(); } catch (e) { void e; } } };
+    const freeMat = (m) => {
+      if (!m || !m.isMaterial || seen.has(m)) return; seen.add(m);
+      for (const k in m) { const v = m[k]; if (v && v.isTexture) freeTex(v); }
+      if (m.uniforms) for (const u of Object.values(m.uniforms)) { const v = u && u.value; if (v && v.isTexture) freeTex(v); else if (Array.isArray(v)) v.forEach(freeTex); }
+      try { m.dispose(); } catch (e) { void e; }
+    };
+    const freeObj = (root) => {
+      if (!root || !root.isObject3D) return;
+      root.traverse((o) => {
+        if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); try { o.geometry.dispose(); } catch (e) { void e; } }
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach(freeMat);
+        if (o.isInstancedMesh && o.dispose) { try { o.dispose(); } catch (e) { void e; } }
+        if (o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; }
+        if (o.isSkinnedMesh && o.skeleton && o.skeleton.dispose) o.skeleton.dispose();
+      });
+    };
+    for (const s of [scene, ZOOM.scene, RIDE.scene]) { if (!s) continue; freeTex(s.background); freeTex(s.environment); freeObj(s); s.clear(); }
+    for (const m of Object.values(M)) freeMat(m);
+    for (const m of Object.values(danCache)) freeMat(m);
+    if (envRT) { envRT.dispose(); envRT = null; }
+    LANG_REDRAW.length = 0; pickables.length = 0; DRAGON_FX.length = 0;
+    scene = null; visitor = null; playerTag = null; roomRoot = null; facBar = null; roomBar = null; ZOOM.scene = ZOOM.el = null; RIDE.scene = RIDE.el = null;
+    built = false;
+  }
+  function topView(on) { if (!built) return; if (on) { camera.position.set(0, 520, -8); camera.up.set(0, 0, -1); camera.lookAt(0, 0, -8); dragonFx(false); } else { camera.up.set(0, 1, 0); dragonFx(!ovCutSave); } }
 
   return {
-    get active() { return active; }, setActive, whenReady, galGo: (n) => galGo(n), ride: (s) => rideStart(s || -1), rideState: () => ({ on: RIDE.on, busy: RIDE.busy, waiting: !!RIDE.wait, shown: RIDE.shown }), ridePress: (n) => RIDE.wait && RIDE.wait(n), galZoom: (i, k) => (i ? galZoomOpen(i, k || i) : galZoomClose()), get galFloor() { return GAL.cur; }, spots: CHINA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: LAY, surfaceAt, blocked, topView, deskView, seatList, goSeat,
+    get active() { return active; }, get disposed() { return disposed; }, setActive, whenReady, dispose, galGo: (n) => galGo(n), ride: (s) => rideStart(s || -1), rideState: () => ({ on: RIDE.on, busy: RIDE.busy, waiting: !!RIDE.wait, shown: RIDE.shown }), ridePress: (n) => RIDE.wait && RIDE.wait(n), galZoom: (i, k) => (i ? galZoomOpen(i, k || i) : galZoomClose()), get galFloor() { return GAL.cur; }, spots: CHINA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: LAY, surfaceAt, blocked, topView, deskView, seatList, goSeat,
     refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; },
     renderOnly: () => { if (!built) return; skyFollow(performance.now() * 0.001); renderer.render(scene, camera); }, get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
     zoneAt, floorAt: surfaceAt, enterRoom, exitRoom, get inside() { return inside; }, ROOMS,

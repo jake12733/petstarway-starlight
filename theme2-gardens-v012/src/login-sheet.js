@@ -22,6 +22,9 @@ export function setProviderButtonState(button,busy=false,availability={}){
  if(unavailable)button.title='검수 기간에는 이 로그인 방식을 사용할 수 없습니다.';else button.removeAttribute('title');
 }
 export const authenticationProvider=provider=>provider==='email'?null:provider;
+// 2026-12-15: 로그인 창 안내 문구를 상황별로 (번역은 starlight-extra-i18n.js EXTRA_KO_MAP)
+export const loginSheetDescriptions={register:'자리 등록을 위해 로그인해 주세요.',detail:'이 자리를 이용하려면 로그인해 주세요.',shop:'장난감 만들기를 위해 로그인해 주세요.',mine:'우리 아이 자리를 보려면 로그인해 주세요.',account:'내 계정을 보려면 로그인해 주세요.'};
+export const loginSheetDescription=action=>loginSheetDescriptions[action]||loginSheetDescriptions.register;
 export function makeLoginSheet(dialog,{onCancel=()=>{},beforeOpen=()=>{}}={}){
  let closing=false,timer=null,generation=0;
  const finish=()=>{if(!closing)return;closing=false;clearTimeout(timer);dialog.close();dialog.classList.remove('is-closing');};
@@ -30,5 +33,5 @@ export function makeLoginSheet(dialog,{onCancel=()=>{},beforeOpen=()=>{}}={}){
  dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
  for(const button of dialog.querySelectorAll('[data-auth-cancel]'))button.onclick=close;
  dialog.addEventListener('click',e=>e.stopPropagation());
- return {open(){if(dialog.open)return;closing=false;clearTimeout(timer);beforeOpen();dialog.classList.remove('is-closing','is-open');dialog.showModal();const current=++generation;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(current===generation&&dialog.open&&!closing)dialog.classList.add('is-open');}));},close,get closing(){return closing;}};
+ return {open({description}={}){if(typeof description==='string'&&description){const d=dialog.querySelector('.login-sheet-description');if(d&&d.textContent!==description)d.textContent=description;}if(dialog.open)return;closing=false;clearTimeout(timer);beforeOpen();dialog.classList.remove('is-closing','is-open');dialog.showModal();const current=++generation;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(current===generation&&dialog.open&&!closing)dialog.classList.add('is-open');}));},close,get closing(){return closing;}};
 }

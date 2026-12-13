@@ -125,7 +125,8 @@ export function createIndiaDesk({ garden: china, notify = () => {}, openLegacyGu
       } finally { st.busy = false; const go = el.querySelector('[data-a="pay"]'); if (go) go.textContent = '2,900원 결제하기'; syncPay(); }
     }
   });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen() && !st.busy) close(); });
+  const onKey = (e) => { if (e.key === 'Escape' && isOpen() && !st.busy) close(); }; // (2026-12-15) destroy() 에서 해제하려고 이름 붙임
+  window.addEventListener('keydown', onKey);
   function open() {
     refreshMine(); st.step = 'pick'; st.seat = null;
     void liveMode().then((v) => { st.live = v; });
@@ -139,6 +140,10 @@ export function createIndiaDesk({ garden: china, notify = () => {}, openLegacyGu
     st.wall = s.wall; st.bay = s.bay; st.seat = id; st.view = 'seat'; st.step = mine.has(id) ? 'pick' : 'pay';
     el.classList.add('on'); draw(); return true;
   }
-  function close() { if (!isOpen()) return; el.classList.remove('on'); china.deskView(null); }
-  return { open, openSeat, close, get isOpen() { return isOpen(); } };
+  function close() { if (!isOpen()) return; el.classList.remove('on'); china?.deskView(null); }
+  // (2026-12-15 H4) 데스크 해제: 패널 닫기 → keydown 리스너 해제 → 패널 DOM 제거(패널에 붙은 click · input · change · keydown · keyup 도 같이 사라짐) → 엔진 참조 끊기.
+  // 공용 데스크 CSS(ensureDeskCss)는 다른 테마도 쓰므로 그대로 둠. 해제 뒤 open/openSeat/close 는 아무것도 안 함.
+  let destroyed = false;
+  function destroy() { if (destroyed) return; try { close(); } catch (e) { void e; } destroyed = true; window.removeEventListener('keydown', onKey); el.remove(); china = null; }
+  return { open: (...a) => (destroyed ? undefined : open(...a)), openSeat: (...a) => (destroyed ? false : openSeat(...a)), close: () => (destroyed ? undefined : close()), destroy, get destroyed() { return destroyed; }, get isOpen() { return !destroyed && isOpen(); } };
 }

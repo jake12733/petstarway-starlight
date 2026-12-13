@@ -23,7 +23,7 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
   for (const ev of ['keydown', 'keyup']) el.addEventListener(ev, (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   const st = { floor: 1, wall: 'N1', seat: null, step: 'pick', busy: false, live: false, photo: null, age: '', scope: 'private', name: undefined };
   let mine = new Set();
-  const seats = () => palace.seatList?.() || [];
+  const seats = () => palace?.seatList?.() || [];
   const isOpen = () => el.classList.contains('on');
   // (2026-12-12 대표 제안 5-2) 좁은 화면(폭 1024 이하)에서는 오른쪽 패널 대신 아래에서 올라오는 시트로 · 3D 화면을 덜 가리게
   const NARROW = 1024, narrow = () => innerWidth <= NARROW;
@@ -171,7 +171,8 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
       } finally { st.busy = false; const go = el.querySelector('[data-a="pay"]'); if (go) go.textContent = '2,900원 결제하기'; syncPay(); }
     }
   });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen() && !st.busy) close(); });
+  const onEsc = (e) => { if (e.key === 'Escape' && isOpen() && !st.busy) close(); };
+  window.addEventListener('keydown', onEsc);
   // 로그인 창이 같은 화면에서 끝나면(시트) 바로, 다른 화면으로 갔다 오면(소셜 로그인) 다시 열릴 때 고른 자리로 돌아옴
   let loginWatch = 0;
   function watchLogin() { clearInterval(loginWatch); const t0 = Date.now(); loginWatch = setInterval(() => { if (Date.now() - t0 > 10 * 60 * 1000) return clearInterval(loginWatch); if (signedIn()) { clearInterval(loginWatch); resumePending(); } }, 1000); }
@@ -194,6 +195,14 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
     st.floor = s.floor; st.wall = s.wall; st.seat = id; st.step = mine.has(id) ? 'pick' : 'pay';
     el.classList.add('on'); foldDock(); draw(); return true;
   }
-  function close() { if (!isOpen()) return; el.classList.remove('on'); palace.deskView(null); }
-  return { open, openSeat, close, resumePending, get isOpen() { return isOpen(); } };
+  function close() { if (!isOpen()) return; el.classList.remove('on'); palace?.deskView(null); }
+  // (2026-12-15) 테마를 바꿀 때 데스크를 치움: 전역 키 · 로그인 감시 타이머 · 패널 DOM 해제 (같은 테마로 돌아오면 새로 만듦)
+  let destroyed = false;
+  function destroy() {
+    if (destroyed) return; destroyed = true;
+    try { if (isOpen()) palace.deskView?.(null); } catch (e) {}
+    window.removeEventListener('keydown', onEsc); clearInterval(loginWatch);
+    el.remove(); palace = null; openLegacyGuide = null;
+  }
+  return { open, openSeat, close, resumePending, destroy, get isOpen() { return isOpen(); }, get destroyed() { return destroyed; } };
 }

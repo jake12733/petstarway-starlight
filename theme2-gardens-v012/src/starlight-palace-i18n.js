@@ -6,7 +6,7 @@
  * 표 형식: "한국어 => en|ja|zh-CN|zh-TW|es|fr|de|vi" (칸이 3개면 zh-TW=zh-CN, 나머지는 en)
  * 규칙 형식: {0} = 번역해서 넣음, {@0} = 이름(그대로, 기본 이름만 바꿈), {#0} = 숫자
  */
-import { NAME_TOKENS } from './starlight-more-i18n.js?v=20261210t5w';
+import { NAME_TOKENS } from './starlight-more-i18n.js?v=20261213k53';
 
 function parseTable(src) {
   const out = {};
@@ -188,6 +188,10 @@ export const PALACE_KO_MAP = parseTable(String.raw`
 눌러서 들어가기 => Tap to enter|押して入る|点击进入|點擊進入|Toca para entrar|Touchez pour entrer|Zum Betreten tippen|Chạm để vào
 🕯️ 별빛전 1층 추모홀에 들어왔어요. 계단으로 2층 봉안실 · 3층 별빛 가족실에 갈 수 있어요. => 🕯️ You entered the Starlight Hall 1F Memorial Hall. Take the stairs to the 2F Columbarium · 3F Starlight Family Room.|🕯️ 星明かり殿1階の追悼ホールに入りました。階段で2階の納骨室・3階の星明かり家族室へ行けます。|🕯️ 已进入星光殿1层追思厅。可走楼梯前往2层纳骨室 · 3层星光家族室。|🕯️ 已進入星光殿1樓追思廳。可走樓梯前往2樓納骨室 · 3樓星光家族室。|🕯️ Has entrado en la sala conmemorativa (P1) del Salón Estelar. Sube por la escalera al columbario (P2) · sala familiar (P3).|🕯️ Vous êtes dans la salle du souvenir (1er) du Pavillon étoilé. L'escalier mène au columbarium (2e) · salon familial (3e).|🕯️ Du bist in der Gedenkhalle (1. OG) der Sternenlichthalle. Über die Treppe gelangst du zum Kolumbarium (2. OG) · Familienraum (3. OG).|🕯️ Bạn đã vào sảnh tưởng niệm tầng 1 của Điện Ánh sao. Đi cầu thang lên phòng lưu tro tầng 2 · phòng gia đình tầng 3.
 북쪽 벽 => North wall|北の壁|北墙|北牆|Pared norte|Mur nord|Nordwand|Tường phía Bắc
+북쪽 벽 · 왼쪽 => North wall · left|北の壁・左|北墙 · 左|北牆 · 左|Muro norte · izq.|Mur nord · gauche|Nordwand · links|Tường bắc · trái
+북쪽 벽 · 오른쪽 => North wall · right|北の壁・右|北墙 · 右|北牆 · 右|Muro norte · der.|Mur nord · droite|Nordwand · rechts|Tường bắc · phải
+가운데 봉안장 · 북면 => Center cabinet · north|中央の棚・北面|中央灵位柜 · 北面|中央靈位櫃 · 北面|Armario central · norte|Armoire centrale · nord|Mittelschrank · Nord|Tủ giữa · mặt bắc
+가운데 봉안장 · 남면 => Center cabinet · south|中央の棚・南面|中央灵位柜 · 南面|中央靈位櫃 · 南面|Armario central · sur|Armoire centrale · sud|Mittelschrank · Süd|Tủ giữa · mặt nam
 서쪽 벽 => West wall|西の壁|西墙|西牆|Pared oeste|Mur ouest|Westwand|Tường phía Tây
 동쪽 벽 => East wall|東の壁|东墙|東牆|Pared este|Mur est|Ostwand|Tường phía Đông
 가운데 봉안장 북면 => Center cabinet, north side|中央納骨棚 北面|中央纳骨柜北面|中央納骨櫃北面|Mueble central, cara norte|Meuble central, face nord|Mittelschrank, Nordseite|Tủ giữa, mặt Bắc
@@ -415,6 +419,10 @@ for (let n = 1; n <= 10; n++) { const p = String(n).padStart(2, '0'); PALACE_KO_
 for (let n = 1; n <= 5; n++) PALACE_KO_MAP[n + '층'] = [`${n}F`, `${n}階`, `${n}层`, `${n}樓`, `P${n}`, n === 1 ? '1er' : `${n}e`, `${n}. OG`, `Tầng ${n}`];
 
 const TABLE_RULES = parseRules(String.raw`
+별빛전 {0} · {1} · {#2}단 {#3}번 => Starlight Hall · {0} · {1} · Row {2}, No. {3}|星明かり殿 · {0} · {1} · {2}段 {3}番|星光殿 · {0} · {1} · 第{2}层 {3}号|星光殿 · {0} · {1} · 第{2}層 {3}號|Salón Estelar · {0} · {1} · Fila {2}, n.º {3}|Salle étoilée · {0} · {1} · Rang {2}, n° {3}|Sternenlichthalle · {0} · {1} · Reihe {2}, Nr. {3}|Điện Ánh sao · {0} · {1} · Tầng {2}, số {3}
+🗺️ {0} 전체 보기 => 🗺️ View all of {0}|🗺️ {0}全体を見る|🗺️ 查看{0}全貌|🗺️ 查看{0}全貌|🗺️ Ver todo: {0}|🗺️ Voir tout : {0}|🗺️ {0} ganz ansehen|🗺️ Xem toàn bộ {0}
+{0} 전체 보기 => View all of {0}|{0}全体を見る|查看{0}全貌|查看{0}全貌|Ver todo: {0}|Voir tout : {0}|{0} ganz ansehen|Xem toàn bộ {0}
+{#0}석 => {0} spots|{0}区画|{0}个位|{0}個位|{0} lugares|{0} places|{0} Plätze|{0} chỗ
 백악관과 빌딩을 세우고 있어요… ({#0}/{#1}) => Raising the White House and towers… ({0}/{1})|ホワイトハウスとビルを建てています…({0}/{1})|正在建造白宫和大楼…({0}/{1})|正在建造白宮和大樓…({0}/{1})|Levantando la Casa Blanca y los edificios… ({0}/{1})|Construction de la Maison-Blanche et des tours… ({0}/{1})|Weißes Haus und Hochhäuser werden errichtet… ({0}/{1})|Đang dựng Nhà Trắng và các tòa nhà… ({0}/{1})
 🏮 백악관 기념관 서쪽 벽 {#0}열 · {#1}단 ({2}) · 빈 자리 => 🏮 White House Memorial · West Wall, Col {0} · Row {1} ({2}) · Empty spot|🏮 ホワイトハウス記念館 西の壁 {0}列・{1}段({2})・空き区画|🏮 白宫纪念馆 西墙 第{0}列 · 第{1}层({2}) · 空位|🏮 白宮紀念館 西牆 第{0}列 · 第{1}層({2}) · 空位|🏮 Memorial de la Casa Blanca · Pared oeste, col. {0} · fila {1} ({2}) · Lugar libre|🏮 Mémorial de la Maison-Blanche · Mur ouest, col. {0} · rang {1} ({2}) · Place libre|🏮 Gedenkstätte Weißes Haus · Westwand, Sp. {0} · Reihe {1} ({2}) · Freier Platz|🏮 Nhà tưởng niệm Nhà Trắng · Tường Tây, cột {0} · hàng {1} ({2}) · Chỗ trống
 🏮 백악관 기념관 동쪽 벽 {#0}열 · {#1}단 ({2}) · 빈 자리 => 🏮 White House Memorial · East Wall, Col {0} · Row {1} ({2}) · Empty spot|🏮 ホワイトハウス記念館 東の壁 {0}列・{1}段({2})・空き区画|🏮 白宫纪念馆 东墙 第{0}列 · 第{1}层({2}) · 空位|🏮 白宮紀念館 東牆 第{0}列 · 第{1}層({2}) · 空位|🏮 Memorial de la Casa Blanca · Pared este, col. {0} · fila {1} ({2}) · Lugar libre|🏮 Mémorial de la Maison-Blanche · Mur est, col. {0} · rang {1} ({2}) · Place libre|🏮 Gedenkstätte Weißes Haus · Ostwand, Sp. {0} · Reihe {1} ({2}) · Freier Platz|🏮 Nhà tưởng niệm Nhà Trắng · Tường Đông, cột {0} · hàng {1} ({2}) · Chỗ trống

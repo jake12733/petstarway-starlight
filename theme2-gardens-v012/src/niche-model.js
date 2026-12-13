@@ -788,8 +788,9 @@ export function makeNiche({ data, photo = null, assets = [], models = new Map(),
       addBox(0.165, 0.012, 0.125, sx, sy, 0.085, shelfMat);
     }
   }
-  const giftProps = buildMiniGiftProps(glowTex);
-  root.add(giftProps);
+  // 2026-12-15 R1: 예시 장난감(공·뼈·당근·컵케이크·버거·과자통)과 '+15' 배지는 넣지 않음.
+  // 선반은 비워 두고, 실제로 만든 장난감만 아래 배치(placements)에서 올라감.
+  void buildMiniGiftProps;
 
   // ===== 4. 중앙 다크 월넛 3D 액자 (사진 또는 실시간 동영상 텍스처) =====
   const frameW = 0.272;

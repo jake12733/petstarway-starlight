@@ -112,6 +112,8 @@ export const JAPAN_SPOTS = [
 export function createJapanCastle({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '6층', nickname = null, onFacility = () => {}, onSeat = () => false }) {
   const C = JAPAN, FT = C.fort;
   let built = false, active = false, scene, camera, visitor = null, sun = null, hemi = null, prevR = null, saved = null, playerTag = null;
+  let disposed = false, envRT = null; // dispose() 뒤 true · 환경맵 렌더 타깃 (2026-12-15)
+  const MOB = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || Math.min(screen.width || 9999, screen.height || 9999) < 700; // 휴대폰 · 태블릿
   let mapReady = false, holdRender = false, terrainErr = null;
   const player = { x: C.spawn.x, y: 0, z: C.spawn.z };
   const input = { f: 0, s: 0, speed: 3, yaw: 0, pitch: 0 };
@@ -360,7 +362,7 @@ export function createJapanCastle({ T, renderer, canvas: cv, notify = () => {}, 
   function waterMatJP(o = {}) {
     const on = !!o.onsen;
     const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: on ? 0.16 : 0.05, metalness: 0, envMapIntensity: on ? 0.9 : 1.45 });
-    const wn = waterNormTex();
+    const wn = waterNormTex(); m.userData.texs = [wn]; // dispose()가 셰이더 안 텍스처도 해제하게
     m.customProgramCacheKey = () => (on ? 't6-water-onsen' : 't6-water');
     m.onBeforeCompile = (s) => {
       s.uniforms.tWN = { value: wn }; s.uniforms.wT = WT;
@@ -481,7 +483,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function hillMaterial(far) {
     if (hillMats[far ? 1 : 0]) return hillMats[far ? 1 : 0];
     const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0 });
-    const g = loadTex(texUrl3('grass-color.jpg'), 1), d = loadTex(texUrl3('dirt-color.jpg'), 1), r = loadTex(texUrl5('gw-rock-color.jpg'), 1);
+    const g = loadTex(texUrl3('grass-color.jpg'), 1), d = loadTex(texUrl3('dirt-color.jpg'), 1), r = loadTex(texUrl5('gw-rock-color.jpg'), 1); mat.userData.texs = [g, d, r];
     mat.customProgramCacheKey = () => 't5-hill-' + (far ? 1 : 0);
     mat.onBeforeCompile = (s) => {
       s.uniforms.tG = { value: g }; s.uniforms.tD = { value: d }; s.uniforms.tR = { value: r };
@@ -530,7 +532,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function terrainMaterial(detail) {
     const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
     if (!detail) return mat;
-    const g = loadTex(texUrl3('grass-color.jpg'), 1), r = loadTex(texUrl5('gw-rock-color.jpg'), 1);
+    const g = loadTex(texUrl3('grass-color.jpg'), 1), r = loadTex(texUrl5('gw-rock-color.jpg'), 1); mat.userData.texs = [g, r];
     mat.onBeforeCompile = (s) => {
       s.uniforms.tG = { value: g }; s.uniforms.tR = { value: r };
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying vec3 vWN;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
@@ -1628,6 +1630,20 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       });
       im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; im.name = 't6-stonelantern'; scene.add(im);
       fire.instanceMatrix.needsUpdate = true; fire.computeBoundingSphere(); fire.name = 't6-stonelantern-fire'; scene.add(fire);
+      // 먼 석등은 단순한 모양(높이 9칸 상자 쌓기, 108삼각형)으로 (2026-12-15 성능: 44개 × 6,000삼각형 = 26만). 휴대폰 55m · PC 90m 밖, 데스크 지도 보기 중엔 전부 원래 모양
+      try {
+        g.computeBoundingBox(); const bb = g.boundingBox, H0 = bb.max.y - bb.min.y, NB = 9, ex = Array.from({ length: NB }, () => [0, 0]), pa = g.attributes.position;
+        for (let i = 0; i < pa.count; i++) { const k = Math.min(NB - 1, Math.max(0, Math.floor((pa.getY(i) - bb.min.y) / H0 * NB))); ex[k][0] = Math.max(ex[k][0], Math.abs(pa.getX(i))); ex[k][1] = Math.max(ex[k][1], Math.abs(pa.getZ(i))); }
+        const fy0 = (1.82 - 0.13) / H - 0.02, fy1 = (1.82 + 0.13) / H + 0.02; // 불집(빛나는 칸) 높이 칸은 가는 기둥만 → 먼 석등도 불빛이 보이게
+        const pg = mergeSimple(ex.map(([hx, hz], k) => { const fk = (k + 1) / NB > fy0 && k / NB < fy1; const b = new T.BoxGeometry(fk ? 0.08 : Math.max(0.02, hx * 1.7), H0 / NB, fk ? 0.08 : Math.max(0.02, hz * 1.7)); b.translate(0, bb.min.y + (k + 0.5) * H0 / NB, 0); return b.toNonIndexed(); }));
+        const pc = new T.Color(0x8c877e); try { const img = mt.map && mt.map.image; if (img && img.width) { const c1 = document.createElement('canvas'); c1.width = c1.height = 1; const x1 = c1.getContext('2d'); x1.drawImage(img, 0, 0, 1, 1); const d1 = x1.getImageData(0, 0, 1, 1).data; pc.setRGB(d1[0] / 255, d1[1] / 255, d1[2] / 255, T.SRGBColorSpace).multiply(mt.color); } } catch (e) { void e; }
+        const far = new T.InstancedMesh(pg, new T.MeshStandardMaterial({ color: pc, roughness: 0.92, emissive: pc, emissiveIntensity: 0.12 }), n); far.name = 't6-stonelantern-far'; far.count = 0; far.receiveShadow = true;
+        const mats = Array.from({ length: n }, (_, i) => { const a = new T.Matrix4(); im.getMatrixAt(i, a); return a; });
+        far.instanceMatrix.array.set(im.instanceMatrix.array); far.computeBoundingSphere(); scene.add(far);
+        const R2 = (MOB ? 55 : 90) ** 2; let lastK = '';
+        const relod = () => { const cp = camera.position, all = !!ov; let a = 0, b = 0; for (let i = 0; i < n; i++) { const e = mats[i].elements; if (all || (e[12] - cp.x) ** 2 + (e[14] - cp.z) ** 2 < R2) { mats[i].toArray(im.instanceMatrix.array, a * 16); a++; } else { mats[i].toArray(far.instanceMatrix.array, b * 16); b++; } } im.count = a; far.count = b; im.instanceMatrix.needsUpdate = far.instanceMatrix.needsUpdate = true; renderer.shadowMap.needsUpdate = true; LAY.lanternLod = [a, b]; };
+        LODF.push(() => { const k = Math.round(camera.position.x / 4) + ',' + Math.round(camera.position.z / 4) + (ov ? 'o' : ''); if (k === lastK) return; lastK = k; relod(); });
+      } catch (e) { console.warn('[theme6] lantern lod', e); }
       SL.modelOk = true; if (SL.group) SL.group.visible = false;
       renderer.shadowMap.needsUpdate = true;
     });
@@ -2637,7 +2653,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     BAMBOO.forEach(([x, z, h, s], i) => { e.set((rnd() - 0.5) * 0.06, rnd() * 6, (rnd() - 0.5) * 0.06); q.setFromEuler(e); v.set(x, 0, z); sc.set(s, h, s); m4.compose(v, q, sc); im.setMatrixAt(i, m4); });
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; im.name = 't5-bamboo'; scene.add(im);
     const parts = [], col = [];
-    for (const [ax, ay, az, r, c] of [[0, 0, 0, 0.9, [0.3, 0.46, 0.18]], [0.5, -0.6, 0.2, 0.7, [0.34, 0.5, 0.2]], [-0.45, -0.9, -0.25, 0.75, [0.27, 0.42, 0.16]], [0.1, -1.6, 0.3, 0.6, [0.32, 0.48, 0.19]]]) { const g = new T.IcosahedronGeometry(r, 0); g.scale(1.2, 0.45, 1.2); g.translate(ax, ay, az); const ng = g.toNonIndexed(); parts.push(ng); for (let i = 0; i < ng.attributes.position.count; i++) col.push(...c); }
+    for (const [ax, ay, az, r, c] of [[0, 0, 0, 0.9, [0.3, 0.46, 0.18]], [0.5, -0.6, 0.2, 0.7, [0.34, 0.5, 0.2]], [-0.45, -0.9, -0.25, 0.75, [0.27, 0.42, 0.16]], [0.1, -1.6, 0.3, 0.6, [0.32, 0.48, 0.19]]]) { const g = new T.IcosahedronGeometry(r, 0); g.scale(1.2, 0.45, 1.2); g.translate(ax, ay, az); const ng = g.index ? g.toNonIndexed() : g; /* Icosahedron은 원래 non-indexed → 'already non-indexed' 경고 4번 (2026-12-15) */ parts.push(ng); for (let i = 0; i < ng.attributes.position.count; i++) col.push(...c); }
     const lg = mergeSimple(parts); lg.setAttribute('color', new T.Float32BufferAttribute(col, 3));
     const lm = sway(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true }), '.5');
     const il = new T.InstancedMesh(lg, lm, BAMBOO.length);
@@ -3814,7 +3830,27 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 멀면 숨기는 것 (병마용 · 봉안당 실내). 안내데스크 지도 보기 중에는 항상 보임
   const LODS = []; let lodN = 0;
   const LODF = [];
-  function lodTick() { if (++lodN % 8) return; for (const f of LODF) f(); for (const q of LODS) { const v = !!ov || (Math.hypot(player.x - q.x, player.z - q.z) < q.r && !(q.k1 && keepFl)); if (q.o.visible !== v) q.o.visible = v; } }
+  // ---------- 먼 작은 물체 그리지 않기 (2026-12-15 휴대폰 성능: 입구에서 493 draw call 중 300여 개가 100m 넘게 떨어진 작은 소품) ----------
+  // 반지름 4m 미만 · 인스턴싱 아닌 물체가 카메라에서 max(45m, 반지름×70)보다 멀면 (PC는 max(80m, 반지름×120)) 레이어 0에서 빼서 본 화면 · 그림자 둘 다 건너뜀.
+  // 화면에서 몇 픽셀짜리라 겉모습은 거의 같음. 안내데스크 지도 보기(ov) 중엔 전부 다시 그림. 레이어만 바꾸므로 visible을 쓰는 다른 코드와 안 겹침.
+  const FAR_MASK = 1 << 7; let farList = null, farRe = 0, farAll = true; const farV = new T.Vector3();
+  function farCollect() {
+    const keepOut = visitor ? visitor.g : null; farList = [];
+    scene.traverse((o) => {
+      if (!(o.isMesh || o.isSprite || o.isPoints) || o.isInstancedMesh || o.isSkinnedMesh || o.frustumCulled === false || !o.geometry || o.userData.noFar) return;
+      for (let p = o; p; p = p.parent) if (p === keepOut) return;
+      const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingSphere || !(g.boundingSphere.radius >= 0)) return;
+      o.updateWorldMatrix(true, false); const r = o.matrixWorld.getMaxScaleOnAxis() * g.boundingSphere.radius; if (!(r < 4)) return;
+      const d = MOB ? Math.max(45, r * 70) : Math.max(80, r * 120); farList.push([o, d * d]);
+    });
+  }
+  function farCull() {
+    if (!mapReady || !camera) return;
+    if (ov || !farList || farRe++ % 40 === 0) { if (!farAll && farList) for (const e of farList) e[0].layers.mask = 1; farAll = true; if (ov) return; farCollect(); }
+    const cp = camera.position; farAll = false;
+    for (const e of farList) { const o = e[0]; farV.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld); const m = farV.distanceToSquared(cp) > e[1] ? FAR_MASK : 1; if (o.layers.mask !== m) o.layers.mask = m; }
+  }
+  function lodTick() { if (++lodN % 8) return; farCull(); for (const f of LODF) f(); for (const q of LODS) { const v = !!ov || (Math.hypot(player.x - q.x, player.z - q.z) < q.r && !(q.k1 && keepFl)); if (q.o.visible !== v) q.o.visible = v; } }
   let treeIMs = [];
   function trees() {
     const B = C.bounds;
@@ -4332,15 +4368,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     camera = new T.PerspectiveCamera(61, 1, 0.3, 7000); // (2026-12-13 깜빡임) near 0.2 → 0.3 기본, 바깥에서 카메라가 멀리 있으면 아래에서 0.45까지 올림 (깊이 정밀도 ↑)
     materials(); const sk = skyMesh = sky();
     hemi = new T.HemisphereLight(0xc8d0dc, 0x4a4640, 1.2); scene.add(hemi);
-    sun = new T.DirectionalLight(0xeef2f8, 0.55); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
+    sun = new T.DirectionalLight(0xeef2f8, 0.55); sun.castShadow = true; sun.shadow.mapSize.set(MOB ? 1024 : 1536, MOB ? 1024 : 1536); // 휴대폰은 그림자 맵 1024 (2026-12-15 성능)
     const sc = sun.shadow.camera; sc.left = -48; sc.right = 48; sc.top = 48; sc.bottom = -48; sc.near = 10; sc.far = 400; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
     scene.add(sun, sun.target); placeSun(0, 0);
-    try { const es = new T.Scene(); const ek = sk.clone(); ek.material = sk.material.clone(); ek.material.uniforms.boost.value = 1.0; es.add(ek); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme6] env', e); }
+    try { const es = new T.Scene(); const ek = sk.clone(); ek.material = sk.material.clone(); ek.material.uniforms.boost.value = 1.0; es.add(ek); const pm = new T.PMREMGenerator(renderer); envRT = pm.fromScene(es, 0.02); scene.environment = envRT.texture; scene.environmentIntensity = 0.9; pm.dispose(); ek.material.dispose(); } catch (e) { console.warn('[theme6] env', e); }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-    if (nickname) { playerTag = nameSprite(() => nickname()); visitor.g.add(playerTag); }
+    if (nickname) { playerTag = nameSprite(nickname); visitor.g.add(playerTag); }
     // 세계는 다음 틱에 지음 (로딩창이 먼저 뜨게)
-    setTimeout(() => { try { buildWorld(); } catch (e) { terrainErr = e; console.warn('[theme6] build', e); mapReady = true; } }, 30);
+    setTimeout(() => { if (disposed) return; try { buildWorld(); } catch (e) { terrainErr = e; console.warn('[theme6] build', e); mapReady = true; } }, 30);
   }
   // 빛 방향은 하늘의 해보다 조금 높게
   const LIGHT_DIR = new T.Vector3(0.48, 0.62, 0.62).normalize();
@@ -4908,13 +4944,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
 
   // ---------- 켜기 · 끄기 · 준비 ----------
   function setActive(on) {
+    if (disposed) return; // 해제 뒤엔 아무것도 안 함
     if (on && !built) build();
     if (inRoom) exitRoom(true);
     if (on && !active) {
       saved = getLook(); camInit = false;
       if (mapReady && !terrainErr) { const sp = JAPAN_SPOTS[0]; player.x = sp.x; player.z = sp.z; player.y = surfaceAt(sp.x, sp.z); setLook(Math.atan2(-(sp.look[0] - sp.x), -(sp.look[1] - sp.z)), 0); }
       else setLook(Math.atan2(-14, 11.5), 0);
-      if (playerTag && nickname) playerTag.userData.setText(nickname());
+      if (playerTag && nickname) playerTag.userData.setText(nickname); // 함수째 넘김 → 언어 바뀌면 LANG_REDRAW가 다시 불러 그림 (2026-12-15)
       prevR = { enabled: renderer.shadowMap.enabled, type: renderer.shadowMap.type, tm: renderer.toneMapping, exp: renderer.toneMappingExposure };
       renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85;
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
@@ -4935,6 +4972,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return { f, ready: built && mapReady && iDone >= lmPend, items: [iDone, lmPend], models: [mapReady ? 1 : 0, 1] };
   }
   async function whenReady(onProgress = () => {}, maxMs = 45000) {
+    if (disposed) return;
     if (!built) build();
     const t0 = performance.now(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
     holdRender = true;
@@ -4942,6 +4980,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       let stable = 0;
       for (;;) {
         const p = loadProgress(); onProgress(Math.min(0.9, p.f), p);
+        if (disposed) return;
         if (p.ready) { if (++stable >= 2) break; } else stable = 0;
         if (performance.now() - t0 > maxMs) { console.warn('[theme6] 로딩 시간 초과', p); break; }
         await wait(150);
@@ -4989,8 +5028,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     } catch (e) { console.warn('[theme6] showcase', e?.message || e); return null; }
     finally { showBusy = false; }
   }
-  window.addEventListener('petstarway-account-ready', () => { showKey = null; showLast = 0; });
-  window.addEventListener('petstarway-account-clear', () => { showKey = null; showClear(); });
+  const onAcctReady = () => { showKey = null; showLast = 0; }, onAcctClear = () => { showKey = null; showClear(); };
+  window.addEventListener('petstarway-account-ready', onAcctReady);
+  window.addEventListener('petstarway-account-clear', onAcctClear);
   function showTick() {
     if (inRoom === 'shop') {
       if (!showNear) { showNear = true; refreshShowcase(true).then((n) => { if (n === 0 && !showHinted) { showHinted = true; notify(MSG.showHint[langIdx()] || MSG.showHint[0]); } }); }
@@ -5005,7 +5045,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (k === facKey) return;
     facKey = k;
     if (!facBar && id) {
-      const st = document.createElement('style');
+      const st = document.createElement('style'); st.id = 't6FacBarCss';
       st.textContent = '#t6FacBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:30;display:flex;gap:8px}#t6FacBar[hidden]{display:none}#t6FacBar button{padding:9px 16px;border-radius:999px;border:1px solid #f3c48a;background:#f3c48a;color:#3a1712;font:600 13px/1.2 "Pretendard",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(30,10,10,.35)}';
       document.head.append(st);
       facBar = document.createElement('div'); facBar.id = 't6FacBar'; facBar.hidden = true; facBar.innerHTML = '<button type="button"></button>';
@@ -5027,7 +5067,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const SLIDE_A = [0.26, -0.26, 0.52, -0.52, 0.79, -0.79, 1.05, -1.05, 1.31, -1.31];
   let skyMesh = null, insideNow = false, lastLang = -1;
   function render(dt, now) {
-    if (!built || holdRender) return;
+    if (!built || holdRender || disposed) return;
     if (!mapReady) { renderer.render(scene, camera); return; }
     dt = Math.min(dt, 0.1);
     const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
@@ -5455,7 +5495,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   function roomBarEl() {
     if (roomBar) return roomBar;
-    const st = document.createElement('style');
+    const st = document.createElement('style'); st.id = 't6RoomBarCss';
     st.textContent = '#t6RoomBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:30;display:none;gap:8px}#t6RoomBar.is-on{display:flex}#t6RoomBar button{padding:9px 16px;border-radius:999px;border:1px solid #f3c48a;background:rgba(46,18,14,.86);color:#fff3dc;font:600 13px/1.2 "Pretendard",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(30,10,10,.35)}#t6RoomBar button.lh-main{background:#f3c48a;color:#3a1712}#t6RoomBar button{white-space:nowrap}@media (max-width:700px){#t6RoomBar{top:auto;bottom:232px}}';
     document.head.append(st);
     roomBar = document.createElement('div'); roomBar.id = 't6RoomBar';
@@ -5503,7 +5543,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function roomWhere() { const i = langIdx(), nm = (TXT[inRoom] && (TXT[inRoom][i] || TXT[inRoom][0])) || ''; const ind = ROOM_TX.indoor[i] || ROOM_TX.indoor[0]; return i ? `${wpL(i)}${wSep(i)}${nm} (${ind})` : `${wherePrefix} · ${nm} (${ind})`; }
 
   function goSpot(id) {
-    const s = JAPAN_SPOTS.find((q) => q.id === id); if (!s || s.x == null) return false;
+    const s = JAPAN_SPOTS.find((q) => q.id === id); if (!s || s.x == null || disposed) return false;
     if (!built) build();
     deskView(null); keepSet(0);
     if ((id === 'desk' || id === 'shop') && visitor && enterRoom(id, true)) return true;
@@ -5608,12 +5648,55 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const [tx, tz] = fWorld(n.lx, n.lz);
     setLook(Math.atan2(-(tx - x), -(tz - z)), 0.08); markSeat(n); return true;
   }
+  // ---------- 해제 (2026-12-15, 테마 전환 메모리 정리 H4) ----------
+  // 바깥 · 실내 장면의 geometry · material · texture, 환경맵 · 그림자 맵 해제, 엔진이 붙인 화면 요소(facBar · roomBar · 확대 보기 · 층 이동 덮개 · 스타일) 제거,
+  // window 이벤트 해제, 오린 소리(AudioContext) 닫기. 해제 뒤 setActive · render · renderOnly · goSpot · whenReady는 아무것도 안 함 → 다시 들어오면 createJapanCastle로 새로 만들 것.
+  function dispose() {
+    if (disposed) return;
+    try { if (active) setActive(false); else { deskView(null); facBarSet(''); } } catch (e) { console.warn('[theme6] dispose: off', e); }
+    try { if (inRoom) exitRoom(true); } catch (e) { void e; }
+    try { showClear(); } catch (e) { void e; }
+    disposed = true; active = false;
+    window.removeEventListener('petstarway-account-ready', onAcctReady);
+    window.removeEventListener('petstarway-account-clear', onAcctClear);
+    for (const el of [facBar, roomBar, keepZoomEl, keepFade]) { try { el?.remove(); } catch (e) { void e; } }
+    for (const id of ['t6FacBarCss', 't6RoomBarCss']) document.getElementById(id)?.remove();
+    document.body.classList.remove('lh-theme6-on');
+    try { if (orinAC && orinAC.close) orinAC.close(); } catch (e) { void e; } orinAC = null;
+    const seen = new Set();
+    // 렌더 타깃 텍스처(나무 임포스터 · 호수 반사 · 환경맵)는 타깃째 해제 (멀티샘플 렌더버퍼까지)
+    const freeTex = (t) => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); try { if (t.isRenderTargetTexture && t.renderTarget && t.renderTarget.dispose) t.renderTarget.dispose(); else t.dispose(); } catch (e) { void e; } } };
+    const freeMat = (m) => {
+      if (!m || !m.isMaterial || seen.has(m)) return; seen.add(m);
+      for (const k in m) { const v = m[k]; if (v && v.isTexture) freeTex(v); }
+      if (m.uniforms) for (const u of Object.values(m.uniforms)) { const v = u && u.value; if (v && v.isTexture) freeTex(v); else if (Array.isArray(v)) v.forEach(freeTex); }
+      if (Array.isArray(m.userData?.texs)) m.userData.texs.forEach(freeTex); // onBeforeCompile로 넣은 텍스처 (물 노멀 · 산/땅 무늬)
+      try { m.dispose(); } catch (e) { void e; }
+    };
+    const freeObj = (root) => {
+      if (!root || !root.isObject3D) return;
+      root.traverse((o) => {
+        if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); try { o.geometry.dispose(); } catch (e) { void e; } }
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach(freeMat);
+        if (o.isInstancedMesh && o.dispose) { try { o.dispose(); } catch (e) { void e; } }
+        if (o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; }
+        if (o.isSkinnedMesh && o.skeleton && o.skeleton.dispose) o.skeleton.dispose();
+      });
+    };
+    for (const s of [scene, roomScene]) { if (!s) continue; freeTex(s.background); freeTex(s.environment); freeObj(s); s.clear(); }
+    for (const m of Object.values(M)) freeMat(m);
+    for (const m of Object.values(danCache)) freeMat(m);
+    if (envRT) { envRT.dispose(); envRT = null; }
+    LANG_REDRAW.length = 0; pickables.length = 0; LODS.length = 0; LODF.length = 0; farList = null;
+    visitor = null; playerTag = null; facBar = null; roomBar = null; keepZoomEl = null; keepFade = null; roomScene = null; showRoot = null;
+    built = false; mapReady = false;
+  }
   function topView(on) { if (!built) return; if (on) { camera.position.set(0, 520, -8); camera.up.set(0, 0, -1); camera.lookAt(0, 0, -8); } else camera.up.set(0, 1, 0); }
 
   return {
-    get active() { return active; }, get keepFloor() { return keepFl; }, keepGo: (d) => keepGo(d), keepSet: (f) => keepSet(f), setActive, whenReady, spots: JAPAN_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: LAY, surfaceAt, blocked, topView, deskView, seatList, goSeat,
+    get active() { return active; }, get disposed() { return disposed; }, dispose, get keepFloor() { return keepFl; }, keepGo: (d) => keepGo(d), keepSet: (f) => keepSet(f), setActive, whenReady, spots: JAPAN_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: LAY, surfaceAt, blocked, topView, deskView, seatList, goSeat,
     refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; }, enterRoom, exitRoom, get inside() { return inRoom; }, ROOMS,
-    renderOnly: () => { if (!built) return; skyFollow(performance.now() * 0.001); renderer.render(scene, camera); }, get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
+    renderOnly: () => { if (!built || disposed) return; skyFollow(performance.now() * 0.001); renderer.render(scene, camera); }, get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
     zoneAt, floorAt: surfaceAt,
     debug: () => ({ ver: C.ver, towers: LAY.towers.length, FY: LAY.FY, F: [LAY.FX, LAY.FZ, LAY.fYaw], trees: LAY.treeCount, city: LAY.cityCount || 0, snow: AMB.S.length, lotus: LAY.lotus, lotusFlowers: LAY.lotusFlowers, boats: AMB.boats.length, petals: AMB.P.length, fireflies: AMB.F.length, niches: NICHES.length, slots: showSlots.length, obs: OBS.length, circ: CIRC.length, floors: FLOORS.length, water: WATER.length }),
   };

@@ -104,7 +104,8 @@ export function createSingaporeDesk({ garden: china, notify = () => {}, openLega
       } finally { st.busy = false; const go = el.querySelector('[data-a="pay"]'); if (go) go.textContent = '2,900원 결제하기'; syncPay(); }
     }
   });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen() && !st.busy) close(); });
+  const onKey = (e) => { if (e.key === 'Escape' && isOpen() && !st.busy) close(); };
+  window.addEventListener('keydown', onKey);
   function open() {
     refreshMine(); st.step = 'pick'; st.seat = null;
     void liveMode().then((v) => { st.live = v; });
@@ -118,6 +119,9 @@ export function createSingaporeDesk({ garden: china, notify = () => {}, openLega
     st.wall = s.wall; st.bay = s.bay; st.seat = id; st.view = 'seat'; st.step = mine.has(id) ? 'pick' : 'pay';
     el.classList.add('on'); draw(); return true;
   }
-  function close() { if (!isOpen()) return; el.classList.remove('on'); china.deskView(null); }
-  return { open, openSeat, close, get isOpen() { return isOpen(); } };
+  function close() { if (!isOpen()) return; el.classList.remove('on'); china?.deskView?.(null); }
+  // (2026-12-15 H4) 테마7을 떠날 때 공통 흐름(leaveSg)에서 호출: 창 닫기 · 리스너 해제 · DOM 제거 · 엔진 참조 끊기. 이후 open/openSeat는 아무것도 안 함.
+  let destroyed = false;
+  function destroy() { if (destroyed) return; try { close(); } catch (e) { void e; } destroyed = true; window.removeEventListener('keydown', onKey); el.remove(); china = null; }
+  return { open: (...a) => (destroyed ? undefined : open(...a)), openSeat: (...a) => (destroyed ? false : openSeat(...a)), close: () => (destroyed ? undefined : close()), destroy, get destroyed() { return destroyed; }, get isOpen() { return !destroyed && isOpen(); } };
 }

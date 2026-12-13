@@ -6,10 +6,21 @@
  */
 
 import { SOMANG_PROFILE, SOMANG_SEAT_ID, SOMANG_PHOTOS } from './starlight-pet-albums.js';
-import { t, drawFittedCanvasText, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
+import { t, L, drawFittedCanvasText, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 
 const BOARD_POSTS_STORAGE_KEY = 'petstarway_plaza_board_posts_v1';
+// (2026-12-15 점검) 게시판 · 이달의 기일 보드 판 위 제목 · 안내 · 빈 상태 문구 (예시 글/예시 기일을 뺀 뒤 판이 텅 비어 보이던 문제)
+function boardBandText(ctx, text, x, y, maxW, color = '#fff1d6', font = '800 34px "Gowun Batang", "Pretendard", serif') {
+  ctx.save(); ctx.fillStyle = color; ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(text || ''), x, y, maxW); ctx.restore();
+}
+const BOARD_EMPTY = {
+  postT: () => L('아직 붙은 글이 없어요', { en: 'No posts yet', ja: 'まだ投稿がありません', 'zh-CN': '还没有留言', 'zh-TW': '還沒有留言', es: 'Aún no hay mensajes', fr: 'Pas encore de messages', de: 'Noch keine Beiträge', vi: 'Chưa có bài viết nào' }),
+  postB: () => L('게시판을 눌러 첫 안부를 남겨 주세요.', { en: 'Tap the board to leave the first note.', ja: '掲示板をタップして最初のメッセージを残してください。', 'zh-CN': '点击留言板，留下第一条问候。', 'zh-TW': '點擊留言板，留下第一則問候。', es: 'Toca el tablón para dejar el primer mensaje.', fr: 'Touchez le tableau pour laisser le premier message.', de: 'Tippe auf die Pinnwand für den ersten Beitrag.', vi: 'Chạm vào bảng để để lại lời nhắn đầu tiên.' }),
+  annT: () => L('이번 달 기일을 맞는 아이가 아직 없어요', { en: 'No memorial days this month yet', ja: '今月の命日はまだありません', 'zh-CN': '本月还没有纪念日', 'zh-TW': '本月還沒有紀念日', es: 'Aún no hay aniversarios este mes', fr: 'Aucun anniversaire ce mois-ci', de: 'Diesen Monat noch keine Gedenktage', vi: 'Tháng này chưa có ngày giỗ nào' }),
+  annB: () => L('기념일·가족에서 아이의 기일을 등록하면 이 보드에 함께 보여요.', { en: 'Add your pet’s memorial day in Anniversaries · Family to show it here.', ja: '記念日・家族で命日を登録すると、ここに表示されます。', 'zh-CN': '在“纪念日·家人”中登记纪念日，就会显示在这里。', 'zh-TW': '在「紀念日·家人」中登記紀念日，就會顯示在這裡。', es: 'Registra el aniversario en Aniversarios · Familia para verlo aquí.', fr: 'Ajoutez l’anniversaire dans Anniversaires · Famille pour l’afficher ici.', de: 'Trage den Gedenktag unter Jahrestage · Familie ein, um ihn hier zu sehen.', vi: 'Đăng ký ngày giỗ trong Kỷ niệm · Gia đình để hiển thị tại đây.' }),
+};
 const ANNIV_HEARTS_STORAGE_KEY = 'petstarway_plaza_anniv_hearts_v1';
 
 const BOARD_CATEGORIES = ['전체', '공지', '추모 이야기', '위로 나누기', '산책 기록'];
@@ -589,6 +600,8 @@ export function createPlazaWoodenBoards({
     ctx.stroke();
     ctx.restore();
 
+    boardBandText(ctx, t('board3dTitle'), W / 2, 26 + 46, W - 140); // 상단 현판 제목
+
     // 핀으로 꽂힌 종이 메모지 카드 6장 (3열 x 2행)
     const shown = boardPosts.slice(0, 6);
     const cols = 3;
@@ -642,6 +655,12 @@ export function createPlazaWoodenBoards({
       ctx.arc(-3.5, -cardH * 0.5 + 12.5, 3.5, 0, Math.PI * 2);
       ctx.fill();
 
+      if (!post && idx === 0 && !boardPosts.length) { // 빈 게시판 안내 (첫 칸)
+        ctx.fillStyle = '#3a2a1e'; ctx.font = '800 24px "Pretendard", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        wrapCanvasLines(ctx, BOARD_EMPTY.postT(), cardW - 40, 2).forEach((line, li) => ctx.fillText(line, 0, -34 + li * 30));
+        ctx.fillStyle = '#6a5240'; ctx.font = '600 18px "Pretendard", system-ui, sans-serif';
+        wrapCanvasLines(ctx, BOARD_EMPTY.postB(), cardW - 40, 3).forEach((line, li) => ctx.fillText(line, 0, 30 + li * 24));
+      }
       if (post) {
         // 카테고리 배지
       const catText = post.pinned ? `📌 ${post.category}` : post.category;
@@ -710,6 +729,7 @@ export function createPlazaWoodenBoards({
     ctx.fillStyle = 'rgba(38, 20, 9, 0.78)';
     ctx.fill();
     ctx.restore();
+    boardBandText(ctx, t('board3dHint'), W / 2, H - 37, W - 140, '#f6dfb8', '700 20px "Pretendard", system-ui, sans-serif');
 
     leftTex.needsUpdate = true;
   }
@@ -788,6 +808,8 @@ export function createPlazaWoodenBoards({
     ctx.stroke();
     ctx.restore();
 
+    boardBandText(ctx, t('anniv3dTitle', month), W / 2, 24 + 46, W - 140); // 상단 제목
+
     // 2열 x 2행 큼직한 반려동물 실사 프로필 카드 4장
     const shown = profiles.slice(0, 4);
     const padX = 46;
@@ -848,6 +870,14 @@ export function createPlazaWoodenBoards({
       ctx.lineWidth = 2;
       ctx.stroke();
 
+      if (!pet && idx === 0 && !profiles.length) { // 이번 달 기일이 없을 때 안내 (첫 칸)
+        const ix = photoX + photoW + 24, iw = x + cardW - ix - 20;
+        ctx.fillStyle = '#2f2218'; ctx.font = '800 24px "Pretendard", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        const tl = wrapCanvasLines(ctx, BOARD_EMPTY.annT(), iw, 3); tl.forEach((line, li) => ctx.fillText(line, ix, y + 44 + li * 31));
+        ctx.fillStyle = '#6a5240'; ctx.font = '600 18px "Pretendard", system-ui, sans-serif';
+        wrapCanvasLines(ctx, BOARD_EMPTY.annB(), iw, 4).forEach((line, li) => ctx.fillText(line, ix, y + 56 + tl.length * 31 + li * 24));
+        ctx.font = '72px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🕯️', photoX + photoW / 2, photoY + photoH / 2);
+      }
       if (pet) {
         const img = ensurePetImage(pet.photo, drawRightAnniversaryBoard);
         drawCoverImageRounded(ctx, img, photoX, photoY, photoW, photoH, 12, pet.focusY ?? 0.44);
@@ -922,6 +952,7 @@ export function createPlazaWoodenBoards({
     ctx.fillStyle = 'rgba(28, 16, 10, 0.82)';
     ctx.fill();
     ctx.restore();
+    boardBandText(ctx, t('anniv3dHint'), W / 2, H - 37, W - 140, '#f6dfb8', '700 20px "Pretendard", system-ui, sans-serif');
 
     rightTex.needsUpdate = true;
   }

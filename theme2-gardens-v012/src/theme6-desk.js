@@ -16,18 +16,19 @@ const wallName = (k) => (WALLS.find((w) => w.k === k) || WALLS[0]).name;
 const bayName = (w, b) => (w === 'I' ? `봉안장 ${Math.ceil(b / 2)} · ${b % 2 ? '바깥면' : '안쪽면'}` : w === 'S' ? (b === 1 ? '문 오른쪽' : '문 왼쪽') : `${b}구역`);
 const seatLabel = (s) => `천수각 별빛 봉안당 · ${wallName(s.wall)} · ${bayName(s.wall, s.bay)} · ${s.c}번 ${s.row}단`;
 
-export function createJapanDesk({ japan: china, notify = () => {}, openLegacyGuide = null }) {
+export function createJapanDesk({ japan, notify = () => {}, openLegacyGuide = null }) {
+  let china = japan; // destroy() 뒤 null (2026-12-15)
   ensureDeskCss();
   const el = document.createElement('aside'); el.id = 't6Desk'; el.className = 'psw-desk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '일본 명소 성곽 안내데스크');
   document.body.append(el);
   for (const ev of ['keydown', 'keyup']) el.addEventListener(ev, (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   const st = { wall: 'N', bay: 1, seat: null, view: 'all', step: 'pick', busy: false, live: false };
   let mine = new Set();
-  const seats = () => china.seatList?.() || [];
+  const seats = () => china?.seatList?.() || [];
   const isOpen = () => el.classList.contains('on');
   const inset = () => { if (!isOpen()) return null; const r = el.getBoundingClientRect(); return innerWidth <= 760 ? { b: Math.round(r.height) } : { r: Math.round(r.width + 12) }; };
   const onPick = (key) => { if (WALLS.some((w) => w.k === key)) { st.wall = key; st.bay = 1; st.seat = null; view('wall'); draw(); } else if (key === 'star') notify('🌸 별빛 벚나무: 별이 된 아이들을 기억하며 해마다 피어나는 수양 벚나무예요. 모래 물결은 아이들이 건너간 바다를 뜻해요.'); };
-  const view = (v) => { st.view = v; if (v === 'seat' && st.seat) china.deskView({ mode: 'seat', id: st.seat }, { onPick, inset }); else if (v === 'wall') china.deskView({ mode: 'wall', wall: st.wall, bay: st.bay }, { onPick, inset }); else china.deskView({ mode: 'all', wall: st.wall }, { onPick, inset }); };
+  const view = (v) => { st.view = v; if (!china) return; if (v === 'seat' && st.seat) china.deskView({ mode: 'seat', id: st.seat }, { onPick, inset }); else if (v === 'wall') china.deskView({ mode: 'wall', wall: st.wall, bay: st.bay }, { onPick, inset }); else china.deskView({ mode: 'all', wall: st.wall }, { onPick, inset }); };
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function refreshMine() {
     mine = new Set(readUsaSeats().map((r) => r.seat));
@@ -83,7 +84,7 @@ export function createJapanDesk({ japan: china, notify = () => {}, openLegacyGui
     if (a === 'bay') { st.bay = Number(v); st.seat = null; view('wall'); return draw(); }
     if (a === 'seat') { st.seat = v; view('seat'); return draw(); }
     if (a === 'look' && st.seat) { view('seat'); return; }
-    if (a === 'go' && st.seat) { const id = st.seat; close(); if (china.goSeat(id)) notify('✨ 고른 자리 앞으로 순간이동했어요. 노란 칸이 그 자리예요.'); return; }
+    if (a === 'go' && st.seat) { const id = st.seat; close(); if (china?.goSeat(id)) notify('✨ 고른 자리 앞으로 순간이동했어요. 노란 칸이 그 자리예요.'); return; }
     if (a === 'reg' && st.seat) { st.step = 'pay'; return draw(); }
     if (a === 'back') { st.step = 'pick'; return draw(); }
     if (a === 'pay' && st.seat && !st.busy) {
@@ -102,20 +103,29 @@ export function createJapanDesk({ japan: china, notify = () => {}, openLegacyGui
       } finally { st.busy = false; const go = el.querySelector('[data-a="pay"]'); if (go) go.textContent = '2,900원 결제하기'; syncPay(); }
     }
   });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen() && !st.busy) close(); });
+  const onKey = (e) => { if (e.key === 'Escape' && isOpen() && !st.busy) close(); };
+  window.addEventListener('keydown', onKey);
   function open() {
+    if (!china) return;
     refreshMine(); st.step = 'pick'; st.seat = null;
     void liveMode().then((v) => { st.live = v; });
     el.classList.add('on'); draw(); view('all');
   }
   // 봉안당 칸을 직접 눌렀을 때: 카메라는 그대로 두고 그 칸의 등록 · 결제 화면(내 자리면 자리 카드)을 바로 엶
   function openSeat(id) {
+    if (!china) return false;
     const s = seats().find((q) => q.id === id); if (!s) return false;
     if (st.busy) return true;
     refreshMine(); void liveMode().then((v) => { st.live = v; });
     st.wall = s.wall; st.bay = s.bay; st.seat = id; st.view = 'seat'; st.step = mine.has(id) ? 'pick' : 'pay';
     el.classList.add('on'); draw(); return true;
   }
-  function close() { if (!isOpen()) return; el.classList.remove('on'); china.deskView(null); }
-  return { open, openSeat, close, get isOpen() { return isOpen(); } };
+  function close() { if (!isOpen()) return; el.classList.remove('on'); china?.deskView(null); }
+  // 해제 (2026-12-15, 테마 전환 메모리 정리 H4): 패널 닫고 window 이벤트 해제 · 패널 제거 · 엔진 참조 끊기. 해제 뒤에는 createJapanDesk로 새로 만들 것
+  function destroy() {
+    try { close(); } catch (e) { void e; }
+    window.removeEventListener('keydown', onKey);
+    el.remove(); china = null; mine = new Set();
+  }
+  return { open, openSeat, close, destroy, get isOpen() { return isOpen(); }, get destroyed() { return !china; } };
 }

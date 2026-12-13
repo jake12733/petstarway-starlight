@@ -349,7 +349,7 @@ export const SINGAPORE_SPOTS = [
   { id: 'lagoon', label: '🌊 라군 산책로 · 빛의 분수', x: 0, z: -3, look: [0, -36] },
   { id: 'pagoda', label: '🌳 슈퍼트리 숲', x: 36, z: 52, look: [54, 24] },
   { id: 'kinkaku', label: '🪷 연꽃 미술관', x: 24, z: 6, look: [36, -6] },
-  { id: 'torii', label: '🎡 대관람차', x: 68, z: -14, look: [70, -40] },
+  { id: 'torii', label: '🎡 대관람차', x: 56.6, z: -40, look: [70, -40], pv: [68, -14] }, // (2026-12-15 점검 수정) 사원 향로 앞 → 관람차 승강장 서쪽 계단 앞 (타기 버튼이 바로 뜨는 자리)
   { id: 'onsen', label: '☁️ 구름 숲 폭포 돔', x: -60, z: -18, look: [-76, -30] },
   { id: 'daibutsu', label: '🎭 두리안 극장', x: -24, z: -70, look: [-42, -87] },
   { id: 'bridge', label: '🌉 이중나선 다리', x: 0, z: -84, look: [-50, 10] },
@@ -359,7 +359,7 @@ export const SINGAPORE_SPOTS = [
   { id: 'jewel', label: '💧 실내 폭포 숲 돔', x: 42, z: 58, look: [60, 70] },
   { id: 'sentosa', label: '🚡 센토사 섬 · 케이블카', x: 74, z: 46, look: [144, 86] },
   { id: 'quay', label: '🛶 클락 키 강변', x: -50, z: 91, look: [-50, 78] },
-  { id: 'raffles', label: '🏨 하얀 콜로니얼 호텔', x: -49, z: 58, look: [-76, 53] },
+  { id: 'raffles', label: '🏨 하얀 콜로니얼 호텔', x: -54.5, z: 57, look: [-76, 53], pv: [-49, 58] }, // (2026-12-15) 호텔 앞마당 끝 (장소 이름이 호텔로 뜨게)
   { id: 'temple', label: '🛕 차이나타운 불교 사원', x: 61, z: -15, look: [80, -15] },
   { id: 'mosque', label: '🕌 캄퐁 글램 모스크 · 하지 레인', x: -45, z: -60, look: [-66, -56] },
   { id: 'museum', label: '🏛️ 별빛 유산 박물관', x: 45, z: -63, look: [64, -66] },
@@ -369,6 +369,7 @@ export const SINGAPORE_SPOTS = [
 export function createSingaporeGarden({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '7층', nickname = null, onFacility = () => {}, onSeat = () => false }) {
   const C = SINGAPORE, FT = C.fort;
   let built = false, active = false, scene, camera, visitor = null, sun = null, hemi = null, prevR = null, saved = null, playerTag = null;
+  let disposed = false; const DOM_ADDED = [], RTS = []; // (2026-12-15 H4 메모리 정리) dispose() 가 지울 스타일 · 렌더 타깃
   let mapReady = false, holdRender = false, terrainErr = null;
   const player = { x: C.spawn.x, y: 0, z: C.spawn.z };
   const input = { f: 0, s: 0, speed: 3, yaw: 0, pitch: 0 };
@@ -454,6 +455,7 @@ export function createSingaporeGarden({ T, renderer, canvas: cv, notify = () => 
   // FLOORS: { k: 'rect' | 'circle' | 'rampZ' | 'rampX' | 'archX' | 'archZ', ... , y } 올라설 수 있는 바닥 (가장 높은 것)
   // WATER: 물 (다리 PASS 위에서만 지나감), PASS: 다리 바닥 (물 막힘을 없앰)
   const OBS = [], CIRC = [], FLOORS = [], WATER = [], PASS = [];
+  const BEDS = []; // (2026-12-15 점검 수정) 둥근 띠 화단(난초 정원 · 정자 둘레) 충돌: { X, Z, EZ, r0, r1, y, inc[], bb }
   const obs = (x0, x1, z0, z1, top = 30, bottom = -50) => OBS.push([Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1), top, bottom]);
   const circ = (x, z, r, top = 30, bottom = -50) => CIRC.push([x, z, r, top, bottom]);
   function inPoly(x, z, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c; } return c; }
@@ -2762,7 +2764,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     sc.add(new T.HemisphereLight(0xc8d0dc, 0x4a4640, 1.2)); const dl = new T.DirectionalLight(0xeef2f8, 0.55); dl.position.set(0.4, 1, 1); sc.add(dl);
     const hw = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 * 1.04, h = (bb.max.y - Math.max(0, bb.min.y)) * 1.02, cy = Math.max(0, bb.min.y) + h / 2;
     const cam = new T.OrthographicCamera(-hw, hw, h / 2, -h / 2, 0.1, 100); cam.position.set(0, cy, 50); cam.lookAt(0, cy, 0);
-    const W = Math.round(size * Math.min(2, (2 * hw) / h) / 4) * 4, rt = new T.WebGLRenderTarget(W, size, { samples: 4 });
+    const W = Math.round(size * Math.min(2, (2 * hw) / h) / 4) * 4, rt = new T.WebGLRenderTarget(W, size, { samples: 4 }); RTS.push(rt);
     rt.texture.colorSpace = T.SRGBColorSpace; rt.texture.generateMipmaps = true; rt.texture.minFilter = T.LinearMipmapLinearFilter; rt.texture.anisotropy = 4;
     const pRT = renderer.getRenderTarget(), pC = renderer.getClearColor(new T.Color()), pA = renderer.getClearAlpha(), pTM = renderer.toneMapping;
     renderer.setRenderTarget(rt); renderer.setClearColor(bg, 0); renderer.clear(); renderer.render(sc, cam);
@@ -2808,7 +2810,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 나무가 건물 · 성벽 · 표지판에 파고들지 않게 (2026-12-11 태현님 요청)
   // 수관 반지름(나무 모양에서 잰 값 × 크기)이 장애물(건물 · 담 상자, 큰 원, 표지판)과 겹치면 크기를 85 · 70 · 55%로 줄여 보고, 그래도 겹치면 그 나무는 뺌
   function treeClear(list, rad, hb, ht) {
-    const big = OBS.filter((o) => o[4] - Math.max(o[5], -1) > 1.4), bigC = CIRC.filter((c) => c[2] >= 0.9 && c[3] > 1.4);
+    const big = OBS.filter((o) => !o.nt && o[4] - Math.max(o[5], -1) > 1.4), bigC = CIRC.filter((c) => c[2] >= 0.9 && c[3] > 1.4);
     const out = []; let shr = 0, drop = 0, mv = 0;
     const test = (x, y, z, s) => {
       let hit = null;
@@ -3832,21 +3834,40 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 멀면 숨기는 것 (병마용 · 봉안당 실내). 안내데스크 지도 보기 중에는 항상 보임
   const LODS = []; let lodN = 0;
   const LODF = [];
-  function lodTick() { if (++lodN % 8) return; for (const f of LODF) f(); for (const q of LODS) { const v = !!ov || (Math.hypot(player.x - q.x, player.z - q.z) < q.r && !(q.k1 && keepFl)); if (q.o.visible !== v) q.o.visible = v; } }
+  // (2026-12-15 점검 수정 · 스폰 시점 무거움) 작은 물체는 화면에서 몇 픽셀도 안 될 만큼 멀면 그리지 않음.
+  // 레이어 0 → 1 로 옮겨 본 화면 · 바다 반사 · 그림자에서 빠짐 (visible 은 다른 코드가 쓰므로 건드리지 않음). 기준: 거리 > max(28m, 반지름 × 180) ≈ 지름 6px 아래.
+  // 누르는 물체(pickables · 실내 버튼) · 내 캐릭터는 제외, 안내데스크 지도 보기 중에는 모두 보임.
+  const CULL = { list: [], small: [], n: 0 }, cullSph = new T.Sphere();
+  function cullScan() {
+    const skip = new Set(); for (const p of pickables) p.mesh?.traverse?.((o) => skip.add(o)); for (const m of roomHits) skip.add(m); visitor?.g?.traverse((o) => skip.add(o));
+    const list = [], small = [];
+    scene.updateMatrixWorld();
+    scene.traverse((o) => { if (!(o.isMesh || o.isPoints || o.isSprite) || o.isInstancedMesh || o.frustumCulled === false || !o.geometry || skip.has(o)) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); cullSph.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+      if (!(cullSph.radius <= 6)) return; list.push(o); if (cullSph.radius < 0.9 && o.isMesh) small.push(o); });
+    CULL.list = list; CULL.small = small;
+  }
+  function cullTick() {
+    if (!mapReady || !camera || disposed) return;
+    if ((CULL.n++ % 240) === 0) cullScan();
+    const all = !!ov, cp = camera.position;
+    for (const o of CULL.list) { let m = 1; if (!all) { cullSph.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (cullSph.center.distanceTo(cp) > Math.max(28, cullSph.radius * 180)) m = 2; } if (o.layers.mask !== m) o.layers.mask = m; }
+  }
+  function lodTick() { if (++lodN % 8) return; for (const f of LODF) f(); cullTick(); for (const q of LODS) { const v = !!ov || (Math.hypot(player.x - q.x, player.z - q.z) < q.r && !(q.k1 && keepFl)); if (q.o.visible !== v) q.o.visible = v; } }
   let treeIMs = [];
   function trees() {
     const B = C.bounds;
     // 길 · 포장된 곳 (나무 안 심음)
     const PAVE = []; // 테마7: 포장 · 섬 밖은 sgPaved / onIsland 로 거름
-    for (const sp of SINGAPORE_SPOTS) if (sp.x != null) PAVE.push([sp.x - 7, sp.x + 7, sp.z - 7, sp.z + 7]);
+    for (const sp of SINGAPORE_SPOTS) if (sp.x != null) { const [px, pz] = sp.pv || [sp.x, sp.z]; PAVE.push([px - 7, px + 7, pz - 7, pz + 7]); } // (2026-12-15) 옮긴 순간이동 자리는 예전 좌표(pv)로: 나무 배치 그대로 (새 자리 둘레 7m 안에는 원래 나무 없음 확인)
     const paved = (x, z, p) => PAVE.some((q) => x > q[0] - p && x < q[1] + p && z > q[2] - p && z < q[3] + p);
     const freeAt = (x, z, p) => {
       if (!onIsland(x, z, p + 7) || sgPaved(x, z, p)) return false;
       if (paved(x, z, p)) return false;
       if (NOTREE.some((q) => x > q[0] - p && x < q[1] + p && z > q[2] - p && z < q[3] + p)) return false;
-      for (const o of OBS) if (o[5] < 2 && x > o[0] - p && x < o[1] + p && z > o[2] - p && z < o[3] + p) return false;
+      for (const o of OBS) if (!o.nt && o[5] < 2 && x > o[0] - p && x < o[1] + p && z > o[2] - p && z < o[3] + p) return false;
       for (const c of CIRC) if (c[4] < 2 && Math.hypot(x - c[0], z - c[1]) < c[2] + p) return false;
-      for (const f of FLOORS) if (floorY(f, x, z, p) != null) return false;
+      for (const f of FLOORS) if (!f.nt && floorY(f, x, z, p + (f.tp || 0)) != null) return false; // (2026-12-15) 고친 바닥은 예전 크기로 검사 (나무 배치 그대로)
       for (const [dx, dz] of [[0, 0], [p, 0], [-p, 0], [0, p], [0, -p]]) if (inWater(x + dx, z + dz)) return false;
       if (HOLES.some((h) => x > h.x0 - p && x < h.x1 + p && z > h.z0 - p && z < h.z1 + p)) return false;
       return true;
@@ -4192,6 +4213,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     w.onBeforeRender = function (...a) {
       if (skipN-- <= 0) { skipList = []; scene.traverse((o) => { if (o !== w && skipRe.test(o.name || '')) skipList.push(o); }); skipN = 90; }
       const hid = []; for (const o of skipList) if (o.visible) { o.visible = false; hid.push(o); }
+      for (const o of CULL.small) if (o.visible) { o.visible = false; hid.push(o); } // (2026-12-15) 반지름 0.9m 아래 작은 물체는 일렁이는 반사에서 빼고 그림 (보이는 차이 없음, 그리기 횟수 줄임)
       try { ob0.apply(this, a); } finally { for (const o of hid) o.visible = true; }
     };
     if (mob) { const ob = w.onBeforeRender; let f = 0; w.onBeforeRender = function (...a) { if ((f++ & 1) === 0) ob.apply(this, a); }; }
@@ -4542,7 +4564,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function sgGazebo(x, z, R) {
     const t0 = [1, 0], ch = 3.2;
     meshAdd(new T.CylinderGeometry(R + 0.6, R + 0.8, 0.4, 8), M.stone, x, 0.2, z).rotation.y = Math.PI / 8;
-    FLOORS.push({ k: 'circle', x, z, r: R + 0.6, y: 0.4 });
+    FLOORS.push({ k: 'circle', x, z, r: (R + 0.6) * Math.cos(Math.PI / 8) + 0.06, y: 0.4, tp: (R + 0.6) * (1 - Math.cos(Math.PI / 8)) - 0.06 }); // (2026-12-15 점검 수정) 팔각 단의 안쪽 반지름: 가장자리(꼭짓점 사이)에서 40cm 떠 있던 것
     for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; const cx = x + Math.cos(a) * R, cz = z + Math.sin(a) * R; plasterB.box([cx, 0, cz], t0, 0.28, 0.28, ch, 0.4); circ(cx, cz, 0.2, ch + 1); }
     const ring = new T.Mesh(new T.TorusGeometry(R, 0.18, 6, 8), M.steelW); ring.rotation.x = Math.PI / 2; ring.rotation.z = Math.PI / 8; ring.position.set(x, ch + 0.45, z); scene.add(ring);
     const dm = new T.Mesh(new T.SphereGeometry(R + 0.2, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.domeGlass); dm.position.set(x, ch + 0.5, z); dm.scale.y = 0.75; scene.add(dm);
@@ -5053,7 +5075,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (let k = 0; k < 3; k++) gB.box([(bx0 + bx1) / 2, 0, ZL + 0.5], t0, bx1 - bx0 - 0.2, 0.3, 0.03, Y1 + 1.02 + k * 0.5);
       const bg = new T.CylinderGeometry(0.045, 0.05, 0.3, 8), bim = new T.InstancedMesh(bg, new T.MeshBasicMaterial({ color: 0xffffff }), bot.length), m4 = new T.Matrix4(), col = new T.Color();
       bot.forEach(([x, y, z, c], i) => { m4.makeTranslation(x, y + 0.15, z); bim.setMatrixAt(i, m4); col.setHSL(c < 0.4 ? 0.08 + c * 0.1 : c < 0.7 ? 0.3 + c * 0.1 : 0.6, 0.7, 0.55); bim.setColorAt(i, col); }); bim.name = 't7-ship-bottles'; IG.add(bim);
-      for (let x = bx0 + 0.8; x < bx1 - 0.5; x += 1.25) { mesh(new T.CylinderGeometry(0.04, 0.04, 0.75, 8), goldM, x, Y1 + 0.375, bz + 0.85, 't7-ship-stool'); mesh(new T.CylinderGeometry(0.24, 0.22, 0.1, 16), navyV, x, Y1 + 0.78, bz + 0.85, 't7-ship-stool'); }
+      for (let x = bx0 + 0.8; x < bx1 - 0.5; x += 1.25) { mesh(new T.CylinderGeometry(0.04, 0.04, 0.75, 8), goldM, x, Y1 + 0.375, bz + 0.85, 't7-ship-stool'); mesh(new T.CylinderGeometry(0.24, 0.22, 0.1, 16), navyV, x, Y1 + 0.78, bz + 0.85, 't7-ship-stool'); circ(x, bz + 0.85, 0.26, Y1 + 0.9, Y1 - 0.3); } // (2026-12-15 점검 수정) 바 의자 충돌
       obs(bx0, bx1, ZL, bz + 0.45, Y1 + 1.2, Y1 - 0.5); }
     function ledB_(x0, x1, z) { const l = B(1); l.box([(x0 + x1) / 2, 0, z + 0.39], t0, x1 - x0, 0.02, 0.03, Y1 + 0.95); addB(l, new T.MeshBasicMaterial({ color: 0xffd58f }), 't7-ship-bar-led'); }
     { const tables = []; for (const x of [-56, -51, -46, -41]) for (const z of [zc - 6.4, zc, zc + 6.4]) if (!(x === -56 && z === zc)) tables.push([x, z]);
@@ -5807,7 +5829,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const redM = latWinTex(47), wb = lmGB(1), rb = lmGB(1.2);
     lmBox(F, granB, 0, 0, W + 3, D + 3, 0.45, 0);
     lmBox(F, granB, 0, -D / 2 - 1.5 - 0.35, 6.4, 0.7, 0.22, 0);
-    FLOORS.push({ k: 'rect', ...(() => { const a = F.L(-W / 2 - 1.5, -D / 2 - 1.5), b = F.L(W / 2 + 1.5, D / 2 + 1.5); return { x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[1], b[1]), z1: Math.max(a[1], b[1]) }; })(), y: 0.45 });
+    // (2026-12-15 점검 수정) 기단 바닥을 캐릭터 몸 반지름만큼 넓힘: 뒤쪽(x≈88) 가장자리에서 발이 기단 속에 묻혀 보이던 것 + 앞 디딤돌(0.22m) 바닥
+    FLOORS.push({ k: 'rect', ...(() => { const a = F.L(-W / 2 - 1.5, -D / 2 - 1.5), b = F.L(W / 2 + 1.5, D / 2 + 1.5); return { x0: Math.min(a[0], b[0]) - 0.25, x1: Math.max(a[0], b[0]) + 0.25, z0: Math.min(a[1], b[1]) - 0.25, z1: Math.max(a[1], b[1]) + 0.25 }; })(), y: 0.45, tp: -0.25 }); // tp = 나무 심기 검사 때 예전 크기 그대로 (나무 배치 안 바뀌게)
+    { const a = F.L(-3.2, -D / 2 - 1.5 - 0.7 - 0.2), b = F.L(3.2, -D / 2 - 1.5); FLOORS.push({ k: 'rect', x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[1], b[1]), z1: Math.max(a[1], b[1]), y: 0.22, nt: 1 }); }
     const y0 = 0.45, H1 = 6.2;
     lmBox(F, rb, 0, 0.6, W - 2.4, D - 3.4, H1, y0);
     winWall(F, wb, -W / 2 + 1.4, W / 2 - 1.4, -4.22, [0, 0, -1], y0 + 1.4, y0 + 5.2, 8);
@@ -6851,6 +6875,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           const Pp = (r, a) => [b.X + Math.cos(a) * r, b.Z + Math.sin(a) * r * EZ];
           const inc = []; for (let i = 0; i < NA; i++) { const a0 = (i / NA) * 6.2832, a1 = ((i + 1) / NA) * 6.2832, am = (a0 + a1) / 2; let good = true; for (const a of [a0, am, a1]) for (const r of [r0, (r0 + r1) / 2, r1]) { const [x, z] = Pp(r, a); if (!ok(x, z)) good = false; } inc.push(good); }
           if (gap) for (let i = 0; i < NA; i++) if ((i + 2) % 30 < 4) inc[i] = false; // 정자로 들어가는 틈 4곳
+          BEDS.push({ X: b.X, Z: b.Z, EZ, r0, r1, y, inc, bb: [b.X - r1 - 1, b.X + r1 + 1, b.Z - r1 * EZ - 1, b.Z + r1 * EZ + 1] }); // (2026-12-15) 화단 충돌
           const bm = FL_MIX[mk], D = drifts(bm, 2 * Math.PI * r1), rm = (r0 + r1) / 2;
           for (let i = 0; i < NA; i++) { if (!inc[i]) continue; const a0 = (i / NA) * 6.2832, a1 = ((i + 1) / NA) * 6.2832;
             const p00 = Pp(r0, a0), p01 = Pp(r1, a0), p11 = Pp(r1, a1), p10 = Pp(r0, a1);
@@ -7257,7 +7282,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { const j = SGL.jetty, cx = (j.x0 + j.x1) / 2, L = j.z1 - j.z0, zc = (j.z0 + j.z1) / 2;
       let zE = j.z0; while (zE < j.z1 && islR(0, zE + 0.05, 0) <= 1) zE += 0.05; // 방파제 선 (섬 끝)
       const dz0 = zE - 0.25, dL = j.z1 - dz0, dzc = (dz0 + j.z1) / 2; void L; void zc;
-      woodB.box([cx, 0, dzc], [0, 1], dL, j.x1 - j.x0, 0.3, -0.24);
+      // (2026-12-15 점검 수정) 첫 화면(스폰) 데크가 너무 어두워 → 데크 판만 밝은 티크 재질(은은한 자체 발광)로 따로 그림
+      { const deckB = lmGB(1.4); deckB.box([cx, 0, dzc], [0, 1], dL, j.x1 - j.x0, 0.3, -0.24);
+        const dm = M.wood.clone(); dm.color.setHex(0xa87450); dm.emissive = new T.Color(0x4a2e1a); dm.emissiveMap = dm.map || null; dm.emissiveIntensity = 0.45; dm.roughness = 0.62; lmAdd(deckB, dm, 't7-jetty-deck', scene, false); }
       // 데크 테두리 각재 (가장자리 마감)
       for (const s of [-1, 1]) woodB.box([s * (j.x1 - 0.06), 0, dzc], [0, 1], dL, 0.12, 0.12, -0.36);
       woodB.box([cx, 0, j.z1 - 0.06], t0, j.x1 - j.x0, 0.12, 0.12, -0.36);
@@ -7268,6 +7295,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const rz0 = zE + 0.9, xr = j.x1 - 0.14;
       railRun(-xr, rz0, j.z1 - 0.14);
       railRun(xr, rz0, 110.5); railRun(xr, 117.5, j.z1 - 0.14);
+      // (2026-12-15 점검 수정) 난간 충돌: 남쪽 끝 · 옆 난간에 캐릭터가 겹치던 것 (낮은 막힘이라 카메라는 그대로)
+      const obsN = (...a) => { obs(...a); OBS[OBS.length - 1].nt = 1; }; // nt = 나무 심기 · 나무 크기 검사에서는 빼서 나무 배치가 예전 그대로
+      obsN(-xr - 0.1, -xr + 0.1, rz0, j.z1, 1.2, -1); obsN(xr - 0.1, xr + 0.1, rz0, 110.5, 1.2, -1); obsN(xr - 0.1, xr + 0.1, 117.5, j.z1, 1.2, -1);
+      for (const s of [-1, 1]) obsN(Math.min(s * 1.6, s * xr) - 0.06, Math.max(s * 1.6, s * xr) + 0.06, j.z1 - 0.26, j.z1 + 0.1, 1.2, -1);
       for (const s of [-1, 1]) { const a = s * 1.6, b = s * xr, m = (a + b) / 2, l = Math.abs(b - a); ironB.box([m, 0, j.z1 - 0.14], t0, l, 0.06, 0.06, 1.0); ironB.box([m, 0, j.z1 - 0.14], t0, l, 0.03, 0.03, 0.55); ironB.box([a, 0, j.z1 - 0.14], t0, 0.09, 0.09, 1.1, 0.06); } // 승선교 자리 비움 (2026-12-14)
       // 택시 타는 자리: 계단 대신 낮은 고무 범퍼 두 개
       for (const z of [111, 117]) ironB.box([j.x1 + 0.05, 0, z], t0, 0.18, 0.5, 0.5, -0.35);
@@ -7277,7 +7308,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const cab = new T.Mesh(new T.BoxGeometry(5.4, 1.5, 2.8), new T.MeshStandardMaterial({ color: 0x1d6b6a, roughness: 0.4, emissive: 0x0e3a3a, emissiveIntensity: 0.6 })); cab.position.set(-0.6, 1.0, 0); G.add(cab);
       const rf = new T.Mesh(new T.BoxGeometry(6.2, 0.14, 3.2), new T.MeshStandardMaterial({ color: 0xe8e4da, roughness: 0.5 })); rf.position.set(-0.6, 1.85, 0); G.add(rf);
       const wl = []; for (let k = 0; k < 6; k++) wl.push(-3 + k * 0.95, 1.1, 1.42, -3 + k * 0.95, 1.1, -1.42); const p = glowPoints(wl, 0.9, G, 't7-taxi-win'); if (p) p.material.color.setHex(0xffe0a8);
-      circ(7.2, 114, 5.8, 3, -3);
+      obs(5.2, 9.2, 108.4, 119.6, 3, -3); OBS[OBS.length - 1].nt = 1; circ(7.2, 114, 5.8, 3, -3); CIRC[CIRC.length - 1].nt = 1; // (2026-12-15) 둥근 막힘(반지름 5.8)이 데크 동쪽 2m를 막던 것 → 걷기는 배 모양 상자, 예전 원은 나무 배치용으로만 남김
       TICKS.push((t) => { G.position.y = lvl + 0.1 + Math.sin(t * 0.8) * 0.06; G.rotation.z = Math.sin(t * 0.6) * 0.012; });
       // (2026-12-17 태현님 요청) 선착장 표지판은 광장 표지판 자리(-5.2, 104.6)로 옮김 · 여기 있던 것은 없앰
       infoBox('jetty', 0, 1.5, 110, 8, 3, 26);
@@ -7688,12 +7719,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     sun = new T.DirectionalLight(0xb8c8f0, 0.32); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
     const sc = sun.shadow.camera; sc.left = -48; sc.right = 48; sc.top = 48; sc.bottom = -48; sc.near = 10; sc.far = 400; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
     scene.add(sun, sun.target); placeSun(0, 0);
-    try { const es = new T.Scene(); const ek = sk.clone(); ek.material = sk.material.clone(); ek.material.uniforms.boost.value = 1.0; es.add(ek); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme7] env', e); }
+    try { const es = new T.Scene(); const ek = sk.clone(); ek.material = sk.material.clone(); ek.material.uniforms.boost.value = 1.0; ek.material.uniforms.stars = sk.material.uniforms.stars; ek.material.uniforms.pole = sk.material.uniforms.pole; /* (2026-12-15) 재질 복제가 아직 안 불러온 별 지도 텍스처를 복제(needsUpdate)해 "Texture marked for update but no image data" 경고 12개가 나던 것 → 원본 공유 */ es.add(ek); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme7] env', e); }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     if (nickname) { playerTag = nameSprite(() => nickname()); visitor.g.add(playerTag); }
     // 세계는 다음 틱에 지음 (로딩창이 먼저 뜨게)
-    setTimeout(() => { try { buildWorld(); } catch (e) { terrainErr = e; console.warn('[theme7] build', e); mapReady = true; } }, 30);
+    setTimeout(() => { if (disposed) return; try { buildWorld(); } catch (e) { terrainErr = e; console.warn('[theme7] build', e); mapReady = true; } }, 30);
   }
   // 빛 방향은 하늘의 해보다 조금 높게
   const LIGHT_DIR = new T.Vector3(0.48, 0.62, 0.62).normalize();
@@ -8191,8 +8222,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     }
     const cl = cell(x, z);
     for (const o of cl.o) { if (!inRect(x, z, r, o[0], o[1], o[2], o[3])) continue; if (forCam ? y > o[5] && y < o[4] : o[5] < y + 1.7 && o[4] > y + 0.45) return true; }
-    for (const c of cl.c) { if (Math.hypot(x - c[0], z - c[1]) >= c[2] + r) continue; if (forCam ? y > c[4] && y < c[3] : c[4] < y + 1.7 && c[3] > y + 0.45) return true; }
+    for (const c of cl.c) { if (c.nt || Math.hypot(x - c[0], z - c[1]) >= c[2] + r) continue; if (forCam ? y > c[4] && y < c[3] : c[4] < y + 1.7 && c[3] > y + 0.45) return true; }
     if (forCam) return y < surfaceAt(x, z) + 0.2;
+    for (const b of BEDS) { // 화단 띠 (길 · 정자 입구 틈은 비움)
+      if (x < b.bb[0] || x > b.bb[1] || z < b.bb[2] || z > b.bb[3] || y > b.y + 0.4) continue;
+      const dx = x - b.X, dz = (z - b.Z) / b.EZ, rr = Math.hypot(dx, dz), pd = r * 0.7; if (rr < b.r0 - pd || rr > b.r1 + pd) continue;
+      const TAU = Math.PI * 2, N = b.inc.length, ix = (q) => Math.floor((((q % TAU) + TAU) % TAU) / TAU * N) % N, a = Math.atan2(dz, dx), da = pd / Math.max(1, rr);
+      if (b.inc[ix(a)] || b.inc[ix(a + da)] || b.inc[ix(a - da)]) return true;
+    }
     if (inWater(x, z) && !onPass(x, z)) return true;
     if (HOLES.some((h) => x > h.x0 - r && x < h.x1 + r && z > h.z0 - r && z < h.z1 + r) && !onPass(x, z)) return true;
     return false;
@@ -8216,13 +8253,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (x > 42 && x < 76 && z > -81 && z < -51) return 'museum';
     // 2026-12-13 실제 명소 축소판
     if (Math.hypot(x - 68, z + 98) < 11) return 'merlion';
-    if (Math.hypot(x - LMK.jewel.x, z - LMK.jewel.z) < LMK.jewel.R + 7) return 'jewel';
-    if (Math.hypot(x - LMK.car.a[0], z - LMK.car.a[1]) < 9) return 'sentosa';
+    // (2026-12-15 점검 수정) 순간이동 자리 · 앞마당에서도 그 명소 이름이 뜨게 범위를 넓힘 (실내 폭포 돔 · 센토사 · 호텔 · 모스크)
+    if (Math.hypot(x - LMK.jewel.x, z - LMK.jewel.z) < LMK.jewel.R + 10) return 'jewel';
+    if (Math.hypot(x - LMK.car.a[0], z - LMK.car.a[1]) < 11.5) return 'sentosa';
     if (x > -68 && x < -34 && z > 72 && z < 92) return 'quay';
     if (x > -88 && x < -52 && z > 42 && z < 72) return 'raffles';
     if (Math.hypot(x - 76, z + 15) < 16) return 'temple';
     if (x > -77 && x < -52 && z > -83 && z < -64) return 'haji';
-    if (x > -80 && x < -50 && z > -66 && z < -44) return 'mosque';
+    if (x > -80 && x < -42 && z > -66 && z < -44) return 'mosque';
     if (Math.abs(lx) < 23 && lz > -23 && lz < 46) return 'front';
     if (Math.hypot(x - SGL.cloud.x, z - SGL.cloud.z) < SGL.cloud.R + 14) return 'onsen';
     if (Math.hypot(x - SGL.lotus.x, z - SGL.lotus.z) < 18) return 'kinkaku';
@@ -8246,7 +8284,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   let selected = null;
   function markSeat(n) { if (!selMarker || !n) return; glowSel = n; glassPaint(performance.now() / 1000); selMarker.position.set(n.lx + n.fx * (NICHE.D + 0.02), n.y, n.lz + n.fz * (NICHE.D + 0.02)); selMarker.rotation.y = n.ry; selMarker.visible = true; }
   function pick(clientX, clientY) {
-    if (!active || !camera || !mapReady) return false;
+    if (disposed || !active || !camera || !mapReady) return false;
     const rect = cv.getBoundingClientRect();
     ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
@@ -8282,12 +8320,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
 
   // ---------- 켜기 · 끄기 · 준비 ----------
   function setActive(on) {
+    if (disposed) return; // (2026-12-15) 해제 뒤에는 아무것도 안 함
     if (on && !built) build();
     if (on && !active) {
       saved = getLook(); camInit = false;
       if (mapReady && !terrainErr) { const sp = SINGAPORE_SPOTS[0]; player.x = sp.x; player.z = sp.z; player.y = surfaceAt(sp.x, sp.z); setLook(Math.atan2(-(sp.look[0] - sp.x), -(sp.look[1] - sp.z)), 0); }
       else setLook(Math.atan2(-14, 11.5), 0);
-      if (playerTag && nickname) playerTag.userData.setText(nickname());
+      if (playerTag && nickname) playerTag.userData.setText(nickname); // (2026-12-15) 함수 그대로 넘김: 언어를 바꾸면 이름표도 다시 그림
       prevR = { enabled: renderer.shadowMap.enabled, type: renderer.shadowMap.type, tm: renderer.toneMapping, exp: renderer.toneMappingExposure };
       renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85;
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
@@ -8309,6 +8348,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return { f, ready: built && mapReady && iDone >= lmPend, items: [iDone, lmPend], models: [mapReady ? 1 : 0, 1] };
   }
   async function whenReady(onProgress = () => {}, maxMs = 45000) {
+    if (disposed) return;
     if (!built) build();
     const t0 = performance.now(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
     holdRender = true;
@@ -8343,7 +8383,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return g;
   }
   async function refreshShowcase(force) {
-    if (showBusy || !showSlots.length) return null;
+    if (disposed || showBusy || !showSlots.length) return null;
     const now = performance.now(); if (!force && now - showLast < 15000) return null;
     showLast = now; showBusy = true;
     try {
@@ -8363,8 +8403,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     } catch (e) { console.warn('[theme7] showcase', e?.message || e); return null; }
     finally { showBusy = false; }
   }
-  window.addEventListener('petstarway-account-ready', () => { showKey = null; showLast = 0; });
-  window.addEventListener('petstarway-account-clear', () => { showKey = null; showClear(); });
+  const onAcctReady = () => { showKey = null; showLast = 0; }, onAcctClear = () => { showKey = null; showClear(); }; // (2026-12-15) dispose() 에서 해제하려고 이름 붙임
+  window.addEventListener('petstarway-account-ready', onAcctReady);
+  window.addEventListener('petstarway-account-clear', onAcctClear);
   function showTick() {
     if (roomIn === 'shop' && !ovRoom) {
       if (!showNear) { showNear = true; refreshShowcase(true).then((n) => { if (n === 0 && !showHinted) { showHinted = true; notify(MSG.showHint[langIdx()] || MSG.showHint[0]); } }); }
@@ -8381,7 +8422,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (!facBar && id) {
       const st = document.createElement('style');
       st.textContent = '#t6FacBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:30;display:flex;gap:8px}#t6FacBar[hidden]{display:none}#t6FacBar button{padding:9px 16px;border-radius:999px;border:1px solid #9fe0c8;background:#9fe0c8;color:#0f3a30;font:600 13px/1.2 "Pretendard",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(30,10,10,.35)}';
-      document.head.append(st);
+      document.head.append(st); DOM_ADDED.push(st);
       facBar = document.createElement('div'); facBar.id = 't6FacBar'; facBar.hidden = true; facBar.innerHTML = '<button type="button"></button>';
       facBar.addEventListener('click', (e) => { e.stopPropagation(); const f = facBar.dataset.id; if (f === 'wheel') wheelRide(); else if (f === 'wheelOff') wheelOff(); else if (f === 'deskIn' || f === 'shopIn') enterRoom(f.slice(0, 4)); else if (f) onFacility(f); });
       document.body.append(facBar);
@@ -8447,7 +8488,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (roomBar) return roomBar;
     const st = document.createElement('style');
     st.textContent = '#t7RoomBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:30;display:none;gap:8px}#t7RoomBar.is-on{display:flex}#t7RoomBar button{padding:9px 16px;border-radius:999px;border:1px solid #9fe0c8;background:#9fe0c8;color:#0f3a30;font:600 13px/1.2 "Pretendard",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(30,10,10,.35);white-space:nowrap}#t7RoomBar button[data-act=exit]{background:rgba(18,28,40,.86);color:#fff;border-color:rgba(255,255,255,.35)}@media (max-width:700px){#t7RoomBar{top:auto;bottom:205px}}';
-    document.head.append(st);
+    document.head.append(st); DOM_ADDED.push(st);
     roomBar = document.createElement('div'); roomBar.id = 't7RoomBar';
     roomBar.innerHTML = '<button type="button" data-act="main"></button><button type="button" data-act="exit"></button>';
     roomBar.addEventListener('click', (e) => { e.stopPropagation(); const a = e.target.closest('button')?.dataset.act; if (a === 'exit') exitRoom(); else if (a === 'main' && roomIn) onFacility(roomIn); });
@@ -8888,7 +8929,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     renderer.getDrawingBufferSize(holeRes); holeU.uHoleRes.value.copy(holeRes);
   }
   function render(dt, now) {
-    if (!built || holdRender) return;
+    if (disposed || !built || holdRender) return;
     if (!mapReady) { renderer.render(scene, camera); return; }
     dt = Math.min(dt, 0.1);
     const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
@@ -8916,12 +8957,17 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
       { const full = back; let ok = 0.6; for (let d = 0.6; d <= full + 1e-6; d += 0.1) { const q = d / full; const x = player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, z = player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q; if (blocked(x, z, player.y + h0, true)) break; ok = d; }
         camBack = !camInit || ok < camBack ? ok : camBack + (ok - camBack) * (1 - Math.exp(-dt * 3.5)); back = camBack; }
       if (playerTag) playerTag.visible = back > 1.5 && !seatCam && !roomIn; // 자리 앞에서는 이름표가 칸을 가리지 않게
-      const lift = Math.max(0, (2.2 - back) * 0.35);
+      // (2026-12-15 점검 수정) 난간 · 계단 · 기둥에 막혀 카메라가 0.6m까지 당겨지면 캐릭터가 화면 아래로 빠지던 것:
+      // 가까울수록(nearK → 1) 조금 더 높이 올리고, 바라보는 점을 캐릭터 바로 앞 발밑 쪽으로 내려 캐릭터가 화면 안에 남게 함
+      const nearK = seatCam || roomIn ? 0 : 1 - T.MathUtils.smoothstep(back, 0.6, 1.9);
+      let lift = Math.max(0, (2.2 - back) * 0.35) + nearK * 0.3;
+      if (nearK > 0 && blocked(player.x + Math.sin(yaw) * back, player.z + Math.cos(yaw) * back, player.y + h0 + lift, true)) lift -= nearK * 0.3;
       const want = new T.Vector3(player.x + Math.sin(yaw) * back + Math.cos(yaw) * side * (back / 3.725), player.y + h0 + lift, player.z + Math.cos(yaw) * back - Math.sin(yaw) * side * (back / 3.725));
       if (!camInit) { camPos.copy(want); camInit = true; }
       camPos.lerp(want, 1 - Math.exp(-Math.min(0.1, dt) * 24));
       camera.position.copy(camPos);
-      const lx = player.x - Math.sin(yaw) * 2.4, ly = player.y + 0.59 + Math.sin(Math.min(pitch, 0.22)) * 5, lz = player.z - Math.cos(yaw) * 2.4;
+      const lx0 = player.x - Math.sin(yaw) * 2.4, ly0 = player.y + 0.59 + Math.sin(Math.min(pitch, 0.22)) * 5, lz0 = player.z - Math.cos(yaw) * 2.4;
+      const lx = lx0 + (player.x - Math.sin(yaw) * 0.6 - lx0) * nearK, ly = ly0 + (player.y + 0.35 - ly0) * nearK, lz = lz0 + (player.z - Math.cos(yaw) * 0.6 - lz0) * nearK;
       const up = T.MathUtils.smoothstep(pitch, 0.22, 0.96);
       if (up > 0) { const el = 0.25 + up * 1.15, fx = -Math.sin(yaw), fz = -Math.cos(yaw); const sx = camPos.x + fx * Math.cos(el) * 12, sy = camPos.y + Math.sin(el) * 12, sz = camPos.z + fz * Math.cos(el) * 12; camera.lookAt(lx + (sx - lx) * up, ly + (sy - ly) * up, lz + (sz - lz) * up); }
       else camera.lookAt(lx, ly, lz);
@@ -8969,7 +9015,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
   }
 
   function goSpot(id) {
-    const s = SINGAPORE_SPOTS.find((q) => q.id === id); if (!s || s.x == null) return false;
+    const s = SINGAPORE_SPOTS.find((q) => q.id === id); if (disposed || !s || s.x == null) return false;
     if (!built) build();
     if ((id === 'desk' || id === 'shop') && mapReady) return enterRoom(id, true);
     if (roomIn) exitRoom(true);
@@ -9022,7 +9068,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
   const W3 = (lx, y, lz) => { const [x, z] = fWorld(lx, lz); return [x, LAY.FY + y, z]; };
   const WALL_VIEW = { W: [-1, 0], N: [0, -1], E: [1, 0], S: [0, 1] };
   function deskView(v, opt = {}) {
-    if (!built || !mapReady || !FG) return false;
+    if (disposed || !built || !mapReady || !FG) return false;
     if (v && SGT.ride) wheelOff(true);
     if (opt.onPick) ovPick = opt.onPick; if (opt.inset) ovInset = opt.inset;
     if (v) roomShowOutside(true);
@@ -9062,6 +9108,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
   }
   function seatList() { return NICHES.map((n) => ({ id: n.id, wall: n.wall, col: n.col, row: n.row, bay: n.bay, c: n.c })); }
   function goSeat(id) {
+    if (disposed) return false;
     if (keepFl) keepSet(0);
     const n = NICHES.find((q) => q.id === id); if (!n) return false;
     deskView(null); if (roomIn) exitRoom(true);
@@ -9109,12 +9156,43 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     setLook(best[2], best[3]); visitor?.restoreState?.({ heading: best[2] + Math.PI, phase: 0 }, player); // 캐릭터도 자리 쪽을 봄
     markSeat(n); return true;
   }
-  function topView(on) { if (!built) return; if (on) { camera.position.set(0, 520, -8); camera.up.set(0, 0, -1); camera.lookAt(0, 0, -8); } else camera.up.set(0, 1, 0); }
+  // (2026-12-15 H4 메모리 정리) 테마7을 떠날 때 공통 흐름(leaveSg)에서 호출: 씬의 geometry · material · texture · 그림자맵 · 렌더 타깃 해제,
+  // 엔진이 붙인 DOM(위쪽 버튼 · 실내 버튼 · 계단 어둠 · 그림 크게 보기 · 스타일) 제거, window 리스너 해제. 이후 setActive · render 등은 아무것도 안 함.
+  // 다시 들어오려면 createSingaporeGarden 을 새로 만들어야 함.
+  function dispose() {
+    if (disposed) return;
+    try { if (active) setActive(false); } catch (e) { console.warn('[theme7] dispose leave', e); }
+    disposed = true; active = false; holdRender = true; mapReady = false;
+    window.removeEventListener('petstarway-account-ready', onAcctReady); window.removeEventListener('petstarway-account-clear', onAcctClear);
+    for (const el of [facBar, roomBar, keepFade, keepZoomEl, ...DOM_ADDED]) try { el?.remove(); } catch (e) { void e; }
+    facBar = roomBar = keepFade = keepZoomEl = null; DOM_ADDED.length = 0;
+    document.body.classList.remove('lh-theme7-on');
+    const texs = new Set(), mats = new Set(), geos = new Set();
+    const addTex = (v) => { if (v && v.isTexture) texs.add(v); };
+    const addMat = (m) => { if (!m || !m.isMaterial || mats.has(m)) return; mats.add(m); for (const k in m) addTex(m[k]); if (m.uniforms) for (const u of Object.values(m.uniforms)) { const v = u && u.value; if (Array.isArray(v)) v.forEach(addTex); else addTex(v); } };
+    try {
+      if (scene) {
+        scene.traverse((o) => { if (o.geometry) geos.add(o.geometry); if (o.material) [].concat(o.material).forEach(addMat); if (o.isLight) { try { o.shadow?.map?.dispose(); o.dispose?.(); } catch (e) { void e; } } if (o.isInstancedMesh) o.dispose?.(); });
+        addTex(scene.environment); addTex(scene.background);
+      }
+      for (const m of Object.values(M)) addMat(m);
+      for (const g of geos) try { g.dispose(); } catch (e) { void e; }
+      for (const m of mats) try { m.dispose(); } catch (e) { void e; }
+      for (const t of texs) try { t.dispose(); } catch (e) { void e; }
+      for (const rt of RTS) try { rt.dispose(); } catch (e) { void e; }
+      RTS.length = 0;
+      if (scene) { scene.environment = null; scene.clear(); }
+    } catch (e) { console.warn('[theme7] dispose', e); }
+    try { orinAC?.close?.(); } catch (e) { void e; }
+    LANG_REDRAW.length = 0; TICKS.length = 0; pickables.length = 0; roomHits.length = 0; CULL.list = []; CULL.small = [];
+    visitor = null; playerTag = null; showRoot = null; selected = null;
+  }
+  function topView(on) { if (!built || disposed) return; if (on) { camera.position.set(0, 520, -8); camera.up.set(0, 0, -1); camera.lookAt(0, 0, -8); } else camera.up.set(0, 1, 0); }
 
   return {
     get active() { return active; }, get keepFloor() { return keepFl; }, keepGo: (d) => keepGo(d), keepSet: (f) => keepSet(f), setActive, whenReady, spots: SINGAPORE_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: LAY, surfaceAt, blocked, topView, deskView, seatList, goSeat,
     refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; },
-    renderOnly: () => { if (!built) return; skyFollow(performance.now() * 0.001); renderer.render(scene, camera); }, get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
+    renderOnly: () => { if (!built || disposed) return; skyFollow(performance.now() * 0.001); renderer.render(scene, camera); }, dispose, get disposed() { return disposed; }, get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
     zoneAt, floorAt: surfaceAt, enterRoom, exitRoom, get room() { return roomIn; }, ROOMS,
     debug: () => ({ ver: C.ver, towers: LAY.towers.length, FY: LAY.FY, F: [LAY.FX, LAY.FZ, LAY.fYaw], trees: LAY.treeCount, city: LAY.cityCount || 0, snow: AMB.S.length, lotus: LAY.lotus, lotusFlowers: LAY.lotusFlowers, boats: AMB.boats.length, petals: AMB.P.length, fireflies: AMB.F.length, niches: NICHES.length, slots: showSlots.length, obs: OBS.length, circ: CIRC.length, floors: FLOORS.length, water: WATER.length }),
   };

@@ -5,7 +5,7 @@ import {readRegistrationIntent,saveRegistrationIntent,clearRegistrationIntent} f
 import {safeReturnPath,readLoginDiagnostic,recordLoginDiagnostic,loginFailureMessage} from './account-auth.js';
 import {localRecords,saveDemo,CONNECTION_MESSAGE,client,login,logout,completeLocalDbLogin,occupancy,connection,development} from './local-demo.js';
 import {validateRegistration} from './registration-validation.js';
-import {loginSheetMarkup,makeLoginSheet,setProviderButtonState} from './login-sheet.js';
+import {loginSheetMarkup,makeLoginSheet,setProviderButtonState,loginSheetDescription} from './login-sheet.js';
 import {mountLocalDbAuth} from './local-db-auth-ui.js';
 import {requestId} from './request-id.js';
 import {savePetVideo,loadPetVideo,deletePetVideo} from './starlight-pet-albums.js';
@@ -52,7 +52,7 @@ export function makeDemoFlow({layout,profile,focusSlot,visitOwnedSeat,refresh,ch
   const u=new URL(location.href);u.searchParams.delete('mine');u.searchParams.delete('login');if(s)u.searchParams.set('slot',s.id);
   const previous=readRegistrationIntent(sessionStorage);
   saveRegistrationIntent(sessionStorage,{slotId:s?.id||null,action,returnTo:safeReturnPath(u.pathname+u.search+u.hash),navigation:previous?.navigation||captureNavigation()});
-  closeOtherDialogs();authStatus.textContent=message;authStatus.hidden=!message;sheet.open();
+  closeOtherDialogs();authStatus.textContent=message;authStatus.hidden=!message;sheet.open({description:loginSheetDescription(action)});
  }
  let loginPending=false,navigatingAway=false;
  const syncProviderButtons=busy=>{for(const b of authDialog.querySelectorAll('[data-provider]'))setProviderButtonState(b,busy,connection.loginProviders||{});};

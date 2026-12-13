@@ -53,9 +53,12 @@ export async function logout({switchAccount=false}={}){
 window.addEventListener('storage',e=>{if(e.key==='petstarway.logoutNotice'&&e.newValue){clearSession(sessionStorage);client.identity(null);sessionStorage.removeItem('petstarway.v012.registrationDraft');sessionStorage.removeItem('petstarway.v012.pending');window.dispatchEvent(new Event('petstarway-account-ready'));}});
 export async function refreshOccupancy(){if(poller)await poller.refresh();}
 export async function testOccupancyFailure(){throw Error('서버 연결 끊김 검수는 별도 자동 시험에서 수행합니다.');}
+// (2026-12-15 점검) 창 포커스마다 다시 확인할 때, 계정·자리 기록이 실제로 바뀌었는지 비교 → 바뀐 때만 '새로 불러왔습니다' 알림
+function accountSignature(){try{return (client.sub||'')+'|'+[...client.records].map(([k,v])=>k+':'+(v?.owner?1:0)+':'+(v?.updatedAt||v?.version||v?.photo||'')).sort().join(',');}catch{return String(Math.random());}}
 export function revalidateAccount(){
  if(loginRedirecting)return;
  if(deployment.mode==='disconnected'||!poller||deployment.mode==='cognito'&&!readSession(sessionStorage)){if(client.sub)client.identity(null);return;}
  if(authRefresh)return authRefresh;client.verified=false;window.dispatchEvent(new Event('petstarway-account-pending'));
- authRefresh=(async()=>{try{await client.session();client.verified=false;await client.refresh();client.verified=true;}catch{client.verified=false;}finally{authRefresh=null;window.dispatchEvent(new Event('petstarway-account-ready'));}})();return authRefresh;
+ const before=accountSignature();
+ authRefresh=(async()=>{try{await client.session();client.verified=false;await client.refresh();client.verified=true;}catch{client.verified=false;}finally{authRefresh=null;window.dispatchEvent(new CustomEvent('petstarway-account-ready',{detail:{changed:accountSignature()!==before,revalidate:true}}));}})();return authRefresh;
 }

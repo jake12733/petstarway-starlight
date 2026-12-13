@@ -23,7 +23,7 @@ export function createChinaDesk({ china, notify = () => {}, openLegacyGuide = nu
   for (const ev of ['keydown', 'keyup']) el.addEventListener(ev, (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   const st = { wall: 'N', bay: 1, seat: null, view: 'all', step: 'pick', busy: false, live: false };
   let mine = new Set();
-  const seats = () => china.seatList?.() || [];
+  const seats = () => china?.seatList?.() || [];
   const isOpen = () => el.classList.contains('on');
   const inset = () => { if (!isOpen()) return null; const r = el.getBoundingClientRect(); return innerWidth <= 760 ? { b: Math.round(r.height) } : { r: Math.round(r.width + 12) }; };
   const onPick = (key) => { if (WALLS.some((w) => w.k === key)) { st.wall = key; st.bay = 1; st.seat = null; view('wall'); draw(); } else if (key === 'star') notify('⭐ 별빛 등: 별이 된 아이들의 이름을 밝히는 빛이에요.'); };
@@ -102,20 +102,34 @@ export function createChinaDesk({ china, notify = () => {}, openLegacyGuide = nu
       } finally { st.busy = false; const go = el.querySelector('[data-a="pay"]'); if (go) go.textContent = '2,900원 결제하기'; syncPay(); }
     }
   });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen() && !st.busy) close(); });
+  const onKey = (e) => { if (e.key === 'Escape' && isOpen() && !st.busy) close(); };
+  window.addEventListener('keydown', onKey);
+  // 넓은 화면(오른쪽 패널)에서 알림(#notice · 미리보기 #toast)이 패널 밑에 깔리지 않게 남은 화면 가운데로 (2026-12-15)
+  if (!document.getElementById('t5DeskNoteCss')) { const cs = document.createElement('style'); cs.id = 't5DeskNoteCss'; cs.textContent = '@media (min-width:761px){body.t5d-on #notice,body.t5d-on #toast{left:calc((100vw - var(--t5dw,0px)) / 2)!important;max-width:calc(100vw - var(--t5dw,0px) - 32px)!important}}'; document.head.append(cs); }
+  const fitNote = () => { if (!isOpen()) { document.body.classList.remove('t5d-on'); return; } const w = innerWidth > 760 ? Math.round(innerWidth - el.getBoundingClientRect().left) : 0; document.body.style.setProperty('--t5dw', (w > 0 && w < innerWidth ? w : 0) + 'px'); document.body.classList.add('t5d-on'); };
+  window.addEventListener('resize', fitNote);
   function open() {
+    if (!china) return;
     refreshMine(); st.step = 'pick'; st.seat = null;
     void liveMode().then((v) => { st.live = v; });
-    el.classList.add('on'); draw(); view('all');
+    el.classList.add('on'); draw(); view('all'); fitNote(); requestAnimationFrame(fitNote);
   }
   // 봉안당 칸을 직접 눌렀을 때: 카메라는 그대로 두고 그 칸의 등록 · 결제 화면(내 자리면 자리 카드)을 바로 엶
   function openSeat(id) {
+    if (!china) return false;
     const s = seats().find((q) => q.id === id); if (!s) return false;
     if (st.busy) return true;
     refreshMine(); void liveMode().then((v) => { st.live = v; });
     st.wall = s.wall; st.bay = s.bay; st.seat = id; st.view = 'seat'; st.step = mine.has(id) ? 'pick' : 'pay';
-    el.classList.add('on'); draw(); return true;
+    el.classList.add('on'); draw(); fitNote(); requestAnimationFrame(fitNote); return true;
   }
-  function close() { if (!isOpen()) return; el.classList.remove('on'); china.deskView(null); }
-  return { open, openSeat, close, get isOpen() { return isOpen(); } };
+  function close() { if (!isOpen()) return; el.classList.remove('on'); fitNote(); china?.deskView(null); }
+  // 해제 (2026-12-15, 테마 전환 메모리 정리): 패널 닫고 이벤트 해제 · 패널 제거 · 엔진 참조 끊기. 해제 뒤에는 createChinaDesk로 새로 만들 것
+  function destroy() {
+    try { close(); } catch (e) { void e; }
+    window.removeEventListener('keydown', onKey); window.removeEventListener('resize', fitNote);
+    document.body.classList.remove('t5d-on'); document.body.style.removeProperty('--t5dw');
+    el.remove(); china = null; mine = new Set();
+  }
+  return { open, openSeat, close, destroy, get isOpen() { return isOpen(); } };
 }

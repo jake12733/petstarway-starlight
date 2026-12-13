@@ -184,7 +184,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2 + 0.05, rr = I.r - 9 - (k % 3) * 4; const x = I.x + Math.cos(a) * rr, z = I.z + Math.sin(a) * rr; if (inPentagon(x, z, 7)) continue; { const [bs, bu] = brUV(x, z); if (bs > -2 && bs < PBR.L + 3 && Math.abs(bu) < 8) continue; if (nearWalk(x, z, 7)) continue; } if (x > P[0] - 5 && x < P[1] + 5 && z > P[2] - 5 && z < P[3] + 5) continue; U.trees.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10, 8]); }
   }
   function blocked(x, z, y, forCam = false) {
-    const r = forCam ? 0.06 : R, B = U.bounds;
+    const r = forCam ? 0.2 : R, B = U.bounds; // 카메라 반지름 0.06 → 0.2: 근평면(0.2m)이 벽을 뚫고 벽 속이 보이던 것 줄임 (2026-12-15)
     if (inPH(x, z) && z - PHL.z > PH_DIM.zEnd) { // 실내 입구 밖 = 바깥 정문 앞
       if (Math.abs(x - PHL.x) > PG_HW - r || (forCam && y > PG_H - 0.2)) return true;
       const [ox, oz] = pgOut(x, z); return blocked(ox, oz, y, forCam);
@@ -193,7 +193,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
       if (b > 0) { const [ix, iz] = pgIn(x, z); return blocked(ix, iz, y, forCam); } // 문 안쪽 = 실내 회랑 벽 기준 (비스듬히 들어가도 걸리지 않음)
       if (Math.abs(a) > PG_HW - r || (forCam && y > PG_H - 0.2)) return true;
     } }
-    if (inPH(x, z)) return forCam ? !phRoom(x - PHL.x, z - PHL.z, 0.15) || y > PH_DIM.ch - 0.3 && Math.abs(x - PHL.x) < 5 && z - PHL.z > PH_DIM.cz + PH_DIM.a : !phWalk(x - PHL.x, z - PHL.z, r);
+    if (inPH(x, z)) return forCam ? !phRoom(x - PHL.x, z - PHL.z, 0.2) || y > PH_DIM.ch - 0.3 && Math.abs(x - PHL.x) < 5 && z - PHL.z > PH_DIM.cz + PH_DIM.a : !phWalk(x - PHL.x, z - PHL.z, r);
     { // 다리: 가운데는 걸을 수 있고, 난간 · 기둥은 막힘. 카메라는 다리 옆 바다 위도 허용
       const [s, u] = brUV(x, z), au = Math.abs(u);
       if (s > -2.2 && s < PBR.L1 + 0.6) {
@@ -209,7 +209,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     const N = U.neCluster; if (inRect(x, z, r, N.x0, N.x1, N.z0, N.z1)) return true;
     // 백악관: 바깥벽 안쪽은 홀 · 문 통로만
     if (inRect(x, z, r, F.x0, F.x1, F.zB, F.zF)) {
-      if (inHall(x, z, r)) {
+      if (inHall(x, z, r) && (!forCam || Math.abs(x) < H.x1 - 0.45)) { // 카메라: 동·서쪽 벽은 창틀 · 벽기둥이 0.4~0.6m 튀어나와 있어 0.45m 띄움 (2026-12-15)
         if (inRect(x, z, r, U.stairs[0], U.stairs[1], U.stairs[2], U.stairs[3])) return true;
         if (!forCam) for (const b of hallRects) if (inRect(x, z, r, b[0], b[1], b[2], b[3])) return true;
         return false;
@@ -420,6 +420,8 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const NEON = ['#ff5fa8', '#5fd6ff', '#ffd45f', '#b98bff', '#6dffb5', '#ff8a5f'];
   function paw(g, x, y, s, col) { g.fillStyle = col; g.beginPath(); g.ellipse(x, y + s * 0.25, s * 0.42, s * 0.34, 0, 0, Math.PI * 2); g.fill(); for (const [dx, dy] of [[-0.42, -0.2], [-0.15, -0.45], [0.15, -0.45], [0.42, -0.2]]) { g.beginPath(); g.ellipse(x + dx * s, y + dy * s, s * 0.14, s * 0.18, 0, 0, Math.PI * 2); g.fill(); } }
   function heart(g, x, y, s, col, stroke) { g.beginPath(); g.moveTo(x, y + s * 0.35); g.bezierCurveTo(x - s * 0.9, y - s * 0.25, x - s * 0.35, y - s * 0.85, x, y - s * 0.35); g.bezierCurveTo(x + s * 0.35, y - s * 0.85, x + s * 0.9, y - s * 0.25, x, y + s * 0.35); if (stroke) { g.strokeStyle = col; g.stroke(); } else { g.fillStyle = col; g.fill(); } }
+  // 실제 국기(성조기) 대신 쓰는 무늬 없는 깃발: 짙은 보랏빛 단색 + 가운데 금빛 별 하나. 글자 · 줄무늬 없음. 빨강+노란 별은 베트남 국기처럼 보여서 보라로 (2026-12-15 점검 R3)
+  function plainFlag(g, w, h) { g.fillStyle = '#43306e'; g.fillRect(0, 0, w, h); star(g, w / 2, h / 2, h * 0.3, '#e3bf62'); }
   function star(g, x, y, s, col) { g.fillStyle = col; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s * 0.42 : s; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.fill(); }
   function cat(g, x, y, s, col, stroke) { g.beginPath(); g.moveTo(x - s * 0.3, y + s * 0.5); g.quadraticCurveTo(x - s * 0.45, y - s * 0.05, x - s * 0.22, y - s * 0.25); g.lineTo(x - s * 0.3, y - s * 0.55); g.lineTo(x - s * 0.08, y - s * 0.36); g.lineTo(x + s * 0.08, y - s * 0.36); g.lineTo(x + s * 0.3, y - s * 0.55); g.lineTo(x + s * 0.22, y - s * 0.25); g.quadraticCurveTo(x + s * 0.45, y - s * 0.05, x + s * 0.3, y + s * 0.5); g.closePath(); g.moveTo(x + s * 0.3, y + s * 0.45); g.quadraticCurveTo(x + s * 0.75, y + s * 0.4, x + s * 0.6, y); if (stroke) { g.strokeStyle = col; g.stroke(); } else { g.fillStyle = col; g.fill(); } }
   function dog(g, x, y, s, col) { g.fillStyle = col; g.beginPath(); g.ellipse(x, y + s * 0.1, s * 0.5, s * 0.24, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(x + s * 0.48, y - s * 0.18, s * 0.2, s * 0.17, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(x + s * 0.38, y - s * 0.24, s * 0.08, s * 0.16, -0.5, 0, Math.PI * 2); g.fill(); for (const dx of [-0.35, -0.15, 0.2, 0.38]) g.fillRect(x + dx * s - s * 0.05, y + s * 0.2, s * 0.1, s * 0.34); g.beginPath(); g.moveTo(x - s * 0.48, y); g.quadraticCurveTo(x - s * 0.75, y - s * 0.2, x - s * 0.7, y - s * 0.4); g.lineWidth = s * 0.07; g.strokeStyle = col; g.stroke(); }
@@ -681,7 +683,8 @@ const SIGNS = {
 
   // 언어 바꾸면: 그림 광고 전광판은 전부 다시 그리기 표시 + 명패 · 간판 · 이름표 즉시 다시 그림 (2026-12-09)
   const relang = () => { for (const o of ledStatic) o.dirty = true; for (const f of LANG_REDRAW) { try { f(); } catch (e) {} } };
-  if (typeof window !== 'undefined') window.addEventListener('petstarway-lang-change', () => setTimeout(relang, 30));
+  const onLang = () => setTimeout(relang, 30); // dispose()에서 떼려고 이름 붙인 처리 함수 (2026-12-15)
+  if (typeof window !== 'undefined') window.addEventListener('petstarway-lang-change', onLang);
 
   // ---------- 추모 칸 (기념관 안 벽) ----------
   function nicheTex() {
@@ -854,8 +857,10 @@ const SIGNS = {
     for (let i = 0; i < k; i++) { const s = showSlots[i], P = new T.Group(); P.position.set(s.x, s.y, s.z); P.rotation.y = s.ry; P.scale.setScalar(s.max / 0.46); toyMaker(P, i % 6, 0, 0, 0, i); root.add(P); }
     return k;
   }
-  window.addEventListener('petstarway-account-ready', () => { if (showKey !== 'demo') { showKey = null; showLast = 0; } });
-  window.addEventListener('petstarway-account-clear', () => { if (showKey !== 'demo') { showKey = null; showClear(); } });
+  const onAcctReady = () => { if (showKey !== 'demo') { showKey = null; showLast = 0; } };
+  const onAcctClear = () => { if (showKey !== 'demo') { showKey = null; showClear(); } };
+  window.addEventListener('petstarway-account-ready', onAcctReady);
+  window.addEventListener('petstarway-account-clear', onAcctClear);
   function showTick() {
     if (facKey.startsWith('shop')) {
       if (!showNear) { showNear = true; refreshShowcase(true).then((n) => { if (n === 0 && !showHinted) { showHinted = true; notify(SHOW_HINT[langIdx()] || SHOW_HINT[0]); } }); }
@@ -1133,8 +1138,8 @@ const SIGNS = {
       for (const x of [-16.8, 16.8]) { console2(G, x, 0, x < 0 ? 'b09' : 'b13'); solid(G, x - 0.9, x + 0.9, 0, 0.55); }
       for (const x of [-21.3, 21.3]) { palm(G, x, 0.75); solid(G, x - 0.4, x + 0.4, 0.35, 1.15); }
     }
-    // -- 계단 양옆 깃발 (성조기 · PetStarway 깃발) --
-    { const usT = canvasTex(380, 200, (g, w, h) => { for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#b22234'; g.fillRect(0, i * h / 13, w, h / 13 + 1); } g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, w * 0.4, h * 7 / 13); g.fillStyle = '#fff'; for (let r = 0; r < 9; r++) for (let c = 0; c < (r % 2 ? 5 : 6); c++) star(g, (c * 2 + (r % 2 ? 2 : 1)) * w * 0.4 / 12, (r + 1) * h * 7 / 13 / 10, 4.5, '#fff'); });
+    // -- 계단 양옆 깃발 (금빛 별 깃발 · PetStarway 깃발). 실제 성조기는 뺌 (2026-12-15 R3) --
+    { const usT = canvasTex(380, 200, plainFlag);
       const psT = canvasTex(380, 200, (g, w, h) => { g.fillStyle = '#172650'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d9b45a'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); star(g, w / 2, h / 2 - 8, 58, '#e3bf62'); paw(g, w / 2, h / 2 - 4, 24, '#172650'); g.fillStyle = '#f2d58e'; g.font = '700 22px Georgia, serif'; g.textAlign = 'center'; g.fillText('PETSTARWAY', w / 2, h - 26); });
       const flagGeo = () => { const g = new T.PlaneGeometry(1.35, 0.85, 18, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) + 0.675, y = p.getY(i); p.setZ(i, Math.sin(x * 5.2) * 0.07 * (x / 1.35)); p.setY(i, y - x * x * 0.28); } g.translate(0.675, 0, 0); g.computeVertexNormals(); return g; };
       for (const [sx, tx] of [[-1, usT], [1, psT]]) { const x = sx * 6.3, z = -40.3;
@@ -1923,7 +1928,7 @@ const SIGNS = {
       mesh.castShadow = false; mesh.receiveShadow = false; scene.add(mesh);
     }
   }
-  // 지붕 위 성조기 (실제 백악관처럼). 캔버스로 그린 깃발을 바람에 흔들리게
+  // 지붕 위 깃발 (실제 국기 대신 금빛 별 하나 단색 깃발, 2026-12-15). 캔버스로 그린 깃발을 바람에 흔들리게
   // 2026-12-11 태현님 요청: 성조기를 전광판 크기(가로 약 22m · 세로 11.6m, 전광판 15~20m급)로 키움. 깃대도 30m로
   let flagGeo = null, flagBase = null;
   const FW = 22, FH = 11.6;
@@ -1932,12 +1937,7 @@ const SIGNS = {
     const pole = new T.Mesh(new T.CylinderGeometry(0.22, 0.38, PH, 12), new T.MeshStandardMaterial({ color: 0xdedede, metalness: 0.7, roughness: 0.35 }));
     pole.position.set(px, roofY + PH / 2, fz); pole.castShadow = true; scene.add(pole);
     const knob = new T.Mesh(new T.SphereGeometry(0.55, 14, 10), M.M_gold); knob.position.set(px, roofY + PH + 0.2, fz); scene.add(knob);
-    const tex = canvasTex(1024, 540, (g, w, h) => {
-      for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#b22234'; g.fillRect(0, i * h / 13, w, h / 13 + 1); }
-      const cw = w * 0.4, ch = h * 7 / 13; g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, cw, ch);
-      g.fillStyle = '#ffffff';
-      for (let r = 0; r < 9; r++) { const n = r % 2 ? 5 : 6; for (let k = 0; k < n; k++) { const x = cw * ((k + (r % 2 ? 1 : 0.5)) / 6), y = ch * (r + 1) / 10; star(g, x, y, 11, '#ffffff'); } }
-    });
+    const tex = canvasTex(1024, 540, plainFlag); // 실제 성조기 대신 금빛 별 하나 단색 깃발 (2026-12-15 R3)
     tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping; tex.repeat.set(1, 1); tex.anisotropy = 4;
     flagGeo = new T.PlaneGeometry(FW, FH, 40, 16); flagGeo.translate(FW / 2, 0, 0);
     flagBase = flagGeo.attributes.position.array.slice();
@@ -2145,11 +2145,7 @@ const SIGNS = {
       star(g, w / 2, 112, 36, '#e8c56a'); g.fillStyle = '#e8c56a'; g.font = '700 17px Georgia, serif'; g.textAlign = 'center'; g.fillText('PetStarway', w / 2, 196);
       g.fillStyle = 'rgba(232,197,106,.7)'; phSilhouette(g, 'paw', w / 2, 240); 
     });
-    const usFlag = canvasTex(380, 200, (g, w, h) => {
-      for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#b22234'; g.fillRect(0, i * h / 13, w, h / 13 + 1); }
-      const cw = w * 0.4, ch = h * 7 / 13; g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, cw, ch);
-      for (let r = 0; r < 9; r++) { const n = r % 2 ? 5 : 6; for (let k = 0; k < n; k++) star(g, cw * ((k + (r % 2 ? 1 : 0.5)) / 6), ch * (r + 1) / 10, 4.2, '#ffffff'); }
-    });
+    const usFlag = canvasTex(380, 200, plainFlag); // 실제 성조기 대신 금빛 별 하나 단색 깃발 (2026-12-15 R3)
     const psFlag = canvasTex(380, 200, (g, w, h) => {
       g.fillStyle = '#13205a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d9b25a'; g.lineWidth = 8; g.strokeRect(6, 6, w - 12, h - 12);
       star(g, 90, h / 2, 58, '#e8c56a'); g.fillStyle = '#f3e3b5'; g.font = '700 38px Georgia, serif'; g.textBaseline = 'middle'; g.fillText('PetStarway', 160, h / 2);
@@ -2486,7 +2482,7 @@ const SIGNS = {
       cyl(0.05, 0.16, 1.0, MM.brass, x, 0.5, z, 16); cyl(0.14, 0.1, 0.06, MM.brass, x, 1.02, z, 18);
       { const q = (i * 0.618 + 0.13) % 1; phCandles.push({ p: [x, 1.05, z], r: 0.056 + q * 0.008, h: 0.25 + q * 0.09, col: i % 2 ? 0xf1e4c8 : 0xe9d8b8, fk: 1.2, pool: [0.018, 0.75, 0.22] }); }
     }
-    // ---- 국기 두 개 (성조기 · PetStarway 별 깃발)
+    // ---- 깃발 두 개 (금빛 별 단색 깃발 · PetStarway 별 깃발). 실제 성조기는 뺌 (2026-12-15)
     PH_POLES.forEach(([x, z], i) => {
       cyl(0.045, 0.06, 4.4, MM.gold, x, 2.2, z, 10); add(new T.Mesh(new T.SphereGeometry(0.11, 10, 8), MM.gold)).position.set(x, 4.46, z); cyl(0.22, 0.3, 0.12, MM.gold, x, 0.06, z, 14);
       const g = new T.PlaneGeometry(1.9, 1.0, 16, 6); g.translate(0.95, 0, 0); const p = g.attributes.position;
@@ -2881,10 +2877,11 @@ const SIGNS = {
   }
 
   function setActive(on) {
+    if (disposed) return;
     if (on && !built) build();
     if (on && !active) {
       saved = getLook(); Object.assign(player, { x: U.spawn.x, y: 0, z: U.spawn.z }); camInit = false; setLook(U.spawn.yaw, 0);
-      if (playerTag && nickname) playerTag.userData.setText(nickname());
+      if (playerTag && nickname) playerTag.userData.setText(nickname); // 함수를 넘겨야 언어를 바꿀 때 이름표를 다시 그림 (2026-12-15)
       prevR = { enabled: renderer.shadowMap.enabled, type: renderer.shadowMap.type, tm: renderer.toneMapping, exp: renderer.toneMappingExposure };
       renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
@@ -2906,6 +2903,7 @@ const SIGNS = {
     return { f, ready: built && mapReady && mDone === ks.length && iDone >= lmPend, models: [mDone, ks.length], items: [iDone, lmPend] };
   }
   async function whenReady(onProgress = () => {}, maxMs = 45000) {
+    if (disposed) return;
     if (!built) build();
     const t0 = performance.now(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
     holdRender = true;
@@ -2953,16 +2951,21 @@ const SIGNS = {
       const yaw = input.yaw, pitch = input.pitch;
       const h0 = 1.965 + T.MathUtils.clamp(-pitch * 0.8, -0.2, 0.35);
       let back = 3.725; const side = 0.65;
-      { const full = back; let ok = 0.6; for (let d = 0.6; d <= full + 1e-6; d += 0.1) { const q = d / full; const x = player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, z = player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q; if (blocked(x, z, player.y + h0, true)) break; ok = d; }
+      // 예전엔 0.6m를 무조건 허용해서 벽에 등을 대면 카메라가 벽 · 봉안 칸 속에 들어가 화면을 가렸음(홀 동·서쪽 벽, 봉안당 1관). 0.25m부터 검사, 바로 뒤도 막히면 머리 위로 (2026-12-15)
+      { const full = back; let ok = 0; for (let d = 0.25; d <= full + 1e-6; d += 0.1) { const q = d / full; const x = player.x + Math.sin(yaw) * d + Math.cos(yaw) * side * q, z = player.z + Math.cos(yaw) * d - Math.sin(yaw) * side * q; if (blocked(x, z, player.y + h0, true)) break; ok = d; }
         // 가까워질 땐 바로, 멀어질 땐 천천히 → 기둥 · 문틀 옆을 지날 때 카메라가 앞뒤로 튀지 않음
+        if (!ok) ok = 0;
         camBack = !camInit || ok < camBack ? ok : camBack + (ok - camBack) * (1 - Math.exp(-dt * 3.5)); back = camBack; }
       if (playerTag) playerTag.visible = back > 1.5;
-      const lift = Math.max(0, (2.2 - back) * 0.35);
+      if (visitor) visitor.g.visible = back > 0.5; // 카메라가 머리에 붙을 만큼 당겨지면 캐릭터가 화면을 덮지 않게 숨김
+      // 많이 당겨지면(1.5m 아래) 내려다보던 각도를 눈높이 쪽으로 풀어 줌 → 바닥만 보이던 화면 대신 앞이 보임 (2026-12-15)
+      const nearK = T.MathUtils.smoothstep(1.5 - back, 0, 1);
+      const lift = Math.max(0, (2.2 - back) * 0.35) * (1 - nearK) - nearK * Math.max(0, h0 - (avatarHeight + 0.45));
       const want = new T.Vector3(player.x + Math.sin(yaw) * back + Math.cos(yaw) * side * (back / 3.725), player.y + h0 + lift, player.z + Math.cos(yaw) * back - Math.sin(yaw) * side * (back / 3.725));
       if (!camInit) { camPos.copy(want); camInit = true; }
       camPos.lerp(want, 1 - Math.exp(-Math.min(0.1, dt) * 24));
       camera.position.copy(camPos);
-      const lx = player.x - Math.sin(yaw) * 2.4, ly = player.y + 0.59 + Math.sin(Math.min(pitch, 0.22)) * 5, lz = player.z - Math.cos(yaw) * 2.4;
+      const lx = player.x - Math.sin(yaw) * 2.4, ly = player.y + 0.59 + nearK * (avatarHeight - 0.1 - 0.59) + Math.sin(Math.min(pitch, 0.22)) * 5, lz = player.z - Math.cos(yaw) * 2.4;
       const up = T.MathUtils.smoothstep(pitch, 0.22, 0.96);
       if (up > 0) { const el = 0.25 + up * 1.15, fx = -Math.sin(yaw), fz = -Math.cos(yaw); const sx = camPos.x + fx * Math.cos(el) * 12, sy = camPos.y + Math.sin(el) * 12, sz = camPos.z + fz * Math.cos(el) * 12; camera.lookAt(lx + (sx - lx) * up, ly + (sy - ly) * up, lz + (sz - lz) * up); }
       else camera.lookAt(lx, ly, lz);
@@ -3021,7 +3024,7 @@ const SIGNS = {
   }
 
   function goSpot(id) {
-    const s = USA_SPOTS.find((q) => q.id === id); if (!s) return false;
+    const s = USA_SPOTS.find((q) => q.id === id); if (!s || disposed) return false;
     if (!built) build();
     player.x = s.x; player.z = s.z; player.y = surfaceAt(s.x, s.z); camInit = false;
     setLook(Math.atan2(-(s.look[0] - s.x), -(s.look[1] - s.z)), 0);
@@ -3035,15 +3038,16 @@ const SIGNS = {
     shop: ['🧸 장난감 만들기', '🧸 Make a Toy', '🧸 おもちゃを作る', '🧸 制作玩具', '🧸 製作玩具', '🧸 Crear juguete', '🧸 Créer un jouet', '🧸 Spielzeug bauen', '🧸 Làm đồ chơi'],
     desk: ['💁 안내 받기', '💁 Get Help', '💁 案内を受ける', '💁 咨询服务', '💁 諮詢服務', '💁 Pedir ayuda', '💁 Demander de l’aide', '💁 Hilfe erhalten', '💁 Nhận hướng dẫn'],
   };
-  let facBar = null, facKey = '';
+  let facBar = null, facKey = '', facStyle = null;
   function facBarSet(id) {
     const k = id ? id + langIdx() : '';
     if (k === facKey) return;
     facKey = k;
     if (!facBar && id) {
       const st = document.createElement('style');
-      st.textContent = '#t4FacBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:30;display:flex;gap:8px}#t4FacBar[hidden]{display:none}#t4FacBar button{padding:9px 16px;border-radius:999px;border:1px solid #f3d9a4;background:#f3d9a4;color:#2a2d48;font:600 13px/1.2 "Pretendard",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(10,12,30,.35)}';
-      document.head.append(st);
+      // 휴대폰(760px 이하)에선 위쪽 헤더 · '별빛 숲에서 아이를 기억해요' 배지 · 장소 이름표를 가려서 아래쪽(조이스틱 · 확대 버튼 사이)으로 내림 (2026-12-15)
+      st.textContent = '#t4FacBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:30;display:flex;gap:8px}#t4FacBar[hidden]{display:none}@media (max-width:760px){#t4FacBar{top:auto;bottom:calc(96px + env(safe-area-inset-bottom,0px))}}#t4FacBar button{padding:9px 16px;border-radius:999px;border:1px solid #f3d9a4;background:#f3d9a4;color:#2a2d48;font:600 13px/1.2 "Pretendard",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(10,12,30,.35)}';
+      document.head.append(st); facStyle = st;
       facBar = document.createElement('div'); facBar.id = 't4FacBar'; facBar.hidden = true; facBar.innerHTML = '<button type="button"></button>';
       facBar.addEventListener('click', (e) => { e.stopPropagation(); const f = facBar.dataset.id; if (f) onFacility(f); });
       document.body.append(facBar);
@@ -3127,13 +3131,64 @@ const SIGNS = {
   function seatList() { return phNiches.map((n) => { const k = (n.col - 1) % 25; return { id: n.id, hall: n.hall, col: n.col, row: n.row, wall: n.col <= 25 ? 'L' : 'R', bay: Math.floor(k / 5) + 1, c: (k % 5) + 1 }; }); }
   // 고른 자리 앞으로 순간이동 (칸을 바라보게)
   function goSeat(id) {
-    const n = phNiches.find((q) => q.id === id); if (!n) return false;
+    const n = phNiches.find((q) => q.id === id); if (!n || disposed) return false;
     deskView(null);
     player.x = PHL.x + n.lx + n.fx * 2.6; player.z = PHL.z + n.lz + n.fz * 2.6; player.y = 0; camInit = false;
     setLook(Math.atan2(n.fx, n.fz), 0.08); phSet(true); markSeat(n); return true;
   }
 
-  function topView(on) { if (!built) return; if (on) { camera.position.set(0, 160, 0); camera.up.set(0, 0, -1); camera.lookAt(0, 0, 0); } else camera.up.set(0, 1, 0); }
+  // 위에서 보기(미리보기 T). 명예의 전당 · 봉안당 안에서는 바깥 세상이 숨겨져 있어 광장 위를 비추면 검은 화면이었음 →
+  // 실내(지도 밖 PHL)를 위에서 보고, 안내데스크 지도처럼 천장(4.9m 위)을 잘라 냄. 끄면 원래대로 (2026-12-15)
+  let tvSave = null;
+  function topView(on) {
+    if (!built) return;
+    if (on) {
+      if (phInside && !ov) {
+        const cz = PHL.z - 19; camera.position.set(PHL.x, 120, cz); camera.up.set(0, 0, -1); camera.lookAt(PHL.x, 0, cz);
+        tvSave = { far: camera.far, fog: scene.fog ? [scene.fog.near, scene.fog.far] : null }; camera.far = 400; camera.updateProjectionMatrix();
+        if (scene.fog) { scene.fog.near = 900; scene.fog.far = 2200; } ovCut(true);
+      } else { camera.position.set(0, 160, 0); camera.up.set(0, 0, -1); camera.lookAt(0, 0, 0); }
+    } else {
+      camera.up.set(0, 1, 0);
+      if (tvSave) { ovCut(false); camera.far = tvSave.far; camera.updateProjectionMatrix(); if (tvSave.fog && scene.fog) { scene.fog.near = tvSave.fog[0]; scene.fog.far = tvSave.fog[1]; } tvSave = null; }
+    }
+  }
 
-  return { get active() { return active; }, setActive, whenReady, spots: USA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, get hallMergeInfo() { return hallMergeInfo; }, hallRects, layout: USA, surfaceAt, blocked, topView, deskView, seatList, goSeat, showcaseDemo, refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; }, renderOnly: () => built && renderer.render(scene, camera), modelState, get scene() { return scene; }, get phMergeInfo() { return phMergeInfo; }, get camera() { return camera; }, player };
+  // ---------- 테마 전환 때 메모리 해제 (2026-12-15 점검 H4) ----------
+  // 공통 흐름(leaveUsa)에서 부름: usa.dispose(); usa = null; → 다시 4층에 오면 createUsaPlaza를 새로 만듦.
+  // 씬(맵 · 건물 · 명예의 전당 …)의 geometry · material · texture · 문 렌더 타깃을 풀고, 붙인 DOM(시설 버튼 · 스타일)과 window 리스너를 뗄.
+  // 캐릭터(actors.js, 다른 테마와 같이 쓸 수 있음)는 건드리지 않음. 엔진은 자체 requestAnimationFrame · setInterval이 없음(그리기는 바깥 루프가 render() 호출)
+  let disposed = false;
+  function dispose() {
+    if (disposed) return; 
+    try { if (active) setActive(false); } catch (e) { console.warn('[theme4] dispose leave', e); }
+    try { if (built) deskView(null); topView(false); } catch (e) {}
+    disposed = true;
+    if (typeof window !== 'undefined') { window.removeEventListener('petstarway-lang-change', onLang); window.removeEventListener('petstarway-account-ready', onAcctReady); window.removeEventListener('petstarway-account-clear', onAcctClear); }
+    facBar?.remove(); facBar = null; facStyle?.remove(); facStyle = null; facKey = '';
+    document.body.classList.remove('lh-theme4-on');
+    const geos = new Set(), mats = new Set(), texs = new Set(), skip = new Set();
+    const tex = (v) => { if (v && v.isTexture) texs.add(v); else if (Array.isArray(v)) v.forEach((q) => q && q.isTexture && texs.add(q)); };
+    if (scene) {
+      visitor?.g?.traverse((o) => skip.add(o));
+      scene.traverse((o) => {
+        if (skip.has(o)) return;
+        if (o.geometry) geos.add(o.geometry);
+        for (const m of (o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [])) { mats.add(m); for (const k in m) tex(m[k]); if (m.uniforms) for (const k in m.uniforms) tex(m.uniforms[k]?.value); }
+        if (o.isLight && o.shadow?.map) { o.shadow.map.dispose(); o.shadow.map = null; }
+      });
+      tex(scene.background); tex(scene.environment);
+      if (visitor?.g) visitor.g.removeFromParent();
+      scene.clear(); scene.background = null; scene.environment = null;
+    }
+    try { pgRT.dispose(); } catch (e) {}
+    for (const g of geos) { try { g.dispose(); } catch (e) {} }
+    for (const m of mats) { try { m.dispose(); } catch (e) {} }
+    for (const t of texs) { try { t.dispose(); } catch (e) {} }
+    LANG_REDRAW.length = 0; pickables.length = 0; ledScreens.length = 0; ledCanvases.length = 0; lightsInside.length = 0; outHidden = [];
+    built = false; mapReady = false; phGroup = null; nicheMesh = null; selMarker = null; playerTag = null; sea = null; flagGeo = null;
+    return { geometries: geos.size, materials: mats.size, textures: texs.size };
+  }
+
+  return { get active() { return active; }, setActive, whenReady, dispose, get disposed() { return disposed; }, get phInside() { return phInside; }, phLayout: { x: PHL.x, z: PHL.z, dim: PH_DIM, wing: PH_WING, wings: PH_WINGS }, spots: USA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, get hallMergeInfo() { return hallMergeInfo; }, hallRects, layout: USA, surfaceAt, blocked, topView, deskView, seatList, goSeat, showcaseDemo, refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; }, renderOnly: () => built && renderer.render(scene, camera), modelState, get scene() { return scene; }, get phMergeInfo() { return phMergeInfo; }, get camera() { return camera; }, player };
 }

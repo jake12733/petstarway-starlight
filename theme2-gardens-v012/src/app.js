@@ -8,8 +8,8 @@ import {readLaunchAccess,launchPeriodText} from './launch-access.js';
 import {mountSurfaceProbe} from './surface-probe.js';
 import {seatArrivalMessage,seatBlockedMessage} from './owned-toy-controls.js';
 import {mountMyPage} from './my-page.js?v=20261211t5y';
-import {mountStarlightAddons} from './starlight-addons.js?v=20261214k62';
-import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261215k68';
+import {mountStarlightAddons} from './starlight-addons.js?v=20261215k69';
+import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261215k69';
 import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.js?v=20261211t5y';
 import {PORTAL_POS} from './starlight-heaven-portal.js?v=20261211t5y';
 import {WORLD_CHARACTER_SCALE} from './world-character-units.js';
@@ -20,7 +20,7 @@ import {worldDetailViews} from './world-detail-views.js';
 
 import {mapGardenPlacements,signLocal,restoreWorldPose} from './world-scale.js';
 
-import {makeWorkshopFlow} from './workshop-flow.js?v=20261211pf2';import {makeWorkshopStaff} from './workshop-staff.js?v=20261211ap1';
+import {makeWorkshopFlow} from './workshop-flow.js?v=20261215q1';import {makeWorkshopStaff} from './workshop-staff.js?v=20261211ap1';
 import {mountShopToys} from './shop-toys.js';
 import {readRegistrationIntent,validRegistrationNavigation} from './registration-auth.js';
 import {createJoystick} from './touch-joystick.js?v=joy1';
@@ -32,7 +32,7 @@ import {makeMaterials as makePreviousMaterials} from './materials-v007.js';
 import {makeStarlights as makeChampagneLights} from './starlights.js';import {makeStarlights as makePreviousLights} from './starlights-v007.js';import {OccupancyState} from './occupancy-state.js';
 import {eveningLights} from '../src/scene-lighting.js';import {configureLanternBake} from './lantern-bake.js';
 import {floralPlan,makeFloralClusters} from './floral-clusters.js?v=20261214fb1';
-import {makeVisitor,measuredCharacter} from './actors.js?v=20261211ap1';import {facilityBlock,facilityGround,facilityLocal} from './facilities.js';import {openDemo,client,localRecords,occupancy,refreshOccupancy,testOccupancyFailure,development} from './local-demo.js';import {makeDemoFlow} from './demo-flow.js?v=20261211t5y';
+import {makeVisitor,measuredCharacter} from './actors.js?v=20261211ap1';import {facilityBlock,facilityGround,facilityLocal} from './facilities.js';import {openDemo,client,localRecords,occupancy,refreshOccupancy,testOccupancyFailure,development} from './local-demo.js';import {makeDemoFlow} from './demo-flow.js?v=20261215q1';
 import * as T from '../vendor/three.module.js';import {createLayout,toWorld,toLocal,slotCamera,makeCollision,ringPoint} from './layout.js';import {profile,SAMPLE_CHILD_ID} from './demo-data.js?v=20261211t5y';import {makeMaterials,roundedBox} from './materials.js';import {createGardenFactory,instanceGardens} from './garden.js?v=20261211t5y';import {plantingPlan,lanternPlan,makeLandscape,makeForest} from './landscape.js?v=20261215fn1';import {makeHydrangeas,makeHydrangeaFlowerGeo} from './hydrangea.js?v=20261215fn1';import {makeCherry} from './tree.js?v=20261211pf2';import {makeShop} from './model.js';import {makeDesk} from './desk.js?v=20261211jp3';import {batchStatic} from './batch.js';import {createCharacter} from './ongi/character.js';import {guideRoute,detour,focusBezier,shortestAngle} from './route.js';
 const $=id=>document.getElementById(id),params=viewParameters(location.search,development),canvas=$('scene'),notice=$('notice'),debug=$('debug'),mode=development?(params.get('mode')||'visit'):'visit',blockout=mode==='blockout',load=mode==='load',review=development&&(params.has('review')||params.has('debug')||mode!=='visit');document.body.classList.toggle('review',review);$('reviewTools').hidden=!review;let thirdPerson=true,staffWelcomed=false,pickPurpose='visit',demo=null,memorial=null,nicheDetail=null;let demoBootDone=false;const demoBoot=openDemo().catch(()=>console.warn('Account server unavailable; no local data imported')).finally(()=>{demoBootDone=true;});if(params.has('capture'))document.body.classList.add('capture');debug.hidden=!review||!params.has('debug');
 canvas.tabIndex=0;
@@ -244,7 +244,7 @@ scene.updateMatrixWorld(true);
 requestAnimationFrame(animate);
 
 window.addEventListener('petstarway-account-clear',()=>{release();route=null;animation=null;if(saved){camera.position.copy(saved.p);yaw=saved.yaw;pitch=saved.pitch;baseFov=saved.baseFov;thirdPerson=true;saved=null;}hideSelection();$('slotName').textContent='';$('slotDescription').textContent='';$('slotId').textContent='';factory.clearAccountTextures();for(const g of gardens)g.details.refresh({loadNow:Math.hypot(camera.position.x-g.garden.x,camera.position.z-g.garden.z)<14});});
-window.addEventListener('petstarway-account-ready',()=>{for(const g of gardens)g.details.refresh({loadNow:Math.hypot(camera.position.x-g.garden.x,camera.position.z-g.garden.z)<14});notify('계정 자료를 새로 불러왔습니다.');});
+window.addEventListener('petstarway-account-ready',e=>{for(const g of gardens)g.details.refresh({loadNow:Math.hypot(camera.position.x-g.garden.x,camera.position.z-g.garden.z)<14});if(e?.detail?.changed!==false)notify('계정 자료를 새로 불러왔습니다.');});// 2026-12-15: 포커스 재확인에서 바뀐 게 없으면 알림 안 띄움
 
 let lastOccupancyVersion=-1;function syncOccupancy(){const summary=occupancy.summary();$('occupancyStatus').hidden=!demoBootDone||(occupancy.ids.length===layout.slots.length&&summary.unknown===0);$('occupancyStatusText').textContent=occupancy.failure||'자리 상태를 확인하고 있습니다.';if(lastOccupancyVersion!==occupancy.version){lastOccupancyVersion=occupancy.version;for(const g of gardens)g.details.refresh({loadNow:Math.hypot(camera.position.x-g.garden.x,camera.position.z-g.garden.z)<14});if(selected)slotInfo(selected);}}window.addEventListener('petstarway-occupancy',syncOccupancy);$('occupancyRetry').onclick=refreshOccupancy;$('occupancyFault').hidden=!review;$('occupancyFault').onclick=async()=>{closeDialogs();await testOccupancyFailure();};syncOccupancy();void demoBoot.then(async()=>{syncOccupancy();if(params.has('mine')&&client.sub)demo.mine();await demo.resume();if(new URLSearchParams(location.search).get('login')==='1'&&!client.sub&&!readRegistrationIntent(sessionStorage))demo.account();});
 

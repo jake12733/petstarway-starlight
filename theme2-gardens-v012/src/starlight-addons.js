@@ -14,14 +14,14 @@ import { josaOnly } from './ko-josa.js?v=20261212k3';
 import { mountStarlightSocial } from './starlight-social.js?v=20261211t5y';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261213k53';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261212k4';
-import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261211t5y';
+import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261215q1';
 import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261214bgm1';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { SOMANG_PROFILE } from './starlight-pet-albums.js';
-import { tx as trX } from './starlight-extra-i18n.js?v=20261213i6';
+import { tx as trX } from './starlight-extra-i18n.js?v=20261215q1';
 import { getThemeBgm, THEME_BGM_TRACKS, themeBgmTitle } from './theme-bgm.js?v=20261213bgm1';
 
 const STORAGE_KEY = 'petstarway_starlight_addons_v1';
@@ -1708,6 +1708,7 @@ export function mountStarlightAddons({
     b.type = 'button';
     b.id = id;
     b.className = 'sl-dock-btn';
+    b.title = label; // 2026-12-15: 글자가 길어 줄여 보여도 전체 문구를 툴팁으로 (번역은 title 속성도 자동)
     b.innerHTML = `<span>${label}</span>${badgeText ? `<span class="sl-dock-badge" id="${id}Badge">${badgeText}</span>` : ''}`;
     dockGrid.append(b);
     return b;
@@ -1807,6 +1808,8 @@ export function mountStarlightAddons({
     if (b.dataset.id) { closeSeats(); api?.visit(b.dataset.id); }
   });
   mySeatsBtn.addEventListener('click', (e) => { e.stopPropagation(); openMySeats(); });
+  // 2026-12-15: '등록 자리 확인' 창 Esc로 닫기 (장소 이동 창과 같게)
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && seatsPanel.classList.contains('is-on')) closeSeats(); });
 
   // ===== '🌀 텔레포트': 테마별 주요 장소로 바로 이동 (2026-12-08 태현님 요청) =====
   // 실제 이동은 starlight-lighthouse-library.js 의 window.__slTeleport (다른 테마면 그 테마로 옮긴 뒤 이동)
@@ -1950,6 +1953,42 @@ export function mountStarlightAddons({
   syncDockCollapsed();
 
   statusBar.append(dock);
+
+  // 2026-12-15 휴대폰 겹침 수정: 헤더가 2줄이 되거나(언어·장소 이름 길이) 오른쪽 버튼(마이페이지·사업자 정보) 폭이 바뀌면
+  // 추모 배지·별빛 기능 패널·알림 위치를 따라 옮기도록 실제 위치를 CSS 변수로 넘김 (쓰는 곳: starlight-addons.css 맨 아래)
+  {
+    const rootEl = document.documentElement;
+    const seen = new WeakSet();
+    let hudTimer = 0;
+    const setVar = (k, v) => { if (rootEl.style.getPropertyValue(k) !== v) rootEl.style.setProperty(k, v); };
+    const hudSync = () => {
+      hudTimer = 0;
+      const hdr = document.querySelector('body > header');
+      const legal = document.querySelector('.home-legal-jump');
+      const myp = document.getElementById('myPageOpen');
+      for (const el of [hdr, legal, myp]) if (el && !seen.has(el)) { seen.add(el); hudRO?.observe(el); }
+      const w = window.innerWidth || document.documentElement.clientWidth;
+      if (hdr) { const r = hdr.getBoundingClientRect(); if (r.height) setVar('--sl-hdr-bottom', Math.round(r.bottom) + 'px'); }
+      let left = w;
+      for (const el of [legal, myp]) { if (!el) continue; const r = el.getBoundingClientRect(); if (r.width && r.right > w * 0.5) left = Math.min(left, r.left); }
+      if (left < w) setVar('--sl-right-col', Math.max(0, Math.round(w - left)) + 'px');
+      if (myp) { const r = myp.getBoundingClientRect(); if (r.width) setVar('--sl-mypage-w', Math.round(r.width) + 'px'); }
+      const sb = statusBar.getBoundingClientRect();
+      const lb = legal ? legal.getBoundingClientRect().bottom : 0;
+      setVar('--sl-hud-bottom', Math.round(Math.max(sb.height ? sb.bottom : 0, lb)) + 'px');
+      // 별빛 기능 패널은 오른쪽 버튼 줄(사업자 정보) 아래에서 시작 → 패널을 화면 폭만큼 넓게 써도 안 겹침
+      let above = 0;
+      for (const el of statusBar.children) { if (el === dock) continue; const r = el.getBoundingClientRect(); if (r.height) above = Math.max(above, r.bottom); }
+      if (above) setVar('--sl-dock-mt', Math.max(2, Math.round(lb + 6 - above - 5)) + 'px');
+    };
+    // requestAnimationFrame은 배경 탭에서 멈추므로 setTimeout
+    const hudQueue = () => { if (!hudTimer) hudTimer = setTimeout(hudSync, 30); };
+    const hudRO = typeof ResizeObserver === 'function' ? new ResizeObserver(hudQueue) : null;
+    hudRO?.observe(statusBar);
+    window.addEventListener('resize', hudQueue);
+    window.addEventListener('petstarway-lang-change', () => setTimeout(hudQueue, 60));
+    for (const ms of [0, 600, 2000, 5000]) setTimeout(hudQueue, ms);
+  }
 
   const makeSunsetHill = () => createSunsetHillTheme({
     T,
