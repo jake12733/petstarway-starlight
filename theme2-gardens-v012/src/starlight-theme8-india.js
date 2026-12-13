@@ -12,7 +12,7 @@ import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
 
 export const INDIA = {
-  ver: 'v3-real',
+  ver: 'v4-form',
   bounds: { x0: -121, x1: 121, z0: -129.6, z1: 119 },
   square: { x0: -16, x1: 16, z0: 56, z1: 96 },
   gate: { z: 98, half: 13, depth: 4.5, pass: 2.6, archH: 8.4, h: 14 },
@@ -7383,6 +7383,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const BATCH = new Map();
   function batch(key, mat, o = {}) { let b = BATCH.get(key); if (!b) { b = { key, mat, geos: [], parent: o.parent || null, shadow: o.shadow !== false, recv: o.recv !== false, uvS: o.uvS ?? 2.4, name: o.name || 't8-' + key, po: !!o.po }; BATCH.set(key, b); } return b; }
   function put(b, g, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) {
+    if (!g.userData.r8skip) r8deco(b, g, x, y, z, ry, rx, rz);
     if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); if (ry) g.rotateY(ry); g.translate(x, y, z);
     if (g.index) g = g.toNonIndexed();
     if (b.uvS) wuv(g, b.uvS); else if (!g.attributes.uv) g.setAttribute('uv', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
@@ -7421,14 +7422,16 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const o of holes) { const p = new T.Path(); const y0 = o.y0 || 0; const a = o.w / 2, k = o.h - o.s;
       if (o.round) { p.moveTo(o.cx - a, y0 + 0.001); p.lineTo(o.cx - a, y0 + o.s); p.absarc(o.cx, y0 + o.s, a, Math.PI, 0, true); p.lineTo(o.cx + a, y0 + 0.001); p.closePath(); sh.holes.push(p); continue; }
       p.moveTo(o.cx - a, y0 + 0.001); p.lineTo(o.cx - a, y0 + o.s); p.bezierCurveTo(o.cx - a, y0 + o.s + k * 0.55, o.cx - a * 0.25, y0 + o.h - k * 0.12, o.cx, y0 + o.h); p.bezierCurveTo(o.cx + a * 0.25, y0 + o.h - k * 0.12, o.cx + a, y0 + o.s + k * 0.55, o.cx + a, y0 + o.s); p.lineTo(o.cx + a, y0 + 0.001); p.closePath(); sh.holes.push(p); }
-    const g = new T.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -t / 2); return g;
+    const g = new T.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -t / 2); g.userData.r8wall = [W, H, t, holes]; return g;
   }
   // 아치 모양 판(속이 찬 것) — 움푹 들어간 감실 · 문 판 · 창 유리
-  function archSolid(w, s, h, t) { const sh = archPath(new T.Shape(), 0, w, s, h, true); const g = new T.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -t / 2); return g; }
+  function archSolid(w, s, h, t) { const sh = archPath(new T.Shape(), 0, w, s, h, true); const g = new T.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -t / 2); g.userData.r8arch = [w, s, h, 0]; return g; }
   // 양파 돔 (LatheGeometry): 반지름 r, 높이 h
-  function onionGeo(r, h, seg = 24, neck = 0.9) {
+  function onionGeo(r, h, seg = 24, neck = 0.9, ribs = 0) {
     const P = [[0, 0], [r * neck, 0], [r * 1.02, h * 0.18], [r * 1.06, h * 0.34], [r * 0.95, h * 0.52], [r * 0.7, h * 0.68], [r * 0.4, h * 0.8], [r * 0.16, h * 0.9], [r * 0.05, h * 0.97], [0, h]].map(([a, b]) => new T.Vector2(a, b));
-    return new T.LatheGeometry(seg >= 28 ? new T.SplineCurve(P).getPoints(40) : P, seg);
+    const lg = new T.LatheGeometry(seg >= 28 ? new T.SplineCurve(P).getPoints(40) : P, seg);
+    if (ribs) { const p = lg.attributes.position; for (let k = 0; k < p.count; k++) { const x = p.getX(k), z = p.getZ(k), f = 1 + 0.055 * Math.abs(Math.sin(Math.atan2(z, x) * ribs / 2)); p.setX(k, x * f); p.setZ(k, z * f); } lg.computeVertexNormals(); }
+    return lg;
   }
   // 작은 돔 정자 (차트리): 기둥 n개 + 처마 판 + 양파 돔 + 금 꼭지
   function chhatri(bs, bg, x, y, z, r, o = {}) {
@@ -7707,7 +7710,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   function kanguras(b, ax, az, bx, bz, y, step = 1.2, s = 0.5) { // 성가퀴 (뾰족 머리 작은 돌)
     const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.floor(L / step)), ry = -Math.atan2(bz - az, bx - ax);
-    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; put(b, new T.BoxGeometry(s * 0.8, s, s * 0.5), x, y + s / 2, z, ry); put(b, new T.ConeGeometry(s * 0.42, s * 0.6, 4), x, y + s + s * 0.3, z, ry + Math.PI / 4); }
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; put(b, new T.BoxGeometry(s * 0.8, s, s * 0.5), x, y + s / 2, z, ry); { const q = new T.SphereGeometry(s * 0.4, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2); q.scale(1, 1.6, 0.62); put(b, q, x, y + s, z, ry); put(b, new T.ConeGeometry(s * 0.08, s * 0.3, 4), x, y + s + s * 0.72, z, ry); } }
   }
   // 무굴식 문 정면 장식: 대리석 아치 테 · 피슈타크(사각 틀) · 스팬드럴 꽃 · 위 작은 아치 줄
   function pishtaq(bm, bi, cx, cz, ry, W, H, aw, as, ah, y0 = 0, t = 0.14) {
@@ -7950,7 +7953,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         put(bi, new T.BoxGeometry(L, 1.0, 0.16), (ax + ex) / 2, by + 1.0, (az + ez) / 2, ry); }
       put(bmw, new T.CylinderGeometry(4.4, 4.0, 0.5, 8), bx, by + 4.35, bz, Math.PI / 8);
       put(bmw, new T.CylinderGeometry(2.6, 2.8, 2.2, 8), bx, by + 5.7, bz, Math.PI / 8);
-      put(bg, onionGeo(2.6, 3.6, 24, 0.9), bx, by + 6.8, bz); put(bg, new T.ConeGeometry(0.12, 1.2, 8), bx, by + 10.9, bz);
+      put(bg, onionGeo(2.6, 3.6, 48, 0.9, 12), bx, by + 6.8, bz); put(bg, new T.ConeGeometry(0.12, 1.2, 8), bx, by + 10.9, bz);
       for (let k = 0; k < 4; k++) { const a = (k + 0.5) * Math.PI / 2; chhatri(bmw, bg, bx + Math.cos(a) * 3.4, by + 4.6, bz + Math.sin(a) * 3.4, 0.6, { n: 6 }); }
       LAMP_PTS.push([bx, by + 2.6, bz]); }
     { const kx = x1 - 7, kz = -112; put(bmw, new T.BoxGeometry(5, 4.2, 10), kx, H + 2.1, kz); for (const dz of [-3, 0, 3]) put(bk, archSolid(2.0, 1.9, 3.2, 0.05), kx + 2.52, H + 0.3, kz + dz, Math.PI / 2);
@@ -7982,7 +7985,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     put(bgt, new T.BoxGeometry(6.4, 3.0, 6.4), cx, 4.7 + 1.5, cz);
     for (const [fx, fz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const ry = Math.atan2(fx, fz), F = faceAt(cx + fx * 3.21, cz + fz * 3.21, ry); for (const k of [-1, 1]) { const [x, z] = F(k * 1.5, 0); put(bd, archSolid(1.0, 1.0, 1.8, 0.04), x, 5.0, z, ry); } }
     for (const [ax, az, bx2, bz2] of [[-3.2, -3.2, 3.2, -3.2], [-3.2, 3.2, 3.2, 3.2], [-3.2, -3.2, -3.2, 3.2], [3.2, -3.2, 3.2, 3.2]]) kanguras(bgt, cx + ax, cz + az, cx + bx2, cz + bz2, 7.7, 0.6, 0.3);
-    { const g = new T.LatheGeometry([[0, 0], [2.0, 0], [2.3, 0.6], [2.25, 1.5], [1.7, 2.6], [0.9, 3.4], [0.3, 3.9], [0, 4.1]].map(([a, b]) => new T.Vector2(a, b)), 32); const p = g.attributes.position; for (let k = 0; k < p.count; k++) { const x = p.getX(k), z = p.getZ(k), a = Math.atan2(z, x), f = 1 + 0.05 * Math.cos(a * 16); p.setX(k, x * f); p.setZ(k, z * f); } g.computeVertexNormals();
+    { const g = new T.LatheGeometry([[0, 0], [2.0, 0], [2.3, 0.6], [2.25, 1.5], [1.7, 2.6], [0.9, 3.4], [0.3, 3.9], [0, 4.1]].map(([a, b]) => new T.Vector2(a, b)), 64); const p = g.attributes.position; for (let k = 0; k < p.count; k++) { const x = p.getX(k), z = p.getZ(k), a = Math.atan2(z, x), f = 1 + 0.065 * Math.pow(Math.abs(Math.cos(a * 8)), 0.6); p.setX(k, x * f); p.setZ(k, z * f); } g.computeVertexNormals();
       put(bgt, new T.CylinderGeometry(2.0, 2.1, 0.8, 32), cx, 7.7 + 0.4, cz); put(bgt, g, cx, 8.5, cz); put(bgt, new T.SphereGeometry(0.32, 10, 8), cx, 12.75, cz); put(bgt, new T.ConeGeometry(0.1, 1.0, 8), cx, 13.4, cz); }
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) chhatri(bgt, bgt, cx + sx * 2.9, 7.7, cz + sz * 2.9, 0.55, { n: 6 });
     obs(cx - 4.3, cx + 4.3, cz - 4.3, cz + 4.3, 20);
@@ -8025,18 +8028,19 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const x0 = -76, z0 = 56, z1 = 88, bp = batch('pink', M.pink), bpw = batch('pinkW', M.pinkW), bl = batch('winLit', M.winLit, { uvS: 0, po: true, shadow: false }), bg = batch('gold', M.gold);
     pave(-73, -48, 52, 92, 'pink'); NOCURB.push([-76, -73, 54, 90]);
     const W = z1 - z0, cz = (z0 + z1) / 2;
-    put(bp, new T.BoxGeometry(18, 9, W), x0 - 9, 4.5, cz); obs(-95, x0 + 0.4, z0, z1);
+    put(bp, new T.BoxGeometry(18, 9, W), x0 - 9, 4.5, cz); obs(-95, x0 + 0.95, z0, z1);
     const tiers = [[W, 9, 0], [W - 6, 4, 9], [W - 12, 4, 13], [W - 18, 3.6, 17], [W - 23, 3.2, 20.6]];
     for (const [w, h, y] of tiers) { put(bp, new T.BoxGeometry(6, h, w), x0 - 3, y + h / 2, cz); put(bpw, new T.BoxGeometry(6.4, 0.22, w + 0.3), x0 - 3, y + h, cz); }
     for (const dz of [-4.4, 0, 4.4]) { const v = new T.CylinderGeometry(0.9, 0.9, 1.6, 12, 1, false, 0, Math.PI); v.rotateZ(Math.PI / 2); put(bpw, v, x0 - 1.8, 23.8, cz + dz); put(bg, new T.ConeGeometry(0.1, 0.6, 6), x0 - 1.8, 25.0, cz + dz); }
     for (const dz of [-2.2, 2.2]) chhatri(bpw, bg, x0 - 1.8, 23.8, cz + dz, 0.55, { n: 4 });
-    const jar = (y, z, s = 1) => {
-      const x = x0 + 0.45 * s; put(bp, new T.CylinderGeometry(0.55 * s, 0.55 * s, 1.5 * s, 6, 1, false, 0, Math.PI), x - 0.35 * s, y + 0.75 * s, z, Math.PI);
-      put(bpw, new T.CylinderGeometry(0.66 * s, 0.6 * s, 0.14 * s, 6, 1, false, 0, Math.PI), x - 0.35 * s, y + 1.55 * s, z, Math.PI);
-      put(bp, new T.SphereGeometry(0.5 * s, 8, 4, 0, Math.PI, 0, Math.PI / 2), x - 0.35 * s, y + 1.6 * s, z, Math.PI);
-      put(bpw, new T.ConeGeometry(0.22 * s, 0.4 * s, 6), x - 0.35 * s, y - 0.18 * s, z, 0, Math.PI);
-      if (rnd() < 0.55) put(bl, new T.PlaneGeometry(0.42 * s, 0.9 * s), x + 0.16 * s, y + 0.75 * s, z, Math.PI / 2);
-      else put(batch('winDark', M.winDark, { uvS: 0, po: true, shadow: false }), new T.PlaneGeometry(0.42 * s, 0.9 * s), x + 0.16 * s, y + 0.75 * s, z, Math.PI / 2);
+    const jar = (y, z, s = 1) => { // v4: 바깥으로 튀어나온 3면 자로카 (받침 · 창턱 · 3면 몸체 · 처마 · 반돔 · 꼭지 · 격자창)
+      if (y < 1 && [-8, 0, 8].some((dz) => Math.abs(z - cz - dz) < 1.95)) return;
+      const r = 0.6 * s, X = x0 + 0.02, hp = (g) => g, half = (rt, rb, h, seg = 3) => new T.CylinderGeometry(rt, rb, h, seg, 1, false, 0, Math.PI);
+      put(bp, half(r, r, 1.35 * s), X, y + 0.675 * s, z); put(bpw, half(r * 1.05, r * 0.3, 0.45 * s), X, y - 0.225 * s, z); put(bpw, half(r * 1.12, r * 1.12, 0.07 * s), X, y + 0.035 * s, z);
+      put(bpw, half(r * 1.02, r * 1.38, 0.12 * s), X, y + 1.41 * s, z);
+      { const g = new T.SphereGeometry(r * 0.86, 6, 4, 0, Math.PI, 0, Math.PI / 2); g.scale(1, 1.2, 1); put(bpw, hp(g), X, y + 1.47 * s, z, Math.PI / 2); }
+      put(bg, new T.ConeGeometry(0.05 * s, 0.32 * s, 5), X + r * 0.3, y + 1.47 * s + r * 1.08, z);
+      const wg = new T.PlaneGeometry(r * 0.78, 0.92 * s); put(rnd() < 0.55 ? bl : batch('winDark', M.winDark, { uvS: 0, po: true, shadow: false }), wg, X + r * 0.866 + 0.015, y + 0.7 * s, z, Math.PI / 2);
     };
     for (const [w, h, y] of tiers) { const rows = Math.max(1, Math.floor(h / 2)); for (let r = 0; r < rows; r++) { const n = Math.floor(w / 1.35); for (let k = 0; k < n; k++) jar(y + 0.6 + r * 2.0, cz - (n - 1) * 1.35 / 2 + k * 1.35, 0.95); } }
     for (const dz of [-8, 0, 8]) put(batch('doorGlow', M.doorGlow, { uvS: 0, shadow: false }), archSolid(2.6, 2.2, 3.9, 0.05), x0 + 0.04, 0, cz + dz, Math.PI / 2);
@@ -8111,7 +8115,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     stories.forEach(([r0, r1, h, kind], si) => {
       const g = new T.CylinderGeometry(r1, r0, h, 72, 6); const p = g.attributes.position, nF = 24;
       for (let k = 0; k < p.count; k++) { const px = p.getX(k), pz = p.getZ(k), fa = ((Math.atan2(pz, px) / (Math.PI * 2)) * nF + nF) % nF, u = fa % 1, idx = Math.floor(fa);
-        const round = Math.sin(Math.PI * u), ang = 1 - Math.abs(2 * u - 1), f = 1 + 0.085 * (kind === 0 ? (idx % 2 ? ang : round) : kind === 1 ? round : kind === 2 ? ang : 0.25 * round);
+        const round = Math.sin(Math.PI * u), ang = 1 - Math.abs(2 * u - 1), f = 1 + 0.13 * (kind === 0 ? (idx % 2 ? ang : round) : kind === 1 ? round : kind === 2 ? ang : 0.25 * round);
         p.setX(k, px * f); p.setZ(k, pz * f); }
       g.computeVertexNormals(); put(si < 3 ? bs : bw, g, x, y + h / 2, z);
       for (const f of [0.3, 0.62]) put(si < 3 ? bd : bs, new T.CylinderGeometry(r0 + (r1 - r0) * f + 0.2, r0 + (r1 - r0) * f + 0.2, 0.34, 48), x, y + h * f, z);
@@ -8214,7 +8218,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     pave(62, fx, cz - 22, cz + 22); pave(G.half + G.ring, 62, cz - 2, cz + 2); NOCURB.push([fx - 1, fx + 1, cz - 21, cz + 21]);
     const BUL = [], line = (ax, ay, az, bx, by, bz, st = 0.55) => { const L = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.round(L / st)); for (let k = 0; k <= n; k++) BUL.push(ax + (bx - ax) * k / n, ay + (by - ay) * k / n, az + (bz - az) * k / n); };
     const archBul = (x, y, z, w, s, st = 0.45) => { line(x, y, z - w / 2, x, y + s, z - w / 2, st); line(x, y, z + w / 2, x, y + s, z + w / 2, st); const n = Math.max(4, Math.round(Math.PI * w / 2 / st)); for (let k = 0; k <= n; k++) { const a = Math.PI * k / n; BUL.push(x, y + s + Math.sin(a) * w / 2, z - Math.cos(a) * w / 2); } };
-    const roundArch = (w, s) => { const sh = new T.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, s); sh.absarc(0, s, w / 2, 0, Math.PI, false); sh.closePath(); return new T.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false, curveSegments: 10 }); };
+    const roundArch = (w, s) => { const sh = new T.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, s); sh.absarc(0, s, w / 2, 0, Math.PI, false); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false, curveSegments: 10 }); g.userData.r8arch = [w, s, s + w / 2, 1]; return g; };
     put(bmy, new T.BoxGeometry(D, H, Wl), fx + D / 2, H / 2, cz);
     for (const [yy, s, w] of [[0.3, 3.2, 2.4], [4.4, 2.6, 2.0], [8.2, 2.0, 1.6]]) { const n = Math.floor((Wl - 2) / (w + 0.9)); for (let k = 0; k < n; k++) { const z = cz - (n - 1) * (w + 0.9) / 2 + k * (w + 0.9); if (Math.abs(z - cz) < 6.4) continue;
         put(bk, roundArch(w, s), fx - 0.02, yy, z, -Math.PI / 2); put(bmar, new T.BoxGeometry(0.3, s + w / 2 + 0.4, 0.34), fx - 0.15, yy + (s + w / 2 + 0.4) / 2, z + w / 2 + 0.45); archBul(fx - 0.3, yy, z, w, s); }
@@ -8225,7 +8229,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const dz of [-3.6, 0, 3.6]) { const w = dz ? 2.6 : 3.4, s = dz ? 3.2 : 4.2; put(batch('doorGlow', M.doorGlow, { uvS: 0, shadow: false }), roundArch(w, s), tx - 5.52, 0.3, cz + dz, -Math.PI / 2); archBul(tx - 5.7, 0.3, cz + dz, w, s, 0.4); }
     for (const yy of [8, 14]) { put(bmar, new T.BoxGeometry(1.2, 0.3, tw + 0.6), tx - 5.8, yy, cz); line(tx - 6.4, yy + 0.2, cz - tw / 2, tx - 6.4, yy + 0.2, cz + tw / 2, 0.45); for (let k = 0; k < 5; k++) put(bk, archSolid(1.3, 1.6, 2.6, 0.04), tx - 5.52, yy + 0.6, cz - 4.4 + k * 2.2, -Math.PI / 2); }
     line(tx - 5.6, 0, cz - tw / 2, tx - 5.6, th, cz - tw / 2, 0.5); line(tx - 5.6, 0, cz + tw / 2, tx - 5.6, th, cz + tw / 2, 0.5); line(tx - 5.6, th, cz - tw / 2, tx - 5.6, th, cz + tw / 2, 0.5);
-    put(bmar, new T.CylinderGeometry(4.6, 4.8, 2.2, 24), tx, th + 1.1, cz); put(bg, onionGeo(4.6, 7.4, 36, 0.92), tx, th + 2.2, cz); put(bg, new T.CylinderGeometry(0.15, 0.3, 2.0, 10), tx, th + 10.4, cz); put(bg, new T.SphereGeometry(0.4, 10, 8), tx, th + 9.7, cz);
+    put(bmar, new T.CylinderGeometry(4.6, 4.8, 2.2, 24), tx, th + 1.1, cz); put(bg, onionGeo(4.6, 7.4, 64, 0.92, 16), tx, th + 2.2, cz); put(bg, new T.CylinderGeometry(0.15, 0.3, 2.0, 10), tx, th + 10.4, cz); put(bg, new T.SphereGeometry(0.4, 10, 8), tx, th + 9.7, cz);
     const prof = [0.92, 1.02, 1.06, 0.95, 0.7, 0.4, 0.16, 0.05, 0];
     for (let m = 0; m < 12; m++) { const a = (m / 12) * Math.PI * 2; for (let k = 0; k <= 14; k++) { const t = k / 14, rr = 4.6 * prof[Math.min(8, Math.floor(t * 8))] * 1.03, yy = th + 2.2 + 7.4 * t; BUL.push(tx + Math.cos(a) * rr, yy, cz + Math.sin(a) * rr); } }
     for (const [dz, h, r] of [[-18.5, 17, 1.9], [18.5, 17, 1.9], [-9.5, 15, 1.4], [9.5, 15, 1.4]]) { const px = fx + 1.4; put(bmy, new T.CylinderGeometry(r * 1.05, r * 1.15, h, 8), px, h / 2, cz + dz, Math.PI / 8); put(bmar, new T.CylinderGeometry(r * 1.3, r * 1.3, 0.3, 8), px, h, cz + dz, Math.PI / 8); put(bp, onionGeo(r * 1.15, r * 2.2, 20, 0.88), px, h + 0.15, cz + dz); put(bg, new T.ConeGeometry(0.1, 0.8, 8), px, h + r * 2.2 + 0.5, cz + dz);
@@ -8471,7 +8475,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const t0 = performance.now(), S = r8stoneShared(), mar = r8marble(), pv = r8pave(), pl = r8plaster(), gd = r8gold(), ns = (v) => new T.Vector2(v, v);
     const stone = (m, base, o = {}) => { if (!m) return; m.map = r8stoneColor(base, o); m.normalMap = S.nrm; m.normalScale = ns(o.ns ?? 0.9); m.roughnessMap = S.rough; m.roughness = 1; m.color.set(0xffffff); m.needsUpdate = true; };
     stone(M.sand, 0xb05c3e, { mortar: 0xc49a7c, strata: 0.14 }); stone(M.sandD, 0x8c4530, { mortar: 0xa87c62 }); stone(M.pink, 0xd8897a, { mortar: 0xe8b8a8, tint: 0.06, strata: 0.08 });
-    stone(M.amberS, 0xd6b06c, { mortar: 0xe6d2a6 }); stone(M.basalt, 0xc4ae86, { mortar: 0xd6c6a2, blotch: 0.2, streak: 0.12, ns: 1.1 }); stone(M.mysW, 0xcfc8ba, { mortar: 0xe0dacc, tint: 0.05 });
+    stone(M.amberS, 0xd6b06c, { mortar: 0xe6d2a6 }); stone(M.basalt, 0xc4ae86, { mortar: 0xd6c6a2, blotch: 0.2, streak: 0.12, ns: 1.1 }); stone(M.mysW, 0xc4b6a0, { mortar: 0xd8ccb6, tint: 0.07, blotch: 0.2 });
     stone(M.mbStone, 0xb39b74, { mortar: 0xc8b48e, blotch: 0.2, ns: 1.1 }); stone(M.sandW, 0xe6d3b4, { mortar: 0xf0e4cc, tint: 0.05 }); stone(M.granite, 0x8f8a80, { mortar: 0xa8a296, speck: 0.14 });
     for (const m of [M.marble, M.marbleW, M.shade]) { if (!m) continue; m.map = mar.map; m.normalMap = mar.nrm; m.normalScale = ns(0.35); m.roughnessMap = mar.rough; m.roughness = m === M.shade ? 1.4 : 1; m.envMapIntensity = 0.85; m.needsUpdate = true; }
     M.marbleW.color.set(0xfffbf5); M.shade.color.set(0xcfc6b8);
@@ -8519,6 +8523,70 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (ok) { m.userData = { ...mat.userData }; realify(m, { ab: true, grime: mat.userData.r8g ?? 1, macro: mat.userData.r8m ?? 1 }); }
     R8C.set(key, m); return m;
   }
+
+  // ================= v4 형태 디테일 (2026-12-13, 태현님 요청: 평평한 상자 → 깊이 · 몰딩 · 실루엣) =================
+  // put() 에 들어오는 도형을 보고 자동으로 덧붙임 (같은 재질 묶음 → draw call 그대로):
+  //  · 어두운 아치(창 · 문 · 감실): 두께 있는 액자 테(지역 석재) + 창턱 → 안쪽 면에 실제 그림자
+  //  · 큰 돌 상자(벽 · 탑 · 몸체): 3단 코니스 + 처마 밑 받침(차자 브래킷) 줄 + 모서리 기둥(필라스터) + 아래 2단 기단 몰딩
+  //  · 휴대폰: 받침 · 기둥은 생략(삼각형 절약)
+  let R8S = null;
+  const r8sets = () => R8S || (R8S = { dark: new Set([M.winDark, M.shade, M.doorGlow, M.winLit]), stone: new Set([M.sand, M.sandD, M.pink, M.amberS, M.basalt, M.mysW, M.mbStone, M.sandW, M.granite, M.marbleW]) });
+  const r8frameMat = (x, z) => (x < -48 && z > 50) ? M.pinkW : (x > 80 && z < -66) ? M.sandW : (x > 95 && z > 60) ? M.sandW : (x < -60 && z > -30 && z < 2) ? M.mbStone : (x > -77 && x < -67 && z > -67 && z < -57) ? M.gold : M.marbleW;
+  function r8roundRing(wo, so, wi, t) { const sh = new T.Shape(), ao = wo / 2, ai = wi / 2; sh.moveTo(-ao, 0); sh.lineTo(ao, 0); sh.lineTo(ao, so); sh.absarc(0, so, ao, 0, Math.PI, false); sh.closePath(); const p = new T.Path(); p.moveTo(-ai, 0); p.lineTo(-ai, so); p.absarc(0, so, ai, Math.PI, 0, true); p.lineTo(ai, 0); p.closePath(); sh.holes.push(p); const g = new T.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 12 }); g.translate(0, 0, -t / 2); return g; }
+  const R8DECO = { arches: 0, boxes: 0, brackets: 0 };
+  function r8deco(b, g, x, y, z, ry, rx, rz) {
+    if (b.parent || rx || rz || !M.marbleW) return;
+    const S = r8sets(), ua = g.userData && g.userData.r8arch;
+    if (ua) {
+      if (!S.dark.has(b.mat)) return;
+      const [w, s, h, round] = ua, f = Math.min(0.34, Math.max(0.08, w * 0.09)), D = Math.min(0.42, Math.max(0.12, w * 0.1)), fm = r8frameMat(x, z), fb = batch('r8fr-' + fm.uuid, fm);
+      const r = round ? r8roundRing(w + 2 * f, s, w, D) : archRing(w + 2 * f, s, h + f * 1.3, w, s, h, D); r.translate(0, 0, D / 2); r.userData.r8skip = 1; put(fb, r, x, y, z, ry);
+      if (b.mat !== M.doorGlow && y > 0.3) { const q = new T.BoxGeometry(w + 2 * f + 0.16, 0.1, D + 0.1); q.translate(0, -0.05, (D + 0.1) / 2); q.userData.r8skip = 1; put(fb, q, x, y, z, ry); }
+      R8DECO.arches++; return;
+    }
+    const uw = g.userData && g.userData.r8wall;
+    if (uw && S.stone.has(b.mat)) { // 아치 뚫린 벽: 구멍마다 앞뒤 액자 테 + 위 코니스 · 받침 + 끝 기둥 (기단 몰딩은 문을 막으니 생략)
+      const [W, H, t, holes] = uw, fm = b.mat === M.marbleW ? M.marble : r8frameMat(x, z), fb = batch('r8fr-' + fm.uuid, fm);
+      for (const o of holes) { const f = Math.min(0.42, Math.max(0.1, o.w * 0.08)), D = Math.min(0.32, Math.max(0.12, o.w * 0.06));
+        for (const sd of [1, -1]) { const r = o.round ? r8roundRing(o.w + 2 * f, o.s, o.w, D) : archRing(o.w + 2 * f, o.s, o.h + f * 1.3, o.w, o.s, o.h, D); r.translate(o.cx, o.y0 || 0, sd * (t / 2 + D / 2)); r.userData.r8skip = 1; put(fb, r, x, y, z, ry); } R8DECO.arches++; }
+      const add = (gw, gh, gd, yy, ox = 0, oz = 0) => { const q = new T.BoxGeometry(gw, gh, gd); q.translate(ox, yy + gh / 2, oz); q.userData.r8skip = 1; put(b, q, x, y, z, ry); };
+      if (H >= 2.6 && W >= 2.6) { add(W + 0.44, 0.12, t + 0.44, H - 0.095); add(W + 0.28, 0.14, t + 0.28, H - 0.235); add(W + 0.14, 0.1, t + 0.14, H - 0.335); R8DECO.walls = (R8DECO.walls || 0) + 1;
+        if (!R8LOW && H >= 3.4) { const n = Math.max(1, Math.floor((W - 0.4) / 0.95)); for (let k = 0; k <= n; k++) for (const sd of [-1, 1]) { add(0.12, 0.27, 0.16, H - 0.62, -W / 2 + 0.2 + (W - 0.4) * k / n, sd * (t / 2 + 0.08)); R8DECO.brackets++; } }
+        if (!R8LOW && W >= 4) for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(0.36, H - 0.72, 0.36, 0.36, sx * W / 2, sz * t / 2); }
+      return;
+    }
+    if (g.type === 'CylinderGeometry' && S.stone.has(b.mat)) { // 둥근 · 팔각 탑: 위 코니스 고리 2단 + 아래 기단 고리
+      const pr = g.parameters; if (!pr || pr.height < 3 || pr.radiusTop < 0.8 || pr.radiusBottom < 0.8 || pr.thetaLength < 6.2) return;
+      g.computeBoundingBox(); const bb = g.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2, y0 = bb.min.y, y1 = bb.max.y, n = pr.radialSegments;
+      const ring = (r, h, yy) => { const q = new T.CylinderGeometry(r, r, h, n); q.translate(cx, yy + h / 2, cz); q.userData.r8skip = 1; put(b, q, x, y, z, ry); };
+      ring(pr.radiusTop + 0.26, 0.13, y1 - 0.105); ring(pr.radiusTop + 0.13, 0.16, y1 - 0.265); if (y0 + y < 1.5) ring(pr.radiusBottom + 0.14, 0.4, y0 - 0.02);
+      R8DECO.towers = (R8DECO.towers || 0) + 1; return;
+    }
+    if (g.type !== 'BoxGeometry' || !S.stone.has(b.mat)) return;
+    g.computeBoundingBox(); const bb = g.boundingBox, w = bb.max.x - bb.min.x, h = bb.max.y - bb.min.y, d = bb.max.z - bb.min.z;
+    if (h < 2.6 || h > 45 || Math.max(w, d) < 2.6 || Math.min(w, d) < 0.5) return;
+    const cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2, y0 = bb.min.y, y1 = bb.max.y;
+    const add = (gw, gh, gd, yy, ox = cx, oz = cz) => { const q = new T.BoxGeometry(gw, gh, gd); q.translate(ox, yy + gh / 2, oz); q.userData.r8skip = 1; put(b, q, x, y, z, ry); };
+    add(w + 0.44, 0.12, d + 0.44, y1 - 0.095); add(w + 0.28, 0.14, d + 0.28, y1 - 0.235); add(w + 0.14, 0.1, d + 0.14, y1 - 0.335); // 코니스 3단 (맨 위는 벽 윗면보다 2.5cm 높게 → 겹침 깜빡임 없음)
+    if (y0 + y < 1.5) { add(w + 0.2, 0.34, d + 0.2, y0 - 0.02); add(w + 0.1, 0.1, d + 0.1, y0 + 0.32); } // 기단 몰딩 (땅에 닿는 것만)
+    R8DECO.boxes++;
+    if (R8LOW) return;
+    if (h >= 3.4 && 2 * (w + d) <= 90) { const yb = y1 - 0.62, sp = 0.95;
+      for (const [len, ax, off] of [[w, 'x', d / 2], [d, 'z', w / 2]]) { const n = Math.max(1, Math.floor((len - 0.4) / sp)); for (let k = 0; k <= n; k++) { const t = -len / 2 + 0.2 + (len - 0.4) * k / n; for (const sd of [-1, 1]) { if (ax === 'x') add(0.12, 0.27, 0.16, yb, cx + t, cz + sd * (off + 0.08)); else add(0.16, 0.27, 0.12, yb, cx + sd * (off + 0.08), cz + t); R8DECO.brackets++; } } } }
+    if (Math.max(w, d) >= 4 && Math.min(w, d) >= 1) for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(0.36, h - 0.72, 0.36, y0 + 0.36, cx + sx * w / 2, cz + sz * d / 2);
+  }
+  // 텍스처 다이어트: 물려받은 큰 텍스처 줄이기 (PC: 2048→1024, 1024→512 · 휴대폰: 최대 512, 표지판 아틀라스는 PC 그대로 · 휴대폰 절반)
+  const R8DIET = { before: 0, after: 0, n: 0 };
+  function r8diet() {
+    const signTex = new Set(); scene.traverse((o) => { if (o.name === 't8-signs' && o.material) { signTex.add(o.material.map); signTex.add(o.material.emissiveMap); } });
+    const done = new Set();
+    scene.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap', 'metalnessMap', 'aoMap', 'bumpMap']) {
+      const t = m[k]; if (!t || done.has(t) || t.userData.r8 || t.isDataTexture || t.isCompressedTexture) continue; done.add(t); const im = t.image; if (!im || !im.width || (im.complete === false)) continue;
+      const W = im.width, H = im.height, mx = Math.max(W, H), sign = signTex.has(t);
+      let cap = sign ? (R8LOW ? 1024 : 2048) : R8LOW ? 512 : (mx > 1024 ? 1024 : mx >= 1024 ? 512 : mx); if (mx <= cap) continue;
+      const sc = cap / mx, c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W * sc)); c.height = Math.max(1, Math.round(H * sc)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      R8DIET.before += W * H; R8DIET.after += c.width * c.height; R8DIET.n++; t.image = c; t.needsUpdate = true; t.userData.r8d = 1; } });
+  }
   // 잎 카드 묶음: 덩어리(중심 · 반지름)마다 바깥을 보는 네모 카드 여러 장 · 노멀은 덩어리 바깥 방향(부드러운 빛)
   function r8cards(blobs, per, size, seed) {
     const R = rng(seed), P = [], Nn = [], U = [], n = new T.Vector3(), t = new T.Vector3(), b = new T.Vector3(), q = new T.Vector3();
@@ -8550,7 +8618,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     put(bg, archRing(DOOR.w + 0.3, DOOR.s, DOOR.h + 0.2, DOOR.w, DOOR.s, DOOR.h, 0.08), 0, 0, I - 0.03);
     const prism = (b, pts, y0, h) => { const sh = new T.Shape(); pts.forEach(([x, z], i) => (i ? sh.lineTo(x, -z) : sh.moveTo(x, -z))); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, y0, 0); return put(b, g); };
     const OCT = [[RC, R], [R, RC], [R, -RC], [RC, -R], [-RC, -R], [-R, -RC], [-R, RC], [-RC, R]];
-    const smallArch = (x, z, ry, w, s, h, y) => { put(bsh, archSolid(w, s, h, 0.04), x, y, z, ry); put(bm, archRing(w + 0.42, s, h + 0.26, w, s, h, 0.12), x, y, z, ry); };
+    const smallArch = (x, z, ry, w, s, h, y) => { put(bsh, archSolid(w, s, h, 0.04), x, y, z, ry); put(bm, archRing(w + 0.5, s, h + 0.32, w, s, h, 0.36).translate(0, 0, 0.16), x, y, z, ry); put(bm, new T.BoxGeometry(w + 0.6, 0.1, 0.46).translate(0, -0.05, 0.21), x, y, z, ry); };
     for (const [fx, fz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
       const ry = Math.atan2(fx, fz), c = Math.cos(ry), s = Math.sin(ry), at = (lx, lz) => [fx * (hf + lz) + c * lx, fz * (hf + lz) - s * lx];
       // 이완 둘레 채움 (깊이 E, 가운데 아치 구멍 = 이완)
@@ -8563,6 +8631,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         if (fz === 1) { const hp = new T.Path(); const a = DOOR.w / 2, k = DOOR.h - DOOR.s; hp.moveTo(-a, 0.001); hp.lineTo(-a, DOOR.s); hp.bezierCurveTo(-a, DOOR.s + k * 0.55, -a * 0.25, DOOR.h - k * 0.12, 0, DOOR.h); hp.bezierCurveTo(a * 0.25, DOOR.h - k * 0.12, a, DOOR.s + k * 0.55, a, DOOR.s); hp.lineTo(a, 0.001); hp.closePath(); sh.holes.push(hp); }
         const g = new T.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false, curveSegments: 12 }); const uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) / AW + 0.5, uv.getY(k) / AH);
         const [x, z] = at(0, 0.04); put(batch('shInl', M.marble, { ...P, po: true }), g, x, 0, z, ry); }
+      { const ys = 11.95; let g = new T.SphereGeometry(1, 18, 5, 0, Math.PI, 0, Math.PI / 2); g.scale(AW / 2 - 0.06, AH - 0.25 - ys, -(E - 0.12)); g = g.toNonIndexed(); g.computeVertexNormals(); const [x, z] = at(0, E - 0.03); put(bm, g, x, ys, z, ry); }
       { const [x, z] = at(0, 0.09); put(bl, archSolid(3.0, 1.5, 3.2, 0.02), x, 8.6, z, ry); if (fz !== 1) put(bl, archSolid(3.2, 2.8, 4.4, 0.02), x, 0.6, z, ry); }
       // 양옆 2단 작은 아치 (채움 면 위)
       for (const sd of [-1, 1]) for (const [yy, ss, hh] of [[0.7, 4.4, 6.9], [8.6, 4.3, 6.8]]) { const [x, z] = at(sd * (PW / 2 + (RC - PW / 2) / 2), E + 0.03); smallArch(x, z, ry, 3.0, ss, hh, yy); }
@@ -8611,7 +8680,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         for (const f of [0.33, 0.66]) mp(bm, new T.CylinderGeometry(r0 + (r1 - r0) * f + 0.03, r0 + (r1 - r0) * f + 0.03, 0.12, 20), y + h * f);
         y += h;
         mp(bm, new T.CylinderGeometry(r1 + 0.62, r1 + 0.14, 0.55, 20), y + 0.27);
-        for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; const gq = new T.ConeGeometry(0.13, 0.5, 4); gq.rotateX(Math.PI); gq.translate(Math.cos(a) * (r1 + 0.2), 0, Math.sin(a) * (r1 + 0.2)); mp(bm, gq, y - 0.15); }
+        for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; for (const [o, yy, hh, ww] of [[0.12, -0.12, 0.34, 0.2], [0.34, 0.06, 0.2, 0.17], [0.52, 0.16, 0.12, 0.14]]) { const gq = new T.BoxGeometry(ww, hh, 0.3 + o * 0.4); gq.rotateY(Math.PI / 2 - a); gq.translate(Math.cos(a) * (r1 + o * 0.6), 0, Math.sin(a) * (r1 + o * 0.6)); gq.userData.r8skip = 1; mp(bm, gq, y + yy); } } mp(bm, new T.CylinderGeometry(r1 + 0.32, r1 + 0.04, 0.5, 20), y - 0.32);
         for (let k = 0; k < 14; k++) { const a = k * Math.PI / 7; const gq = new T.BoxGeometry(0.12, 0.5, 0.12); gq.translate(Math.cos(a) * (r1 + 0.5), 0, Math.sin(a) * (r1 + 0.5)); mp(bm, gq, y + 0.8); }
         mp(bm, new T.TorusGeometry(r1 + 0.5, 0.055, 4, 28).rotateX(Math.PI / 2), y + 1.06);
         y += 0.55;
@@ -8717,6 +8786,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     LAY.holeExtra = HOLE_EXTRA;
     // 물 반사 환경맵: 장면이 다 그려진 뒤 몇 프레임 지나서 한 번만
     let fr = 0; TICKS.push(() => { if (fr < 0) return; if (++fr > 12) { fr = -1; waterEnv(); } });
+    let fr8 = 0; TICKS.push(() => { if (fr8 < 0) return; fr8++; if (fr8 === 40 || fr8 === 600) { try { r8diet(); } catch (e) { console.warn('[theme8] diet', e); } } if (fr8 > 600) fr8 = -1; });
+    LAY.r8 = { deco: R8DECO, diet: R8DIET };
     LAY.india = { batches: BATCH.size, diyas: DIYAS.length, jets: JETS.length, signs: SIGNS.length, cyp: CYP.length, round: ROUND.length, floats: FLOATS.length };
   }
   return { shell, build: build8, init: () => { materials(); materials8b(); } };
@@ -10189,6 +10260,6 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; },
     renderOnly: () => { if (!built) return; skyFollow(performance.now() * 0.001); renderer.render(scene, camera); }, get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
     zoneAt, floorAt: surfaceAt, enterRoom, exitRoom, get room() { return roomIn; }, ROOMS,
-    debug: () => ({ india: LAY.india, r8ms: LAY.r8ms, ver: C.ver, towers: LAY.towers.length, FY: LAY.FY, F: [LAY.FX, LAY.FZ, LAY.fYaw], trees: LAY.treeCount, city: LAY.cityCount || 0, snow: AMB.S.length, lotus: LAY.lotus, lotusFlowers: LAY.lotusFlowers, boats: AMB.boats.length, petals: AMB.P.length, fireflies: AMB.F.length, niches: NICHES.length, slots: showSlots.length, obs: OBS.length, circ: CIRC.length, floors: FLOORS.length, water: WATER.length }),
+    debug: () => ({ india: LAY.india, r8ms: LAY.r8ms, r8: LAY.r8, ver: C.ver, towers: LAY.towers.length, FY: LAY.FY, F: [LAY.FX, LAY.FZ, LAY.fYaw], trees: LAY.treeCount, city: LAY.cityCount || 0, snow: AMB.S.length, lotus: LAY.lotus, lotusFlowers: LAY.lotusFlowers, boats: AMB.boats.length, petals: AMB.P.length, fireflies: AMB.F.length, niches: NICHES.length, slots: showSlots.length, obs: OBS.length, circ: CIRC.length, floors: FLOORS.length, water: WATER.length }),
   };
 }
