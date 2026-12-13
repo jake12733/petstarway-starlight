@@ -1,11 +1,10 @@
 // 테마 8 · 인도 명소 정원 (2026-12-13, 태현님 요청 "테마8인 인도 작업 진행해")
 // 테마 순서: 미국(4) → 중국(5) → 일본(6) → 싱가포르(7) → 인도(8). 테마7과 같은 기능(걷기 · 장소 이동 · 안내데스크 · 추억 공방 · 봉안당 자리 · 9개 언어)에
 // 구성은 완전히 다르게: 해 질 녘 황금빛 노을 + 막 켜지는 디야 등불.
-// 동선: 남쪽 대문 앞뜰 → 붉은 사암 무굴식 대문(뾰족 아치 + 차트리) → 놋등 바자르 거리(색색 차양 · 안내데스크 · 추억 공방)
-//       → 차르바그 정원(십자 수로 4갈래 · 분수 줄 · 사이프러스 줄 · 가운데 대리석 연꽃 수반)
-//       → 북쪽 높은 대리석 기단 위 흰 대리석 돔 영묘 + 네 미나렛 = 별빛 봉안당(흰 대리석 · 꽃무늬 상감 · 잘리 창 · 놋 등불, 570칸)
-// 둘레 명소(코드로 만든 모형 · 일반 명칭): 벌집 창 궁전 벽 · 계단식 우물 · 강변 가트(떠 있는 등불 · 작은 시카라 사원) · 붉은 사암 탑
-//       · 개선문 · 색색 고푸람 탑문 · 연꽃잎 정자 · 코끼리 분수와 공작 정원. 상표 · 로고 · 국기 · 실제 호텔 이름 없음.
+// v2 (2026-12-13 태현님 구성): 타지마할(안 = 별빛 봉안당 570칸)을 가운데 랜드마크로, 명소 12곳(코드로 만든 건축 모형).
+// 동선: 남쪽 앞뜰 → 붉은 요새 라호르 문 → 차타 초크 바자르(안내데스크 · 추억 공방) → 차르바그 정원(긴 반사 수로) → 타지마할 · 모스크/자와브 · 뒤 야무나 강
+// 둘레: 서 = 아그라 성 · 황금 사원 · 마하보디 사원 · 바라나시 가트 · 하와 마할 / 동 = 쿠트브 미나르 · 암베르 성 · 인디아 게이트 · 마이소르 궁전 · 찬드 바오리 · 게이트웨이 오브 인디아
+// 종교 성지(황금 사원 · 마하보디 · 가트 사원)는 건축 모형으로 정중하게: 상징 · 글자 없음, 사원 안 · 지붕은 막음. 상표 · 로고 · 국기 없음.
 // 좌표: x 동쪽, y 위, z 남쪽(+z = 입구 쪽). 단위 m. 자리 번호: IN-벽-열-단 (W/N/E 3구역 · S 문 양옆 2구역 · I 가운데 병풍 8면, 한 구역 6칸 × 5단)
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { GLTFLoader } from './gltf-loader.js?v=20261210pf1';
@@ -13,8 +12,8 @@ import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
 
 export const INDIA = {
-  ver: 'v1-dusk',
-  bounds: { x0: -95, x1: 95, z0: -121, z1: 119 },
+  ver: 'v2-taj',
+  bounds: { x0: -121, x1: 121, z0: -129.6, z1: 119 },
   square: { x0: -16, x1: 16, z0: 56, z1: 96 },
   gate: { z: 98, half: 13, depth: 4.5, pass: 2.6, archH: 8.4, h: 14 },
   street: { x: 6.2, z0: 60, z1: 93.5 },
@@ -22,10 +21,10 @@ export const INDIA = {
   shop: { x: 11.6, z: 75, ry: Math.PI / 2 },
   burner: { x: 0, z: 30, r: 5.6 },
   pav: { w: 9, d: 7, base: 0.3 },
-  garden: { half: 40, ring: 4.5, basin: 4.6, deck: 8.2, ch: 1.3 },
+  garden: { half: 40, ring: 4.5, basin: 4.6, deck: 8.2, ch: 1.3, chN: 1.9 },
   wallH: 7, half: 2.6, para: 0.6,
   fort: { half: 15, wall: 1.2, inner: 13.8, door: 1.8, h1: 10, ceil: 7.9 },
-  hall: { x: 0, z: -80, y: 4.2 },
+  hall: { x: 0, z: -92, y: 4.2 },
   spawn: { x: 0, z: 110 },
 };
 const NICHE = { cw: 1.3, ch: 0.59, pitch: 1.36, rp: 0.65, y0: 0.85, rows: 5, D: 0.26, bayGap: 0.44 };
@@ -101,18 +100,22 @@ const TXT2 = {
   haji: ["하지 레인 벽화 골목","Haji Lane Mural Alley","ハジ・レーンの壁画路地","哈芝巷壁画小巷","哈芝巷壁畫小巷","Callejón de murales Haji Lane","Ruelle des fresques Haji Lane","Haji Lane mit Wandbildern","Hẻm bích họa Haji Lane"],
 };
 const INFO8 = {
-  gate: ['🕌 붉은 사암 대문: 뾰족 아치와 작은 돔 정자(차트리)를 얹은 무굴식 대문이에요. 지나면 놋등 바자르 거리가 이어져요.', '🕌 Red sandstone gate: a Mughal-style gateway with a pointed arch and small domed kiosks (chhatris). The brass lantern bazaar lies beyond.', '🕌 赤砂岩の大門:尖りアーチと小さなドームの東屋(チャトリ)をのせたムガル様式の門です。抜けると真鍮ランタンのバザールが続きます。', '🕌 红砂岩大门：带尖拱和小圆顶亭（恰特里）的莫卧儿式大门，穿过便是铜灯集市街。', '🕌 紅砂岩大門：帶尖拱和小圓頂亭（恰特里）的蒙兀兒式大門，穿過便是銅燈市集街。', '🕌 Puerta de arenisca roja: portada de estilo mogol con arco apuntado y pequeños quioscos con cúpula (chhatris). Detrás está el bazar de faroles.', '🕌 Porte de grès rouge : portail de style moghol avec arc brisé et petits kiosques à coupole (chhatris). Le bazar aux lanternes s’ouvre derrière.', '🕌 Rotes Sandsteintor: ein Tor im Mogulstil mit Spitzbogen und kleinen Kuppelpavillons (Chhatris). Dahinter liegt der Laternenbasar.', '🕌 Cổng sa thạch đỏ: cổng kiểu Mughal với vòm nhọn và các đình mái vòm nhỏ (chhatri). Phía sau là phố chợ đèn đồng.'],
-  charbagh: ['⛲ 차르바그 정원: 네 갈래 물길이 정원을 넷으로 나누는 페르시아 · 무굴식 정원이에요. 가운데 대리석 연꽃 수반에서 물이 퍼져 나가요.', '⛲ Charbagh garden: a Persian–Mughal garden split into four by water channels, flowing out from the marble lotus basin in the middle.', '⛲ チャハルバーグ庭園:四本の水路が庭を四つに分けるペルシャ・ムガル式の庭園です。中央の大理石の蓮の水盤から水が流れ出ます。', '⛲ 四分花园：四条水渠把花园分成四块的波斯—莫卧儿式花园，水从中央的大理石莲花水盘流出。', '⛲ 四分花園：四條水渠把花園分成四塊的波斯—蒙兀兒式花園，水從中央的大理石蓮花水盤流出。', '⛲ Jardín charbagh: jardín persa-mogol dividido en cuatro por canales que nacen de la fuente de loto de mármol del centro.', '⛲ Jardin charbagh : jardin perso-moghol divisé en quatre par des canaux qui partent du bassin-lotus de marbre au centre.', '⛲ Charbagh-Garten: ein persisch-mogulischer Garten, durch vier Wasserkanäle geteilt, die vom Marmor-Lotusbecken in der Mitte ausgehen.', '⛲ Vườn Charbagh: khu vườn kiểu Ba Tư – Mughal chia làm bốn bởi các kênh nước chảy ra từ bồn sen đá cẩm thạch ở giữa.'],
-  mausoleum: ['🕌 대리석 영묘: 높은 기단 위 흰 대리석 돔과 네 미나렛. 안은 아이들이 쉬는 별빛 봉안당이에요. 남쪽 큰 아치로 들어가요.', '🕌 Marble mausoleum: a white marble dome and four minarets on a high plinth. Inside is the starlight columbarium. Enter through the great south arch.', '🕌 大理石廟:高い基壇の上の白い大理石のドームと四本のミナレット。中は子たちが眠る星明かりの納骨堂です。南の大アーチから入ります。', '🕌 大理石陵墓：高台上的白色大理石穹顶与四座宣礼塔，里面是孩子们安息的星光灵骨堂。从南面大拱门进入。', '🕌 大理石陵墓：高台上的白色大理石穹頂與四座宣禮塔，裡面是孩子們安息的星光靈骨堂。從南面大拱門進入。', '🕌 Mausoleo de mármol: cúpula blanca y cuatro minaretes sobre un alto zócalo. Dentro está el columbario estelar. Entra por el gran arco sur.', '🕌 Mausolée de marbre : dôme blanc et quatre minarets sur un haut socle. À l’intérieur, le columbarium étoilé. Entrée par le grand arc sud.', '🕌 Marmormausoleum: weiße Marmorkuppel und vier Minarette auf hohem Sockel. Innen liegt das Sternenlicht-Kolumbarium. Eingang durch den großen Südbogen.', '🕌 Lăng đá cẩm thạch: mái vòm trắng và bốn tháp minaret trên nền cao. Bên trong là nhà lưu tro ánh sao. Vào qua vòm lớn phía nam.'],
-  palace: ['🏰 벌집 창 궁전 벽: 분홍 사암에 작은 창(자로카) 수백 개가 벌집처럼 붙은 궁전 벽이에요. 바람이 창마다 드나들어 시원해요.', '🏰 Honeycomb window palace: a pink sandstone façade with hundreds of little windows (jharokhas) like a honeycomb, letting the breeze through.', '🏰 蜂の巣窓の宮殿:ピンクの砂岩に何百もの小窓(ジャロカ)が蜂の巣のように並ぶ宮殿の壁。風が通り抜けて涼しいです。', '🏰 蜂窝窗宫殿：粉色砂岩立面上数百扇小窗（佳罗卡）像蜂窝一样排列，凉风穿窗而过。', '🏰 蜂窩窗宮殿：粉色砂岩立面上數百扇小窗（佳羅卡）像蜂窩一樣排列，涼風穿窗而過。', '🏰 Palacio de ventanas de panal: fachada de arenisca rosa con cientos de ventanitas (jharokhas) como un panal, por donde pasa la brisa.', '🏰 Palais aux fenêtres en nid d’abeille : façade de grès rose aux centaines de petites fenêtres (jharokhas) qui laissent passer la brise.', '🏰 Wabenfenster-Palast: rosa Sandsteinfassade mit Hunderten kleiner Fenster (Jharokhas) wie eine Wabe, durch die der Wind weht.', '🏰 Cung điện cửa sổ tổ ong: mặt tiền sa thạch hồng với hàng trăm ô cửa nhỏ (jharokha) như tổ ong, đón gió mát.'],
-  stepwell: ['🪜 계단식 우물: 지그재그 계단이 네 벽을 따라 깊은 물까지 내려가는 옛 우물이에요. 노을이 계단 그림자를 길게 늘여요.', '🪜 Stepwell: an old well where zigzag steps run down all four walls to the deep water. The sunset stretches long stair shadows.', '🪜 階段井戸:ジグザグの階段が四方の壁を下って深い水まで続く古い井戸です。夕日が階段の影を長く伸ばします。', '🪜 阶梯井：之字形台阶沿四面墙一路下到深处水面的古井，夕阳把台阶的影子拉得很长。', '🪜 階梯井：之字形台階沿四面牆一路下到深處水面的古井，夕陽把台階的影子拉得很長。', '🪜 Pozo escalonado: un antiguo pozo con escalones en zigzag que bajan por las cuatro paredes hasta el agua profunda.', '🪜 Puits à degrés : un ancien puits où des marches en zigzag descendent les quatre parois jusqu’à l’eau profonde.', '🪜 Stufenbrunnen: ein alter Brunnen, dessen Zickzack-Stufen an allen vier Wänden zum tiefen Wasser führen.', '🪜 Giếng bậc thang: giếng cổ có bậc zigzag chạy dọc bốn vách xuống tận mặt nước sâu.'],
-  ghat: ['🪔 강변 가트: 물가로 내려가는 넓은 돌계단이에요. 해 질 녘 강물에 작은 등불을 띄워 마음을 보내요.', '🪔 Riverside ghats: broad stone steps down to the water. At dusk, little lamps float on the river carrying our wishes.', '🪔 川辺のガート:水辺へ下りる広い石段です。夕暮れの川に小さな灯明を浮かべて想いを送ります。', '🪔 河畔石阶：通往水边的宽阔石阶。黄昏时在河上放小灯，寄托思念。', '🪔 河畔石階：通往水邊的寬闊石階。黃昏時在河上放小燈，寄託思念。', '🪔 Ghats del río: amplias escalinatas de piedra hasta el agua. Al atardecer, lamparitas flotan en el río llevando nuestros deseos.', '🪔 Ghats du fleuve : larges marches de pierre menant à l’eau. Au crépuscule, de petites lampes flottent sur le fleuve.', '🪔 Flussghats: breite Steinstufen hinab zum Wasser. In der Dämmerung treiben kleine Lichter mit unseren Wünschen auf dem Fluss.', '🪔 Bến bậc sông: những bậc đá rộng xuống mép nước. Lúc hoàng hôn, đèn hoa đăng nhỏ trôi trên sông mang theo nỗi nhớ.'],
-  minar: ['🗼 붉은 사암 탑: 세로 홈이 파인 몸통에 발코니 고리를 두른 높은 탑이에요. 층마다 가늘어져요.', '🗼 Red sandstone tower: a tall fluted tower ringed with balconies, tapering as it rises.', '🗼 赤砂岩の塔:縦溝の刻まれた胴にバルコニーの輪を巡らせた高い塔。上へ行くほど細くなります。', '🗼 红砂岩塔：塔身刻有纵向凹槽、环绕阳台的高塔，越往上越细。', '🗼 紅砂岩塔：塔身刻有縱向凹槽、環繞陽台的高塔，越往上越細。', '🗼 Torre de arenisca roja: alta torre acanalada rodeada de balcones que se estrecha al subir.', '🗼 Tour de grès rouge : haute tour cannelée cerclée de balcons, qui s’affine en montant.', '🗼 Roter Sandsteinturm: ein hoher kannelierter Turm mit Balkonringen, der sich nach oben verjüngt.', '🗼 Tháp sa thạch đỏ: tháp cao có rãnh dọc, quấn các vòng ban công, thon dần lên trên.'],
-  arch: ['🏛️ 개선문: 큰 아치 하나를 품은 사암 기념문이에요. 아래 작은 불꽃이 늘 타오르고 있어요.', '🏛️ Triumphal arch: a sandstone memorial gate with one great arch, a small flame always burning beneath it.', '🏛️ 凱旋門:大きなアーチをひとつ抱く砂岩の記念門。下では小さな炎がいつも燃えています。', '🏛️ 凯旋门：怀抱一座大拱的砂岩纪念门，下方的小火焰长明不熄。', '🏛️ 凱旋門：懷抱一座大拱的砂岩紀念門，下方的小火焰長明不熄。', '🏛️ Arco de triunfo: puerta conmemorativa de arenisca con un gran arco y una pequeña llama siempre encendida.', '🏛️ Arc de triomphe : porte commémorative en grès à grande arche, avec une petite flamme toujours allumée.', '🏛️ Triumphbogen: ein Sandstein-Gedenktor mit großem Bogen, darunter brennt stets eine kleine Flamme.', '🏛️ Khải hoàn môn: cổng tưởng niệm bằng sa thạch với một vòm lớn, bên dưới luôn cháy một ngọn lửa nhỏ.'],
-  gopuram: ['🛕 색색 고푸람 탑문: 남인도식 탑문이에요. 층층이 쌓인 색색 조각이 하늘로 좁아지며 올라가요. 문 아래로 지나갈 수 있어요.', '🛕 Colorful gopuram: a South Indian gateway tower whose painted tiers narrow toward the sky. You can walk through it.', '🛕 色鮮やかなゴープラム:南インド式の塔門。彩色の層が空へ向かって細くなります。門の下を通れます。', '🛕 彩色瞿布罗塔门：南印度式塔门，层层彩绘逐渐向上收窄，可以从门下穿过。', '🛕 彩色瞿布羅塔門：南印度式塔門，層層彩繪逐漸向上收窄，可以從門下穿過。', '🛕 Gopuram de colores: torre-puerta del sur de la India con pisos pintados que se estrechan hacia el cielo. Puedes atravesarla.', '🛕 Gopuram coloré : tour-porche d’Inde du Sud aux étages peints qui s’affinent vers le ciel. On peut la traverser.', '🛕 Farbenfrohes Gopuram: ein südindischer Torturm mit bemalten Stufen, die sich zum Himmel verjüngen. Man kann hindurchgehen.', '🛕 Cổng tháp gopuram: tháp cổng kiểu Nam Ấn với các tầng sơn màu thu nhỏ dần lên trời. Có thể đi xuyên qua.'],
-  lotus: ['🪷 연꽃잎 정자: 하얀 꽃잎 판 27장이 피어나는 연꽃처럼 둘러선 정자예요. 둘레 아홉 연못이 노을을 비춰요.', '🪷 Lotus petal pavilion: 27 white petal shells stand like a blooming lotus, with nine pools reflecting the sunset.', '🪷 蓮の花びらの東屋:白い花びら27枚が咲く蓮のように並ぶ東屋。周りの九つの池が夕日を映します。', '🪷 莲花瓣凉亭：27片白色花瓣像盛开的莲花般围立，周围九个水池映着晚霞。', '🪷 蓮花瓣涼亭：27片白色花瓣像盛開的蓮花般圍立，周圍九個水池映著晚霞。', '🪷 Pabellón de pétalos de loto: 27 pétalos blancos como un loto abierto, con nueve estanques que reflejan el atardecer.', '🪷 Pavillon en pétales de lotus : 27 pétales blancs comme un lotus épanoui, entourés de neuf bassins reflétant le couchant.', '🪷 Lotusblüten-Pavillon: 27 weiße Blütenblätter wie ein offener Lotus, neun Becken spiegeln den Sonnenuntergang.', '🪷 Đình cánh sen: 27 cánh trắng xếp như đóa sen nở, chín hồ nước quanh đó phản chiếu hoàng hôn.'],
-  elephant: ['🐘 코끼리 분수 · 공작 정원: 돌 코끼리 두 마리가 코로 물을 뿜어요. 둘레 정원에 공작이 거닐어요.', '🐘 Elephant fountain · peacock garden: two stone elephants spray water from their trunks while peacocks stroll nearby.', '🐘 象の噴水・孔雀の庭:石の象二頭が鼻から水を噴き上げ、周りの庭を孔雀が歩きます。', '🐘 大象喷泉 · 孔雀花园：两头石象用长鼻喷水，孔雀在周围花园里漫步。', '🐘 大象噴泉 · 孔雀花園：兩頭石象用長鼻噴水，孔雀在周圍花園裡漫步。', '🐘 Fuente de elefantes · jardín de pavos reales: dos elefantes de piedra lanzan agua con la trompa mientras pasean los pavos reales.', '🐘 Fontaine aux éléphants · jardin des paons : deux éléphants de pierre crachent l’eau de leur trompe, des paons se promènent autour.', '🐘 Elefantenbrunnen · Pfauengarten: zwei Steinelefanten spritzen Wasser aus dem Rüssel, Pfauen spazieren umher.', '🐘 Đài phun voi · vườn công: hai chú voi đá phun nước bằng vòi, những chú công dạo quanh vườn.'],
-  bazaar: ['🏮 놋등 바자르 거리: 색색 차양 아래 놋쇠 등이 하나둘 켜지는 시장 길이에요. 왼쪽이 안내데스크, 오른쪽이 추억 공방이에요.', '🏮 Brass lantern bazaar: a market lane where brass lanterns flicker on under colorful awnings. The Info Desk is on the left, the Memory Workshop on the right.', '🏮 真鍮ランタンのバザール:色とりどりの日よけの下で真鍮のランタンが灯り始める市場通り。左が案内デスク、右が思い出工房です。', '🏮 铜灯集市街：彩色遮阳篷下铜灯一盏盏亮起的市集街。左边是服务台，右边是回忆工坊。', '🏮 銅燈市集街：彩色遮陽篷下銅燈一盞盞亮起的市集街。左邊是服務台，右邊是回憶工坊。', '🏮 Bazar de faroles: calle de mercado donde se encienden faroles de latón bajo toldos de colores. A la izquierda, Información; a la derecha, el taller.', '🏮 Bazar aux lanternes : ruelle marchande où s’allument des lanternes de laiton sous des auvents colorés. Accueil à gauche, atelier à droite.', '🏮 Messinglaternen-Basar: eine Marktgasse, in der unter bunten Markisen Messinglaternen aufleuchten. Links der Info-Schalter, rechts die Werkstatt.', '🏮 Phố chợ đèn đồng: con phố chợ nơi đèn đồng lần lượt sáng dưới mái che sặc sỡ. Bên trái là quầy thông tin, bên phải là xưởng kỷ niệm.'],
+  gate: ["🏯 붉은 요새 · 라호르 문: 뉴델리 붉은 요새(랄 킬라)의 정문을 본뜬 입구예요. 무굴 황제의 거처였던 붉은 사암 성벽과 문 위 흰 차트리 줄이 특징이고, 지금도 독립기념일마다 총리가 이곳에서 연설하는 인도의 상징이에요.", "🏯 Red Fort · Lahore Gate: an entrance modeled on the main gate of the Red Fort (Lal Qila) in New Delhi. Red sandstone walls of the Mughal emperors’ residence, crowned by a row of white chhatris. Every Independence Day the Prime Minister still speaks here.", "🏯 赤い城・ラホール門:ニューデリーの赤い城(ラール・キラー)の正門をかたどった入口です。ムガル皇帝の居城だった赤砂岩の城壁と、門の上に並ぶ白いチャトリが特徴。今も独立記念日には首相がここで演説します。", "🏯 红堡 · 拉合尔门：仿照新德里红堡（Lal Qila）正门的入口。莫卧儿皇帝居所的红砂岩城墙，门顶一排白色小亭（chhatri）。每年独立日总理仍在这里发表讲话。", "🏯 紅堡 · 拉合爾門：仿照新德里紅堡（Lal Qila）正門的入口。蒙兀兒皇帝居所的紅砂岩城牆，門頂一排白色小亭（chhatri）。每年獨立紀念日總理仍在這裡發表演說。", "🏯 Fuerte Rojo · Puerta de Lahore: entrada inspirada en la puerta principal del Fuerte Rojo (Lal Qila) de Nueva Delhi. Murallas de arenisca roja de la residencia de los emperadores mogoles, coronadas por una fila de chhatris blancos. Cada Día de la Independencia el primer ministro da aquí su discurso.", "🏯 Fort Rouge · Porte de Lahore : une entrée inspirée de la porte principale du Fort Rouge (Lal Qila) à New Delhi. Remparts de grès rouge de la résidence des empereurs moghols, couronnés d’une rangée de chhatris blancs. Chaque jour de l’Indépendance, le Premier ministre y prononce son discours.", "🏯 Rotes Fort · Lahore-Tor: ein Eingang nach dem Haupttor des Roten Forts (Lal Qila) in Neu-Delhi. Rote Sandsteinmauern der Residenz der Mogulkaiser, gekrönt von einer Reihe weißer Chhatris. Am Unabhängigkeitstag hält der Premierminister hier noch immer seine Rede.", "🏯 Pháo đài Đỏ · Cổng Lahore: lối vào mô phỏng cổng chính của Pháo đài Đỏ (Lal Qila) ở New Delhi. Tường thành sa thạch đỏ nơi các hoàng đế Mughal từng ở, trên cổng là hàng chhatri trắng. Mỗi Ngày Độc lập, Thủ tướng vẫn phát biểu tại đây."],
+  bazaar: ["🏮 차타 초크 바자르: 붉은 요새 안의 지붕 덮인 시장 길을 본뜬 거리예요. 붉은 사암 아치 가게가 두 층으로 늘어서 있고 놋쇠 등이 하나둘 켜져요. 왼쪽이 안내데스크, 오른쪽이 추억 공방이에요.", "🏮 Chatta Chowk Bazaar: a street modeled on the covered market lane inside the Red Fort. Two storeys of red sandstone arched shops line the way as brass lanterns flicker on. The info desk is on the left, the memory workshop on the right.", "🏮 チャッタ・チョウク・バザール:赤い城の中にある屋根付き市場通りをかたどった通りです。赤砂岩のアーチの店が二層に並び、真鍮のランタンが灯ります。左が案内デスク、右が思い出工房です。", "🏮 查塔乔克集市：仿照红堡内有顶棚的集市街。两层红砂岩拱门店铺林立，黄铜灯盏盏亮起。左边是服务台，右边是回忆工坊。", "🏮 查塔喬克市集：仿照紅堡內有頂棚的市集街。兩層紅砂岩拱門店鋪林立，黃銅燈盞盞亮起。左邊是服務台，右邊是回憶工坊。", "🏮 Bazar Chatta Chowk: una calle inspirada en el mercado cubierto del Fuerte Rojo. Tiendas con arcos de arenisca roja en dos pisos y faroles de latón que se encienden. A la izquierda, Información; a la derecha, el taller de recuerdos.", "🏮 Bazar Chatta Chowk : une rue inspirée du marché couvert du Fort Rouge. Des boutiques à arcades de grès rouge sur deux niveaux et des lanternes de laiton qui s’allument. À gauche l’accueil, à droite l’atelier souvenirs.", "🏮 Chatta-Chowk-Basar: eine Gasse nach dem überdachten Markt im Roten Fort. Zweistöckige Bogenläden aus rotem Sandstein, Messinglaternen gehen an. Links der Info-Schalter, rechts die Erinnerungswerkstatt.", "🏮 Chợ Chatta Chowk: con phố mô phỏng khu chợ có mái che trong Pháo đài Đỏ. Hai tầng cửa hàng vòm sa thạch đỏ, đèn đồng lần lượt sáng lên. Bên trái là quầy thông tin, bên phải là xưởng kỷ niệm."],
+  charbagh: ["⛲ 차르바그 정원: 네 갈래 물길이 정원을 넷으로 나누는 무굴식 정원이에요. 타지마할로 곧게 뻗은 긴 수로에 하얀 돔이 비쳐요.", "⛲ Charbagh garden: a Mughal garden split into four by water channels. The long channel running straight to the Taj Mahal mirrors its white dome.", "⛲ チャハルバーグ庭園:4本の水路が庭を4つに分けるムガル様式の庭園です。タージ・マハルへまっすぐ延びる長い水路に白いドームが映ります。", "⛲ 四分花园：四条水渠把花园分成四块的莫卧儿式花园。笔直通向泰姬陵的长水渠倒映着白色圆顶。", "⛲ 四分花園：四條水渠把花園分成四塊的蒙兀兒式花園。筆直通向泰姬瑪哈陵的長水渠倒映著白色圓頂。", "⛲ Jardín charbagh: un jardín mogol dividido en cuatro por canales. El largo canal que va recto al Taj Mahal refleja su cúpula blanca.", "⛲ Jardin charbagh : un jardin moghol divisé en quatre par des canaux. Le long canal qui file vers le Taj Mahal reflète son dôme blanc.", "⛲ Charbagh-Garten: ein Mogulgarten, von Wasserkanälen in vier Teile geteilt. Im langen Kanal, der geradewegs zum Taj Mahal führt, spiegelt sich die weiße Kuppel.", "⛲ Vườn Charbagh: khu vườn Mughal chia làm bốn bởi các kênh nước. Kênh dài chạy thẳng tới Taj Mahal phản chiếu mái vòm trắng."],
+  mausoleum: ["🕌 타지마할: 아그라 야무나 강가의 흰 대리석 영묘를 본뜬 건물이에요. 네 면의 큰 아치(이완), 높은 드럼 위 양파 돔과 금빛 꼭지, 네 귀 차트리, 살짝 바깥으로 기운 미나렛 4개. 안은 아이들이 쉬는 별빛 봉안당이에요. 남쪽 큰 아치로 들어가요.", "🕌 Taj Mahal: modeled on the white marble mausoleum on the Yamuna in Agra. Great arches (iwans) on four sides, an onion dome with a golden finial on a tall drum, four corner chhatris and four minarets leaning slightly outward. Inside is the starlight columbarium where our pets rest. Enter by the great south arch.", "🕌 タージ・マハル:アグラのヤムナー河畔に立つ白大理石の霊廟をかたどった建物です。四面の大アーチ(イーワーン)、高いドラムの上のたまねぎドームと金の頂華、四隅のチャトリ、わずかに外へ傾く4本のミナレット。中はペットたちが眠る星明かりの納骨堂です。南の大アーチから入ります。", "🕌 泰姬陵：仿照阿格拉亚穆纳河畔的白色大理石陵墓。四面大拱门（伊旺）、高鼓座上的洋葱顶和金色尖饰、四角小亭，以及四座微微外倾的宣礼塔。里面是宠物们安息的星光灵骨堂。从南面大拱门进入。", "🕌 泰姬瑪哈陵：仿照阿格拉亞穆納河畔的白色大理石陵墓。四面大拱門（伊旺）、高鼓座上的洋蔥頂和金色尖飾、四角小亭，以及四座微微外傾的宣禮塔。裡面是寵物們安息的星光靈骨堂。從南面大拱門進入。", "🕌 Taj Mahal: inspirado en el mausoleo de mármol blanco a orillas del Yamuna, en Agra. Grandes arcos (iwanes) en sus cuatro lados, cúpula de bulbo con remate dorado sobre un alto tambor, cuatro chhatris y cuatro minaretes ligeramente inclinados hacia fuera. Dentro está el columbario estelar donde descansan nuestras mascotas. Se entra por el gran arco sur.", "🕌 Taj Mahal : inspiré du mausolée de marbre blanc au bord de la Yamuna, à Agra. Grands arcs (iwans) sur les quatre faces, dôme bulbeux à épi doré sur un haut tambour, quatre chhatris et quatre minarets légèrement inclinés vers l’extérieur. À l’intérieur, le columbarium étoilé où reposent nos compagnons. On entre par le grand arc sud.", "🕌 Taj Mahal: nach dem weißen Marmormausoleum an der Yamuna in Agra. Große Bögen (Iwane) an allen vier Seiten, Zwiebelkuppel mit goldener Spitze auf hohem Tambour, vier Eck-Chhatris und vier leicht nach außen geneigte Minarette. Innen liegt das Sternenlicht-Kolumbarium, in dem unsere Tiere ruhen. Eingang durch den großen Südbogen.", "🕌 Taj Mahal: mô phỏng lăng mộ đá cẩm thạch trắng bên sông Yamuna ở Agra. Bốn mặt có vòm lớn (iwan), mái vòm củ hành với chóp vàng trên trống cao, bốn chhatri ở góc và bốn tháp minaret hơi nghiêng ra ngoài. Bên trong là nhà lưu tro Ánh sao nơi các bé yên nghỉ. Vào bằng vòm lớn phía nam."],
+  mosque: ["🕌 모스크 · 자와브: 타지마할 양옆의 붉은 사암 건물이에요. 서쪽은 모스크, 동쪽은 똑같이 생긴 짝 건물(자와브)로 흰 돔 세 개를 얹었어요.", "🕌 Mosque · Jawab: red sandstone buildings on either side of the Taj Mahal. The mosque stands to the west and its twin, the jawab, to the east, each topped with three white domes.", "🕌 モスク・ジャワーブ:タージ・マハルの両側に立つ赤砂岩の建物です。西がモスク、東がそっくりな対の建物(ジャワーブ)で、白いドームを3つ載せています。", "🕌 清真寺 · 贾瓦布：泰姬陵两侧的红砂岩建筑。西边是清真寺，东边是外形相同的对称建筑（贾瓦布），顶上各有三座白色圆顶。", "🕌 清真寺 · 賈瓦布：泰姬瑪哈陵兩側的紅砂岩建築。西邊是清真寺，東邊是外形相同的對稱建築（賈瓦布），頂上各有三座白色圓頂。", "🕌 Mezquita · Jawab: edificios de arenisca roja a ambos lados del Taj Mahal. Al oeste la mezquita y al este su gemelo, el jawab, cada uno con tres cúpulas blancas.", "🕌 Mosquée · Jawab : bâtiments de grès rouge de part et d’autre du Taj Mahal. La mosquée à l’ouest, son jumeau, le jawab, à l’est, chacun coiffé de trois dômes blancs.", "🕌 Moschee · Jawab: rote Sandsteinbauten zu beiden Seiten des Taj Mahal. Im Westen die Moschee, im Osten ihr Zwilling, der Jawab, jeweils mit drei weißen Kuppeln.", "🕌 Thánh đường · Jawab: hai tòa sa thạch đỏ hai bên Taj Mahal. Phía tây là thánh đường, phía đông là tòa đối xứng (jawab), mỗi tòa có ba mái vòm trắng."],
+  agra: ["🏰 아그라 성: 타지마할 가까운 야무나 강가의 무굴 붉은 사암 요새예요. 성벽 모서리의 흰 대리석 팔각 누각(무삼만 부르즈)에서 타지마할이 건너다보여요.", "🏰 Agra Fort: a Mughal red sandstone fortress on the Yamuna near the Taj Mahal. From the white marble octagonal pavilion on its corner bastion (Musamman Burj) you can gaze across at the Taj Mahal.", "🏰 アグラ城:タージ・マハル近くのヤムナー河畔に立つムガルの赤砂岩の城塞です。城壁の角にある白大理石の八角形の楼閣(ムサンマン・ブルジュ)からタージ・マハルを望めます。", "🏰 阿格拉堡：泰姬陵附近亚穆纳河畔的莫卧儿红砂岩要塞。从城角的白色大理石八角楼阁（穆萨曼塔）可以眺望泰姬陵。", "🏰 阿格拉堡：泰姬瑪哈陵附近亞穆納河畔的蒙兀兒紅砂岩要塞。從城角的白色大理石八角樓閣（穆薩曼塔）可以眺望泰姬瑪哈陵。", "🏰 Fuerte de Agra: fortaleza mogol de arenisca roja junto al Yamuna, cerca del Taj Mahal. Desde el pabellón octogonal de mármol blanco de su bastión (Musamman Burj) se contempla el Taj Mahal.", "🏰 Fort d’Agra : forteresse moghole de grès rouge au bord de la Yamuna, près du Taj Mahal. Depuis le pavillon octogonal de marbre blanc de son bastion (Musamman Burj), on contemple le Taj Mahal.", "🏰 Agra Fort: eine Mogulfestung aus rotem Sandstein an der Yamuna nahe dem Taj Mahal. Vom weißen achteckigen Marmorpavillon auf der Eckbastion (Musamman Burj) blickt man hinüber zum Taj Mahal.", "🏰 Pháo đài Agra: pháo đài sa thạch đỏ thời Mughal bên sông Yamuna gần Taj Mahal. Từ lầu bát giác đá cẩm thạch trắng trên góc thành (Musamman Burj) có thể ngắm Taj Mahal."],
+  golden: ["✨ 황금 사원: 암리차르에 있는 시크교 최고 성지 하르만디르 사히브를 건축 모형으로 정중히 표현했어요. 큰 인공 연못 한가운데 윗부분이 금박으로 덮인 사원이 있고, 둑길로 사원 앞까지 걸어갈 수 있어요. 사원 안과 지붕은 들어갈 수 없어요.", "✨ Golden Temple: a respectful architectural model of Harmandir Sahib in Amritsar, the holiest site of Sikhism. A temple with gold-covered upper storeys stands in the middle of a large sacred pool; a causeway leads up to it, while the temple itself and its roof are closed.", "✨ 黄金寺院:アムリトサルにあるシク教の最高聖地ハルマンディル・サーヒブを、建築模型として敬意を込めて表しました。大きな人工池の中央に上部が金箔で覆われた寺院が立ち、参道で寺院の前まで歩けます。寺院の中と屋根には入れません。", "✨ 金庙：以建筑模型恭敬地呈现阿姆利则的锡克教最高圣地哈曼迪尔·萨希卜。大型人工圣池中央是上部覆盖金箔的寺庙，可沿堤道走到寺前；寺内和屋顶不可进入。", "✨ 金廟：以建築模型恭敬地呈現阿姆利則的錫克教最高聖地哈曼迪爾·薩希卜。大型人工聖池中央是上部覆蓋金箔的寺廟，可沿堤道走到寺前；寺內和屋頂不可進入。", "✨ Templo Dorado: una maqueta respetuosa de Harmandir Sahib, en Amritsar, el lugar más sagrado del sijismo. En medio de un gran estanque sagrado se alza un templo con los pisos superiores cubiertos de oro; una calzada llega hasta él, pero el interior y el techo están cerrados.", "✨ Temple d’Or : une maquette respectueuse du Harmandir Sahib d’Amritsar, le lieu le plus sacré du sikhisme. Au milieu d’un grand bassin sacré s’élève un temple aux étages supérieurs couverts d’or ; une chaussée y mène, mais l’intérieur et le toit sont fermés.", "✨ Goldener Tempel: ein respektvolles Architekturmodell des Harmandir Sahib in Amritsar, des höchsten Heiligtums der Sikhs. Mitten in einem großen heiligen Becken steht der Tempel mit vergoldeten Obergeschossen; ein Damm führt bis davor, Innenraum und Dach sind gesperrt.", "✨ Đền Vàng: mô hình kiến trúc trang trọng của Harmandir Sahib ở Amritsar, thánh địa thiêng liêng nhất của đạo Sikh. Giữa hồ thiêng lớn là ngôi đền có phần trên dát vàng; có lối đi dẫn tới trước đền, còn bên trong và mái đền thì không vào được."],
+  mahabodhi: ["🌳 마하보디 사원: 보드가야에서 석가모니가 깨달음을 얻은 보리수 옆에 선 사원을 건축 모형으로 정중히 표현했어요. 높고 뾰족한 피라미드형 탑(시카라)과 네 모서리 작은 탑, 북쪽의 큰 보리수가 있어요. 돌 난간 안 사원과 탑에는 올라갈 수 없어요.", "🌳 Mahabodhi Temple: a respectful architectural model of the temple in Bodh Gaya beside the Bodhi tree where the Buddha attained enlightenment. A tall pyramidal tower (shikhara), four small corner towers and a great Bodhi tree to the north. The temple and towers inside the stone railing cannot be climbed.", "🌳 マハーボーディ寺院:ブッダガヤで釈迦が悟りを開いた菩提樹のそばに立つ寺院を、建築模型として敬意を込めて表しました。高くとがったピラミッド形の塔(シカラ)と四隅の小塔、北側の大きな菩提樹。石の欄干の中の寺院と塔には登れません。", "🌳 摩诃菩提寺：以建筑模型恭敬地呈现菩提伽耶释迦牟尼悟道的菩提树旁的寺院。高耸的金字塔形塔（希卡拉）、四角小塔，北侧有一棵大菩提树。石栏内的寺院和塔不可攀登。", "🌳 摩訶菩提寺：以建築模型恭敬地呈現菩提伽耶釋迦牟尼悟道的菩提樹旁的寺院。高聳的金字塔形塔（希卡拉）、四角小塔，北側有一棵大菩提樹。石欄內的寺院和塔不可攀登。", "🌳 Templo de Mahabodhi: una maqueta respetuosa del templo de Bodh Gaya, junto al árbol Bodhi donde Buda alcanzó la iluminación. Una alta torre piramidal (shikhara), cuatro torrecillas en las esquinas y un gran árbol Bodhi al norte. No se puede subir al templo ni a las torres dentro de la balaustrada.", "🌳 Temple de la Mahabodhi : une maquette respectueuse du temple de Bodh-Gaya, près de l’arbre de la Bodhi où le Bouddha atteignit l’Éveil. Une haute tour pyramidale (shikhara), quatre tourelles d’angle et un grand arbre de la Bodhi au nord. On ne gravit ni le temple ni les tours derrière la balustrade.", "🌳 Mahabodhi-Tempel: ein respektvolles Architekturmodell des Tempels in Bodh Gaya neben dem Bodhi-Baum, unter dem Buddha die Erleuchtung erlangte. Ein hoher pyramidenförmiger Turm (Shikhara), vier kleine Ecktürme und ein großer Bodhi-Baum im Norden. Tempel und Türme hinter der Steinbalustrade sind nicht begehbar.", "🌳 Đền Mahabodhi: mô hình kiến trúc trang trọng của ngôi đền ở Bồ Đề Đạo Tràng, bên cây bồ đề nơi Đức Phật giác ngộ. Tháp hình chóp cao (shikhara), bốn tháp nhỏ ở góc và cây bồ đề lớn phía bắc. Không leo lên đền và tháp bên trong lan can đá."],
+  palace: ["🌸 하와 마할 · 바람의 궁전: 자이푸르 핑크 시티의 상징이에요. 왕실 여성들이 바깥 거리를 내려다볼 수 있게 벌집 모양 작은 창 953개를 낸 분홍 사암 5층 건물로, 꼭대기로 갈수록 좁아지고 반원 지붕들이 얹혀 있어요.", "🌸 Hawa Mahal · Palace of Winds: the symbol of Jaipur’s Pink City. A five-storey pink sandstone façade with 953 small honeycomb windows so royal ladies could watch the street below, narrowing toward the top under little curved roofs.", "🌸 ハワー・マハル・風の宮殿:ジャイプールのピンクシティの象徴です。王家の女性たちが外の通りを見下ろせるよう、蜂の巣のような小窓を953も開けた桃色砂岩の5階建て。上へ行くほど細くなり、半円の屋根が並びます。", "🌸 风之宫殿 · 哈瓦玛哈尔：斋浦尔粉红之城的象征。五层粉色砂岩建筑开有953扇蜂窝状小窗，让王室女性能俯瞰外面的街道；越往上越窄，顶上排着半圆形小屋顶。", "🌸 風之宮殿 · 哈瓦瑪哈爾：齋浦爾粉紅之城的象徵。五層粉色砂岩建築開有953扇蜂窩狀小窗，讓王室女性能俯瞰外面的街道；越往上越窄，頂上排著半圓形小屋頂。", "🌸 Hawa Mahal · Palacio de los Vientos: símbolo de la Ciudad Rosa de Jaipur. Una fachada de arenisca rosa de cinco pisos con 953 ventanitas en forma de panal para que las damas reales miraran la calle; se estrecha hacia arriba bajo pequeños techos curvos.", "🌸 Hawa Mahal · Palais des Vents : le symbole de la Ville rose de Jaipur. Une façade de grès rose de cinq étages percée de 953 petites fenêtres en nid d’abeille pour que les dames royales observent la rue ; elle s’affine vers le haut sous de petits toits arrondis.", "🌸 Hawa Mahal · Palast der Winde: Wahrzeichen der Rosa Stadt Jaipur. Eine fünfstöckige Fassade aus rosa Sandstein mit 953 kleinen Wabenfenstern, durch die die Hofdamen auf die Straße blicken konnten; nach oben schmaler, mit kleinen geschwungenen Dächern.", "🌸 Hawa Mahal · Cung điện Gió: biểu tượng của Thành phố Hồng Jaipur. Mặt tiền sa thạch hồng năm tầng với 953 ô cửa nhỏ hình tổ ong để các phu nhân hoàng gia ngắm phố bên dưới, thu hẹp dần lên trên với những mái cong nhỏ."],
+  stepwell: ["🪜 찬드 바오리: 아바네리의 계단식 우물이에요. 수천 개의 대칭 계단이 역피라미드 모양으로 지그재그를 그리며 지하 깊은 물까지 내려가요. 한쪽 벽에는 여러 층의 아치 회랑이 있어요.", "🪜 Chand Baori: the stepwell of Abhaneri. Thousands of symmetrical steps zigzag down in an inverted pyramid to the deep water below, with tiers of arched galleries on one side.", "🪜 チャンド・バーオリー:アバネリの階段井戸です。何千もの対称な階段が逆ピラミッド形にジグザグを描きながら地下深くの水まで続きます。一方の壁には何層ものアーチの回廊があります。", "🪜 月亮阶梯井（Chand Baori）：阿巴内里的阶梯井。数千级对称台阶呈倒金字塔形曲折而下，直达地下深处的水面；一侧是多层拱廊。", "🪜 月亮階梯井（Chand Baori）：阿巴內里的階梯井。數千級對稱台階呈倒金字塔形曲折而下，直達地下深處的水面；一側是多層拱廊。", "🪜 Chand Baori: el pozo escalonado de Abhaneri. Miles de escalones simétricos bajan en zigzag formando una pirámide invertida hasta el agua profunda, con galerías de arcos en varios niveles a un lado.", "🪜 Chand Baori : le puits à degrés d’Abhaneri. Des milliers de marches symétriques descendent en zigzag en pyramide inversée jusqu’à l’eau profonde, avec des galeries d’arcades étagées sur un côté.", "🪜 Chand Baori: der Stufenbrunnen von Abhaneri. Tausende symmetrische Stufen führen im Zickzack als umgekehrte Pyramide hinab zum tiefen Wasser; an einer Seite stehen mehrstöckige Bogengalerien.", "🪜 Chand Baori: giếng bậc thang ở Abhaneri. Hàng nghìn bậc thang đối xứng chạy zíc zắc thành kim tự tháp ngược xuống tận mặt nước sâu, một bên là các tầng hành lang vòm."],
+  ghat: ["🪔 바라나시 가트: 갠지스 강변을 따라 끝없이 이어지는 계단식 강가예요. 위 단에는 힌두 사원들이 서 있고(건축 모형이라 올라가지 않아요), 해 질 녘 짚 우산 너머 강물에 작은 등불(디야)이 떠가요.", "🪔 Varanasi Ghats: endless stone steps along the Ganges. Hindu temples stand on the upper terrace (architectural models — please don’t climb them), and at dusk little diya lamps float down the river past straw umbrellas.", "🪔 バラナシのガート:ガンジス川沿いにどこまでも続く階段状の川岸です。上段にはヒンドゥー寺院が立ち(建築模型なので登りません)、夕暮れには藁の傘の向こうで小さな灯明(ディヤ)が川を流れていきます。", "🪔 瓦拉纳西河坛：沿恒河绵延不断的阶梯河岸。上层台地立着印度教寺庙（建筑模型，不可攀登），黄昏时分，小油灯（迪亚）从草伞旁漂过河面。", "🪔 瓦拉納西河壇：沿恆河綿延不斷的階梯河岸。上層台地立著印度教寺廟（建築模型，不可攀登），黃昏時分，小油燈（迪亞）從草傘旁漂過河面。", "🪔 Ghats de Varanasi: interminables escalinatas de piedra a lo largo del Ganges. En la terraza superior se alzan templos hindúes (maquetas; no se suben) y al atardecer pequeñas lámparas diya flotan por el río junto a sombrillas de paja.", "🪔 Ghats de Varanasi : d’interminables marches de pierre le long du Gange. Des temples hindous se dressent sur la terrasse haute (maquettes, on n’y grimpe pas) et, au crépuscule, de petites lampes diya flottent sur le fleuve près des parasols de paille.", "🪔 Ghats von Varanasi: endlose Steinstufen am Ganges. Auf der oberen Terrasse stehen Hindu-Tempel (Architekturmodelle, bitte nicht besteigen), und in der Dämmerung treiben kleine Diya-Lichter an Strohschirmen vorbei über den Fluss.", "🪔 Bến Varanasi: những bậc đá nối dài vô tận dọc sông Hằng. Trên bậc cao có các đền Hindu (mô hình kiến trúc, xin đừng trèo lên), và lúc hoàng hôn những ngọn đèn diya nhỏ trôi trên sông bên những chiếc ô rơm."],
+  minar: ["🗼 쿠트브 미나르: 델리에 있는 높이 약 73m, 세계에서 가장 높은 벽돌 첨탑이에요. 아래 세 층은 붉은 사암, 위 두 층은 대리석이 섞인 5층 몸통에 세로 홈과 아라베스크 띠, 층마다 발코니가 둘러 있어요. 유네스코 세계문화유산이에요.", "🗼 Qutb Minar: in Delhi, about 73 m tall, the world’s tallest brick minaret. Five fluted storeys — red sandstone below, marble mixed in above — wrapped in arabesque bands with a balcony at every level. A UNESCO World Heritage Site.", "🗼 クトゥブ・ミナール:デリーにある高さ約73m、世界一高いれんがの尖塔です。下3層は赤砂岩、上2層は大理石を交えた5層の胴に縦溝とアラベスク文様の帯、各層にバルコニーがめぐります。ユネスコ世界遺産です。", "🗼 顾特卜塔：位于德里，高约73米，是世界上最高的砖砌宣礼塔。五层塔身刻有凹槽和阿拉伯式花纹带，下三层为红砂岩，上两层融入大理石，每层环绕阳台。联合国教科文组织世界遗产。", "🗼 顧特卜塔：位於德里，高約73公尺，是世界上最高的磚砌宣禮塔。五層塔身刻有凹槽和阿拉伯式花紋帶，下三層為紅砂岩，上兩層融入大理石，每層環繞陽台。聯合國教科文組織世界遺產。", "🗼 Qutb Minar: en Delhi, de unos 73 m, el minarete de ladrillo más alto del mundo. Cinco pisos acanalados —arenisca roja abajo y mármol arriba— con bandas de arabescos y un balcón en cada nivel. Patrimonio de la Humanidad de la UNESCO.", "🗼 Qutb Minar : à Delhi, environ 73 m, le plus haut minaret de brique du monde. Cinq étages cannelés — grès rouge en bas, marbre en haut — ceints de frises d’arabesques et d’un balcon à chaque niveau. Patrimoine mondial de l’UNESCO.", "🗼 Qutb Minar: in Delhi, etwa 73 m hoch, das höchste Ziegelminarett der Welt. Fünf kannelierte Geschosse – unten roter Sandstein, oben mit Marmor – mit Arabeskenbändern und einem Balkon auf jeder Ebene. UNESCO-Welterbe.", "🗼 Qutb Minar: ở Delhi, cao khoảng 73 m, là tháp gạch cao nhất thế giới. Năm tầng có rãnh dọc — sa thạch đỏ phía dưới, xen đá cẩm thạch phía trên — với dải hoa văn arabesque và ban công ở mỗi tầng. Di sản thế giới UNESCO."],
+  arch: ["🏛️ 인디아 게이트: 뉴델리 도심의 상징으로, 1차 세계대전에서 전사한 인도군을 추모하려고 파리 개선문을 본떠 세운 거대한 개선문이에요. 큰 아치 하나 위로 코니스와 계단식 다락이 올라가고, 앞에는 넓은 잔디 대로가 펼쳐져요. 아래에 추모의 불꽃이 타올라요.", "🏛️ India Gate: the symbolic heart of New Delhi, a great triumphal arch modeled on the Arc de Triomphe in Paris to honor Indian soldiers who fell in World War I. A cornice and stepped attic rise above its single great arch, with a wide lawn avenue in front and a memorial flame below.", "🏛️ インディア・ゲート:ニューデリー都心の象徴で、第一次世界大戦で戦死したインド兵を追悼するためパリの凱旋門にならって建てられた巨大な凱旋門です。大きなアーチの上にコーニスと段状の屋階がのり、前には広い芝生の大通りが広がります。下では追悼の炎が燃えています。", "🏛️ 印度门：新德里市中心的象征，为纪念第一次世界大战中阵亡的印度士兵，仿照巴黎凯旋门建造的巨大凯旋门。大拱门上方是檐口和阶梯式顶楼，前方是宽阔的草坪大道，下面燃着纪念之火。", "🏛️ 印度門：新德里市中心的象徵，為紀念第一次世界大戰中陣亡的印度士兵，仿照巴黎凱旋門建造的巨大凱旋門。大拱門上方是簷口和階梯式頂樓，前方是寬闊的草坪大道，下面燃著紀念之火。", "🏛️ Puerta de la India: el corazón simbólico de Nueva Delhi, un gran arco de triunfo inspirado en el de París en honor a los soldados indios caídos en la Primera Guerra Mundial. Sobre su único gran arco se elevan una cornisa y un ático escalonado; delante, una amplia avenida de césped y una llama conmemorativa.", "🏛️ Porte de l’Inde : le cœur symbolique de New Delhi, un grand arc de triomphe inspiré de celui de Paris, en hommage aux soldats indiens tombés pendant la Première Guerre mondiale. Au-dessus de son unique grand arc s’élèvent une corniche et un attique à gradins ; devant, une large avenue de pelouse et une flamme du souvenir.", "🏛️ India Gate: das symbolische Herz Neu-Delhis, ein großer Triumphbogen nach dem Vorbild des Pariser Arc de Triomphe zum Gedenken an die im Ersten Weltkrieg gefallenen indischen Soldaten. Über dem einen großen Bogen Gesims und gestufte Attika, davor eine breite Rasenallee und eine Gedenkflamme.", "🏛️ Cổng Ấn Độ: trái tim biểu tượng của New Delhi, khải hoàn môn lớn mô phỏng Khải Hoàn Môn Paris để tưởng niệm binh sĩ Ấn Độ hy sinh trong Thế chiến I. Trên vòm lớn duy nhất là phào và tầng mái bậc thang; phía trước là đại lộ cỏ rộng và ngọn lửa tưởng niệm."],
+  amber: ["⛰️ 암베르 성: 자이푸르 언덕 위의 요새 겸 궁전이에요. 능선을 따라 성벽이 지그재그로 이어지고, 노란빛 사암과 흰 대리석 궁전 안에는 거울 궁전(쉬시 마할)이 있어요. 앞에는 마오타 호수가 펼쳐져요.", "⛰️ Amber Fort: a hilltop fort-palace near Jaipur. Walls zigzag along the ridge, and inside the honey sandstone and white marble palace lies the Mirror Palace (Sheesh Mahal). Maota Lake spreads out in front.", "⛰️ アンベール城:ジャイプール近くの丘の上に立つ城塞兼宮殿です。尾根に沿って城壁がジグザグに続き、黄色がかった砂岩と白大理石の宮殿の中には鏡の宮殿(シーシュ・マハル)があります。前にはマオタ湖が広がります。", "⛰️ 琥珀堡：斋浦尔附近山丘上的要塞兼宫殿。城墙沿山脊蜿蜒曲折，黄色砂岩与白色大理石宫殿内有镜宫（希什宫）。前方是毛塔湖。", "⛰️ 琥珀堡：齋浦爾附近山丘上的要塞兼宮殿。城牆沿山脊蜿蜒曲折，黃色砂岩與白色大理石宮殿內有鏡宮（希什宮）。前方是毛塔湖。", "⛰️ Fuerte Amber: un fuerte-palacio en una colina cerca de Jaipur. Sus murallas zigzaguean por la cresta y dentro del palacio de arenisca dorada y mármol blanco está el Palacio de los Espejos (Sheesh Mahal). Delante se extiende el lago Maota.", "⛰️ Fort d’Amber : un fort-palais perché sur une colline près de Jaipur. Les remparts zigzaguent le long de la crête et, dans le palais de grès doré et de marbre blanc, se trouve le Palais des Miroirs (Sheesh Mahal). Le lac Maota s’étend devant.", "⛰️ Amber Fort: eine Festungspalastanlage auf einem Hügel bei Jaipur. Die Mauern ziehen sich im Zickzack über den Kamm, im Palast aus honiggelbem Sandstein und weißem Marmor liegt der Spiegelpalast (Sheesh Mahal). Davor liegt der Maota-See.", "⛰️ Pháo đài Amber: pháo đài kiêm cung điện trên đồi gần Jaipur. Tường thành uốn lượn zíc zắc theo sườn núi, trong cung điện sa thạch vàng và đá cẩm thạch trắng có Cung điện Gương (Sheesh Mahal). Phía trước là hồ Maota."],
+  mysore: ["💡 마이소르 궁전: 남인도의 화려한 왕궁이에요. 회색 화강암 몸체에 3단 아치 회랑, 가운데 높은 탑 위 금빛 돔과 분홍 돔 탑들이 서 있어요. 밤마다 수만 개의 전구가 외곽선을 따라 켜져 황금빛 야경을 만들어요.", "💡 Mysore Palace: a dazzling royal palace in South India. Grey granite with three tiers of arcades, a golden dome on its tall central tower and pink-domed towers around it. Every night tens of thousands of bulbs trace its outline in golden light.", "💡 マイソール宮殿:南インドの華やかな王宮です。灰色の花崗岩に3段のアーチ回廊、中央の高い塔の上に金色のドーム、周りに桃色のドームの塔。毎晩何万もの電球が輪郭に沿って灯り、黄金色の夜景をつくります。", "💡 迈索尔宫：南印度华丽的王宫。灰色花岗岩主体配三层拱廊，中央高塔上是金色圆顶，周围是粉色圆顶塔楼。每晚数万盏灯泡沿轮廓亮起，映出金色夜景。", "💡 邁索爾宮：南印度華麗的王宮。灰色花崗岩主體配三層拱廊，中央高塔上是金色圓頂，周圍是粉色圓頂塔樓。每晚數萬盞燈泡沿輪廓亮起，映出金色夜景。", "💡 Palacio de Mysore: un deslumbrante palacio real del sur de la India. Granito gris con tres niveles de arcadas, una cúpula dorada sobre su alta torre central y torres de cúpulas rosadas. Cada noche decenas de miles de bombillas dibujan su silueta con luz dorada.", "💡 Palais de Mysore : un éblouissant palais royal du sud de l’Inde. Granit gris, trois niveaux d’arcades, un dôme doré sur la haute tour centrale et des tours aux dômes roses. Chaque soir, des dizaines de milliers d’ampoules dessinent sa silhouette en lumière dorée.", "💡 Mysore-Palast: ein prachtvoller Königspalast in Südindien. Grauer Granit mit drei Arkadengeschossen, eine goldene Kuppel auf dem hohen Mittelturm und Türme mit rosa Kuppeln. Jeden Abend zeichnen Zehntausende Glühbirnen seine Umrisse in goldenem Licht.", "💡 Cung điện Mysore: cung điện hoàng gia lộng lẫy ở Nam Ấn. Đá granit xám với ba tầng hành lang vòm, mái vòm vàng trên tháp giữa cao và các tháp mái vòm hồng. Mỗi tối hàng chục nghìn bóng đèn thắp sáng theo đường viền, tạo cảnh đêm vàng rực."],
+  gateway: ["⛵ 게이트웨이 오브 인디아: 뭄바이 해안가의 아치형 기념문이에요. 조지 5세의 방문을 기념해 노란빛 현무암으로 지은 인도-사라센 양식으로, 가운데 큰 아치와 네 귀퉁이 탑이 바다를 바라봐요.", "⛵ Gateway of India: an arched monument on the Mumbai waterfront, built of yellow basalt in Indo-Saracenic style to commemorate the visit of King George V. Its great central arch and four corner towers face the sea.", "⛵ ゲートウェイ・オブ・インディア:ムンバイの海岸に立つアーチ形の記念門です。ジョージ5世の訪問を記念して黄色がかった玄武岩でインド・サラセン様式に建てられ、中央の大アーチと四隅の塔が海を望みます。", "⛵ 印度之门：孟买海滨的拱形纪念门，为纪念英王乔治五世到访，以黄色玄武岩建成的印度-撒拉逊风格建筑。中央大拱门和四角塔楼面朝大海。", "⛵ 印度之門：孟買海濱的拱形紀念門，為紀念英王喬治五世到訪，以黃色玄武岩建成的印度-撒拉遜風格建築。中央大拱門和四角塔樓面朝大海。", "⛵ Puerta de la India de Bombay: un monumento con arco en el paseo marítimo de Bombay, de basalto amarillo y estilo indo-sarraceno, que conmemora la visita del rey Jorge V. Su gran arco central y cuatro torres miran al mar.", "⛵ Porte de l’Inde de Bombay : un monument à arche sur le front de mer de Mumbai, en basalte jaune de style indo-sarrasin, qui commémore la visite du roi George V. Son grand arc central et ses quatre tours d’angle font face à la mer.", "⛵ Gateway of India: ein Bogenmonument an der Uferpromenade von Mumbai, aus gelbem Basalt im indo-sarazenischen Stil zum Besuch König Georgs V. errichtet. Der große Mittelbogen und vier Ecktürme blicken aufs Meer.", "⛵ Cổng Ấn Độ Mumbai: đài kỷ niệm hình vòm bên bờ biển Mumbai, xây bằng đá bazan vàng theo phong cách Ấn-Saracen để kỷ niệm chuyến thăm của vua George V. Vòm lớn ở giữa và bốn tháp góc hướng ra biển."],
 };
 const INFO = {
   jetty: ["⛴️ 물빛 선착장: 수상 택시를 타고 섬 정원에 도착하는 곳이에요. 데크 끝에서 바다 건너 도시 불빛을 바라볼 수 있어요.", "⛴️ Waterfront Jetty: where the water taxi brings you to the island garden. From the end of the deck you can watch the city lights across the sea.", "⛴️ 水辺の桟橋:水上タクシーで島の庭園に到着する場所です。デッキの先から海の向こうの街明かりを眺められます。", "⛴️ 水岸码头：乘水上的士抵达海岛花园的地方。站在栈道尽头可以眺望海对面的城市灯火。", "⛴️ 水岸碼頭：搭水上計程車抵達海島花園的地方。站在棧道盡頭可以眺望海對面的城市燈火。", "⛴️ Muelle del paseo: aquí te deja el taxi acuático en el jardín de la isla. Desde el final del muelle se ven las luces de la ciudad al otro lado del mar.", "⛴️ Embarcadère : le bateau-taxi vous dépose ici, dans le jardin de l’île. Au bout du ponton, on voit les lumières de la ville de l’autre côté de la mer.", "⛴️ Uferanleger: Hier bringt dich das Wassertaxi in den Inselgarten. Vom Ende des Stegs siehst du die Lichter der Stadt jenseits des Meeres.", "⛴️ Bến tàu ven nước: nơi taxi nước đưa bạn đến khu vườn trên đảo. Từ cuối cầu tàu có thể ngắm ánh đèn thành phố bên kia biển."],
@@ -359,21 +362,26 @@ const MUS_DESC = {
 INFO.hotel = INFO.seaside; INFO.hall = INFO8.mausoleum;
 // 텔레포트 장소 (테마6이 켜져 있을 때 goSpot). look = 바라볼 점 [x, z]
 export const INDIA_SPOTS = [
-  { id: 'entry', label: '🕌 붉은 사암 대문 · 입구', x: 0, z: 110, look: [0, 80] },
+  { id: 'entry', label: '🏯 붉은 요새 · 라호르 문 · 입구', x: 0, z: 110, look: [0, 80] },
   { id: 'desk', label: '💁 안내데스크', x: -4.2, z: 75, look: [-11.6, 75] },
   { id: 'shop', label: '🧸 추억 공방', x: 4.2, z: 75, look: [11.6, 75] },
-  { id: 'bazaar', label: '🏮 놋등 바자르 거리', x: 0, z: 90, look: [0, 62] },
-  { id: 'garden', label: '⛲ 차르바그 정원 · 연꽃 수반', x: 3.2, z: 24, look: [0, 0] },
-  { id: 'castle', label: '🌅 대리석 영묘 앞', x: 3.6, z: -42.5, look: [0, -80] },
-  { id: 'ossuary', label: '🕯️ 대리석 영묘 봉안당 (실내)', fort: 'in' },
-  { id: 'palace', label: '🏰 벌집 창 궁전 벽', x: -52, z: 72, look: [-74, 72] },
-  { id: 'stepwell', label: '🪜 계단식 우물', x: 58, z: 56, look: [72, 72] },
-  { id: 'ghat', label: '🪔 강변 가트 · 떠 있는 등불', x: -64, z: 2, look: [-86, 2] },
-  { id: 'minar', label: '🗼 붉은 사암 탑', x: 58, z: -76, look: [70, -94] },
-  { id: 'arch', label: '🏛️ 개선문', x: 56, z: -20, look: [74, -20] },
-  { id: 'gopuram', label: '🛕 색색 고푸람 탑문', x: -60, z: -44, look: [-60, -62] },
-  { id: 'lotus', label: '🪷 연꽃잎 정자', x: -62, z: -84, look: [-66, -100] },
-  { id: 'elephant', label: '🐘 코끼리 분수 · 공작 정원', x: 58, z: 24, look: [74, 24] },
+  { id: 'bazaar', label: '🏮 차타 초크 바자르', x: 0, z: 90, look: [0, 62] },
+  { id: 'garden', label: '⛲ 차르바그 정원 · 연꽃 수반', x: 0, z: -20.6, look: [0, -92] },
+  { id: 'castle', label: '🌅 타지마할 앞', x: 3.6, z: -42.5, look: [0, -92] },
+  { id: 'ossuary', label: '🕯️ 타지마할 별빛 봉안당 (실내)', fort: 'in' },
+  { id: 'mosque', label: '🕌 모스크 · 자와브', x: -36, z: -69, look: [-46, -92] },
+  { id: 'yamuna', label: '🌊 야무나 강변', x: 14, z: -126.5, look: [-92, -126] },
+  { id: 'agra', label: '🏰 아그라 성', x: -84, z: -92, look: [-100, -114] },
+  { id: 'golden', label: '✨ 황금 사원', x: -49, z: -62, look: [-72, -62] },
+  { id: 'mahabodhi', label: '🌳 마하보디 사원', x: -55, z: -12, look: [-70, -14] },
+  { id: 'ghat', label: '🪔 바라나시 가트 · 떠 있는 등불', x: -79, z: 8, look: [-104, 4] },
+  { id: 'palace', label: '🌸 하와 마할 · 바람의 궁전', x: -54, z: 72, look: [-76, 72] },
+  { id: 'stepwell', label: '🪜 찬드 바오리', x: 56, z: 54, look: [72, 72] },
+  { id: 'gateway', label: '⛵ 게이트웨이 오브 인디아', x: 88.6, z: 80, look: [106, 80] },
+  { id: 'mysore', label: '💡 마이소르 궁전', x: 64, z: 0, look: [84, 4] },
+  { id: 'arch', label: '🏛️ 인디아 게이트', x: 58, z: -40, look: [80, -40] },
+  { id: 'minar', label: '🗼 쿠트브 미나르', x: 66, z: -84, look: [66, -108] },
+  { id: 'amber', label: '⛰️ 암베르 성', x: 88, z: -68, look: [106, -100] },
 ];
 Object.assign(INFO, INFO8);
 
@@ -3313,7 +3321,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const NICHES = [], fortRects = [], fortCircles = [];
   const fStone = new GB(2.4), fFloor = new GB(1.6), fRed = new GB(1.2), fGold = new GB(1), fWood = new GB(1.4), fDark = new GB(2.4), fPlaster = new GB(2.2), fMarble = new GB(1.6), fDanc = new GB(4), fLat = new GB(2.2), fRoofs = [], fLanterns = [], fGlow = [], iLanterns = [];
   const iHin = new GB(1.2), iDark = new GB(1.2), iKey = new GB(1.6);
-  const HT = { top: C.hall.y, bat: 3.0, hx: 18.8, zb: 18.8, zf: 21.3, stairW: 3.6, stairL: 12 };
+  const HT = { top: C.hall.y, bat: 3.0, hx: 28, zb: 28, zf: 30, stairW: 3.6, stairL: 12 };
   // 천수각 돌 기단 (이시가키): 위는 자갈 마당, 앞 가운데 돌계단
   // 2026-12-14 태현님 요청: 봉안당 기단 · 계단을 남색 + 금색으로 고급스럽게 (돌담 · 시멘트 느낌 없앰)
   // 기단 = 금맥 든 남색 대리석 수직 벽 + 금 띠 · 금 기둥선 + 밑 화단(생울타리 · 위로 비추는 등) / 계단 = 남색 대리석 디딤 + 금 모서리 + 디딤 아래 빛 줄 + 금 난간
@@ -7435,26 +7443,30 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
 
   const NM_W = {
     theme: ['인도 명소 정원', 'India Landmarks Garden', 'インド名所の庭園', '印度名胜花园', '印度名勝花園', 'Jardín de lugares de la India', 'Jardin des sites de l’Inde', 'Garten der Indien-Wahrzeichen', 'Vườn danh thắng Ấn Độ'],
-    gate: ['붉은 사암 대문', 'Red Sandstone Gate', '赤砂岩の大門', '红砂岩大门', '紅砂岩大門', 'Puerta de arenisca roja', 'Porte de grès rouge', 'Rotes Sandsteintor', 'Cổng sa thạch đỏ'],
+    gate: ["붉은 요새 · 라호르 문", "Red Fort · Lahore Gate", "赤い城・ラホール門", "红堡 · 拉合尔门", "紅堡 · 拉合爾門", "Fuerte Rojo · Puerta de Lahore", "Fort Rouge · Porte de Lahore", "Rotes Fort · Lahore-Tor", "Pháo đài Đỏ · Cổng Lahore"],
     fore: ['대문 앞뜰', 'Gate Forecourt', '大門の前庭', '大门前庭', '大門前庭', 'Explanada de la puerta', 'Parvis de la porte', 'Torvorplatz', 'Sân trước cổng'],
-    bazaar: ['놋등 바자르 거리', 'Brass Lantern Bazaar', '真鍮ランタンのバザール', '铜灯集市街', '銅燈市集街', 'Bazar de faroles de latón', 'Bazar aux lanternes de laiton', 'Messinglaternen-Basar', 'Phố chợ đèn đồng'],
+    bazaar: ["차타 초크 바자르", "Chatta Chowk Bazaar", "チャッタ・チョウク・バザール", "查塔乔克集市", "查塔喬克市集", "Bazar Chatta Chowk", "Bazar Chatta Chowk", "Chatta-Chowk-Basar", "Chợ Chatta Chowk"],
     chowk: ['바자르 광장', 'Bazaar Square', 'バザール広場', '集市广场', '市集廣場', 'Plaza del bazar', 'Place du bazar', 'Basarplatz', 'Quảng trường chợ'],
     charbagh: ['차르바그 정원', 'Charbagh Garden', 'チャハルバーグ庭園', '四分花园', '四分花園', 'Jardín charbagh', 'Jardin charbagh', 'Charbagh-Garten', 'Vườn Charbagh'],
     basin: ['대리석 연꽃 수반', 'Marble Lotus Basin', '大理石の蓮の水盤', '大理石莲花水盘', '大理石蓮花水盤', 'Fuente de loto de mármol', 'Bassin-lotus de marbre', 'Marmor-Lotusbecken', 'Bồn sen đá cẩm thạch'],
     ring: ['정원 둘레길', 'Garden Promenade', '庭園の周遊路', '花园环路', '花園環路', 'Paseo del jardín', 'Promenade du jardin', 'Gartenpromenade', 'Đường dạo quanh vườn'],
-    front: ['대리석 영묘 앞', 'In front of the Marble Mausoleum', '大理石廟の前', '大理石陵墓前', '大理石陵墓前', 'Frente al mausoleo de mármol', 'Devant le mausolée de marbre', 'Vor dem Marmormausoleum', 'Trước lăng đá cẩm thạch'],
-    terrace: ['대리석 기단 테라스', 'Marble Plinth Terrace', '大理石基壇のテラス', '大理石基台露台', '大理石基台露臺', 'Terraza del zócalo de mármol', 'Terrasse du socle de marbre', 'Marmorsockel-Terrasse', 'Sân nền đá cẩm thạch'],
-    mausoleum: ['대리석 영묘', 'Marble Mausoleum', '大理石廟', '大理石陵墓', '大理石陵墓', 'Mausoleo de mármol', 'Mausolée de marbre', 'Marmormausoleum', 'Lăng đá cẩm thạch'],
-    palace: ['벌집 창 궁전 벽', 'Honeycomb Window Palace', '蜂の巣窓の宮殿', '蜂窝窗宫殿', '蜂窩窗宮殿', 'Palacio de ventanas de panal', 'Palais aux fenêtres en nid d’abeille', 'Wabenfenster-Palast', 'Cung điện cửa sổ tổ ong'],
-    stepwell: ['계단식 우물', 'Stepwell', '階段井戸', '阶梯井', '階梯井', 'Pozo escalonado', 'Puits à degrés', 'Stufenbrunnen', 'Giếng bậc thang'],
-    ghat: ['강변 가트', 'Riverside Ghats', '川辺のガート', '河畔石阶', '河畔石階', 'Ghats del río', 'Ghats du fleuve', 'Flussghats', 'Bến bậc sông'],
-    temple: ['작은 시카라 사원', 'Small Shikhara Temple', '小さなシカラ寺院', '小希卡拉神庙', '小希卡拉神廟', 'Pequeño templo shikhara', 'Petit temple à shikhara', 'Kleiner Shikhara-Tempel', 'Đền shikhara nhỏ'],
-    minar: ['붉은 사암 탑', 'Red Sandstone Tower', '赤砂岩の塔', '红砂岩塔', '紅砂岩塔', 'Torre de arenisca roja', 'Tour de grès rouge', 'Roter Sandsteinturm', 'Tháp sa thạch đỏ'],
-    arch: ['개선문', 'Triumphal Arch', '凱旋門', '凯旋门', '凱旋門', 'Arco de triunfo', 'Arc de triomphe', 'Triumphbogen', 'Khải hoàn môn'],
-    gopuram: ['색색 고푸람 탑문', 'Colorful Gopuram Gateway', '色鮮やかなゴープラム塔門', '彩色瞿布罗塔门', '彩色瞿布羅塔門', 'Gopuram de colores', 'Gopuram coloré', 'Farbenfrohes Gopuram-Tor', 'Cổng tháp gopuram rực rỡ'],
-    lotus: ['연꽃잎 정자', 'Lotus Petal Pavilion', '蓮の花びらの東屋', '莲花瓣凉亭', '蓮花瓣涼亭', 'Pabellón de pétalos de loto', 'Pavillon en pétales de lotus', 'Lotusblüten-Pavillon', 'Đình cánh sen'],
-    elephant: ['코끼리 분수 · 공작 정원', 'Elephant Fountain · Peacock Garden', '象の噴水・孔雀の庭', '大象喷泉 · 孔雀花园', '大象噴泉 · 孔雀花園', 'Fuente de elefantes · Jardín de pavos reales', 'Fontaine aux éléphants · Jardin des paons', 'Elefantenbrunnen · Pfauengarten', 'Đài phun voi · Vườn công'],
-    toFort: ['↑ 대리석 영묘 · 별빛 봉안당', '↑ Marble Mausoleum · Columbarium', '↑ 大理石廟・納骨堂', '↑ 大理石陵墓 · 灵骨堂', '↑ 大理石陵墓 · 靈骨堂', '↑ Mausoleo · Columbario', '↑ Mausolée · Columbarium', '↑ Mausoleum · Kolumbarium', '↑ Lăng đá · Nhà lưu tro'],
+    front: ["타지마할 앞", "In front of the Taj Mahal", "タージ・マハルの前", "泰姬陵前", "泰姬瑪哈陵前", "Frente al Taj Mahal", "Devant le Taj Mahal", "Vor dem Taj Mahal", "Trước Taj Mahal"],
+    terrace: ["타지마할 대리석 기단", "Taj Mahal Marble Plinth", "タージ・マハルの大理石基壇", "泰姬陵大理石基台", "泰姬瑪哈陵大理石基台", "Zócalo de mármol del Taj Mahal", "Socle de marbre du Taj Mahal", "Marmorsockel des Taj Mahal", "Nền đá cẩm thạch Taj Mahal"],
+    mausoleum: ["타지마할", "Taj Mahal", "タージ・マハル", "泰姬陵", "泰姬瑪哈陵", "Taj Mahal", "Taj Mahal", "Taj Mahal", "Taj Mahal"],
+    mosque: ["모스크 · 자와브", "Mosque · Jawab", "モスク・ジャワーブ", "清真寺 · 贾瓦布", "清真寺 · 賈瓦布", "Mezquita · Jawab", "Mosquée · Jawab", "Moschee · Jawab", "Thánh đường · Jawab"],
+    yamuna: ["야무나 강변", "Yamuna Riverside", "ヤムナー河畔", "亚穆纳河畔", "亞穆納河畔", "Orilla del Yamuna", "Rive de la Yamuna", "Yamuna-Ufer", "Bờ sông Yamuna"],
+    agra: ["아그라 성", "Agra Fort", "アグラ城", "阿格拉堡", "阿格拉堡", "Fuerte de Agra", "Fort d’Agra", "Agra Fort", "Pháo đài Agra"],
+    golden: ["황금 사원", "Golden Temple", "黄金寺院", "金庙", "金廟", "Templo Dorado", "Temple d’Or", "Goldener Tempel", "Đền Vàng"],
+    mahabodhi: ["마하보디 사원", "Mahabodhi Temple", "マハーボーディ寺院", "摩诃菩提寺", "摩訶菩提寺", "Templo de Mahabodhi", "Temple de la Mahabodhi", "Mahabodhi-Tempel", "Đền Mahabodhi"],
+    palace: ["하와 마할 · 바람의 궁전", "Hawa Mahal · Palace of Winds", "ハワー・マハル・風の宮殿", "风之宫殿 · 哈瓦玛哈尔", "風之宮殿 · 哈瓦瑪哈爾", "Hawa Mahal · Palacio de los Vientos", "Hawa Mahal · Palais des Vents", "Hawa Mahal · Palast der Winde", "Hawa Mahal · Cung điện Gió"],
+    stepwell: ["찬드 바오리", "Chand Baori", "チャンド・バーオリー", "月亮阶梯井", "月亮階梯井", "Chand Baori", "Chand Baori", "Chand Baori", "Chand Baori"],
+    ghat: ["바라나시 가트", "Varanasi Ghats", "バラナシのガート", "瓦拉纳西河坛", "瓦拉納西河壇", "Ghats de Varanasi", "Ghats de Varanasi", "Ghats von Varanasi", "Bến Varanasi"],
+    minar: ["쿠트브 미나르", "Qutb Minar", "クトゥブ・ミナール", "顾特卜塔", "顧特卜塔", "Qutb Minar", "Qutb Minar", "Qutb Minar", "Qutb Minar"],
+    arch: ["인디아 게이트", "India Gate", "インディア・ゲート", "印度门", "印度門", "Puerta de la India", "Porte de l’Inde", "India Gate", "Cổng Ấn Độ"],
+    amber: ["암베르 성", "Amber Fort", "アンベール城", "琥珀堡", "琥珀堡", "Fuerte Amber", "Fort d’Amber", "Amber Fort", "Pháo đài Amber"],
+    mysore: ["마이소르 궁전", "Mysore Palace", "マイソール宮殿", "迈索尔宫", "邁索爾宮", "Palacio de Mysore", "Palais de Mysore", "Mysore-Palast", "Cung điện Mysore"],
+    gateway: ["게이트웨이 오브 인디아", "Gateway of India", "ゲートウェイ・オブ・インディア", "印度之门", "印度之門", "Puerta de la India de Bombay", "Porte de l’Inde de Bombay", "Gateway of India", "Cổng Ấn Độ Mumbai"],
+    toFort: ["↑ 타지마할 · 별빛 봉안당", "↑ Taj Mahal · Columbarium", "↑ タージ・マハル・納骨堂", "↑ 泰姬陵 · 灵骨堂", "↑ 泰姬瑪哈陵 · 靈骨堂", "↑ Taj Mahal · Columbario", "↑ Taj Mahal · Columbarium", "↑ Taj Mahal · Kolumbarium", "↑ Taj Mahal · Nhà lưu tro"],
   };
   const nm = (k) => { const a = NM_W[k] || TXT[k]; return a ? a[langIdx()] || a[0] : k; };
   // ---------- 물 (테마7 k52 방식: 어두운 물빛 · 프레넬 반사(한 번 구운 환경맵) · 노멀맵 2겹 잔물결 · 분수 닿는 곳 파문, 자체 발광 하늘색 없음) ----------
@@ -7464,7 +7476,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     waterNrm ||= loadTex(`${assetBase}theme3/tex/waternormals.jpg`, 1, false);
     const m = new T.MeshStandardMaterial({ color: 0x010406, roughness: o.rough ?? 0.04, metalness: 0, envMapIntensity: o.env ?? 1.0 });
     if (pondMat.env) m.envMap = pondMat.env;
-    PONDS.push(m);
+    PONDS.push(m); if (o.envAt) m.userData.envAt = o.envAt;
     const C3 = (h) => new T.Color(h);
     const U = { tWN: { value: waterNrm }, wT: WT,
       pDeep: { value: C3(o.deep ?? 0x0a1612) }, pBot: { value: C3(o.bot ?? 0x3a3428) },
@@ -7515,14 +7527,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 물 반사용 환경맵: 차르바그 가운데에서 큐브 카메라로 한 번만 찍음 (실시간 반사 카메라 없음)
   function waterEnv() {
     try {
-      const rt = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType }), cam = new T.CubeCamera(0.4, 2500, rt);
-      cam.position.set(0, 1.2, 14); scene.add(cam);
       const hid = []; scene.traverse((o) => { if ((o.isMesh || o.isPoints) && o.visible && (o.material?.userData?.pondU || /^t8-(jet|spray)/.test(o.name))) { o.visible = false; hid.push(o); } });
       const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
-      cam.update(renderer, scene);
-      renderer.shadowMap.autoUpdate = au; for (const o of hid) o.visible = true; scene.remove(cam);
-      const pm = new T.PMREMGenerator(renderer), env = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose();
-      pondMat.env = env; for (const m of PONDS) { m.envMap = env; m.needsUpdate = true; }
+      const cap = (x, y, z) => { const rt = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType }), cam = new T.CubeCamera(0.4, 2500, rt); cam.position.set(x, y, z); scene.add(cam); cam.update(renderer, scene); scene.remove(cam);
+        const pm = new T.PMREMGenerator(renderer), env = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose(); return env; };
+      // 기본: 차르바그 긴 수로 위 (타지마할이 크게 비치게) · 황금 사원 · 암베르 호수는 각자 자리에서
+      const env = cap(0, 1.0, -22), envs = new Map();
+      for (const m of PONDS) { const at = m.userData.envAt; if (!at) continue; const k = at.join(','); if (!envs.has(k)) envs.set(k, cap(at[0], at[1], at[2])); }
+      renderer.shadowMap.autoUpdate = au; for (const o of hid) o.visible = true;
+      pondMat.env = env; for (const m of PONDS) { const at = m.userData.envAt; m.envMap = at ? envs.get(at.join(',')) : env; m.needsUpdate = true; }
     } catch (e) { console.warn('[theme8] water env', e); }
   }
   // 수면 (y 높이의 평면) · 이름 = 가림 구멍 제외용
@@ -7599,7 +7612,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // ---------- 표지판: 한 장 그림(아틀라스)에 모든 글씨 · 길가에서 보이게 ----------
   const SIGNS = []; // { key, x, z, ry, w, h, y }
   let signAtlas = null;
-  const SA = { W: 1024, H: 1024, cw: 512, ch: 128 }; // 2열 × 8행 = 16칸
+  const SA = { W: 1024, H: 2048, cw: 512, ch: 128 }; // 2열 × 16행 = 32칸 (v2: 명소 12곳 + 길 안내)
   function signDraw() {
     const c = signAtlas.image, g = c.getContext('2d');
     g.clearRect(0, 0, SA.W, SA.H);
@@ -7620,11 +7633,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const c = document.createElement('canvas'); c.width = SA.W; c.height = SA.H; signAtlas = new T.CanvasTexture(c); signAtlas.colorSpace = T.SRGBColorSpace; signAtlas.anisotropy = 8;
     const geos = [], post = batch('signPost', M.woodD, { uvS: 1 }), cap = batch('gold', M.gold);
     SIGNS.forEach((s, i) => {
-      const u0 = (i % 2) * 0.5, u1 = u0 + 0.5, v1 = 1 - Math.floor(i / 2) / 8, v0 = v1 - 1 / 8, w = s.w || 2.6, h = w / 4, y = s.y ?? 2.1;
+      const u0 = (i % 2) * 0.5, u1 = u0 + 0.5, v1 = 1 - Math.floor(i / 2) / 16, v0 = v1 - 1 / 16, w = s.w || 2.6, h = w / 4, y = s.y ?? 2.1;
       const c = Math.cos(s.ry), sn = Math.sin(s.ry);
       for (const side of [1, -1]) { // 앞뒤 두 장 (뒤에서도 글씨가 바로 읽힘)
         const g = new T.PlaneGeometry(w, h); const uv = g.attributes.uv;
-        for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) * 0.5, v0 + uv.getY(k) / 8);
+        for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) * 0.5, v0 + uv.getY(k) / 16);
         if (side < 0) g.rotateY(Math.PI);
         g.translate(0, 0, side * 0.045); g.rotateY(s.ry); g.translate(s.x, y, s.z); geos.push(g.toNonIndexed());
       }
@@ -7650,15 +7663,17 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function groundBuild() {
     const B = 700, sh = new T.Shape(); sh.moveTo(-B, -B); sh.lineTo(B, -B); sh.lineTo(B, B); sh.lineTo(-B, B); sh.closePath();
     const hole = (x0, x1, z0, z1) => { const p = new T.Path(); p.moveTo(x0, -z0); p.lineTo(x0, -z1); p.lineTo(x1, -z1); p.lineTo(x1, -z0); p.closePath(); sh.holes.push(p); };
-    hole(60, 80, 60, 80); // 계단식 우물 구덩이
-    hole(-96, -66, -56, 52); // 강 · 가트
+    hole(60, 84, 58, 82); // 찬드 바오리 구덩이
+    hole(-122, -92, -92.8, 62.8); // 갠지스 강 · 바라나시 가트
+    hole(-690, 690, -157.6, -130.4); // 야무나 강
+    hole(113.6, 690, 46.6, 690); // 뭄바이 바다
     const g = new T.ShapeGeometry(sh, 4); g.rotateX(-Math.PI / 2); wuv(g, 5);
     const m = new T.Mesh(g, M.grass); m.name = 't8-ground'; m.receiveShadow = true; scene.add(m);
   }
   function paveBuild() {
     // 포장 (같은 높이 평면 → polygonOffset 으로 깜빡임 방지)
-    const bp = batch('pave', M.pave, { po: true, uvS: 2.6, shadow: false }), bm = batch('paveM', M.marble, { po: true, uvS: 3, shadow: false }), bd = batch('paveD', M.dirt, { po: true, uvS: 4, shadow: false });
-    for (const p of PAVE) { const b = p.m === 'marble' ? bm : p.m === 'dirt' ? bd : bp;
+    const bp = batch('pave', M.pave, { po: true, uvS: 2.6, shadow: false }), bm = batch('paveM', M.marble, { po: true, uvS: 3, shadow: false }), bd = batch('paveD', M.dirt, { po: true, uvS: 4, shadow: false }), br = batch('paveR', M.sand, { po: true, uvS: 2.2, shadow: false }), bk = batch('paveP', M.pink, { po: true, uvS: 2.2, shadow: false });
+    for (const p of PAVE) { const b = p.m === 'marble' ? bm : p.m === 'dirt' ? bd : p.m === 'red' ? br : p.m === 'pink' ? bk : bp;
       if (p.r) put(b, new T.CircleGeometry(p.r, 48), p.cx, 0.02, p.cz, 0, -Math.PI / 2);
       else put(b, new T.PlaneGeometry(p.x1 - p.x0, p.z1 - p.z0), (p.x0 + p.x1) / 2, 0.02, (p.z0 + p.z1) / 2, 0, -Math.PI / 2); }
   }
@@ -7714,7 +7729,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       chhatri(bm, bg, x, 16.35, g.z, 1.9, { n: 8 }); circ(x, g.z, 2.6); }
     // 위: 성가퀴 + 작은 차트리 3개
     for (const zz of [g.z + g.depth / 2 - 0.25, g.z - g.depth / 2 + 0.25]) kanguras(bd, -g.half + 0.4, zz, g.half - 0.4, zz, g.h, 1.15, 0.55);
-    for (const x of [-6.5, 0, 6.5]) chhatri(bm, bg, x, g.h, g.z, x ? 0.95 : 1.25);
+    // 라호르 문: 문 위 흰 차트리 7개 줄 + 흰 대리석 띠
+    { const bw = batch('marbleW', M.marbleW); for (let k = -3; k <= 3; k++) chhatri(bw, bg, k * 3.15, g.h + 0.3, g.z, k ? 0.8 : 1.05, { n: 6 }); put(bw, new T.BoxGeometry(g.half * 2 - 0.6, 0.3, g.depth + 0.4), 0, g.h + 0.15, g.z); }
     // 뒷면(바자르 쪽)에도 작은 아치 창 줄
     for (const sd of [1, -1]) for (const x of [-9.5, -7.4, 7.4, 9.5]) put(bd, archSolid(1.1, 1.2, 2.2, 0.12), x, 8.6, g.z + sd * (g.depth / 2 + 0.05), sd > 0 ? 0 : Math.PI);
     // 통로 안 등불 2개 · 문 앞 디야
@@ -7723,11 +7739,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     sign('gate', -5.4, 104, 0);
     infoBox('gate', 0, 7, g.z, 26, 14, 4.6);
     // 둘레 성벽 (안쪽 면 = 경계)
-    const wh = 6.5, wt = 1.6, X = 95.8, Zn = -121.8, Zs = g.z;
+    const wh = 6.5, wt = 1.6, XW = -122.6, XE = 122.6, Zs = g.z;
     const wall = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax); put(bd, new T.BoxGeometry(L + wt, wh, wt), (ax + bx) / 2, wh / 2, (az + bz) / 2, ry); put(bs, new T.BoxGeometry(L + wt + 0.2, 0.3, wt + 0.25), (ax + bx) / 2, wh - 0.15, (az + bz) / 2, ry); kanguras(bs, ax, az, bx, bz, wh, 1.25, 0.55); };
-    wall(-X, Zn, X, Zn); wall(-X, Zn, -X, Zs); wall(X, Zn, X, Zs); wall(-X, Zs, -g.half - 2.4, Zs); wall(g.half + 2.4, Zs, X, Zs);
-    for (const [x, z] of [[-X, Zn], [X, Zn], [-X, Zs], [X, Zs]]) { put(bs, new T.CylinderGeometry(2.6, 2.9, 9, 8), x, 4.5, z, Math.PI / 8); chhatri(bm, bg, x, 9, z, 2.2, { n: 8 }); }
-    for (const x of [-48, 48]) { put(bs, new T.CylinderGeometry(1.8, 2, 8, 8), x, 4, Zs, Math.PI / 8); chhatri(bm, bg, x, 8, Zs, 1.5); }
+    wall(XW, -98, XW, Zs); wall(XE, -78, XE, 46.6); wall(XW, Zs, -g.half - 2.4, Zs); wall(g.half + 2.4, Zs, 113.6, Zs);
+    for (const [x, z] of [[XW, -98], [XW, Zs], [113.6, Zs], [XE, -78], [XE, 46.6]]) { put(bs, new T.CylinderGeometry(2.6, 2.9, 9, 8), x, 4.5, z, Math.PI / 8); chhatri(bm, bg, x, 9, z, 2.2, { n: 8 }); }
+    for (const x of [-86, -48, 48, 82]) { put(bs, new T.CylinderGeometry(1.8, 2, 8, 8), x, 4, Zs, Math.PI / 8); chhatri(bm, bg, x, 8, Zs, 1.5); }
     // 대문 앞뜰: 포장 + 낮은 난간 + 등불 기둥
     pave(-18, 18, g.z + g.depth / 2, 119);
     const rail = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax); put(bs, new T.BoxGeometry(L, 0.75, 0.45), (ax + bx) / 2, 0.375, (az + bz) / 2, ry); put(bm, new T.BoxGeometry(L, 0.1, 0.55), (ax + bx) / 2, 0.8, (az + bz) / 2, ry); };
@@ -7742,7 +7758,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // ================= 놋등 바자르 거리 (상점 · 차양 · 줄 등) · 안내데스크 · 추억 공방 =================
   function bazaarBuild() {
     const S = ST, bs = batch('sand', M.sand), bm = batch('marble', M.marble), bg = batch('gold', M.gold), bw = batch('woodD', M.woodD), bl = batch('winLit', M.winLit, { uvS: 0, po: true, shadow: false });
-    const plasters = M.plasters.map((m, i) => batch('plaster' + i, m));
+    const plasters = [batch('sand', M.sand), batch('sandD', M.sandD)]; // 차타 초크: 붉은 사암 아치 가게
     pave(-S.x, S.x, 56, C.gate.z - C.gate.depth / 2);
     pave(-48, 48, 44.5, 62); // 바자르 광장 (정원 둘레길과 이어짐)
     const units = [[62, 66.2], [66.2, 70.3], [79.7, 83.8], [83.8, 87.9], [87.9, 92], [92, 95.6]];
@@ -7769,10 +7785,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       put(brass, new T.SphereGeometry(0.18, 10, 8).scale(1, 0.8, 1), xf + sd * 0.55, 0.98, cz + L * 0.4 - 0.4);
       obs(Math.min(xf + sd * 0.25, xb), Math.max(xf + sd * 0.25, xb), z0, z1);
       // 차양 (거리 쪽으로 기울어짐)
-      const ag = new T.PlaneGeometry(L - 0.2, 1.75, 1, 1); ag.rotateX(-Math.PI / 2); ag.rotateZ(sd * 0.32); ag.rotateY(Math.PI / 2);
-      put(batch('awn' + M.awn.indexOf(aw), aw, { uvS: 0, shadow: true }), ag, xf - sd * 0.78, 2.92, cz);
-      put(brass, new T.CylinderGeometry(0.03, 0.03, 0.9, 6), xf - sd * 1.55, 2.4, cz - L / 2 + 0.25); put(brass, new T.CylinderGeometry(0.03, 0.03, 0.9, 6), xf - sd * 1.55, 2.4, cz + L / 2 - 0.25);
-      lam.push([xf - sd * 1.0, 2.0, cz, 0.85]);
+      // 가게 앞 흰 아치 (차타 초크 아케이드) · 아치 안 놋등
+      put(bm, archWall(L - 0.1, 3.05, 0.3, [{ cx: 0, w: L - 1.1, s: 1.85, h: 2.85 }]), xf - sd * 0.05, 0, cz, Math.PI / 2); void aw;
+      lam.push([xf + sd * 0.45, 1.95, cz, 0.85]);
     }
     // 줄 등 (거리 위를 가로지름)
     const strand = [];
@@ -7812,44 +7827,41 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const CYP = [], ROUND = [], PALMS8 = [];
   function charbaghBuild() {
     const g = G, bm = batch('marble', M.marble), bmw = batch('marbleW', M.marbleW), bs = batch('sand', M.sand), bg = batch('gold', M.gold);
-    const H = g.half, RW = g.ring, ch = g.ch;
+    const H = g.half, RW = g.ring, ch = g.ch, chN = g.chN || ch; // chN: 타지마할로 가는 남북 수로 (넓게 · 잔잔하게)
     // 둘레길 (붉은 사암 포장) · 가운데 십자길 · 가운데 네모 둘레길
     pave(-H - RW, H + RW, H, H + RW); pave(-H - RW, H + RW, -H - RW, -H); pave(-H - RW, -H, -H, H); pave(H, H + RW, -H, H);
-    for (const sd of [-1, 1]) { pave(sd * (ch + 0.3), sd * (ch + 3.1), g.deck, H); pave(sd * (ch + 0.3), sd * (ch + 3.1), -H, -g.deck); pave(g.deck, H, sd * (ch + 0.3), sd * (ch + 3.1)); pave(-H, -g.deck, sd * (ch + 0.3), sd * (ch + 3.1)); }
+    for (const sd of [-1, 1]) { pave(sd * (chN + 0.3), sd * (chN + 3.1), g.deck, H); pave(sd * (chN + 0.3), sd * (chN + 3.1), -H, -g.deck); pave(g.deck, H, sd * (ch + 0.3), sd * (ch + 3.1)); pave(-H, -g.deck, sd * (ch + 0.3), sd * (ch + 3.1)); }
     for (const sd of [-1, 1]) { pave(-23, 23, sd * 21 - 1, sd * 21 + 1); pave(sd * 21 - 1, sd * 21 + 1, -23, 23); }
     // 수로 4갈래 (물 + 대리석 테) · 물은 둘레길 앞(±38)에서 끝남
-    const L0 = g.deck, L1 = H - 2, wm = pondMat({ deep: 0x1a3029, bot: 0x6a5a44, depth: 0.35, abs: 1.6, lum: 0.13, tile: 0, amp: 0.06, line: { sp: 3, s0: 11, s1: 35 } });
+    const L0 = g.deck, L1 = H - 2, wm = pondMat({ deep: 0x1a3029, bot: 0x6a5a44, depth: 0.35, abs: 1.6, lum: 0.13, tile: 0, amp: 0.022, rough: 0.02, depth: 0.6, abs: 1.2 });
     const wg = [];
     for (const [ax, az] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
-      const cx = ax * (L0 + L1) / 2, cz = az * (L0 + L1) / 2, len = L1 - L0, ry = ax ? Math.PI / 2 : 0;
-      const pg = new T.PlaneGeometry(ch * 2, len); pg.rotateX(-Math.PI / 2); pg.rotateY(ry); pg.translate(cx, 0, cz); wg.push(pg);
-      addW(ax ? { x0: Math.min(ax * L0, ax * L1), x1: Math.max(ax * L0, ax * L1), z0: -ch, z1: ch } : { x0: -ch, x1: ch, z0: Math.min(az * L0, az * L1), z1: Math.max(az * L0, az * L1) });
+      const cw = ax ? ch : chN, cx = ax * (L0 + L1) / 2, cz = az * (L0 + L1) / 2, len = L1 - L0, ry = ax ? Math.PI / 2 : 0;
+      const pg = new T.PlaneGeometry(cw * 2, len); pg.rotateX(-Math.PI / 2); pg.rotateY(ry); pg.translate(cx, 0, cz); wg.push(pg);
+      addW(ax ? { x0: Math.min(ax * L0, ax * L1), x1: Math.max(ax * L0, ax * L1), z0: -cw, z1: cw } : { x0: -cw, x1: cw, z0: Math.min(az * L0, az * L1), z1: Math.max(az * L0, az * L1) });
       for (const sd of [-1, 1]) { // 대리석 테
-        const ox = ax ? 0 : sd * (ch + 0.15), oz = ax ? sd * (ch + 0.15) : 0;
+        const ox = ax ? 0 : sd * (cw + 0.15), oz = ax ? sd * (cw + 0.15) : 0;
         put(bm, new T.BoxGeometry(ax ? len + 0.6 : 0.3, 0.2, ax ? 0.3 : len + 0.6), cx + ox, 0, cz + oz);
-        for (let s = L0 + 1.5; s < L1; s += 2.5) DIYAS.push([ax * s + (ax ? 0 : sd * (ch + 0.15)), 0.2, az * s + (ax ? sd * (ch + 0.15) : 0)]);
+        for (let s = L0 + 1.5; s < L1; s += 2.5) DIYAS.push([ax * s + (ax ? 0 : sd * (cw + 0.15)), 0.2, az * s + (ax ? sd * (cw + 0.15) : 0)]);
       }
-      put(bm, new T.BoxGeometry(ax ? 0.3 : ch * 2 + 0.6, 0.2, ax ? ch * 2 + 0.6 : 0.3), ax * (L1 + 0.15), 0, az * (L1 + 0.15));
-      for (let s = 11; s <= 35; s += 3) JETS.push({ x: ax * s, y: 0.02, z: az * s, h: 1.05, r: 0.045, n: 14 });
-      for (const s of [8.6, L1 - 0.4]) {} // (수로 끝 · 시작은 대리석 테가 막음)
+      put(bm, new T.BoxGeometry(ax ? 0.3 : cw * 2 + 0.6, 0.2, ax ? cw * 2 + 0.6 : 0.3), ax * (L1 + 0.15), 0, az * (L1 + 0.15));
     }
     const wmesh = new T.Mesh(mergeSimple(wg.map((q) => q.toNonIndexed())), wm); wmesh.position.y = 0.06; wmesh.name = 't8-water-channels'; wmesh.receiveShadow = true; scene.add(wmesh);
     // 가운데 네모 둘레길이 수로를 건너는 대리석 다리 (PASS)
-    for (const s of [-21, 21]) { put(bm, new T.BoxGeometry(ch * 2 + 0.9, 0.18, 2.2), 0, 0.02, s); put(bm, new T.BoxGeometry(2.2, 0.18, ch * 2 + 0.9), s, 0.02, 0);
-      PASS.push([-ch - 0.5, ch + 0.5, s - 1.1, s + 1.1], [s - 1.1, s + 1.1, -ch - 0.5, ch + 0.5]);
-      FLOORS.push({ k: 'rect', x0: -ch - 0.45, x1: ch + 0.45, z0: s - 1.1, z1: s + 1.1, y: 0.2 }, { k: 'rect', x0: s - 1.1, x1: s + 1.1, z0: -ch - 0.45, z1: ch + 0.45, y: 0.2 }); }
+    for (const s of [-21, 21]) { put(bm, new T.BoxGeometry(chN * 2 + 0.9, 0.18, 2.2), 0, 0.02, s); put(bm, new T.BoxGeometry(2.2, 0.18, ch * 2 + 0.9), s, 0.02, 0);
+      PASS.push([-chN - 0.5, chN + 0.5, s - 1.1, s + 1.1], [s - 1.1, s + 1.1, -ch - 0.5, ch + 0.5]);
+      FLOORS.push({ k: 'rect', x0: -chN - 0.45, x1: chN + 0.45, z0: s - 1.1, z1: s + 1.1, y: 0.2 }, { k: 'rect', x0: s - 1.1, x1: s + 1.1, z0: -ch - 0.45, z1: ch + 0.45, y: 0.2 }); }
     // 가운데 대리석 단 · 연꽃 수반 (물 + 연꽃잎 테 + 가운데 연꽃 받침 + 큰 물줄기)
     paveC(0, 0, g.deck, 'marble'); FLOORS.push({ k: 'circle', x: 0, z: 0, r: g.deck, y: 0.02 });
     const rimP = [[g.basin - 0.05, 0], [g.basin + 0.55, 0], [g.basin + 0.6, 0.42], [g.basin + 0.45, 0.5], [g.basin, 0.5], [g.basin - 0.05, 0.3]].map(([a, b]) => new T.Vector2(a, b));
     put(bmw, new T.LatheGeometry(rimP, 64));
     for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2, pg = new T.SphereGeometry(0.42, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.7, 0.35, 1.25); put(bmw, pg, Math.cos(a) * (g.basin + 0.3), 0.5, Math.sin(a) * (g.basin + 0.3), -a + Math.PI / 2); }
-    const bw = pondMat({ deep: 0x1a3029, bot: 0x7a6e5c, depth: 0.45, abs: 1.4, lum: 0.13, tile: 0.4, amp: 0.06, jet: { x: 0, z: 0, r: 1.35 } });
+    const bw = pondMat({ deep: 0x1a3029, bot: 0x7a6e5c, depth: 0.45, abs: 1.4, lum: 0.13, tile: 0.4, amp: 0.06 });
     const bwm = new T.Mesh(new T.CircleGeometry(g.basin, 48), bw); bwm.rotation.x = -Math.PI / 2; bwm.position.y = 0.32; bwm.name = 't8-water-basin'; scene.add(bwm);
     addW({ x: 0, z: 0, r: g.basin + 0.55 });
     const ped = [[0, 0], [0.55, 0], [0.4, 0.3], [0.28, 0.75], [0.5, 0.92], [0.85, 1.05], [0.88, 1.12], [0.3, 1.1], [0, 1.12]].map(([a, b]) => new T.Vector2(a, b));
     put(bmw, new T.LatheGeometry(ped, 24), 0, 0.3, 0);
     for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2, pg = new T.SphereGeometry(0.3, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.55, 0.9, 1.1); pg.rotateX(-0.6); put(bmw, pg, Math.cos(a) * 0.62, 1.32, Math.sin(a) * 0.62, -a + Math.PI / 2); }
-    JETS.push({ x: 0, y: 1.4, z: 0, h: 2.4, r: 0.07, n: 60 });
     for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; DIYAS.push([Math.cos(a) * (g.basin + 0.42), 0.55, Math.sin(a) * (g.basin + 0.42)]); }
     infoBox('charbagh', 0, 1, 0, 9, 2, 9);
     sign('charbagh', -6.6, 41.8, 0, { y: 1.9 });
@@ -7868,18 +7880,154 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
 
 
-  // ================= 둘레 명소 (코드로 만든 모형 · 일반 명칭) =================
-  // ---- 벌집 창 궁전 벽 (서남쪽, 동쪽을 봄): 분홍 사암 5단 피라미드 정면 + 자로카 수백 개 ----
+  // ================= 인도 명소 12곳 + 타지마할 둘레 (v2 · 2026-12-13 태현님 구성) =================
+  // 배치 (x 동쪽, z 남쪽): 가운데 차르바그 · 북쪽 타지마할(봉안당) + 양옆 모스크/자와브 · 뒤 야무나 강
+  //   서북 아그라 성 · 서쪽 황금 사원 · 마하보디 사원 · 바라나시 가트(갠지스) · 서남 하와 마할
+  //   동북 쿠트브 미나르 · 암베르 성(언덕 + 호수) · 동쪽 인디아 게이트 · 마이소르 궁전 · 동남 찬드 바오리 · 게이트웨이 오브 인디아(바다)
+  const FLAMES = [];
+  const obsRot = (cx, cz, w, d, ry, top = 40, step = 0.9) => { const c = Math.cos(ry), s = Math.sin(ry), n = Math.max(1, Math.ceil(w / step)), r = Math.max(d / 2, step * 0.6); for (let i = 0; i <= n; i++) { const u = -w / 2 + (w * i) / n; circ(cx + c * u, cz - s * u, r, top); } }; // 기울어진 상자 = 작은 원 여러 개
+  const RIVER = { x0: -121.6, x1: -104, z0: -92, z1: 62, y: -1.18 }; // 갠지스 (바라나시 가트)
+  const FLOATS = [];
+  const pool = (x0, x1, z0, z1, y, o, name) => { const m = pondMat(o); const w = waterPlane(new T.PlaneGeometry(x1 - x0, z1 - z0), y, m, name); w.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); addW({ x0, x1, z0, z1 }); return w; };
+  const rimRect = (b, x0, x1, z0, z1, h = 0.3, t = 0.45) => { put(b, new T.BoxGeometry(x1 - x0 + t * 2, h, t), (x0 + x1) / 2, h / 2, z0 - t / 2); put(b, new T.BoxGeometry(x1 - x0 + t * 2, h, t), (x0 + x1) / 2, h / 2, z1 + t / 2); put(b, new T.BoxGeometry(t, h, z1 - z0), x0 - t / 2, h / 2, (z0 + z1) / 2); put(b, new T.BoxGeometry(t, h, z1 - z0), x1 + t / 2, h / 2, (z0 + z1) / 2); };
+  // 정면 좌표: 정면 중심 (cx, cz) · 바라보는 방향 ry · 정면 따라 lx, 바깥쪽 lz
+  const faceAt = (cx, cz, ry) => { const c = Math.cos(ry), s = Math.sin(ry); return (lx, lz) => [cx + c * lx + s * lz, cz - s * lx + c * lz]; };
+
+  // ---- 모스크 · 자와브 (타지마할 양옆, 붉은 사암 + 흰 돔 3개) ----
+  function mosqueBuild() {
+    const bs = batch('sand', M.sand), bd = batch('sandD', M.sandD), bmw = batch('marbleW', M.marbleW), bg = batch('gold', M.gold), bi = batch('inlay', M.inlay, { uvS: 0, po: true }), bk = batch('shade', M.shade, { po: true });
+    for (const sd of [-1, 1]) {
+      const cx = sd * 46, cz = LAY.FZ, W = 30, D = 13, H = 9.6, fxp = cx - sd * D / 2, ry = sd > 0 ? -Math.PI / 2 : Math.PI / 2, F = faceAt(fxp, cz, ry);
+      pave(sd > 0 ? 36 : -56, sd > 0 ? 56 : -36, cz - 19, cz + 19, 'red');
+      put(bs, new T.BoxGeometry(D + 1.6, 0.9, W + 2), cx, 0.45, cz);
+      put(bs, new T.BoxGeometry(D, H, W), cx, 0.9 + H / 2, cz);
+      { const [x, z] = F(0, 0.07); pishtaq(bmw, bi, x, z, ry, 9.6, H + 3.4, 5.2, 5.2, 8.6, 0.9); const [bx, bz] = F(0, -0.4); put(bs, new T.BoxGeometry(9.6, 3.8, 0.9), bx, 0.9 + H + 1.5, bz, ry); }
+      { const [x, z] = F(0, 0.05); put(bk, archSolid(5.2, 5.2, 8.6, 0.04), x, 0.9, z, ry); const [x2, z2] = F(0, 0.09); put(batch('doorGlow', M.doorGlow, { uvS: 0, shadow: false }), archSolid(2.2, 2.0, 3.6, 0.05), x2, 0.9, z2, ry); }
+      for (const k of [-1, 1]) for (const j of [1, 2]) { const [x, z] = F(k * (5.2 + (j - 0.5) * 4.6), 0.05); put(bk, archSolid(3.0, 3.4, 5.6, 0.04), x, 1.4, z, ry); put(bmw, archRing(3.4, 3.4, 5.85, 3.0, 3.4, 5.6, 0.1), x, 1.4, z, ry); }
+      { const [x, z] = F(0, 0.1); put(bmw, new T.BoxGeometry(W, 0.32, 0.3), x, 0.9 + H - 0.1, z, ry); put(bmw, new T.BoxGeometry(W, 0.22, 0.3), x, 1.05, z, ry); }
+      kanguras(bd, fxp - sd * 0.25, cz - W / 2 + 0.4, fxp - sd * 0.25, cz + W / 2 - 0.4, 0.9 + H, 1.0, 0.45);
+      for (const [dz, r] of [[0, 3.3], [-9, 2.3], [9, 2.3]]) { const y0 = 0.9 + H; put(bs, new T.CylinderGeometry(r * 0.95, r, 1.5, 24), cx + sd * 0.8, y0 + 0.75, cz + dz); put(bmw, onionGeo(r * 1.08, r * 2.1, 28, 0.9), cx + sd * 0.8, y0 + 1.5, cz + dz); put(bg, new T.ConeGeometry(0.12, 1.1, 8), cx + sd * 0.8, y0 + 1.5 + r * 2.1 + 0.4, cz + dz); }
+      for (const zz of [-1, 1]) for (const xx of [-1, 1]) { const tx = cx + xx * (D / 2 - 0.2), tz = cz + zz * (W / 2 - 0.2); put(bs, new T.CylinderGeometry(0.9, 1.0, H + 1.6, 8), tx, 0.9 + (H + 1.6) / 2, tz, Math.PI / 8); chhatri(bmw, bg, tx, 0.9 + H + 1.6, tz, 0.85, { n: 8 }); }
+      obs(cx - D / 2 - 0.8, cx + D / 2 + 0.8, cz - W / 2 - 1, cz + W / 2 + 1, 30);
+      infoBox('mosque', cx, 7, cz, D, 14, W);
+      for (const zz of [-24, 24]) for (const xx of [-6, 6]) CYP.push([cx + xx, cz + zz, 1.0]);
+    }
+    sign('mosque', -38.4, LAY.FZ + 20.4, 0, { y: 1.9 });
+  }
+
+  // ---- 야무나 강 (타지마할 뒤 · 걷기 경계 밖) · 강가 테라스 ----
+  function yamunaBuild() {
+    const bs = batch('sand', M.sand), bd = batch('sandD', M.sandD), bm = batch('marble', M.marble);
+    const wm = pondMat({ deep: 0x26362e, bot: 0x4e4434, depth: 2.2, abs: 0.8, lum: 0.1, amp: 0.08, scale: 0.6, flow: 1 });
+    const w = waterPlane(new T.PlaneGeometry(1380, 27.2), -1.5, wm, 't8-water-yamuna'); w.position.set(0, -1.5, -144);
+    put(bd, new T.BoxGeometry(1380, 0.4, 30), 0, -3.8, -144);
+    put(bs, new T.BoxGeometry(1380, 3.3, 0.8), 0, -1.6, -130.4); // 강둑 벽 (위 = 땅 높이)
+    put(bd, new T.BoxGeometry(1380, 2.0, 1.4), 0, -0.95, -156.9); // 건너편 둑
+    pave(-88, 92, -129.9, -123.4, 'red');
+    put(bs, new T.BoxGeometry(180, 0.75, 0.5), 2, 0.38, -129.7); put(bm, new T.BoxGeometry(180, 0.1, 0.62), 2, 0.8, -129.7);
+    for (let x = -84; x <= 90; x += 6) LAMP_PTS.push([x, 1.05, -129.7]);
+    sign('yamuna', 36, -125.8, 0, { y: 1.9 });
+  }
+
+  // ---- 아그라 성 (서북 강가): 붉은 사암 성벽 · 둥근 보루 · 아마르 싱 문 · 흰 대리석 팔각 누각(무삼만 부르즈) · 카스 마할 ----
+  function agraBuild() {
+    const bs = batch('sand', M.sand), bd = batch('sandD', M.sandD), bmw = batch('marbleW', M.marbleW), bg = batch('gold', M.gold), bi = batch('inlay', M.inlay, { uvS: 0, po: true }), bk = batch('shade', M.shade, { po: true });
+    const x0 = -121.6, x1 = -90, z0 = -129.9, z1 = -98, H = 12;
+    put(bd, new T.BoxGeometry(x1 - x0 - 2.5, H - 0.6, z1 - z0 - 2.5), (x0 + x1) / 2 - 1.25, (H - 0.6) / 2, (z0 + z1) / 2 - 1.25);
+    const wall = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax); put(bs, new T.BoxGeometry(L, H, 3), (ax + bx) / 2, H / 2, (az + bz) / 2, ry); put(bd, new T.BoxGeometry(L, 0.4, 3.3), (ax + bx) / 2, H - 0.2, (az + bz) / 2, ry); kanguras(bs, ax, az, bx, bz, H, 1.3, 0.62); };
+    wall(x0, z1 - 1.5, x1, z1 - 1.5); wall(x1 - 1.5, z0, x1 - 1.5, z1);
+    for (const x of [-116, -101, -96]) put(bs, new T.CylinderGeometry(2.7, 3.0, H + 0.8, 16), x, (H + 0.8) / 2, z1 - 1);
+    for (const z of [-113, -104]) put(bs, new T.CylinderGeometry(2.7, 3.0, H + 0.8, 16), x1 - 1, (H + 0.8) / 2, z);
+    { const gx = -109, gz = z1 + 0.2; put(bk, archSolid(4.2, 4.0, 7.4, 0.06), gx, 0, gz); put(batch('doorGlow', M.doorGlow, { uvS: 0, shadow: false }), archSolid(3.2, 3.0, 5.8, 0.06), gx, 0, gz + 0.04);
+      pishtaq(bmw, bi, gx, gz + 0.12, 0, 7.4, 10.4, 4.2, 4.0, 7.4);
+      for (const sd of [-1, 1]) { put(bs, new T.CylinderGeometry(2.0, 2.2, H + 3, 8), gx + sd * 5.2, (H + 3) / 2, gz - 0.5, Math.PI / 8); for (const yy of [4, 8.5]) put(bmw, new T.CylinderGeometry(2.25, 2.25, 0.35, 8), gx + sd * 5.2, yy, gz - 0.5, Math.PI / 8); chhatri(bmw, bg, gx + sd * 5.2, H + 3, gz - 0.5, 1.6, { n: 8 }); } }
+    { const bx = x1 - 2.5, bz = z0 + 3.5, by = H; put(bs, new T.CylinderGeometry(5.2, 5.8, H, 24), bx, H / 2, bz);
+      put(bmw, new T.CylinderGeometry(4.6, 4.6, 0.5, 8), bx, by + 0.25, bz, Math.PI / 8);
+      for (let k = 0; k < 8; k++) { const a = (k + 0.5) * Math.PI / 4; put(bmw, new T.BoxGeometry(0.42, 3.6, 0.42), bx + Math.cos(a) * 3.7, by + 2.3, bz + Math.sin(a) * 3.7); }
+      for (let k = 0; k < 8; k++) { const a0 = k * Math.PI / 4, a1 = (k + 1) * Math.PI / 4, r = 3.75, ax = bx + Math.cos(a0) * r, az = bz + Math.sin(a0) * r, ex = bx + Math.cos(a1) * r, ez = bz + Math.sin(a1) * r, L = Math.hypot(ex - ax, ez - az), ry = -Math.atan2(ez - az, ex - ax);
+        put(bi, new T.BoxGeometry(L, 1.0, 0.16), (ax + ex) / 2, by + 1.0, (az + ez) / 2, ry); }
+      put(bmw, new T.CylinderGeometry(4.4, 4.0, 0.5, 8), bx, by + 4.35, bz, Math.PI / 8);
+      put(bmw, new T.CylinderGeometry(2.6, 2.8, 2.2, 8), bx, by + 5.7, bz, Math.PI / 8);
+      put(bg, onionGeo(2.6, 3.6, 24, 0.9), bx, by + 6.8, bz); put(bg, new T.ConeGeometry(0.12, 1.2, 8), bx, by + 10.9, bz);
+      for (let k = 0; k < 4; k++) { const a = (k + 0.5) * Math.PI / 2; chhatri(bmw, bg, bx + Math.cos(a) * 3.4, by + 4.6, bz + Math.sin(a) * 3.4, 0.6, { n: 6 }); }
+      LAMP_PTS.push([bx, by + 2.6, bz]); }
+    { const kx = x1 - 7, kz = -112; put(bmw, new T.BoxGeometry(5, 4.2, 10), kx, H + 2.1, kz); for (const dz of [-3, 0, 3]) put(bk, archSolid(2.0, 1.9, 3.2, 0.05), kx + 2.52, H + 0.3, kz + dz, Math.PI / 2);
+      put(bmw, new T.BoxGeometry(5.6, 0.3, 10.6), kx, H + 4.35, kz);
+      for (const dz of [-3.2, 3.2]) { const v = new T.CylinderGeometry(1.5, 1.5, 3.2, 14, 1, false, 0, Math.PI); v.rotateZ(Math.PI / 2); v.rotateY(Math.PI / 2); put(bg, v, kx, H + 4.5, kz + dz); } }
+    obs(x0, x1 + 1.2, z0, z1 + 1.2, H + 12);
+    sign('agra', -86.5, -94.4, -0.6, { y: 1.9 });
+    infoBox('agra', (x0 + x1) / 2, 8, (z0 + z1) / 2, x1 - x0, 18, z1 - z0);
+    for (const x of [-84, -78]) ROUND.push([x, -104, 1.1, 'neem']);
+  }
+
+  // ---- 황금 사원 (서쪽): 네모 연못 · 가운데 금빛 2층 사원 · 서쪽 둑길 · 흰 대리석 둘레길과 회랑 ----
+  function goldenBuild() {
+    const cx = -72, cz = -62, P = 12, RW = 4.5, bmw = batch('marbleW', M.marbleW), bm = batch('marble', M.marble), bgt = batch('goldT', M.goldT), bk = batch('shade', M.shade, { po: true }), bd = batch('winDark', M.winDark, { uvS: 0, po: true, shadow: false });
+    pave(cx - P - RW, cx + P + RW, cz - P - RW, cz - P - 0.45, 'marble'); pave(cx - P - RW, cx + P + RW, cz + P + 0.45, cz + P + RW, 'marble');
+    pave(cx - P - RW, cx - P - 0.45, cz - P, cz + P, 'marble'); pave(cx + P + 0.45, cx + P + RW, cz - P, cz + P, 'marble');
+    NOCURB.push([cx - P - 1, cx + P + 1, cz - P - 1, cz + P + 1]);
+    pool(cx - P, cx + P, cz - P, cz + P, 0.12, { deep: 0x1c2e2a, bot: 0x5a4c38, depth: 1.3, abs: 1.0, lum: 0.1, amp: 0.035, rough: 0.02, envAt: [cx, 1.6, cz + 9] }, 't8-water-golden');
+    rimRect(bm, cx - P, cx + P, cz - P, cz + P, 0.32, 0.45);
+    const cw = 1.7, ex = cx - 4.2;
+    put(bm, new T.BoxGeometry(ex - (cx - P) + 0.4, 0.34, cw * 2), (ex + cx - P) / 2, 0.17, cz);
+    PASS.push([cx - P - 0.6, ex + 0.2, cz - cw, cz + cw]); FLOORS.push({ k: 'rect', x0: cx - P - 0.5, x1: ex, z0: cz - cw, z1: cz + cw, y: 0.34 });
+    for (let x = cx - P + 1; x < ex - 0.5; x += 2.2) for (const sd of [-1, 1]) { put(bgt, new T.CylinderGeometry(0.06, 0.08, 1.5, 8), x, 0.34 + 0.75, cz + sd * (cw - 0.12)); LAMP_PTS.push([x, 1.95, cz + sd * (cw - 0.12)]); }
+    for (const sd of [-1, 1]) put(bmw, new T.BoxGeometry(ex - (cx - P), 0.5, 0.16), (ex + cx - P) / 2, 0.59, cz + sd * (cw - 0.02));
+    put(bm, new T.BoxGeometry(8.4, 0.6, 8.4), cx, 0.3, cz);
+    put(bmw, new T.BoxGeometry(7.2, 3.8, 7.2), cx, 0.6 + 1.9, cz);
+    for (const [fx, fz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const ry = Math.atan2(fx, fz), F = faceAt(cx + fx * 3.61, cz + fz * 3.61, ry); for (const k of [-1, 0, 1]) { const [x, z] = F(k * 2.2, 0); put(k ? bk : bd, archSolid(1.5, 1.5, 2.6, 0.04), x, 0.75, z, ry); put(bgt, archRing(1.75, 1.5, 2.8, 1.5, 1.5, 2.6, 0.06), x, 0.75, z, ry); } }
+    put(bgt, new T.BoxGeometry(7.5, 0.3, 7.5), cx, 4.55, cz);
+    put(bgt, new T.BoxGeometry(6.4, 3.0, 6.4), cx, 4.7 + 1.5, cz);
+    for (const [fx, fz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const ry = Math.atan2(fx, fz), F = faceAt(cx + fx * 3.21, cz + fz * 3.21, ry); for (const k of [-1, 1]) { const [x, z] = F(k * 1.5, 0); put(bd, archSolid(1.0, 1.0, 1.8, 0.04), x, 5.0, z, ry); } }
+    for (const [ax, az, bx2, bz2] of [[-3.2, -3.2, 3.2, -3.2], [-3.2, 3.2, 3.2, 3.2], [-3.2, -3.2, -3.2, 3.2], [3.2, -3.2, 3.2, 3.2]]) kanguras(bgt, cx + ax, cz + az, cx + bx2, cz + bz2, 7.7, 0.6, 0.3);
+    { const g = new T.LatheGeometry([[0, 0], [2.0, 0], [2.3, 0.6], [2.25, 1.5], [1.7, 2.6], [0.9, 3.4], [0.3, 3.9], [0, 4.1]].map(([a, b]) => new T.Vector2(a, b)), 32); const p = g.attributes.position; for (let k = 0; k < p.count; k++) { const x = p.getX(k), z = p.getZ(k), a = Math.atan2(z, x), f = 1 + 0.05 * Math.cos(a * 16); p.setX(k, x * f); p.setZ(k, z * f); } g.computeVertexNormals();
+      put(bgt, new T.CylinderGeometry(2.0, 2.1, 0.8, 32), cx, 7.7 + 0.4, cz); put(bgt, g, cx, 8.5, cz); put(bgt, new T.SphereGeometry(0.32, 10, 8), cx, 12.75, cz); put(bgt, new T.ConeGeometry(0.1, 1.0, 8), cx, 13.4, cz); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) chhatri(bgt, bgt, cx + sx * 2.9, 7.7, cz + sz * 2.9, 0.55, { n: 6 });
+    obs(cx - 4.3, cx + 4.3, cz - 4.3, cz + 4.3, 20);
+    { const gx = cx - P - RW - 2.6; put(bmw, archWall(7, 7.2, 4.6, [{ cx: 0, w: 2.8, s: 2.6, h: 4.4 }]), gx, 0, cz, Math.PI / 2); put(batch('doorGlow', M.doorGlow, { uvS: 0, shadow: false }), archSolid(2.8, 2.6, 4.4, 0.05), gx - 2.2, 0, cz, Math.PI / 2);
+      put(bgt, new T.BoxGeometry(4.8, 0.3, 7.2), gx, 7.35, cz); for (const dz of [-2.2, 2.2]) put(bgt, onionGeo(1.0, 1.7, 16, 0.85), gx, 7.5, cz + dz); obs(gx - 2.4, gx + 2.4, cz - 3.6, cz + 3.6, 12); }
+    const arcade = (ax, az, bx, bz, ry) => { const L = Math.hypot(bx - ax, bz - az), mx = (ax + bx) / 2, mz = (az + bz) / 2; put(bmw, new T.BoxGeometry(L, 5.4, 3.2), mx, 2.7, mz, ry); const F = faceAt(mx, mz, ry); const n = Math.floor(L / 2.6); for (let k = 0; k < n; k++) { const [x, z] = F(-L / 2 + 1.3 + k * (L - 2.6) / Math.max(1, n - 1), 1.61); put(bk, archSolid(1.6, 1.7, 2.9, 0.04), x, 0.4, z, ry); } const [ka, kb] = F(-L / 2 + 0.3, 1.4), [kc, kd] = F(L / 2 - 0.3, 1.4); kanguras(bm, ka, kb, kc, kd, 5.4, 0.9, 0.35); obsRot(mx, mz, L, 3.2, ry, 8); };
+    const o = P + RW + 1.6;
+    arcade(cx - o + 1.6, cz - o, cx + o - 3, cz - o, 0); arcade(cx - o + 1.6, cz + o, cx - 7, cz + o, Math.PI); arcade(cx + 7, cz + o, cx + o - 3, cz + o, Math.PI);
+    arcade(cx - o, cz - o + 1.6, cx - o, cz - 6, Math.PI / 2); arcade(cx - o, cz + 6, cx - o, cz + o - 1.6, Math.PI / 2);
+    pave(cx + P + RW, -G.half - G.ring, cz - 2, cz + 2);
+    sign('golden', cx + P + RW + 2.2, cz - 3.4, Math.PI / 2, { y: 1.9 });
+    infoBox('golden', cx, 6, cz, 9, 14, 9);
+    for (let k = 0; k < 12; k++) DIYAS.push([cx - P + 1 + k * 2, 0.34, cz - P - 0.22]);
+  }
+
+  // ---- 마하보디 사원 (서쪽): 높은 피라미드형 시카라 · 네 모서리 작은 탑 · 동쪽 현관 · 돌 난간 · 큰 보리수 ----
+  function mahabodhiBuild() {
+    const cx = -70, cz = -12, bs = batch('mbS', M.mbStone), bd = batch('sandD', M.sandD), bk = batch('winDark', M.winDark, { uvS: 0, po: true, shadow: false }), bg = batch('gold', M.gold);
+    pave(cx - 10, cx + 10, cz - 10, cz + 10, 'dirt');
+    const rail = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax); for (const y of [0.35, 0.7, 1.05]) put(bs, new T.BoxGeometry(L, 0.12, 0.14), (ax + bx) / 2, y, (az + bz) / 2, ry); for (let t = 0; t <= L + 0.01; t += 1.2) put(bs, new T.BoxGeometry(0.22, 1.3, 0.22), ax + (bx - ax) * t / L, 0.65, az + (bz - az) * t / L); put(bs, new T.BoxGeometry(L, 0.16, 0.28), (ax + bx) / 2, 1.38, (az + bz) / 2, ry); obsRot((ax + bx) / 2, (az + bz) / 2, L, 0.3, ry, 1.5); };
+    rail(cx - 9, cz - 9, cx + 9, cz - 9); rail(cx - 9, cz + 9, cx + 9, cz + 9); rail(cx - 9, cz - 9, cx - 9, cz + 9); rail(cx + 9, cz - 9, cx + 9, cz - 2.2); rail(cx + 9, cz + 2.2, cx + 9, cz + 9);
+    put(bs, new T.BoxGeometry(9.4, 1.0, 9.4), cx, 0.5, cz); put(bs, new T.BoxGeometry(8.4, 4.4, 8.4), cx, 1.0 + 2.2, cz);
+    let y = 5.4; const NT = 15;
+    for (let k = 0; k < NT; k++) { const t = k / NT, w = 8.0 * (1 - 0.8 * t), h = 1.42; put(bs, new T.BoxGeometry(w, h, w), cx, y + h / 2, cz); put(bd, new T.BoxGeometry(w + 0.32, 0.16, w + 0.32), cx, y + h, cz);
+      for (const [fx, fz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const ry = Math.atan2(fx, fz), F = faceAt(cx + fx * (w / 2 + 0.01), cz + fz * (w / 2 + 0.01), ry); const [sx, sz] = F(0, 0.12); put(bs, new T.BoxGeometry(w * 0.3, h, 0.24), sx, y + h / 2, sz, ry); if (k % 2 === 0 && w > 2.4) for (const q of [-1, 1]) { const [x, z] = F(q * w * 0.3, 0.02); put(bk, archSolid(Math.min(0.7, w * 0.12), 0.45, 0.9, 0.03), x, y + 0.2, z, ry); } }
+      y += h; }
+    put(bs, new T.SphereGeometry(1.1, 18, 10).scale(1, 0.45, 1), cx, y + 0.4, cz); put(bs, new T.CylinderGeometry(0.4, 0.6, 0.9, 12), cx, y + 1.2, cz); put(bg, new T.ConeGeometry(0.22, 1.6, 10), cx, y + 2.4, cz);
+    { const px = cx + 5.6; put(bs, new T.BoxGeometry(3.2, 4.6, 4.2), px, 2.3, cz); put(batch('doorGlow', M.doorGlow, { uvS: 0, shadow: false }), archSolid(1.8, 1.8, 3.2, 0.05), px + 1.62, 0, cz, Math.PI / 2); for (let k = 0; k < 4; k++) { const w = 3.4 - k * 0.7; put(bs, new T.BoxGeometry(w, 0.7, w + 0.8), px, 4.6 + k * 0.7 + 0.35, cz); } }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const tx = cx + sx * 6.4, tz = cz + sz * 6.4; put(bs, new T.BoxGeometry(2.4, 2.6, 2.4), tx, 1.3, tz); let ty = 2.6; for (let k = 0; k < 7; k++) { const w = 2.2 * (1 - 0.11 * k), h = 0.95; put(bs, new T.BoxGeometry(w, h, w), tx, ty + h / 2, tz); put(bd, new T.BoxGeometry(w + 0.2, 0.1, w + 0.2), tx, ty + h, tz); ty += h; } put(bs, new T.SphereGeometry(0.55, 12, 8).scale(1, 0.45, 1), tx, ty + 0.2, tz); put(bg, new T.ConeGeometry(0.1, 0.8, 8), tx, ty + 0.75, tz); circ(tx, tz, 1.5, 12); }
+    obs(cx - 4.7, cx + 7.3, cz - 4.7, cz + 4.7, 30);
+    ROUND.push([cx, cz - 16, 2.6, 'bodhi']); rail(cx - 3.2, cz - 19.2, cx + 3.2, cz - 19.2); rail(cx - 3.2, cz - 12.8, cx + 3.2, cz - 12.8); rail(cx - 3.2, cz - 19.2, cx - 3.2, cz - 12.8); rail(cx + 3.2, cz - 19.2, cx + 3.2, cz - 12.8);
+    for (let k = 0; k < 8; k++) DIYAS.push([cx + 9.6, 0.05, cz - 3.5 + k]);
+    pave(cx + 10, -G.half - G.ring, cz - 2, cz + 2);
+    sign('mahabodhi', cx + 11.4, cz + 3.6, Math.PI / 2, { y: 1.9 });
+    infoBox('mahabodhi', cx, 13, cz, 10, 26, 10);
+  }
+
+  // ---- 하와 마할 · 바람의 궁전 (서남쪽, 동쪽을 봄): 분홍 사암 5층 피라미드 정면 + 자로카 수백 개 · 꼭대기 반원 지붕 · 분홍 거리 ----
   function palaceBuild() {
     const x0 = -76, z0 = 56, z1 = 88, bp = batch('pink', M.pink), bpw = batch('pinkW', M.pinkW), bl = batch('winLit', M.winLit, { uvS: 0, po: true, shadow: false }), bg = batch('gold', M.gold);
-    pave(-73, -48, 52, 92); NOCURB.push([-76, -73, 54, 90]);
+    pave(-73, -48, 52, 92, 'pink'); NOCURB.push([-76, -73, 54, 90]);
     const W = z1 - z0, cz = (z0 + z1) / 2;
     put(bp, new T.BoxGeometry(18, 9, W), x0 - 9, 4.5, cz); obs(-95, x0 + 0.4, z0, z1);
     const tiers = [[W, 9, 0], [W - 6, 4, 9], [W - 12, 4, 13], [W - 18, 3.6, 17], [W - 23, 3.2, 20.6]];
     for (const [w, h, y] of tiers) { put(bp, new T.BoxGeometry(6, h, w), x0 - 3, y + h / 2, cz); put(bpw, new T.BoxGeometry(6.4, 0.22, w + 0.3), x0 - 3, y + h, cz); }
-    // 꼭대기 작은 돔 정자 · 끝 뾰족 지붕
-    for (const dz of [-3.5, 0, 3.5]) chhatri(bpw, bg, x0 - 1.8, 23.8, cz + dz, 0.75, { n: 4 });
-    // 자로카 (튀어나온 반팔각 창 + 작은 돔) 줄줄이
+    for (const dz of [-4.4, 0, 4.4]) { const v = new T.CylinderGeometry(0.9, 0.9, 1.6, 12, 1, false, 0, Math.PI); v.rotateZ(Math.PI / 2); put(bpw, v, x0 - 1.8, 23.8, cz + dz); put(bg, new T.ConeGeometry(0.1, 0.6, 6), x0 - 1.8, 25.0, cz + dz); }
+    for (const dz of [-2.2, 2.2]) chhatri(bpw, bg, x0 - 1.8, 23.8, cz + dz, 0.55, { n: 4 });
     const jar = (y, z, s = 1) => {
       const x = x0 + 0.45 * s; put(bp, new T.CylinderGeometry(0.55 * s, 0.55 * s, 1.5 * s, 6, 1, false, 0, Math.PI), x - 0.35 * s, y + 0.75 * s, z, Math.PI);
       put(bpw, new T.CylinderGeometry(0.66 * s, 0.6 * s, 0.14 * s, 6, 1, false, 0, Math.PI), x - 0.35 * s, y + 1.55 * s, z, Math.PI);
@@ -7889,99 +8037,92 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       else put(batch('winDark', M.winDark, { uvS: 0, po: true, shadow: false }), new T.PlaneGeometry(0.42 * s, 0.9 * s), x + 0.16 * s, y + 0.75 * s, z, Math.PI / 2);
     };
     for (const [w, h, y] of tiers) { const rows = Math.max(1, Math.floor(h / 2)); for (let r = 0; r < rows; r++) { const n = Math.floor(w / 1.35); for (let k = 0; k < n; k++) jar(y + 0.6 + r * 2.0, cz - (n - 1) * 1.35 / 2 + k * 1.35, 0.95); } }
-    // 1층 큰 아치 문 3개
     for (const dz of [-8, 0, 8]) put(batch('doorGlow', M.doorGlow, { uvS: 0, shadow: false }), archSolid(2.6, 2.2, 3.9, 0.05), x0 + 0.04, 0, cz + dz, Math.PI / 2);
     sign('palace', -52, 60.5, -Math.PI / 2 + 0.5, { y: 1.9 });
     infoBox('palace', x0 - 2, 10, cz, 6, 20, W);
     for (const z of [58, 86]) ROUND.push([-62, z, 1.1, 'neem']);
     for (let z = 60; z <= 84; z += 6) DIYAS.push([-73.2, 0.05, z]);
   }
-  // ---- 계단식 우물 (동남쪽): 20m 네모 구덩이 · 지그재그 계단 9단 · 남쪽 아케이드 건물 · 바닥 물 ----
+
+  // ---- 찬드 바오리 (동남쪽): 24m 네모 구덩이 · 13단 역피라미드 · 단마다 지그재그 계단 · 남쪽 회랑 건물 · 바닥 물 ----
   function stepwellBuild() {
-    const x0 = 60, x1 = 80, z0 = 60, z1 = 80, D = 7.2, nL = 9, bs = batch('sandW', M.sandW), bd = batch('sandD', M.sandD), bs2 = batch('sand', M.sand);
-    pave(48, 88, 52, 60); pave(48, 60, 60, 88); pave(80, 88, 60, 88); pave(60, 80, 88, 92);
+    const x0 = 60, x1 = 84, z0 = 58, z1 = 82, D = 12, nL = 13, bs = batch('sandW', M.sandW), bd = batch('sandD', M.sandD), bs2 = batch('sand', M.sand);
+    pave(48, 92, 50, 58); pave(56, 60, 58, 90); pave(84, 92, 58, 90);
     HOLES8.push([x0, x1, z0, z1]);
-    const lv = D / nL, inset = 0.62;
-    for (let k = 0; k < nL; k++) { // 단마다 테라스 네 변 (북 · 동 · 서) + 지그재그 계단
+    const lv = D / nL, inset = 0.82;
+    for (let k = 0; k < nL; k++) {
       const a = x0 + k * inset, b = x1 - k * inset, c = z0 + k * inset, d = z1 - k * inset, y = -k * lv;
-      for (const [cx, cz, w, dd] of [[(a + b) / 2, c + inset / 2, b - a, inset], [a + inset / 2, (c + d) / 2, inset, d - c], [b - inset / 2, (c + d) / 2, inset, d - c]]) put(bs, new T.BoxGeometry(w, lv, dd), cx, y - lv / 2, cz);
-      // 계단 (작은 V 모양): 북 · 동 · 서 면
-      for (let s = 1.2; s < (b - a) - 1; s += 2.4) { const h = lv;
-        for (const [px, pz, ry] of [[a + s, c + inset * 0.5, 0], [a + inset * 0.5, c + s, Math.PI / 2], [b - inset * 0.5, c + s, Math.PI / 2]]) {
-          if ((ry ? pz : px) > (ry ? d : b) - 1) continue;
-          for (const sd of [-1, 1]) { const sg = new T.BoxGeometry(1.05, h * 0.5, inset * 0.9); sg.rotateZ(sd * 0.55); put(bd, sg, px + (ry ? 0 : sd * 0.42), y + h * 0.1, pz + (ry ? sd * 0.42 : 0), ry); } } }
+      for (const [cx, cz, w, dd] of [[(a + b) / 2, c + inset / 2, b - a, inset], [a + inset / 2, (c + z1) / 2, inset, z1 - c], [b - inset / 2, (c + z1) / 2, inset, z1 - c]]) put(bs, new T.BoxGeometry(w, lv, dd), cx, y - lv / 2, cz);
+      for (let s = 1.3; s < (b - a) - 1.1; s += 2.5) for (const [px, pz, ry] of [[a + s, c + inset * 0.5, 0], [a + inset * 0.5, c + s, Math.PI / 2], [b - inset * 0.5, c + s, Math.PI / 2]]) {
+        if ((ry ? pz : px) > (ry ? d : b) - 1) continue;
+        for (const sd of [-1, 1]) { const sg = new T.BoxGeometry(1.25, lv * 0.42, inset * 0.92); sg.rotateZ(sd * 0.62); put(bd, sg, px + (ry ? 0 : sd * 0.5), y + lv * 0.08, pz + (ry ? sd * 0.5 : 0), ry); } }
     }
-    // 구덩이 벽 (안쪽 · 아래로)
     const wallIn = (cx, cz, w, d) => put(bs2, new T.BoxGeometry(w, D + 0.6, d), cx, -D / 2 - 0.3 + 0.01, cz);
-    wallIn((x0 + x1) / 2, z0 - 0.3, x1 - x0 + 1.2, 0.6); wallIn(x0 - 0.3, (z0 + z1) / 2, 0.6, z1 - z0); wallIn(x1 + 0.3, (z0 + z1) / 2, 0.6, z1 - z0); wallIn((x0 + x1) / 2, z1 + 0.3, x1 - x0 + 1.2, 0.6);
+    wallIn((x0 + x1) / 2, z0 - 0.3, x1 - x0 + 1.2, 0.6); wallIn(x0 - 0.3, (z0 + z1) / 2, 0.6, z1 - z0); wallIn(x1 + 0.3, (z0 + z1) / 2, 0.6, z1 - z0);
     put(bs2, new T.BoxGeometry(x1 - x0, 0.4, z1 - z0), (x0 + x1) / 2, -D - 0.6, (z0 + z1) / 2);
     const wm = pondMat({ deep: 0x1c3024, bot: 0x4a4230, depth: 1.4, abs: 1.1, lum: 0.11, amp: 0.05, scale: 1.2 });
-    const wg = new T.PlaneGeometry(x1 - x0 - nL * inset * 2 + 0.5, z1 - z0 - nL * inset - 0.4); const wmesh = waterPlane(wg, -D + 0.25, wm, 't8-water-stepwell'); wmesh.position.set((x0 + x1) / 2, -D + 0.35, (z0 + z1 - nL * inset) / 2 + 0.2);
-    // 둘레 난간 (북 · 동 · 서) · 남쪽 아케이드 건물(3층 아치)
+    const wg = new T.PlaneGeometry(x1 - x0 - nL * inset * 2 + 0.6, z1 - z0 - nL * inset - 0.3); const wmesh = waterPlane(wg, -D + 0.25, wm, 't8-water-stepwell'); wmesh.position.set((x0 + x1) / 2, -D + 0.35, (z0 + nL * inset + z1) / 2);
     const rail = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax); put(bs2, new T.BoxGeometry(L, 0.85, 0.35), (ax + bx) / 2, 0.42, (az + bz) / 2, ry); for (let t = 0; t <= L; t += 2) put(bs2, new T.BoxGeometry(0.42, 1.05, 0.42), ax + (bx - ax) * t / L, 0.52, az + (bz - az) * t / L); };
     rail(x0 - 0.3, z0 - 0.3, x1 + 0.3, z0 - 0.3); rail(x0 - 0.3, z0 - 0.3, x0 - 0.3, z1); rail(x1 + 0.3, z0 - 0.3, x1 + 0.3, z1);
     obs(x0 - 0.6, x1 + 0.6, z0 - 0.6, z0); obs(x0 - 0.6, x0, z0, z1); obs(x1, x1 + 0.6, z0, z1);
-    const ax0 = x0 - 2, ax1 = x1 + 2, az = z1 + 0.4; put(bs2, new T.BoxGeometry(ax1 - ax0, 9.5, 7), (ax0 + ax1) / 2, 4.75 - 2.5, az + 3.5);
-    for (let fl = 0; fl < 3; fl++) for (let k = 0; k < 7; k++) put(batch('winDark', M.winDark, { uvS: 0, po: true, shadow: false }), archSolid(1.8, 1.5, 2.6, 0.05), ax0 + 2 + k * ((ax1 - ax0 - 4) / 6), -2.4 + fl * 3.1, az - 0.02, Math.PI);
-    for (const x of [ax0 + 1, ax1 - 1]) chhatri(batch('sandW', M.sandW), batch('gold', M.gold), x, 7, az + 3.5, 1.2);
+    const ax0 = x0 - 2, ax1 = x1 + 2, az = z1; put(bs2, new T.BoxGeometry(ax1 - ax0, 20.6, 7), (ax0 + ax1) / 2, -2.3, az + 3.5);
+    for (let fl = 0; fl < 6; fl++) { put(bs, new T.BoxGeometry(x1 - x0, 0.22, 0.3), (x0 + x1) / 2, -11.7 + fl * 3.1, az - 0.12); for (let k = 0; k < 8; k++) put(batch('winDark', M.winDark, { uvS: 0, po: true, shadow: false }), archSolid(1.8, 1.5, 2.6, 0.05), ax0 + 2 + k * ((ax1 - ax0 - 4) / 7), -11.4 + fl * 3.1, az - 0.02, Math.PI); }
+    for (const x of [ax0 + 1, ax1 - 1]) chhatri(batch('sandW', M.sandW), batch('gold', M.gold), x, 8, az + 3.5, 1.2);
     obs(ax0, ax1, z1, z1 + 7.4);
-    sign('stepwell', 56.5, 57.5, 0, { y: 1.9 });
-    infoBox('stepwell', 70, -2, 70, 20, 8, 20);
+    sign('stepwell', 57.2, 55.2, 0, { y: 1.9 });
+    infoBox('stepwell', 72, -3, 70, 24, 10, 24);
   }
-  // ---- 강변 가트 (서쪽): 강 · 넓은 돌계단(가트) · 떠 있는 등불 · 작은 시카라 사원 ----
-  const RIVER = { x0: -95.5, x1: -79, z0: -55, z1: 51, y: -1.18 };
-  const FLOATS = [];
+
+  // ---- 바라나시 가트 (서쪽 갠지스 강): 긴 돌계단 · 위 단의 시카라 사원 3 · 짚 우산 · 떠 있는 디야 ----
   function ghatBuild() {
     const bs = batch('sandW', M.sandW), bd = batch('sandD', M.sandD), bg = batch('gold', M.gold);
     const wm = pondMat({ deep: 0x2a3a30, bot: 0x584834, depth: 1.6, abs: 0.9, lum: 0.12, amp: 0.09, scale: 0.8, flow: 1 });
-    const wmesh = waterPlane(new T.PlaneGeometry(RIVER.x1 - RIVER.x0 + 14, RIVER.z1 - RIVER.z0), RIVER.y, wm, 't8-water-river'); wmesh.position.set((RIVER.x0 + RIVER.x1) / 2 + 7, RIVER.y, (RIVER.z0 + RIVER.z1) / 2);
+    const wmesh = waterPlane(new T.PlaneGeometry(RIVER.x1 - RIVER.x0 + 12, RIVER.z1 - RIVER.z0), RIVER.y, wm, 't8-water-river'); wmesh.position.set((RIVER.x0 + RIVER.x1) / 2 + 6, RIVER.y, (RIVER.z0 + RIVER.z1) / 2);
     addW({ x0: RIVER.x0, x1: RIVER.x1, z0: RIVER.z0, z1: RIVER.z1 });
-    // 강바닥 · 강둑 (가트 밖은 경사진 흙둑)
-    put(bd, new T.BoxGeometry(31, 0.4, RIVER.z1 - RIVER.z0 + 4), -81, -3.2, (RIVER.z0 + RIVER.z1) / 2);
-    const gz0 = -22, gz1 = 26, st = 8, gx0 = -66, gx1 = RIVER.x1, y1 = -1.0;
-    for (let i = 0; i < st; i++) { const t1 = (i + 1) / st, xa = gx0 + (gx1 - gx0) * i / st, xb = gx0 + (gx1 - gx0) * t1; const top = y1 * t1; put(bs, new T.BoxGeometry(Math.abs(xb - xa) + 0.02, 3 + top, gz1 - gz0), (xa + xb) / 2, -3, (gz0 + gz1) / 2); }
+    put(bd, new T.BoxGeometry(31, 0.4, RIVER.z1 - RIVER.z0 + 2), -106.5, -3.2, (RIVER.z0 + RIVER.z1) / 2);
+    for (const zz of [RIVER.z0 - 0.4, RIVER.z1 + 0.4]) put(bd, new T.BoxGeometry(31, 3.4, 0.8), -106.5, -1.5, zz);
+    const gz0 = -40, gz1 = 36, st = 9, gx0 = -92, gx1 = RIVER.x1, y1 = -1.0;
+    for (let i = 0; i < st; i++) { const t1 = (i + 1) / st, xa = gx0 + (gx1 - gx0) * i / st, xb = gx0 + (gx1 - gx0) * t1, top = y1 * t1, hh = 3 + top; put(bs, new T.BoxGeometry(Math.abs(xb - xa) + 0.02, hh, gz1 - gz0), (xa + xb) / 2, -3 + hh / 2, (gz0 + gz1) / 2); put(bd, new T.BoxGeometry(0.12, 0.06, gz1 - gz0), xa - 0.06, top + 0.01, (gz0 + gz1) / 2); }
     FLOORS.push({ k: 'rampX', x0: gx0, x1: gx1, z0: gz0, z1: gz1, y0: 0, y1, st, sc: 1 });
-    for (const [za, zb] of [[RIVER.z0 - 2, gz0], [gz1, RIVER.z1 + 2]]) { // 흙둑 (경사면)
-      const g = new T.BoxGeometry(gx1 - gx0, 1, zb - za); const p = g.attributes.position; for (let k = 0; k < p.count; k++) { const xx = p.getX(k); const t = (xx + (gx1 - gx0) / 2) / (gx1 - gx0); if (p.getY(k) > 0) p.setY(k, -0.02 - 1.4 * Math.max(0, -t + 0.0) * 0); p.setY(k, p.getY(k) > 0 ? -0.02 + y1 * 1.35 * Math.max(0, Math.min(1, (xx + (gx1 - gx0) / 2) / (gx1 - gx0))) * 0 : -3); }
-      g.computeVertexNormals(); put(batch('bank', M.grass, { uvS: 4 }), g, (gx0 + gx1) / 2, 0, (za + zb) / 2); obs(gx1 - 0.5, gx0, za, zb); }
-    // 강 건너 (성벽 앞) 둑
-    put(bd, new T.BoxGeometry(1.2, 2.0, RIVER.z1 - RIVER.z0 + 4), RIVER.x0 - 0.2, -1.6, (RIVER.z0 + RIVER.z1) / 2);
-    // 가트 위 단 · 우산 정자(차트리) 2 · 계단 끝 기둥 · 등불
-    pave(-66, -50, gz0, gz1); pave(-50, -G.half - G.ring, -3, 3); NOCURB.push([-67, -65, gz0 - 1, gz1 + 1]);
-    for (const z of [gz0 + 4, gz1 - 4]) { put(bs, new T.BoxGeometry(4.4, 0.5, 4.4), -61, 0.25, z); chhatri(batch('sandW', M.sandW), bg, -61, 0.5, z, 1.7, { n: 4, ph: 2.8 }); circ(-61, z, 2.2, 6); }
-    for (let z = gz0 + 2; z < gz1; z += 3) DIYAS.push([-66.3, 0.05, z]);
-    for (let i = 0; i < 46; i++) FLOATS.push({ x: RIVER.x0 + 2 + rnd() * (RIVER.x1 - RIVER.x0 - 3), z: RIVER.z0 + rnd() * (RIVER.z1 - RIVER.z0), v: 0.25 + rnd() * 0.35, ph: rnd() * 6.28 });
-    // 작은 시카라 사원 (가트 남쪽 끝): 기단 · 성소 · 벌집 같은 곡선 탑(시카라) · 금 꼭지(칼라샤)
-    { const tx = -58, tz = 34, bt = batch('sandW', M.sandW);
-      put(bt, new T.BoxGeometry(8, 1.1, 8), tx, 0.55, tz); put(bt, new T.BoxGeometry(5.4, 3.6, 5.4), tx, 1.1 + 1.8, tz);
-      for (let k = 0; k < 9; k++) { const t = k / 9, w = 5.6 * (1 - 0.72 * t * t) , h = 0.95; put(bt, new T.BoxGeometry(w, h, w), tx, 4.7 + k * h, tz); put(bd, new T.BoxGeometry(w + 0.25, 0.14, w + 0.25), tx, 4.7 + k * h + h, tz); }
-      put(bt, new T.CylinderGeometry(0.9, 1.25, 0.5, 16), tx, 4.7 + 9 * 0.95 + 0.1, tz); put(bg, new T.SphereGeometry(0.55, 12, 8).scale(1, 1.3, 1), tx, 4.7 + 9 * 0.95 + 1.0, tz); put(bg, new T.ConeGeometry(0.15, 0.9, 8), tx, 4.7 + 9 * 0.95 + 1.9, tz);
-      put(batch('doorGlow', M.doorGlow, { uvS: 0, shadow: false }), archSolid(1.6, 1.4, 2.6, 0.05), tx + 2.72, 1.1, tz, Math.PI / 2);
-      for (let k = 0; k < 4; k++) DIYAS.push([tx + 4.2, 1.12, tz - 1.5 + k]);
-      obs(tx - 4, tx + 4, tz - 4, tz + 4); infoBox('ghat', tx, 4, tz, 8, 10, 8); }
-    sign('ghat', -53, -3.6 - 0.6, 0, { y: 1.9 });
-    infoBox('ghat', -72, 0, 2, 12, 2, 40);
-    for (const z of [-40, -30, 40, 46]) PALMS8.push([-70 + rnd() * 3, z, 1 + rnd() * 0.2]);
+    for (const [za, zb] of [[RIVER.z0 - 0.8, gz0], [gz1, RIVER.z1 + 0.8]]) { put(batch('bank', M.grass, { uvS: 4 }), new T.BoxGeometry(gx0 - gx1, 3, zb - za), (gx0 + gx1) / 2, -1.52, (za + zb) / 2); obs(gx1 - 0.5, gx0, za, zb); }
+    put(bd, new T.BoxGeometry(1.2, 2.0, RIVER.z1 - RIVER.z0 + 2), RIVER.x0 - 0.2, -1.6, (RIVER.z0 + RIVER.z1) / 2);
+    pave(-92, -82, gz0 - 4, gz1 + 4); pave(-82, -G.half - G.ring, 0, 4); NOCURB.push([-93, -91, gz0 - 1, gz1 + 1]);
+    const temple = (tx, tz, k) => { put(bs, new T.BoxGeometry(5 * k, 1.0, 5 * k), tx, 0.5, tz); put(bs, new T.BoxGeometry(3.6 * k, 3.2 * k, 3.6 * k), tx, 1.0 + 1.6 * k, tz); let y = 1.0 + 3.2 * k;
+      for (let q = 0; q < 9; q++) { const t = q / 9, w = 3.8 * k * (1 - 0.72 * t * t), h = 0.8 * k; put(bs, new T.BoxGeometry(w, h, w), tx, y + h / 2, tz); put(bd, new T.BoxGeometry(w + 0.2, 0.12, w + 0.2), tx, y + h, tz); y += h; }
+      put(bs, new T.SphereGeometry(0.75 * k, 14, 8).scale(1, 0.45, 1), tx, y + 0.15, tz); put(bg, new T.SphereGeometry(0.32 * k, 10, 8).scale(1, 1.3, 1), tx, y + 0.65 * k, tz); put(bg, new T.ConeGeometry(0.1, 0.7 * k, 8), tx, y + 1.25 * k, tz);
+      put(batch('doorGlow', M.doorGlow, { uvS: 0, shadow: false }), archSolid(1.3 * k, 1.2 * k, 2.2 * k, 0.05), tx + 1.82 * k, 1.0, tz, Math.PI / 2);
+      for (let q = 0; q < 3; q++) DIYAS.push([tx + 2.7 * k, 1.02, tz - 1 + q]); obs(tx - 2.6 * k, tx + 2.6 * k, tz - 2.6 * k, tz + 2.6 * k); };
+    temple(-89.4, -30, 1.0); temple(-89.6, 14, 1.15); temple(-89.4, 31, 0.95);
+    const sb = batch('straw', M.straw, { uvS: 0 }), pb = batch('woodD', M.woodD);
+    for (const [ux, uz] of [[-95, -34], [-97.5, -24], [-95.5, -14], [-98, -6], [-95, 8], [-97.6, 20], [-95.4, 26], [-98.2, 32]]) { const uy = y1 * (gx0 - ux) / (gx0 - gx1); put(pb, new T.CylinderGeometry(0.05, 0.06, 2.5, 6), ux, uy + 1.25, uz); put(sb, new T.ConeGeometry(1.5, 0.55, 14, 1, true), ux, uy + 2.6, uz); circ(ux, uz, 0.18, 3); }
+    for (let z = gz0 + 2; z < gz1; z += 3) DIYAS.push([-92.3, 0.05, z]);
+    for (let i = 0; i < 52; i++) FLOATS.push({ x: RIVER.x0 + 2 + rnd() * (RIVER.x1 - RIVER.x0 - 3), z: RIVER.z0 + rnd() * (RIVER.z1 - RIVER.z0), v: 0.25 + rnd() * 0.35, ph: rnd() * 6.28 });
+    sign('ghat', -80.6, 5.6, Math.PI / 2, { y: 1.9 });
+    infoBox('ghat', -98, 0, 0, 12, 2, gz1 - gz0);
   }
-  // ---- 붉은 사암 탑 (동북쪽): 세로 홈 5층 · 발코니 고리 + 무너진 기둥 회랑 ----
+
+  // ---- 쿠트브 미나르 (동북): 5층 홈 파인 테이퍼 탑 (아래 3층 붉은 사암 · 위 2층 대리석) · 발코니 띠(무카르나스 받침) · 아치 회랑 · 쇠기둥 ----
   function minarBuild() {
-    const x = 70, z = -96, bs = batch('sand', M.sand), bd = batch('sandD', M.sandD), bm = batch('sandW', M.sandW);
-    paveC(x, z, 10); pave(56, 60, -96, -26); pave(44.5, 60, -30, -26); pave(60, 62, -98, -94);
-    const stories = [[3.3, 2.75, 10], [2.75, 2.35, 8], [2.35, 2.0, 7], [2.0, 1.72, 5.5], [1.72, 1.5, 4.5]]; let y = 0;
-    for (const [r0, r1, h] of stories) {
-      const g = new T.CylinderGeometry(r1, r0, h, 48, 6); const p = g.attributes.position;
-      for (let k = 0; k < p.count; k++) { const px = p.getX(k), pz = p.getZ(k), a = Math.atan2(pz, px), f = 1 + 0.09 * Math.abs(Math.sin(a * 8)); p.setX(k, px * f); p.setZ(k, pz * f); }
-      g.computeVertexNormals(); put(bs, g, x, y + h / 2, z); y += h;
-      put(bd, new T.CylinderGeometry(r1 + 0.9, r1 + 0.2, 0.55, 24), x, y + 0.27, z);
-      for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; put(bd, new T.ConeGeometry(0.16, 0.7, 4), x + Math.cos(a) * (r1 + 0.5), y - 0.25, z + Math.sin(a) * (r1 + 0.5), 0, Math.PI); }
-      put(bm, new T.TorusGeometry(r1 + 0.75, 0.06, 4, 32).rotateX(Math.PI / 2), x, y + 1.0, z);
-      for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12; put(bm, new T.BoxGeometry(0.08, 0.5, 0.08), x + Math.cos(a) * (r1 + 0.75), y + 0.8, z + Math.sin(a) * (r1 + 0.75)); }
+    const x = 66, z = -108, bs = batch('sand', M.sand), bd = batch('sandD', M.sandD), bm = batch('sandW', M.sandW), bw = batch('marbleW', M.marbleW);
+    paveC(x, z, 10); pave(64.4, 67.6, -97.95, -42.2);
+    const stories = [[3.4, 2.85, 11, 0], [2.85, 2.4, 8.6, 1], [2.4, 2.02, 7.2, 2], [2.02, 1.76, 5.2, 3], [1.76, 1.56, 4.6, 3]]; let y = 0;
+    stories.forEach(([r0, r1, h, kind], si) => {
+      const g = new T.CylinderGeometry(r1, r0, h, 72, 6); const p = g.attributes.position, nF = 24;
+      for (let k = 0; k < p.count; k++) { const px = p.getX(k), pz = p.getZ(k), fa = ((Math.atan2(pz, px) / (Math.PI * 2)) * nF + nF) % nF, u = fa % 1, idx = Math.floor(fa);
+        const round = Math.sin(Math.PI * u), ang = 1 - Math.abs(2 * u - 1), f = 1 + 0.085 * (kind === 0 ? (idx % 2 ? ang : round) : kind === 1 ? round : kind === 2 ? ang : 0.25 * round);
+        p.setX(k, px * f); p.setZ(k, pz * f); }
+      g.computeVertexNormals(); put(si < 3 ? bs : bw, g, x, y + h / 2, z);
+      for (const f of [0.3, 0.62]) put(si < 3 ? bd : bs, new T.CylinderGeometry(r0 + (r1 - r0) * f + 0.2, r0 + (r1 - r0) * f + 0.2, 0.34, 48), x, y + h * f, z);
+      y += h;
+      put(bd, new T.CylinderGeometry(r1 + 0.95, r1 + 0.25, 0.55, 28), x, y + 0.27, z);
+      for (let k = 0; k < 18; k++) { const a = k * Math.PI / 9; put(bd, new T.ConeGeometry(0.17, 0.75, 4), x + Math.cos(a) * (r1 + 0.55), y - 0.25, z + Math.sin(a) * (r1 + 0.55), 0, Math.PI); }
+      put(bm, new T.TorusGeometry(r1 + 0.8, 0.06, 4, 36).rotateX(Math.PI / 2), x, y + 1.0, z);
+      for (let k = 0; k < 26; k++) { const a = k * Math.PI / 13; put(bm, new T.BoxGeometry(0.08, 0.5, 0.08), x + Math.cos(a) * (r1 + 0.8), y + 0.8, z + Math.sin(a) * (r1 + 0.8)); }
       y += 0.55;
-    }
-    put(bm, new T.CylinderGeometry(1.2, 1.4, 1.6, 12), x, y + 0.8, z); put(bm, new T.SphereGeometry(1.0, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), x, y + 1.6, z);
-    circ(x, z, 3.7, 60);
-    // 아치 줄 회랑 (탑 남쪽, 가운데는 탑으로 가는 길): 붉은 사암 벽에 둥근 아치 줄 · 위 처마 · 난간 돌기 · 모퉁이 작은 차트리
-    for (const [x0, x1] of [[61, 68.2], [71.8, 84]]) {
+    });
+    put(bw, new T.CylinderGeometry(1.15, 1.35, 1.4, 12), x, y + 0.7, z); put(bw, new T.SphereGeometry(0.95, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), x, y + 1.4, z);
+    circ(x, z, 3.8, 60);
+    for (const [x0, x1] of [[53, 64.2], [67.8, 77.5]]) {
       const W = x1 - x0, cxA = (x0 + x1) / 2, n = Math.max(2, Math.round(W / 3)), sp = W / n, pz = z + 13, H = 6.2, th = 1.1;
       const holes = []; for (let q = 0; q < n; q++) holes.push({ cx: -W / 2 + sp * (q + 0.5), w: sp * 0.62, s: 3.0, h: 4.9 });
       put(bs, archWall(W, H, th, holes), cxA, 0, pz);
@@ -7990,146 +8131,144 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (let q = 0; q < Math.floor(W / 0.9); q++) put(bd, new T.BoxGeometry(0.32, 0.5, 0.32), x0 + 0.45 + q * 0.9, H + 0.7, pz + th / 2 + 0.05);
       obs(x0, x1, pz - th / 2 - 0.2, pz + th / 2 + 0.2, 8);
     }
-    chhatri(bm, bm, 61.6, 6.65, z + 13, 0.9); chhatri(bm, bm, 83.4, 6.65, z + 13, 0.9);
-    for (const [px, pz] of [[x - 13, z - 4], [x - 13, z + 3], [x + 12, z - 6]]) { put(bs, archWall(4.2, 6.5, 0.9, [{ cx: 0, w: 2.4, s: 2.8, h: 4.6 }]), px, 0, pz, Math.PI / 2); obs(px - 0.45, px + 0.45, pz - 2.1, pz + 2.1, 7); }
-    sign('minar', 61.5, -86, Math.PI / 2, { y: 1.9 });
-    infoBox('minar', x, 18, z, 7, 36, 7);
+    chhatri(bm, bm, 53.6, 6.65, z + 13, 0.9); chhatri(bm, bm, 76.9, 6.65, z + 13, 0.9);
+    for (const [px, pz] of [[x - 12, z - 4], [x - 12, z + 3], [x + 11, z - 6]]) { put(bs, archWall(4.2, 6.5, 0.9, [{ cx: 0, w: 2.4, s: 2.8, h: 4.6 }]), px, 0, pz, Math.PI / 2); obs(px - 0.45, px + 0.45, pz - 2.1, pz + 2.1, 7); }
+    { const ix = x + 6.5, iz = z + 5.5; put(batch('dark', M.dark), new T.CylinderGeometry(0.2, 0.22, 7, 12), ix, 3.5, iz); put(batch('dark', M.dark), new T.CylinderGeometry(0.3, 0.2, 0.6, 12), ix, 7.2, iz); circ(ix, iz, 0.5, 8); }
+    sign('minar', 63.2, -88, Math.PI / 2, { y: 1.9 });
+    infoBox('minar', x, 20, z, 7, 40, 7);
   }
-  // ---- 개선문 (동쪽, 서쪽을 봄): 큰 아치 하나 · 처마 · 위 얕은 그릇 · 아래 작은 불꽃 ----
+
+  // ---- 인디아 게이트 (동쪽, 서쪽을 봄): 단일 큰 둥근 아치 · 위 코니스 · 계단식 다락 · 얕은 그릇 · 앞 잔디 대로와 좁은 수로 · 뒤 캐노피 ----
   function archBuild() {
-    const x = 74, z = -20, bs = batch('sandW', M.sandW), bd = batch('sand', M.sand), bg = batch('gold', M.gold);
-    pave(G.half + G.ring, 92, -24, -16); NOCURB.push([70, 78, -24, -16]);
-    // 몸체: 가로 20(=z) · 높이 16 · 깊이 8(=x), 아치 너비 7 · 받침 높이 8.6 (둥근 아치 꼭대기 12.1)
-    const AW = 7, AS = 8.6, AH = AS + AW / 2;
-    put(bs, archWall(20, 16, 8, [{ cx: 0, w: AW, s: AS, h: AH, round: true }]), x, 0, z, Math.PI / 2);
-    for (const sx of [-1, 1]) {
-      const fx = x + sx * 4.15;
-      // 겹 아치 테 (두 겹, 바깥으로 갈수록 넓게 · 앞으로 튀어나옴)
-      put(bd, archWall(AW + 1.4, AH + 0.9, 0.3, [{ cx: 0, w: AW, s: AS, h: AH, round: true }]), fx, 0, z, Math.PI / 2);
-      put(bs, archWall(AW + 2.8, AH + 1.7, 0.18, [{ cx: 0, w: AW + 1.4, s: AS, h: AH + 0.7, round: true }]), fx + sx * 0.05, 0, z, Math.PI / 2);
-      put(bd, new T.BoxGeometry(0.5, 1.3, 0.8), fx + sx * 0.15, AH + 0.75, z); // 이맛돌
-      // 받침 띠 (아치 양옆, 받침 높이) · 아래 굽 띠
-      for (const sz of [-1, 1]) { put(bd, new T.BoxGeometry(0.35, 0.45, 4.8), fx, AS + 0.2, z + sz * 7.3); put(bd, new T.BoxGeometry(0.4, 0.9, 6.3), fx, 0.45, z + sz * (AW / 2 + 3.15)); }
-      // 가장자리 기둥 (붙은 기둥) · 위 명문 판
-      for (const sz of [-1, 1]) for (const zz of [9.3, 5.4]) put(bd, new T.BoxGeometry(0.3, 15.2, 0.9), fx + sx * 0.05, 7.6, z + sz * zz);
-      put(bd, new T.BoxGeometry(0.22, 1.5, 8.2), fx + sx * 0.06, 14.2, z); put(bs, new T.BoxGeometry(0.1, 1.1, 7.6), fx + sx * 0.15, 14.2, z);
-      // 이빨 장식 (처마 아래)
-      for (let q = 0; q < 40; q++) put(bd, new T.BoxGeometry(0.35, 0.3, 0.25), fx + sx * 0.25, 15.75, z - 9.75 + q * 0.5);
-    }
-    // 아치 안쪽 천장 띠 (깊이감) · 양옆 벽 안쪽 감실
-    for (const sz of [-1, 1]) put(bd, new T.BoxGeometry(7.4, 0.3, 0.2), x, AS + 0.2, z + sz * (AW / 2 - 0.08));
-    // 처마 (코니스) 3겹 · 다락 2단 · 얕은 그릇
-    put(bd, new T.BoxGeometry(9.0, 0.35, 20.9), x, 16.17, z); put(bd, new T.BoxGeometry(9.4, 0.4, 21.3), x, 16.55, z); put(bs, new T.BoxGeometry(8.6, 0.25, 20.6), x, 16.87, z);
-    put(bs, new T.BoxGeometry(7.0, 2.6, 15.4), x, 18.3, z); put(bd, new T.BoxGeometry(7.6, 0.4, 16.0), x, 19.8, z);
-    put(bs, new T.BoxGeometry(5.4, 1.4, 11.2), x, 20.7, z); put(bd, new T.BoxGeometry(5.9, 0.35, 11.7), x, 21.55, z);
-    put(bs, new T.CylinderGeometry(2.4, 1.5, 1.2, 28, 1, true), x, 22.3, z); put(bd, new T.TorusGeometry(2.4, 0.12, 6, 28).rotateX(Math.PI / 2), x, 22.9, z);
-    obs(x - 4, x + 4, z - 10, z - 3.2); obs(x - 4, x + 4, z + 3.2, z + 10);
-    { const fx = x - 9; put(bd, new T.CylinderGeometry(0.8, 0.95, 0.9, 16), fx, 0.45, z); put(bg, new T.CylinderGeometry(0.55, 0.4, 0.25, 16), fx, 0.95, z); const fl = new T.Mesh(new T.ConeGeometry(0.22, 0.75, 10), M.flame); fl.position.set(fx, 1.42, z); fl.name = 't8-eternal-flame'; scene.add(fl); fl.userData.k = FLAMES.length; FLAMES.push(fl); LAMP_PTS.push([fx, 2.2, z]); circ(fx, z, 1.1, 2); }
+    const x = 80, z = -40, bs = batch('sandW', M.sandW), bd = batch('sand', M.sand), bg = batch('gold', M.gold), bm = batch('marble', M.marble);
+    pave(G.half + G.ring, x - 3.6, z - 2.2, z + 2.2); pave(x - 3.6, 100, z - 5, z + 5);
+    for (const sz of [-1, 1]) { const cz = z + sz * 8.5; pool(50, 62, cz - 0.8, cz + 0.8, 0.1, { deep: 0x1c2e2a, bot: 0x6a5a44, depth: 0.4, abs: 1.4, lum: 0.12, amp: 0.05 }, 't8-water-canal'); rimRect(bm, 50, 62, cz - 0.8, cz + 0.8, 0.22, 0.3); }
+    for (let xx = 50; xx <= 72; xx += 5.5) for (const sz of [-1, 1]) { cyl(bd, xx, 0, z + sz * 3.2, 0.16, 0.12, 3.2, 8); LAMP_PTS.push([xx, 3.35, z + sz * 3.2]); circ(xx, z + sz * 3.2, 0.25, 3); }
+    const W = 15, H = 21, Dp = 7.4, AW = 6.6, AS = 9.8, AH = AS + AW / 2;
+    put(bd, new T.BoxGeometry(Dp + 2.2, 0.8, W + 2.2), x, 0.4, z);
+    put(bs, archWall(W, H, Dp, [{ cx: 0, w: AW, s: AS, h: AH, round: true }]), x, 0.8, z, Math.PI / 2);
+    for (const sx of [-1, 1]) { const fx = x + sx * (Dp / 2 + 0.02);
+      put(bd, archWall(AW + 1.5, AH + 1.0, 0.32, [{ cx: 0, w: AW, s: AS, h: AH, round: true }]), fx + sx * 0.14, 0.8, z, Math.PI / 2);
+      put(bs, archWall(AW + 3.0, AH + 1.9, 0.18, [{ cx: 0, w: AW + 1.5, s: AS, h: AH + 0.75, round: true }]), fx + sx * 0.06, 0.8, z, Math.PI / 2);
+      put(bd, new T.BoxGeometry(0.5, 1.4, 0.9), fx + sx * 0.2, 0.8 + AH + 0.8, z);
+      for (const sz of [-1, 1]) { put(bd, new T.BoxGeometry(0.36, 0.45, (W - AW) / 2 - 0.6), fx + sx * 0.1, 0.8 + AS + 0.2, z + sz * (AW / 2 + (W - AW) / 4 + 0.15)); put(bd, new T.BoxGeometry(0.3, H - 0.4, 0.8), fx + sx * 0.08, 0.8 + (H - 0.4) / 2, z + sz * (W / 2 - 0.45)); }
+      put(bs, new T.BoxGeometry(0.12, 1.4, 8.6), fx + sx * 0.08, 0.8 + H - 3.0, z);
+      for (let q = 0; q < 30; q++) put(bd, new T.BoxGeometry(0.3, 0.28, 0.24), fx + sx * 0.2, 0.8 + H - 0.4, z - 7.25 + q * 0.5); }
+    for (const sz of [-1, 1]) put(bd, new T.BoxGeometry(Dp + 0.2, 0.3, 0.2), x, 0.8 + AS + 0.2, z + sz * (AW / 2 - 0.08));
+    const yt = 0.8 + H;
+    put(bd, new T.BoxGeometry(Dp + 1.0, 0.4, W + 1.0), x, yt + 0.2, z); put(bd, new T.BoxGeometry(Dp + 1.5, 0.45, W + 1.5), x, yt + 0.62, z); put(bs, new T.BoxGeometry(Dp + 0.8, 0.3, W + 0.8), x, yt + 1.0, z);
+    put(bs, new T.BoxGeometry(Dp - 0.4, 2.4, W - 2.2), x, yt + 2.35, z); put(bd, new T.BoxGeometry(Dp + 0.1, 0.4, W - 1.6), x, yt + 3.7, z);
+    put(bs, new T.BoxGeometry(Dp - 1.8, 1.4, W - 5), x, yt + 4.6, z); put(bd, new T.BoxGeometry(Dp - 1.3, 0.35, W - 4.5), x, yt + 5.45, z);
+    put(bs, new T.CylinderGeometry(2.3, 1.4, 1.2, 28, 1, true), x, yt + 6.2, z); put(bd, new T.TorusGeometry(2.3, 0.12, 6, 28).rotateX(Math.PI / 2), x, yt + 6.8, z);
+    obs(x - Dp / 2 - 1.1, x + Dp / 2 + 1.1, z - W / 2 - 1.1, z - AW / 2, 30); obs(x - Dp / 2 - 1.1, x + Dp / 2 + 1.1, z + AW / 2, z + W / 2 + 1.1, 30);
+    FLOORS.push({ k: 'rect', x0: x - Dp / 2 - 1.1, x1: x + Dp / 2 + 1.1, z0: z - AW / 2 + 0.05, z1: z + AW / 2 - 0.05, y: 0.8 });
+    for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) put(bd, new T.BoxGeometry(0.55, 0.2 * (k + 1), AW), x + sx * (Dp / 2 + 1.1 + 1.65 - k * 0.55), 0.1 * (k + 1), z);
+    FLOORS.push({ k: 'rampX', x0: x - Dp / 2 - 3.3, x1: x - Dp / 2 - 1.1, z0: z - AW / 2 + 0.05, z1: z + AW / 2 - 0.05, y0: 0, y1: 0.8, st: 4 }, { k: 'rampX', x0: x + Dp / 2 + 3.3, x1: x + Dp / 2 + 1.1, z0: z - AW / 2 + 0.05, z1: z + AW / 2 - 0.05, y0: 0, y1: 0.8, st: 4 });
+    { const fx = x; put(bd, new T.CylinderGeometry(0.8, 0.95, 0.9, 16), fx, 0.8 + 0.45, z + 2.2); put(bg, new T.CylinderGeometry(0.55, 0.4, 0.25, 16), fx, 0.8 + 0.95, z + 2.2); const fl = new T.Mesh(new T.ConeGeometry(0.22, 0.75, 10), M.flame); fl.position.set(fx, 0.8 + 1.42, z + 2.2); fl.name = 't8-eternal-flame'; scene.add(fl); fl.userData.k = FLAMES.length; FLAMES.push(fl); LAMP_PTS.push([fx, 3.0, z + 2.2]); circ(fx, z + 2.2, 1.1, 3); }
     HOLE_EXTRA.push([x - 8, x + 8, z - 4, z + 4]);
-    sign('arch', 60, -26.2, 0, { y: 1.9 });
-    infoBox('arch', x, 10, z, 8, 20, 20);
-    for (const zz of [-34, -6]) for (const xx of [64, 84]) CYP.push([xx, zz, 1.0]);
+    { const kx = x + 15; put(bd, new T.BoxGeometry(6, 0.8, 6), kx, 0.4, z); chhatri(bs, bg, kx, 0.8, z, 2.5, { n: 4, ph: 5.2 }); circ(kx, z, 3.2, 10); }
+    sign('arch', 70.2, z + 3.4, Math.PI / 2, { y: 1.9 });
+    infoBox('arch', x, 12, z, 8, 24, 15);
+    for (const zz of [z - 14, z + 14]) for (let xx = 51; xx <= 69; xx += 6) ROUND.push([xx, zz, 0.95, 'neem']);
   }
-  const FLAMES = [];
-  // ---- 색색 고푸람 탑문 (서북쪽): 화강암 아래 2층 + 7단 색색 탑 + 꼭대기 반원통 지붕 · 금 항아리 ----
-  function gopuramBuild() {
-    const x = -60, z = -58, bgr = batch('granite', M.granite), bc = batch('gopuram', M.gopuram, { uvS: 3.2 }), bg = batch('gold', M.gold);
-    pave(-62, -58, -104, -30); pave(-G.half - G.ring, -58, -30, -26); NOCURB.push([-67, -53, -63, -53]);
-    put(bgr, archWall(15, 8, 9, [{ cx: 0, w: 4, s: 4.4, h: 6.6 }]), x, 0, z);
-    obs(x - 7.5, x - 2, z - 4.5, z + 4.5, 40); obs(x + 2, x + 7.5, z - 4.5, z + 4.5, 40);
-    const PL = M.plasters.map((m, i) => batch('gp' + i, m, { uvS: 0 })), pick = (k) => PL[((k % PL.length) + PL.length) % PL.length];
-    // 화강암 아래층: 띠 3줄 · 붙은 기둥 · 문 옆 문지기 감실
-    for (const yy of [0.3, 4.0, 7.75]) put(bgr, new T.BoxGeometry(15.5, 0.4, 9.5), x, yy, z);
-    for (const sd of [-1, 1]) { for (const px of [-7.1, -5.0, -3.0, 3.0, 5.0, 7.1]) put(bgr, new T.BoxGeometry(0.45, 7.4, 0.3), x + px, 4.0, z + sd * 4.6);
-      for (const px of [-4.0, 4.0]) { put(bgr, archSolid(1.1, 1.6, 2.3, 0.12), x + px, 4.6, z + sd * 4.52, sd > 0 ? 0 : Math.PI); put(pick(px > 0 ? 2 : 4), new T.CylinderGeometry(0.22, 0.28, 1.2, 8), x + px, 5.2, z + sd * 4.7); put(pick(1), new T.SphereGeometry(0.22, 8, 6), x + px, 6.0, z + sd * 4.7); } }
-    let w = 15, d = 9, y = 8;
-    for (let k = 0; k < 7; k++) { const hh = 2.35;
-      put(bc, new T.BoxGeometry(w - 0.5, hh, d - 0.5), x, y + hh / 2, z);
-      put(bgr, new T.BoxGeometry(w + 0.6, 0.22, d + 0.6), x, y + hh - 0.05, z); put(pick(k + 3), new T.BoxGeometry(w + 0.3, 0.18, d + 0.3), x, y + hh + 0.12, z);
-      // 앞뒤 면: 작은 사당(감실 + 반원통 지붕)과 그 사이 조각상 줄
-      for (const sd of [-1, 1]) { const fz = z + sd * (d / 2 - 0.05), n = Math.max(3, Math.floor(w / 2.1));
-        for (let q = 0; q < n; q++) { const px = x - (w - 1.2) / 2 + (q + 0.5) * ((w - 1.2) / n), c = pick(q + k);
-          if (q % 2 === 0) { put(c, new T.BoxGeometry(1.1, 1.35, 0.5), px, y + 0.75, fz); const bv = new T.CylinderGeometry(0.42, 0.42, 1.15, 10, 1, false, 0, Math.PI); bv.rotateZ(Math.PI / 2); put(pick(q + k + 2), bv, px, y + 1.42, fz); put(bg, new T.SphereGeometry(0.1, 6, 5), px, y + 1.92, fz); }
-          else { put(c, new T.CylinderGeometry(0.17, 0.22, 0.95, 7), px, y + 0.65, fz + sd * 0.2); put(pick(q + k + 1), new T.SphereGeometry(0.19, 8, 6), px, y + 1.28, fz + sd * 0.2); put(pick(q + k + 4), new T.BoxGeometry(0.5, 0.12, 0.3), px, y + 0.17, fz + sd * 0.2); }
-        } }
-      // 옆면: 조각상 줄
-      for (const sx of [-1, 1]) { const fx = x + sx * (w / 2 - 0.05), n = Math.max(2, Math.floor(d / 1.2));
-        for (let q = 0; q < n; q++) { const pz = z - (d - 1) / 2 + (q + 0.5) * ((d - 1) / n); put(pick(q + k + 1), new T.CylinderGeometry(0.17, 0.22, 0.95, 7), fx + sx * 0.2, y + 0.65, pz); put(pick(q + k + 3), new T.SphereGeometry(0.19, 8, 6), fx + sx * 0.2, y + 1.28, pz); } }
-      // 모퉁이 작은 탑 (네 귀)
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { put(pick(k + 5), new T.BoxGeometry(0.8, 1.5, 0.8), x + sx * (w / 2 - 0.35), y + 0.8, z + sz * (d / 2 - 0.35)); put(bg, new T.ConeGeometry(0.42, 0.6, 4), x + sx * (w / 2 - 0.35), y + 1.85, z + sz * (d / 2 - 0.35), Math.PI / 4); }
-      y += hh + 0.3; w -= 1.45; d -= 0.75; }
-    // 꼭대기 반원통 지붕 + 양 끝 말굽 창 · 금 항아리 줄
-    const vg = new T.CylinderGeometry(d / 2 + 0.4, d / 2 + 0.4, w + 0.4, 20, 1, false, 0, Math.PI); vg.rotateZ(Math.PI / 2); vg.rotateY(Math.PI / 2); put(pick(0), vg, x, y, z, Math.PI / 2);
-    put(bgr, new T.BoxGeometry(w + 0.9, 0.3, d + 1.0), x, y - 0.05, z);
-    for (const sx of [-1, 1]) put(pick(3), new T.TorusGeometry(d / 2 + 0.2, 0.22, 6, 16, Math.PI), x + sx * (w / 2 + 0.25), y, z, Math.PI / 2);
-    for (let k = 0; k < 7; k++) { const px = x - (w / 2) + k * (w / 6); put(bg, new T.SphereGeometry(0.32, 10, 8).scale(1, 1.3, 1), px, y + d / 2 + 0.75, z); put(bg, new T.ConeGeometry(0.1, 0.6, 6), px, y + d / 2 + 1.3, z); }
-    HOLE_EXTRA.push([x - 6, x + 6, z - 9, z + 9]);
-    for (let k = 0; k < 5; k++) DIYAS.push([x - 2.4 + k * 1.2, 0.05, z + 5.4]);
-    sign('gopuram', -56.5, -42, Math.PI / 2 + 0.6, { y: 1.9 });
-    infoBox('gopuram', x, 16, z, 15, 30, 9);
+
+  // ---- 암베르 성 (동북 언덕): 언덕 지형 · 능선 따라 지그재그 성벽 · 노란 사암 + 흰 대리석 궁전 · 앞 호수 ----
+  const AMB = { x: 110, z: -106, r: 16.5, top: 9.5, plat: 7.2 };
+  const hillH = (x, z) => { const d = Math.hypot(x - AMB.x, z - AMB.z); if (d >= AMB.r) return 0; if (d <= AMB.plat) return AMB.top; const t = (AMB.r - d) / (AMB.r - AMB.plat); return AMB.top * t * t * (3 - 2 * t); };
+  function amberBuild() {
+    const ba = batch('amberS', M.amberS), bmw = batch('marbleW', M.marbleW), bm = batch('marble', M.marble), bg = batch('gold', M.gold), bk = batch('winDark', M.winDark, { uvS: 0, po: true, shadow: false }), bi = batch('inlay', M.inlay, { uvS: 0, po: true });
+    { const N = 46, S = 40, g = new T.PlaneGeometry(S, S, N, N); g.rotateX(-Math.PI / 2); const p = g.attributes.position;
+      for (let k = 0; k < p.count; k++) { const x = p.getX(k) + AMB.x, z = p.getZ(k) + AMB.z, h = hillH(x, z), n = h > 0.4 && h < AMB.top - 0.3 ? Math.sin(x * 0.9) * Math.cos(z * 0.7) * 0.55 : 0; p.setY(k, h > 0.02 ? h + n : -0.1); }
+      g.computeVertexNormals(); put(batch('hill', M.hill, { uvS: 3 }), g, AMB.x, 0, AMB.z); }
+    circ(AMB.x, AMB.z, AMB.r - 0.6, 40);
+    const wallLine = (pts) => { for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 1.6));
+        for (let k = 0; k < n; k++) { const x0 = ax + (bx - ax) * k / n, z0 = az + (bz - az) * k / n, x1 = ax + (bx - ax) * (k + 1) / n, z1 = az + (bz - az) * (k + 1) / n, h0 = hillH(x0, z0), h1 = hillH(x1, z1), hb = Math.min(h0, h1) - 0.8, ht = Math.max(h0, h1) + 2.6, ry = -Math.atan2(z1 - z0, x1 - x0);
+          put(ba, new T.BoxGeometry(L / n + 0.14, ht - hb, 1.0), (x0 + x1) / 2, (ht + hb) / 2, (z0 + z1) / 2, ry); kanguras(ba, x0, z0, x1, z1, ht, 0.8, 0.38); obsRot((x0 + x1) / 2, (z0 + z1) / 2, L / n, 1.2, ry, ht + 1); }
+        const hv = hillH(bx, bz); put(ba, new T.CylinderGeometry(1.3, 1.45, hv + 3.6, 12), bx, (hv + 3.6) / 2 - 0.3, bz); circ(bx, bz, 1.5, hv + 4); } };
+    wallLine([[96.6, -80], [99.6, -86], [97.6, -92], [101.4, -98], [99.4, -104], [103, -111], [101, -118], [104, -123.6]]);
+    wallLine([[96.6, -80], [103, -84], [109, -81.5], [115.5, -85], [120.8, -82]]);
+    wallLine([[104, -123.6], [110, -120], [116, -123], [120.8, -119]]);
+    const py = AMB.top - 0.4;
+    put(ba, new T.BoxGeometry(13, 7.2, 12), AMB.x + 0.5, py + 3.6, AMB.z);
+    for (const row of [0, 1]) for (let k = 0; k < 5; k++) put(bk, archSolid(1.3, 1.3, 2.3, 0.04), AMB.x - 6.02, py + 0.8 + row * 3.3, AMB.z - 4.4 + k * 2.2, -Math.PI / 2);
+    pishtaq(bmw, bi, AMB.x - 6.1, AMB.z, -Math.PI / 2, 4.6, 6.6, 2.4, 2.4, 4.4, py);
+    put(bm, new T.BoxGeometry(13.6, 0.35, 12.6), AMB.x + 0.5, py + 7.35, AMB.z);
+    { const sx = AMB.x + 2, sz = AMB.z - 1.5; put(bmw, new T.BoxGeometry(6.4, 3.0, 4.4), sx, py + 7.5 + 1.5, sz); for (const dz of [-1.3, 0, 1.3]) put(batch('shade', M.shade, { po: true }), archSolid(1.0, 1.0, 1.9, 0.04), sx - 3.22, py + 7.7, sz + dz, -Math.PI / 2); const v = new T.CylinderGeometry(2.3, 2.3, 6.6, 16, 1, false, 0, Math.PI); v.rotateZ(Math.PI / 2); v.scale(1, 0.55, 1); put(bmw, v, sx, py + 10.5, sz); put(bg, new T.ConeGeometry(0.1, 0.7, 6), sx, py + 11.9, sz); }
+    for (const [dx, dz] of [[-5, -5], [-5, 5], [5.5, 5], [5.5, -5]]) chhatri(bmw, bg, AMB.x + dx, py + 7.5, AMB.z + dz, 1.0, { n: 6 });
+    kanguras(ba, AMB.x - 6, AMB.z - 6, AMB.x - 6, AMB.z + 6, py + 7.5, 0.9, 0.4);
+    for (const [bx, bw, top] of [[101.6, 4, 11.4], [97.6, 3.4, 6.2]]) { put(ba, new T.BoxGeometry(bw, top, 13), bx, top / 2, AMB.z); for (let k = 0; k < 4; k++) put(bk, archSolid(1.1, 1.0, 1.9, 0.04), bx - bw / 2 - 0.02, top - 2.6, AMB.z - 4.5 + k * 3, -Math.PI / 2); put(bm, new T.BoxGeometry(bw + 0.3, 0.3, 13.3), bx, top + 0.15, AMB.z); chhatri(bmw, bg, bx, top + 0.3, AMB.z - 5, 0.75, { n: 6 }); chhatri(bmw, bg, bx, top + 0.3, AMB.z + 5, 0.75, { n: 6 }); }
+    const lx0 = 83.4, lx1 = 95.4, lz0 = -106, lz1 = -82;
+    pool(lx0, lx1, lz0, lz1, 0.1, { deep: 0x1e322c, bot: 0x55493a, depth: 1.4, abs: 1.0, lum: 0.1, amp: 0.04, rough: 0.03, envAt: [89, 2.0, -84] }, 't8-water-amber');
+    rimRect(ba, lx0, lx1, lz0, lz1, 0.3, 0.45); NOCURB.push([lx0 - 1, lx1 + 1, lz0 - 1, lz1 + 1]);
+    { const ix = 89.4, iz = -96; put(ba, new T.BoxGeometry(5, 0.45, 5), ix, 0.22, iz); FLOWERS.push([ix - 1.2, iz - 1.2, 0.8, 26, 0.5], [ix + 1.2, iz + 1.2, 0.8, 26, 0.5], [ix - 1.2, iz + 1.2, 0.8, 26, 0.5], [ix + 1.2, iz - 1.2, 0.8, 26, 0.5]); }
+    pave(86, 90, -81.6, -45); pave(78.6, 86, -81.6, -77.6); pave(78.6, 82.9, -108, -81.6);
+    sign('amber', 85.3, -62, Math.PI / 2, { y: 1.9 });
+    infoBox('amber', AMB.x, 14, AMB.z, 24, 24, 26);
   }
-  // ---- 연꽃잎 정자 (서북쪽 끝): 흰 꽃잎 판 27장(3겹 × 9) + 둘레 아홉 연못 ----
-  function lotusBuild() {
-    const x = -64, z = -100, bmw = batch('marbleW', M.marbleW), bm = batch('marble', M.marble);
-    paveC(x, z, 15.5, 'marble'); FLOORS.push({ k: 'circle', x, z, r: 15.5, y: 0.02 });
-    const petal = (len, wid, tilt) => { const g = new T.SphereGeometry(1, 14, 10, -Math.PI * 0.22, Math.PI * 0.44, 0, Math.PI * 0.5); g.scale(wid, len, wid * 0.55); g.rotateX(tilt); return g; };
-    const rings = [[4.2, 6.8, 3.1, -0.15, 0], [6.2, 5.6, 3.3, 0.18, 0.35], [8.0, 3.9, 3.1, 0.55, 0.0]];
-    for (const [r, len, wid, tilt, off] of rings) for (let k = 0; k < 9; k++) { const a = (k / 9 + off / 9) * Math.PI * 2; put(bmw, petal(len, wid, tilt), x + Math.cos(a) * r * 0.55, 0.4, z + Math.sin(a) * r * 0.55, Math.PI / 2 - a); }
-    put(bm, new T.CylinderGeometry(9.2, 9.6, 0.45, 9), x, 0.22, z);
-    circ(x, z, 9.3, 15);
-    const wm = pondMat({ deep: 0x1a302c, bot: 0x7a766a, depth: 0.5, abs: 1.3, lum: 0.13, tile: 0.6, amp: 0.05 });
-    const pg = []; for (let k = 0; k < 9; k++) { const a = ((k + 0.5) / 9) * Math.PI * 2, px = x + Math.cos(a) * 12.2, pz = z + Math.sin(a) * 12.2; if (Math.sin(a) > 0.82) continue; const g = new T.CircleGeometry(2.4, 7); g.rotateX(-Math.PI / 2); g.rotateY(-a); g.translate(px, 0.18, pz); pg.push(g.toNonIndexed()); put(bm, new T.TorusGeometry(2.45, 0.16, 4, 7).rotateX(Math.PI / 2), px, 0.12, pz, -a); addW({ x: px, z: pz, r: 2.5 }); }
-    const wmesh = new T.Mesh(mergeSimple(pg), wm); wmesh.name = 't8-water-lotus'; scene.add(wmesh);
-    sign('lotus', -59, -86.5, 0.3, { y: 1.9 });
-    infoBox('lotus', x, 4, z, 18, 8, 18);
+
+  // ---- 마이소르 궁전 (동쪽, 서쪽을 봄): 회색 화강암 + 3단 아치 회랑 · 가운데 높은 탑 위 금빛 돔 · 분홍 돔 탑들 · 외곽선 따라 전구 수천 개 ----
+  function mysoreBuild() {
+    const fx = 84, cz = 4, D = 18, Wl = 40, H = 12, bmy = batch('mysW', M.mysW), bp = batch('mysP', M.mysP, { uvS: 0 }), bg = batch('gold', M.gold), bk = batch('shade', M.shade, { po: true }), bmar = batch('marble', M.marble);
+    pave(62, fx, cz - 22, cz + 22); pave(G.half + G.ring, 62, cz - 2, cz + 2); NOCURB.push([fx - 1, fx + 1, cz - 21, cz + 21]);
+    const BUL = [], line = (ax, ay, az, bx, by, bz, st = 0.55) => { const L = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.round(L / st)); for (let k = 0; k <= n; k++) BUL.push(ax + (bx - ax) * k / n, ay + (by - ay) * k / n, az + (bz - az) * k / n); };
+    const archBul = (x, y, z, w, s, st = 0.45) => { line(x, y, z - w / 2, x, y + s, z - w / 2, st); line(x, y, z + w / 2, x, y + s, z + w / 2, st); const n = Math.max(4, Math.round(Math.PI * w / 2 / st)); for (let k = 0; k <= n; k++) { const a = Math.PI * k / n; BUL.push(x, y + s + Math.sin(a) * w / 2, z - Math.cos(a) * w / 2); } };
+    const roundArch = (w, s) => { const sh = new T.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, s); sh.absarc(0, s, w / 2, 0, Math.PI, false); sh.closePath(); return new T.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false, curveSegments: 10 }); };
+    put(bmy, new T.BoxGeometry(D, H, Wl), fx + D / 2, H / 2, cz);
+    for (const [yy, s, w] of [[0.3, 3.2, 2.4], [4.4, 2.6, 2.0], [8.2, 2.0, 1.6]]) { const n = Math.floor((Wl - 2) / (w + 0.9)); for (let k = 0; k < n; k++) { const z = cz - (n - 1) * (w + 0.9) / 2 + k * (w + 0.9); if (Math.abs(z - cz) < 6.4) continue;
+        put(bk, roundArch(w, s), fx - 0.02, yy, z, -Math.PI / 2); put(bmar, new T.BoxGeometry(0.3, s + w / 2 + 0.4, 0.34), fx - 0.15, yy + (s + w / 2 + 0.4) / 2, z + w / 2 + 0.45); archBul(fx - 0.3, yy, z, w, s); }
+      put(bmar, new T.BoxGeometry(0.5, 0.3, Wl), fx - 0.2, yy + s + w / 2 + 0.55, cz); line(fx - 0.5, yy + s + w / 2 + 0.75, cz - Wl / 2, fx - 0.5, yy + s + w / 2 + 0.75, cz + Wl / 2); }
+    kanguras(bmar, fx - 0.2, cz - Wl / 2 + 0.4, fx - 0.2, cz + Wl / 2 - 0.4, H, 1.0, 0.4); line(fx - 0.3, H + 0.6, cz - Wl / 2, fx - 0.3, H + 0.6, cz + Wl / 2, 0.5);
+    const tx = fx + 2.5, tw = 12.6, th = 22;
+    put(bmy, new T.BoxGeometry(11, th, tw), tx, th / 2, cz);
+    for (const dz of [-3.6, 0, 3.6]) { const w = dz ? 2.6 : 3.4, s = dz ? 3.2 : 4.2; put(batch('doorGlow', M.doorGlow, { uvS: 0, shadow: false }), roundArch(w, s), tx - 5.52, 0.3, cz + dz, -Math.PI / 2); archBul(tx - 5.7, 0.3, cz + dz, w, s, 0.4); }
+    for (const yy of [8, 14]) { put(bmar, new T.BoxGeometry(1.2, 0.3, tw + 0.6), tx - 5.8, yy, cz); line(tx - 6.4, yy + 0.2, cz - tw / 2, tx - 6.4, yy + 0.2, cz + tw / 2, 0.45); for (let k = 0; k < 5; k++) put(bk, archSolid(1.3, 1.6, 2.6, 0.04), tx - 5.52, yy + 0.6, cz - 4.4 + k * 2.2, -Math.PI / 2); }
+    line(tx - 5.6, 0, cz - tw / 2, tx - 5.6, th, cz - tw / 2, 0.5); line(tx - 5.6, 0, cz + tw / 2, tx - 5.6, th, cz + tw / 2, 0.5); line(tx - 5.6, th, cz - tw / 2, tx - 5.6, th, cz + tw / 2, 0.5);
+    put(bmar, new T.CylinderGeometry(4.6, 4.8, 2.2, 24), tx, th + 1.1, cz); put(bg, onionGeo(4.6, 7.4, 36, 0.92), tx, th + 2.2, cz); put(bg, new T.CylinderGeometry(0.15, 0.3, 2.0, 10), tx, th + 10.4, cz); put(bg, new T.SphereGeometry(0.4, 10, 8), tx, th + 9.7, cz);
+    const prof = [0.92, 1.02, 1.06, 0.95, 0.7, 0.4, 0.16, 0.05, 0];
+    for (let m = 0; m < 12; m++) { const a = (m / 12) * Math.PI * 2; for (let k = 0; k <= 14; k++) { const t = k / 14, rr = 4.6 * prof[Math.min(8, Math.floor(t * 8))] * 1.03, yy = th + 2.2 + 7.4 * t; BUL.push(tx + Math.cos(a) * rr, yy, cz + Math.sin(a) * rr); } }
+    for (const [dz, h, r] of [[-18.5, 17, 1.9], [18.5, 17, 1.9], [-9.5, 15, 1.4], [9.5, 15, 1.4]]) { const px = fx + 1.4; put(bmy, new T.CylinderGeometry(r * 1.05, r * 1.15, h, 8), px, h / 2, cz + dz, Math.PI / 8); put(bmar, new T.CylinderGeometry(r * 1.3, r * 1.3, 0.3, 8), px, h, cz + dz, Math.PI / 8); put(bp, onionGeo(r * 1.15, r * 2.2, 20, 0.88), px, h + 0.15, cz + dz); put(bg, new T.ConeGeometry(0.1, 0.8, 8), px, h + r * 2.2 + 0.5, cz + dz);
+      for (let m = 0; m < 6; m++) { const a = (m / 6) * Math.PI * 2; for (let k = 0; k <= 6; k++) { const t = k / 6, rr = r * 1.2 * prof[Math.min(8, Math.floor(t * 8))], yy = h + 0.2 + r * 2.2 * t; BUL.push(px + Math.cos(a) * rr, yy, cz + dz + Math.sin(a) * rr); } }
+      line(px - r * 1.15, 0.5, cz + dz, px - r * 1.15, h, cz + dz, 0.5); }
+    for (let z = cz - 16; z <= cz + 16; z += 4) if (Math.abs(z - cz) > 7) chhatri(bmar, bg, fx + 1.2, H + 0.4, z, 0.55, { n: 4 });
+    glowPoints(BUL, 0.55, null, 't8-mysore-bulbs', 0xffd07a);
+    obs(fx - 0.5, fx + D, cz - Wl / 2 - 0.5, cz + Wl / 2 + 0.5, 40); obs(tx - 5.6, fx, cz - tw / 2, cz + tw / 2, 40);
+    for (const zz of [cz - 16, cz + 16]) FLOWERS.push([70, zz, 2.0, 70, 0.5]);
+    for (const zz of [cz - 10, cz + 10]) { cyl(bmar, 66, 0, zz, 0.3, 0.24, 3.0, 8); LAMP_PTS.push([66, 3.15, zz]); circ(66, zz, 0.4, 3); }
+    sign('mysore', 63.4, cz + 3.6, Math.PI / 2, { y: 1.9 });
+    infoBox('mysore', fx + 6, 14, cz, 16, 28, Wl);
   }
-  // ---- 코끼리 분수 · 공작 정원 (동쪽): 둥근 수반 · 돌 코끼리 둘(코에서 물줄기) · 공작 ----
-  const PEACOCKS = [];
-  function elephantBuild() {
-    const x = 74, z = 24, bs = batch('sandW', M.sandW), bst = batch('stoneG', M.stoneG), bg = batch('gold', M.gold);
-    paveC(x, z, 13); pave(G.half + G.ring, 62, 21, 27);
-    const rimP = [[5.0, 0], [5.6, 0], [5.65, 0.55], [5.45, 0.62], [5.0, 0.6]].map(([a, b]) => new T.Vector2(a, b)); put(bs, new T.LatheGeometry(rimP, 48), x, 0, z);
-    const wm = pondMat({ deep: 0x1a302c, bot: 0x7a6e5a, depth: 0.5, abs: 1.3, lum: 0.13, tile: 0.5, amp: 0.06, jet: { x, z, r: 1.6 } });
-    const wmesh = new T.Mesh(new T.CircleGeometry(5.02, 48), wm); wmesh.rotation.x = -Math.PI / 2; wmesh.position.set(x, 0.42, z); wmesh.name = 't8-water-elephant'; scene.add(wmesh);
-    addW({ x, z, r: 5.7 });
-    const elephant = (ex, ez, ry) => { // 받침 위 코끼리 (몸통 · 머리 · 다리 · 귀 · 상아 · 코) 
-      const c = Math.cos(ry), s = Math.sin(ry), L = (lx, y, lz, g, b = bst) => put(b, g, ex + c * lx + s * lz, y, ez - s * lx + c * lz, ry);
-      L(0, 0, 0, new T.BoxGeometry(2.6, 1.0, 3.6).translate(0, 0.5, 0), bs);
-      L(0, 2.55, 0, new T.SphereGeometry(1, 16, 12).scale(1.05, 1.0, 1.45));
-      for (const [lx, lz] of [[-0.6, -0.8], [0.6, -0.8], [-0.6, 0.85], [0.6, 0.85]]) L(lx, 1.0, lz, new T.CylinderGeometry(0.3, 0.33, 1.3, 10).translate(0, 0.65, 0));
-      L(0, 3.0, 1.45, new T.SphereGeometry(0.72, 14, 10).scale(0.95, 1.0, 0.9));
-      for (const sd of [-1, 1]) { L(sd * 0.72, 3.05, 1.25, new T.SphereGeometry(0.62, 10, 8).scale(0.25, 0.95, 0.8)); L(sd * 0.3, 2.55, 1.85, new T.ConeGeometry(0.07, 0.75, 8).rotateX(Math.PI / 2 + 0.5), M.marbleW ? batch('marbleW', M.marbleW) : bst); }
-      const pts = [[0, 2.85, 1.95], [0, 2.3, 2.25], [0, 2.1, 2.7], [0, 2.4, 3.15], [0, 2.95, 3.35]].map(([a, b, cc]) => new T.Vector3(ex + c * a + s * cc, b, ez - s * a + c * cc));
-      put(bst, new T.TubeGeometry(new T.CatmullRomCurve3(pts), 16, 0.16, 8, false));
-      const tip = pts[4]; JETS.push({ arc: true, x: tip.x, y: tip.y, z: tip.z, dx: x - tip.x, dz: z - tip.z, y1: 0.45, h: 2.4, r: 0.06, n: 26 });
-      L(0, 3.3, 0, new T.BoxGeometry(1.9, 0.12, 2.2), batch('awn0', M.awn[0], { uvS: 0 }));
-      circ(ex, ez, 2.1, 4);
-    };
-    elephant(x - 8.4, z, Math.PI / 2); elephant(x + 8.4, z, -Math.PI / 2);
-    for (const [px, pz, ry] of [[x - 4, z + 9.5, 0.4], [x + 5, z - 9.8, 2.6], [x + 9.5, z + 7, -0.8], [x - 9, z - 7.5, 2.0]]) PEACOCKS.push([px, pz, ry]);
-    for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; DIYAS.push([x + Math.cos(a) * 5.35, 0.64, z + Math.sin(a) * 5.35]); }
-    sign('elephant', 60.5, 29.2, 0, { y: 1.9 });
-    infoBox('elephant', x, 2, z, 22, 5, 12);
-    for (const [px, pz] of [[64, 38], [84, 38], [64, 10], [84, 10]]) ROUND.push([px, pz, 1.05, 'neem']);
-  }
-  function peacocksBuild() {
-    if (!PEACOCKS.length) return;
-    const fan = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); const cx = w / 2, cy = h;
-      for (let k = 0; k < 26; k++) { const a = Math.PI + (k / 25) * Math.PI, L = h * 0.95; g.strokeStyle = '#2f6b3a'; g.lineWidth = 9; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * L, cy + Math.sin(a) * L); g.stroke(); }
-      for (let r = 0; r < 3; r++) for (let k = 0; k < 13 + r * 4; k++) { const a = Math.PI + ((k + 0.5) / (13 + r * 4)) * Math.PI, L = h * (0.45 + r * 0.22); const ex = cx + Math.cos(a) * L, ey = cy + Math.sin(a) * L;
-        g.fillStyle = '#1e7f6c'; g.beginPath(); g.ellipse(ex, ey, 11, 14, a, 0, 7); g.fill(); g.fillStyle = '#d6b23e'; g.beginPath(); g.ellipse(ex, ey, 7, 9, a, 0, 7); g.fill(); g.fillStyle = '#1c2f7a'; g.beginPath(); g.ellipse(ex, ey, 4, 5, a, 0, 7); g.fill(); } });
-    const fm = new T.MeshStandardMaterial({ map: fan, transparent: true, alphaTest: 0.4, side: T.DoubleSide, roughness: 0.6 });
-    const bb = batch('peaBody', M.peacock, { uvS: 0 }), geos = [];
-    for (const [x, z, ry] of PEACOCKS) {
-      const c = Math.cos(ry), s = Math.sin(ry), W = (lx, y, lz) => [x + c * lx + s * lz, y, z - s * lx + c * lz];
-      let p = W(0, 0.55, 0); put(bb, new T.SphereGeometry(0.28, 12, 8).scale(1, 0.9, 1.5), p[0], p[1], p[2], ry);
-      p = W(0, 0.95, 0.32); put(bb, new T.CylinderGeometry(0.05, 0.09, 0.6, 8).rotateX(0.35), p[0], p[1], p[2], ry);
-      p = W(0, 1.27, 0.45); put(bb, new T.SphereGeometry(0.09, 10, 8), p[0], p[1], p[2], ry);
-      for (const sd of [-1, 1]) { p = W(sd * 0.1, 0.2, 0); put(batch('dark', M.dark), new T.CylinderGeometry(0.02, 0.02, 0.45, 5), p[0], p[1], p[2]); }
-      const fg = new T.PlaneGeometry(2.2, 1.4); fg.translate(0, 0.6, 0); fg.rotateX(-0.25); fg.rotateY(ry); const q = W(0, 0.5, -0.35); fg.translate(q[0], q[1], q[2]); geos.push(fg.toNonIndexed());
-      circ(x, z, 0.5, 1.5);
-    }
-    const fmesh = new T.Mesh(mergeSimple(geos), fm); fmesh.name = 't8-peacock-fans'; fmesh.castShadow = true; scene.add(fmesh);
+
+  // ---- 게이트웨이 오브 인디아 (동남 바닷가, 바다를 봄): 노란 현무암 아치 기념문 · 네 귀 팔각 탑 · 가운데 낮은 돔 · 부두 · 바다 ----
+  function gatewayBuild() {
+    const x = 106, z = 80, bb = batch('basalt', M.basalt), bd = batch('basaltD', M.basaltD), bm = batch('marble', M.marble), bk = batch('winDark', M.winDark, { uvS: 0, po: true, shadow: false });
+    const SX = 113.6;
+    const wm = pondMat({ deep: 0x1e3438, bot: 0x3a4a44, depth: 3, abs: 0.7, lum: 0.08, amp: 0.1, scale: 0.55, flow: 0 });
+    const sea = waterPlane(new T.PlaneGeometry(690 - SX, 690 - 46.6), -1.2, wm, 't8-water-sea'); sea.position.set((SX + 690) / 2, -1.2, (46.6 + 690) / 2);
+    addW({ x0: SX - 0.3, x1: 700, z0: 46, z1: 700 });
+    put(bd, new T.BoxGeometry(1.0, 3.4, 690 - 46.6), SX - 0.5, -1.6, (46.6 + 690) / 2); put(bd, new T.BoxGeometry(690 - SX, 3.4, 1.0), (SX + 690) / 2, -1.6, 46.1);
+    put(bm, new T.BoxGeometry(0.6, 0.12, 72.4), SX - 0.3, 0.06, 46.6 + 36.2);
+    for (let zz = 48; zz <= 118; zz += 2.5) { if (Math.abs(zz - z) < 4) continue; put(bd, new T.BoxGeometry(0.3, 0.9, 0.3), SX - 0.35, 0.45, zz); }
+    put(bd, new T.BoxGeometry(0.16, 0.12, 72), SX - 0.35, 0.95, 82.6);
+    pave(88, SX - 0.3, 62, 96); pave(84, 88, 62, 70);
+    const W = 20, H = 15.5, Dp = 9, AW = 7.2, AS = 8.2, AH = 13;
+    put(bd, new T.BoxGeometry(Dp + 1.4, 0.7, W + 1.4), x, 0.35, z);
+    put(bb, archWall(W, H, Dp, [{ cx: 0, w: AW, s: AS, h: AH }]), x, 0.7, z, Math.PI / 2);
+    for (const sx of [-1, 1]) { const fx = x + sx * (Dp / 2 + 0.02);
+      put(bd, archRing(AW + 1.2, AS, AH + 0.8, AW, AS, AH, 0.3), fx + sx * 0.12, 0.7, z, Math.PI / 2);
+      for (const sz of [-1, 1]) for (const [yy, s, h] of [[0.6, 2.6, 4.4], [6.6, 2.4, 4.0]]) put(bk, archSolid(2.4, s, h, 0.04), fx + sx * 0.02, 0.7 + yy, z + sz * 6.6, sx > 0 ? Math.PI / 2 : -Math.PI / 2);
+      for (const yy of [6.0, 11.5]) put(bd, new T.BoxGeometry(0.3, 0.3, W), fx + sx * 0.12, 0.7 + yy, z);
+      for (let q = 0; q < 16; q++) put(bd, new T.BoxGeometry(0.2, 0.9, 0.5), fx + sx * 0.14, 0.7 + H - 1.3, z - W / 2 + 0.9 + q * 1.22); }
+    put(bd, new T.BoxGeometry(Dp + 0.8, 0.45, W + 0.8), x, 0.7 + H + 0.22, z);
+    kanguras(bb, x - Dp / 2, z - W / 2 + 0.6, x - Dp / 2, z + W / 2 - 0.6, 0.7 + H + 0.45, 0.9, 0.4); kanguras(bb, x + Dp / 2, z - W / 2 + 0.6, x + Dp / 2, z + W / 2 - 0.6, 0.7 + H + 0.45, 0.9, 0.4);
+    put(bb, new T.BoxGeometry(Dp - 2.6, 2.6, 9), x, 0.7 + H + 1.75, z); put(bb, onionGeo(3.1, 3.2, 28, 0.95), x, 0.7 + H + 3.05, z); put(bd, new T.ConeGeometry(0.12, 1.0, 8), x, 0.7 + H + 6.7, z);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const tx = x + sx * (Dp / 2 - 0.6), tz = z + sz * (W / 2 - 0.6), th = H + 4.6; put(bb, new T.CylinderGeometry(1.25, 1.45, th, 8), tx, 0.7 + th / 2, tz, Math.PI / 8); for (const yy of [6.2, 11.8, H + 0.4]) put(bd, new T.CylinderGeometry(1.55, 1.55, 0.3, 8), tx, 0.7 + yy, tz, Math.PI / 8); put(bb, onionGeo(1.35, 1.9, 16, 0.9), tx, 0.7 + th, tz); put(bd, new T.ConeGeometry(0.08, 0.7, 6), tx, 0.7 + th + 2.2, tz); }
+    obs(x - Dp / 2 - 0.8, x + Dp / 2 + 0.8, z - W / 2 - 0.8, z - AW / 2, 30); obs(x - Dp / 2 - 0.8, x + Dp / 2 + 0.8, z + AW / 2, z + W / 2 + 0.8, 30);
+    FLOORS.push({ k: 'rect', x0: x - Dp / 2 - 0.7, x1: x + Dp / 2 + 0.7, z0: z - AW / 2 + 0.05, z1: z + AW / 2 - 0.05, y: 0.7 });
+    for (const sx of [-1, 1]) { for (let k = 0; k < 3; k++) put(bd, new T.BoxGeometry(0.6, 0.23 * (k + 1), AW), x + sx * (Dp / 2 + 0.7 + 1.5 - k * 0.6), 0.115 * (k + 1), z); FLOORS.push({ k: 'rampX', x0: x + sx * (Dp / 2 + 2.5), x1: x + sx * (Dp / 2 + 0.7), z0: z - AW / 2 + 0.05, z1: z + AW / 2 - 0.05, y0: 0, y1: 0.7, st: 3 }); }
+    HOLE_EXTRA.push([x - 8, x + 8, z - 4.5, z + 4.5]);
+    for (let zz = 66; zz <= 96; zz += 6) { cyl(bm, 92, 0, zz, 0.18, 0.14, 3.0, 8); LAMP_PTS.push([92, 3.15, zz]); circ(92, zz, 0.25, 3); }
+    sign('gateway', 95.6, 69.4, Math.PI / 2, { y: 1.9 });
+    infoBox('gateway', x, 9, z, Dp, 20, W);
   }
 
   // ---------- 더 필요한 재질 (상감 · 창 · 회벽 · 향신료 · 문빛 · 흰 사암 · 아케이드 · 화강암 · 고푸람 · 공작) ----------
@@ -8160,63 +8299,113 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     M.gopuram = std({ map: gop, roughness: 0.75 });
     M.stoneG = std({ color: 0x8c8478, roughness: 0.8 });
     M.peacock = std({ color: 0x1f5f8a, roughness: 0.45, metalness: 0.2 });
+    // v2 명소 재질: 그늘진 대리석(움푹 아치) · 노란 사암(암베르) · 노란 현무암(게이트웨이) · 회색 화강암 · 분홍 돔(마이소르) · 마하보디 돌 · 금박(황금 사원) · 짚 우산 · 언덕
+    M.shade = std({ color: 0xd2c8b6, roughness: 0.55 });
+    const am = stoneTex('#d9b46c', ['#c9a35a', '#e6c47e', '#bf9a52'], 'rgba(110,80,40,.35)', 16);
+    M.amberS = std({ map: am.map, normalMap: am.normalMap, normalScale: new T.Vector2(0.5, 0.5), roughness: 0.85 });
+    const ba = stoneTex('#c8b48a', ['#b8a47a', '#d6c49a', '#ab9670'], 'rgba(80,66,46,.4)', 17);
+    M.basalt = std({ map: ba.map, normalMap: ba.normalMap, normalScale: new T.Vector2(0.6, 0.6), roughness: 0.8 });
+    M.basaltD = std({ color: 0xa89470, roughness: 0.85 });
+    const my = stoneTex('#cfc8ba', ['#bdb6a8', '#dcd6ca', '#b2aa9a'], 'rgba(70,64,56,.35)', 18);
+    M.mysW = std({ map: my.map, normalMap: my.normalMap, normalScale: new T.Vector2(0.5, 0.5), roughness: 0.8 });
+    M.mysP = std({ color: 0xd88a86, roughness: 0.6 });
+    const mb = stoneTex('#b8a07a', ['#a89068', '#c6b08a', '#9c8660'], 'rgba(70,56,36,.4)', 19);
+    M.mbStone = std({ map: mb.map, normalMap: mb.normalMap, normalScale: new T.Vector2(0.6, 0.6), roughness: 0.9 });
+    M.goldT = new T.MeshStandardMaterial({ color: 0xf2c24e, roughness: 0.22, metalness: 0.95, emissive: 0x4a3008, emissiveIntensity: 0.35 });
+    M.straw = std({ color: 0xc9a35a, roughness: 0.95, side: T.DoubleSide });
+    M.hill = std({ color: 0x6f6a3e, roughness: 1, flatShading: true });
   }
 
-  // ---------- 영묘 바깥 (봉안당 FG 지역 좌표 · y = 기단 위 0): 흰 대리석 벽 · 네 면 큰 아치(이완) · 모서리 팔각 탑 · 지붕 차트리 · 드럼 · 양파 돔 · 네 미나렛 ----------
+  // ---------- 타지마할 바깥 (v2 · 봉안당 FG 지역 좌표 · y = 기단 위 0) ----------
+  // 모서리 깎인 팔각 본체 · 네 면 깊은 이완(큰 뾰족 아치) + 양옆 2단 작은 아치 · 깎인 면에도 2단 아치 · 꼭지 기둥(굴다스타) 8개
+  // 높은 드럼 위 양파 돔 + 금 피니얼 · 지붕 네 귀 차트리 · 기단 네 모서리 미나렛 4개(발코니 띠 3개, 바깥으로 살짝 기울어짐)
   function shell(F, Y) {
-    const hf = F.half, I = F.inner, h1 = F.h1, th = hf - I, dw = F.door, P = { parent: FG };
-    const bw = batch('shW', M.marbleW, P), bm = batch('shM', M.marble, P), bg = batch('shG', M.gold, P), bi = batch('shI', M.inlay, { ...P, uvS: 0, po: true }), bk = batch('shK', M.arcade, { ...P, uvS: 0, po: true }), bl = batch('shL', M.winLit, { ...P, uvS: 0, po: true, shadow: false });
+    const hf = F.half, I = F.inner, th = hf - I, dw = F.door, P = { parent: FG };
+    const bw = batch('shW', M.marbleW, P), bm = batch('shM', M.marble, P), bg = batch('shG', M.gold, P), bi = batch('shI', M.inlay, { ...P, uvS: 0, po: true }), bl = batch('shL', M.winLit, { ...P, uvS: 0, po: true, shadow: false });
+    const bsh = batch('shS', M.shade, { ...P, po: true });
     const DOOR = { w: dw * 2, s: 3.0, h: 4.6 };
-    put(bw, new T.BoxGeometry(hf * 2, h1, th), 0, h1 / 2, -(hf + I) / 2);
-    put(bw, new T.BoxGeometry(th, h1, I * 2), -(hf + I) / 2, h1 / 2, 0);
-    put(bw, new T.BoxGeometry(th, h1, I * 2), (hf + I) / 2, h1 / 2, 0);
-    put(bw, archWall(hf * 2, h1, th, [{ cx: 0, w: DOOR.w, s: DOOR.s, h: DOOR.h }]), 0, 0, (hf + I) / 2);
-    // 문 안쪽 테 (두께 면이 비지 않게 금 테)
+    const HX = 17, E = 2.6, R = hf + E, CH = 5.6, RC = R - CH; // 바깥 높이 · 이완 깊이 · 팔각 반지름 · 깎기
+    const AW = 9.2, AS = 8.4, AH = 14.6, PW = 14.4, PH = HX + 2.8; // 큰 이완 아치 · 피슈타크 틀
+    // 안쪽 네모 벽 (실내 경계) — 바깥 높이까지 (천장 위 빈 곳은 지붕이 덮음)
+    put(bw, new T.BoxGeometry(hf * 2, HX, th), 0, HX / 2, -(hf + I) / 2);
+    put(bw, new T.BoxGeometry(th, HX, I * 2), -(hf + I) / 2, HX / 2, 0);
+    put(bw, new T.BoxGeometry(th, HX, I * 2), (hf + I) / 2, HX / 2, 0);
+    put(bw, archWall(hf * 2, HX, th, [{ cx: 0, w: DOOR.w, s: DOOR.s, h: DOOR.h }]), 0, 0, (hf + I) / 2);
     put(bg, archRing(DOOR.w + 0.3, DOOR.s, DOOR.h + 0.2, DOOR.w, DOOR.s, DOOR.h, 0.08), 0, 0, I - 0.03);
-    const aw = 7.2, as = 5.6, ah = 9.2, W = 11.2, H = h1 + 2.6;
+    const prism = (b, pts, y0, h) => { const sh = new T.Shape(); pts.forEach(([x, z], i) => (i ? sh.lineTo(x, -z) : sh.moveTo(x, -z))); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, y0, 0); return put(b, g); };
+    const OCT = [[RC, R], [R, RC], [R, -RC], [RC, -R], [-RC, -R], [-R, -RC], [-R, RC], [-RC, R]];
+    const smallArch = (x, z, ry, w, s, h, y) => { put(bsh, archSolid(w, s, h, 0.04), x, y, z, ry); put(bm, archRing(w + 0.42, s, h + 0.26, w, s, h, 0.12), x, y, z, ry); };
     for (const [fx, fz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
       const ry = Math.atan2(fx, fz), c = Math.cos(ry), s = Math.sin(ry), at = (lx, lz) => [fx * (hf + lz) + c * lx, fz * (hf + lz) - s * lx];
-      // 지붕 위로 솟는 피슈타크 뒤판
-      { const [x, z] = at(0, -th / 2); put(bw, new T.BoxGeometry(W, H - h1 + 0.4, th), x, h1 - 0.4 + (H - h1 + 0.4) / 2, z, ry); }
-      { const [x, z] = at(0, 0.07); pishtaq(bm, bi, x, z, ry, W, H, aw, as, ah, 0); }
-      // 이완 안 판 (남쪽은 문 구멍)
-      { const sh = archPath(new T.Shape(), 0, aw, as, ah, true);
+      // 이완 둘레 채움 (깊이 E, 가운데 아치 구멍 = 이완)
+      { const [x, z] = at(0, E / 2); put(bw, archWall(RC * 2, HX, E, [{ cx: 0, w: AW, s: AS, h: AH }]), x, 0, z, ry); }
+      // 피슈타크 (지붕 위로 솟는 사각 틀) + 뒤판
+      { const [x, z] = at(0, E - 0.35); put(bw, new T.BoxGeometry(PW, PH - HX + 0.4, 0.7), x, HX - 0.4 + (PH - HX + 0.4) / 2, z, ry); }
+      { const [x, z] = at(0, E + 0.07); pishtaq(bm, bi, x, z, ry, PW, PH, AW, AS, AH, 0); }
+      // 이완 안 판 (남쪽은 문 구멍) · 안쪽 위 잘리 창 · 아래(북 · 동 · 서) 큰 잘리 창
+      { const sh = archPath(new T.Shape(), 0, AW, AS, AH, true);
         if (fz === 1) { const hp = new T.Path(); const a = DOOR.w / 2, k = DOOR.h - DOOR.s; hp.moveTo(-a, 0.001); hp.lineTo(-a, DOOR.s); hp.bezierCurveTo(-a, DOOR.s + k * 0.55, -a * 0.25, DOOR.h - k * 0.12, 0, DOOR.h); hp.bezierCurveTo(a * 0.25, DOOR.h - k * 0.12, a, DOOR.s + k * 0.55, a, DOOR.s); hp.lineTo(a, 0.001); hp.closePath(); sh.holes.push(hp); }
-        const g = new T.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false, curveSegments: 12 }); const uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) / aw + 0.5, uv.getY(k) / ah);
+        const g = new T.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false, curveSegments: 12 }); const uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) / AW + 0.5, uv.getY(k) / AH);
         const [x, z] = at(0, 0.04); put(batch('shInl', M.inlay, { ...P, uvS: 0, po: true }), g, x, 0, z, ry); }
-      // 이완 위쪽 잘리 창 · 아래(북 · 동 · 서) 큰 잘리 창
-      { const [x, z] = at(0, 0.09); put(bl, archSolid(2.6, 1.1, 2.6, 0.02), x, 6.0, z, ry); if (fz !== 1) put(bl, archSolid(2.8, 2.4, 3.9, 0.02), x, 0.6, z, ry); }
-      // 양옆 2단 작은 감실
-      for (const sd of [-1, 1]) for (const yy of [0.7, 5.5]) { const [x, z] = at(sd * (W / 2 + 1.75), 0.03); put(bk, archSolid(2.3, 2.3, 3.9, 0.02), x, yy, z, ry); }
-      // 위 돌림띠
-      { const [x, z] = at(0, 0.12); put(bm, new T.BoxGeometry(hf * 2, 0.32, 0.3), x, h1 - 0.2, z, ry); put(bm, new T.BoxGeometry(hf * 2, 0.2, 0.3), x, 0.15, z, ry); }
+      { const [x, z] = at(0, 0.09); put(bl, archSolid(3.0, 1.5, 3.2, 0.02), x, 8.6, z, ry); if (fz !== 1) put(bl, archSolid(3.2, 2.8, 4.4, 0.02), x, 0.6, z, ry); }
+      // 양옆 2단 작은 아치 (채움 면 위)
+      for (const sd of [-1, 1]) for (const [yy, ss, hh] of [[0.7, 4.4, 6.9], [8.6, 4.3, 6.8]]) { const [x, z] = at(sd * (PW / 2 + (RC - PW / 2) / 2), E + 0.03); smallArch(x, z, ry, 3.0, ss, hh, yy); }
+      // 돌림띠 (아래 · 가운데 · 위)
+      for (const yy of [0.15, 8.15, HX - 0.25]) { const [x, z] = at(0, E + 0.12); put(bm, new T.BoxGeometry(RC * 2, yy > HX - 1 ? 0.42 : 0.24, 0.26), x, yy, z, ry); }
     }
-    // 모서리 팔각 탑 + 작은 돔
+    // 깎인 네 귀: 오각 기둥 + 2단 작은 아치 + 띠
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const x = sx * hf, z = sz * hf; put(bw, new T.CylinderGeometry(1.2, 1.3, h1 + 1.6, 8), x, (h1 + 1.6) / 2, z, Math.PI / 8);
-      for (const yy of [3.2, 6.6]) put(bm, new T.CylinderGeometry(1.36, 1.36, 0.18, 8), x, yy, z, Math.PI / 8);
-      chhatri(bw, bg, x, h1 + 1.6, z, 0.95, { n: 8 }); circ(LAY.FX + x, LAY.FZ + z, 1.35, Y + 30, Y - 1);
+      prism(bw, [[sx * RC, sz * hf], [sx * RC, sz * R], [sx * R, sz * RC], [sx * hf, sz * RC], [sx * hf, sz * hf]], 0, HX);
+      const mx = sx * (R + RC) / 2, mz = sz * (R + RC) / 2, ry = Math.atan2(sx, sz), nx = sx / Math.SQRT2, nz = sz / Math.SQRT2;
+      for (const [yy, ss, hh] of [[0.7, 4.4, 6.9], [8.6, 4.3, 6.8]]) smallArch(mx + nx * 0.03, mz + nz * 0.03, ry, 3.4, ss, hh, yy);
+      for (const yy of [0.15, 8.15, HX - 0.25]) put(bm, new T.BoxGeometry(CH * Math.SQRT2, yy > HX - 1 ? 0.42 : 0.24, 0.26), mx + nx * 0.12, yy, mz + nz * 0.12, ry);
+      // 몸체 막힘 (원 여러 개로 깎인 면 따라)
+      for (let k = 0; k <= 4; k++) { const t = k / 4, px = sx * (RC + CH * t), pz = sz * (R - CH * t); circ(LAY.FX + px - sx * 1.1, LAY.FZ + pz - sz * 1.1, 1.6, Y + 30, Y - 1); }
     }
-    // 지붕 · 난간 · 지붕 차트리 4 · 드럼 · 양파 돔 · 금 꼭지
-    put(bm, new T.BoxGeometry(hf * 2 + 0.3, 0.5, hf * 2 + 0.3), 0, h1 + 0.3, 0);
-    for (const [ax, az, bx, bz] of [[-hf, hf, hf, hf], [hf, hf, hf, -hf], [hf, -hf, -hf, -hf], [-hf, -hf, -hf, hf]]) kanguras(bm, ax * 0.97, az * 0.97, bx * 0.97, bz * 0.97, h1 + 0.55, 1.1, 0.45);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) chhatri(bw, bg, sx * (hf - 3.4), h1 + 0.55, sz * (hf - 3.4), 1.7, { n: 8 });
-    const dr = 7.6, dh = 4.0, dy = h1 + 0.55;
-    put(bw, new T.CylinderGeometry(dr, dr + 0.15, dh, 40), 0, dy + dh / 2, 0); put(bm, new T.CylinderGeometry(dr + 0.4, dr + 0.4, 0.35, 40), 0, dy + dh, 0);
-    for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; put(bk, archSolid(1.3, 1.2, 2.4, 0.02), Math.cos(a) * (dr + 0.08), dy + 0.7, Math.sin(a) * (dr + 0.08), Math.PI / 2 - a); }
-    const DH = 14.5; put(bw, onionGeo(dr + 0.9, DH, 48, 0.88), 0, dy + dh + 0.35, 0);
-    const ty = dy + dh + 0.35 + DH;
-    put(bg, new T.CylinderGeometry(0.1, 0.36, 3.0, 10), 0, ty + 1.2, 0); put(bg, new T.SphereGeometry(0.48, 12, 8), 0, ty + 0.4, 0); put(bg, new T.SphereGeometry(0.32, 12, 8), 0, ty + 1.6, 0); put(bg, new T.ConeGeometry(0.12, 0.9, 8), 0, ty + 3.0, 0);
-    LAY.keepTop = Y + ty + 3.5;
-    // 네 미나렛 (기단 네 모서리 · 3단 · 발코니 · 꼭대기 차트리)
-    for (const [mx, mz] of [[-16.3, -16.3], [16.3, -16.3], [-16.3, 18.6], [16.3, 18.6]]) {
-      put(bm, new T.CylinderGeometry(1.75, 1.85, 0.7, 8), mx, 0.35, mz, Math.PI / 8);
-      let y = 0.7; for (const [r0, r1, h] of [[1.25, 1.12, 8.2], [1.1, 1.0, 7.0], [0.98, 0.9, 6.0]]) { put(bw, new T.CylinderGeometry(r1, r0, h, 16), mx, y + h / 2, mz); y += h; put(bm, new T.CylinderGeometry(r1 + 0.5, r1 + 0.12, 0.45, 16), mx, y + 0.22, mz); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; put(bm, new T.BoxGeometry(0.12, 0.45, 0.12), mx + Math.cos(a) * (r1 + 0.4), y + 0.67, mz + Math.sin(a) * (r1 + 0.4)); } put(bm, new T.TorusGeometry(r1 + 0.4, 0.05, 4, 24).rotateX(Math.PI / 2), mx, y + 0.92, mz); y += 0.45; }
-      chhatri(bw, bg, mx, y, mz, 1.15, { n: 8 }); circ(LAY.FX + mx, LAY.FZ + mz, 1.9, Y + 40, Y - 1);
+    // 면 채움 막힘 (남쪽 이완 안쪽은 걸어 들어가 문까지)
+    { const X = LAY.FX, Z = LAY.FZ, t = Y + 30, b = Y - 1;
+      obs(X - RC, X - AW / 2, Z + hf, Z + R, t, b); obs(X + AW / 2, X + RC, Z + hf, Z + R, t, b); obs(X - RC, X + RC, Z - R, Z - hf, t, b);
+      obs(X - R, X - hf, Z - RC, Z + RC, t, b); obs(X + hf, X + R, Z - RC, Z + RC, t, b); }
+    // 꼭지 기둥 (굴다스타) 8개: 팔각 꼭짓점마다 위로 솟는 가는 기둥 + 작은 봉오리
+    for (const [x, z] of OCT) { put(bw, new T.CylinderGeometry(0.38, 0.46, HX + 3.4, 8), x, (HX + 3.4) / 2, z); put(bm, new T.SphereGeometry(0.5, 10, 8).scale(1, 1.4, 1), x, HX + 3.6, z); put(bg, new T.ConeGeometry(0.1, 0.7, 6), x, HX + 4.5, z); }
+    // 지붕 (팔각 판) · 성가퀴 난간
+    prism(bm, OCT, HX, 0.5);
+    for (let k = 0; k < 8; k++) { const [ax, az] = OCT[k], [bx, bz] = OCT[(k + 1) % 8]; kanguras(bm, ax * 0.985, az * 0.985, bx * 0.985, bz * 0.985, HX + 0.5, 1.1, 0.42); }
+    // 지붕 네 귀 차트리 (드럼 둘레)
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { put(bm, new T.CylinderGeometry(2.6, 2.6, 1.2, 8), sx * 10.6, HX + 1.1, sz * 10.6, Math.PI / 8); chhatri(bw, bg, sx * 10.6, HX + 1.7, sz * 10.6, 2.15, { n: 8, ph: 3.2 }); }
+    // 드럼 (막힌 아치 줄) · 양파 돔 · 금 피니얼
+    const dr = 7.6, dh = 5.4, dy = HX + 0.5;
+    put(bw, new T.CylinderGeometry(dr, dr + 0.15, dh, 48), 0, dy + dh / 2, 0); put(bm, new T.CylinderGeometry(dr + 0.45, dr + 0.45, 0.4, 48), 0, dy + dh, 0); put(bm, new T.CylinderGeometry(dr + 0.35, dr + 0.35, 0.3, 48), 0, dy + 0.2, 0);
+    for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; put(bsh, archSolid(1.5, 1.7, 3.3, 0.04), Math.cos(a) * (dr + 0.1), dy + 0.9, Math.sin(a) * (dr + 0.1), Math.PI / 2 - a); }
+    const DH = 17; put(bw, onionGeo(dr + 1.0, DH, 56, 0.88), 0, dy + dh + 0.4, 0);
+    const ty = dy + dh + 0.4 + DH;
+    put(bm, new T.CylinderGeometry(1.4, 0.4, 0.7, 16), 0, ty - 0.1, 0);
+    put(bg, new T.SphereGeometry(0.62, 14, 10).scale(1, 0.8, 1), 0, ty + 0.6, 0); put(bg, new T.CylinderGeometry(0.12, 0.2, 1.6, 10), 0, ty + 1.6, 0); put(bg, new T.SphereGeometry(0.46, 12, 8), 0, ty + 2.4, 0); put(bg, new T.SphereGeometry(0.32, 12, 8), 0, ty + 3.1, 0); put(bg, new T.ConeGeometry(0.13, 1.3, 8), 0, ty + 4.0, 0);
+    LAY.keepTop = Y + ty + 4.7;
+    // 미나렛 4개: 기단 네 모서리 · 3단 · 발코니 띠 3 · 꼭대기 차트리 · 바깥으로 약 2도 기울어짐
+    const tilt = 0.034, mxp = HT.hx - 2.6, mzb = -(HT.zb - 2.6), mzf = HT.zf - 2.6;
+    for (const [mx, mz] of [[-mxp, mzb], [mxp, mzb], [-mxp, mzf], [mxp, mzf]]) {
+      const sx = Math.sign(mx), sz = Math.sign(mz), rx = tilt * sz * 0.7071, rz = -tilt * sx * 0.7071;
+      const mp = (b, g, y) => { g.translate(0, y, 0); put(b, g, mx, 0, mz, 0, rx, rz); };
+      mp(bm, new T.CylinderGeometry(2.1, 2.25, 0.9, 8), 0.45);
+      let y = 0.9;
+      for (const [r0, r1, h] of [[1.5, 1.36, 9.4], [1.32, 1.2, 8.0], [1.16, 1.05, 6.8]]) {
+        mp(bw, new T.CylinderGeometry(r1, r0, h, 20), y + h / 2);
+        for (const f of [0.33, 0.66]) mp(bm, new T.CylinderGeometry(r0 + (r1 - r0) * f + 0.03, r0 + (r1 - r0) * f + 0.03, 0.12, 20), y + h * f);
+        y += h;
+        mp(bm, new T.CylinderGeometry(r1 + 0.62, r1 + 0.14, 0.55, 20), y + 0.27);
+        for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; const gq = new T.ConeGeometry(0.13, 0.5, 4); gq.rotateX(Math.PI); gq.translate(Math.cos(a) * (r1 + 0.2), 0, Math.sin(a) * (r1 + 0.2)); mp(bm, gq, y - 0.15); }
+        for (let k = 0; k < 14; k++) { const a = k * Math.PI / 7; const gq = new T.BoxGeometry(0.12, 0.5, 0.12); gq.translate(Math.cos(a) * (r1 + 0.5), 0, Math.sin(a) * (r1 + 0.5)); mp(bm, gq, y + 0.8); }
+        mp(bm, new T.TorusGeometry(r1 + 0.5, 0.055, 4, 28).rotateX(Math.PI / 2), y + 1.06);
+        y += 0.55;
+      }
+      // 꼭대기 차트리 (기울기 맞춰 따로 세움)
+      const gx = mx - rz * y, gz = mz + rx * y; chhatri(bw, bg, gx, y, gz, 1.35, { n: 8, ph: 2.0 });
+      circ(LAY.FX + mx, LAY.FZ + mz, 2.3, Y + 40, Y - 1);
     }
-    // 문 앞 디야 · 등
-    for (let k = -3; k <= 3; k++) if (k) DIYAS.push([LAY.FX + k * 0.85, Y + 0.02, LAY.FZ + hf + 1.6]);
-    HOLE_EXTRA.push([LAY.FX - 5, LAY.FX + 5, LAY.FZ + I - 3, LAY.FZ + hf + 5]);
+    // 문 앞 디야 · 가림 구멍 (문 · 이완)
+    for (let k = -3; k <= 3; k++) if (k) DIYAS.push([LAY.FX + k * 0.85, Y + 0.02, LAY.FZ + R + 1.4]);
+    HOLE_EXTRA.push([LAY.FX - 6, LAY.FX + 6, LAY.FZ + I - 3, LAY.FZ + R + 6]);
   }
 
   // ---------- 나무 (사이프러스 · 둥근 나무 · 야자) · 금잔화 꽃밭 ----------
@@ -8267,7 +8456,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(Cc, 3)); g.setIndex(I2); g.computeVertexNormals();
     const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide })); m.name = 't8-far-hills'; scene.add(m);
     // 성벽 밖 나무 띠 (낮은 실루엣)
-    for (let k = 0; k < 70; k++) { const a = rnd() * Math.PI * 2, d = 150 + rnd() * 140; const x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(x) < 110 && z > -135 && z < 130) continue; ROUND.push([x, z, 1.4 + rnd() * 0.8, 'neem']); }
+    for (let k = 0; k < 70; k++) { const a = rnd() * Math.PI * 2, d = 150 + rnd() * 140; const x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(x) < 135 && z > -160 && z < 130) continue; if (x > 110 && z > 40) continue; ROUND.push([x, z, 1.4 + rnd() * 0.8, 'neem']); }
+    for (let x = -260; x <= 260; x += 7 + rnd() * 4) ROUND.push([x, -158 - rnd() * 14, 1.3 + rnd() * 0.9, 'neem']);
   }
   // ---------- 강에 떠 있는 등불 · 불꽃 흔들림 ----------
   function floatsBuild() {
@@ -8287,12 +8477,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
 
   function build8() {
     groundBuild(); gateBuild(); bazaarBuild(); charbaghBuild();
-    for (const [nm2, fn] of [['palace', palaceBuild], ['stepwell', stepwellBuild], ['ghat', ghatBuild], ['minar', minarBuild], ['arch', archBuild], ['gopuram', gopuramBuild], ['lotus', lotusBuild], ['elephant', elephantBuild], ['peacocks', peacocksBuild]]) { try { fn(); } catch (e) { console.warn('[theme8] ' + nm2, e); } }
+    for (const [nm2, fn] of [['mosque', mosqueBuild], ['yamuna', yamunaBuild], ['agra', agraBuild], ['golden', goldenBuild], ['mahabodhi', mahabodhiBuild], ['palace', palaceBuild], ['stepwell', stepwellBuild], ['ghat', ghatBuild], ['minar', minarBuild], ['arch', archBuild], ['amber', amberBuild], ['mysore', mysoreBuild], ['gateway', gatewayBuild]]) { try { fn(); } catch (e) { console.warn('[theme8] ' + nm2, e); } }
     // 영묘 계단 ↔ 정원 북쪽 둘레길 잇는 포장 · 계단 옆 등
-    pave(-4.6, 4.6, LAY.FZ + HT.zf + HT.stairL - 0.6, -G.half - G.ring + 0.2);
-    sign('mausoleum', -7.4, -42.2, 0, { y: 1.9 });
-    infoBox('mausoleum', LAY.FX, LAY.FY + 16, LAY.FZ, 32, 32, 32);
-    for (const sd of [-1, 1]) CYP.push([sd * 23, -50, 1.1], [sd * 27, -50, 1.05]);
+    pave(-57, 57, LAY.FZ + HT.zf + HT.bat, -G.half - G.ring); // 타지마할 앞마당 (기단 화단 ~ 정원 둘레길)
+    sign('mausoleum', -7.6, -46.2, 0, { y: 1.9 });
+    infoBox('mausoleum', LAY.FX, LAY.FY + 22, LAY.FZ, 40, 48, 40);
+    for (const sd of [-1, 1]) for (const xx of [12, 17, 22, 27]) CYP.push([sd * xx, -52.5, 1.05]);
     paveBuild();
     try { curbsBuild(); } catch (e) { console.warn('[theme8] curbs', e); }
     try { farBuild(); } catch (e) { console.warn('[theme8] far', e); }
@@ -8844,26 +9034,30 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   const NM = {
     theme: ['인도 명소 정원', 'India Landmarks Garden', 'インド名所の庭園', '印度名胜花园', '印度名勝花園', 'Jardín de lugares de la India', 'Jardin des sites de l’Inde', 'Garten der Indien-Wahrzeichen', 'Vườn danh thắng Ấn Độ'],
-    gate: ['붉은 사암 대문', 'Red Sandstone Gate', '赤砂岩の大門', '红砂岩大门', '紅砂岩大門', 'Puerta de arenisca roja', 'Porte de grès rouge', 'Rotes Sandsteintor', 'Cổng sa thạch đỏ'],
+    gate: ["붉은 요새 · 라호르 문", "Red Fort · Lahore Gate", "赤い城・ラホール門", "红堡 · 拉合尔门", "紅堡 · 拉合爾門", "Fuerte Rojo · Puerta de Lahore", "Fort Rouge · Porte de Lahore", "Rotes Fort · Lahore-Tor", "Pháo đài Đỏ · Cổng Lahore"],
     fore: ['대문 앞뜰', 'Gate Forecourt', '大門の前庭', '大门前庭', '大門前庭', 'Explanada de la puerta', 'Parvis de la porte', 'Torvorplatz', 'Sân trước cổng'],
-    bazaar: ['놋등 바자르 거리', 'Brass Lantern Bazaar', '真鍮ランタンのバザール', '铜灯集市街', '銅燈市集街', 'Bazar de faroles de latón', 'Bazar aux lanternes de laiton', 'Messinglaternen-Basar', 'Phố chợ đèn đồng'],
+    bazaar: ["차타 초크 바자르", "Chatta Chowk Bazaar", "チャッタ・チョウク・バザール", "查塔乔克集市", "查塔喬克市集", "Bazar Chatta Chowk", "Bazar Chatta Chowk", "Chatta-Chowk-Basar", "Chợ Chatta Chowk"],
     chowk: ['바자르 광장', 'Bazaar Square', 'バザール広場', '集市广场', '市集廣場', 'Plaza del bazar', 'Place du bazar', 'Basarplatz', 'Quảng trường chợ'],
     charbagh: ['차르바그 정원', 'Charbagh Garden', 'チャハルバーグ庭園', '四分花园', '四分花園', 'Jardín charbagh', 'Jardin charbagh', 'Charbagh-Garten', 'Vườn Charbagh'],
     basin: ['대리석 연꽃 수반', 'Marble Lotus Basin', '大理石の蓮の水盤', '大理石莲花水盘', '大理石蓮花水盤', 'Fuente de loto de mármol', 'Bassin-lotus de marbre', 'Marmor-Lotusbecken', 'Bồn sen đá cẩm thạch'],
     ring: ['정원 둘레길', 'Garden Promenade', '庭園の周遊路', '花园环路', '花園環路', 'Paseo del jardín', 'Promenade du jardin', 'Gartenpromenade', 'Đường dạo quanh vườn'],
-    front: ['대리석 영묘 앞', 'In front of the Marble Mausoleum', '大理石廟の前', '大理石陵墓前', '大理石陵墓前', 'Frente al mausoleo de mármol', 'Devant le mausolée de marbre', 'Vor dem Marmormausoleum', 'Trước lăng đá cẩm thạch'],
-    terrace: ['대리석 기단 테라스', 'Marble Plinth Terrace', '大理石基壇のテラス', '大理石基台露台', '大理石基台露臺', 'Terraza del zócalo de mármol', 'Terrasse du socle de marbre', 'Marmorsockel-Terrasse', 'Sân nền đá cẩm thạch'],
-    mausoleum: ['대리석 영묘', 'Marble Mausoleum', '大理石廟', '大理石陵墓', '大理石陵墓', 'Mausoleo de mármol', 'Mausolée de marbre', 'Marmormausoleum', 'Lăng đá cẩm thạch'],
-    palace: ['벌집 창 궁전 벽', 'Honeycomb Window Palace', '蜂の巣窓の宮殿', '蜂窝窗宫殿', '蜂窩窗宮殿', 'Palacio de ventanas de panal', 'Palais aux fenêtres en nid d’abeille', 'Wabenfenster-Palast', 'Cung điện cửa sổ tổ ong'],
-    stepwell: ['계단식 우물', 'Stepwell', '階段井戸', '阶梯井', '階梯井', 'Pozo escalonado', 'Puits à degrés', 'Stufenbrunnen', 'Giếng bậc thang'],
-    ghat: ['강변 가트', 'Riverside Ghats', '川辺のガート', '河畔石阶', '河畔石階', 'Ghats del río', 'Ghats du fleuve', 'Flussghats', 'Bến bậc sông'],
-    temple: ['작은 시카라 사원', 'Small Shikhara Temple', '小さなシカラ寺院', '小希卡拉神庙', '小希卡拉神廟', 'Pequeño templo shikhara', 'Petit temple à shikhara', 'Kleiner Shikhara-Tempel', 'Đền shikhara nhỏ'],
-    minar: ['붉은 사암 탑', 'Red Sandstone Tower', '赤砂岩の塔', '红砂岩塔', '紅砂岩塔', 'Torre de arenisca roja', 'Tour de grès rouge', 'Roter Sandsteinturm', 'Tháp sa thạch đỏ'],
-    arch: ['개선문', 'Triumphal Arch', '凱旋門', '凯旋门', '凱旋門', 'Arco de triunfo', 'Arc de triomphe', 'Triumphbogen', 'Khải hoàn môn'],
-    gopuram: ['색색 고푸람 탑문', 'Colorful Gopuram Gateway', '色鮮やかなゴープラム塔門', '彩色瞿布罗塔门', '彩色瞿布羅塔門', 'Gopuram de colores', 'Gopuram coloré', 'Farbenfrohes Gopuram-Tor', 'Cổng tháp gopuram rực rỡ'],
-    lotus: ['연꽃잎 정자', 'Lotus Petal Pavilion', '蓮の花びらの東屋', '莲花瓣凉亭', '蓮花瓣涼亭', 'Pabellón de pétalos de loto', 'Pavillon en pétales de lotus', 'Lotusblüten-Pavillon', 'Đình cánh sen'],
-    elephant: ['코끼리 분수 · 공작 정원', 'Elephant Fountain · Peacock Garden', '象の噴水・孔雀の庭', '大象喷泉 · 孔雀花园', '大象噴泉 · 孔雀花園', 'Fuente de elefantes · Jardín de pavos reales', 'Fontaine aux éléphants · Jardin des paons', 'Elefantenbrunnen · Pfauengarten', 'Đài phun voi · Vườn công'],
-    toFort: ['↑ 대리석 영묘 · 별빛 봉안당', '↑ Marble Mausoleum · Columbarium', '↑ 大理石廟・納骨堂', '↑ 大理石陵墓 · 灵骨堂', '↑ 大理石陵墓 · 靈骨堂', '↑ Mausoleo · Columbario', '↑ Mausolée · Columbarium', '↑ Mausoleum · Kolumbarium', '↑ Lăng đá · Nhà lưu tro'],
+    front: ["타지마할 앞", "In front of the Taj Mahal", "タージ・マハルの前", "泰姬陵前", "泰姬瑪哈陵前", "Frente al Taj Mahal", "Devant le Taj Mahal", "Vor dem Taj Mahal", "Trước Taj Mahal"],
+    terrace: ["타지마할 대리석 기단", "Taj Mahal Marble Plinth", "タージ・マハルの大理石基壇", "泰姬陵大理石基台", "泰姬瑪哈陵大理石基台", "Zócalo de mármol del Taj Mahal", "Socle de marbre du Taj Mahal", "Marmorsockel des Taj Mahal", "Nền đá cẩm thạch Taj Mahal"],
+    mausoleum: ["타지마할", "Taj Mahal", "タージ・マハル", "泰姬陵", "泰姬瑪哈陵", "Taj Mahal", "Taj Mahal", "Taj Mahal", "Taj Mahal"],
+    mosque: ["모스크 · 자와브", "Mosque · Jawab", "モスク・ジャワーブ", "清真寺 · 贾瓦布", "清真寺 · 賈瓦布", "Mezquita · Jawab", "Mosquée · Jawab", "Moschee · Jawab", "Thánh đường · Jawab"],
+    yamuna: ["야무나 강변", "Yamuna Riverside", "ヤムナー河畔", "亚穆纳河畔", "亞穆納河畔", "Orilla del Yamuna", "Rive de la Yamuna", "Yamuna-Ufer", "Bờ sông Yamuna"],
+    agra: ["아그라 성", "Agra Fort", "アグラ城", "阿格拉堡", "阿格拉堡", "Fuerte de Agra", "Fort d’Agra", "Agra Fort", "Pháo đài Agra"],
+    golden: ["황금 사원", "Golden Temple", "黄金寺院", "金庙", "金廟", "Templo Dorado", "Temple d’Or", "Goldener Tempel", "Đền Vàng"],
+    mahabodhi: ["마하보디 사원", "Mahabodhi Temple", "マハーボーディ寺院", "摩诃菩提寺", "摩訶菩提寺", "Templo de Mahabodhi", "Temple de la Mahabodhi", "Mahabodhi-Tempel", "Đền Mahabodhi"],
+    palace: ["하와 마할 · 바람의 궁전", "Hawa Mahal · Palace of Winds", "ハワー・マハル・風の宮殿", "风之宫殿 · 哈瓦玛哈尔", "風之宮殿 · 哈瓦瑪哈爾", "Hawa Mahal · Palacio de los Vientos", "Hawa Mahal · Palais des Vents", "Hawa Mahal · Palast der Winde", "Hawa Mahal · Cung điện Gió"],
+    stepwell: ["찬드 바오리", "Chand Baori", "チャンド・バーオリー", "月亮阶梯井", "月亮階梯井", "Chand Baori", "Chand Baori", "Chand Baori", "Chand Baori"],
+    ghat: ["바라나시 가트", "Varanasi Ghats", "バラナシのガート", "瓦拉纳西河坛", "瓦拉納西河壇", "Ghats de Varanasi", "Ghats de Varanasi", "Ghats von Varanasi", "Bến Varanasi"],
+    minar: ["쿠트브 미나르", "Qutb Minar", "クトゥブ・ミナール", "顾特卜塔", "顧特卜塔", "Qutb Minar", "Qutb Minar", "Qutb Minar", "Qutb Minar"],
+    arch: ["인디아 게이트", "India Gate", "インディア・ゲート", "印度门", "印度門", "Puerta de la India", "Porte de l’Inde", "India Gate", "Cổng Ấn Độ"],
+    amber: ["암베르 성", "Amber Fort", "アンベール城", "琥珀堡", "琥珀堡", "Fuerte Amber", "Fort d’Amber", "Amber Fort", "Pháo đài Amber"],
+    mysore: ["마이소르 궁전", "Mysore Palace", "マイソール宮殿", "迈索尔宫", "邁索爾宮", "Palacio de Mysore", "Palais de Mysore", "Mysore-Palast", "Cung điện Mysore"],
+    gateway: ["게이트웨이 오브 인디아", "Gateway of India", "ゲートウェイ・オブ・インディア", "印度之门", "印度之門", "Puerta de la India de Bombay", "Porte de l’Inde de Bombay", "Gateway of India", "Cổng Ấn Độ Mumbai"],
+    toFort: ["↑ 타지마할 · 별빛 봉안당", "↑ Taj Mahal · Columbarium", "↑ タージ・マハル・納骨堂", "↑ 泰姬陵 · 灵骨堂", "↑ 泰姬瑪哈陵 · 靈骨堂", "↑ Taj Mahal · Columbario", "↑ Taj Mahal · Columbarium", "↑ Taj Mahal · Kolumbarium", "↑ Taj Mahal · Nhà lưu tro"],
   };
 
   const ZONE_KO = Object.fromEntries(Object.entries(NM).map(([k, v]) => [k, v[0]])); ZONE_KO.hall = TXT.fort[0]; ZONE_KO.desk = TXT.desk[0]; ZONE_KO.shop = TXT.shop[0];
@@ -8877,19 +9071,23 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (Math.abs(x) < 16 && z > 60) return 'bazaar';
     if (Math.abs(x) < 48 && z > 44.5) return 'chowk';
     if (Math.abs(lx) < HT.hx + HT.bat && lz > -HT.zb - HT.bat && lz < HT.zf + HT.bat) return 'terrace';
-    if (Math.abs(x) < 24 && z < -41.5 && z > -60) return 'front';
+    if (Math.abs(x) < 34 && z < -41.5 && z > -64) return 'front';
     if (Math.hypot(x, z) < C.garden.deck + 1) return 'basin';
     if (Math.abs(x) < C.garden.half && Math.abs(z) < C.garden.half) return 'charbagh';
     if (Math.abs(x) < C.garden.half + C.garden.ring + 0.5 && Math.abs(z) < C.garden.half + C.garden.ring + 0.5) return 'ring';
+    if (z < -112 && x > -88 && x < 92) return 'yamuna';
+    if (Math.abs(x) > 32 && Math.abs(x) < 57.5 && z < -66 && z > -114) return 'mosque';
+    if (x < -78 && z < -86) return 'agra';
     if (x < -48 && z > 50) return 'palace';
-    if (x > 48 && z > 48) return 'stepwell';
-    if (Math.hypot(x + 58, z - 34) < 7) return 'temple';
-    if (x < -48 && z > -26 && z < 50) return 'ghat';
-    if (x > 48 && z < -60) return 'minar';
-    if (x > 48 && z > -34 && z < -6) return 'arch';
-    if (x > 48 && z > 8 && z < 40) return 'elephant';
-    if (x < -48 && z < -80) return 'lotus';
-    if (x < -48 && z < -26) return 'gopuram';
+    if (x < -82 && z > -46) return 'ghat';
+    if (x < -48 && z < -40) return 'golden';
+    if (x < -48 && z > -2) return 'ghat';
+    if (x < -48) return 'mahabodhi';
+    if (x > 86 && z > 46) return 'gateway';
+    if (x > 48 && z > 46) return 'stepwell';
+    if (x > 48 && z < -54) return x > 84 || (x > 76 && z < -76) ? 'amber' : z < -70 ? 'minar' : 'arch';
+    if (x > 48 && z < -26) return 'arch';
+    if (x > 48 && z < 30) return 'mysore';
     return 'theme';
   }
   // 위치 표시 번역 (2026-12-12 태현님 요청: 번역 점검) · 한국어는 기존 문구 그대로
