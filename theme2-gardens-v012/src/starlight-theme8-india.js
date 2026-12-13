@@ -12,7 +12,7 @@ import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
 
 export const INDIA = {
-  ver: 'v8-oss',
+  ver: 'v10-room',
   bounds: { x0: -121, x1: 121, z0: -129.6, z1: 119 },
   square: { x0: -16, x1: 16, z0: 56, z1: 96 },
   gate: { z: 98, half: 13, depth: 4.5, pass: 2.6, archH: 8.4, h: 14 },
@@ -63,7 +63,7 @@ const MSG = {
   offer: ["💐 헌화대: 꽃 · 맑은 물 · 아이가 좋아하던 간식을 올려 두는 곳이에요.","💐 Offering stand: flowers, fresh water and your pet’s favorite treats.","💐 献花台:花・きれいな水・子が好きだったおやつを供える場所です。","💐 献花台：摆放鲜花、清水和毛孩子爱吃的零食。","💐 獻花台：擺放鮮花、清水和毛孩子愛吃的零食。","💐 Ofrenda: flores, agua fresca y los premios favoritos de tu mascota.","💐 Offrandes : fleurs, eau fraîche et friandises préférées de votre compagnon.","💐 Opfergaben: Blumen, frisches Wasser und die Lieblingsleckerlis deines Tiers.","💐 Bàn dâng hoa: hoa, nước sạch và món ăn vặt bé yêu thích."],
   tsukubai: ["💧 쓰쿠바이: 들어가기 전에 손을 씻고 마음을 가다듬는 돌 물그릇이에요.","💧 Tsukubai: a stone basin to rinse your hands and calm your heart before entering.","💧 つくばい:入る前に手を清め、心を整える石の手水鉢です。","💧 蹲踞：进去前洗手、静心的石水钵。","💧 蹲踞：進去前洗手、靜心的石水缽。","💧 Tsukubai: una pila de piedra para lavarse las manos y serenarse antes de entrar.","💧 Tsukubai : une vasque de pierre pour se laver les mains et s’apaiser avant d’entrer.","💧 Tsukubai: ein Steinbecken, um vor dem Eintreten die Hände zu waschen und zur Ruhe zu kommen.","💧 Tsukubai: chậu đá để rửa tay và tĩnh tâm trước khi vào."],
   niche: [(n) => `🏮 ${n.label} (${n.id}) · 빈 자리`, (n) => `🏮 ${n.labelEn} (${n.id}) · Available`, (n) => `🏮 ${n.labelEn} (${n.id}) · 空き`, (n) => `🏮 ${n.labelEn} (${n.id}) · 空位`, (n) => `🏮 ${n.labelEn} (${n.id}) · 空位`, (n) => `🏮 ${n.labelEn} (${n.id}) · Libre`, (n) => `🏮 ${n.labelEn} (${n.id}) · Libre`, (n) => `🏮 ${n.labelEn} (${n.id}) · Frei`, (n) => `🏮 ${n.labelEn} (${n.id}) · Còn trống`],
-  showHint: ['🧸 공방에서 장난감을 만들면 이 유리 진열장에 전시돼요.', '🧸 Toys you make in the workshop are displayed in these glass cases.', '🧸 工房で作ったおもちゃはこのガラスケースに展示されます。', '🧸 在工坊制作的玩具会展示在这些玻璃展柜里。', '🧸 在工坊製作的玩具會展示在這些玻璃展櫃裡。', '🧸 Los juguetes que hagas en el taller se exhiben en estas vitrinas.', '🧸 Les jouets créés à l’atelier sont exposés dans ces vitrines.', '🧸 In der Werkstatt gemachte Spielzeuge werden in diesen Vitrinen ausgestellt.', '🧸 Đồ chơi làm ở xưởng sẽ được trưng bày trong tủ kính này.'],
+  showHint: ['🧸 공방에서 장난감을 만들면 벽 감실과 계단 선반에 전시돼요.', '🧸 Toys you make in the workshop are displayed in the wall niches and the tiered shelves.', '🧸 工房で作ったおもちゃは壁のくぼみと段の棚に展示されます。', '🧸 在工坊制作的玩具会展示在墙龛和阶梯架上。', '🧸 在工坊製作的玩具會展示在牆龕和階梯架上。', '🧸 Los juguetes que hagas en el taller se exhiben en los nichos de la pared y los estantes escalonados.', '🧸 Les jouets créés à l’atelier sont exposés dans les niches murales et sur les étagères en gradins.', '🧸 In der Werkstatt gemachte Spielzeuge werden in den Wandnischen und auf den Stufenregalen ausgestellt.', '🧸 Đồ chơi làm ở xưởng sẽ được trưng bày trong các hốc tường và kệ bậc thang.'],
   deer: ['🦌 사슴: 공원에서 쉬고 있는 사슴이에요. 살며시 다가가 보세요.', '🦌 Deer: resting in the park. Approach gently.', '🦌 鹿:公園で休んでいる鹿です。そっと近づいてみて。', '🦌 鹿：在公园里休息的小鹿，轻轻靠近吧。', '🦌 鹿：在公園裡休息的小鹿，輕輕靠近吧。', '🦌 Ciervo: descansa en el parque. Acércate con calma.', '🦌 Cerf : il se repose dans le parc. Approchez doucement.', '🦌 Hirsch: ruht im Park. Nähere dich sanft.', '🦌 Hươu: đang nghỉ trong công viên. Hãy nhẹ nhàng lại gần.'],
 };
 const WALL_KO = { W: '서쪽 꽃잎 정원', N: '북쪽 꽃잎 정원', E: '동쪽 꽃잎 정원', S: '입구 꽃잎길', I: '모퉁이 꽃잎 정원' };
@@ -9972,7 +9972,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
 
   // ================= 안내데스크 · 추억 공방 실내 (2026-12-13 태현님 요청) =================
   // 테마3와 같은 방식: 섬 아래 y = ROOM_Y 에 방을 두고, 파빌리온에 들어가면 그 방으로 순간이동. 실내에 있는 동안 바깥 물체 · 조명은 숨겨 가볍게 그림.
-  // 안내데스크 = 콜로니얼 호텔 로비 (흑백 대리석 · 흰 기둥 · 천장 팬 · 샹들리에 · 마호가니 리셉션), 추억 공방 = 페라나칸 샵하우스 아틀리에
+  // v10: 안내데스크 = 무굴 접견실(가운데 통로 · 물길 · 열주 · 안쪽 접견 단), 추억 공방 = 인도 장인 공방 · 하벨리 안뜰(가운데 좌식 작업 자리 · 벽 감실 · 계단 선반 · 그네 · 직조 · 염색 · 자로카)
   const ROOM_Y = -80;
   const ROOMS = {
     desk: { cx: -30, cz: 80, W: 14, D: 10.5, H: 5.2, rects: [] },
@@ -9981,8 +9981,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const ROOM_TX = {
     exit: ['🚪 밖으로 나가기', '🚪 Go Outside', '🚪 外に出る', '🚪 出去', '🚪 出去', '🚪 Salir', '🚪 Sortir', '🚪 Hinausgehen', '🚪 Ra ngoài'],
     in: [' (실내)', ' (inside)', '(室内)', '（室内）', '（室內）', ' (interior)', ' (intérieur)', ' (innen)', ' (trong nhà)'],
-    deskHi: ['🏨 안내데스크 로비에 들어왔어요. 직원이나 카운터를 누르면 안내를 받을 수 있어요.', '🏨 You entered the Info Desk lobby. Tap the staff or the counter for help.', '🏨 案内デスクのロビーに入りました。スタッフかカウンターを押すと案内を受けられます。', '🏨 进入了服务台大厅。点击工作人员或柜台即可咨询。', '🏨 進入了服務台大廳。點擊工作人員或櫃台即可諮詢。', '🏨 Entraste al vestíbulo de información. Toca al personal o el mostrador para recibir ayuda.', '🏨 Vous êtes dans le hall d’accueil. Touchez l’employé ou le comptoir pour être guidé.', '🏨 Du bist in der Lobby des Infoschalters. Tippe auf das Personal oder den Tresen für Hilfe.', '🏨 Bạn đã vào sảnh quầy thông tin. Chạm vào nhân viên hoặc quầy để được hướng dẫn.'],
-    shopHi: ['🧸 추억 공방에 들어왔어요. 직원이나 작업대를 누르면 장난감을 만들 수 있어요.', '🧸 You entered the Memory Workshop. Tap the staff or the workbench to make a toy.', '🧸 思い出工房に入りました。スタッフか作業台を押すとおもちゃを作れます。', '🧸 进入了回忆工坊。点击工作人员或工作台即可制作玩具。', '🧸 進入了回憶工坊。點擊工作人員或工作台即可製作玩具。', '🧸 Entraste al taller de recuerdos. Toca al personal o la mesa de trabajo para crear un juguete.', '🧸 Vous êtes dans l’atelier souvenirs. Touchez l’artisan ou l’établi pour créer un jouet.', '🧸 Du bist in der Erinnerungswerkstatt. Tippe auf das Personal oder die Werkbank, um ein Spielzeug zu bauen.', '🧸 Bạn đã vào xưởng kỷ niệm. Chạm vào nhân viên hoặc bàn làm việc để làm đồ chơi.'],
+    deskHi: ['🏨 안내데스크 접견실에 들어왔어요. 안쪽 단 위의 직원이나 접견 책상을 누르면 안내를 받을 수 있어요.', '🏨 You entered the Info Desk audience hall. Tap the staff or the low desk on the raised dais for help.', '🏨 案内デスクの謁見の間に入りました。奥の壇上のスタッフか机を押すと案内を受けられます。', '🏨 进入了服务台接见厅。点击里面高台上的工作人员或矮桌即可咨询。', '🏨 進入了服務台接見廳。點擊裡面高台上的工作人員或矮桌即可諮詢。', '🏨 Entraste a la sala de audiencias de información. Toca al personal o la mesa baja del estrado para recibir ayuda.', '🏨 Vous êtes dans la salle d’audience de l’accueil. Touchez l’employé ou la table basse sur l’estrade pour être guidé.', '🏨 Du bist in der Audienzhalle des Infoschalters. Tippe auf das Personal oder den niedrigen Tisch auf dem Podest für Hilfe.', '🏨 Bạn đã vào sảnh tiếp kiến của quầy thông tin. Chạm vào nhân viên hoặc bàn thấp trên bục để được hướng dẫn.'],
+    shopHi: ['🧸 추억 공방에 들어왔어요. 가운데 작업 자리의 직원이나 낮은 책상을 누르면 장난감을 만들 수 있어요.', '🧸 You entered the Memory Workshop. Tap the artisan or the low work desk in the middle to make a toy.', '🧸 思い出工房に入りました。中央の作業座のスタッフか低い机を押すとおもちゃを作れます。', '🧸 进入了回忆工坊。点击中间工作座的工作人员或矮桌即可制作玩具。', '🧸 進入了回憶工坊。點擊中間工作座的工作人員或矮桌即可製作玩具。', '🧸 Entraste al taller de recuerdos. Toca al artesano o la mesa baja del centro para crear un juguete.', '🧸 Vous êtes dans l’atelier souvenirs. Touchez l’artisan ou la table basse au centre pour créer un jouet.', '🧸 Du bist in der Erinnerungswerkstatt. Tippe auf den Handwerker oder den niedrigen Tisch in der Mitte, um ein Spielzeug zu bauen.', '🧸 Bạn đã vào xưởng kỷ niệm. Chạm vào nghệ nhân hoặc bàn thấp ở giữa để làm đồ chơi.'],
   };
   let roomIn = null, roomRoot = null, roomsBuilt = false, roomBar = null, ovRoom = false, roomFog = null;
   const roomHits = [], roomHidden = [], roomAnim = [];
@@ -9994,6 +9994,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (lz > r.D / 2 - rr && (forCam || Math.abs(lx) > 0.75)) return true; // 앞벽 (가운데 문으로만 나감)
     if (lz > r.D / 2 + 0.6) return true;
     if (!forCam) for (const q of r.rects) if (lx > q[0] - rr && lx < q[1] + rr && lz > q[2] - rr && lz < q[3] + rr) return true;
+    if (forCam && r.camRects) for (const q of r.camRects) if (lx > q[0] - rr && lx < q[1] + rr && lz > q[2] - rr && lz < q[3] + rr) return true; // v10: 기둥 · 높은 가구 안으로 카메라가 안 들어가게
     return false;
   }
   function roomBarEl() {
@@ -10158,12 +10159,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (let k = 1; k < 8; k++) { const x = cx - span / 2 + span * k / 8, y0 = y - 0.28 * Math.sin(Math.PI * k / 8); for (let q = 1; q <= 5; q++) pts.push([x, y0 - q * 0.075, z]); }
       const im = new T.InstancedMesh(new T.SphereGeometry(0.042, 8, 6), IN.marigold, pts.length), mm = new T.Matrix4(); pts.forEach((p, i) => { mm.makeTranslation(p[0], p[1], p[2]); im.setMatrixAt(i, mm); }); G.add(im);
       for (let k = 0; k < 12; k++) { const x = cx - span / 2 + span * (k + 0.5) / 12; const lf = new T.PlaneGeometry(0.07, 0.2); lf.translate(0, -0.1, 0); lf.rotateZ((k % 2 ? 0.25 : -0.25)); rg(IN.mleaf, lf, x, y + 0.03, z + 0.01); } };
-    // ========== 안내데스크 (무굴 접견실: 붉은 사암 기둥 · 뾰족 아치 열 · 대리석 상감 바닥 + 다리 · 조각 티크 카운터 · 대리석 피슈타크 + 잘리 판 · 잘리 창 · 놋 등불 · 금잔화 놋 항아리 · 타키트 디반) ==========
+    // ========== v10 안내데스크 = 무굴 접견실(디와니암) 배치 (2026-12-14 태현님 요청: 가구 배치 자체를 싱가포르와 다르게) ==========
+    // 문 → 가운데 흰 대리석 통로(상감 띠 · 마름모) · 통로 양옆 얕은 대리석 물길(걸어 넘지 않게) · 양옆 붉은 사암 기둥 줄 + 뾰족 아치 열주(세로 · 가로 아치로 칸을 나눔)
+    // 맨 안쪽: 한 단 높은 흰 대리석 접견 단(계단 2) + 가는 대리석 기둥 4 · 둥근 방갈라 지붕 차양 + 낮은 조각 티크 접견 책상(직원) + 뒤 가디 방석
+    // 옆 칸: 벽 아치 안 낮은 대리석 벤치 + 블록프린트 방석 · 원통 쿠션(대기 자리) · 높은 잘리 창 · 아치 밑 놋 등불 줄 · 통로 위 큰 놋 등불 · 문 쪽 놋 등잔대
     { const r = ROOMS.desk, G = new T.Group(); G.position.set(r.cx, ROOM_Y, r.cz); roomRoot.add(G); r.G = G; const { W, D, H } = r;
-      rbT = null;
+      rbT = null; r.camRects = []; r.spot = { door: [0, 1.5], counter: [0, -1.85] };
+      const both = (q) => { r.rects.push(q); r.camRects.push(q); };
+      const waterM = new T.MeshStandardMaterial({ color: 0x2c6c76, roughness: 0.05, metalness: 0.35, emissive: 0x0b2c33, emissiveIntensity: 0.7 }); waterM.name = 'water';
       { const g = new T.BoxGeometry(W, 0.04, D); uvk(g, 1 / 1.8, [[D, 0.04], [D, 0.04], [W, D], [W, D], [W, 0.04], [W, 0.04]]); rg(IN.floor, g, 0, -0.02, 0); }
-      { const g = new T.PlaneGeometry(2.4, D - 3.4); g.rotateX(-Math.PI / 2); rg(IN.dhur, g, 0, 0.012, 1.3); }
-      { const g = new T.PlaneGeometry(1.15, 1.15); g.rotateX(-Math.PI / 2); rg(IN.rang, g, 0, 0.014, D / 2 - 0.95); }
       // 벽: 석회 회벽 + 붉은 사암 징두리(1.05) + 대리석 갓 + 위 피에트라 두라 띠 + 석회 몰딩 · 코니스
       for (const [w, x, z, ry] of [[W, 0, -D / 2, 0], [W, 0, D / 2, Math.PI], [D, -W / 2, 0, Math.PI / 2], [D, W / 2, 0, -Math.PI / 2]]) {
         const nx = Math.round(Math.sin(ry)), nz = Math.round(Math.cos(ry)), A = (a) => (Math.abs(nz) ? w : a), B = (a) => (Math.abs(nx) ? w : a);
@@ -10174,92 +10178,116 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         for (const yy of [H - 0.47, H - 0.85]) rbox(IN.marble, A(0.07), 0.05, B(0.07), x + nx * 0.035, yy, z + nz * 0.035);
         rbox(IN.lime, A(0.22), 0.14, B(0.22), x + nx * 0.11, H - 0.3, z + nz * 0.11); rbox(IN.sandD, A(0.34), 0.12, B(0.34), x + nx * 0.17, H - 0.18, z + nz * 0.17);
       }
-      // 천장: 석회 판 + 사암 격자 보 + 우물 칸 안 대리석 판 + 놋 꽃 장식
+      // 열주: 붉은 사암 기둥(받침 · 볼록한 몸 · 주두) 2줄 × 4 + 기둥 사이 뾰족 아치 판(세로 줄 · 통로 가로 · 옆벽 쪽 가로)
+      const CXL = 3.0, CZS = [3.1, 0.9, -1.3, -3.5], CY = 3.0, ah = H - CY - 0.1;
+      const balP = [[0, 0], [0.24, 0], [0.24, 0.1], [0.19, 0.14], [0.2, 0.3], [0.26, 0.45], [0.27, 0.62], [0.2, 0.8], [0.15, 0.95], [0.15, 2.25], [0.19, 2.36], [0.15, 2.44], [0.16, 2.58], [0.25, 2.72], [0.33, 2.86], [0.33, 2.9]];
+      const balG = (sc = 1, hs = 1, seg = 12) => new T.LatheGeometry(balP.map(([a, b]) => new T.Vector2(a * sc, b * hs)), seg);
+      for (const s of [-1, 1]) for (const z of CZS) { const x = s * CXL;
+        rbox(IN.sandD, 0.7, 0.1, 0.7, x, 0.05, z); rg(IN.sand, balG(1, 1), x, 0.1, z);
+        rg(IN.marble, new T.CylinderGeometry(0.205, 0.205, 0.05, 12), x, 1.15, z); rbox(IN.sandD, 0.76, 0.1, 0.76, x, CY + 0.05, z);
+        both([x - 0.36, x + 0.36, z - 0.36, z + 0.36]); }
+      const archP = (x, z, ry, span, t = 0.34) => { const hw = Math.max(0.6, span - 0.62), hh = Math.min(ah - 0.3, hw * 0.62 + 0.25);
+        rg(IN.sand, archWall(span, ah, t, [{ cx: 0, w: hw, s: 0.14, h: hh }]), x, CY + 0.1, z, ry);
+        rg(IN.marble, archRing(hw + 0.14, 0.14, hh + 0.09, hw, 0.14, hh, t + 0.02), x, CY + 0.104, z, ry); };
+      { const zs = [D / 2, ...CZS, -D / 2]; for (const s of [-1, 1]) for (let k = 0; k < zs.length - 1; k++) archP(s * CXL, (zs[k] + zs[k + 1]) / 2, Math.PI / 2, zs[k] - zs[k + 1]); }
+      for (const z of CZS) { archP(0, z, 0, CXL * 2, 0.3); for (const s of [-1, 1]) archP(s * (CXL + W / 2) / 2, z, 0, W / 2 - CXL, 0.3); }
+      // 천장: 석회 판 + 칸마다 놋 꽃 장식
       { const c = new T.PlaneGeometry(W, D); c.rotateX(Math.PI / 2); rg(IN.lime, c, 0, H, 0);
-        for (const x of [-W / 6, W / 6]) rbox(IN.sandD, 0.3, 0.26, D, x, H - 0.13, 0); for (const z of [-D / 6, D / 6]) rbox(IN.sandD, W, 0.26, 0.3, 0, H - 0.13, z);
-        for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) { const x = i * W / 3, z = j * D / 3; rbox(IN.marble, W / 3 - 0.7, 0.03, D / 3 - 0.7, x, H - 0.02, z); rg(IN.brass, new T.CircleGeometry(0.16, 16).rotateX(Math.PI / 2), x, H - 0.04, z); } }
-      // 붉은 사암 기둥 4 (받침 · 팔각 몸 · 까치발 주두) + 뾰족 아치 열 (기둥 사이 · 기둥 → 옆벽)
-      const cols = [[-4.4, -1.6], [4.4, -1.6], [-4.4, 2.4], [4.4, 2.4]], CY = 3.2;
-      for (const [x, z] of cols) {
-        rbox(IN.sandD, 0.8, 0.32, 0.8, x, 0.16, z); rbox(IN.marble, 0.66, 0.05, 0.66, x, 0.345, z);
-        rg(IN.sand, new T.CylinderGeometry(0.25, 0.28, CY - 0.62, 8), x, 0.37 + (CY - 0.62) / 2, z);
-        for (const yy of [0.9, CY - 0.55]) rg(IN.marble, new T.CylinderGeometry(0.29, 0.29, 0.06, 8), x, yy, z);
-        rg(IN.sandD, new T.CylinderGeometry(0.42, 0.28, 0.25, 8), x, CY - 0.125, z); rbox(IN.sandD, 0.9, 0.1, 0.9, x, CY + 0.05, z);
-        r.rects.push([x - 0.45, x + 0.45, z - 0.45, z + 0.45]);
-      }
-      const ah = H - CY - 0.1; // 아치 판 높이 (CY+0.1 ~ 천장)
-      const arcade = (x, z, ry, span, hw, ho) => { rg(IN.sand, archWall(span, ah, 0.36, [{ cx: ho || 0, w: hw, s: 0.12, h: Math.min(ah - 0.32, hw * 0.62) }]), x, CY + 0.1, z, ry);
-        rg(IN.marble, archRing(hw + 0.16, 0.12, Math.min(ah - 0.32, hw * 0.62) + 0.1, hw, 0.12, Math.min(ah - 0.32, hw * 0.62), 0.38), x + Math.cos(ry) * (ho || 0), CY + 0.1, z - Math.sin(ry) * (ho || 0), ry); };
-      // v7: 아치 판끼리 같은 면으로 겹치지 않게 (가운데 판 끝 = 기둥 중심, 옆 판은 가운데 판 안에 3cm만 묻힘, 벽 쪽 판은 기둥 중심 → 벽)
-      for (const z of [-1.6, 2.4]) arcade(0, z, 0, 8.8, 7.9); // 가운데 큰 아치 (카운터를 액자처럼)
-      for (const s of [-1, 1]) arcade(s * 4.4, 0.4, Math.PI / 2, 3.7, 3.0); // 기둥 사이 옆 아치
-      for (const s of [-1, 1]) for (const z of [-1.6, 2.4]) arcade(s * 5.7, z, 0, 2.6, 1.9, s * 0.09); // 기둥 → 옆벽 아치
-      // 옆벽: 붉은 사암 잘리 창 2 (노을빛) + 사이 감실 (디야)
-      for (const s of [-1, 1]) { const wx = s * W / 2, ry = s > 0 ? -Math.PI / 2 : Math.PI / 2, uz = (z) => s * z;
-        jaliWinR(wx, 0, ry, uz(-0.3), 1.0, 1.3, 1.45, 2.3); jaliWinR(wx, 0, ry, uz(3.6), 1.0, 1.3, 1.45, 2.3); nicheR(wx, 0, ry, uz(1.5), 1.35, 'diya', 0.6, 0.75, 1.15); nicheR(wx, 0, ry, uz(-3.3), 1.35, 'pot', 0.6, 0.75, 1.15); }
+        const zm = [4.18, 2.0, -0.2, -2.4, -4.38]; for (const x of [-5.0, 0, 5.0]) for (const z of zm) { rg(IN.brass, new T.CircleGeometry(0.2, 16).rotateX(Math.PI / 2), x, H - 0.02, z); rg(IN.marble, new T.RingGeometry(0.24, 0.34, 16).rotateX(Math.PI / 2), x, H - 0.02, z); } }
+      // 가운데 통로: 흰 대리석 판 + 양 가장자리 상감 띠 + 상감 마름모 3 + 입구 랑골리
+      const Z0 = D / 2 - 0.25, ZD = -2.48, AX = 1.1;
+      { const L = Z0 - ZD, zc = (Z0 + ZD) / 2;
+        { const g = new T.PlaneGeometry(AX * 2, L); uvk(g, 1 / 1.4, [[AX * 2, L]]); g.rotateX(-Math.PI / 2); rg(IN.marble, g, 0, 0.012, zc); }
+        for (const s of [-1, 1]) { const b = new T.PlaneGeometry(0.16, L); uvk(b, 1 / 0.5, [[0.16, L]]); b.rotateX(-Math.PI / 2); rg(IN.inlay, b, s * (AX - 0.12), 0.022, zc); }
+        for (const z of [zc - L * 0.28, zc + L * 0.05]) { const p = new T.PlaneGeometry(0.72, 0.72); p.rotateZ(Math.PI / 4); p.rotateX(-Math.PI / 2); rg(IN.sandD, p, 0, 0.022, z); rg(IN.brass, new T.CircleGeometry(0.09, 16).rotateX(-Math.PI / 2), 0, 0.028, z); }
+        { const g = new T.PlaneGeometry(1.15, 1.15); g.rotateX(-Math.PI / 2); rg(IN.rang, g, 0, 0.03, D / 2 - 1.0); } }
+      // 물길: 대리석 턱 + 얕은 물 + 양 끝 대리석 수반(놋 물꼭지) — 통로 옆으로만, 건너지 않게
+      { const CX = 1.5, CZ1 = 3.5, CZ0 = -1.6, L = CZ1 - CZ0, zc = (CZ1 + CZ0) / 2;
+        const bowl = new T.LatheGeometry([[0, 0], [0.3, 0], [0.34, 0.06], [0.34, 0.22], [0.29, 0.22], [0.29, 0.13], [0, 0.13]].map(([a, b]) => new T.Vector2(a, b)), 18);
+        for (const s of [-1, 1]) { const x = s * CX;
+          for (const e of [-1, 1]) rbox(IN.marble, 0.1, 0.16, L, x + e * 0.2, 0.08, zc);
+          for (const zz of [CZ0, CZ1]) rbox(IN.marble, 0.52, 0.17, 0.12, x, 0.085, zz);
+          { const p = new T.PlaneGeometry(0.3, L - 0.1); p.rotateX(-Math.PI / 2); rg(waterM, p, x, 0.1, zc); }
+          for (const zz of [CZ0 - 0.42, CZ1 + 0.42]) { rg(IN.marble, bowl.clone(), x, 0, zz); rg(waterM, new T.CircleGeometry(0.29, 18).rotateX(-Math.PI / 2), x, 0.18, zz); rcyl(IN.brass, 0.03, 0.05, 0.12, x, 0.13, zz, 8); rg(IN.brass, new T.SphereGeometry(0.035, 8, 6), x, 0.27, zz); }
+          r.rects.push([x - 0.3, x + 0.3, CZ0 - 0.8, CZ1 + 0.8]); } }
+      // 접견 단: 흰 대리석 단 + 앞면 상감 띠 + 계단 2 / 가는 대리석 기둥 4 + 상인방 + 둥근 방갈라 지붕(놋 마루 · 꼭지) / 낮은 조각 티크 접견 책상 / 뒤 가디 방석 · 원통 쿠션
+      const PZ1 = -3.2, PH = 0.48, PW = 5.2, PZc = (PZ1 - D / 2) / 2, PDp = -PZ1 - D / 2 + 0.0;
+      { rbox(IN.marble, PW, PH, D / 2 + PZ1, 0, PH / 2, PZc, 0, 1 / 1.4);
+        rbox(IN.inlay, PW, 0.12, 0.02, 0, PH - 0.1, PZ1 + 0.01, 0, 1 / 0.5);
+        rbox(IN.marble, 2.8, 0.32, 0.36, 0, 0.16, PZ1 + 0.18, 0, 1 / 1.4); rbox(IN.marble, 2.8, 0.16, 0.36, 0, 0.08, PZ1 + 0.54, 0, 1 / 1.4);
+        for (const yy of [0.32, 0.16]) rbox(IN.brass, 2.82, 0.012, 0.02, 0, yy - 0.004, PZ1 + (yy > 0.2 ? 0.36 : 0.72) + 0.006);
+        r.rects.push([-PW / 2, PW / 2, -D / 2, PZ1 + 0.72]); void PDp; }
+      { const bz = -4.2, ys = PH, ch = 2.35, top = ys + ch;
+        for (const sx of [-1, 1]) for (const dz of [-0.65, 0.65]) { rg(IN.marble, balG(0.55, ch / 2.9, 10), sx * 1.3, ys, bz + dz); r.camRects.push([sx * 1.3 - 0.22, sx * 1.3 + 0.22, bz + dz - 0.22, bz + dz + 0.22]); }
+        rbox(IN.marble, 2.95, 0.16, 1.7, 0, top + 0.08, bz); rbox(IN.brass, 2.97, 0.03, 1.72, 0, top + 0.08, bz);
+        { const g = new T.CylinderGeometry(0.85, 0.85, 2.95, 20, 1, false, 0, Math.PI); g.rotateZ(Math.PI / 2); g.scale(1, 0.62, 1); rg(IN.marble, g, 0, top + 0.16, bz); }
+        { const g = new T.CylinderGeometry(0.03, 0.03, 2.97, 8); g.rotateZ(Math.PI / 2); rg(IN.brass, g, 0, top + 0.16 + 0.85 * 0.62, bz); }
+        for (const x of [-1.38, 0, 1.38]) rg(IN.brass, onionGeo(0.09, 0.24, 10, 0.85), x, top + 0.16 + 0.85 * 0.62 * (x ? 0.2 : 1) + (x ? 0 : 0.02), bz + (x ? 0.0 : 0));
+        lanternR(0, top - 0.02, bz, 0.7, 0);
+        // 낮은 접견 책상
+        const dz = -3.72; rbox(IN.teak, 1.9, 0.42, 0.56, 0, ys + 0.27, dz); for (const ex of [-1, 1]) for (const ez of [-1, 1]) rbox(IN.teakD, 0.1, 0.06, 0.1, ex * 0.88, ys + 0.03, dz + ez * 0.22);
+        rbox(IN.brass, 2.02, 0.02, 0.68, 0, ys + 0.47, dz); rbox(IN.marble, 2.0, 0.05, 0.66, 0, ys + 0.505, dz, 0, 1 / 1.4);
+        for (let q = 0; q < 3; q++) rg(IN.teakD, archSolid(0.46, 0.16, 0.32, 0.02), -0.6 + q * 0.6, ys + 0.09, dz + 0.29);
+        { const y1 = ys + 0.53; rcyl(IN.brass, 0.08, 0.1, 0.03, -0.7, y1, dz, 12); rcyl(IN.brass, 0.014, 0.02, 0.26, -0.7, y1 + 0.03, dz, 8); rcyl(IN.brass, 0.08, 0.04, 0.03, -0.7, y1 + 0.29, dz, 12); diyaR(-0.7, y1 + 0.32, dz, 1.2);
+          rg(IN.brass, potG(0.8), 0.65, y1, dz); for (let k = 0; k < 8; k++) { const a = k * 2.4, rr = k ? 0.06 : 0; rg(IN.marigold, new T.SphereGeometry(0.04, 8, 6), 0.65 + Math.cos(a) * rr, y1 + 0.29 + (k ? 0 : 0.03), dz + Math.sin(a) * rr); }
+          rbox(IN.cloth, 0.36, 0.03, 0.26, 0.05, y1 + 0.015, dz + 0.04); rbox(IN.red, 0.37, 0.01, 0.27, 0.05, y1 + 0.035, dz + 0.04); }
+        // 직원 뒤 가디 방석 + 원통 쿠션
+        rbox(IN.cloth, 2.3, 0.12, 0.6, 0, ys + 0.06, -4.85); rbox(IN.block, 2.28, 0.01, 0.58, 0, ys + 0.125, -4.85, 0, 1 / 0.9);
+        { const c = new T.CylinderGeometry(0.13, 0.13, 2.0, 14); c.rotateZ(Math.PI / 2); rg(IN.red, c, 0, ys + 0.26, -5.08); }
+        staffAt('desk', 0x3a6fb0, 0, -4.32, TXT.deskStaff, PH);
+        hit(G, 'desk', PW, 2.6, 2.7, 0, 1.3, -3.85); }
+      // 뒷벽: 흰 대리석 피슈타크 (상감 테 · 뾰족 아치) + 노을빛 잘리 판 · 현판 · 감실
+      { const zb = -D / 2; rg(IN.jali, archSolid(4.0, 1.25, 2.2, 0.02), 0, 1.45, zb + 0.03);
+        rg(IN.marble, archRing(4.5, 1.25, 2.45, 4.0, 1.25, 2.2, 0.12), 0, 1.45, zb + 0.07);
+        for (const [w, h, x, y] of [[5.3, 0.16, 0, 4.0], [0.16, 2.6, -2.57, 2.62], [0.16, 2.6, 2.57, 2.62]]) rbox(IN.inlay, w, h, 0.1, x, y, zb + 0.06, 0, 1 / 0.5);
+        plaque(G, TXT.desk, 0, 4.42, -D / 2 + 0.16, 0, 2.6, { w: 1024, h: 260, bg: '#6a2a1a' }); }
+      for (const u of [-5.6, 5.6]) nicheR(0, -D / 2, 0, u, 1.35, 'pot', 0.6, 0.75, 1.15);
+      // 옆 칸: 벽 아치 안 낮은 대리석 벤치(대기) + 방석 · 원통 쿠션 · 작은 쿠션 / 위 잘리 창 / 안쪽 칸 놋 항아리 단
+      for (const s of [-1, 1]) { const wx = s * W / 2, ry = s > 0 ? -Math.PI / 2 : Math.PI / 2, uz = (z) => s * z, ix = -s;
+        for (const zc of [2.0, -0.2]) { const x = wx + ix * 0.33;
+          { const c = Math.cos(ry), sn = Math.sin(ry), u = uz(zc), ax = wx + c * u, az = 0 - sn * u, nx = sn, nz = c;
+            rg(IN.sandD, archSolid(2.0, 1.15, 2.05, 0.02), ax + nx * 0.075, 0.42, az + nz * 0.075, ry);
+            rg(IN.marble, archRing(2.3, 1.15, 2.25, 2.0, 1.15, 2.05, 0.08), ax + nx * 0.1, 0.42, az + nz * 0.1, ry); }
+          rbox(IN.marble, 0.6, 0.42, 1.86, x, 0.21, zc, 0, 1 / 1.2);
+          for (const dz of [-0.6, 0, 0.6]) rg(IN.sandD, archSolid(0.42, 0.1, 0.28, 0.02), x + ix * 0.31, 0.07, zc + dz, ry);
+          rbox(IN.cloth, 0.56, 0.1, 1.8, x, 0.47, zc); rbox(IN.block, 0.54, 0.01, 1.78, x, 0.525, zc, 0, 1 / 0.9);
+          { const c = new T.CylinderGeometry(0.12, 0.12, 1.6, 14); c.rotateX(Math.PI / 2); rg(IN.red, c, x - ix * 0.17, 0.65, zc); }
+          for (const dz of [-0.5, 0.5]) rbox(IN.indigo, 0.12, 0.36, 0.38, x - ix * 0.23, 0.72, zc + dz);
+          r.rects.push([Math.min(x - 0.34, x + 0.34), Math.max(x - 0.34, x + 0.34), zc - 0.98, zc + 0.98]);
+          jaliWinR(wx, 0, ry, uz(zc), 2.78, 0.9, 0.55, 1.15); }
+        { const x = s * 5.5, z = -4.45; rcyl(IN.sandD, 0.38, 0.42, 0.16, x, 0, z, 8); rg(IN.brass, potG(2.5), x, 0.16, z);
+          for (let k = 0; k < 14; k++) { const a = k * 2.4, rr = 0.06 + (k % 4) * 0.05; rg(k % 5 === 4 ? IN.mleaf : IN.marigold, new T.SphereGeometry(0.07, 8, 6), x + Math.cos(a) * rr, 0.16 + 0.85 + 0.06 - rr * 0.5, z + Math.sin(a) * rr); }
+          r.rects.push([x - 0.5, x + 0.5, z - 0.5, z + 0.5]);
+          jaliWinR(wx, 0, ry, uz(-4.4), 2.78, 0.9, 0.55, 1.15); }
+        // 문 쪽 칸: 놋 등잔대(디프스탐브: 받침 · 기둥 · 등잔 4단)
+        { const x = s * 4.9, z = 4.25; rcyl(IN.brass, 0.3, 0.34, 0.08, x, 0, z, 16); rcyl(IN.brass, 0.05, 0.07, 1.5, x, 0.08, z, 10);
+          for (let k = 0; k < 4; k++) { const y = 0.45 + k * 0.33, rr = 0.3 - k * 0.06; rcyl(IN.brass, rr, rr * 0.8, 0.03, x, y, z, 16); const n = 8 - k * 2; for (let q = 0; q < n; q++) { const a = (q / n) * Math.PI * 2; diyaR(x + Math.cos(a) * (rr - 0.05), y + 0.03, z + Math.sin(a) * (rr - 0.05), 0.8); } }
+          rg(IN.brass, onionGeo(0.08, 0.2, 10, 0.85), x, 1.58, z);
+          both([x - 0.38, x + 0.38, z - 0.38, z + 0.38]); } }
       // 앞벽: 조각 티크 문 + 금잔화 화환 + 양옆 감실
       doorR(D / 2); toranR(G, 0, 3.22, D / 2 - 0.2, 2.2);
-      for (const u of [-3.2, -2.1, 2.1, 3.2]) nicheR(0, D / 2, Math.PI, u, 1.3, Math.abs(u) > 3 ? 'pot' : 'diya', 0.6, 0.75, 1.15);
+      for (const u of [-2.1, 2.1]) nicheR(0, D / 2, Math.PI, u, 1.3, 'diya', 0.6, 0.75, 1.15);
       hit(G, 'exit', 1.6, 2.8, 0.5, 0, 1.4, D / 2 - 0.3);
-      // 조각 티크 카운터 (가운데 + 비스듬한 양 날개): 받침 + 아치 조각 판(손님 쪽) + 놋 띠 + 흰 대리석 윗판 + 상감 띠
-      { const cz = -D / 2 + 2.3;
-        const seg = (x, z, ry, w) => { rbT = { ox: x, oz: z, ry };
-          rbox(IN.teakD, w + 0.04, 0.1, 0.74, 0, 0.05, 0); rbox(IN.teak, w, 0.9, 0.7, 0, 0.55, 0);
-          const np = Math.max(2, Math.round(w / 0.55)); for (let q = 0; q < np; q++) { const px = -w / 2 + (q + 0.5) * w / np; rg(IN.teakD, archSolid(w / np - 0.12, 0.38, 0.66, 0.03), px, 0.16, 0.36); rg(IN.brass, new T.SphereGeometry(0.025, 8, 6), px, 0.92, 0.37); }
-          rbox(IN.inlay, w + 0.02, 0.06, 0.02, 0, 0.94, 0.36, 0, 1 / 0.5);
-          rbox(IN.brass, w + 0.06, 0.04, 0.76, 0, 1.02, 0); rbox(IN.marble, w + 0.14, 0.06, 0.86, 0, 1.07, 0.02, 0, 1 / 1.4);
-          rbT = null; };
-        seg(0, cz, 0, 3.2); seg(-2.35, cz + 0.45, 0.5, 1.7); seg(2.35, cz + 0.45, -0.5, 1.7);
-        r.rects.push([-3.3, 3.3, cz - 0.6, cz + 1.0]);
-        // 카운터 위: 놋 디야 받침 2 + 금잔화 놋 항아리 + 놋 종 모양 등불
-        for (const sx of [-1, 1]) { const x = sx * 1.2; rcyl(IN.brass, 0.1, 0.12, 0.04, x, 1.1, cz, 12); rcyl(IN.brass, 0.018, 0.026, 0.34, x, 1.14, cz, 8); rcyl(IN.brass, 0.1, 0.05, 0.04, x, 1.48, cz, 12); diyaR(x, 1.52, cz, 1.4); }
-        { const vx = 0.45, vz = cz + 0.05; rg(IN.brass, potG(0.9), vx, 1.1, vz); for (let k = 0; k < 9; k++) { const a = k * 2.4, rr = k ? 0.07 : 0; rg(IN.marigold, new T.SphereGeometry(0.045, 8, 6), vx + Math.cos(a) * rr, 1.43 + (k ? 0 : 0.03), vz + Math.sin(a) * rr); } }
-        hit(G, 'desk', 6.6, 2.4, 2.8, 0, 1.2, cz - 0.3);
-        rbox(IN.teakD, 6.4, 0.3, 1.5, 0, 0.15, -D / 2 + 1.1); rbox(IN.dhur, 6.2, 0.01, 1.3, 0, 0.305, -D / 2 + 1.1);
-        staffAt('desk', 0x3a6fb0, 0, -D / 2 + 1.35, TXT.deskStaff, 0.3);
-        // 뒷벽: 흰 대리석 피슈타크 (상감 테 · 뾰족 아치) + 노을빛 잘리 판
-        { const zb = -D / 2; rg(IN.jali, archSolid(4.0, 1.25, 2.2, 0.02), 0, 1.45, zb + 0.03);
-          rg(IN.marble, archRing(4.5, 1.25, 2.45, 4.0, 1.25, 2.2, 0.12), 0, 1.45, zb + 0.07);
-          for (const [w, h, x, y] of [[5.3, 0.16, 0, 4.0], [5.3, 0.16, 0, 1.4], [0.16, 2.76, -2.57, 2.7], [0.16, 2.76, 2.57, 2.7]]) rbox(IN.inlay, w, h, 0.1, x, y, zb + 0.06, 0, 1 / 0.5);
-          for (const sx of [-1, 1]) rg(IN.marble, new T.CircleGeometry(0.2, 16), sx * 2.0, 3.6, zb + 0.13); }
-        plaque(G, TXT.desk, 0, 4.42, -D / 2 + 0.16, 0, 2.6, { w: 1024, h: 260, bg: '#6a2a1a' });
-        for (const u of [-3.6, 3.6]) nicheR(0, -D / 2, 0, u, 2.0, 'diya', 0.6, 0.75, 1.15);
-        for (const u of [-5.6, 5.6]) nicheR(0, -D / 2, 0, u, 1.35, 'pot', 0.6, 0.75, 1.15);
-      }
-      // 놋 등불 묶음 (가운데) + 아치 아래 등불
-      { const cz = 0.4; lanternR(0, H - 0.62, cz, 1.6, 0.6);
-        for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; lanternR(Math.cos(a) * 0.95, H - 0.5 - (k % 2) * 0.25, cz + Math.sin(a) * 0.95, 0.85, 0.5 + (k % 2) * 0.25); }
-        light(G, 0xffd6a0, 70, 16, 0, H - 1.9, cz); }
-      for (const s of [-1, 1]) for (const z of [-1.6, 2.4]) lanternR(s * 5.75, H - 1.35, z, 0.85, 0.9);
-      // 금잔화 놋 항아리 (예전 야자 자리)
-      for (const [x, z] of [[-W / 2 + 0.8, -D / 2 + 0.9], [W / 2 - 0.8, -D / 2 + 0.9], [-5.6, 4.4], [5.6, 4.4], [-3.4, -D / 2 + 0.8], [3.4, -D / 2 + 0.8]]) {
-        rcyl(IN.sandD, 0.36, 0.4, 0.14, x, 0, z, 8); rg(IN.brass, potG(2.6), x, 0.14, z);
-        for (let k = 0; k < 14; k++) { const a = k * 2.4, rr = 0.06 + (k % 4) * 0.055; rg(k % 5 === 4 ? IN.mleaf : IN.marigold, new T.SphereGeometry(0.075, 8, 6), x + Math.cos(a) * rr, 0.14 + 0.86 + 0.08 - rr * 0.5, z + Math.sin(a) * rr); }
-        r.rects.push([x - 0.5, x + 0.5, z - 0.5, z + 0.5]); }
-      // 타키트 (낮은 나무 디반) + 가디 방석 · 원통 쿠션 · 블록프린트 덮개 / 옆 놋 쟁반 탁자 + 디야
-      for (const s of [-1, 1]) { const x = s * (W / 2 - 1.0), z = 1.4;
-        rbT = { ox: x, oz: z, ry: -s * Math.PI / 2 };
-        rbox(IN.teak, 2.2, 0.36, 0.95, 0, 0.18, 0); for (const ex of [-1, 1]) for (const ez of [-1, 1]) rbox(IN.teakD, 0.12, 0.08, 0.12, ex * 1.04, 0.04, ez * 0.41);
-        for (let q = 0; q < 4; q++) rg(IN.teakD, archSolid(0.42, 0.12, 0.24, 0.02), -0.81 + q * 0.54, 0.06, 0.48);
-        rbox(IN.cloth, 2.1, 0.14, 0.86, 0, 0.43, 0); rbox(IN.block, 2.08, 0.012, 0.84, 0, 0.506, 0, 0, 1 / 0.9);
-        { const c = new T.CylinderGeometry(0.15, 0.15, 1.9, 14); c.rotateZ(Math.PI / 2); rg(IN.red, c, 0, 0.66, -0.3); }
-        for (const e of [-1, 1]) rbox(IN.indigo, 0.46, 0.4, 0.14, e * 0.55, 0.72, -0.4);
-        rbT = null;
-        r.rects.push([x - 0.55, x + 0.55, z - 1.15, z + 1.15]);
-        const tz = z + 1.6; rcyl(IN.teakD, 0.22, 0.24, 0.42, x, 0, tz, 8); rcyl(IN.brass, 0.34, 0.32, 0.03, x, 0.42, tz, 24); rg(IN.brass, potG(0.8), x + 0.1, 0.45, tz - 0.05); diyaR(x - 0.12, 0.45, tz + 0.1, 1.3);
-        r.rects.push([x - 0.35, x + 0.35, tz - 0.35, tz + 0.35]); }
+      // 놋 등불 줄: 통로 위 큰 등 2 + 세로 아치 밑 6
+      for (const z of [2.0, -0.2]) lanternR(0, H - 0.95, z, 1.3, 0.7);
+      for (const s of [-1, 1]) for (const z of [2.0, -0.2, -2.4]) lanternR(s * CXL, 3.85, z, 0.75, 0.35);
       rbFlush(G);
-      light(G, 0xffd6a0, 26, 9, 0, 2.6, -D / 2 + 1.2);
-      light(G, 0xffd6a0, 18, 9, 0, 2.4, D / 2 - 1.6);
+      light(G, 0xffd6a0, 62, 15, 0, H - 1.7, 0.8);
+      light(G, 0xffd6a0, 30, 8, 0, 2.7, -3.3);
+      light(G, 0xffd6a0, 16, 9, 0, 2.4, D / 2 - 1.6);
       G.add(new T.HemisphereLight(0xfff0dc, 0x5a3a26, 1.25));
     }
 
-    // ========== 추억 공방 (인도식 공방: 사프란 · 테라코타 석회 회벽 + 흰 대리석 징두리 · 뾰족 아치 감실(놋 항아리 · 디야) · 피에트라 두라 꽃 덩굴 띠 · 붉은 사암 잘리 창 · 티크 들보 천장 + 놋 등불 · 대리석 상감 바닥 + 다리 · 랑골리 · 조각 티크 진열장) ==========
+    // ========== v10 추억 공방 = 인도 장인 공방 · 하벨리 안뜰 배치 (2026-12-14 태현님 요청: 가구 배치 자체를 싱가포르와 다르게) ==========
+    // 가운데 = 비운 바닥 + 큰 다리 위 좌식 작업 자리(가디 방석 · 원통 쿠션 · 낮은 조각 티크 책상, 직원은 책상 뒤) · 위 천 차양(샤미아나) + 큰 놋 등불
+    // 진열 49 = 뒷벽 아치 감실(타크) 2줄 × 7 = 14 · 양옆 벽 조각 티크 계단 선반 3단 × 5 × 2 = 30 · 앞벽 문 옆 감실 4 · 작업 책상 위 1 (만든 장난감만 보임 — refreshShowcase 그대로)
+    // 구석: 앞 왼쪽 그네 의자(줄라) · 뒤 왼쪽 놋 물항아리 단 · 뒤 오른쪽 직조 틀 + 실 바구니 · 앞 오른쪽 염색 천 걸이 + 염색 항아리 · 왼쪽 벽 위 자로카(돌출 발코니 창)
     { const r = ROOMS.shop, G = new T.Group(); G.position.set(r.cx, ROOM_Y, r.cz); roomRoot.add(G); r.G = G; const { W, D, H } = r;
-      rbT = null;
-      // 바닥: 대리석 상감 + 가운데 다리 (문 → 작업대) + 입구 랑골리
+      rbT = null; r.camRects = []; r.spot = { door: [0, 1.9], counter: [0, -0.3] };
+      const both = (q) => { r.rects.push(q); r.camRects.push(q); };
+      const slot = (x, y, z, max, ry) => showSlots.push({ x: r.cx + x, y: ROOM_Y + y, z: r.cz + z, max, ry });
       { const g = new T.BoxGeometry(W, 0.04, D); uvk(g, 1 / 1.3, [[D, 0.04], [D, 0.04], [W, D], [W, D], [W, 0.04], [W, 0.04]]); rg(IN.floor, g, 0, -0.02, 0); }
-      { const g = new T.PlaneGeometry(3.0, 4.4); g.rotateX(-Math.PI / 2); rg(IN.dhur, g, 0, 0.012, 1.75); }
+      { const g = new T.PlaneGeometry(4.2, 6.0); g.rotateX(-Math.PI / 2); g.rotateY(Math.PI / 2); rg(IN.dhur, g, 0, 0.012, -1.0); }
       { const g = new T.PlaneGeometry(1.25, 1.25); g.rotateX(-Math.PI / 2); rg(IN.rang, g, 0, 0.014, 4.75); }
       // 벽: 앞뒤 사프란 · 옆 테라코타 / 흰 대리석 징두리 + 사암 갓 / 위 피에트라 두라 꽃 덩굴 띠 + 석회 몰딩 2줄 / 코니스
       for (const [w, x, z, ry, wm] of [[W, 0, -D / 2, 0, IN.saffron], [W, 0, D / 2, Math.PI, IN.saffron], [D, -W / 2, 0, Math.PI / 2, IN.terra], [D, W / 2, 0, -Math.PI / 2, IN.terra]]) {
@@ -10275,106 +10303,132 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       { const c = new T.PlaneGeometry(W, D); c.rotateX(Math.PI / 2); rg(IN.teakD, c, 0, H, 0);
         for (let k = -3; k <= 3; k++) rbox(IN.teak, 0.22, 0.26, D, k * (W / 7), H - 0.13, 0);
         for (const z of [-D / 4, D / 4]) rbox(IN.teak, W, 0.2, 0.18, 0, H - 0.1, z);
-        for (let k = -3; k <= 3; k++) for (const z of [-D / 4, D / 4]) rcyl(IN.brass, 0.12, 0.12, 0.03, k * (W / 7), H - 0.3, z, 12);
-        for (let k = -3; k < 3; k++) for (const z of [-D * 3 / 8, 0, D * 3 / 8]) { const x = (k + 0.5) * (W / 7); rbox(IN.teakD, W / 7 - 0.6, 0.04, 0.9, x, H - 0.03, z); rg(IN.brass, new T.CircleGeometry(0.1, 12).rotateX(Math.PI / 2), x, H - 0.055, z); } }
-      // 옆벽: 잘리 창 + 감실 2 (디야 · 놋 항아리) / 뒷벽 양 끝 감실 / 앞벽 문 양옆 감실
-      for (const s of [-1, 1]) { const wx = s * W / 2, ry = s > 0 ? -Math.PI / 2 : Math.PI / 2, uz = (z) => s * z; // 옆벽 지역 축: u → z
-        jaliWinR(wx, 0, ry, uz(3.0)); nicheR(wx, 0, ry, uz(1.55), 1.25, 'diya'); nicheR(wx, 0, ry, uz(4.45), 1.25, 'pot'); }
-      for (const u of [-6.4, -5.3, 5.3, 6.4]) nicheR(0, -D / 2, 0, u, 1.25, Math.abs(u) > 6 ? 'diya' : 'pot');
-      for (const u of [-3.7, -2.4, 2.4, 3.7]) nicheR(0, D / 2, Math.PI, u, 1.25, Math.abs(u) > 3 ? 'pot' : 'diya');
-      // 앞벽 문 + 문 위 금잔화 화환
+        for (let k = -3; k <= 3; k++) for (const z of [-D / 4, D / 4]) rcyl(IN.brass, 0.12, 0.12, 0.03, k * (W / 7), H - 0.3, z, 12); }
+      // 뒷벽 감실 벽(타크): 흰 대리석 받침 + 석회 벽 판(아치 구멍 2줄 × 7) + 붉은 사암 아치 테 · 턱 + 붉은 천 + 사암 코니스 · 놋 항아리
+      { const NW = 8.6, NT = 0.42, NZ = -D / 2 + NT / 2, NY0 = 0.9, NH = 2.75, xs = [-3.6, -2.4, -1.2, 0, 1.2, 2.4, 3.6], fz = NZ + NT / 2;
+        rbox(IN.marble, NW, NY0, NT, 0, NY0 / 2, NZ, 0, 1 / 1.4);
+        const holes = []; for (const x of xs) { holes.push({ cx: x, w: 0.74, s: 0.5, h: 1.0 }); holes.push({ cx: x, w: 0.74, s: 0.5, h: 1.0, y0: 1.3 }); }
+        rg(IN.lime, archWall(NW, NH, NT, holes), 0, NY0, NZ);
+        rbox(IN.sandD, NW + 0.16, 0.12, NT + 0.14, 0, NY0 + NH + 0.06, NZ + 0.07);
+        rbox(IN.inlay, NW, 0.22, 0.02, 0, NY0 + NH - 0.2, fz + 0.01, 0, 1 / 0.66);
+        for (const x of xs) for (const y0 of [NY0, NY0 + 1.3]) {
+          rplane(IN.niche, 0.8, 1.06, x, y0 + 0.53, -D / 2 + 0.1, 0);
+          rg(IN.sandD, archRing(0.94, 0.5, 1.12, 0.74, 0.5, 1.0, 0.03), x, y0, fz + 0.012, 0);
+          rbox(IN.sandD, 0.9, 0.05, 0.1, x, y0 - 0.025, fz + 0.05);
+          rbox(IN.red, 0.66, 0.012, 0.28, x, y0 + 0.006, NZ - 0.02);
+          slot(x, y0 + 0.012, NZ - 0.02, 0.55, 0); }
+        for (const x of [-3.9, -2.6, 2.6, 3.9]) rg(IN.brass, potG(Math.abs(x) > 3 ? 1.0 : 1.25), x, NY0 + NH + 0.12, NZ + 0.02);
+        both([-NW / 2 - 0.08, NW / 2 + 0.08, -D / 2, -D / 2 + NT + 0.1]);
+        plaque(G, TXT.shop, 0, 4.2, -D / 2 + 0.08, 0, 2.4, { w: 1024, h: 260, bg: '#6a2a1a' }); }
+      // 양옆 벽: 조각 티크 계단 선반 3단(단마다 붉은 천 · 놋 코 · 아치 조각 판) + 위 블록프린트 걸개 + 작은 처마(차자)
+      const ZC = -0.6, SL = 4.8, TIERS = [[0, 0.5, 1.3], [0.5, 0.95, 0.9], [0.95, 1.4, 0.5]];
+      for (const s of [-1, 1]) { const wx = s * W / 2, ry = s > 0 ? -Math.PI / 2 : Math.PI / 2, ix = -s;
+        TIERS.forEach(([y0, y1, dep], k) => {
+          rbox(IN.teak, dep, y1 - y0, SL, wx + ix * dep / 2, (y0 + y1) / 2, ZC);
+          for (let q = 0; q < 5; q++) rg(IN.teakD, archSolid(SL / 5 - 0.16, 0.08, (y1 - y0) * 0.72, 0.02), wx + ix * (dep + 0.011), y0 + 0.05, ZC - SL / 2 + (q + 0.5) * SL / 5, ry);
+          rbox(IN.brass, 0.04, 0.03, SL + 0.02, wx + ix * (dep - 0.01), y1 - 0.009, ZC);
+          const inner = k < 2 ? TIERS[k + 1][2] : 0, sx = wx + ix * (dep + inner) / 2, sw = dep - inner - 0.1;
+          rbox(IN.red, sw, 0.012, SL - 0.12, sx, y1 + 0.006, ZC);
+          for (let q = 0; q < 5; q++) slot(sx, y1 + 0.012, ZC - 1.92 + q * 0.96, 0.42, ry); });
+        rplane(IN.block, SL, 1.1, wx + ix * 0.04, 2.08, ZC, ry, 1 / 0.9);
+        for (const yy of [1.52, 2.64]) rbox(IN.brass, 0.04, 0.04, SL + 0.16, wx + ix * 0.07, yy, ZC);
+        rbox(IN.teakD, 0.5, 0.08, SL + 0.3, wx + ix * 0.25, 2.88, ZC);
+        for (let q = 0; q < 5; q++) rbox(IN.teak, 0.1, 0.26, 0.08, wx + ix * 0.1, 2.71, ZC - SL / 2 + 0.2 + q * (SL - 0.4) / 4);
+        r.rects.push([Math.min(wx, wx + ix * 1.36), Math.max(wx, wx + ix * 1.36), ZC - SL / 2 - 0.05, ZC + SL / 2 + 0.05]); // 낮은 선반(1.4m) — 카메라는 위로 지나가도 됨
+        jaliWinR(wx, 0, ry, s * 3.2); }
+      // 왼쪽 벽 위 자로카 (돌출 발코니 창): 까치발 3 · 사암 바닥 · 잘리 난간 · 가는 기둥 2 · 둥근 방갈라 지붕 · 놋 꼭지 · 안쪽 어두운 창
+      { const wx = -W / 2, jy = 3.0, zc = ZC, d0 = 0.78, L = 2.3, hl = L / 2;
+        for (const dz of [-0.85, 0, 0.85]) { rbox(IN.sandD, 0.6, 0.12, 0.14, wx + 0.3, jy - 0.06, zc + dz); rbox(IN.sandD, 0.32, 0.14, 0.14, wx + 0.16, jy - 0.19, zc + dz); rbox(IN.sandD, 0.14, 0.14, 0.14, wx + 0.07, jy - 0.33, zc + dz); }
+        rbox(IN.sand, d0, 0.14, L, wx + d0 / 2, jy + 0.07, zc);
+        rg(IN.jali, new T.PlaneGeometry(L - 0.12, 0.42), wx + d0 - 0.02, jy + 0.35, zc, Math.PI / 2);
+        for (const e of [-1, 1]) rg(IN.jali, new T.PlaneGeometry(d0 - 0.06, 0.42), wx + d0 / 2, jy + 0.35, zc + e * (hl - 0.06), e > 0 ? 0 : Math.PI);
+        rbox(IN.marble, 0.06, 0.05, L, wx + d0 - 0.02, jy + 0.58, zc); for (const e of [-1, 1]) rbox(IN.marble, d0 - 0.04, 0.05, 0.06, wx + d0 / 2, jy + 0.58, zc + e * (hl - 0.06));
+        for (const dz of [-hl + 0.1, -hl / 3, hl / 3, hl - 0.1]) rcyl(IN.sand, 0.045, 0.055, 0.82, wx + d0 - 0.06, jy + 0.14, zc + dz, 8);
+        for (const dz of [-hl * 2 / 3, 0, hl * 2 / 3]) rg(IN.niche, archSolid(0.62, 0.36, 0.76, 0.02), wx + 0.07, jy + 0.14, zc + dz, Math.PI / 2);
+        rbox(IN.sand, 0.9, 0.07, L + 0.16, wx + 0.45, jy + 0.99, zc);
+        { const g = new T.CylinderGeometry(0.44, 0.44, L + 0.16, 18, 1, false, 0, Math.PI); g.rotateZ(Math.PI / 2); g.rotateY(Math.PI / 2); g.scale(1, 0.7, 1); rg(IN.sand, g, wx + 0.45, jy + 1.02, zc); }
+        { const g = new T.CylinderGeometry(0.025, 0.025, L + 0.18, 8); g.rotateX(Math.PI / 2); rg(IN.brass, g, wx + 0.45, jy + 1.02 + 0.44 * 0.7, zc); }
+        for (const e of [-1, 0, 1]) rg(IN.brass, onionGeo(0.06, 0.16, 8, 0.85), wx + 0.45, jy + 1.02 + 0.44 * 0.7 - 0.01, zc + e * hl * 0.85); }
+      // 오른쪽 벽 처마 위 놋 항아리
+      for (const dz of [-1.6, 0, 1.6]) rg(IN.brass, potG(dz ? 1.0 : 1.3), W / 2 - 0.25, 2.92, ZC + dz);
+      // 뒤 왼쪽 구석: 놋 물항아리 단 (붉은 사암 단 + 대리석 판 + 큰 · 중간 · 작은 항아리 + 로타)
+      { const x = -6.0, z = -4.6; rbox(IN.sandD, 2.2, 0.32, 1.3, x, 0.16, z); rbox(IN.marble, 2.26, 0.04, 1.36, x, 0.34, z, 0, 1 / 1.2);
+        rg(IN.brass, potG(2.6), x - 0.6, 0.36, z - 0.1); rg(IN.brass, potG(2.0), x + 0.3, 0.36, z - 0.25); rg(IN.brass, potG(1.4), x + 0.8, 0.36, z + 0.3);
+        rg(IN.brass, new T.SphereGeometry(0.09, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.6).rotateX(Math.PI), x + 0.1, 0.45, z + 0.35);
+        both([x - 1.15, x + 1.15, -D / 2, z + 0.7]); }
+      // 뒤 오른쪽 구석: 직조 틀 (기둥 2 · 들보 · 날실 28 · 짜인 천 · 북) + 앉는 의자 + 실 바구니 2
+      { const x0 = 5.1, x1 = 6.8, z = -4.6, xc = (x0 + x1) / 2;
+        for (const x of [x0, x1]) { rbox(IN.teakD, 0.08, 1.7, 0.08, x, 0.85, z); rbox(IN.teakD, 0.1, 0.06, 0.7, x, 0.03, z); }
+        rbox(IN.teakD, x1 - x0 + 0.16, 0.08, 0.1, xc, 1.66, z); rbox(IN.teak, x1 - x0 + 0.16, 0.1, 0.1, xc, 0.72, z);
+        for (let i = 0; i < 28; i++) rbox(IN.cloth, 0.008, 0.86, 0.008, x0 + 0.15 + i * 0.052, 1.2, z);
+        rbox(IN.block, 1.46, 0.36, 0.012, xc, 0.95, z, 0, 1 / 0.6); rbox(IN.teak, 0.3, 0.03, 0.05, xc - 0.2, 1.16, z + 0.05);
+        rbox(IN.teak, 1.2, 0.06, 0.36, xc, 0.42, z + 0.75); for (const e of [-1, 1]) rbox(IN.teakD, 0.06, 0.39, 0.3, xc + e * 0.5, 0.195, z + 0.75);
+        for (const [bx, bz] of [[4.75, -3.75], [4.75, -4.3]]) { rcyl(IN.teakD, 0.2, 0.16, 0.22, bx, 0, bz, 12); [IN.red, IN.indigo, IN.saffron, IN.cloth].forEach((m, q) => rg(m, new T.SphereGeometry(0.075, 10, 8), bx + Math.cos(q * 1.6) * 0.08, 0.24 + (q % 2) * 0.04, bz + Math.sin(q * 1.6) * 0.08)); }
+        both([4.5, W / 2, -D / 2, -3.45]); }
+      // 앞 왼쪽 구석: 그네 의자 (줄라) — 티크 판 + 조각 치마판 + 낮은 등받이 · 팔걸이 + 방석 · 원통 쿠션 + 천장에서 내려온 놋 사슬 4
+      { const x = -6.3, z = 3.4, sy = 0.55;
+        rbox(IN.teak, 0.62, 0.07, 1.6, x, sy, z); for (let q = 0; q < 3; q++) rg(IN.teakD, archSolid(0.42, 0.06, 0.14, 0.02), x + 0.32, sy - 0.17, z - 0.52 + q * 0.52, Math.PI / 2);
+        rbox(IN.teakD, 0.62, 0.12, 1.6, x, sy - 0.095, z);
+        rbox(IN.teakD, 0.05, 0.35, 1.6, x - 0.29, sy + 0.21, z); for (const e of [-1, 1]) { rbox(IN.teakD, 0.6, 0.2, 0.04, x, sy + 0.135, z + e * 0.78); rg(IN.brass, new T.SphereGeometry(0.03, 8, 6), x + 0.29, sy + 0.25, z + e * 0.78); }
+        rbox(IN.cloth, 0.56, 0.08, 1.5, x + 0.02, sy + 0.075, z); rbox(IN.block, 0.54, 0.01, 1.48, x + 0.02, sy + 0.12, z, 0, 1 / 0.9);
+        { const c = new T.CylinderGeometry(0.11, 0.11, 1.4, 14); c.rotateX(Math.PI / 2); rg(IN.red, c, x - 0.17, sy + 0.24, z); }
+        for (const ex of [-0.27, 0.27]) for (const ez of [-0.76, 0.76]) { rcyl(IN.brass, 0.012, 0.012, H - sy - 0.04, x + ex, sy + 0.04, z + ez, 6); rbox(IN.brass, 0.08, 0.05, 0.08, x + ex, H - 0.3, z + ez); }
+        both([x - 0.4, x + 0.4, z - 0.9, z + 0.9]); }
+      // 앞 오른쪽 구석: 염색 천 걸이 (기둥 2 · 대나무 장대 2 · 붉은 · 쪽빛 · 사프란 · 블록프린트 천) + 염색 항아리 2
+      { const xa = 4.9, xb = 6.9, z = 3.75;
+        for (const x of [xa, xb]) { rbox(IN.teakD, 0.08, 2.1, 0.08, x, 1.05, z); rbox(IN.teakD, 0.1, 0.06, 0.8, x, 0.03, z); }
+        for (const [yy, zz] of [[2.0, z - 0.15], [1.6, z + 0.18]]) { const c = new T.CylinderGeometry(0.03, 0.03, xb - xa + 0.3, 8); c.rotateZ(Math.PI / 2); rg(IN.teak, c, (xa + xb) / 2, yy, zz); }
+        [IN.red, IN.indigo, IN.saffron, IN.block].forEach((m, q) => rbox(m, 0.42, 1.2, 0.012, 5.2 + q * 0.47, 1.4, z - 0.15, 0, m === IN.block ? 1 / 0.6 : 0));
+        [IN.block, IN.red, IN.indigo].forEach((m, q) => rbox(m, 0.42, 0.85, 0.012, 5.45 + q * 0.5, 1.175, z + 0.18, 0, m === IN.block ? 1 / 0.6 : 0));
+        for (const [vx, m] of [[5.3, IN.indigo], [6.2, IN.red]]) { rcyl(IN.terraP, 0.26, 0.2, 0.36, vx, 0, 2.75, 14); rg(IN.terraP, new T.TorusGeometry(0.25, 0.03, 6, 18).rotateX(Math.PI / 2), vx, 0.37, 2.75); rg(m, new T.CircleGeometry(0.23, 16).rotateX(-Math.PI / 2), vx, 0.37, 2.75); }
+        both([xa - 0.2, W / 2, 2.4, z + 0.55]); }
+      // 앞벽: 조각 티크 문 + 금잔화 화환 + 문 옆 진열 감실 4 (어두운 아치 + 사암 테 + 턱 + 붉은 천)
       doorR(D / 2); toranR(G, 0, 3.22, D / 2 - 0.2, 2.2);
       hit(G, 'exit', 1.6, 2.6, 0.5, 0, 1.3, D / 2 - 0.3);
-      // 유리관 (뒤 1 + 옆 2): 조각 티크 받침(아치 판) + 티크 틀 + 놋 모서리 · 손잡이 + 블록프린트 뒤판 + 붉은 천 깔개 + 위 뾰족 아치 조각 판(잘리 원) + 놋 항아리
-      const paneR = (w, h, x, y, z, ry) => { rg(glassM, new T.PlaneGeometry(w, h), x, y, z, ry); rg(shineM, new T.PlaneGeometry(w, h).translate(0, 0, 0.002), x, y, z, ry); for (const [ew, eh, ex, ey] of [[w, 0.012, 0, h / 2 - 0.006], [w, 0.012, 0, -h / 2 + 0.006], [0.012, h, -w / 2 + 0.006, 0], [0.012, h, w / 2 - 0.006, 0]]) rg(edgeM, new T.PlaneGeometry(ew, eh).translate(ex, ey, 0.003), x, y, z, ry); };
-      const cab = (lx0, lz0, len, dep, shelves, per, face, arch) => {
-        rbT = { ox: lx0, oz: lz0, ry: face };
-        const BH = 0.42, top = BH + 1.95, iw = len - 0.16;
-        rbox(IN.teakD, len + 0.06, 0.06, dep + 0.06, 0, 0.03, 0); rbox(IN.teak, len, BH - 0.1, dep, 0, 0.06 + (BH - 0.1) / 2, 0);
-        { const np = Math.max(2, Math.round(len / 0.6)); for (let q = 0; q < np; q++) { const x = -len / 2 + (q + 0.5) * len / np; rg(IN.teakD, archSolid(len / np - 0.14, 0.1, 0.24, 0.02), x, 0.1, dep / 2 + 0.005); } }
-        rbox(IN.teakD, len + 0.08, 0.05, dep + 0.08, 0, BH - 0.015, 0); rbox(IN.brass, len + 0.1, 0.018, dep + 0.1, 0, BH + 0.018, 0);
-        rbox(IN.block, iw, top - BH, 0.04, 0, (BH + top) / 2, -dep / 2 + 0.05, 0, 1 / 0.9);
-        for (const ex of [-1, 1]) for (const ez of [-1, 1]) { rbox(IN.teak, 0.07, top - BH, 0.07, ex * (len / 2 - 0.035), (BH + top) / 2, ez * (dep / 2 - 0.035)); for (const yy of [BH + 0.06, top - 0.05]) rbox(IN.brass, 0.085, 0.085, 0.085, ex * (len / 2 - 0.035), yy, ez * (dep / 2 - 0.035)); }
-        const nd = Math.max(2, Math.round(len / 1.2));
-        for (let q = 1; q < nd; q++) { const x = -len / 2 + (q * len) / nd; rbox(IN.teak, 0.045, top - BH, 0.045, x, (BH + top) / 2, dep / 2 - 0.025); for (const s of [-1, 1]) rcyl(IN.brass, 0.012, 0.012, 0.22, x + s * 0.05, BH + 0.84, dep / 2 + 0.012, 8); }
-        for (let q = 0; q < nd; q++) { const x0 = -len / 2 + (q * len) / nd, x1 = x0 + len / nd; paneR(x1 - x0 - 0.06, top - BH - 0.06, (x0 + x1) / 2, (BH + top) / 2, dep / 2 - 0.02, 0); }
-        for (const ex of [-1, 1]) paneR(dep - 0.12, top - BH - 0.06, ex * (len / 2 - 0.02), (BH + top) / 2, 0, ex * Math.PI / 2);
-        for (let k = 0; k < shelves; k++) {
-          const sy = BH + 0.02 + k * ((top - BH) / shelves), sh = (top - BH) / shelves;
-          rbox(IN.teakD, iw, 0.025, dep - 0.1, 0, sy, 0); rbox(IN.red, iw - 0.02, 0.012, dep - 0.14, 0, sy + 0.018, 0.01);
-          rbox(IN.glow, iw - 0.06, 0.016, 0.03, 0, sy + sh - 0.05, dep / 2 - 0.12);
-          if (k) rbox(IN.brass, iw, 0.012, 0.018, 0, sy + 0.012, dep / 2 - 0.06);
-          for (let q = 0; q < per; q++) { const off = -iw / 2 + (q + 0.5) * iw / per; const wx = r.cx + lx0 + Math.cos(face) * off, wz = r.cz + lz0 - Math.sin(face) * off; showSlots.push({ x: wx, y: ROOM_Y + sy + 0.026, z: wz, max: Math.min(0.4, sh - 0.14), ry: face }); }
-        }
-        rbox(IN.teakD, len, 0.04, dep, 0, top, 0);
-        rbox(IN.teak, len + 0.1, 0.1, dep + 0.1, 0, top + 0.07, 0); rbox(IN.brass, len + 0.18, 0.025, dep + 0.18, 0, top + 0.13, 0); rbox(IN.teak, len + 0.24, 0.09, dep + 0.22, 0, top + 0.185, 0);
-        const decoY = top + 0.23, aw = arch ? Math.min(2.1, len * 0.6) : 0;
-        if (arch) { rg(IN.teakD, archSolid(aw, 0.15, 0.95, 0.08), 0, decoY, dep / 2 - 0.1); rg(IN.brass, archRing(aw + 0.08, 0.15, 1.0, aw - 0.06, 0.15, 0.92, 0.03), 0, decoY, dep / 2 - 0.04); rg(IN.jali, new T.CircleGeometry(0.22, 24), 0, decoY + 0.42, dep / 2 - 0.05); rg(IN.brass, new T.TorusGeometry(0.23, 0.022, 6, 28), 0, decoY + 0.42, dep / 2 - 0.05); }
-        for (const ex of [-1, 1]) { rg(IN.brass, onionGeo(0.1, 0.18, 12, 0.85), ex * (len / 2 - 0.12), decoY, 0); rcyl(IN.brass, 0.006, 0.014, 0.1, ex * (len / 2 - 0.12), decoY + 0.18, 0, 6); }
-        { const nJ = Math.max(2, Math.round(len / 1.4)); for (let q = 0; q < nJ; q++) { const off = -len / 2 + (q + 0.5) * len / nJ; if (Math.abs(off) > len / 2 - 0.35 || (arch && Math.abs(off) < aw / 2 + 0.25)) continue; rg(IN.brass, potG(q % 2 ? 1.0 : 1.3), off, decoY, -0.05); } }
-        rbT = null;
-        const hx = Math.abs(Math.cos(face)) > 0.5 ? len / 2 : dep / 2, hz = Math.abs(Math.cos(face)) > 0.5 ? dep / 2 : len / 2;
-        r.rects.push([lx0 - hx - 0.08, lx0 + hx + 0.08, lz0 - hz - 0.08, lz0 + hz + 0.08]);
-      };
-      // 가운데 독립 유리관: 조각 티크 받침(네 면 아치 판 + 놋 테) + 유리 상자 + 붉은 천 방석 + 위 네 면 뾰족 박공 + 작은 놋 돔
-      const vitrine = (lx, lz, face = 0) => {
-        rbT = { ox: lx, oz: lz, ry: face };
-        const w = 0.82, BH = 0.92, GH = 0.72, top = BH + GH;
-        rbox(IN.teakD, w + 0.16, 0.08, w + 0.16, 0, 0.04, 0); rbox(IN.teak, w, BH - 0.2, w, 0, 0.08 + (BH - 0.2) / 2, 0);
-        for (const ry of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { const sx = Math.sin(ry), cz = Math.cos(ry); rg(IN.teakD, archSolid(w - 0.24, 0.22, 0.5, 0.02), sx * (w / 2 + 0.006), 0.16, cz * (w / 2 + 0.006), ry); rg(IN.brass, archRing(w - 0.16, 0.22, 0.55, w - 0.24, 0.22, 0.5, 0.024), sx * (w / 2 + 0.014), 0.16, cz * (w / 2 + 0.014), ry); }
-        rbox(IN.teak, w + 0.1, 0.06, w + 0.1, 0, BH - 0.09, 0); rbox(IN.teakD, w + 0.14, 0.05, w + 0.14, 0, BH - 0.035, 0); rbox(IN.brass, w + 0.16, 0.014, w + 0.16, 0, BH - 0.003, 0);
-        rbox(IN.red, w - 0.12, 0.05, w - 0.12, 0, BH + 0.025, 0);
-        for (const [x, z, ry] of [[0, w / 2, 0], [0, -w / 2, Math.PI], [w / 2, 0, Math.PI / 2], [-w / 2, 0, -Math.PI / 2]]) paneR(w - 0.02, GH - 0.02, x, BH + GH / 2, z, ry);
-        for (const ex of [-1, 1]) for (const ez of [-1, 1]) rbox(IN.brass, 0.035, GH, 0.035, ex * w / 2, BH + GH / 2, ez * w / 2);
-        rbox(IN.teak, w + 0.06, 0.06, w + 0.06, 0, top + 0.03, 0); rbox(IN.brass, w + 0.1, 0.018, w + 0.1, 0, top + 0.065, 0); rbox(IN.glow, w - 0.1, 0.012, w - 0.1, 0, top - 0.008, 0);
-        for (const ry of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) rg(IN.teak, archSolid(w - 0.12, 0.02, 0.24, 0.03), Math.sin(ry) * (w / 2 - 0.02), top + 0.075, Math.cos(ry) * (w / 2 - 0.02), ry);
-        rg(IN.brass, onionGeo(0.22, 0.3, 16, 0.85), 0, top + 0.075, 0); rcyl(IN.brass, 0.008, 0.02, 0.12, 0, top + 0.37, 0, 8);
-        rbT = null;
-        showSlots.push({ x: r.cx + lx, y: ROOM_Y + BH + 0.05, z: r.cz + lz, max: 0.42, ry: face });
-        r.rects.push([lx - 0.55, lx + 0.55, lz - 0.55, lz + 0.55]);
-      };
-      vitrine(-3.4, 0.5, 0.3); vitrine(3.4, 0.5, -0.3); vitrine(2.3, 2.4, -0.15);
-      cab(0, -D / 2 + 0.42, 7.0, 0.62, 4, 7, 0, true);
-      // 뒷벽 양옆: 큰 놋 물항아리 + 놋 물주전자 + 블록프린트 걸개 (놋 막대)
-      for (const s of [-1, 1]) { rg(IN.brass, potG(2.4), s * 4.0, 0, -D / 2 + 0.5); rg(IN.brass, potG(1.2), s * 4.0 + s * 0.55, 0, -D / 2 + 0.45); r.rects.push([s * 4.0 - 0.6, s * 4.0 + 0.6, -D / 2 + 0.05, -D / 2 + 0.95]);
-        rplane(IN.block, 1.1, 1.8, s * 4.0, 2.55, -D / 2 + 0.03, 0, 1 / 0.9); rbox(IN.brass, 1.26, 0.04, 0.04, s * 4.0, 3.48, -D / 2 + 0.07); rbox(IN.brass, 1.26, 0.04, 0.04, s * 4.0, 1.62, -D / 2 + 0.07); }
-      cab(-W / 2 + 0.42, -1.0, 3.6, 0.62, 3, 3, Math.PI / 2, false);
-      cab(W / 2 - 0.42, -1.0, 3.6, 0.62, 3, 3, -Math.PI / 2, false);
-      plaque(G, TXT.shop, 0, 4.12, -D / 2 + 0.08, 0, 2.4, { w: 1024, h: 260, bg: '#6a2a1a' });
-      // 가운데 작업대 (조각 티크 + 놋 공구 · 블록프린트 천 두루마리 · 실패 · 스케치) + 놋 펜던트 등불 3
-      { const bz = -1.6;
-        rbox(IN.teak, 3.4, 0.08, 1.3, 0, 0.92, bz); rbox(IN.brass, 3.44, 0.015, 1.34, 0, 0.875, bz);
-        for (const [x, z] of [[-1.55, -0.55], [1.55, -0.55], [-1.55, 0.55], [1.55, 0.55]]) { rg(IN.teakD, new T.CylinderGeometry(0.05, 0.065, 0.88, 10), x, 0.44, bz + z); for (const yy of [0.2, 0.62]) rg(IN.teak, new T.SphereGeometry(0.075, 10, 6).scale(1, 0.6, 1), x, yy, bz + z); }
-        rbox(IN.teak, 3.2, 0.06, 1.1, 0, 0.25, bz); rbox(IN.teakD, 3.3, 0.12, 0.04, 0, 0.82, bz + 0.64);
-        for (let k = 0; k < 4; k++) rg(IN.teakD, archSolid(0.6, 0.02, 0.1, 0.02), -1.2 + k * 0.8, 0.7, bz + 0.665);
-        for (let k = 0; k < 5; k++) { const m = [IN.block, IN.red, IN.indigo, IN.block, IN.saffron][k]; const c = new T.CylinderGeometry(0.07, 0.07, 0.7, 14); c.rotateZ(Math.PI / 2); rg(m, c, -1.1 + (k % 2) * 0.05, 0.36, bz - 0.35 + k * 0.17); }
-        for (let k = 0; k < 6; k++) rcyl([IN.red, IN.indigo, IN.saffron][k % 3], 0.04, 0.04, 0.07, 0.6 + (k % 3) * 0.12, 0.96, bz + 0.3 + Math.floor(k / 3) * 0.12, 10);
-        { const p = new T.PlaneGeometry(0.6, 0.42); p.rotateX(-Math.PI / 2); rg(IN.cloth, p, -0.2, 0.965, bz + 0.1); }
-        { const b = new T.SphereGeometry(0.14, 16, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); rg(IN.brass, b, 1.05, 1.1, bz - 0.25); rg(IN.brass, potG(0.9), 1.45, 0.96, bz - 0.2); rbox(IN.brass, 0.02, 0.01, 0.22, -0.6, 0.97, bz - 0.3); rbox(IN.brass, 0.22, 0.01, 0.02, -0.75, 0.97, bz - 0.15); rg(IN.brass, new T.TorusGeometry(0.03, 0.008, 6, 12).rotateX(Math.PI / 2), -0.88, 0.968, bz - 0.15); }
-        r.rects.push([-1.85, 1.85, bz - 0.8, bz + 0.8]);
-        hit(G, 'shop', 4.0, 2.4, 2.6, 0, 1.2, bz - 0.4);
-        staffAt('shop', 0xc0587a, 0, bz - 1.25, TXT.shopStaff);
-        for (const x of [-1.2, 0, 1.2]) lanternR(x, H - 1.05, bz, 1.2, 1.0);
-        light(G, 0xffd9a8, 40, 10, 0, H - 1.6, bz);
-      }
+      for (const u of [-3.7, -2.4, 2.4, 3.7]) { const x = -u, z = D / 2, y0 = 1.3;
+        rg(IN.niche, archSolid(0.7, 0.55, 1.05, 0.02), x, y0, z - 0.02, Math.PI);
+        rg(IN.sandD, archRing(0.94, 0.55, 1.2, 0.7, 0.55, 1.05, 0.08), x, y0, z - 0.05, Math.PI);
+        rbox(IN.sandD, 0.9, 0.05, 0.26, x, y0 - 0.025, z - 0.13); rbox(IN.red, 0.7, 0.012, 0.2, x, y0 + 0.006, z - 0.14);
+        slot(x, y0 + 0.012, z - 0.14, 0.5, Math.PI); }
+      // 가운데 좌식 작업 자리: 가디 방석 + 블록프린트 덮개 + 원통 쿠션 · 쪽빛 쿠션 / 낮은 조각 티크 책상(놋 테 · 아치 판 · 연장 · 천 · 실패) / 손님 방석 2
+      { const mz = -2.35, dz = -1.35;
+        rbox(IN.cloth, 3.0, 0.14, 1.1, 0, 0.085, mz); rbox(IN.block, 2.96, 0.01, 1.06, 0, 0.16, mz, 0, 1 / 0.9);
+        { const c = new T.CylinderGeometry(0.14, 0.14, 2.6, 14); c.rotateZ(Math.PI / 2); rg(IN.red, c, 0, 0.3, mz - 0.42); for (const e of [-1, 1]) { const q = new T.CylinderGeometry(0.145, 0.145, 0.02, 14); q.rotateZ(Math.PI / 2); rg(IN.brass, q, e * 1.3, 0.3, mz - 0.42); } }
+        for (const e of [-1, 1]) rbox(IN.indigo, 0.42, 0.36, 0.12, e * 0.95, 0.36, mz - 0.3);
+        rbox(IN.teak, 1.7, 0.26, 0.58, 0, 0.222, dz); for (const ex of [-1, 1]) for (const ez of [-1, 1]) rbox(IN.teakD, 0.1, 0.08, 0.1, ex * 0.8, 0.052, dz + ez * 0.24);
+        rbox(IN.teakD, 1.82, 0.05, 0.7, 0, 0.377, dz); rbox(IN.brass, 1.84, 0.012, 0.72, 0, 0.39, dz);
+        for (let q = 0; q < 3; q++) rg(IN.teakD, archSolid(0.42, 0.06, 0.18, 0.02), -0.55 + q * 0.55, 0.11, dz + 0.3);
+        const ty = 0.402;
+        { const p = new T.PlaneGeometry(0.5, 0.36); p.rotateX(-Math.PI / 2); rg(IN.block, p, -0.35, ty + 0.003, dz + 0.02); }
+        for (let k = 0; k < 4; k++) rcyl([IN.red, IN.indigo, IN.saffron, IN.cloth][k], 0.035, 0.035, 0.07, -0.75 + (k % 2) * 0.1, ty, dz - 0.12 + Math.floor(k / 2) * 0.12, 10);
+        rg(IN.brass, new T.SphereGeometry(0.1, 14, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0.05, ty + 0.1, dz - 0.18); rbox(IN.brass, 0.02, 0.01, 0.2, 0.15, ty + 0.005, dz + 0.16); rbox(IN.brass, 0.2, 0.01, 0.02, 0.05, ty + 0.005, dz + 0.22);
+        diyaR(-0.1, ty, dz + 0.2, 1.1);
+        slot(0.5, ty, dz + 0.03, 0.36, 0);
+        for (const e of [-1, 1]) { rbox(IN.saffron, 0.6, 0.12, 0.6, e * 0.95, 0.072, -0.5); rbox(IN.block, 0.58, 0.01, 0.58, e * 0.95, 0.137, -0.5, 0, 1 / 0.9); r.rects.push([e * 0.95 - 0.32, e * 0.95 + 0.32, -0.82, -0.18]); }
+        r.rects.push([-1.55, 1.55, mz - 0.6, dz + 0.32]);
+        staffAt('shop', 0xc0587a, 0, -2.08, TXT.shopStaff, 0.16);
+        hit(G, 'shop', 3.4, 2.2, 2.8, 0, 1.1, -1.9); }
+      // 천 차양 (샤미아나): 블록프린트 천 네 면 + 붉은 술 늘어뜨림 + 모서리 놋 줄 / 꼭대기에서 큰 놋 등불 + 모서리 작은 등불 4
+      { const x0 = -2.6, x1 = 2.6, z0 = -3.4, z1 = 0.8, yb = H - 1.3, ap = [0, H - 0.45, (z0 + z1) / 2];
+        const C = [[x0, yb, z0], [x1, yb, z0], [x1, yb, z1], [x0, yb, z1]], P = [], U = [];
+        for (let k = 0; k < 4; k++) { const a = C[k], b = C[(k + 1) % 4], L = Math.hypot(b[0] - a[0], b[2] - a[2]); P.push(...a, ...b, ...ap); U.push(0, 0, L / 0.9, 0, L / 1.8, 1.6); }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); rg(IN.block, g);
+        for (const [w, d, x, z] of [[x1 - x0, 0.012, 0, z0], [x1 - x0, 0.012, 0, z1], [0.012, z1 - z0, x0, (z0 + z1) / 2], [0.012, z1 - z0, x1, (z0 + z1) / 2]]) rbox(IN.red, w, 0.22, d, x, yb - 0.11, z);
+        for (const [x, , z] of C) { rcyl(IN.brass, 0.01, 0.01, H - yb, x, yb, z, 6); rg(IN.brass, new T.SphereGeometry(0.05, 8, 6), x, yb - 0.26, z); lanternR(x * 0.92, yb - 0.3, z + (z > -1.3 ? -0.15 : 0.15), 0.6, 0.2); }
+        lanternR(ap[0], H - 1.5, ap[2], 1.7, 0.75); }
       // 입구 쪽 놋 등불 2
       for (const s of [-1, 1]) lanternR(s * 2.6, H - 0.9, 3.4, 1.0, 0.85);
-      // 바닥 방석 (가디) + 원통 쿠션 + 작은 쿠션 + 놋 쟁반 · 물주전자 (예전 탁자 자리)
-      for (const s of [-1, 1]) { const x = s * 4.6, z = 3.0;
-        rbox(IN.red, 1.94, 0.05, 1.04, x, 0.025, z); rbox(IN.cloth, 1.88, 0.14, 0.98, x, 0.12, z, 0, 0); rbox(IN.block, 1.86, 0.012, 0.96, x, 0.196, z, 0, 1 / 0.9);
-        { const c = new T.CylinderGeometry(0.13, 0.13, 1.7, 14); c.rotateZ(Math.PI / 2); rg(IN.indigo, c, x, 0.33, z - 0.36); for (const e of [-1, 1]) { const q = new T.CylinderGeometry(0.135, 0.135, 0.02, 14); q.rotateZ(Math.PI / 2); rg(IN.brass, q, x + e * 0.86, 0.33, z - 0.36); } }
-        for (const e of [-1, 1]) rbox(IN.saffron, 0.42, 0.12, 0.42, x + e * 0.45, 0.26, z + 0.15);
-        { const tx = x + s * 1.35; rcyl(IN.teakD, 0.2, 0.22, 0.28, tx, 0, z, 8); rcyl(IN.brass, 0.32, 0.3, 0.03, tx, 0.28, z, 24); rg(IN.brass, potG(0.75), tx + 0.08, 0.31, z - 0.05); rg(IN.brass, new T.SphereGeometry(0.06, 10, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1, 0.6, 1), tx - 0.12, 0.35, z + 0.08); }
-        r.rects.push([x - 1.05, x + 1.05, z - 0.6, z + 0.6]); r.rects.push([x + s * 1.35 - 0.34, x + s * 1.35 + 0.34, z - 0.34, z + 0.34]); }
       rbFlush(G);
-      light(G, 0xffd6a0, 24, 10, 0, 2.6, 2.6);
-      light(G, 0xffe0b8, 18, 8, 0, 2.4, -D / 2 + 1.2);
+      light(G, 0xffd9a8, 44, 11, 0, 2.9, -1.3);
+      light(G, 0xffd6a0, 22, 10, 0, 2.6, 3.0);
+      light(G, 0xffe0b8, 18, 8, 0, 2.4, -D / 2 + 1.4);
       G.add(new T.HemisphereLight(0xfff0dc, 0x6a3e26, 1.3));
     }
     roomRoot.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.matrixAutoUpdate = true; } });
   }
   function roomSpot(id, atCounter) {
     const r = ROOMS[id];
+    if (r.spot) { const q = r.spot[atCounter ? 'counter' : 'door']; return { x: r.cx + q[0], z: r.cz + q[1] }; } // v10 배치
     if (atCounter) return { x: r.cx - 1.3, z: r.cz + (id === 'desk' ? -r.D / 2 + 4.6 : 0.4) };
     return { x: r.cx - 1.3, z: r.cz + r.D / 2 - 4.3 };
   }
