@@ -13,12 +13,12 @@ import { makeBedKit } from './flowerbed-kit.js'; // 2026-12-14 화단 실사화 
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261213i6';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261214d8';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261214pf9';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261214r9';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261214r9';
-import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261214s35'; // 테마7 싱가포르 명소 정원 (2026-12-13)
-import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261215i14'; // 테마8 인도 명소 정원 (2026-12-13)
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261215d9';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261215pf10';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261215r10';
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261215r10';
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261215s36'; // 테마7 싱가포르 명소 정원 (2026-12-13)
+import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261215i15'; // 테마8 인도 명소 정원 (2026-12-13)
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
 // 자리 등록 항목만 보이게 (2026-12-13 태현님 요청, 1층 ~ 테마7 공통). 화면이 닫히면 그대로 돌아옴.
@@ -1092,6 +1092,55 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
           scene.add(bedKitT2.build(beds, { species: ['lavender', 'daisy', 'cosmos', 'rose', 'hydrangea'], curbColor: 0xe3cfc2, density: 15 }));
         }
       } catch (e) { console.warn('[theme2] flower beds', e); }
+      // 2026-12-14 마감 정리: 남쪽 진입로(곧은 판석 길)와 양옆 건물 앞 짧은 길은 링 길과 달리 경계석이 없어
+      // 판석 끝이 잔디 위에서 그대로 끊겨 보였음 → 링 경계석과 같은 단면(육각 모따기, 윗면 0.216m)으로 이어 붙임.
+      // 끝은 링 경계석 속/건물 단 속에 묻히고 길 끝 모서리는 연귀로 돌림. 보이기만 하는 장식(충돌·동선 그대로), 한 메시로 합침.
+      try {
+        let trimMat = null, trimRef = null, slabMain = null; const slabs = [], marbles = [];
+        out.traverse((o) => { if (!o.isMesh || o.isInstancedMesh) return; const n = [].concat(o.material)[0]?.name; const tri = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+          if (n === 'Trim' && tri === 2400 && !trimRef) { trimMat = o.material; trimRef = o; }
+          if ((n === 'Pavers' || n === 'Marble') && tri === 12) { const p = o.geometry.attributes.position, v = new T.Vector3(), pts = []; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (!pts.some((q) => Math.abs(q[0] - v.x) < 0.01 && Math.abs(q[1] - v.z) < 0.01)) pts.push([v.x, v.z]); }
+            const cx = pts.reduce((s, q) => s + q[0], 0) / pts.length, cz = pts.reduce((s, q) => s + q[1], 0) / pts.length; pts.sort((a, b) => Math.atan2(a[1] - cz, a[0] - cx) - Math.atan2(b[1] - cz, b[0] - cx));
+            (n === 'Marble' ? marbles : slabs).push({ pts, cx, cz, o }); } });
+        if (trimMat) {
+          const R0 = 19.0, R1 = 24.8, R2 = 30.235; // 링 경계석 중심 반지름
+          const PROF = [[-0.07, -0.096], [0.07, -0.096], [0.14, 0.06], [0.07, 0.216], [-0.07, 0.216], [-0.14, 0.06]];
+          const P = [], I = []; let built = 0;
+          const inPoly = (x, z, pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, zi] = pts[i], [xj, zj] = pts[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+          // 2D 폴리라인(밖으로 offset된 중심선)을 따라 단면을 밀어 만듦, 꺾이는 곳은 연귀(mitre)
+          const extrude = (line) => { const n = line.length; const dirs = []; for (let i = 0; i < n - 1; i++) { const dx = line[i + 1][0] - line[i][0], dz = line[i + 1][1] - line[i][1], l = Math.hypot(dx, dz); dirs.push([dx / l, dz / l]); }
+            const base = P.length / 3;
+            for (let i = 0; i < n; i++) { const a = dirs[Math.max(0, i - 1)], b = dirs[Math.min(n - 2, i)]; let tx = a[0] + b[0], tz = a[1] + b[1]; const tl = Math.hypot(tx, tz); tx /= tl; tz /= tl; const nx = -tz, nz = tx, k = 1 / Math.max(0.35, nx * -b[1] + nz * b[0]);
+              for (const [u, y] of PROF) P.push(line[i][0] + nx * u * k, y, line[i][1] + nz * u * k); }
+            const m = PROF.length; for (let i = 0; i < n - 1; i++) for (let j = 0; j < m; j++) { const a = base + i * m + j, b2 = base + i * m + (j + 1) % m, c = a + m, d = b2 + m; I.push(a, c, b2, b2, c, d); }
+            for (const e of [0, n - 1]) { const s = base + e * m; for (let j = 1; j < m - 1; j++) e ? I.push(s, s + j, s + j + 1) : I.push(s, s + j + 1, s + j); }
+            built++; };
+          // 판석 한 변(a→b)에서 반지름 rA~rB 구간(또는 대리석 단에 닿을 때까지)만 잘라 밖으로 0.07 띄운 중심선
+          const sideLine = (a, b, out2, rA, rB, stop) => { const pts = []; const N = 60; let started = false; for (let i = 0; i <= N; i++) { const t = i / N, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, r = Math.hypot(x, z); const inside = r >= Math.min(rA, rB) && r <= Math.max(rA, rB) && !(stop && stop(x, z)); if (inside) { pts.push([x + out2[0] * 0.07, z + out2[1] * 0.07]); started = true; } else if (started) break; } return pts; };
+          const outward = (a, b, cx, cz) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); let nx = dz / l, nz = -dx / l; const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; if ((mx - cx) * nx + (mz - cz) * nz < 0) { nx = -nx; nz = -nz; } return [nx, nz]; };
+          for (const s of slabs) { const { pts, cx, cz } = s; const rs = pts.map((q) => Math.hypot(q[0], q[1]));
+            // 긴 변 두 개 (짧은 변은 링/건물 쪽)
+            const edges = pts.map((a, i) => [a, pts[(i + 1) % pts.length]]).map(([a, b]) => ({ a, b, len: Math.hypot(b[0] - a[0], b[1] - a[1]), out: outward(a, b, cx, cz) })).sort((x, y) => y.len - x.len).slice(0, 2);
+            const isMain = Math.abs(cx) < 1 && cz > 20; // 남쪽 진입로
+            const stop = (x, z) => marbles.some((m) => inPoly(x, z, m.pts));
+            if (isMain) {
+              const zEnd = Math.max(...pts.map((q) => q[1])); const endPts = pts.filter((q) => q[1] > zEnd - 0.01).sort((p1, p2) => p2[0] - p1[0]); // [오른쪽 끝, 왼쪽 끝]
+              const right = edges.find((e) => e.out[0] > 0), left = edges.find((e) => e.out[0] < 0);
+              for (const e of [right, left]) { const l1 = sideLine(e.a, e.b, e.out, R0, R1); if (l1.length > 1) extrude(l1); }
+              // 링 바깥(R2)부터 길 끝까지 → 끝을 가로질러 → 반대쪽 R2까지, 모서리 연귀로 이어진 한 줄
+              const segR = sideLine(right.a, right.b, right.out, R2, 99).sort((p1, p2) => p1[1] - p2[1]);
+              const segL = sideLine(left.a, left.b, left.out, R2, 99).sort((p1, p2) => p2[1] - p1[1]);
+              const eR = endPts[0], eL = endPts[endPts.length - 1];
+              const cornR = [eR[0] + right.out[0] * 0.07, eR[1] + 0.07], cornL = [eL[0] + left.out[0] * 0.07, eL[1] + 0.07];
+              const line = [...segR.filter((q) => q[1] < cornR[1] - 0.3), cornR, cornL, ...segL.filter((q) => q[1] < cornL[1] - 0.3)];
+              if (line.length > 3) extrude(line);
+            } else if (rs.some((r) => r > 31) && rs.some((r) => r < R2)) { // 건물 앞 짧은 길: 링 바깥 ~ 건물 단까지
+              for (const e of edges) { const l1 = sideLine(e.a, e.b, e.out, R2, 99, stop); if (l1.length > 1) { const last = l1[l1.length - 1], prev = l1[l1.length - 2], dx = last[0] - prev[0], dz = last[1] - prev[1], ll = Math.hypot(dx, dz); l1.push([last[0] + dx / ll * 0.12, last[1] + dz / ll * 0.12]); extrude(l1); } }
+            } }
+          if (I.length) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); const g2 = g.toNonIndexed(); g.dispose(); g2.computeVertexNormals();
+            const curbs = new T.Mesh(g2, trimMat); curbs.name = 'Theme2 path edging (finish)'; curbs.castShadow = !!trimRef.castShadow; curbs.receiveShadow = true; curbs.userData.visualOnly = true; out.add(curbs); curbs.userData.stats = { runs: built, tris: g2.attributes.position.count / 3 }; }
+        }
+      } catch (e) { console.warn('[theme2] path edging', e); }
       if (sunHalo) sunHalo.visible = false;
       // Blender에서 만든 사실적인 노을 해 (주연 감광 원판 + 3겹 빛무리 + 가로 빛줄기), 늘 카메라를 향함, 아래쪽은 바다 뒤로 잠김
       new T.TextureLoader().load('assets/theme2/sun-v2.png', (st) => {
