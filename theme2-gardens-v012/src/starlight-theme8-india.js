@@ -12,7 +12,7 @@ import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
 
 export const INDIA = {
-  ver: 'v4-form',
+  ver: 'v5-detail',
   bounds: { x0: -121, x1: 121, z0: -129.6, z1: 119 },
   square: { x0: -16, x1: 16, z0: 56, z1: 96 },
   gate: { z: 98, half: 13, depth: 4.5, pass: 2.6, archH: 8.4, h: 14 },
@@ -3377,10 +3377,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (const s of [-1, 1]) { navyB.box([X + s * sw, 0, za + sd / 2], t0, 0.6, sd + 0.02, h + 0.8, 0); } }
     for (const s of [-1, 1]) {
       obs(X + s * sw - 0.3, X + s * sw + 0.3, z1, z1 + L, top + 1.2, -10);
-      beam(gtB, [X + s * (sw + 0.31), top + 0.8, z1], [X + s * (sw + 0.31), 0.8, z1 + L], 0.035);
+      beam(marbleB, [X + s * (sw + 0.31), top + 0.8, z1], [X + s * (sw + 0.31), 0.8, z1 + L], 0.06);
       const rx = X + s * (sw - 0.12), ry = (z) => top * (1 - (z - z1) / L) + 0.8 + 0.62;
-      beam(gtB, [rx, ry(z1) , z1 - 0.3], [rx, ry(z1 + L) , z1 + L], 0.045);
-      for (let z = z1 + 0.25; z <= z1 + L; z += 1.0) { const y0 = top * (1 - Math.floor(((z - z1) / L) * n) / n) + 0.8; gtB.box([rx, 0, z], t0, 0.05, 0.05, ry(z) - y0, y0); }
+      beam(marbleB, [rx, ry(z1), z1 - 0.3], [rx, ry(z1 + L), z1 + L], 0.08);
+      for (let z = z1 + 0.25; z <= z1 + L; z += 0.45) { const y0 = top * (1 - Math.floor(((z - z1) / L) * n) / n) + 0.8; marbleB.box([rx, 0, z], t0, 0.11, 0.11, ry(z) - y0, y0); }
       // 계단 아래 남색 기둥 + 금 갓 + 빛 구슬
       const px = X + s * (sw + 1.2), pz = z1 + L - 0.7; navyB.box([px, 0, pz], t0, 1.2, 1.2, 1.1, 0); gtB.box([px, 0, pz], t0, 1.32, 1.32, 0.08, 1.1); gtB.box([px, 0, pz], t0, 0.5, 0.5, 0.2, 1.18); LAMPS.push([px, 1.62, pz, 0.3]); glowPts.push(px, 1.62, pz); obs(px - 0.66, px + 0.66, pz - 0.66, pz + 0.66, 1.4);
     }
@@ -7434,7 +7434,30 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return lg;
   }
   // 작은 돔 정자 (차트리): 기둥 n개 + 처마 판 + 양파 돔 + 금 꼭지
-  function chhatri(bs, bg, x, y, z, r, o = {}) {
+  // v5: 차트리 통일 = 기단 · 기둥 4~8(주초 · 주두) · 들보 고리 · 경사 처마(차자) · 지붕판 · 연꽃 받침 · 양파 돔 · 금 칼라시 피니얼
+  function chhatri5(bs, bg, x, y, z, r, o = {}) {
+    const n = Math.max(4, Math.min(8, o.n || 6)), ph = o.ph ?? r * 1.5, y1 = y + 0.14 * r, yT = y1 + ph, lo = M.marbleW ? R8LOW : false;
+    const gp = (g, yy) => put(bs, g, x, yy, z);
+    gp(new T.CylinderGeometry(r * 1.16, r * 1.24, 0.14 * r, n * 2), y + 0.07 * r);
+    for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2, px = x + Math.cos(a) * r * 0.9, pz = z + Math.sin(a) * r * 0.9;
+      put(bs, new T.CylinderGeometry(0.065 * r, 0.085 * r, ph, 8), px, y1 + ph / 2, pz);
+      if (!lo) { put(bs, new T.BoxGeometry(0.2 * r, 0.09 * r, 0.2 * r), px, y1 + 0.045 * r, pz, -a); put(bs, new T.CylinderGeometry(0.13 * r, 0.07 * r, 0.12 * r, 8), px, yT - 0.06 * r, pz); } }
+    gp(new T.CylinderGeometry(r * 1.0, r * 1.0, 0.12 * r, n * 2), yT + 0.06 * r);
+    gp(new T.CylinderGeometry(r * 1.02, r * 1.42, 0.2 * r, n * 2), yT + 0.22 * r);
+    gp(new T.CylinderGeometry(r * 1.1, r * 1.1, 0.06 * r, n * 2), yT + 0.35 * r);
+    const yd = yT + 0.38 * r;
+    gp(new T.CylinderGeometry(r * 0.9, r * 0.98, 0.1 * r, 16), yd + 0.05 * r);
+    gp(onionGeo(r * 0.92, r * 1.2, 18), yd + 0.1 * r);
+    const yf = yd + 0.1 * r + r * 1.2;
+    put(bg, new T.SphereGeometry(0.1 * r, 8, 6), x, yf, z); put(bg, new T.CylinderGeometry(0.11 * r, 0.11 * r, 0.03 * r, 8), x, yf + 0.12 * r, z); put(bg, new T.SphereGeometry(0.07 * r, 8, 6), x, yf + 0.2 * r, z); put(bg, new T.ConeGeometry(0.025 * r, 0.32 * r, 6), x, yf + 0.4 * r, z);
+  }
+  function R5amal(r, seg = 24, ribs = 16) { const g = new T.SphereGeometry(r, seg, 6); g.scale(1, 0.45, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Z = p.getZ(i), f = 1 + 0.1 * Math.abs(Math.cos(Math.atan2(Z, X) * ribs / 2)); p.setX(i, X * f); p.setZ(i, Z * f); } g.computeVertexNormals(); return g; }
+  function R5shik(r, H, seg = 48) { const P = []; for (let q = 0; q <= 32; q++) { const t = q / 32; P.push(new T.Vector2(Math.max(0.02, r * (1 - 0.8 * Math.pow(t, 1.7)) * (q % 4 === 0 && q > 0 && q < 32 ? 0.955 : 1)), t * H)); } P.push(new T.Vector2(0.001, H));
+    const g = new T.LatheGeometry(P, seg), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const X = p.getX(i), Z = p.getZ(i), a = Math.atan2(Z, X), sq = Math.pow(1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), 0.55), rib = 1 + 0.07 * Math.pow(Math.abs(Math.cos(a * 10)), 3) + 0.035 * Math.abs(Math.cos(a * 2)); p.setX(i, X * sq * rib); p.setZ(i, Z * sq * rib); }
+    g.computeVertexNormals(); return g; }
+  function chhatri(bs, bg, x, y, z, r, o = {}) { return chhatri5(bs, bg, x, y, z, r, o); }
+  function chhatriOld(bs, bg, x, y, z, r, o = {}) {
     const n = o.n || 6, ph = o.ph ?? r * 1.5, sl = 0.12 * r / 0.9;
     const gp = (g) => put(bs, g, x, y, z);
     gp(new T.CylinderGeometry(r * 1.15, r * 1.15, 0.12 * r, n * 2).translate(0, 0.06 * r, 0));
@@ -7717,7 +7740,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const c = Math.cos(ry), s = Math.sin(ry), P = (lx, y, lz, g) => put(bm, g, cx + c * lx + s * lz, y0 + y, cz - s * lx + c * lz, ry);
     P(0, H - 0.3, 0, new T.BoxGeometry(W, 0.6, t)); P(-W / 2 + 0.3, 0, 0, new T.BoxGeometry(0.6, H, t).translate(0, H / 2, 0)); P(W / 2 - 0.3, 0, 0, new T.BoxGeometry(0.6, H, t).translate(0, H / 2, 0));
     put(bm, archRing(aw + 0.9, as, ah + 0.55, aw, as, ah, t), cx, y0, cz, ry);
-    if (bi && M.ink8 && W / 2 - 0.9 > (aw + 0.9) / 2 + 0.12 && H - 1.9 > ah + 0.75) { const bk = batch('ink8' + (bi.parent ? bi.parent.uuid : ''), M.ink8, { parent: bi.parent, uvS: 0, po: true }), kb = t * 0.6, kz = t * 0.3; put(bk, new T.BoxGeometry(W - 1.56, 0.3, kb).translate(0, H - 1.68, kz), cx, y0, cz, ry); for (const sd of [-1, 1]) put(bk, new T.BoxGeometry(0.28, H - 1.83, kb).translate(sd * (W / 2 - 0.92), (H - 1.83) / 2, kz), cx, y0, cz, ry); }
+    if (bi && M.ink8 && W / 2 - 0.9 > (aw + 0.9) / 2 + 0.12 && H - 1.9 > ah + 0.75) { const bk = batch('ink8' + (bi.parent ? bi.parent.uuid : ''), M.ink8, { parent: bi.parent, uvS: 0, po: true }), kb = t * 0.6, kz = t * 0.3; const xv = W / 2 - 0.92, yh = H - 1.68;
+      const vline = (b, ox, w, d, zz) => { for (const sd of [-1, 1]) put(b, new T.BoxGeometry(w, yh + ox, d).translate(sd * (xv + ox), (yh + ox) / 2, zz), cx, y0, cz, ry); put(b, new T.BoxGeometry(2 * (xv + ox) + w, w, d).translate(0, yh + ox, zz), cx, y0, cz, ry); };
+      for (const o of (W >= 9 ? [-0.2, 0.2] : [0])) vline(bk, o, W >= 9 ? 0.1 : 0.14, kb, kz);
+      if (W >= 9) for (const o of [-0.36, 0.36]) vline(bm, o, 0.14, t * 0.8, t * 0.4);
+      const dm = (lx, ly) => { const g = new T.BoxGeometry(0.2, 0.2, kb); g.rotateZ(Math.PI / 4); g.translate(lx, ly, kz); put(bk, g, cx, y0, cz, ry); };
+      if (W >= 9) for (let yy = 0.6; yy < yh - 0.3; yy += 0.9) for (const sd of [-1, 1]) dm(sd * xv, yy);
+      if (W >= 9) for (let xx = -xv + 0.45; xx < xv - 0.3; xx += 0.9) dm(xx, yh); }
     if (bi) { put(bi, new T.BoxGeometry(W - 1.2, 0.9, t * 0.6).translate(0, H - 1.05, t * 0.25), cx, y0, cz, ry); for (const sd of [-1, 1]) { const g = new T.CircleGeometry(0.55, 16); g.translate(sd * (aw / 2 + (W - aw) / 4 - 0.15), ah + (H - 1.4 - ah) / 2 + 0.1, t / 2 + 0.01); put(bi, g, cx, y0, cz, ry); } }
   }
   function gateBuild() {
@@ -7941,16 +7970,25 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     put(bd, new T.BoxGeometry(x1 - x0 - 2.5, H - 0.6, z1 - z0 - 2.5), (x0 + x1) / 2 - 1.25, (H - 0.6) / 2, (z0 + z1) / 2 - 1.25);
     const wall = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax); put(bs, new T.BoxGeometry(L, H, 3), (ax + bx) / 2, H / 2, (az + bz) / 2, ry); put(bd, new T.BoxGeometry(L, 0.4, 3.3), (ax + bx) / 2, H - 0.2, (az + bz) / 2, ry); kanguras(bs, ax, az, bx, bz, H, 1.3, 0.62); };
     wall(x0, z1 - 1.5, x1, z1 - 1.5); wall(x1 - 1.5, z0, x1 - 1.5, z1);
-    for (const x of [-116, -101, -96]) put(bs, new T.CylinderGeometry(2.7, 3.0, H + 0.8, 16), x, (H + 0.8) / 2, z1 - 1);
-    for (const z of [-113, -104]) put(bs, new T.CylinderGeometry(2.7, 3.0, H + 0.8, 16), x1 - 1, (H + 0.8) / 2, z);
+    const bk5 = batch('winDark', M.winDark, { uvS: 0, po: true, shadow: false });
+    const bastion = (x, z) => { put(bs, new T.CylinderGeometry(2.7, 3.0, H + 0.8, 28), x, (H + 0.8) / 2, z);
+      put(bd, new T.CylinderGeometry(3.05, 2.74, 0.6, 28), x, H - 0.75, z);
+      for (let k = 0; k < 16; k++) { const a = (k + 0.5) / 16 * Math.PI * 2, q = new T.BoxGeometry(0.34, 0.5, 0.5); q.userData.r8skip = 1; put(bd, q, x + Math.cos(a) * 2.82, H - 1.3, z + Math.sin(a) * 2.82, Math.PI / 2 - a); }
+      for (let k = 0; k < 16; k++) { const a0 = k / 16 * Math.PI * 2, a1 = (k + 1) / 16 * Math.PI * 2, rr = 2.5; kanguras(bs, x + Math.cos(a0) * rr, z + Math.sin(a0) * rr, x + Math.cos(a1) * rr, z + Math.sin(a1) * rr, H + 0.8, 1.2, 0.55); }
+      for (const [yy, rr] of [[3.2, 2.95], [7.4, 2.86]]) for (let k = 0; k < 7; k++) { const a = (k + 0.3) / 7 * Math.PI * 2, q = new T.BoxGeometry(0.16, 0.9, 0.12); q.userData.r8skip = 1; put(bk5, q, x + Math.cos(a) * rr, yy, z + Math.sin(a) * rr, Math.PI / 2 - a); } };
+    for (const x of [-116, -101, -96]) bastion(x, z1 - 1);
+    for (const z of [-113, -104]) bastion(x1 - 1, z);
     { const gx = -109, gz = z1 + 0.2; put(bk, archSolid(4.2, 4.0, 7.4, 0.06), gx, 0, gz); put(batch('doorGlow', M.doorGlow, { uvS: 0, shadow: false }), archSolid(3.2, 3.0, 5.8, 0.06), gx, 0, gz + 0.04);
       pishtaq(bmw, bi, gx, gz + 0.12, 0, 7.4, 10.4, 4.2, 4.0, 7.4);
       for (const sd of [-1, 1]) { put(bs, new T.CylinderGeometry(2.0, 2.2, H + 3, 8), gx + sd * 5.2, (H + 3) / 2, gz - 0.5, Math.PI / 8); for (const yy of [4, 8.5]) put(bmw, new T.CylinderGeometry(2.25, 2.25, 0.35, 8), gx + sd * 5.2, yy, gz - 0.5, Math.PI / 8); chhatri(bmw, bg, gx + sd * 5.2, H + 3, gz - 0.5, 1.6, { n: 8 }); } }
     { const bx = x1 - 2.5, bz = z0 + 3.5, by = H; put(bs, new T.CylinderGeometry(5.2, 5.8, H, 24), bx, H / 2, bz);
       put(bmw, new T.CylinderGeometry(4.6, 4.6, 0.5, 8), bx, by + 0.25, bz, Math.PI / 8);
-      for (let k = 0; k < 8; k++) { const a = (k + 0.5) * Math.PI / 4; put(bmw, new T.BoxGeometry(0.42, 3.6, 0.42), bx + Math.cos(a) * 3.7, by + 2.3, bz + Math.sin(a) * 3.7); }
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, ta = a + Math.PI / 2; for (const sd of [-1, 1]) { const px = bx + Math.cos(a) * 3.75 + Math.cos(ta) * sd * 0.2, pz = bz + Math.sin(a) * 3.75 + Math.sin(ta) * sd * 0.2; put(bmw, new T.CylinderGeometry(0.11, 0.13, 3.0, 8), px, by + 2.0, pz); put(bmw, new T.BoxGeometry(0.3, 0.16, 0.3), px, by + 0.58, pz); put(bmw, new T.CylinderGeometry(0.2, 0.11, 0.22, 8), px, by + 3.6, pz); } }
+      put(bmw, new T.CylinderGeometry(3.95, 4.75, 0.32, 8), bx, by + 3.94, bz, Math.PI / 8);
       for (let k = 0; k < 8; k++) { const a0 = k * Math.PI / 4, a1 = (k + 1) * Math.PI / 4, r = 3.75, ax = bx + Math.cos(a0) * r, az = bz + Math.sin(a0) * r, ex = bx + Math.cos(a1) * r, ez = bz + Math.sin(a1) * r, L = Math.hypot(ex - ax, ez - az), ry = -Math.atan2(ez - az, ex - ax);
-        put(bi, new T.BoxGeometry(L, 1.0, 0.16), (ax + ex) / 2, by + 1.0, (az + ez) / 2, ry); }
+        put(bmw, archWall(L - 0.62, 3.2, 0.2, [{ cx: 0, w: L - 1.3, s: 1.7, h: 2.85 }]), (ax + ex) / 2, by + 0.5, (az + ez) / 2, ry);
+        { const jl = new T.BoxGeometry(L - 1.32, 0.95, 0.04); jl.userData.r8skip = 1; put(batch('winLit', M.winLit, { uvS: 0, po: true, shadow: false }), jl, (ax + ex) / 2, by + 0.98, (az + ez) / 2, ry); }
+        put(bi, new T.BoxGeometry(L - 0.62, 0.16, 0.26), (ax + ex) / 2, by + 0.58, (az + ez) / 2, ry); }
       put(bmw, new T.CylinderGeometry(4.4, 4.0, 0.5, 8), bx, by + 4.35, bz, Math.PI / 8);
       put(bmw, new T.CylinderGeometry(2.6, 2.8, 2.2, 8), bx, by + 5.7, bz, Math.PI / 8);
       put(bg, onionGeo(2.6, 3.6, 48, 0.9, 12), bx, by + 6.8, bz); put(bg, new T.ConeGeometry(0.12, 1.2, 8), bx, by + 10.9, bz);
@@ -7959,6 +7997,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { const kx = x1 - 7, kz = -112; put(bmw, new T.BoxGeometry(5, 4.2, 10), kx, H + 2.1, kz); for (const dz of [-3, 0, 3]) put(bk, archSolid(2.0, 1.9, 3.2, 0.05), kx + 2.52, H + 0.3, kz + dz, Math.PI / 2);
       put(bmw, new T.BoxGeometry(5.6, 0.3, 10.6), kx, H + 4.35, kz);
       for (const dz of [-3.2, 3.2]) { const v = new T.CylinderGeometry(1.5, 1.5, 3.2, 14, 1, false, 0, Math.PI); v.rotateZ(Math.PI / 2); v.rotateY(Math.PI / 2); put(bg, v, kx, H + 4.5, kz + dz); } }
+    { const bsh = batch('shade', M.shade, { po: true }), skipX = [-116, -109, -101, -96], skipZ = [-113, -104];
+      const panel = (px, pz, ry) => { const g = archSolid(1.5, 1.6, 3.0, 0.04); g.userData.r8skip = 1; put(bsh, g, px, 2.2, pz, ry); const r = archRing(2.0, 1.6, 3.35, 1.5, 1.6, 3.0, 0.18).translate(0, 0, 0.09); r.userData.r8skip = 1; put(bd, r, px, 2.2, pz, ry);
+        const g2 = archSolid(0.9, 0.7, 1.4, 0.04); g2.userData.r8skip = 1; put(bsh, g2, px, 7.6, pz, ry); const r2 = archRing(1.3, 0.7, 1.65, 0.9, 0.7, 1.4, 0.14).translate(0, 0, 0.07); r2.userData.r8skip = 1; put(bd, r2, px, 7.6, pz, ry); };
+      for (let px = x0 + 2; px < x1 - 2; px += 2.6) if (!skipX.some((q) => Math.abs(px - q) < (q === -109 ? 7.8 : 3.6))) panel(px, z1 + 0.02, 0);
+      for (let pz = z0 + 10.5; pz < z1 - 2; pz += 2.6) if (!skipZ.some((q) => Math.abs(pz - q) < 3.6)) panel(x1 + 0.02, pz, Math.PI / 2); }
     obs(x0, x1 + 1.2, z0, z1 + 1.2, H + 12);
     sign('agra', -86.5, -94.4, -0.6, { y: 1.9 });
     infoBox('agra', (x0 + x1) / 2, 8, (z0 + z1) / 2, x1 - x0, 18, z1 - z0);
@@ -8009,14 +8052,17 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     rail(cx - 9, cz - 9, cx + 9, cz - 9); rail(cx - 9, cz + 9, cx + 9, cz + 9); rail(cx - 9, cz - 9, cx - 9, cz + 9); rail(cx + 9, cz - 9, cx + 9, cz - 2.2); rail(cx + 9, cz + 2.2, cx + 9, cz + 9);
     put(bs, new T.BoxGeometry(9.4, 1.0, 9.4), cx, 0.5, cz); put(bs, new T.BoxGeometry(8.4, 4.4, 8.4), cx, 1.0 + 2.2, cz);
     let y = 5.4; const NT = 15;
-    for (let k = 0; k < NT; k++) { const t = k / NT, w = 8.0 * (1 - 0.8 * t), h = 1.42; put(bs, new T.BoxGeometry(w, h, w), cx, y + h / 2, cz); put(bd, new T.BoxGeometry(w + 0.32, 0.16, w + 0.32), cx, y + h, cz);
-      for (const [fx, fz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const ry = Math.atan2(fx, fz), F = faceAt(cx + fx * (w / 2 + 0.01), cz + fz * (w / 2 + 0.01), ry); const [sx, sz] = F(0, 0.12); put(bs, new T.BoxGeometry(w * 0.3, h, 0.24), sx, y + h / 2, sz, ry); if (k % 2 === 0 && w > 2.4) for (const q of [-1, 1]) { const [x, z] = F(q * w * 0.3, 0.02); put(bk, archSolid(Math.min(0.7, w * 0.12), 0.45, 0.9, 0.03), x, y + 0.2, z, ry); } }
+    for (let k = 0; k < NT; k++) { const t = k / NT, w = 8.0 * (1 - 0.8 * t), h = 1.42; put(bs, new T.BoxGeometry(w, h, w), cx, y + h / 2, cz); put(bd, new T.BoxGeometry(w + 0.32, 0.16, w + 0.32), cx, y + h, cz); for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(bs, R5amal(0.24, 10, 8), cx + sx * (w / 2 + 0.04), y + h + 0.12, cz + sz * (w / 2 + 0.04));
+      for (const [fx, fz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const ry = Math.atan2(fx, fz), F = faceAt(cx + fx * (w / 2 + 0.01), cz + fz * (w / 2 + 0.01), ry); const [sx, sz] = F(0, 0.12); put(bs, new T.BoxGeometry(w * 0.3, h, 0.24), sx, y + h / 2, sz, ry); if (w > 2.0) { for (const q of (w > 5.2 ? [-0.4, -0.25, 0.25, 0.4] : [-0.3, 0.3])) { const [x, z] = F(q * w, 0.02); put(bk, archSolid(Math.min(0.62, w * 0.1), 0.42, 0.95, 0.03), x, y + 0.18, z, ry); } const [nx, nz] = F(0, 0.255); put(bk, archSolid(Math.min(0.5, w * 0.08), 0.38, 0.85, 0.03), nx, y + 0.22, nz, ry); } }
       y += h; }
-    put(bs, new T.SphereGeometry(1.1, 18, 10).scale(1, 0.45, 1), cx, y + 0.4, cz); put(bs, new T.CylinderGeometry(0.4, 0.6, 0.9, 12), cx, y + 1.2, cz); put(bg, new T.ConeGeometry(0.22, 1.6, 10), cx, y + 2.4, cz);
+    put(bs, new T.CylinderGeometry(0.85, 1.0, 0.35, 16), cx, y + 0.17, cz); put(bs, R5amal(1.25, 40, 32), cx, y + 0.62, cz); put(bs, new T.CylinderGeometry(0.55, 0.8, 0.22, 16), cx, y + 1.05, cz); put(bg, new T.SphereGeometry(0.45, 14, 10).scale(1, 1.15, 1), cx, y + 1.55, cz); for (const [rr, yy] of [[0.55, 2.05], [0.42, 2.35], [0.3, 2.6]]) put(bg, new T.CylinderGeometry(rr, rr, 0.06, 14), cx, y + yy, cz); put(bg, new T.ConeGeometry(0.1, 1.6, 8), cx, y + 3.4, cz);
     { const px = cx + 5.6; put(bs, new T.BoxGeometry(3.2, 4.6, 4.2), px, 2.3, cz); put(batch('doorGlow', M.doorGlow, { uvS: 0, shadow: false }), archSolid(1.8, 1.8, 3.2, 0.05), px + 1.62, 0, cz, Math.PI / 2); for (let k = 0; k < 4; k++) { const w = 3.4 - k * 0.7; put(bs, new T.BoxGeometry(w, 0.7, w + 0.8), px, 4.6 + k * 0.7 + 0.35, cz); } }
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const tx = cx + sx * 6.4, tz = cz + sz * 6.4; put(bs, new T.BoxGeometry(2.4, 2.6, 2.4), tx, 1.3, tz); let ty = 2.6; for (let k = 0; k < 7; k++) { const w = 2.2 * (1 - 0.11 * k), h = 0.95; put(bs, new T.BoxGeometry(w, h, w), tx, ty + h / 2, tz); put(bd, new T.BoxGeometry(w + 0.2, 0.1, w + 0.2), tx, ty + h, tz); ty += h; } put(bs, new T.SphereGeometry(0.55, 12, 8).scale(1, 0.45, 1), tx, ty + 0.2, tz); put(bg, new T.ConeGeometry(0.1, 0.8, 8), tx, ty + 0.75, tz); circ(tx, tz, 1.5, 12); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const tx = cx + sx * 6.4, tz = cz + sz * 6.4; put(bs, new T.BoxGeometry(2.4, 2.6, 2.4), tx, 1.3, tz); let ty = 2.6; for (let k = 0; k < 7; k++) { const w = 2.2 * (1 - 0.11 * k), h = 0.95; put(bs, new T.BoxGeometry(w, h, w), tx, ty + h / 2, tz); put(bd, new T.BoxGeometry(w + 0.2, 0.1, w + 0.2), tx, ty + h, tz); ty += h; } put(bs, R5amal(0.62, 24, 16), tx, ty + 0.25, tz); put(bg, new T.SphereGeometry(0.2, 10, 8), tx, ty + 0.62, tz); put(bg, new T.ConeGeometry(0.07, 0.8, 8), tx, ty + 1.1, tz); circ(tx, tz, 1.5, 12); }
     obs(cx - 4.7, cx + 7.3, cz - 4.7, cz + 4.7, 30);
-    ROUND.push([cx, cz - 16, 2.6, 'bodhi']); rail(cx - 3.2, cz - 19.2, cx + 3.2, cz - 19.2); rail(cx - 3.2, cz - 12.8, cx + 3.2, cz - 12.8); rail(cx - 3.2, cz - 19.2, cx - 3.2, cz - 12.8); rail(cx + 3.2, cz - 19.2, cx + 3.2, cz - 12.8);
+    ROUND.push([cx, cz - 16, 2.6, 'bodhi']);
+    { const tb = batch('woodD', M.woodD), bx = cx, bz = cz - 16; put(tb, new T.CylinderGeometry(0.5, 0.85, 3.0, 12), bx, 1.5, bz);
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.3, g = new T.BoxGeometry(1.3, 0.5, 0.22); g.translate(0.65, 0.25, 0); g.rotateZ(-0.25); put(tb, g, bx + Math.cos(a) * 0.45, 0, bz + Math.sin(a) * 0.45, -a); }
+      for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + 0.6, g = new T.CylinderGeometry(0.14, 0.28, 2.6, 8); g.translate(0, 1.3, 0); g.rotateZ(-0.62); g.rotateY(-a); put(tb, g, bx, 2.7, bz); } } rail(cx - 3.2, cz - 19.2, cx + 3.2, cz - 19.2); rail(cx - 3.2, cz - 12.8, cx + 3.2, cz - 12.8); rail(cx - 3.2, cz - 19.2, cx - 3.2, cz - 12.8); rail(cx + 3.2, cz - 19.2, cx + 3.2, cz - 12.8);
     for (let k = 0; k < 8; k++) DIYAS.push([cx + 9.6, 0.05, cz - 3.5 + k]);
     pave(cx + 10, -G.half - G.ring, cz - 2, cz + 2);
     sign('mahabodhi', cx + 11.4, cz + 3.6, Math.PI / 2, { y: 1.9 });
@@ -8059,20 +8105,20 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (let k = 0; k < nL; k++) {
       const a = x0 + k * inset, b = x1 - k * inset, c = z0 + k * inset, d = z1 - k * inset, y = -k * lv;
       for (const [cx, cz, w, dd] of [[(a + b) / 2, c + inset / 2, b - a, inset], [a + inset / 2, (c + z1) / 2, inset, z1 - c], [b - inset / 2, (c + z1) / 2, inset, z1 - c]]) put(bs, new T.BoxGeometry(w, lv, dd), cx, y - lv / 2, cz);
-      for (let s = 1.3; s < (b - a) - 1.1; s += 2.5) for (const [px, pz, ry] of [[a + s, c + inset * 0.5, 0], [a + inset * 0.5, c + s, Math.PI / 2], [b - inset * 0.5, c + s, Math.PI / 2]]) {
-        if ((ry ? pz : px) > (ry ? d : b) - 1) continue;
-        for (const sd of [-1, 1]) { const sg = new T.BoxGeometry(1.25, lv * 0.42, inset * 0.92); sg.rotateZ(sd * 0.62); put(bd, sg, px + (ry ? 0 : sd * 0.5), y + lv * 0.08, pz + (ry ? sd * 0.5 : 0), ry); } }
+      if (k > 0) for (let s = 1.3 + (k % 2) * 1.25; s < (b - a) - 1.1; s += 2.5) for (const [px, pz, ry] of [[a + s, c + inset * 0.5, 0], [a + inset * 0.5, c + s, Math.PI / 2], [b - inset * 0.5, c + s, Math.PI / 2]]) {
+        if ((ry ? pz : px) > (ry ? d : b) - 1.2 || (ry ? pz : px) < (ry ? c : a) + 1.2) continue;
+        for (let j = 0; j < 5; j++) { const sg = new T.BoxGeometry(2.3 * (1 - j / 5), lv / 5, inset * 0.94); sg.userData.r8skip = 1; put(bs, sg, px, y + lv * (j + 0.5) / 5, pz, ry); } }
     }
     const wallIn = (cx, cz, w, d) => put(bs2, new T.BoxGeometry(w, D + 0.6, d), cx, -D / 2 - 0.3 + 0.01, cz);
     wallIn((x0 + x1) / 2, z0 - 0.3, x1 - x0 + 1.2, 0.6); wallIn(x0 - 0.3, (z0 + z1) / 2, 0.6, z1 - z0); wallIn(x1 + 0.3, (z0 + z1) / 2, 0.6, z1 - z0);
     put(bs2, new T.BoxGeometry(x1 - x0, 0.4, z1 - z0), (x0 + x1) / 2, -D - 0.6, (z0 + z1) / 2);
-    const wm = pondMat({ deep: 0x1c3024, bot: 0x4a4230, depth: 1.4, abs: 1.1, lum: 0.11, amp: 0.05, scale: 1.2 });
+    const wm = pondMat({ deep: 0x2c4a1e, bot: 0x3f5424, depth: 1.2, abs: 1.3, lum: 0.16, amp: 0.03, scale: 1.2 });
     const wg = new T.PlaneGeometry(x1 - x0 - nL * inset * 2 + 0.6, z1 - z0 - nL * inset - 0.3); const wmesh = waterPlane(wg, -D + 0.25, wm, 't8-water-stepwell'); wmesh.position.set((x0 + x1) / 2, -D + 0.35, (z0 + nL * inset + z1) / 2);
     const rail = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax); put(bs2, new T.BoxGeometry(L, 0.85, 0.35), (ax + bx) / 2, 0.42, (az + bz) / 2, ry); for (let t = 0; t <= L; t += 2) put(bs2, new T.BoxGeometry(0.42, 1.05, 0.42), ax + (bx - ax) * t / L, 0.52, az + (bz - az) * t / L); };
     rail(x0 - 0.3, z0 - 0.3, x1 + 0.3, z0 - 0.3); rail(x0 - 0.3, z0 - 0.3, x0 - 0.3, z1); rail(x1 + 0.3, z0 - 0.3, x1 + 0.3, z1);
     obs(x0 - 0.6, x1 + 0.6, z0 - 0.6, z0); obs(x0 - 0.6, x0, z0, z1); obs(x1, x1 + 0.6, z0, z1);
     const ax0 = x0 - 2, ax1 = x1 + 2, az = z1; put(bs2, new T.BoxGeometry(ax1 - ax0, 20.6, 7), (ax0 + ax1) / 2, -2.3, az + 3.5);
-    for (let fl = 0; fl < 6; fl++) { put(bs, new T.BoxGeometry(x1 - x0, 0.22, 0.3), (x0 + x1) / 2, -11.7 + fl * 3.1, az - 0.12); for (let k = 0; k < 8; k++) put(batch('winDark', M.winDark, { uvS: 0, po: true, shadow: false }), archSolid(1.8, 1.5, 2.6, 0.05), ax0 + 2 + k * ((ax1 - ax0 - 4) / 7), -11.4 + fl * 3.1, az - 0.02, Math.PI); }
+    for (let fl = 0; fl < 6; fl++) { { const yf = -11.7 + fl * 3.1, sp = (ax1 - ax0 - 4) / 7; if (fl) put(bs, new T.BoxGeometry(x1 - x0 + 0.6, 0.16, 0.95), (x0 + x1) / 2, yf + 0.16, az - 0.48); for (let k = 0; k <= 8; k++) { const q = new T.BoxGeometry(0.34, 2.75, 0.42); q.userData.r8skip = 1; put(bs, q, ax0 + 2 + (k - 0.5) * sp, yf + 1.75, az - 0.21); } } put(bs, new T.BoxGeometry(x1 - x0, 0.22, 0.3), (x0 + x1) / 2, -11.7 + fl * 3.1, az - 0.12); for (let k = 0; k < 8; k++) put(batch('winDark', M.winDark, { uvS: 0, po: true, shadow: false }), archSolid(1.8, 1.5, 2.6, 0.05), ax0 + 2 + k * ((ax1 - ax0 - 4) / 7), -11.4 + fl * 3.1, az - 0.02, Math.PI); }
     for (const x of [ax0 + 1, ax1 - 1]) chhatri(batch('sandW', M.sandW), batch('gold', M.gold), x, 8, az + 3.5, 1.2);
     obs(ax0, ax1, z1, z1 + 7.4);
     sign('stepwell', 57.2, 55.2, 0, { y: 1.9 });
@@ -8087,21 +8133,26 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     addW({ x0: RIVER.x0, x1: RIVER.x1, z0: RIVER.z0, z1: RIVER.z1 });
     put(bd, new T.BoxGeometry(31, 0.4, RIVER.z1 - RIVER.z0 + 2), -106.5, -3.2, (RIVER.z0 + RIVER.z1) / 2);
     for (const zz of [RIVER.z0 - 0.4, RIVER.z1 + 0.4]) put(bd, new T.BoxGeometry(31, 3.4, 0.8), -106.5, -1.5, zz);
-    const gz0 = -40, gz1 = 36, st = 9, gx0 = -92, gx1 = RIVER.x1, y1 = -1.0;
+    const gz0 = -40, gz1 = 36, st = 6, gx0 = -92, gx1 = RIVER.x1, y1 = -1.0;
     for (let i = 0; i < st; i++) { const t1 = (i + 1) / st, xa = gx0 + (gx1 - gx0) * i / st, xb = gx0 + (gx1 - gx0) * t1, top = y1 * t1, hh = 3 + top; put(bs, new T.BoxGeometry(Math.abs(xb - xa) + 0.02, hh, gz1 - gz0), (xa + xb) / 2, -3 + hh / 2, (gz0 + gz1) / 2); put(bd, new T.BoxGeometry(0.12, 0.06, gz1 - gz0), xa - 0.06, top + 0.01, (gz0 + gz1) / 2); }
     FLOORS.push({ k: 'rampX', x0: gx0, x1: gx1, z0: gz0, z1: gz1, y0: 0, y1, st, sc: 1 });
     for (const [za, zb] of [[RIVER.z0 - 0.8, gz0], [gz1, RIVER.z1 + 0.8]]) { put(batch('bank', M.grass, { uvS: 4 }), new T.BoxGeometry(gx0 - gx1, 3, zb - za), (gx0 + gx1) / 2, -1.52, (za + zb) / 2); obs(gx1 - 0.5, gx0, za, zb); }
     put(bd, new T.BoxGeometry(1.2, 2.0, RIVER.z1 - RIVER.z0 + 2), RIVER.x0 - 0.2, -1.6, (RIVER.z0 + RIVER.z1) / 2);
     pave(-92, -82, gz0 - 4, gz1 + 4); pave(-82, -G.half - G.ring, 0, 4); NOCURB.push([-93, -91, gz0 - 1, gz1 + 1]);
-    const temple = (tx, tz, k) => { put(bs, new T.BoxGeometry(5 * k, 1.0, 5 * k), tx, 0.5, tz); put(bs, new T.BoxGeometry(3.6 * k, 3.2 * k, 3.6 * k), tx, 1.0 + 1.6 * k, tz); let y = 1.0 + 3.2 * k;
-      for (let q = 0; q < 9; q++) { const t = q / 9, w = 3.8 * k * (1 - 0.72 * t * t), h = 0.8 * k; put(bs, new T.BoxGeometry(w, h, w), tx, y + h / 2, tz); put(bd, new T.BoxGeometry(w + 0.2, 0.12, w + 0.2), tx, y + h, tz); y += h; }
-      put(bs, new T.SphereGeometry(0.75 * k, 14, 8).scale(1, 0.45, 1), tx, y + 0.15, tz); put(bg, new T.SphereGeometry(0.32 * k, 10, 8).scale(1, 1.3, 1), tx, y + 0.65 * k, tz); put(bg, new T.ConeGeometry(0.1, 0.7 * k, 8), tx, y + 1.25 * k, tz);
+    const temple = (tx, tz, k, hk = 1) => { put(bs, new T.BoxGeometry(5 * k, 1.0, 5 * k), tx, 0.5, tz); put(bs, new T.BoxGeometry(3.6 * k, 3.2 * k, 3.6 * k), tx, 1.0 + 1.6 * k, tz); let y = 1.0 + 3.2 * k;
+      { const HS = 7.2 * k * hk; put(bs, R5shik(1.95 * k, HS), tx, y, tz); for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) put(bs, R5shik(0.85 * k, HS * 0.46, 32), tx + ox * 1.05 * k, y, tz + oz * 1.05 * k); y += HS; }
+      put(bs, R5amal(0.72 * k, 28, 20), tx, y + 0.2, tz); put(bg, new T.SphereGeometry(0.32 * k, 10, 8).scale(1, 1.3, 1), tx, y + 0.65 * k, tz); put(bg, new T.ConeGeometry(0.1, 0.7 * k, 8), tx, y + 1.25 * k, tz);
       put(batch('doorGlow', M.doorGlow, { uvS: 0, shadow: false }), archSolid(1.3 * k, 1.2 * k, 2.2 * k, 0.05), tx + 1.82 * k, 1.0, tz, Math.PI / 2);
       for (let q = 0; q < 3; q++) DIYAS.push([tx + 2.7 * k, 1.02, tz - 1 + q]); obs(tx - 2.6 * k, tx + 2.6 * k, tz - 2.6 * k, tz + 2.6 * k); };
-    temple(-89.4, -30, 1.0); temple(-89.6, 14, 1.15); temple(-89.4, 31, 0.95);
+    temple(-89.4, -30, 1.0, 0.82); temple(-89.6, 14, 1.15, 1.32); temple(-89.4, 31, 0.95, 1.05);
     const sb = batch('straw', M.straw, { uvS: 0 }), pb = batch('woodD', M.woodD);
     for (const [ux, uz] of [[-95, -34], [-97.5, -24], [-95.5, -14], [-98, -6], [-95, 8], [-97.6, 20], [-95.4, 26], [-98.2, 32]]) { const uy = y1 * (gx0 - ux) / (gx0 - gx1); put(pb, new T.CylinderGeometry(0.05, 0.06, 2.5, 6), ux, uy + 1.25, uz); put(sb, new T.ConeGeometry(1.5, 0.55, 14, 1, true), ux, uy + 2.6, uz); circ(ux, uz, 0.18, 3); }
     for (let z = gz0 + 2; z < gz1; z += 3) DIYAS.push([-92.3, 0.05, z]);
+    { const hb = batch('woodD', M.woodD), cb = batch('straw', M.straw, { uvS: 0 });
+      const boat = (bx, bz, rot, L, Wd, canopy) => { const g = new T.BoxGeometry(L, 0.5, Wd, 14, 1, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / (L / 2), Y = p.getY(i); p.setZ(i, p.getZ(i) * Math.sqrt(Math.max(0.03, 1 - Math.pow(Math.abs(u), 2.2)))); p.setY(i, Y + (Y > 0 ? 0.32 : 0.1) * u * u); } g.computeVertexNormals(); g.userData.r8skip = 1; put(hb, g, bx, RIVER.y + 0.08, bz, rot);
+        const c = Math.cos(rot), s = Math.sin(rot); for (const o of [-0.3, 0, 0.3]) { const q = new T.BoxGeometry(0.14, 0.05, Wd * 0.78); q.userData.r8skip = 1; put(hb, q, bx + c * o * L, RIVER.y + 0.36, bz - s * o * L, rot); }
+        if (canopy) { for (const [ox, oz] of [[-0.18, -0.32], [-0.18, 0.32], [0.18, -0.32], [0.18, 0.32]]) put(hb, new T.CylinderGeometry(0.03, 0.03, 1.1, 5), bx + c * ox * L + s * oz * Wd, RIVER.y + 0.88, bz - s * ox * L + c * oz * Wd); const v = new T.CylinderGeometry(Wd * 0.42, Wd * 0.42, L * 0.42, 10, 1, true, 0, Math.PI); v.rotateZ(Math.PI / 2); put(cb, v, bx, RIVER.y + 1.42, bz, rot); } };
+      boat(-110, -20, 0.1, 5.6, 1.5, true); boat(-114, 6, -0.25, 5.0, 1.4, false); boat(-108.5, 24, 0.35, 4.6, 1.3, false); boat(-116, -44, -0.05, 6.0, 1.6, true); }
     for (let i = 0; i < 52; i++) FLOATS.push({ x: RIVER.x0 + 2 + rnd() * (RIVER.x1 - RIVER.x0 - 3), z: RIVER.z0 + rnd() * (RIVER.z1 - RIVER.z0), v: 0.25 + rnd() * 0.35, ph: rnd() * 6.28 });
     sign('ghat', -80.6, 5.6, Math.PI / 2, { y: 1.9 });
     infoBox('ghat', -98, 0, 0, 12, 2, gz1 - gz0);
@@ -8121,7 +8172,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (const f of [0.3, 0.62]) put(si < 3 ? bd : bs, new T.CylinderGeometry(r0 + (r1 - r0) * f + 0.2, r0 + (r1 - r0) * f + 0.2, 0.34, 48), x, y + h * f, z);
       y += h;
       put(bd, new T.CylinderGeometry(r1 + 0.95, r1 + 0.25, 0.55, 28), x, y + 0.27, z);
-      for (let k = 0; k < 18; k++) { const a = k * Math.PI / 9; put(bd, new T.ConeGeometry(0.17, 0.75, 4), x + Math.cos(a) * (r1 + 0.55), y - 0.25, z + Math.sin(a) * (r1 + 0.55), 0, Math.PI); }
+      put(bd, new T.CylinderGeometry(r1 + 0.5, r1 + 0.02, 1.2, 28), x, y - 0.6, z);
+      for (let k = 0; k < 28; k++) for (const [o, yy, hh, ww, dd, sh] of [[0.12, -1.0, 0.34, 0.26, 0.3, 0], [0.36, -0.66, 0.3, 0.3, 0.32, 0.5], [0.6, -0.38, 0.28, 0.34, 0.34, 0], [0.82, -0.12, 0.24, 0.38, 0.3, 0.5]]) { const aa = (k + sh) * Math.PI / 14, q = new T.BoxGeometry(ww, hh, dd); q.userData.r8skip = 1; put(bd, q, x + Math.cos(aa) * (r1 + o), y + yy + hh / 2, z + Math.sin(aa) * (r1 + o), Math.PI / 2 - aa); }
       put(bm, new T.TorusGeometry(r1 + 0.8, 0.06, 4, 36).rotateX(Math.PI / 2), x, y + 1.0, z);
       for (let k = 0; k < 26; k++) { const a = k * Math.PI / 13; put(bm, new T.BoxGeometry(0.08, 0.5, 0.08), x + Math.cos(a) * (r1 + 0.8), y + 0.8, z + Math.sin(a) * (r1 + 0.8)); }
       y += 0.55;
@@ -8189,8 +8241,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     circ(AMB.x, AMB.z, AMB.r - 0.6, 40);
     const wallLine = (pts) => { for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 1.6));
         for (let k = 0; k < n; k++) { const x0 = ax + (bx - ax) * k / n, z0 = az + (bz - az) * k / n, x1 = ax + (bx - ax) * (k + 1) / n, z1 = az + (bz - az) * (k + 1) / n, h0 = hillH(x0, z0), h1 = hillH(x1, z1), hb = Math.min(h0, h1) - 0.8, ht = Math.max(h0, h1) + 2.6, ry = -Math.atan2(z1 - z0, x1 - x0);
-          put(ba, new T.BoxGeometry(L / n + 0.14, ht - hb, 1.0), (x0 + x1) / 2, (ht + hb) / 2, (z0 + z1) / 2, ry); kanguras(ba, x0, z0, x1, z1, ht, 0.8, 0.38); obsRot((x0 + x1) / 2, (z0 + z1) / 2, L / n, 1.2, ry, ht + 1); }
-        const hv = hillH(bx, bz); put(ba, new T.CylinderGeometry(1.3, 1.45, hv + 3.6, 12), bx, (hv + 3.6) / 2 - 0.3, bz); circ(bx, bz, 1.5, hv + 4); } };
+          put(ba, new T.BoxGeometry(L / n + 0.14, ht - hb, 1.6), (x0 + x1) / 2, (ht + hb) / 2, (z0 + z1) / 2, ry); put(ba, new T.BoxGeometry(L / n + 0.16, 0.14, 1.84), (x0 + x1) / 2, ht - 0.95, (z0 + z1) / 2, ry); kanguras(ba, x0, z0, x1, z1, ht, 0.8, 0.38); obsRot((x0 + x1) / 2, (z0 + z1) / 2, L / n, 1.8, ry, ht + 1); }
+        const hv = hillH(bx, bz), th = hv + 4.6; put(ba, new T.CylinderGeometry(1.75, 1.95, th, 20), bx, th / 2 - 0.3, bz); for (let k = 0; k < 10; k++) { const a0 = k / 10 * Math.PI * 2, a1 = (k + 1) / 10 * Math.PI * 2; kanguras(ba, bx + Math.cos(a0) * 1.6, bz + Math.sin(a0) * 1.6, bx + Math.cos(a1) * 1.6, bz + Math.sin(a1) * 1.6, th - 0.3, 1.2, 0.4); } if (i % 2 === 1) chhatri(bmw, bg, bx, th - 0.3, bz, 0.95, { n: 6 }); circ(bx, bz, 2.0, hv + 5); } };
     wallLine([[96.6, -80], [99.6, -86], [97.6, -92], [101.4, -98], [99.4, -104], [103, -111], [101, -118], [104, -123.6]]);
     wallLine([[96.6, -80], [103, -84], [109, -81.5], [115.5, -85], [120.8, -82]]);
     wallLine([[104, -123.6], [110, -120], [116, -123], [120.8, -119]]);
@@ -8201,6 +8253,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     put(bm, new T.BoxGeometry(13.6, 0.35, 12.6), AMB.x + 0.5, py + 7.35, AMB.z);
     { const sx = AMB.x + 2, sz = AMB.z - 1.5; put(bmw, new T.BoxGeometry(6.4, 3.0, 4.4), sx, py + 7.5 + 1.5, sz); for (const dz of [-1.3, 0, 1.3]) put(batch('shade', M.shade, { po: true }), archSolid(1.0, 1.0, 1.9, 0.04), sx - 3.22, py + 7.7, sz + dz, -Math.PI / 2); const v = new T.CylinderGeometry(2.3, 2.3, 6.6, 16, 1, false, 0, Math.PI); v.rotateZ(Math.PI / 2); v.scale(1, 0.55, 1); put(bmw, v, sx, py + 10.5, sz); put(bg, new T.ConeGeometry(0.1, 0.7, 6), sx, py + 11.9, sz); }
     for (const [dx, dz] of [[-5, -5], [-5, 5], [5.5, 5], [5.5, -5]]) chhatri(bmw, bg, AMB.x + dx, py + 7.5, AMB.z + dz, 1.0, { n: 6 });
+    for (const dz of [-2.6, 2.6]) chhatri(bmw, bg, AMB.x - 4.9, py + 7.5, AMB.z + dz, 0.7, { n: 4 });
     kanguras(ba, AMB.x - 6, AMB.z - 6, AMB.x - 6, AMB.z + 6, py + 7.5, 0.9, 0.4);
     for (const [bx, bw, top] of [[101.6, 4, 11.4], [97.6, 3.4, 6.2]]) { put(ba, new T.BoxGeometry(bw, top, 13), bx, top / 2, AMB.z); for (let k = 0; k < 4; k++) put(bk, archSolid(1.1, 1.0, 1.9, 0.04), bx - bw / 2 - 0.02, top - 2.6, AMB.z - 4.5 + k * 3, -Math.PI / 2); put(bm, new T.BoxGeometry(bw + 0.3, 0.3, 13.3), bx, top + 0.15, AMB.z); chhatri(bmw, bg, bx, top + 0.3, AMB.z - 5, 0.75, { n: 6 }); chhatri(bmw, bg, bx, top + 0.3, AMB.z + 5, 0.75, { n: 6 }); }
     const lx0 = 83.4, lx1 = 95.4, lz0 = -106, lz1 = -82;
@@ -8618,7 +8671,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     put(bg, archRing(DOOR.w + 0.3, DOOR.s, DOOR.h + 0.2, DOOR.w, DOOR.s, DOOR.h, 0.08), 0, 0, I - 0.03);
     const prism = (b, pts, y0, h) => { const sh = new T.Shape(); pts.forEach(([x, z], i) => (i ? sh.lineTo(x, -z) : sh.moveTo(x, -z))); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, y0, 0); return put(b, g); };
     const OCT = [[RC, R], [R, RC], [R, -RC], [RC, -R], [-RC, -R], [-R, -RC], [-R, RC], [-RC, R]];
-    const smallArch = (x, z, ry, w, s, h, y) => { put(bsh, archSolid(w, s, h, 0.04), x, y, z, ry); put(bm, archRing(w + 0.5, s, h + 0.32, w, s, h, 0.36).translate(0, 0, 0.16), x, y, z, ry); put(bm, new T.BoxGeometry(w + 0.6, 0.1, 0.46).translate(0, -0.05, 0.21), x, y, z, ry); };
+    const smallArch = (x, z, ry, w, s, h, y) => { { let g = new T.SphereGeometry(1, 12, 4, 0, Math.PI, 0, Math.PI / 2); g.scale(w / 2 - 0.02, (h - s) * 0.92, -0.3); g = g.toNonIndexed(); g.computeVertexNormals(); g.translate(0, s, 0.33); put(bm, g, x, y, z, ry); } put(bsh, archSolid(w, s, h, 0.04), x, y, z, ry); put(bm, archRing(w + 0.5, s, h + 0.32, w, s, h, 0.36).translate(0, 0, 0.16), x, y, z, ry); put(bm, new T.BoxGeometry(w + 0.6, 0.1, 0.46).translate(0, -0.05, 0.21), x, y, z, ry); };
     for (const [fx, fz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
       const ry = Math.atan2(fx, fz), c = Math.cos(ry), s = Math.sin(ry), at = (lx, lz) => [fx * (hf + lz) + c * lx, fz * (hf + lz) - s * lx];
       // 이완 둘레 채움 (깊이 E, 가운데 아치 구멍 = 이완)
@@ -8667,6 +8720,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { const lot = (yy, rr, n, sz, tilt) => { for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2, g = new T.SphereGeometry(sz, 8, 6).scale(0.55, 1.25, 0.22); g.rotateX(tilt); g.rotateY(Math.PI / 2 - a); put(bm, g, Math.cos(a) * rr, yy, Math.sin(a) * rr); } }; lot(dy + dh + 0.95, dr + 0.62, 44, 0.55, 0.3); lot(ty - 0.35, 1.25, 14, 0.7, 1.05); }
     put(bm, new T.CylinderGeometry(1.4, 0.4, 0.7, 16), 0, ty - 0.1, 0);
     put(bg, new T.SphereGeometry(0.62, 14, 10).scale(1, 0.8, 1), 0, ty + 0.6, 0); put(bg, new T.CylinderGeometry(0.12, 0.2, 1.6, 10), 0, ty + 1.6, 0); put(bg, new T.SphereGeometry(0.46, 12, 8), 0, ty + 2.4, 0); put(bg, new T.SphereGeometry(0.32, 12, 8), 0, ty + 3.1, 0); put(bg, new T.ConeGeometry(0.13, 1.3, 8), 0, ty + 4.0, 0);
+    { const gY = -Y, hx = HT.hx, zb = HT.zb, zf = HT.zf, sw = HT.stairW;
+      const seg = (ax, az, bx, bz, nx, nz) => { const Lw = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / Lw, dz = (bz - az) / Lw, np = Math.max(1, Math.round(Lw / 4.6)), ry = Math.atan2(nx, nz);
+        for (let k = 0; k < np; k++) for (const q of [-1.12, 1.12]) { const u = -Lw / 2 + (k + 0.5) * Lw / np + q, px = (ax + bx) / 2 + dx * u + nx * 0.01, pz = (az + bz) / 2 + dz * u + nz * 0.01;
+          put(bsh, archSolid(1.45, 1.3, 2.35, 0.04), px, gY + 0.8, pz, ry); put(bm, archRing(1.85, 1.3, 2.6, 1.45, 1.3, 2.35, 0.16).translate(0, 0, 0.08), px, gY + 0.8, pz, ry); } };
+      seg(-hx, -zb, -hx, zf, -1, 0); seg(hx, -zb, hx, zf, 1, 0); seg(-hx, -zb, hx, -zb, 0, -1); seg(-hx, zf, -sw - 0.3, zf, 0, 1); seg(sw + 0.3, zf, hx, zf, 0, 1); }
     LAY.keepTop = Y + ty + 4.7;
     // 미나렛 4개: 기단 네 모서리 · 3단 · 발코니 띠 3 · 꼭대기 차트리 · 바깥으로 약 2도 기울어짐
     const tilt = 0.034, mxp = HT.hx - 2.6, mzb = -(HT.zb - 2.6), mzf = HT.zf - 2.6;
