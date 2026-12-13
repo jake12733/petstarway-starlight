@@ -1357,6 +1357,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 석등 (기단 · 기둥 · 받침 · 불집 · 갓 · 보주)
   // 석등: 코드 모양은 따로 모아 두고(SL), Tripo 석등 모델(torou.glb)이 오면 숨기고 모델로 바꿈 (stoneLanternModels)
   const SL = { B: null, roofs: [], list: [] };
+  // (2026-12-15 초 실사) 불꽃 f[x,y,z,폭,높이] · 빛무리 g[x,y,z,크기,세기] · 빛 웅덩이 p[x,y,z,반지름,세기,휴대폰 생략(1),'ground'] (끝이 'FG'면 봉안당 좌표) → jpCandles()
+  const CNDL = { f: [], g: [], p: [], uT: { value: 0 } };
+  const CNDL_GLSL = 'float cdN(float t, float s){ return (sin(t * 7.3 + s * 20.0) * 0.5 + sin(t * 13.1 + s * 9.0) * 0.3 + sin(t * 2.3 + s * 3.0) * 0.4 + sin(t * 23.7 + s * 31.0) * 0.15) / 1.35; }\n';
   function stoneLantern(x, z, s = 1, y0 = 0) {
     const t0 = [1, 0], B = SL.B || (SL.B = new GB(2.4));
     B.box([x, 0, z], t0, 0.9 * s, 0.9 * s, 0.3 * s, y0); B.box([x, 0, z], t0, 0.32 * s, 0.32 * s, 1.1 * s, y0 + 0.3 * s); B.box([x, 0, z], t0, 0.8 * s, 0.8 * s, 0.16 * s, y0 + 1.4 * s);
@@ -1364,7 +1367,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     SL.roofs.push({ geo: roofGeo(1.25 * s, 1.25 * s, 0.42 * s, { ridge: 0, lift: 0.12 * s, seg: 3 }), x, y: y0 + 2.06 * s, z, mat: 'stoneR' });
     B.box([x, 0, z], t0, 0.16 * s, 0.16 * s, 0.22 * s, y0 + 2.46 * s);
     SL.list.push([x, z, s, y0, glowPts.length]);
-    glowPts.push(x, y0 + 1.82 * s, z); circ(x, z, 0.5 * s, y0 + 2.6 * s, y0 - 0.5);
+    CNDL.f.push([x, y0 + 1.775 * s, z, 0.04 * s, 0.085 * s]); CNDL.g.push([x, y0 + 1.8 * s, z, 0.5 * s, 0.24]); CNDL.p.push([x, y0 + 0.03, z, 1.5 * s, 0.13, 1, 'ground']); circ(x, z, 0.5 * s, y0 + 2.6 * s, y0 - 0.5);
   }
   // 굵은 각기둥 (두 점 사이): 탑 철골 · 사선 부재
   function beam(B, a, b, r) {
@@ -1596,13 +1599,24 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 모델 앞(열린 쪽) = +Z, 용마루 = X축. 16칸에 A · B 번갈아 세우고, 모델이 오면 코드로 만든 가게(NKG)는 숨김. 못 불러오면 NKG가 그대로 보임
   // 석등 Tripo 모델 (2026-12-11 태현님 요청: 석등 퀄리티 상향). 불창 가운데 = 높이의 0.665 → 코드 석등 불빛 높이(1.82s)에 맞춤
   // 불창 안에는 주황빛 작은 상자(빛나는 재질)를 넣어 창으로 불빛이 보이게
+  // (2026-12-15 초 실사) 석등 불집 안쪽: 안쪽 면만 그려(BackSide) 창으로 불집 안 벽이 보이고 그 앞에 불꽃이 섬. 아래가 밝고 위로 어두워짐 + 불꽃과 같이 떨림
+  function torouChamberMat() {
+    const m = new T.MeshBasicMaterial({ color: 0xd88a48, side: T.BackSide });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uT = CNDL.uT;
+      sh.vertexShader = 'uniform float uT;\nvarying float vFk;\nvarying float vLy;\nfloat cdH(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n' + CNDL_GLSL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n vec3 cdC = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;\n#else\n vec3 cdC = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;\n#endif\n vFk = 0.84 + 0.16 * cdN(uT * 1.7, cdH(cdC.xz) + 0.9); vLy = position.y / 0.26 + 0.5;');
+      sh.fragmentShader = 'varying float vFk;\nvarying float vLy;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= vFk * mix(1.0, 0.22, smoothstep(0.0, 0.85, vLy));');
+    };
+    m.customProgramCacheKey = () => 'cd-torou';
+    return m;
+  }
   function stoneLanternModels() {
     if (!SL.list.length) return;
     jpModel('torou.glb').then((m) => {
       if (!m) return;
       const H = 1.82 / 0.665, g = normGeo(m, H), mt = m.material; mt.roughness = 0.9; mt.metalness = 0; mt.color = new T.Color(0xbdb8ae);
       if (mt.map) { mt.emissiveMap = mt.map; mt.emissive = new T.Color(0xffffff); mt.emissiveIntensity = 0.12; }
-      const n = SL.list.length, im = new T.InstancedMesh(g, mt, n), fire = new T.InstancedMesh(new T.BoxGeometry(0.2, 0.26, 0.2), new T.MeshBasicMaterial({ color: 0xffa04a }), n);
+      const n = SL.list.length, im = new T.InstancedMesh(g, mt, n), fire = new T.InstancedMesh(new T.BoxGeometry(0.2, 0.26, 0.2), torouChamberMat(), n);
       const m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0);
       SL.list.forEach(([x, z, s, y0], i) => {
         q.setFromAxisAngle(up, 0); v.set(x, y0, z); sc.set(s * 1.12, s, s * 1.12); m4.compose(v, q, sc); im.setMatrixAt(i, m4);
@@ -2454,29 +2468,24 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const prof = [[0, 0], [0.44, 0], [0.46, 0.03], [0.42, 0.07], [0.3, 0.12], [0.2, 0.2], [0.12, 0.3], [0.075, 0.36], [0.07, 0.5], [0.11, 0.54], [0.11, 0.58], [0.065, 0.62], [0.055, 0.95], [0.1, 0.99], [0.1, 1.03], [0.06, 1.07], [0.06, 1.12], [0.29, 1.178], [0.33, 1.2], [0.3, 1.212], [0.07, 1.19], [0.05, 1.22], [0, 1.22]].map(([r, h]) => new T.Vector2(r, h));
     const bz2 = candleStand.mat || (candleStand.mat = Object.assign(M.bronze.clone(), { side: T.DoubleSide, metalness: 0.45, roughness: 0.5 }));
     const st = new T.Mesh(new T.LatheGeometry(prof, 32), bz2); st.castShadow = true; st.receiveShadow = true; G.add(st);
-    // 초: 아래 0.055 → 위 0.08로 넓어지는 붉은 초, 윗면은 살짝 오목 · 녹은 촛농이 옆으로 흐름
-    const wax = new T.MeshStandardMaterial({ color: 0xc0301f, roughness: 0.45, metalness: 0, emissive: 0x5a1008, emissiveIntensity: 0.6 });
-    const CH = 0.46, cy = 1.2;
-    const cp = [[0, 0], [0.055, 0], [0.065, CH * 0.5], [0.08, CH], [0.072, CH + 0.012], [0.04, CH - 0.01], [0, CH - 0.015]].map(([r, h]) => new T.Vector2(r, h));
-    const cd = new T.Mesh(new T.LatheGeometry(cp, 24), wax); cd.position.y = cy; cd.castShadow = true; G.add(cd);
+    // (2026-12-15 초 실사) 붉은 와로소쿠: 키 · 굵기 개체마다 다름, 윗면은 녹아 파인 웅덩이 + 울퉁불퉁 녹은 테두리, 촛농 줄 3개, 그을린 휜 심지
+    // 왁스 반투명 느낌 = 위쪽으로 갈수록 자체 빛(불꽃과 같이 떨림). 불꽃 · 빛무리 · 바닥 빛은 jpCandles()가 한꺼번에 그림 (전의 불꽃 판 · 큰 빛 스프라이트 2장은 없앰)
+    const CH = 0.46 * (0.9 + seed * 0.22), cy = 1.2, rr = 0.97 + seed * 0.06;
+    const wax = new T.MeshStandardMaterial({ color: 0x9e1f16, roughness: 0.4, metalness: 0, emissive: 0xff5a26, emissiveIntensity: 1 });
+    wax.onBeforeCompile = (sh) => {
+      sh.uniforms.uT = CNDL.uT; sh.uniforms.uCH = { value: CH };
+      sh.vertexShader = 'uniform float uT;\nvarying float vFk;\nvarying float vWy;\nfloat cdH(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n' + CNDL_GLSL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vec3 cdC = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; vFk = 0.84 + 0.16 * cdN(uT * 1.7, cdH(cdC.xz) + 0.9); vWy = position.y;');
+      sh.fragmentShader = 'uniform float uCH;\nvarying float vFk;\nvarying float vWy;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float tr = smoothstep(uCH * 0.55, uCH + 0.004, vWy); totalEmissiveRadiance *= (0.04 + 1.1 * tr * tr) * vFk; }');
+    };
+    const cp = [[0, 0], [0.055 * rr, 0], [0.064 * rr, CH * 0.5], [0.079 * rr, CH - 0.004], [0.081 * rr, CH + 0.006], [0.077 * rr, CH + 0.012], [0.068 * rr, CH + 0.005], [0.045 * rr, CH - 0.004], [0.018, CH - 0.007], [0, CH - 0.008]].map(([r, h]) => new T.Vector2(r, h));
+    const cg = new T.LatheGeometry(cp, 28), cpa = cg.attributes.position;
+    for (let i = 0; i < cpa.count; i++) { const y = cpa.getY(i), px = cpa.getX(i), pz = cpa.getZ(i); if (y > CH - 0.003 && Math.hypot(px, pz) > 0.066 * rr) { const a = Math.atan2(pz, px); cpa.setY(i, y - (0.5 + 0.5 * Math.sin(a * 3 + seed * 7) * Math.sin(a * 5 + seed * 3)) * 0.016); } }
+    cg.computeVertexNormals();
+    const cd = new T.Mesh(cg, wax); cd.position.y = cy; cd.castShadow = true; G.add(cd);
     const R2 = treeRng(Math.round(seed * 9999) + 7);
-    for (let k = 0; k < 4; k++) { const a = R2() * 6.28, L = 0.06 + R2() * 0.12, dg = new T.CapsuleGeometry(0.012, L, 3, 6); const dm = new T.Mesh(dg, wax); dm.position.set(Math.cos(a) * 0.077, cy + CH - L / 2 - 0.005, Math.sin(a) * 0.077); G.add(dm); }
-    const wk = new T.Mesh(new T.CylinderGeometry(0.006, 0.008, 0.05, 5), new T.MeshBasicMaterial({ color: 0x1a120c })); wk.position.y = cy + CH + 0.01; G.add(wk);
-    // 불꽃
-    const fg = new T.PlaneGeometry(0.16, 0.34); fg.translate(0, 0.15, 0);
-    const fm = new T.ShaderMaterial({ uniforms: { uT: candleU.uT, uSeed: { value: seed } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false,
-      vertexShader: 'uniform float uT; uniform float uSeed; varying vec2 vUv; void main(){ vUv = uv; vec3 p = position; float fl = sin(uT * 7.3 + uSeed * 20.) * .5 + sin(uT * 13.1 + uSeed * 9.) * .3 + sin(uT * 2.3 + uSeed) * .4; p.x += fl * .012 * uv.y * uv.y; p.y *= 1. + fl * .06; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
-      fragmentShader: 'varying vec2 vUv; void main(){ float y = vUv.y; float x = (vUv.x - .5) * 2.; float w = .95 * sqrt(max(0., y / .35)) * (1. - smoothstep(.3, 1., y)) + .001; w = y < .35 ? .95 * pow(y / .35, .55) : .95 * pow(1. - (y - .35) / .65, .85); float d = abs(x) / max(.02, w); float body = 1. - smoothstep(.55, 1., d); float core = (1. - smoothstep(0., .55, d)) * smoothstep(.12, .3, y) * (1. - smoothstep(.45, .8, y)); vec3 col = mix(vec3(1., .45, .08), vec3(1., .78, .3), body); col = mix(col, vec3(1., .97, .85), core); float blue = (1. - smoothstep(.05, .2, y)) * body; col = mix(col, vec3(.25, .4, 1.), blue * .7); float a = body * (1. - smoothstep(.88, 1., y)); a *= mix(1., .55, blue); gl_FragColor = vec4(col * a * 1.6, a); }' });
-    const fl = new T.Mesh(fg, fm); fl.position.y = cy + CH + 0.02; fl.renderOrder = 7; G.add(fl);
-    const halo = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: 0xffa860, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.45, toneMapped: false })); halo.position.y = cy + CH + 0.17; halo.scale.set(0.9, 0.9, 1); halo.renderOrder = 6; G.add(halo);
-    const halo2 = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: 0xff8a40, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.18, toneMapped: false })); halo2.position.y = cy + CH + 0.15; halo2.scale.set(2.6, 2.6, 1); halo2.renderOrder = 6; G.add(halo2);
-    const wp = new T.Vector3();
-    TICKS.push((t) => {
-      if ((player.x - x) ** 2 + (player.z - z) ** 2 > 3600) return;
-      candleU.uT.value = t;
-      if (camera) { fl.getWorldPosition(wp); fl.rotation.y = Math.atan2(camera.position.x - wp.x, camera.position.z - wp.z); }
-      const k = 0.9 + Math.sin(t * 9.1 + seed * 30) * 0.05 + Math.sin(t * 3.7 + seed * 11) * 0.06; halo.material.opacity = 0.42 * k; halo2.material.opacity = 0.18 * k;
-    });
+    for (let k = 0; k < 3; k++) { const a = R2() * 6.28, L = 0.05 + R2() * (0.1 + k * 0.05), rad = 0.009 + R2() * 0.006, dg = new T.CapsuleGeometry(rad, L, 3, 6); const dm = new T.Mesh(dg, wax); dm.position.set(Math.cos(a) * 0.078 * rr, cy + CH - L / 2 - 0.004, Math.sin(a) * 0.078 * rr); G.add(dm); }
+    const wk = new T.Mesh(new T.CylinderGeometry(0.0045, 0.006, 0.045, 5), new T.MeshBasicMaterial({ color: 0x120c08 })); wk.position.y = cy + CH + 0.012; wk.rotation.z = 0.2 + seed * 0.15; G.add(wk);
+    CNDL.f.push([x, y0 + cy + CH + 0.004, z, 0.046, 0.1]); CNDL.g.push([x, y0 + cy + CH + 0.05, z, 0.42, 0.85]); CNDL.p.push([x, y0 + 0.012, z, 1.3, 0.28, 0, 'ground']);
   }
   // ---- 대불전 + 사슴 공원 ----
   function daibutsu() {
@@ -3607,10 +3616,22 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       pickables.push({ mesh: wt, kind: 'tsukubai' });
     }
     // 바닥 가장자리 작은 행등(안돈)
-    for (const [x, z] of [[-4.2, 10.6], [4.2, 10.6], [-4.2, 4.6], [4.2, 4.6]]) { iDark.box([x, 0, z], t0, 0.42, 0.42, 0.08, 0); const a = new T.Mesh(new T.BoxGeometry(0.34, 0.6, 0.34), M.chochin); a.position.set(x, 0.38, z); FG.add(a); iDark.box([x, 0, z], t0, 0.42, 0.42, 0.05, 0.68); fGlow.push(x, 0.4, z); fortCircles.push([x, z, 0.35]); }
+    for (const [x, z] of [[-4.2, 10.6], [4.2, 10.6], [-4.2, 4.6], [4.2, 4.6]]) { iDark.box([x, 0, z], t0, 0.42, 0.42, 0.08, 0); const a = new T.Mesh(new T.BoxGeometry(0.34, 0.6, 0.34), andonMat()); a.position.set(x, 0.38, z); FG.add(a); iDark.box([x, 0, z], t0, 0.42, 0.42, 0.05, 0.68); CNDL.g.push([x, 0.44, z, 0.9, 0.17, 'FG']); CNDL.p.push([x, 0.045, z, 0.95, 0.42, 0, 'local', 'FG']); fortCircles.push([x, z, 0.35]); }
     fortInfo = { g };
   }
   const fFlags = [];
+  // (2026-12-15 초 실사) 행등 종이: 안의 불빛이 아래 가운데 쪽이 밝고 모서리 살 · 가운데 가로살은 어둡게, 불꽃과 같이 은은히 떨림
+  function andonMat() {
+    if (andonMat.m) return andonMat.m;
+    const m = new T.MeshStandardMaterial({ color: 0xe6cfa4, emissive: 0xffa24c, emissiveIntensity: 0.8, roughness: 0.85 });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uT = CNDL.uT;
+      sh.vertexShader = 'uniform float uT;\nvarying float vFk;\nvarying vec2 vAu;\nfloat cdH(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n' + CNDL_GLSL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vec3 cdC = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; vFk = 0.86 + 0.14 * cdN(uT * 1.7, cdH(cdC.xz) + 0.9); vAu = uv;');
+      sh.fragmentShader = 'varying float vFk;\nvarying vec2 vAu;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float e = smoothstep(0.0, 0.09, vAu.x) * smoothstep(1.0, 0.91, vAu.x); float lat = 1.0 - 0.6 * (1.0 - smoothstep(0.006, 0.016, abs(vAu.y - 0.5))); float vg = mix(1.12, 0.72, smoothstep(0.25, 1.0, vAu.y)); totalEmissiveRadiance *= (0.4 + 0.6 * e) * lat * vg * vFk; }');
+    };
+    m.customProgramCacheKey = () => 'cd-andon';
+    return (andonMat.m = m);
+  }
   // ---------- 등불 · 빛 번짐 · 깃발 ----------
   function lanternGeo() {
     const body = new T.SphereGeometry(0.3, 10, 7); body.scale(1, 0.82, 1);
@@ -3963,7 +3984,111 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     lanternMeshes(lanternPts, scene); lanternMeshes(fLanterns, FG); lanternMeshes(iLanterns, FG, M.chochin, M.sumi);
     add(iHin, M.hinoki, FG, true, 't6-in-hinoki'); add(iDark, M.sumi, FG, true, 't6-in-sumi'); add(iKey, M.keyaki, FG, true, 't6-in-keyaki');
     glowPts.length && glowPoints(glowPts, 2.2, scene, 't5-glow'); if (LAY.gwGlow) glowPoints(LAY.gwGlow, 3.2, scene, 't5-gw-glow'); glowPoints(bulbPts, 0.55, scene, 't5-bulbs'); glowPoints(fGlow, 2.4, FG, 't5-fort-glow');
+    jpCandles();
     for (const f of flags) flagMesh(f, scene); for (const f of fFlags) flagMesh(f, FG);
+  }
+  // (2026-12-15 초 실사) 촛불 · 석등 불 · 행등 빛을 InstancedMesh 3개로 한꺼번에 그림 (셰이더 시간값 하나로 깜빡임, 개체마다 위상 다름)
+  // 1) 불꽃: 위아래 축 고정 원통 빌보드, 물방울 모양(아래 푸른 띠 → 흰노랑 심 → 주황 → 위로 투명), 높이 · 폭 흔들림 + 휘청 + 가끔 길게 늘어남
+  // 2) 빛무리: 불꽃 둘레 작고 은은한 부드러운 빛(가장자리 안 보이게), 3) 빛 웅덩이: 바닥에 따뜻한 방사형 빛(살짝 띄움 + polygonOffset)
+  // 전에 쓰던 큰 둥근 빛 판(석등 2.2m · 행등 2.4m · 촛대 2.6m 스프라이트)은 없앰. 점광원은 늘리지 않음
+  function jpCandles() {
+    const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    const toW = (e) => { const v = new T.Vector3(e[0], e[1], e[2]); if (e[e.length - 1] === 'FG' && FG) { FG.updateMatrixWorld(true); FG.localToWorld(v); } return v; };
+    const fogU = () => T.UniformsUtils.merge([T.UniformsLib.fog]);
+    const HASH = 'float cdH(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n';
+    const FOGF = '\n#ifdef USE_FOG\n float cdFog = smoothstep(fogNear, fogFar, vFogDepth); gl_FragColor.rgb *= 1.0 - cdFog;\n#endif\n';
+    const mkMat = (vs, fs, extra = {}) => { const u = fogU(); u.uT = CNDL.uT; return new T.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: true, toneMapped: false, ...extra }); };
+    const out = {};
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), s = new T.Vector3(), c = new T.Color();
+    // 1) 불꽃
+    if (CNDL.f.length) {
+      const g = new T.PlaneGeometry(1, 1); g.translate(0, 0.5, 0);
+      const vs = 'uniform float uT; varying vec2 vUv; varying float vK;\n#include <fog_pars_vertex>\n' + HASH + CNDL_GLSL + `
+        void main() {
+          vec3 C = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+          float sw = length(instanceMatrix[0].xyz), sh = length(instanceMatrix[1].xyz), sd = cdH(C.xz);
+          float n1 = cdN(uT, sd), n2 = cdN(uT * 1.31 + 7.0, sd + 0.37);
+          float st = pow(max(0.0, sin(uT * 0.83 + sd * 41.0)), 14.0) * 0.45;
+          float h = sh * (1.0 + n1 * 0.1 + st), w = sw * (1.0 - n1 * 0.05 - st * 0.25);
+          vec3 tc = cameraPosition - C; vec3 R = normalize(vec3(tc.z, 0.0, -tc.x) + vec3(1e-5, 0.0, 0.0));
+          float y = position.y;
+          vec3 P = C + R * (position.x * w + n2 * 0.22 * w * y * y) + vec3(0.0, y * h, 0.0);
+          vUv = vec2(position.x + 0.5, y); vK = 0.84 + 0.16 * cdN(uT * 1.7, sd + 0.9);
+          vec4 mvPosition = viewMatrix * vec4(P, 1.0); gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
+        }`;
+      const fs = 'varying vec2 vUv; varying float vK;\n#include <fog_pars_fragment>\n' + `
+        void main() {
+          float y = vUv.y, x = (vUv.x - 0.5) * 2.0;
+          float w = (y < 0.3 ? pow(y / 0.3, 0.5) : pow(max(0.0, 1.0 - (y - 0.3) / 0.7), 1.15)) * 0.92 + 0.001;
+          float d = abs(x) / w;
+          float body = (1.0 - smoothstep(0.45, 1.0, d)) * smoothstep(0.0, 0.06, y);
+          float core = (1.0 - smoothstep(0.0, 0.6, d)) * smoothstep(0.08, 0.25, y) * (1.0 - smoothstep(0.4, 0.75, y));
+          vec3 col = mix(vec3(1.0, 0.42, 0.08), vec3(1.0, 0.74, 0.28), smoothstep(0.0, 0.7, 1.0 - d));
+          col = mix(col, vec3(1.0, 0.96, 0.82), core);
+          float blue = (1.0 - smoothstep(0.04, 0.2, y)) * (1.0 - smoothstep(0.2, 0.9, d));
+          col = mix(col, vec3(0.22, 0.36, 1.0), blue * 0.75);
+          float a = body * (1.0 - smoothstep(0.7, 1.0, y) * 0.85) * mix(1.0, 0.45, blue) * vK;
+          gl_FragColor = vec4(col * a * 1.7, a);
+          ${FOGF}
+        }`;
+      const im = new T.InstancedMesh(g, mkMat(vs, fs, { side: T.DoubleSide }), CNDL.f.length);
+      CNDL.f.forEach((e, i) => { v.copy(toW(e)); q.identity(); s.set(e[3], e[4], e[3]); m4.compose(v, q, s); im.setMatrixAt(i, m4); });
+      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.frustumCulled = false; im.renderOrder = 7; im.name = 't6-candle-flames'; im.raycast = () => {}; scene.add(im); out.f = im;
+    }
+    // 2) 빛무리 (카메라를 보는 작은 판, 카메라 쪽으로 살짝 당겨 불창 · 종이에 묻히지 않게)
+    const glowVS = 'uniform float uT; varying vec2 vUv; varying float vK; varying vec3 vC;\n#include <fog_pars_vertex>\n' + HASH + CNDL_GLSL + `
+      void main() {
+        vec3 C = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float sz = length(instanceMatrix[0].xyz), sd = cdH(C.xz);
+        vec4 mvPosition = viewMatrix * vec4(C, 1.0); mvPosition.xyz += normalize(-mvPosition.xyz) * min(sz * 0.5, 0.3); mvPosition.xy += position.xy * sz;
+        vUv = position.xy * 2.0; vK = 0.84 + 0.16 * cdN(uT * 1.7, sd + 0.9);
+        #ifdef USE_INSTANCING_COLOR
+        vC = instanceColor;
+        #else
+        vC = vec3(1.0);
+        #endif
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`;
+    const glowFS = 'varying vec2 vUv; varying float vK; varying vec3 vC;\n#include <fog_pars_fragment>\n' + `
+      void main() { float r2 = dot(vUv, vUv); float a = max(0.0, (exp(-r2 * 5.0) - 0.00674) / 0.99326) * vK; gl_FragColor = vec4(vC * a, a); ${FOGF} }`;
+    if (CNDL.g.length) {
+      const im = new T.InstancedMesh(new T.PlaneGeometry(1, 1), mkMat(glowVS, glowFS), CNDL.g.length);
+      CNDL.g.forEach((e, i) => { v.copy(toW(e)); q.identity(); s.set(e[3], e[3], e[3]); m4.compose(v, q, s); im.setMatrixAt(i, m4); c.setRGB(1.0 * e[4], 0.6 * e[4], 0.3 * e[4]); im.setColorAt(i, c); });
+      im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.frustumCulled = false; im.renderOrder = 6; im.name = 't6-candle-glows'; im.raycast = () => {}; scene.add(im); out.g = im;
+    }
+    // 3) 바닥 빛 웅덩이 (휴대폰은 석등 것 생략)
+    const pools = CNDL.p.filter((e) => !(mob && e[5] === 1));
+    if (pools.length) {
+      const g = new T.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);
+      const vs = 'uniform float uT; varying vec2 vUv; varying float vK; varying vec3 vC;\n#include <fog_pars_vertex>\n' + HASH + CNDL_GLSL + `
+        void main() {
+          vec3 C = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float sd = cdH(C.xz);
+          vUv = position.xz * 2.0; vK = 0.8 + 0.2 * cdN(uT * 1.7, sd + 0.9);
+          #ifdef USE_INSTANCING_COLOR
+          vC = instanceColor;
+          #else
+          vC = vec3(1.0);
+          #endif
+          vec4 mvPosition = viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
+        }`;
+      const fs = 'varying vec2 vUv; varying float vK; varying vec3 vC;\n#include <fog_pars_fragment>\n' + `
+        void main() { float r2 = dot(vUv, vUv); float a = pow(max(0.0, 1.0 - r2), 2.2) * vK; gl_FragColor = vec4(vC * a, a); ${FOGF} }`;
+      const im = new T.InstancedMesh(g, mkMat(vs, fs, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), pools.length);
+      pools.forEach((e, i) => { v.copy(toW(e)); q.identity(); s.set(e[3] * 2, 1, e[3] * 2); m4.compose(v, q, s); im.setMatrixAt(i, m4); c.setRGB(1.0 * e[4], 0.56 * e[4], 0.24 * e[4]); im.setColorAt(i, c); });
+      im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.renderOrder = 3; im.name = 't6-candle-pools'; im.raycast = () => {}; scene.add(im); out.p = im;
+      // 바깥 웅덩이 높이: 지도가 준비되면 실제 바닥(광장 판석 · 자갈) 높이에 맞춤 (한 번만)
+      let fixed = false;
+      TICKS.push(() => {
+        if (fixed || !mapReady) return; fixed = true;
+        pools.forEach((e, i) => { if (e[e.length - 1] === 'FG' || e[6] !== 'ground') return; let hm = -1e9; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = e[3] * 0.75, h = surfaceAt(e[0] + dx * k, e[2] + dz * k); if (h > e[1] - 0.1 && h < e[1] + 0.4) hm = Math.max(hm, h); } im.getMatrixAt(i, m4); m4.elements[13] = Math.max(e[1], hm + 0.02); im.setMatrixAt(i, m4); });
+        im.instanceMatrix.needsUpdate = true;
+      });
+    }
+    TICKS.push((t) => { CNDL.uT.value = t; });
+    LAY.candles = { flames: CNDL.f.length, glows: CNDL.g.length, pools: pools.length };
+    return out;
   }
   // ---------- 밤 분위기 (움직이는 것들): 벚꽃잎 · 배 · 연꽃 · 반딧불 · 도시 탐조등 · 바다 불빛 ----------
   const AMB = { petals: null, P: [], snow: null, S: [], boats: [], flies: null, F: [], beams: [], n: 0 };

@@ -279,7 +279,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     M.bronze = new T.MeshStandardMaterial({ color: 0x6e5a36, roughness: 0.42, metalness: 0.8 });
     // 광장 바닥: 성벽 위 박석과 같은 판석 (조금 밝게)
     M.plazaFloor = pbr('gw-floor', 1, { color: 0xfff2e4 });
-    M.lantern = new T.MeshStandardMaterial({ color: 0xd8321e, emissive: 0xff4a1c, emissiveIntensity: 1.25, roughness: 0.6 });
+    M.lantern = new T.MeshStandardMaterial({ color: 0xd8321e, emissive: 0xff4a1c, emissiveIntensity: 1.25, roughness: 0.6 }); cdlPaper(M.lantern);
     M.cloth = new T.MeshStandardMaterial({ color: 0xc8281c, roughness: 0.8, side: T.DoubleSide });
     M.clothY = new T.MeshStandardMaterial({ color: 0xe0a62a, roughness: 0.8, side: T.DoubleSide });
     M.glass = new T.MeshStandardMaterial({ color: 0xdfeefa, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.18, depthWrite: false });
@@ -1210,6 +1210,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const [x, z] of poles) {
       redB.box([x, 0, z], t0, 0.2, 0.2, 5.0, 0); goldB.box([x, 0, z], t0, 0.34, 0.34, 0.14, 4.95); redB.box([x, 0, z], [0, 1], 1.6, 0.1, 0.1, 4.5);
       for (const s of [-1, 1]) { lanternPts.push({ x, y: 4.0, z: z + s * 0.68, s: 0.7 }); glowPts.push(x, 3.95, z + s * 0.68); }
+      cdlPoolPts.push({ x, y: 0.016, z, r: 3.2, lob: 0, I: 0.15 }); // 등롱 아래 바닥 빛 웅덩이
       flags.push({ x, y: 4.4, z, ry: Math.PI / 2, banner: true, yellow: Math.round(z) % 2 === 0 });
       circ(x, z, 0.2, 5.2);
     }
@@ -1438,7 +1439,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   const rockLumps = [];
   function stoneLantern(x, z) {
-    slPts.push([x, z, 1.05]); glowPts.push(x, 1.8, z); circ(x, z, 0.5, 2.6);
+    slPts.push([x, z, 1.05]); circ(x, z, 0.5, 2.6); // 2026-12-13: 화사석 가운데 떠 있던 빛 원판 제거 → 방 안 불빛 · 불꽃 글로우 · 바닥 빛 웅덩이로
   }
   // ================= 천단 기년전 (서북) =================
   const TH = { cx: -68, cz: -60, x0: -100, x1: -40, z0: -98, z1: -22, R: [16, 13, 10.2], th: 1.3 };
@@ -1718,6 +1719,69 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return new T.MeshStandardMaterial({ map: tx, alphaTest: 0.5, side: T.DoubleSide, roughness: 0.6, emissive: 0x3a0a06, emissiveIntensity: 0.7 });
   })());
   function fretQuad(ax, az, bx, bz, y0, y1, B = spFretB) { const L = Math.hypot(bx - ax, bz - az), u = Math.max(1, Math.round(L / 1.1)); B.quad([ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], [bz - az, 0, ax - bx], [[0, 0], [u, 0], [u, 1], [0, 1]]); }
+  // ---------- 초 · 등잔 · 불꽃 (2026-12-13): 물방울 불꽃(원통 빌보드) · 화사석 안 토기 등잔 · 바닥 빛 웅덩이 · 등롱 종이 속불 · 부드러운 빛 번짐 ----------
+  // 떨림은 모두 셰이더 시간(WT) 하나로 (매 프레임 JS 갱신 없음). 같은 자리(0.5m 칸) = 같은 위상 → 불꽃 · 방 벽 · 빛 웅덩이가 함께 떨림.
+  const CDL_MOB = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  const CDL_GLSL = '\nfloat cdlH(vec2 p){return fract(sin(dot(floor(p*2.)+.5,vec2(12.9898,78.233)))*43758.5453);}\nfloat cdlFk(float t,float s){return .86+.07*sin(t*7.3+s*40.)+.05*sin(t*13.7+s*17.)+.03*sin(t*23.1+s*9.)-.08*smoothstep(.93,1.,sin(t*1.3+s*6.3));}\n';
+  let cdlFlameM = null;
+  function cdlFlameMat() {
+    // 물방울 불꽃: 아래 푸른 띠 → 흰노랑 심 → 주황 바깥 → 위로 투명 + 아주 작은 글로우. 위아래 축 고정 빌보드 · 높이/폭 흔들림 · 휘청 · 가끔 길게 늘어남
+    return cdlFlameM || (cdlFlameM = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, uniforms: { time: WT },
+      vertexShader: 'uniform float time;varying vec2 vUv;varying float vB,vA;' + CDL_GLSL + 'void main(){vUv=uv;vec3 c=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float sx=length(instanceMatrix[0].xyz),sy=length(instanceMatrix[1].xyz);float s=cdlH(c.xz),t=time;vB=cdlFk(t,s);float st=1.+.09*sin(t*9.1+s*31.)+.06*sin(t*15.7+s*7.)+.32*pow(max(0.,sin(t*.83+s*17.)),14.);float wd=1.-.07*sin(t*11.3+s*5.);vec3 tc=cameraPosition-c;vec3 r=normalize(vec3(tc.z,0.,-tc.x)+vec3(1e-5,0.,0.));float y=max(uv.y-.18,0.);float sw=(sin(t*3.1+s*5.)*.6+sin(t*7.9+s*3.)*.4)*.12*y*y;vec3 p=c+r*(position.x*wd+sw)*sx+vec3(0.,position.y*st*sy,0.);vA=sx/(sy*st);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+      fragmentShader: 'varying vec2 vUv;varying float vB,vA;void main(){vec2 q=vec2((vUv.x-.5)*vA,vUv.y-.18);float L=.62,t=q.y/L;float w=.2*pow(clamp(t+.04,0.,1.),.42)*pow(clamp(1.-t,0.,1.),.85)*1.7;float d=abs(q.x)/max(w,1e-4);float ins=(1.-smoothstep(.5,1.,d))*step(-.04,t)*step(t,1.);float fd=1.-smoothstep(.42,1.,t);float co=(1.-smoothstep(.12,.55,d))*smoothstep(.05,.17,t)*(1.-smoothstep(.3,.62,t));float bl=smoothstep(-.04,.03,t)*(1.-smoothstep(.05,.18,t))*(1.-smoothstep(.7,1.,d));vec3 col=vec3(1.,.4,.09)*ins*fd;col=mix(col,vec3(1.,.93,.7)*1.7,co*ins);col+=vec3(.1,.2,.85)*bl*(1.-co)*.8;float hr=length(vec2(q.x,(q.y-L*.3)*.75))/(.5*vA);col+=vec3(1.,.52,.18)*exp(-hr*hr*7.)*(1.-smoothstep(.55,1.,hr))*.22;gl_FragColor=vec4(col*vB,1.);}' }));
+  }
+  function cdlFlames(list, w, h, parent, name) {
+    if (!list.length) return null;
+    const geo = new T.PlaneGeometry(1, 1); geo.translate(0, 0.32, 0);
+    const im = new T.InstancedMesh(geo, cdlFlameMat(), list.length), m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), s = new T.Vector3();
+    list.forEach((p, i) => { v.set(p.x, p.y, p.z); s.set(w * (p.k || 1), h * (p.k || 1), 1); m4.compose(v, q, s); im.setMatrixAt(i, m4); });
+    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.renderOrder = 6; im.name = name; parent.add(im); return im;
+  }
+  function cdlChamberMat() {
+    // 화사석 안쪽(BackSide): 벽 · 바닥 · 그을린 천장 = 불꽃에서 거리로 밝기, 토기 등잔(물레 자국 · 구운 얼룩) · 기름 면(불꽃 반사) · 그을린 심지(끝만 빨갛게)
+    return new T.ShaderMaterial({ side: T.BackSide, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, fog: false, uniforms: { time: WT },
+      vertexShader: 'uniform float time;varying vec3 vLP;varying float vB,vK;' + CDL_GLSL + 'void main(){vLP=position;vK=color.r;vec3 c=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;vB=cdlFk(time,cdlH(c.xz));gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+      fragmentShader: 'varying vec3 vLP;varying float vB,vK;' + NOISE_GLSL + 'void main(){vec3 F=vec3(.072,1.607,0.);vec3 dv=vLP-F;float lit=.018/(dot(dv,dv)+.012)*vB;float n=vn(vLP.xz*60.+vLP.y*40.)*.5+vn(vec2(vLP.x+vLP.z,vLP.y)*150.)*.5;vec3 W=vec3(1.,.6,.3),col;if(vK<.5){vec3 al=vec3(.44,.4,.35)*(.7+.6*n);float so=smoothstep(1.8,1.99,vLP.y)*(1.-smoothstep(.04,.2,length(vLP.xz-F.xz)));al*=1.-.8*so;col=al*W*lit*3.4+al*.05;}else if(vK<1.5){float rg=.5+.5*sin(vLP.y*900.);vec3 al=vec3(.56,.33,.2)*(.72+.5*n)*(.92+.08*rg);al*=1.-.5*smoothstep(.5,.85,vn(vLP.xz*110.+3.));col=al*W*min(lit,.55)*1.9+al*.05;}else if(vK<2.5){float sp=exp(-length(vLP.xz-F.xz+vec2(.02,0.))*45.);col=vec3(.05,.03,.012)+vec3(1.,.72,.38)*sp*1.1*vB;}else{float tp=smoothstep(F.y-.01,F.y-.001,vLP.y);col=mix(vec3(.02,.016,.012),vec3(1.,.38,.08)*1.5*vB,tp);}gl_FragColor=vec4(col,1.);}' });
+  }
+  function cdlDish(y0) {
+    // 손빚은 토기 등잔: 한쪽 오므린 주둥이 · 들쭉날쭉한 테 · 이 빠진 자리 + 기름 면 + 면 심지. z 뒤집어(감김 반전) BackSide 재질에서 바깥면이 보이게
+    const pr = [[0, 0], [0.03, 0], [0.042, 0.004], [0.052, 0.014], [0.058, 0.026], [0.055, 0.031], [0.049, 0.023], [0.04, 0.018], [0, 0.017]];
+    const d = new T.LatheGeometry(pr.map(([a, b]) => new T.Vector2(a, b)), CDL_MOB ? 10 : 16), p = d.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), y = p.getY(i), r = Math.hypot(x, z); if (r < 1e-4) continue;
+      const a = Math.atan2(z, x), k = Math.pow(Math.max(Math.cos(a), 0), 10), up = Math.min(1, y / 0.031), rr = r * (1 + 0.5 * k * up + 0.035 * Math.sin(3 * a + 1.3) * up + 0.02 * Math.sin(7 * a + 0.4));
+      p.setXYZ(i, Math.cos(a) * rr, y + 0.006 * k * up - (Math.abs(a - 2.3) < 0.22 && up > 0.8 ? 0.004 : 0), Math.sin(a) * rr * (1 - 0.55 * k * up));
+    }
+    d.computeVertexNormals();
+    const oil = new T.CircleGeometry(0.047, CDL_MOB ? 8 : 14); oil.rotateX(Math.PI / 2); oil.translate(0, 0.021, 0);
+    const wk = new T.CylinderGeometry(0.0032, 0.0042, 0.016, 5, 1, true); wk.rotateZ(-0.35); wk.translate(0.07, 0.033, 0);
+    for (const g of [d, oil, wk]) { g.scale(1, 1, -1); g.translate(0, y0, 0); }
+    return [d, oil, wk];
+  }
+  // 바닥 빛 웅덩이 (가산 방사형, 표면에서 1.6cm + polygonOffset). lob=1: 화사석 창 6방향 빛줄기
+  const cdlPoolPts = [];
+  function cdlPools(list, parent, name) {
+    if (!list.length) return null;
+    const geo = new T.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+    const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, uniforms: { time: WT },
+      vertexShader: 'uniform float time;attribute vec2 cPool;varying vec2 vUv,vP;varying float vB;' + CDL_GLSL + 'void main(){vUv=uv;vP=cPool;vec3 c=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;vB=cdlFk(time,cdlH(c.xz));gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+      fragmentShader: 'varying vec2 vUv,vP;varying float vB;void main(){vec2 p=vUv*2.-1.;float r=length(p);float a=exp(-r*r*3.)*(1.-smoothstep(.6,1.,r));' + (CDL_MOB ? '' : 'if(vP.x>.5){float th=atan(-p.y,p.x);a*=mix(1.,.35+.65*smoothstep(-.2,1.,cos(6.*th)),smoothstep(.12,.4,r));}') + 'gl_FragColor=vec4(vec3(1.,.56,.24)*a*vP.y*vB,1.);}' });
+    const im = new T.InstancedMesh(geo, mat, list.length), at = new Float32Array(list.length * 2), m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), s = new T.Vector3();
+    list.forEach((p, i) => { v.set(p.x, p.y, p.z); s.set(p.r * 2, 1, p.r * 2); m4.compose(v, q, s); im.setMatrixAt(i, m4); at[i * 2] = p.lob || 0; at[i * 2 + 1] = p.I || 0.2; });
+    geo.setAttribute('cPool', new T.InstancedBufferAttribute(at, 2));
+    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.renderOrder = 2; im.name = name; parent.add(im); return im;
+  }
+  // 등롱 종이: 속불 자리(가운데 아래)가 밝고 노랗게 · 가장자리 · 위아래 테는 어둡게 · 대살 줄 · 불꽃과 같이 떨림
+  function cdlPaper(m) {
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.time = WT;
+      sh.vertexShader = 'uniform float time;varying vec3 vCdlP;varying float vCdlF;' + CDL_GLSL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCdlP=position;\n#ifdef USE_INSTANCING\nvCdlF=cdlFk(time,cdlH(instanceMatrix[3].xz));\n#else\nvCdlF=cdlFk(time,.5);\n#endif\n');
+      sh.fragmentShader = 'varying vec3 vCdlP;varying float vCdlF;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{float hy=(vCdlP.y+.035)/.15;float hot=exp(-hy*hy);float ndv=clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.);float an=atan(vCdlP.z,vCdlP.x);float rib=smoothstep(.93,1.,abs(cos(an*8.)));float band=smoothstep(.17,.215,abs(vCdlP.y));float th=hot*(.35+.65*ndv);totalEmissiveRadiance*=mix(vec3(.55,.5,.5),vec3(1.05,1.9,2.1),th)*(1.-.5*rib)*(1.-.55*band)*(.55+.75*th)*vCdlF;}\n');
+    };
+    m.customProgramCacheKey = () => 'cdlPaper';
+  }
+  let cdlGlowC = null;
+  const cdlGlowTex = () => cdlGlowC || (cdlGlowC = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), im = g.createImageData(64, 64), e6 = Math.exp(-6); for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const r = Math.hypot(x - 31.5, y - 31.5) / 32, a = Math.max(0, (Math.exp(-r * r * 6) - e6) / (1 - e6)), cc = Math.exp(-r * r * 40), i = (y * 64 + x) * 4; im.data[i] = 255; im.data[i + 1] = Math.round(196 + 44 * cc); im.data[i + 2] = Math.round(128 + 92 * cc); im.data[i + 3] = Math.round(255 * Math.min(1, a * 0.7 + cc * 0.35)); } g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })());
   // ---------- 석등 (육각 · 연꽃 받침 · 불 켜진 화사석 · 들린 지붕 · 보주) ----------
   const slPts = [];
   let slGeoC = null;
@@ -1735,16 +1799,20 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     prism(0.36, 0.36, 0.06, 2.0);
     { const rf = cornerRoof(0.66, 0.34, 6, 0.12); rf.translate(0, 2.06, 0); st.push(rf); const un = new T.CircleGeometry(0.62, 6); un.rotateX(Math.PI / 2); un.translate(0, 2.06, 0); st.push(un); }
     lathe([[0, 0], [0.1, 0], [0.12, 0.06], [0.07, 0.12], [0.11, 0.2], [0.05, 0.3], [0, 0.36]], 2.36, 10);
-    prism(0.25, 0.25, 0.42, 1.56, 6, gl);
-    return (slGeoC = { st: mergeUV(st), gl: mergeUV(gl) });
+    prism(0.25, 0.25, 0.43, 1.565, 6, gl); // 화사석 안쪽 방 (BackSide 로 안쪽 벽 · 바닥 · 천장이 보임)
+    gl.push(...cdlDish(1.566)); // 토기 등잔 · 기름 · 심지
+    return (slGeoC = { st: mergeUV(st), gl: mergeUV(gl, [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0]]) });
   }
   function slBuild() {
     if (!slPts.length) return;
-    const G = slGeo(), glowM = new T.MeshStandardMaterial({ color: 0xffe2b0, emissive: 0xffa448, emissiveIntensity: 1.5, roughness: 0.6 });
+    const G = slGeo(), glowM = cdlChamberMat();
     const a = new T.InstancedMesh(G.st, M.stone, slPts.length), b = new T.InstancedMesh(G.gl, glowM, slPts.length), m4 = new T.Matrix4();
     slPts.forEach(([x, z, sc], i) => { m4.makeScale(sc, sc, sc).setPosition(x, 0, z); a.setMatrixAt(i, m4); b.setMatrixAt(i, m4); });
     a.castShadow = true; a.receiveShadow = true; a.name = 't5-stone-lanterns'; b.name = 't5-stone-lantern-fire';
     for (const m of [a, b]) { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); scene.add(m); }
+    cdlFlames(slPts.map(([x, z, sc]) => ({ x: x + 0.072 * sc, y: 1.607 * sc, z, k: sc })), 0.058, 0.088, scene, 't5-cdl-flame');
+    for (const [x, z, sc] of slPts) cdlPoolPts.push({ x, y: 0.016, z, r: 2.4 * sc, lob: 1, I: 0.26 });
+    glowPoints(slPts.flatMap(([x, z, sc]) => [x, 1.75 * sc, z]), 1.1, scene, 't5-sl-glow', 3); // 멀리서만 보이는 작은 번짐
   }
   // ---------- 버드나무 (2026-12-12): 굽은 줄기 · 갈래 가지 · 늘어진 잎 줄기 수백 가닥 (바람에 흔들림) ----------
   let willowC = null;
@@ -2902,7 +2970,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const fFlags = [];
   // ---------- 등불 · 빛 번짐 · 깃발 ----------
   function lanternGeo() {
-    const body = new T.SphereGeometry(0.3, 10, 7); body.scale(1, 0.82, 1);
+    // 등롱 몸통: 위아래가 오므라진 둥근 종이 등 (위 · 아래 뚜껑이 입구를 덮음)
+    const body = new T.LatheGeometry([[0.105, 0.233], [0.195, 0.185], [0.265, 0.11], [0.29, 0.025], [0.285, -0.045], [0.245, -0.135], [0.175, -0.205], [0.1, -0.236]].map(([a, b]) => new T.Vector2(a, b)), CDL_MOB ? 10 : 12);
     const top = new T.CylinderGeometry(0.13, 0.15, 0.08, 6); top.translate(0, 0.27, 0);
     const bot = new T.CylinderGeometry(0.15, 0.12, 0.07, 6); bot.translate(0, -0.27, 0);
     const tas = new T.CylinderGeometry(0.02, 0.05, 0.28, 4); tas.translate(0, -0.44, 0);
@@ -2924,10 +2993,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   let glowTexC = null;
   const glowTex = () => glowTexC || (glowTexC = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,220,160,1)'); gr.addColorStop(0.25, 'rgba(255,170,90,.55)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })());
-  function glowPoints(arr, size, parent, name) {
+  function glowPoints(arr, size, parent, name, flk) {
     if (!arr.length) return null;
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(arr, 3));
-    const p = new T.Points(g, new T.PointsMaterial({ map: glowTex(), size, sizeAttenuation: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: 0xffc890, fog: true }));
+    const p = new T.Points(g, new T.PointsMaterial({ map: flk ? cdlGlowTex() : glowTex(), size, sizeAttenuation: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: 0xffc890, fog: true }));
+    // flk=1: 등불 빛 번짐 = 부드러운 가장자리 없는 번짐 + 불꽃과 같은 떨림 (자리마다 위상). flk=2: 움직이는 것(풍등) = 번짐만
+    // flk=3: 가까이(6m 안)는 안 보이고 멀리서만 보이는 번짐 (석등: 가까이는 방 안 불빛 · 불꽃이 대신)
+    if (flk === 1 || flk === 3) { p.material.onBeforeCompile = (sh) => { sh.uniforms.time = WT; sh.vertexShader = 'uniform float time;varying float vCdlF;' + CDL_GLSL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCdlF=cdlFk(time,cdlH(position.xz));\n');
+      if (flk === 3) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvCdlF*=smoothstep(6.,14.,-mvPosition.z);\n'); sh.fragmentShader = 'varying float vCdlF;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=vCdlF;\n'); }; p.material.customProgramCacheKey = () => 'cdlGlow' + flk; }
     p.name = name; p.renderOrder = 5; parent.add(p); return p;
   }
   const flagMeshes = [];
@@ -3199,10 +3272,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (!M.soffitC) { M.soffitC = M.dancheong.clone(); M.soffitC.side = T.DoubleSide; M.goldD = M.gold.clone(); M.goldD.side = T.DoubleSide; }
     roofOf(roofParts, scene); roofOf(fRoofs, FG);
     slBuild(); add(spFretB, fretMat(), scene, false, 't5-fret');
-    lanternMeshes(lanternPts, scene); lanternMeshes(fLanterns, FG);
-    glowPts.length && glowPoints(glowPts, 2.2, scene, 't5-glow'); if (LAY.gwGlow) glowPoints(LAY.gwGlow, 5.5, scene, 't5-gw-glow'); glowPoints(bulbPts, 0.55, scene, 't5-bulbs'); glowPoints(fGlow, 2.4, FG, 't5-fort-glow');
+    lanternMeshes(lanternPts, scene); lanternMeshes(fLanterns, FG); cdlPools(cdlPoolPts, scene, 't5-cdl-pool');
+    glowPts.length && glowPoints(glowPts, 1.9, scene, 't5-glow', 1); if (LAY.gwGlow) glowPoints(LAY.gwGlow, 5.5, scene, 't5-gw-glow', 1); glowPoints(bulbPts, 0.55, scene, 't5-bulbs'); glowPoints(fGlow, 2.1, FG, 't5-fort-glow', 1);
     const far = []; for (const D of DECOR) for (let i = 2; i < D.n; i += 3) { const sg = (i >> 2) % 2 ? 1 : -1; far.push(D.X[i] - D.TZ[i] * sg * (C.half + 0.2), D.W[i] + 1.4, D.Z[i] + D.TX[i] * sg * (C.half + 0.2)); }
-    glowPoints(far, 7, scene, 't5-far-glow');
+    glowPoints(far, 7, scene, 't5-far-glow', 1);
     for (const f of flags) flagMesh(f, scene); for (const f of fFlags) flagMesh(f, FG);
   }
   // ---------- 밤 분위기 (움직이는 것들): 풍등 · 유람선 · 연꽃 · 반딧불 · 탐조등 ----------
@@ -3223,7 +3296,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         c.setHSL(0.07 + rnd() * 0.04, 1, 0.58 + rnd() * 0.12); im.setColorAt(i, c);
       }
       im.instanceColor.needsUpdate = true; scene.add(im); AMB.lanterns = im;
-      AMB.lanternGlow = glowPoints(pts, 9, scene, 't5-sky-lantern-glow'); if (AMB.lanternGlow) { AMB.lanternGlow.material.color.setHex(0xffa850); AMB.lanternGlow.frustumCulled = false; }
+      AMB.lanternGlow = glowPoints(pts, 9, scene, 't5-sky-lantern-glow', 2); if (AMB.lanternGlow) { AMB.lanternGlow.material.color.setHex(0xffa850); AMB.lanternGlow.frustumCulled = false; }
     }
     // 2) 유람선: 불 켠 배가 강을 따라 오감 (강 수면 -1.3)
     {

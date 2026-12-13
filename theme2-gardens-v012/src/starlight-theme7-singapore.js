@@ -4869,6 +4869,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 빛 받는 실내 재질: 그림 자체가 은은하게 빛남 (점광원 없음)
     const lit = (map, k = 0.42, o = {}) => new T.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: k, roughness: 0.55, ...o });
     const goldM = new T.MeshStandardMaterial({ color: 0xe8c475, roughness: 0.25, metalness: 0.9, emissive: 0x8a5c14, emissiveIntensity: 0.5 });
+    CANDLES.G = IG; CANDLES.gold = goldM; // (2026-12-17) 초 실사화 (sgCandles)
     const navyV = new T.MeshStandardMaterial({ color: 0x1b2c5a, roughness: 0.85, emissive: 0x0d1838, emissiveIntensity: 0.6 }); // 남색 벨벳
     const walnut = new T.MeshStandardMaterial({ color: 0x5a3520, roughness: 0.45, emissive: 0x2a1408, emissiveIntensity: 0.55 });
     const cream = new T.MeshStandardMaterial({ color: 0xf1eadc, roughness: 0.5, emissive: 0x6a604c, emissiveIntensity: 0.6 });
@@ -4994,8 +4995,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       mesh(new T.TorusGeometry(0.37, 0.03, 6, 24).rotateX(Math.PI / 2), goldM, x, Y0 + 2.2, z, 't7-ship-col-gold');
       circ(x, z, 0.55, YC, Y0 - 0.5); }
     // 벽 등 (촛대형)
-    for (let x = AX0 + 1.5; x < AX1 - 0.5; x += 3) for (const [z, s] of [[ZL, 1], [ZR, -1]]) { if (Math.abs(x) < 2.2 && s > 0) continue; gB.box([x, 0, z + s * 0.08], t0, 0.16, 0.14, 0.42, 4.4); LAMPS.push([x, 4.95, z + s * 0.28, 0.13]); glowPts.push(x, 4.95, z + s * 0.35); }
-    for (let x = LX0 + 2; x < AX0 - 1; x += 3) for (const [z, s] of [[ZL, 1], [ZR, -1]]) { LAMPS.push([x, 7.6, z + s * 0.2, 0.1]); }
+    for (let x = AX0 + 1.5; x < AX1 - 0.5; x += 3) for (const [z, s] of [[ZL, 1], [ZR, -1]]) { if (Math.abs(x) < 2.2 && s > 0) continue; gB.box([x, 0, z + s * 0.08], t0, 0.16, 0.14, 0.42, 4.4); CANDLES.push({ k: 'sconce', x, y: 4.86, z: z + s * 0.28, wz: z, s }); } // (2026-12-17) 전구 공 · 빛 판 대신 실제 초 (sgCandles)
+    for (let x = LX0 + 2; x < AX0 - 1; x += 3) for (const [z, s] of [[ZL, 1], [ZR, -1]]) { CANDLES.push({ k: 'sconce', x, y: 7.5, z: z + s * 0.2, wz: z, s, plate: 1 }); }
     // ===== 가운데: 남색 벨벳 둥근 소파 + 금 화분 · 꽃 =====
     { const ox = MCX, oz = MCZ;
       mesh(new T.CylinderGeometry(1.75, 1.8, 0.46, 40), navyV, ox, Y0 + 0.23, oz, 't7-ship-ottoman'); mesh(new T.TorusGeometry(1.78, 0.035, 6, 64).rotateX(Math.PI / 2), goldM, ox, Y0 + 0.05, oz, 't7-ship-ottoman');
@@ -5054,7 +5055,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       obs(bx0, bx1, ZL, bz + 0.45, Y1 + 1.2, Y1 - 0.5); }
     function ledB_(x0, x1, z) { const l = B(1); l.box([(x0 + x1) / 2, 0, z + 0.39], t0, x1 - x0, 0.02, 0.03, Y1 + 0.95); addB(l, new T.MeshBasicMaterial({ color: 0xffd58f }), 't7-ship-bar-led'); }
     { const tables = []; for (const x of [-56, -51, -46, -41]) for (const z of [zc - 6.4, zc, zc + 6.4]) if (!(x === -56 && z === zc)) tables.push([x, z]);
-      for (const [x, z] of tables) { mesh(new T.CylinderGeometry(0.55, 0.55, 0.04, 24), goldM, x, Y1 + 0.72, z, 't7-ship-table'); mesh(new T.CylinderGeometry(0.05, 0.2, 0.72, 10), goldM, x, Y1 + 0.36, z, 't7-ship-table'); glowPts.push(x, Y1 + 0.85, z);
+      for (const [x, z] of tables) { mesh(new T.CylinderGeometry(0.55, 0.55, 0.04, 24), goldM, x, Y1 + 0.72, z, 't7-ship-table'); mesh(new T.CylinderGeometry(0.05, 0.2, 0.72, 10), goldM, x, Y1 + 0.36, z, 't7-ship-table'); CANDLES.push({ k: 'table', x, y: Y1 + 0.74, z }); // (2026-12-17) 떠 있던 빛 판 대신 유리 갓 테이블 초
         for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.5, cx = x + Math.cos(a) * 1.05, cz = z + Math.sin(a) * 1.05, t = [Math.cos(a + Math.PI / 2), -Math.sin(a + Math.PI / 2)], n = [Math.cos(a), Math.sin(a)];
           creamB.box([cx, 0, cz], [-n[1], n[0]], 0.7, 0.7, 0.42, Y1 + 0.02); navyB.box([cx + n[0] * 0.3, 0, cz + n[1] * 0.3], [-n[1], n[0]], 0.72, 0.14, 0.9, Y1 + 0.02); void t; }
         circ(x, z, 1.5, Y1 + 1.2, Y1 - 0.5); }
@@ -6899,6 +6900,92 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     TICKS.push((t) => { FLU.uFT.value = t; });
     LAY.flora = total;
   }
+  // ---------- 초 실사화 (2026-12-17 태현님 요청 "초 같은 경우는 전체적으로 퀄리티 올려줘") ----------
+  // 배 로비 테이블 초(유리 갓 · 놋 받침) + 촛대형 벽등(놋 팔 · 촛농 받이 · 초). 둥근 빛 판 · 전구 공 대신:
+  //   초 = 반투명 왁스(윗부분 불빛 비침) · 녹아 파인 윗면 · 흘러내린 촛농 줄 · 검게 그을린 심지, 키 · 굵기 · 색 개체마다 다름
+  //   불꽃 = 눈물 모양(밑 푸른 띠 → 흰노랑 심 → 주황 → 위로 투명), 위아래 축 고정 빌보드, 셰이더 하나로 깜빡임 · 휘청 · 가끔 길게 늘어남
+  //   빛 = 불꽃 둘레 아주 작은 은은한 빛 + 테이블 · 벽에 따뜻한 빛 웅덩이(같이 깜빡임). 새 점광원 없음, 시간 uniform 하나만 갱신
+  //   그리기: 왁스 · 놋 받침 · 유리 · 불꽃 · 빛 웅덩이 = 5번 (전구 공 · 빛 판 점은 그만큼 줄어듦)
+  const CANDLES = [];
+  const CNU = { uT: { value: 0 } };
+  const CN_FLICK = 'float cnFl(float t, float ph) { return 0.86 + 0.08 * sin(t * 7.3 + ph) + 0.05 * sin(t * 13.1 + ph * 1.7) + 0.04 * sin(t * 23.7 + ph * 3.1) - 0.1 * pow(max(0.0, sin(t * 0.9 + ph * 2.3)), 18.0); }\n';
+  function sgCandles() {
+    if (!CANDLES.length || !CANDLES.G) return;
+    const G = CANDLES.G, mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, R = sgRng(5531), rr = (a, b) => a + R() * (b - a);
+    const n = CANDLES.length, m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), s = new T.Vector3(), col = new T.Color(), up = new T.Vector3(0, 1, 0);
+    // 초 몸체 (단위 크기: 반지름 1, 높이 1) — 녹아 파인 윗면 · 고인 촛농 · 흘러내린 촛농 줄 3개 · 심지(색 = 검정, 끝은 붉게 탐)
+    const RS = mob ? 8 : 14, prof = [[1, 0], [1, 0.2], [1, 0.4], [1, 0.6], [1, 0.75], [1, 0.86], [1, 0.93], [0.97, 0.975], [0.88, 0.995], [0.74, 0.975], [0.5, 0.95], [0.25, 0.94], [0, 0.938]];
+    const drips = [[0.4, 0.55, 0.12], [2.5, 0.3, 0.09], [4.3, 0.72, 0.1]];
+    const wP = [], wC = [], wE = [], wI = [];
+    for (let j = 0; j < prof.length; j++) for (let i = 0; i <= RS; i++) { const a = (i / RS) * Math.PI * 2; let [r, y] = prof[j];
+      if (j <= 6) for (const [da, len, w] of drips) { let d = Math.abs(a - da); d = Math.min(d, Math.PI * 2 - d); const along = y > 1 - len ? Math.min(1, (y - (1 - len)) / 0.12) : 0; r += 0.13 * Math.exp(-((d / w) ** 2)) * along; }
+      wP.push(Math.cos(a) * r, y, Math.sin(a) * r); const top = j >= 7, pool = j >= 9, sh = top ? 0.97 : 1.0 - (1 - y) * 0.08; wC.push(sh, sh * (pool ? 0.95 : 0.985), sh * (pool ? 0.82 : 0.95)); wE.push(pool ? 1.0 : top ? 0.75 : Math.max(0, (y - 0.7) / 0.3) * 0.5); }
+    for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < RS; i++) { const a = j * (RS + 1) + i, b = a + RS + 1; wI.push(a, b, a + 1, a + 1, b, b + 1); }
+    { const b0 = wP.length / 3; for (const [y, e] of [[0.93, 0.2], [1.09, 0.9]]) for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; wP.push(Math.cos(a) * 0.07, y, Math.sin(a) * 0.07); wC.push(0.06, 0.05, 0.045); wE.push(e); }
+      for (let i = 0; i < 4; i++) { const a = b0 + i, b = b0 + ((i + 1) % 4); wI.push(a, a + 4, b, b, a + 4, b + 4); } }
+    const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.Float32BufferAttribute(wP, 3)); wg.setAttribute('color', new T.Float32BufferAttribute(wC, 3)); wg.setAttribute('aEm', new T.Float32BufferAttribute(wE, 1)); wg.setIndex(wI); wg.computeVertexNormals();
+    const wm = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.48, metalness: 0 });
+    wm.onBeforeCompile = (sh) => { sh.uniforms.uT = CNU.uT;
+      sh.vertexShader = 'attribute float aEm;\nuniform float uT;\nvarying float vEm;\n' + CN_FLICK + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  { vec3 ip = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float ph = fract(sin(dot(ip.xz, vec2(12.99, 78.23))) * 437.5) * 6.28; vEm = aEm * cnFl(uT, ph); transformed *= 1.0 - smoothstep(32.0, 38.0, distance(ip, cameraPosition)); }');
+      sh.fragmentShader = 'varying float vEm;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vec3(1.0, 0.56, 0.22) * vEm * 1.4 + diffuseColor.rgb * vec3(1.0, 0.78, 0.55) * 0.2;'); };
+    const wax = new T.InstancedMesh(wg, wm, n); wax.name = 't7-candle-wax'; wax.castShadow = false; wax.receiveShadow = false;
+    // 불꽃 (자리 = 심지 끝) + 둘레 작은 빛: 사각형 두 장, aK 로 구분
+    const fg = new T.BufferGeometry(); { const p = [], k = [], ix = []; for (const [K, w, y0, y1] of [[0, 0.5, 0, 1], [1, 3.2, -0.9, 2.1]]) { const b = p.length / 3; p.push(-w / 2, y0, 0, w / 2, y0, 0, w / 2, y1, 0, -w / 2, y1, 0); k.push(K, K, K, K); ix.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+      fg.setAttribute('position', new T.Float32BufferAttribute(p, 3)); fg.setAttribute('aK', new T.Float32BufferAttribute(k, 1)); fg.setIndex(ix); }
+    const fm = new T.ShaderMaterial({ uniforms: { uT: CNU.uT }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false,
+      vertexShader: 'attribute float aK;\nuniform float uT;\nvarying vec2 vQ;\nvarying float vK;\nvarying float vB;\n' + CN_FLICK +
+        'void main() { vec3 ip = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float sc = length((modelMatrix * instanceMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);\n' +
+        '  float ph = fract(sin(dot(ip.xz, vec2(12.99, 78.23))) * 437.5) * 6.28; float fl = cnFl(uT, ph); vB = fl;\n' +
+        '  float hy = 1.0 + 0.1 * sin(uT * 8.1 + ph) + 0.05 * sin(uT * 19.0 + ph * 2.0) + 0.3 * pow(max(0.0, sin(uT * 0.53 + ph * 1.3)), 24.0);\n' +
+        '  vec2 d = cameraPosition.xz - ip.xz; d = length(d) > 0.0001 ? normalize(d) : vec2(0.0, 1.0); vec3 rt = vec3(d.y, 0.0, -d.x);\n' +
+        '  float y = position.y; vec3 p = position; if (aK < 0.5) { p.y = y * hy; p.x *= (2.0 - hy) * (1.0 + 0.06 * sin(uT * 11.0 + ph)); p.x += (0.07 * sin(uT * 4.3 + ph) + 0.04 * sin(uT * 9.7 + ph * 2.0)) * y * y; }\n' +
+        '  vec3 wp = ip + (rt * p.x + vec3(0.0, p.y, 0.0)) * sc; vQ = vec2(position.x, position.y); vK = aK;\n' +
+        '  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); }',
+      fragmentShader: 'varying vec2 vQ;\nvarying float vK;\nvarying float vB;\n' +
+        'void main() { if (vK > 0.5) { vec2 c = vQ - vec2(0.0, 0.42); float g = exp(-dot(c, c) * 2.2) - 0.02; if (g <= 0.0) discard; gl_FragColor = vec4(vec3(1.0, 0.58, 0.24) * g * 0.16 * vB, 1.0); return; }\n' +
+        '  float y = vQ.y; vec2 q = vec2(vQ.x, y - 0.3); if (q.y > 0.0) { q.y *= 0.46; q.x *= 1.0 + q.y * 2.6; } float dd = length(q) / 0.24; if (dd > 1.0) discard;\n' +
+        '  float edge = smoothstep(1.0, 0.55, dd); float core = smoothstep(0.62, 0.12, length(vec2(q.x * 1.25, q.y * 1.5 + 0.02)) / 0.24);\n' +
+        '  vec3 c = mix(vec3(1.0, 0.36, 0.06), vec3(1.0, 0.74, 0.3), smoothstep(0.95, 0.4, dd)); c = mix(c, vec3(1.0, 0.97, 0.86), core);\n' +
+        '  float blue = smoothstep(0.24, 0.06, y) * smoothstep(0.25, 0.75, dd); c = mix(c, vec3(0.22, 0.36, 1.0), blue * 0.75);\n' +
+        '  float a = edge * (1.0 - smoothstep(0.62, 1.0, y)) * mix(1.0, 0.55, blue) * vB; gl_FragColor = vec4(c * a * 1.6, 1.0); }' });
+    const flame = new T.InstancedMesh(fg, fm, n); flame.name = 't7-candle-flame'; flame.renderOrder = 8; flame.frustumCulled = false;
+    // 빛 웅덩이 (테이블 위 · 벽면): 가산 방사형, 표면에서 살짝 띄우고 깊이 앞당김
+    const pools = CANDLES.filter((c) => c.k === 'table' || !mob);
+    const pm = new T.ShaderMaterial({ uniforms: { uT: CNU.uT }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
+      vertexShader: 'uniform float uT;\nvarying vec2 vU;\nvarying float vB;\n' + CN_FLICK + 'attribute vec3 aSrc;\nvoid main() { float ph = fract(sin(dot(aSrc.xz, vec2(12.99, 78.23))) * 437.5) * 6.28; vB = cnFl(uT, ph); vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying vec2 vU;\nvarying float vB;\nvoid main() { float r = dot(vU, vU); float g = exp(-r * 4.2) - exp(-4.2); if (g <= 0.0) discard; gl_FragColor = vec4(vec3(1.0, 0.6, 0.27) * g * 0.42 * vB, 1.0); }' });
+    const pg = new T.PlaneGeometry(1, 1), src = new Float32Array(pools.length * 3);
+    const pool = new T.InstancedMesh(pg, pm, Math.max(1, pools.length)); pool.name = 't7-candle-pool'; pool.renderOrder = 6; pool.count = pools.length;
+    // 놋 받침 (테이블: 받침 접시 · 벽: 팔 · 촛농 받이 · 작은 벽판) 한 덩어리 + 유리 갓
+    const hold = [], glassAt = [];
+    const cyl = (r0, r1, h, x, y, z, seg = 16) => hold.push(new T.CylinderGeometry(r0, r1, h, Math.max(6, Math.round(seg * (mob ? 0.5 : 1))), 1, mob).translate(x, y + h / 2, z));
+    CANDLES.forEach((c, i) => {
+      const h = c.k === 'table' ? rr(0.075, 0.13) : rr(0.13, 0.2), r = c.k === 'table' ? rr(0.03, 0.038) : rr(0.019, 0.024), melt = rr(0.85, 1.12);
+      const tint = [[1, 0.95, 0.84], [1, 0.92, 0.78], [0.99, 0.97, 0.92], [1, 0.9, 0.72]][Math.floor(R() * 4)];
+      let by = c.y;
+      if (c.k === 'table') { cyl(0.072, 0.078, 0.008, c.x, c.y + 0.001, c.z, 24); cyl(0.05, 0.05, 0.004, c.x, c.y + 0.009, c.z, 20); by = c.y + 0.013; glassAt.push([c.x, by + 0.002, c.z]); }
+      else { const sz = c.s, wz = c.wz; if (c.plate) cyl(0.04, 0.04, 0.26, c.x, by - 0.3, wz + sz * 0.03, 12); // 벽판 (기둥 모양)
+        const arm = new T.CylinderGeometry(0.009, 0.009, Math.abs(c.z - wz) - 0.02, mob ? 5 : 8, 1, true); arm.rotateX(Math.PI / 2); arm.translate(c.x, by - 0.07, (c.z + wz) / 2 + sz * 0.01); hold.push(arm);
+        cyl(0.012, 0.016, 0.06, c.x, by - 0.07, c.z, 10); cyl(0.058, 0.03, 0.014, c.x, by - 0.016, c.z, 20); cyl(0.028, 0.028, 0.02, c.x, by - 0.004, c.z, 14); by += 0.014; }
+      v.set(c.x, by, c.z); q.setFromAxisAngle(up, R() * 6.283); s.set(r, h * melt, r); m4.compose(v, q, s); wax.setMatrixAt(i, m4); col.setRGB(tint[0], tint[1], tint[2]); wax.setColorAt(i, col);
+      const fy = by + h * melt * 1.0 + 0.004, fs = c.k === 'table' ? rr(0.038, 0.045) : rr(0.032, 0.04); v.set(c.x, fy, c.z); q.identity(); s.setScalar(fs); m4.compose(v, q, s); flame.setMatrixAt(i, m4);
+      c.fy = fy; c.by = by; });
+    pools.forEach((c, i) => { src[i * 3] = c.x; src[i * 3 + 1] = c.fy; src[i * 3 + 2] = c.z;
+      if (c.k === 'table') { v.set(c.x, c.y + 0.003, c.z); q.setFromAxisAngle(new T.Vector3(1, 0, 0), -Math.PI / 2); s.set(0.98, 0.98, 1); }
+      else { v.set(c.x, c.fy + 0.12, c.wz + c.s * 0.008); q.setFromAxisAngle(up, c.s > 0 ? 0 : Math.PI); s.set(0.9, 1.15, 1); }
+      m4.compose(v, q, s); pool.setMatrixAt(i, m4); });
+    pg.setAttribute('aSrc', new T.InstancedBufferAttribute(src, 3));
+    for (const im of [wax, flame, pool]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); G.add(im); }
+    if (hold.length) { const hm = new T.Mesh(mergeSimple(hold), CANDLES.gold || M.gold); hm.name = 't7-candle-brass'; hm.castShadow = false; G.add(hm); }
+    if (glassAt.length) { // 유리 갓: 가장자리일수록 밝고(프레넬) 불꽃 높이에서 따뜻하게 비침 — 가산이라 정렬 걱정 없음
+      const gg = new T.LatheGeometry([[0.05, 0], [0.058, 0.02], [0.066, 0.08], [0.064, 0.15], [0.056, 0.2], [0.058, 0.205]].map(([x, y]) => new T.Vector2(x, y)), mob ? 12 : 18);
+      const gm = new T.ShaderMaterial({ uniforms: { uT: CNU.uT }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false,
+        vertexShader: 'uniform float uT;\nvarying vec3 vN;\nvarying vec3 vV;\nvarying float vY;\nvarying float vB;\n' + CN_FLICK + 'void main() { vec4 ip = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); float ph = fract(sin(dot(ip.xz, vec2(12.99, 78.23))) * 437.5) * 6.28; vB = cnFl(uT, ph); vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix * instanceMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); vY = position.y; gl_Position = projectionMatrix * viewMatrix * wp; }',
+        fragmentShader: 'varying vec3 vN;\nvarying vec3 vV;\nvarying float vY;\nvarying float vB;\nvoid main() { float f = pow(1.0 - abs(dot(normalize(vN), vV)), 2.5); float warm = exp(-pow((vY - 0.13) / 0.06, 2.0)) * vB; vec3 c = vec3(0.55, 0.6, 0.66) * (0.05 + f * 0.5) + vec3(1.0, 0.6, 0.28) * warm * (0.12 + f * 0.35); c += vec3(0.9) * smoothstep(0.19, 0.205, vY) * 0.25; gl_FragColor = vec4(c, 1.0); }' });
+      const gim = new T.InstancedMesh(gg, gm, glassAt.length); glassAt.forEach(([x, y, z], i) => { m4.makeTranslation(x, y, z); gim.setMatrixAt(i, m4); }); gim.instanceMatrix.needsUpdate = true; gim.computeBoundingSphere(); gim.name = 't7-candle-glass'; gim.renderOrder = 7; G.add(gim); }
+    TICKS.push((t) => { CNU.uT.value = t; });
+    LAY.candles = n;
+  }
   function sgFinish() {
     const add = (b, mat, parent = scene, shadow = true, name = '') => { if (b.empty) return null; const m = new T.Mesh(b.geo(), mat); m.castShadow = shadow; m.receiveShadow = true; m.name = name; parent.add(m); return m; };
     add(hedgeB, M.hedge, scene, true, 't7-hedge'); add(steelB, M.steelW, scene, true, 't7-steel'); add(tileFB, M.tileSG, scene, false, 't7-tile');
@@ -7555,6 +7642,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     sgFinish();
     sgGlassRail();
     try { sgFlora(); } catch (e) { console.warn('[theme7] flora', e); }
+    try { sgCandles(); } catch (e) { console.warn('[theme7] candles', e); }
     // (2026-12-16 깜빡임 정리) 벽 · 돌에 붙은 창 · 금 띠 · 간판 · 벽화 · 액자는 깊이를 살짝 앞으로 당김 (멀리서 겹친 면이 번갈아 보이던 깜빡임)
     try { const po = (m) => { for (const q of Array.isArray(m) ? m : [m]) { if (!q || q.polygonOffset || q.transparent) continue; q.polygonOffset = true; q.polygonOffsetFactor = -1; q.polygonOffsetUnits = -4; } }, own = new Map(); // 같이 쓰는 재질(회벽 등)은 복제해서 장식에만 적용
       for (const k of ['jwin', 'sgGold', 'sgLed']) po(M[k]);

@@ -90,7 +90,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const artTex = (f, srgb = true, rep = 1) => { const t = new T.TextureLoader(LM).load(artUrl(f)); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
   const NICHES = []; let nicheMesh = null, selMarker = null, selected = -1;
   const hallRects = []; // 백악관 실내 가구(안내데스크 · 추억 공방 · 방명록대) 충돌 사각형 [x0, x1, z0, z1]
-  let hallG = null, hallMergeInfo = null; const hallStaff = [], hallFlames = [];
+  let hallG = null, hallMergeInfo = null; const hallStaff = [], hallFlames = [], hallCandles = [];
   const ledScreens = [], ledCanvases = []; let ledTick = 0;
   const lightsInside = [], pentMeshes = []; let sea = null;
   const pickables = []; // {mesh, kind}
@@ -1089,7 +1089,9 @@ const SIGNS = {
       void pl;
     };
     const mirror = (P, x, y, z, w, h) => { box(P, w, h, 0.08, K.gold, x, y, z + 0.04); box(P, w - 0.16, h - 0.16, 0.02, mirrorM, x, y, z + 0.085); box(P, w * 0.3, 0.16, 0.06, K.gold, x, y + h / 2 + 0.06, z + 0.05); sph(P, 0.07, K.gold, x, y + h / 2 + 0.2, z + 0.05); };
-    const candle = (P, x, y, z) => { cyl(P, 0.06, 0.08, 0.03, K.gold, x, y + 0.015, z, 12); cyl(P, 0.014, 0.02, 0.24, K.gold, x, y + 0.15, z, 8); cyl(P, 0.03, 0.03, 0.02, K.gold, x, y + 0.28, z, 10); cyl(P, 0.018, 0.018, 0.14, K.page, x, y + 0.36, z, 8); const f = new T.Sprite(flameM); f.position.set(x, y + 0.46, z); f.scale.set(0.05, 0.09, 1); P.add(f); hallFlames.push({ s: f, w: 0.05, h: 0.09, ph: rnd() * 9 }); glow(P, x, y + 0.46, z, 0.35); };
+    // 촛대 = 손때 묻은 놋(살짝 거친 금속), 초 · 불꽃 · 선반 빛은 candleKit (mergeHall 뒤, 2026-12-14). rnd() 한 번 = 예전과 같은 횟수
+    const cdBrass = std({ color: 0xb58e50, metalness: 0.88, roughness: 0.36, envMapIntensity: 1.2, emissive: 0x3a2508, emissiveIntensity: 0.25 });
+    const candle = (P, x, y, z) => { const q = rnd(); cyl(P, 0.06, 0.08, 0.03, cdBrass, x, y + 0.015, z, 16); cyl(P, 0.014, 0.02, 0.24, cdBrass, x, y + 0.15, z, 10); cyl(P, 0.034, 0.026, 0.02, cdBrass, x, y + 0.28, z, 16); hallCandles.push({ P, p: [x, y + 0.29, z], r: 0.017 + q * 0.003, h: 0.125 + (q * 7 % 1) * 0.035, col: 0xeee2c8, fk: 1.0, pool: [y + 0.003, 0.24, 0.32] }); };
     const console2 = (P, x, z, id) => { const dy = 0.09;
       hallSlot(P, 'console', x, 0, z + 0.3, 0, 1.0, () => { box(P, 1.7, 0.05, 0.46, K.marble, x, 0.95, z + 0.25); box(P, 1.56, 0.13, 0.4, K.gold, x, 0.86, z + 0.24); for (const s of [-1, 1]) { const l = cyl(P, 0.03, 0.05, 0.81, K.gold, x + s * 0.7, 0.4, z + 0.3, 10); l.rotation.z = s * 0.08; } });
       painting(P, x, 2.6, z, 1.45, 1.45, id); vase(P, x, 0.885 + dy, z + 0.28, 0.8); flower(P, x, 1.3 + dy, z + 0.28, 0.22, 16, FL);
@@ -1201,6 +1203,7 @@ const SIGNS = {
       } }
 
     mergeHall();
+    { const by = new Map(); for (const c of hallCandles) { if (!by.has(c.P)) by.set(c.P, []); by.get(c.P).push(c); } for (const [P, l] of by) candleKit(P, l, 't4-hall-candle'); }
     hallProps();
   }
   // 실내 실사 가구 (2026-12-09, Poly Haven CC0: Sofa_01 · ArmChair_01 · ClassicConsole_01 · vintage_grandfather_clock_01 · marble_bust_01 · antique_ceramic_vase_01)
@@ -1224,6 +1227,69 @@ const SIGNS = {
     }
   }
   // 백악관 실내 가구를 재질별로 합침 (조각 수백 개 → 수십 개). 직원 · 유리 · 클릭 상자는 그대로 둠
+  // ---------- 초 (2026-12-14 실사화) ----------
+  // 초 몸통 · 불꽃 · 빛 웅덩이를 장소(백악관 홀 / 명예의 전당)마다 InstancedMesh 3개로 그림. 깜빡임은 셰이더 시간 하나(candleT)로만 → 매 프레임 JS로 개체마다 안 건드림
+  //  · 몸통: 녹아 파인 윗면 + 고인 촛농 + 흘러내린 촛농 줄 + 그을린 심지, 윗부분이 불빛에 비치는 왁스(자체 밝기 그라데이션)
+  //  · 불꽃: 위아래 축 고정 빌보드, 눈물 모양(아래 푸른 띠 → 흰노랑 심 → 주황 → 위로 투명) + 작은 부드러운 빛무리, 개체마다 다른 위상으로 흔들림
+  //  · 빛 웅덩이: 초 아래 면(벽난로 선반 · 제단 · 바닥)에 따뜻한 방사형 빛, 불꽃과 같이 떨림
+  const candleT = { value: 0 };
+  const CANDLE_FL = 'float cdPh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453)*30.0;}\nfloat cdFl(float t,float ph){return 0.86+0.07*sin(t*9.1+ph)+0.05*sin(t*23.7+ph*2.3)+0.03*sin(t*41.0+ph*5.1);}\nfloat cdSt(float t,float ph){return 1.0+0.35*pow(max(0.0,sin(t*0.8+ph*3.1)),14.0);}\n';
+  let candleBodyGeo = null;
+  const candleBody = () => { if (candleBodyGeo) return candleBodyGeo; // 반지름 1 · 높이 1 단위 초 (인스턴스 크기로 늘임)
+    const P = [], C = [], A = [], I = []; let n = 0; const RS = 18;
+    const drips = [[0.6, 0.45], [2.5, 0.25], [4.4, 0.62]]; // [각도, 흘러내린 길이(높이 비율)]
+    const bulge = (a, y) => { let b = 0; for (const [da, L] of drips) { let d = Math.abs(a - da); d = Math.min(d, Math.PI * 2 - d); const tip = 1 - L; if (y < tip - 0.03) continue; const w = Math.exp(-((d / 0.16) ** 2)) * (y < tip ? (y - tip + 0.03) / 0.03 : 1); b = Math.max(b, w * 0.1); } return b; };
+    const rimH = (a) => 1 + 0.014 * Math.sin(a * 2 + 0.7) + 0.007 * Math.sin(a * 5 + 2.1);
+    const ring = (y, rf, col, part, rimMode) => { for (let i = 0; i <= RS; i++) { const a = i / RS * Math.PI * 2, yy = rimMode === 1 ? rimH(a) : rimMode === 2 ? rimH(a) - 0.035 : y, r = rf + (rimMode ? 0 : bulge(a, yy)); P.push(Math.cos(a) * r, yy, Math.sin(a) * r); C.push(...col); A.push(part); n++; } return n - RS - 1; };
+    const link = (a, b) => { for (let i = 0; i < RS; i++) I.push(a + i, b + i, a + i + 1, a + i + 1, b + i, b + i + 1); };
+    const W = [1, 1, 1], WS = [0.93, 0.92, 0.9]; // 옆면 · 녹은 면 (인스턴스 색을 곱함)
+    let prev = ring(0, 1, W, 0, 0);
+    for (const y of [0.3, 0.55, 0.72, 0.84, 0.92]) { const c = ring(y, 1, W, 0, 0); link(prev, c); prev = c; }
+    { const c = ring(0, 1, W, 0, 1); link(prev, c); prev = c; } // 울퉁불퉁한 가장자리
+    { const c = ring(0, 0.86, W, 2, 2); link(prev, c); prev = c; } // 안쪽 턱
+    { const c = ring(0.94, 0.55, WS, 2, 0); link(prev, c); prev = c; } // 고인 촛농
+    { const c = ring(0.93, 0.0, WS, 2, 0); link(prev, c); }
+    // 심지 (사각 기둥, 아래 검정 → 끝 불씨)
+    const wk = 0.09, y0 = 0.93, y1 = 1.0, sq = [[-wk, -wk], [wk, -wk], [wk, wk], [-wk, wk]];
+    const b0 = n; for (const [x, z] of sq) { P.push(x, y0, z); C.push(0.03, 0.025, 0.02); A.push(3); n++; } for (const [x, z] of sq) { P.push(x * 0.7 + 0.03, y1, z * 0.7); C.push(0.9, 0.35, 0.08); A.push(4); n++; }
+    for (let i = 0; i < 4; i++) { const a = b0 + i, b = b0 + ((i + 1) % 4); I.push(a, b, a + 4, b, b + 4, a + 4); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('aPart', new T.Float32BufferAttribute(A, 1)); g.setIndex(I); g.computeVertexNormals(); candleBodyGeo = g; return g; };
+  // list: [{ p: [x, y, z] 초 밑면(부모 좌표), r, h, col, fk 불꽃 크기, pool: [y, 반지름] | null }]
+  function candleKit(parent, list, name) {
+    if (!list.length) return;
+    const N = list.length, m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), s = new T.Vector3(), cc = new T.Color();
+    // 몸통
+    const bodyM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0 });
+    bodyM.onBeforeCompile = (sh) => { sh.uniforms.uCT = candleT;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart;\nuniform float uCT;\nvarying float vCdY;\nvarying float vCdP;\nvarying float vCdF;\n' + CANDLE_FL)
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCdY = position.y; vCdP = aPart; vCdF = cdFl(uCT, cdPh(instanceMatrix[3].xz));');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCdY;\nvarying float vCdP;\nvarying float vCdF;')
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = diffuseColor.rgb * vec3(1.0, 0.72, 0.42) * (0.1 + smoothstep(0.45, 1.0, vCdY) * 0.5 + step(1.5, vCdP) * step(vCdP, 2.5) * 0.45) * vCdF + vec3(1.0, 0.45, 0.12) * step(3.5, vCdP) * 2.2 * vCdF;'); };
+    bodyM.customProgramCacheKey = () => 'cd4-body';
+    const body = new T.InstancedMesh(candleBody(), bodyM, N);
+    // 불꽃 + 작은 빛무리 (한 장의 빌보드)
+    const flG = new T.PlaneGeometry(0.18, 0.2); flG.translate(0, 0.07, 0);
+    const flM = new T.ShaderMaterial({ uniforms: { uT: candleT }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, // 미리 곱한 알파: 불꽃 몸은 밝은 벽 위에서도 모양이 보이고, 빛무리는 더하기
+      vertexShader: 'uniform float uT;\nvarying vec2 vQ;\nvarying float vFl;\nvarying float vSt;\nvarying float vPh;\n' + CANDLE_FL + 'void main(){ vec3 ip = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz; float k = length(instanceMatrix[0].xyz); float ph = cdPh(instanceMatrix[3].xz); vFl = cdFl(uT, ph); vSt = cdSt(uT, ph); vPh = ph; vQ = position.xy;\n vec3 cd = cameraPosition - ip; cd.y = 0.0; vec3 R = normalize(cross(vec3(0.0, 1.0, 0.0), cd + vec3(1e-4, 0.0, 0.0)));\n gl_Position = projectionMatrix * viewMatrix * vec4(ip + R * position.x * k + vec3(0.0, position.y * k, 0.0), 1.0); }',
+      fragmentShader: 'uniform float uT;\nvarying vec2 vQ;\nvarying float vFl;\nvarying float vSt;\nvarying float vPh;\nvoid main(){ float fh = 0.033 * vSt * (0.92 + (vFl - 0.86) * 0.9), fw = 0.0165 * (2.0 - vSt) * (1.06 - (vFl - 0.86) * 0.5);\n float fy = vQ.y / fh, sw = sin(uT * 6.3 + vPh) * 0.0022 * fy * fy + sin(uT * 13.0 + vPh * 1.7) * 0.0008 * fy, fx = (vQ.x - sw) / fw;\n float yy = clamp(fy, 0.0, 1.0), hw = 0.5 * pow(sin(3.14159 * pow(yy, 0.62)), 0.85) + 0.001;\n float a = smoothstep(hw + 0.04, hw * 0.35, abs(fx)) * smoothstep(-0.04, 0.07, fy) * smoothstep(1.03, 0.72, fy);\n float core = smoothstep(hw * 0.8, 0.0, abs(fx)) * smoothstep(0.03, 0.22, fy) * smoothstep(0.78, 0.3, fy);\n vec3 col = mix(vec3(1.0, 0.4, 0.07), vec3(1.0, 0.94, 0.72), core);\n float blue = smoothstep(0.24, 0.02, fy) * smoothstep(0.15, 0.85, abs(fx) / hw); col = mix(col, vec3(0.22, 0.36, 1.0), blue * 0.65); a *= mix(1.0, 0.5, blue);\n a *= 1.0 - 0.6 * smoothstep(0.45, 1.0, fy);\n float d = length(vec2(vQ.x, vQ.y - fh * 0.42)), g = exp(-d * d / 0.0006) * 0.11 * vFl + exp(-d * d / 0.00006) * 0.16 * vFl;\n gl_FragColor = vec4(col * a * (1.3 + core * 1.2) * (0.9 + (vFl - 0.86)) + vec3(1.0, 0.58, 0.24) * g, a * 0.92);\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n }' });
+    const flame = new T.InstancedMesh(flG, flM, N); flame.renderOrder = 6; flame.frustumCulled = false;
+    // 빛 웅덩이 (바닥 · 선반 위, 3mm 띄우고 polygonOffset)
+    const pools = list.filter((c) => c.pool);
+    const plG = new T.PlaneGeometry(1, 1); plG.rotateX(-Math.PI / 2);
+    const plM = new T.ShaderMaterial({ uniforms: { uT: candleT, uHole: { value: pools.length ? pools[0].pool[2] || 0 : 0 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, // uHole = 촛대 밑받침 반지름(비율) 안은 안 그림 → 받침과 만나는 선 깜빡임 없음
+      vertexShader: 'uniform float uT;\nvarying vec2 vU;\nvarying float vFl;\n' + CANDLE_FL + 'void main(){ vU = uv; vFl = cdFl(uT, cdPh(instanceMatrix[3].xz)); gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float uHole;\nvarying vec2 vU;\nvarying float vFl;\nvoid main(){ float d = length(vU - 0.5) * 2.0; if (d < uHole) discard; float a = exp(-d * d * 4.0) * (1.0 - smoothstep(0.75, 1.0, d)); gl_FragColor = vec4(vec3(1.0, 0.6, 0.26) * a * 0.3 * (0.75 + (vFl - 0.86) * 2.5), 1.0);\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n }' });
+    const pool = pools.length ? new T.InstancedMesh(plG, plM, pools.length) : null;
+    list.forEach((c, i) => {
+      m4.compose(v.set(c.p[0], c.p[1], c.p[2]), q, s.set(c.r, c.h, c.r)); body.setMatrixAt(i, m4); body.setColorAt(i, cc.setHex(c.col));
+      const k = c.fk || 1; m4.compose(v.set(c.p[0], c.p[1] + c.h * 0.97 + 0.005, c.p[2]), q, s.set(k, k, k)); flame.setMatrixAt(i, m4); // 불꽃 밑동 = 심지 위
+    });
+    pools.forEach((c, i) => { m4.compose(v.set(c.p[0], c.pool[0], c.p[2]), q, s.set(c.pool[1] * 2, 1, c.pool[1] * 2)); pool.setMatrixAt(i, m4); });
+    body.castShadow = false; body.receiveShadow = true; body.name = name + '-body'; body.computeBoundingSphere(); parent.add(body);
+    flame.name = name + '-flame'; parent.add(flame);
+    if (pool) { pool.renderOrder = 5; pool.name = name + '-pool'; pool.computeBoundingSphere(); parent.add(pool); }
+  }
+
   function mergeHall() {
     hallG.updateMatrixWorld(true);
     const inv = new T.Matrix4().copy(hallG.matrixWorld).invert(), m = new T.Matrix4(), base = T.Object3D.prototype.onBeforeRender;
@@ -2108,7 +2174,9 @@ const SIGNS = {
       plaque: sm({ map: tx.plaque, metalness: 0.55, roughness: 0.35, emissive: 0x6a4a18, emissiveIntensity: 0.4 }),
       walnut: sm({ color: 0x4a2c1a, roughness: 0.5 }),
       medal: sm({ map: tx.medal, roughness: 0.2, metalness: 0.2, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }),
+      brass: sm({ color: 0xd2a862, metalness: 0.6, roughness: 0.34, emissive: 0x6a4818, emissiveIntensity: 0.45 }), // 촛대 놋 (2026-12-14)
     };
+    const phCandles = []; // 제단 · 원형홀 초 → phMergeStatic 뒤 candleKit 하나로
     const glow = (col, s, x, y, z, op = 1) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: col, transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending })); sp.position.set(x, y, z); sp.scale.set(s, s, 1); phGroup.add(sp); return sp; };
     phGroup = new T.Group(); phGroup.position.set(PHL.x, 0, PHL.z); scene.add(phGroup);
     const add = (o) => { phGroup.add(o); return o; };
@@ -2346,8 +2414,8 @@ const SIGNS = {
         }
         gb(3.2, 0.95, 1.2, MM.marble, 0, 0.475, WL - 2.4); gb(3.3, 0.06, 1.28, MM.gold, 0, 0.98, WL - 2.4); gb(3.34, 0.03, 0.5, NAVY, 0, 1.02, WL - 2.4);
         for (const s of [-1, 1]) {
-          gc(0.05, 0.12, 0.7, MM.gold, s * 1.25, 1.35, WL - 2.45, 10); gc(0.045, 0.045, 0.3, WAX, s * 1.25, 1.85, WL - 2.45, 10);
-          const fl = gl(0xffb84a, 0.3, s * 1.25, 2.1, WL - 2.45); fl.userData.ph = s * 2.3 + w.k; phFlames.push(fl);
+          gc(0.05, 0.12, 0.7, MM.brass, s * 1.25, 1.35, WL - 2.45, 16); gc(0.075, 0.05, 0.025, MM.brass, s * 1.25, 1.6875, WL - 2.45, 18); // 촛대 + 촛농 받이
+          { const [cx, cz2] = phW2L(w, s * 1.25, WL - 2.45), q = ((w.k * 2 + (s > 0 ? 1 : 0)) * 0.618) % 1; phCandles.push({ p: [cx, 1.70, cz2], r: 0.043 + q * 0.006, h: 0.24 + q * 0.07, col: 0xf2e6cc, fk: 1.15, pool: null }); }
           gc(0.12, 0.09, 0.36, VASE, s * 0.6, 1.2, WL - 2.3, 14);
           for (let i = 0; i < 7; i++) { const a = i * 0.9, rr = i ? 0.13 : 0; const b2 = new T.Mesh(new T.SphereGeometry(0.075, 8, 6), FLW[(i + (s > 0 ? 2 : 0)) % FLW.length]); b2.position.set(s * 0.6 + Math.cos(a) * rr, 1.48 + (i ? 0 : 0.06) + rnd() * 0.04, -(WL - 2.3) + Math.sin(a) * rr); g.add(b2); }
         }
@@ -2411,8 +2479,8 @@ const SIGNS = {
     }
     for (let i = 0; i < 10; i++) {
       const a = i * Math.PI / 5 + Math.PI / 10, x = Math.cos(a) * 3.3, z = cz + Math.sin(a) * 3.3;
-      cyl(0.05, 0.16, 1.0, MM.gold, x, 0.5, z, 10); cyl(0.14, 0.1, 0.06, MM.gold, x, 1.02, z, 10); cyl(0.06, 0.06, 0.32, sm({ color: 0xfff8ec, roughness: 0.6, emissive: 0xffe8c0, emissiveIntensity: 0.25 }), x, 1.21, z, 10);
-      const f = glow(0xffb84a, 0.3, x, 1.5, z); f.userData.ph = i * 1.7; phFlames.push(f);
+      cyl(0.05, 0.16, 1.0, MM.brass, x, 0.5, z, 16); cyl(0.14, 0.1, 0.06, MM.brass, x, 1.02, z, 18);
+      { const q = (i * 0.618 + 0.13) % 1; phCandles.push({ p: [x, 1.05, z], r: 0.056 + q * 0.008, h: 0.25 + q * 0.09, col: i % 2 ? 0xf1e4c8 : 0xe9d8b8, fk: 1.2, pool: [0.018, 0.75, 0.22] }); }
     }
     // ---- 국기 두 개 (성조기 · PetStarway 별 깃발)
     PH_POLES.forEach(([x, z], i) => {
@@ -2426,6 +2494,7 @@ const SIGNS = {
     // ---- 이름표 · 샹들리에 빛
     for (const [x, y, z, k] of PH_CHAND) glow(0xffe2a8, 3.2 * k, x, y + 1.5 * k, z, 0.55);
     phMergeStatic();
+    candleKit(phGroup, phCandles, 't4-ph-candle');
   }
   // 명예의 전당의 움직이지 않는 조각(상자 · 기둥 · 판 · 몰딩 수백 개)을 재질별로 한 덩어리로 합침 → 그리기 호출 수백 번이 수십 번으로
   // 클릭되는 것 · 움직이는 것(별) · 투명한 것 · 셰이더 문 · 인스턴스 · 나중에 불러오는 모델은 그대로 둠
@@ -2900,6 +2969,7 @@ const SIGNS = {
       const ins = ovInset ? ovInset() : null;
       if (ins && (ins.r || ins.b)) camera.setViewOffset(w, h, (ins.r || 0) / 2, (ins.b || 0) / 2, w, h); else { if (camera.view) camera.clearViewOffset(); camera.updateProjectionMatrix(); }
     }
+    candleT.value = t; // 초 불꽃 · 빛 웅덩이 깜빡임 (셰이더 시간 하나)
     if (!phInside) { holoTick(t, dt); fountainFx?.(t); treeWind.value = t; }
     if (phGroup) { // 펜타곤 내부: 들어가고 나오는 문 · 실내 조명 전환 · 별 · 촛불
       // 카메라가 문 평면을 넘으면 캐릭터 · 카메라를 반대편으로 그대로 옮김 (보이는 화면은 같음)

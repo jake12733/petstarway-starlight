@@ -835,7 +835,185 @@ export function createIndiaGarden({ T, renderer, canvas: cv, notify = () => {}, 
   // 가까운 땅: 잔디 · 바위 질감을 경사에 따라 섞음 (세계 좌표 uv), 숲 색은 정점 색. 먼 산: 정점 색만
   let terrainMat = null;
   const WT = { value: 0 };
-  const NOISE_GLSL = `
+  // ===== 초 · 디야 실사화 공용 (2026-12-14 태현님 요청: "초 같은 경우는 전체적으로 퀄리티 올려줘") =====
+  // 불꽃: 원통 빌보드(위아래 축 고정) 인스턴스 하나 · 셰이더로 눈물 모양(아래 푸른 띠 → 흰노랑 심 → 주황 겉 → 위로 투명) · 깜빡임 · 휘청 · 가끔 길어짐 · 불꽃 둘레 작은 빛 번짐
+  //   멀면 몇 픽셀짜리 부드러운 빛 점으로만 (예전 큰 원판 빛 없앰) · 시간은 WT 하나 · 강에 떠가는 디야는 셰이더에서 위치 계산 (JS 매 프레임 갱신 없음)
+  // 바닥 빛 웅덩이 · 기름 얼룩 = 수평 인스턴스 데칼(띄움 + polygonOffset) · 몸체 = 손빚은 토기 디야(오므린 주둥이 · 면 심지 · 기름 면 · 이 빠진 가장자리 · 안쪽 그을음)
+  const CDL = { vh: { value: 720 }, ga: { value: new T.Vector4(0, 1, -1.5, 0) }, riv: { value: new T.Vector4(0, 1, 0, 0) }, out: [], LOW: (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || Math.min(screen.width || 9999, screen.height || 9999) < 700 };
+  const CDL_GLSL = 'float cdlFl(float t,float ph){return .84+.08*sin(t*7.3+ph*3.1)+.05*sin(t*13.7+ph*5.3)+.03*sin(t*23.1+ph*1.7)-.18*smoothstep(.86,1.,sin(t*1.37+ph*4.));}\n';
+  const cdlRng = (seed) => { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
+  // 토기 질감 (128²): 물레 자국 · 구운 얼룩 · 알갱이
+  function cdlClayTex() {
+    if (CDL.clayT) return CDL.clayT;
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), Q = cdlRng(4401);
+    g.fillStyle = '#b4643e'; g.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 2) { g.fillStyle = `rgba(${Q() < 0.5 ? '70,30,14' : '236,170,120'},${(0.04 + Q() * 0.07).toFixed(3)})`; g.fillRect(0, y, 128, 1 + ((Q() * 2) | 0)); }
+    for (let k = 0; k < 9; k++) { const x = Q() * 128, y = Q() * 128, r = 8 + Q() * 22, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(40,18,8,${(0.25 + Q() * 0.3).toFixed(2)})`); gr.addColorStop(1, 'rgba(40,18,8,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    for (let k = 0; k < 500; k++) { g.fillStyle = `rgba(${Q() < 0.5 ? '60,28,12' : '250,200,160'},${(0.15 + Q() * 0.25).toFixed(2)})`; g.fillRect(Q() * 128, Q() * 128, 1, 1); }
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t.userData.r8 = 1; CDL.clayT = t; return t;
+  }
+  // 디야 몸체 (기준 지름 약 0.2m · 높이 0.05m) · 주둥이 = +x · 심지 끝 = wick
+  function cdlDiyaGeo(seg, split) {
+    const prof = [[0.045, 0], [0.08, 0.016], [0.097, 0.036], [0.1, 0.048], [0.092, 0.051], [0.08, 0.04], [0.068, 0.034]];
+    const tone = [0.9, 1, 1.04, 1.1, 0.72, 0.5, 0.4]; // 바깥 → 안 (안쪽 그을음)
+    const P = [], C = [], U = [], RG = [], I = [], nP = prof.length, ring = seg + 1;
+    const sp = (th) => Math.pow(Math.max(0, Math.cos(th)), 8);
+    const at = (j, th) => { const [r0, y0] = prof[j], s = sp(th), k = Math.min(1, Math.max(0, (y0 - 0.012) / 0.036));
+      const r = r0 * (1 + 0.38 * s * k) * (1 + 0.025 * Math.sin(3 * th + 1.3) + 0.012 * Math.sin(7 * th)); let y = y0 + 0.006 * s * k;
+      if (j === 3 || j === 4) { const dc = Math.abs(Math.atan2(Math.sin(th - 2.4), Math.cos(th - 2.4))); if (dc < 0.3) y -= 0.006 * (1 - dc / 0.3); } // 가장자리 이 빠짐
+      return [Math.cos(th) * r, y, -Math.sin(th) * r]; };
+    for (let j = 0; j < nP; j++) for (let i = 0; i <= seg; i++) { const th = (i / seg) * Math.PI * 2, p = at(j, th), s = sp(th), cc = tone[j] * (j >= 3 ? 1 - 0.5 * s : 1); P.push(...p); U.push((i / seg) * 3, j / (nP - 1)); C.push(cc, cc * 0.97, cc * 0.95); RG.push(1); }
+    for (let j = 0; j < nP - 1; j++) for (let i = 0; i < seg; i++) { const a = j * ring + i, b = a + ring; I.push(a, b, a + 1, b, b + 1, a + 1); }
+    const body = { P, C, U, RG, I };
+    const P2 = [], C2 = [], U2 = [], RG2 = [], I2 = []; // 기름 면 (짙고 반짝임) + 면 심지
+    const o0 = 0; for (let i = 0; i <= seg; i++) { const th = (i / seg) * Math.PI * 2, p = at(nP - 1, th); P2.push(p[0], 0.034, p[2]); C2.push(0.07, 0.05, 0.03); U2.push(i / seg, 1); RG2.push(0.12); }
+    const cI = P2.length / 3; P2.push(0.012, 0.034, 0); C2.push(0.06, 0.04, 0.025); U2.push(0.5, 0.5); RG2.push(0.12);
+    for (let i = 0; i < seg; i++) I2.push(cI, o0 + i, o0 + i + 1);
+    { const a = [0.1, 0.04, 0], b = [0.128, 0.063, 0], rr = 0.0045, base = P2.length / 3; // 심지: 4각 기둥 (끝은 검게 탐)
+      for (const [q, cc] of [[a, 0.55], [b, 0.08]]) for (let k = 0; k < 4; k++) { const an = (k / 4) * Math.PI * 2; P2.push(q[0] - Math.sin(0.9) * Math.cos(an) * rr, q[1] + Math.cos(0.9) * Math.cos(an) * rr * 0.6, q[2] + Math.sin(an) * rr); C2.push(cc, cc * 0.9, cc * 0.8); U2.push(0, 0); RG2.push(1); }
+      for (let k = 0; k < 4; k++) { const i0 = base + k, i1 = base + ((k + 1) % 4), j0 = i0 + 4, j1 = i1 + 4; I2.push(i0, j0, i1, i1, j0, j1); } }
+    const mk = (d, colors) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(d.P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(d.U, 2)); if (colors) { g.setAttribute('color', new T.Float32BufferAttribute(d.C, 3)); g.setAttribute('rgh', new T.Float32BufferAttribute(d.RG, 1)); } g.setIndex(d.I); g.computeVertexNormals(); return g; };
+    if (split) return { body: mk(body, false), oil: mk({ P: P2, C: C2, U: U2, RG: RG2, I: I2 }, false) };
+    const off = P.length / 3; return mk({ P: [...P, ...P2], C: [...C, ...C2], U: [...U, ...U2], RG: [...RG, ...RG2], I: [...I, ...I2.map((v) => v + off)] }, true);
+  }
+  CDL.WICK = [0.13, 0.064, 0];
+  function cdlClayMat(fresh) {
+    if (CDL.clayM && !fresh) return CDL.clayM;
+    const m = new T.MeshStandardMaterial({ map: cdlClayTex(), vertexColors: true, roughness: 0.88, metalness: 0, side: T.DoubleSide });
+    m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float rgh;varying float vRgh;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRgh=rgh;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRgh;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor*=vRgh;'); };
+    m.customProgramCacheKey = () => 'cdl-clay1'; if (!fresh) CDL.clayM = m; return m;
+  }
+  // 강물 위 떠가기 (안쪽 갠지스 강 · FLOATS): 인스턴스 기준 위치 + 셰이더 이동 (aDr = 속도 · 위상)
+  function cdlDriftMat(m) {
+    m.onBeforeCompile = ((prev) => (s) => { if (prev) prev(s); s.uniforms.uT = WT; s.uniforms.uRiv = CDL.riv;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aDr;uniform float uT;uniform vec4 uRiv;')
+        .replace('#include <project_vertex>', 'vec4 mvPosition=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nmvPosition=instanceMatrix*mvPosition;\n{vec3 ip=instanceMatrix[3].xyz;float zn=uRiv.x+mod(ip.z+uT*aDr.x-uRiv.x,uRiv.y);mvPosition.xyz+=vec3(sin(uT*.4+aDr.y)*.4,sin(uT*1.3+aDr.y)*.02,zn-ip.z);}\n#endif\nmvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;'); })(m.onBeforeCompile);
+    const k0 = m.customProgramCacheKey ? m.customProgramCacheKey() : ''; m.customProgramCacheKey = () => k0 + '-drift1'; return m;
+  }
+  // 불꽃 묶음: list = { p:[x,y,z] (불꽃 밑동), h (불꽃 높이 m), ph, mode (0 고정 · 1 안쪽 강 · 2 갠지스), px (멀 때 최소 반지름 px), d:[4] }
+  function cdlFlames(parent, list, name) {
+    if (!list.length) return null;
+    list = list.concat(list.filter((f) => f.mode >= 1).map((f) => ({ ...f, mode: f.mode + 4 })), list.filter((f) => f.mode >= 1).map((f) => { const d = f.d || [0, 0, 0, 0]; return { ...f, mode: f.mode + 8, d: [d[0], d[1], d[2], f.mode === 2 ? 34.0 : 8.0] }; })); // + 물에 번지는 따뜻한 빛 (수면에 눕힌 둥근 빛 · 노을 물빛 대신) // 물 위 디야: 물에 비친 불빛 줄 (같은 묶음 · 수면에 눕힌 띠)
+    const base = new T.PlaneGeometry(2, 2), g = new T.InstancedBufferGeometry(); g.index = base.index; g.setAttribute('position', base.attributes.position); g.instanceCount = list.length;
+    const iP = new Float32Array(list.length * 3), iA = new Float32Array(list.length * 4), iD = new Float32Array(list.length * 4);
+    list.forEach((f, i) => { iP.set(f.p, i * 3); iA.set([f.h, f.ph ?? i * 1.37, f.mode || 0, f.px || 2.6], i * 4); iD.set(f.d || [0, 0, 0, 0], i * 4); });
+    g.setAttribute('iP', new T.InstancedBufferAttribute(iP, 3)); g.setAttribute('iA', new T.InstancedBufferAttribute(iA, 4)); g.setAttribute('iD', new T.InstancedBufferAttribute(iD, 4));
+    const m = new T.ShaderMaterial({ uniforms: { uT: WT, uVH: CDL.vh, uGa: CDL.ga, uRiv: CDL.riv, ...T.UniformsUtils.clone(T.UniformsLib.fog) }, fog: true, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendEquation: T.AddEquation, toneMapped: false, side: T.DoubleSide, // 미리곱한 알파: 불꽃 몸통은 뒤를 살짝 가림(밝은 벽 앞에서도 보임) · 번짐은 더하기
+      vertexShader: `uniform float uT,uVH;uniform vec4 uGa,uRiv;attribute vec3 iP;attribute vec4 iA,iD;varying vec2 vQ;varying float vS,vPh,vFl,vRf;
+#include <fog_pars_vertex>
+${CDL_GLSL}void main(){float h=iA.x,ph=iA.y,md=iA.z,t=uT;vec3 b=iP;float rf=md>7.5?2.:(md>3.5?1.:0.);md-=4.*rf;vRf=rf;
+if(md>1.5){float a0=iD.x,R0=322.+13.*sin(2.*a0+.7)+6.*sin(5.*a0+1.1);float a=uGa.x+mod(a0+iD.z/R0*t-uGa.x,uGa.y);float r=322.+13.*sin(2.*a+.7)+6.*sin(5.*a+1.1)-iD.y+sin(t*.3+ph)*.6;b=vec3(cos(a)*r,uGa.z+.15,sin(a)*r);}
+else if(md>.5){b.z=uRiv.x+mod(iP.z+t*iD.x-uRiv.x,uRiv.y);b.x+=sin(t*.4+iD.y)*.4;b.y+=sin(t*1.3+iD.y)*.02;}
+vec3 c=(modelMatrix*vec4(b+vec3(0.,.42*h,0.),1.)).xyz;vec3 tc=cameraPosition-c;float d=length(tc);vec2 hz=normalize(tc.xz+vec2(1e-5,0.));vec3 sd=vec3(hz.y,0.,-hz.x);
+float R=1.15*h,px=R*projectionMatrix[1][1]*.5*uVH/max(d,.05),s=max(1.,iA.w/px);
+vec3 wp=c+sd*position.x*R*s+vec3(0.,position.y*R*s,0.);vQ=position.xy*s;
+if(rf>1.5){vec3 w0=(modelMatrix*vec4(b-vec3(0.,.06,0.),1.)).xyz;wp=w0+vec3(position.x,0.,position.y)*iD.w;vQ=position.xy;s=iD.w>20.?.05:.17;}else if(rf>.5){vec3 w0=(modelMatrix*vec4(b-vec3(0.,.06,0.),1.)).xyz;float dw=length(cameraPosition.xz-w0.xz),L=clamp(6.*R*s*dw/max(cameraPosition.y-w0.y,.3),.3,dw*.7);wp=w0+sd*position.x*R*s*.55+vec3(hz.x,0.,hz.y)*(position.y*.5+.5)*L;vQ=position.xy;}vS=s;vPh=ph;vFl=cdlFl(t,ph);
+vec4 mvPosition=viewMatrix*vec4(wp,1.);if(rf<.5)mvPosition.xyz+=normalize(-mvPosition.xyz)*clamp(-mvPosition.z*.3,0.,R*.6);gl_Position=projectionMatrix*mvPosition; // 불꽃 몸통을 카메라 쪽으로 살짝: 받침 · 탁자와 깊이 다툼 없음
+#include <fog_vertex>
+}`,
+      fragmentShader: `uniform float uT;varying vec2 vQ;varying float vS,vPh,vFl,vRf;
+#include <fog_pars_fragment>
+void main(){float t=uT,ph=vPh,fl=vFl;
+if(vRf>1.5){float r=length(vQ),a=(pow(max(0.,1.-r),1.3)*vS+pow(max(0.,1.-r*3.),2.)*.3)*fl;vec3 c=vec3(1.,.42,.13)*a;
+#ifdef USE_FOG
+c*=1.-smoothstep(fogNear,fogFar,vFogDepth)*.6;
+#endif
+gl_FragColor=vec4(c,0.);return;}
+if(vRf>.5){float v=vQ.y*.5+.5,wx=vQ.x+.35*sin(v*9.+t*1.7+ph)*v;float a=exp(-wx*wx*5.)*pow(1.-v,1.6)*(.65+.35*sin(v*38.-t*2.6+ph*3.))*.8*fl;vec3 c=vec3(1.,.55,.22)*a;
+#ifdef USE_FOG
+c*=1.-smoothstep(fogNear,fogFar,vFogDepth)*.6;
+#endif
+gl_FragColor=vec4(c,0.);return;}
+vec2 q=vQ*1.15;
+float st=1.+.07*sin(t*5.1+ph*2.)+.3*smoothstep(.88,1.,sin(t*.83+ph*6.));
+float rb=.22,qy0=-.42+rb,qt=-.42+st,u=clamp((q.y-qy0)/(qt-qy0),0.,1.),y01=clamp((q.y+.42)/st,0.,1.);
+float sw=(sin(t*3.1+ph)*.6+sin(t*7.7+ph*2.3)*.4)*.06,x=q.x-sw*y01*y01,dd;
+if(q.y<qy0)dd=length(vec2(x,q.y-qy0))/rb;else{float w=rb*pow(1.-u,1.05)*(1.+.45*u*(1.-u))*(.92+.08*fl);dd=abs(x)/max(w,1e-4)+step(qt,q.y)*9.;}
+float shape=1.-smoothstep(.55,1.,dd),tipF=1.-smoothstep(.45,1.,y01)*.8;
+float core=(1.-smoothstep(.15,.6,dd))*(1.-smoothstep(.15,.7,y01))*step(.04,y01);
+vec3 col=mix(vec3(1.,.42,.08),vec3(1.,.74,.3),1.-smoothstep(.35,.95,dd));col=mix(col,vec3(1.,.96,.84),core);
+float blue=(1.-smoothstep(0.,.2,y01))*smoothstep(.2,.85,dd)*shape;col=mix(col,vec3(.25,.45,1.),blue*.7);
+float l=length(vQ/vS),far=smoothstep(1.3,3.,vS);
+vec3 rgb=col*shape*tipF*(.85+.35*fl)*1.6*(1.-far);
+vec2 qg=q-vec2(0.,-.05);float halo=exp(-dot(qg,qg)*3.)*.3*fl*(1.-smoothstep(.75,1.,l));
+float dotF=(exp(-l*l*4.)*1.4+exp(-l*l*14.)*1.6)*fl*far;rgb+=vec3(1.,.62,.28)*(halo*(1.-far)+dotF);
+#ifdef USE_FOG
+rgb*=1.-smoothstep(fogNear,fogFar,vFogDepth)*.6;
+#endif
+float al=clamp(shape*tipF*(1.-far)*.8+dotF*.25,0.,.92);gl_FragColor=vec4(rgb,al);}` });
+    const me = new T.Mesh(g, m); me.name = name; me.frustumCulled = false; me.renderOrder = 8;
+    const v2 = new T.Vector2(); me.onBeforeRender = (r) => { const rt = r.getRenderTarget(); CDL.vh.value = rt ? rt.height : r.getDrawingBufferSize(v2).y; };
+    parent.add(me); return me;
+  }
+  // 바닥 데칼: kind 'pool' = 따뜻한 빛 웅덩이 (가산 · 불꽃과 같이 떨림) · 'stain' = 기름 얼룩 (어둡게) · list = { p:[x,y,z] (바닥 높이), r, ph }
+  function cdlDecals(parent, list, name, kind, inten = 0.34, col = [1, 0.58, 0.26], po = null) { // po = [factor, units] (물 위 데칼은 기울기 오프셋 없이: 바로 위 대리석 턱을 이기지 않게)
+    if (!list.length) return null;
+    const base = new T.PlaneGeometry(2, 2); base.rotateX(-Math.PI / 2);
+    const g = new T.InstancedBufferGeometry(); g.index = base.index; g.setAttribute('position', base.attributes.position); g.instanceCount = list.length;
+    const iP = new Float32Array(list.length * 3), iR = new Float32Array(list.length * 2); list.forEach((f, i) => { iP.set([f.p[0], f.p[1] + (kind === 'pool' ? 0.008 : 0.005), f.p[2]], i * 3); iR.set([f.r, f.ph ?? i * 1.37], i * 2); });
+    g.setAttribute('iP', new T.InstancedBufferAttribute(iP, 3)); g.setAttribute('iR', new T.InstancedBufferAttribute(iR, 2));
+    const pool = kind === 'pool';
+    const m = new T.ShaderMaterial({ uniforms: { uT: WT, uI: { value: inten }, uC: { value: new T.Vector3(...col) }, ...T.UniformsUtils.clone(T.UniformsLib.fog) }, fog: true, transparent: true, depthWrite: false, blending: pool ? T.AdditiveBlending : T.NormalBlending, toneMapped: !pool,
+      polygonOffset: true, polygonOffsetFactor: po ? po[0] : pool ? -2 : -1, polygonOffsetUnits: po ? po[1] : pool ? -8 : -4,
+      vertexShader: `uniform float uT;attribute vec3 iP;attribute vec2 iR;varying vec2 vL;varying float vFl,vPh;
+#include <fog_pars_vertex>
+${CDL_GLSL}void main(){vec3 wp=(modelMatrix*vec4(iP+vec3(position.x*iR.x,0.,position.z*iR.x),1.)).xyz;vL=position.xz;vPh=iR.y;vFl=cdlFl(uT,iR.y);vec4 mvPosition=viewMatrix*vec4(wp,1.);gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,
+      fragmentShader: `uniform float uI;uniform vec3 uC;varying vec2 vL;varying float vFl,vPh;
+#include <fog_pars_fragment>
+void main(){float r=length(vL);${pool
+        ? 'float a=(pow(max(0.,1.-r),2.)*.75+pow(max(0.,1.-r*1.8),3.)*.6)*uI*vFl;vec3 rgb=uC*a;\n#ifdef USE_FOG\nrgb*=1.-smoothstep(fogNear,fogFar,vFogDepth);\n#endif\ngl_FragColor=vec4(rgb,1.);'
+        : 'float an=atan(vL.y,vL.x),n=.5+.25*sin(an*5.+vPh*3.)+.15*sin(an*11.+vPh),e=.5+.3*n;float a=(1.-smoothstep(e-.3,e,r))*.45;gl_FragColor=vec4(.07,.045,.025,a);\n#ifdef USE_FOG\ngl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,vFogDepth));\n#endif\n'}}` });
+    const me = new T.Mesh(g, m); me.name = name; me.frustumCulled = false; me.renderOrder = pool ? 3 : 2; parent.add(me); return me;
+  }
+  // 디야 묶음 (몸체 인스턴스 + 불꽃 목록 + 데칼 목록) · items = { x, y, z, s, yaw?, ph?, pool? (반지름), stain? }
+  function cdlDiyaSet(parent, items, name, o = {}) {
+    if (!items.length) return null;
+    const R = cdlRng(o.seed || 9137), seg = CDL.LOW ? 10 : 14, geo = cdlDiyaGeo(seg, false), mesh = new T.InstancedMesh(geo, o.mat || cdlClayMat(), items.length);
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(), w = new T.Vector3(), col = new T.Color();
+    const fl = [], pools = [], stains = [];
+    items.forEach((it, i) => { const yaw = it.yaw ?? R() * Math.PI * 2, s = it.s || 1, ph = it.ph ?? R() * 6.28;
+      e.set((R() - 0.5) * 0.04, yaw, (R() - 0.5) * 0.04); q.setFromEuler(e); v.set(it.x, it.y, it.z); sc.set(s * (0.93 + R() * 0.14), s * (0.88 + R() * 0.24), s * (0.93 + R() * 0.14)); m4.compose(v, q, sc); mesh.setMatrixAt(i, m4);
+      mesh.setColorAt(i, col.setHSL(0.07 + R() * 0.03, 0.25 + R() * 0.2, 0.78 + R() * 0.2)); // 개체마다 구운 색 조금씩 다름
+      w.set(...CDL.WICK).applyMatrix4(m4); fl.push({ p: [w.x, w.y, w.z], h: (o.h || 0.09) * s * (0.85 + R() * 0.3), ph, px: o.px || 4.2 });
+      if (it.pool) pools.push({ p: [it.x, it.y, it.z], r: it.pool * s, ph }); if (it.stain) stains.push({ p: [it.x, it.y, it.z], r: 0.15 * s * (0.8 + R() * 0.5), ph }); });
+    mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; mesh.computeBoundingSphere(); mesh.name = name; mesh.receiveShadow = true; parent.add(mesh);
+    return { mesh, flames: fl, pools, stains };
+  }
+  // 놋 받침 재질용: 때 · 얼룩 (128² 두 장: 색 곱 · 거칠기)
+  function cdlBrassTex() {
+    if (CDL.brassT) return CDL.brassT;
+    const mk = (fn) => { const c = document.createElement('canvas'); c.width = c.height = 128; fn(c.getContext('2d')); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.userData.r8 = 1; return t; };
+    const Q = cdlRng(5523), spots = []; for (let k = 0; k < 26; k++) spots.push([Q() * 128, Q() * 128, 6 + Q() * 20, 0.25 + Q() * 0.5]);
+    const map = mk((g) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128); for (const [x, y, r, a] of spots) { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(90,70,40,${(a * 0.55).toFixed(2)})`); gr.addColorStop(1, 'rgba(90,70,40,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } for (let y = 0; y < 128; y += 3) { g.fillStyle = `rgba(255,240,200,${(0.05 + Q() * 0.08).toFixed(2)})`; g.fillRect(0, y, 128, 1); } });
+    map.colorSpace = T.SRGBColorSpace;
+    const rough = mk((g) => { g.fillStyle = '#5a5a5a'; g.fillRect(0, 0, 128, 128); for (const [x, y, r, a] of spots) { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(230,230,230,${a.toFixed(2)})`); gr.addColorStop(1, 'rgba(230,230,230,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } });
+    CDL.brassT = { map, rough }; return CDL.brassT;
+  }  // 보완: 넓은 따뜻한 물빛 (예전 큰 빛 원판이 강물 전체에 깔던 노을빛을 수면 한 장으로) · 'ganga' = 가트 구간 둘레 띠 · 'rect' = 안쪽 강 (b = [x0, x1, z0, z1, y])
+  function cdlSheen(parent, kind, b, inten) {
+    const ga = kind === 'ganga', geo = ga ? new T.RingGeometry(150, 345, CDL.LOW ? 64 : 128, 1) : new T.PlaneGeometry(b[1] - b[0], b[3] - b[2]);
+    geo.rotateX(-Math.PI / 2); if (!ga) geo.translate((b[0] + b[1]) / 2, 0, (b[2] + b[3]) / 2);
+    const m = new T.ShaderMaterial({ uniforms: { uT: WT, uGa: CDL.ga, uI: { value: inten }, ...T.UniformsUtils.clone(T.UniformsLib.fog) }, fog: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false,
+      polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -16,
+      vertexShader: `varying vec3 vW;
+#include <fog_pars_vertex>
+void main(){vW=(modelMatrix*vec4(position,1.)).xyz;vec4 mvPosition=viewMatrix*vec4(vW,1.);gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,
+      fragmentShader: `uniform float uT,uI;uniform vec4 uGa;varying vec3 vW;
+#include <fog_pars_fragment>
+void main(){vec3 V=normalize(cameraPosition-vW);float fr=mix(.45,1.,pow(1.-abs(V.y),2.));float a;
+${ga ? 'float an=atan(vW.z,vW.x),r=length(vW.xz),Rb=322.+13.*sin(2.*an+.7)+6.*sin(5.*an+1.1),da=mod(an-uGa.x,6.2831853);float mk=smoothstep(0.,.18,da)*(1.-smoothstep(uGa.y-.18,uGa.y,da))*step(da,uGa.y);a=mk*exp(-max(Rb-r,0.)/110.)*step(r,Rb+1.);'
+        : 'a=1.;'}
+a*=uI*fr*(.92+.08*sin(uT*.9+vW.x*.05+vW.z*.03));vec3 rgb=vec3(1.,.4,.12)*a;
+#ifdef USE_FOG
+rgb*=1.-smoothstep(fogNear,fogFar,vFogDepth)*.5;
+#endif
+gl_FragColor=vec4(rgb,1.);}` });
+    const me = new T.Mesh(geo, m); me.name = ga ? 't8-ganga-sheen' : 't8-river-sheen'; me.position.y = (ga ? CDL.ga.value.z : b[4]) + 0.02; me.renderOrder = 2; me.frustumCulled = !ga; parent.add(me); return me;
+  }  const NOISE_GLSL = `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.;a*=.5;}return s;}
@@ -3544,7 +3722,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
             iKey.box([bx - nx * 0.015, 0, bz - nz * 0.015], [tx, tz], 0.08, 0.02, 0.32, 0.82);
             iKey.box([bx + nx * 0.12, 0, bz + nz * 0.12], [tx, tz], 0.16, 0.28, 0.035, 1.08);
             iKey.box([bx + nx * 0.16, 0, bz + nz * 0.16], [tx, tz], 0.13, 0.11, 0.045, 1.115);
-            DIYA.push([bx + nx * 0.16, 1.16, bz + nz * 0.16]); fGlow.push(bx + nx * 0.16, 1.26, bz + nz * 0.16); } } }
+            DIYA.push([bx + nx * 0.16, 1.16, bz + nz * 0.16, Math.atan2(-nz, nx)]); /* (초 실사화) 큰 빛 원판 뺌 · 주둥이는 방 쪽 */ } } }
     }
     // 네 모퉁이 (v8 인도식): 놋 화병 + 금잔화 · 흰 재스민
     { const fr = (() => { let q = 31; return () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296); })();
@@ -3606,7 +3784,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       fortCircles.push([cx, cz, LO.Rt + nb.D + 0.1]);
       shrine(G.a);
     }
-    for (const [x, y, z] of DIYA) gLamp.push(new T.ConeGeometry(0.03, 0.09, 8).translate(x, y + 0.05, z), new T.SphereGeometry(0.028, 8, 6).translate(x, y + 0.012, z));
+    if (DIYA.length) { const ds = cdlDiyaSet(FG, DIYA.map(([x, y, z, yaw]) => ({ x, y, z, s: 0.62, yaw })), 't8-oss-diya', { seed: 8103, h: 0.09 }); cdlFlames(FG, ds.flames, 't8-oss-flames'); } // (초 실사화) 토기 디야 + 셰이더 불꽃
     { const add = (gs, m, name) => { const o = new T.Mesh(mergeSimple(gs), m); o.name = name; o.castShadow = o.receiveShadow = true; FG.add(o); return o; };
       ossPetalUV(add(gCore, M.sgPetal, 't7-lotus-petals').geometry); add(gBase, M.sgTeakD, 't7-lotus-base'); add(gCap, M.sgLotusCap, 't7-lotus-caps'); add(gBr, M.sgBrass3, 't7-lotus-brass'); add(gLamp, M.sgLamp, 't7-lotus-lamps').castShadow = false; }
     const geo = cubbyGeo(nb.cw, nb.ch, nb.D, 0.05), CM = cubbyMaterials();
@@ -7662,16 +7840,17 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   // 작은 디야(흙 등잔) + 불꽃: 인스턴스 2개 (몸통 · 불꽃)
   const DIYAS = []; // [x, y, z]
-  function diyaBuild() {
+  function diyaBuild() { // (2026-12-14 초 실사화) 손빚은 토기 디야 · 셰이더 불꽃(묶음) · 바닥 빛 웅덩이 · 기름 얼룩 (예전 큰 원판 빛 · 공 모양 불꽃 없앰)
     if (!DIYAS.length) return;
-    const body = new T.LatheGeometry([[0, 0], [0.07, 0.005], [0.1, 0.035], [0.085, 0.05], [0.0, 0.035]].map(([a, b]) => new T.Vector2(a, b)), 10);
-    const fl = new T.SphereGeometry(0.026, 6, 5).scale(1, 2.1, 1).translate(0, 0.085, 0);
-    const a = new T.InstancedMesh(body, M.clay, DIYAS.length), b = new T.InstancedMesh(fl, M.flame, DIYAS.length);
-    const m4 = new T.Matrix4(); DIYAS.forEach(([x, y, z], i) => { m4.makeTranslation(x, y, z); a.setMatrixAt(i, m4); b.setMatrixAt(i, m4); });
-    a.name = 't8-diya'; b.name = 't8-diya-flame'; a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true; a.computeBoundingSphere(); b.computeBoundingSphere();
-    scene.add(a, b);
-    const g = []; for (const [x, y, z] of DIYAS) g.push(x, y + 0.1, z);
-    glowPoints(g, 0.9, null, 't8-diya-glow');
+    const set = cdlDiyaSet(scene, DIYAS.map(([x, y, z]) => ({ x, y, z, s: 1, pool: y <= 0.1 ? 0.8 : y <= 0.35 ? 0.34 : 0, stain: y <= 0.35 })), 't8-diya', { seed: 8101 }); // 바닥 디야만 빛 웅덩이 · 얼룩 (턱 · 난간 위는 허공에 뜨지 않게 뺌)
+    CDL.out.push(...set.flames);
+    cdlDecals(scene, set.pools, 't8-diya-pools', 'pool', 1.3); cdlDecals(scene, set.stains, 't8-diya-stains', 'stain');
+    { // 보완: 물길 · 연못 · 강 둘레 디야 줄의 따뜻한 물빛 (예전 큰 빛 원판이 물에 깔던 노을빛 대신 · 수면 데칼 한 묶음)
+      const WM = []; scene.traverse((o) => { if (o.isMesh && /^t8-water-(channels|basin|golden|canal|amber|river)$/.test(o.name)) WM.push(o); }); scene.updateMatrixWorld(true);
+      const rc = new T.Raycaster(), dn = new T.Vector3(0, -1, 0), o3 = new T.Vector3(), WG = [];
+      for (const [x, y, z] of DIYAS) { let sx = 0, sz = 0, n = 0, wy = 0; for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; o3.set(x + Math.cos(a) * 1.1, y + 3, z + Math.sin(a) * 1.1); rc.set(o3, dn); const hh = rc.intersectObjects(WM, false)[0]; if (hh && hh.point.y < y + 0.05 && hh.point.y > y - 1.6) { sx += hh.point.x; sz += hh.point.z; wy = hh.point.y; n++; } } if (n) WG.push({ p: [sx / n, wy + 0.002, sz / n], r: 3.4, ph: x * 0.37 + z }); }
+      cdlDecals(scene, WG, 't8-water-glow', 'pool', 0.6, [1, 0.42, 0.14], [0, -4]); LAY.cdlWaterGlow = WG.length;
+    }
   }
   // 매단 놋 등불 (바자르 줄 등 · 실내): 인스턴스 (놋 몸통 · 빛나는 유리)
   function lanternGeo() {
@@ -8301,7 +8480,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     FLOORS.push({ k: 'rect', x0: x - Dp / 2 - 1.1, x1: x + Dp / 2 + 1.1, z0: z - AW / 2 + 0.05, z1: z + AW / 2 - 0.05, y: 0.8 });
     for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) put(bd, new T.BoxGeometry(0.55, 0.2 * (k + 1), AW), x + sx * (Dp / 2 + 1.1 + 1.65 - k * 0.55), 0.1 * (k + 1), z);
     FLOORS.push({ k: 'rampX', x0: x - Dp / 2 - 3.3, x1: x - Dp / 2 - 1.1, z0: z - AW / 2 + 0.05, z1: z + AW / 2 - 0.05, y0: 0, y1: 0.8, st: 4 }, { k: 'rampX', x0: x + Dp / 2 + 3.3, x1: x + Dp / 2 + 1.1, z0: z - AW / 2 + 0.05, z1: z + AW / 2 - 0.05, y0: 0, y1: 0.8, st: 4 });
-    { const fx = x; put(bd, new T.CylinderGeometry(0.8, 0.95, 0.9, 16), fx, 0.8 + 0.45, z + 2.2); put(bg, new T.CylinderGeometry(0.55, 0.4, 0.25, 16), fx, 0.8 + 0.95, z + 2.2); const fl = new T.Mesh(new T.ConeGeometry(0.22, 0.75, 10), M.flame); fl.position.set(fx, 0.8 + 1.42, z + 2.2); fl.name = 't8-eternal-flame'; scene.add(fl); fl.userData.k = FLAMES.length; FLAMES.push(fl); LAMP_PTS.push([fx, 3.0, z + 2.2]); circ(fx, z + 2.2, 1.1, 3); }
+    { const fx = x; put(bd, new T.CylinderGeometry(0.8, 0.95, 0.9, 16), fx, 0.8 + 0.45, z + 2.2); put(bg, new T.CylinderGeometry(0.55, 0.4, 0.25, 16), fx, 0.8 + 0.95, z + 2.2); CDL.out.push({ p: [fx, 0.8 + 1.07, z + 2.2], h: 0.62, ph: 1.1, px: 3 }, { p: [fx + 0.14, 0.8 + 1.07, z + 2.26], h: 0.42, ph: 2.9, px: 2 }, { p: [fx - 0.12, 0.8 + 1.07, z + 2.12], h: 0.48, ph: 4.7, px: 2 }); /* 추모 불꽃 (셰이더 불꽃 세 갈래) */ LAMP_PTS.push([fx, 3.0, z + 2.2]); circ(fx, z + 2.2, 1.1, 3); }
     HOLE_EXTRA.push([x - 8, x + 8, z - 4, z + 4]);
     { const kx = x + 15; put(bd, new T.BoxGeometry(6, 0.8, 6), kx, 0.4, z); chhatri(bs, bg, kx, 0.8, z, 2.5, { n: 4, ph: 5.2 }); circ(kx, z, 3.2, 10); }
     sign('arch', 70.2, z + 3.4, Math.PI / 2, { y: 1.9 });
@@ -9170,19 +9349,17 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (let x = -260; x <= 260; x += 7 + rnd() * 4) FAR_SINK.push([x, -158 - rnd() * 14, 1.3 + rnd() * 0.9, 'neem']);
   }
   // ---------- 강에 떠 있는 등불 · 불꽃 흔들림 ----------
-  function floatsBuild() {
+  function floatsBuild() { // (2026-12-14 초 실사화) 잎 접시 위 토기 디야 · 위치는 셰이더에서 (JS 매 프레임 갱신 없앰)
     if (!FLOATS.length) return;
-    const body = new T.CylinderGeometry(0.16, 0.12, 0.07, 10), fl = new T.SphereGeometry(0.035, 6, 5).scale(1, 2.2, 1).translate(0, 0.09, 0);
-    const a = new T.InstancedMesh(body, new T.MeshStandardMaterial({ color: 0x6a8a3a, roughness: 0.9 }), FLOATS.length), b = new T.InstancedMesh(fl, M.flame, FLOATS.length);
-    a.name = 't8-float-diya'; b.name = 't8-float-flame'; scene.add(a, b);
-    const gp = new Float32Array(FLOATS.length * 3), pg = glowPoints(Array.from(gp), 1.1, scene, 't8-float-glow');
-    const m4 = new T.Matrix4(), L = RIVER.z1 - RIVER.z0;
-    TICKS.push((t) => {
-      FLOATS.forEach((f, i) => { let z = f.z + t * f.v; z = RIVER.z0 + ((((z - RIVER.z0) % L) + L) % L); const x = f.x + Math.sin(t * 0.4 + f.ph) * 0.4, y = RIVER.y + 0.03 + Math.sin(t * 1.3 + f.ph) * 0.02; m4.makeTranslation(x, y, z); a.setMatrixAt(i, m4); b.setMatrixAt(i, m4); gp[i * 3] = x; gp[i * 3 + 1] = y + 0.12; gp[i * 3 + 2] = z; });
-      a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true; if (pg) { pg.geometry.attributes.position.array.set(gp); pg.geometry.attributes.position.needsUpdate = true; }
-      for (const f of FLAMES) f.scale.set(1, 0.85 + 0.25 * Math.abs(Math.sin(t * 7.3 + f.userData.k * 2.1)), 1);
-    });
-    a.frustumCulled = b.frustumCulled = false; if (pg) pg.frustumCulled = false;
+    CDL.riv.value.set(RIVER.z0, RIVER.z1 - RIVER.z0, 0, 0);
+    const n = FLOATS.length, aDr = new Float32Array(n * 2); FLOATS.forEach((f, i) => aDr.set([f.v, f.ph], i * 2));
+    const leafG = new T.CylinderGeometry(0.17, 0.11, 0.04, 12); leafG.setAttribute('aDr', new T.InstancedBufferAttribute(aDr, 2));
+    const a = new T.InstancedMesh(leafG, cdlDriftMat(new T.MeshStandardMaterial({ color: 0x5f7f34, roughness: 0.75 })), n);
+    const m4 = new T.Matrix4(); FLOATS.forEach((f, i) => { m4.makeTranslation(f.x, RIVER.y + 0.03, f.z); a.setMatrixAt(i, m4); });
+    a.name = 't8-float-leaf'; a.instanceMatrix.needsUpdate = true; a.frustumCulled = false; scene.add(a);
+    const set = cdlDiyaSet(scene, FLOATS.map((f) => ({ x: f.x, y: RIVER.y + 0.05, z: f.z, s: 0.7, ph: f.ph })), 't8-float-diya', { seed: 8102, h: 0.09, px: 4.6, mat: cdlDriftMat(cdlClayMat(true)) });
+    set.mesh.geometry.setAttribute('aDr', new T.InstancedBufferAttribute(aDr, 2)); set.mesh.frustumCulled = false;
+    set.flames.forEach((fl, i) => { fl.mode = 1; fl.d = [FLOATS[i].v, FLOATS[i].ph, 0, 0]; }); CDL.out.push(...set.flames);
   }
 
   // ---------- i12 (2026-12-14 태현님 요청) 성벽 밖 = 갠지스 강 ----------
@@ -9415,9 +9592,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     glowPoints(GL, 2.8, scene, 't8-ganga-lamps');
     const NDF = LOW ? 110 : 240, DF = [], GW = GA1 - GA0;
     for (let i = 0; i < NDF; i++) { const r = R(); DF.push({ a: GA0 + R() * GW, dr: 4 + Math.pow(r, 1.6) * 42, w: 0.12 + R() * 0.12, ph: R() * 6 }); }
-    const dp = glowPoints(new Array(NDF * 3).fill(0), 1.8, scene, 't8-ganga-diyas'); dp.frustumCulled = false;
-    const diyaTick = (t) => { const pa = dp.geometry.attributes.position.array; DF.forEach((f, i) => { const rr = Rs(f.a); let a = f.a + (f.w / rr) * t; a = GA0 + ((((a - GA0) % GW) + GW) % GW); const r = Rs(a) - f.dr + Math.sin(t * 0.3 + f.ph) * 0.6; pa[i * 3] = Math.cos(a) * r; pa[i * 3 + 1] = Y + 0.15; pa[i * 3 + 2] = Math.sin(a) * r; }); dp.geometry.attributes.position.needsUpdate = true; };
-    diyaTick(0); TICKS.push(diyaTick);
+    CDL.ga.value.set(GA0, GW, Y, 0); for (const f of DF) CDL.out.push({ p: [0, 0, 0], h: 0.08, ph: f.ph, mode: 2, px: 4.6, d: [f.a, f.dr, f.w, 0] }); // (초 실사화) 불꽃 묶음에 같이 · 위치는 셰이더
 
     // 8) 새 떼 (날갯짓은 꼭짓점 셰이더 · 무리 전체가 천천히 맵 둘레를 돎)
     const NB = LOW ? 10 : 22, bp = [], fl = [], phs = [], RB2 = rng(5151);
@@ -9448,7 +9623,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     try { gangaBuild(); } catch (e) { console.warn('[theme8] ganga', e); }
     try { treesBuild(); } catch (e) { console.warn('[theme8] trees', e); }
     try { flowersBuild(); } catch (e) { console.warn('[theme8] flowers', e); }
-    try { jetsBuild(); diyaBuild(); floatsBuild(); } catch (e) { console.warn('[theme8] lights', e); }
+    try { jetsBuild(); diyaBuild(); floatsBuild(); cdlFlames(scene, CDL.out.splice(0), 't8-flames'); cdlSheen(scene, 'rect', [RIVER.x0, RIVER.x1 + 12, RIVER.z0, RIVER.z1, RIVER.y], 0.34); cdlSheen(scene, 'ganga', null, 0.44); } catch (e) { console.warn('[theme8] lights', e); }
     try { lanternSet(LAMP_PTS.map(([x, y, z]) => [x, y, z, 1]), null, 't8-misc-lamps', 1.8); } catch (e) { console.warn('[theme8] lamps', e); }
     try { signsBuild(); } catch (e) { console.warn('[theme8] signs', e); }
     flushBatches();
@@ -10367,7 +10542,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       sand: M6.sand ? shM(M6.sand) : std({ color: 0xb0573a }), sandD: M6.sandD ? shM(M6.sandD) : std({ color: 0x8e4630 }), marble: std({ map: M6.marble && M6.marble.map, roughness: 0.3 }), inlay: std({ map: M6.inlay && M6.inlay.map, roughness: 0.35 }),
       jali: jl6 ? std({ map: jl6, emissiveMap: jl6, emissive: 0xffb860, emissiveIntensity: 1.1, roughness: 0.6 }) : std({ color: 0xffc070, emissive: 0xffa040 }),
       lant: jl6 ? std({ map: jl6, emissiveMap: jl6, color: 0xd9a84a, emissive: 0xffa040, emissiveIntensity: 1.5, metalness: 0.4, roughness: 0.4, side: T.DoubleSide }) : std({ color: 0xd9a84a, emissive: 0xffa040 }),
-      brass: std({ color: 0xd2a24c, metalness: 0.85, roughness: 0.3 }), flame: new T.MeshBasicMaterial({ color: 0xffc35a }), terraP: std({ color: 0xa4502c, roughness: 0.9 }),
+      brass: std({ color: 0xd2a24c, metalness: 0.85, roughness: 0.9, map: cdlBrassTex().map, roughnessMap: cdlBrassTex().rough }), flame: new T.MeshBasicMaterial({ color: 0xffc35a }), terraP: std({ color: 0xa4502c, roughness: 0.9 }), // (초 실사화) 놋: 반사 + 때 얼룩
+      clayD: new T.MeshStandardMaterial({ map: cdlClayTex(), color: 0xf0e0d0, roughness: 0.88, side: T.DoubleSide }), oilD: std({ color: 0x150d07, roughness: 0.12, side: T.DoubleSide }),
       marigold: std({ color: 0xf08a1c, roughness: 0.8, emissive: 0x3a1600, emissiveIntensity: 0.4 }), mleaf: std({ color: 0x3f7a2a, roughness: 0.8, side: T.DoubleSide }),
       cloth: std({ color: 0xf3ead8, roughness: 0.95 }), red: std({ color: 0x9e2a22, roughness: 0.9 }), indigo: std({ color: 0x27346a, roughness: 0.9 }), glow: new T.MeshStandardMaterial({ color: 0xffe2b8, emissive: 0xffc98a, emissiveIntensity: 1.4, roughness: 0.5 }),
     };
@@ -10391,10 +10567,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         const ix = g.index; for (let k = 0; k < ix.count; k++) I[io + k] = ix.getX(k) + vo; vo += p.count; io += ix.count; g.dispose(); }
       const out = new T.BufferGeometry(); out.setAttribute('position', new T.BufferAttribute(P, 3)); out.setAttribute('normal', new T.BufferAttribute(N, 3)); out.setAttribute('uv', new T.BufferAttribute(U, 2)); out.setIndex(new T.BufferAttribute(I, 1)); out.computeBoundingSphere(); return out;
     };
-    const rbFlush = (G) => { for (const [m, list] of RB) { const me = new T.Mesh(rbMerge(list), m); me.receiveShadow = true; me.name = 't8-room-' + (m.name || 'm'); G.add(me); } RB.clear(); };
+    const rbFlush = (G) => { for (const [m, list] of RB) { const me = new T.Mesh(rbMerge(list), m); me.receiveShadow = true; me.name = 't8-room-' + (m.name || 'm'); G.add(me); } RB.clear(); cdlFlames(G, ROOMFL.splice(0), 't8-room-flames'); cdlDecals(G, ROOMPL.splice(0), 't8-room-pools', 'pool', 0.6); };
     // ---- 공용 소품 ----
     const potG = (k = 1) => new T.LatheGeometry([[0, 0], [0.09, 0], [0.12, 0.03], [0.15, 0.1], [0.155, 0.16], [0.12, 0.22], [0.06, 0.26], [0.055, 0.3], [0.08, 0.33], [0.075, 0.34]].map(([a, b]) => new T.Vector2(a * k, b * k)), 18);
-    const diyaR = (x, y, z, s = 1) => { rg(IN.terraP, new T.SphereGeometry(0.06 * s, 10, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1, 0.5, 1), x, y + 0.03 * s, z); rg(IN.flame, new T.SphereGeometry(0.022 * s, 8, 6).scale(1, 1.9, 1), x, y + 0.075 * s, z); };
+    // (초 실사화) 토기 디야 (몸체 · 기름 면 + 심지) + 셰이더 불꽃 · 바닥 빛 웅덩이는 방마다 한 묶음 (rbFlush)
+    const ROOMFL = [], ROOMPL = [], rRng = cdlRng(8104), Y1 = new T.Vector3(0, 1, 0);
+    const rPt = (x, y, z) => { const w = new T.Vector3(x, y, z); if (rbT) { if (rbT.ry) w.applyAxisAngle(Y1, rbT.ry); w.x += rbT.ox; w.z += rbT.oz; } return [w.x, w.y, w.z]; };
+    const diyaR = (x, y, z, s = 1) => { const P = CDL.roomParts || (CDL.roomParts = cdlDiyaGeo(CDL.LOW ? 10 : 14, true)), k = s * 0.6, yaw = rRng() * Math.PI * 2;
+      const b = P.body.clone(); b.scale(k, k, k); b.rotateY(yaw); rg(IN.clayD, b, x, y + 0.003, z); /* 탁자 · 선반과 맞닿는 테를 3mm 띄움 (깜빡임 방지) */ const o = P.oil.clone(); o.scale(k, k, k); o.rotateY(yaw); rg(IN.oilD, o, x, y + 0.003, z);
+      const w = new T.Vector3(...CDL.WICK).multiplyScalar(k).applyAxisAngle(Y1, yaw); ROOMFL.push({ p: rPt(x + w.x, y + 0.003 + w.y, z + w.z), h: 0.06 * s, ph: rRng() * 6.28, px: 3.4 }); };
     const lanternR = (x, y, z, s = 1, chain = 1.0) => { // 구멍 뚫린 놋 등불 (잘리 무늬 빛) · y = 몸 위
       if (chain > 0) rcyl(IN.brass, 0.008, 0.008, chain, x, y + 0.24 * s, z, 4);
       rg(IN.lant, new T.CylinderGeometry(0.17 * s, 0.13 * s, 0.36 * s, 6, 1, true), x, y - 0.18 * s, z);
@@ -10526,7 +10707,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         // 문 쪽 칸: 놋 등잔대(디프스탐브: 받침 · 기둥 · 등잔 4단)
         { const x = s * 4.9, z = 4.25; rcyl(IN.brass, 0.3, 0.34, 0.08, x, 0, z, 16); rcyl(IN.brass, 0.05, 0.07, 1.5, x, 0.08, z, 10);
           for (let k = 0; k < 4; k++) { const y = 0.45 + k * 0.33, rr = 0.3 - k * 0.06; rcyl(IN.brass, rr, rr * 0.8, 0.03, x, y, z, 16); const n = 8 - k * 2; for (let q = 0; q < n; q++) { const a = (q / n) * Math.PI * 2; diyaR(x + Math.cos(a) * (rr - 0.05), y + 0.03, z + Math.sin(a) * (rr - 0.05), 0.8); } }
-          rg(IN.brass, onionGeo(0.08, 0.2, 10, 0.85), x, 1.58, z);
+          rg(IN.brass, onionGeo(0.08, 0.2, 10, 0.85), x, 1.58, z); ROOMPL.push({ p: rPt(x, 0, z), r: 1.15, ph: 0.7 }); // 등잔대 아래 바닥 빛 웅덩이
           both([x - 0.38, x + 0.38, z - 0.38, z + 0.38]); } }
       // 앞벽: 조각 티크 문 + 금잔화 화환 + 양옆 감실
       doorR(D / 2); toranR(G, 0, 3.22, D / 2 - 0.2, 2.2);
@@ -10665,7 +10846,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         const ty = 0.402;
         { const p = new T.PlaneGeometry(0.5, 0.36); p.rotateX(-Math.PI / 2); rg(IN.block, p, -0.35, ty + 0.003, dz + 0.02); }
         for (let k = 0; k < 4; k++) rcyl([IN.red, IN.indigo, IN.saffron, IN.cloth][k], 0.035, 0.035, 0.07, -0.75 + (k % 2) * 0.1, ty, dz - 0.12 + Math.floor(k / 2) * 0.12, 10);
-        rg(IN.brass, new T.SphereGeometry(0.1, 14, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0.05, ty + 0.1, dz - 0.18); rbox(IN.brass, 0.02, 0.01, 0.2, 0.15, ty + 0.005, dz + 0.16); rbox(IN.brass, 0.2, 0.01, 0.02, 0.05, ty + 0.005, dz + 0.22);
+        rg(IN.brass, new T.SphereGeometry(0.1, 14, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0.05, ty + 0.1, dz - 0.18); rbox(IN.brass, 0.02, 0.01, 0.2, 0.15, ty + 0.005, dz + 0.16); rbox(IN.brass, 0.2, 0.01, 0.02, 0.05, ty + 0.006, dz + 0.22);
         diyaR(-0.1, ty, dz + 0.2, 1.1);
         slot(0.5, ty, dz + 0.03, 0.36, 0);
         for (const e of [-1, 1]) { rbox(IN.saffron, 0.6, 0.12, 0.6, e * 0.95, 0.072, -0.5); rbox(IN.block, 0.58, 0.01, 0.58, e * 0.95, 0.137, -0.5, 0, 1 / 0.9); r.rects.push([e * 0.95 - 0.32, e * 0.95 + 0.32, -0.82, -0.18]); }

@@ -407,6 +407,150 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   function stoneTex() {
     return canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#d8d2c6'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(90,84,74,.45)'; g.lineWidth = 2; for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); for (let x = (y / 32) % 2 ? 0 : 32; x < w; x += 64) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 32); g.stroke(); } } }, 2, 1);
   }
+  // ---------- 초 · 등불 실사화 (2026-12-14) ----------
+  // 별빛전 제단 초: 녹아 파인 윗면 · 고인 촛농(반짝임) · 흘러내린 촛농 · 그을린 심지 · 윗부분이 불빛에 비치는 왁스, 불꽃은 셰이더(물방울꼴 · 푸른 밑동 · 흰 심 · 흔들림)
+  // 석등: 큰 원형 빛 판 대신 창호지 네 면에 비치는 불빛 + 바닥 빛 웅덩이. 회랑 처마 등: 흰 상자 대신 나무틀 한지 등. 실내 청사초롱: 비단 결 + 안쪽 불빛 그라데이션
+  // 깜빡임은 모두 셰이더 시간값 하나(CDX.uTime)로. 기존 PointLight만 같은 깜빡임으로 밝기 조금 떨림(새 라이트 없음).
+  const CDX = { low: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, uTime: { value: 0 }, lights: [], lan: [], hang: [], paper: null, box: null, silkTx: null };
+  const CD_GLSL = 'float cdFl(float t, float ph) { return 0.86 + 0.07 * sin(t * 9.1 + ph) + 0.05 * sin(t * 15.7 + ph * 1.7) + 0.03 * sin(t * 23.3 + ph * 0.6); }\n';
+  const cdFlJS = (t, ph) => 0.86 + 0.07 * Math.sin(t * 9.1 + ph) + 0.05 * Math.sin(t * 15.7 + ph * 1.7) + 0.03 * Math.sin(t * 23.3 + ph * 0.6);
+  function cdTick() { const t = performance.now() / 1000; CDX.uTime.value = t; for (const L of CDX.lights) L.l.intensity = L.b * (0.93 + 0.08 * cdFlJS(t, L.ph)); }
+  const cdRng = (seed) => { let s = seed | 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  function cdMerge(geos) {
+    const P = [], N = [], U = [], C = [];
+    for (const g0 of geos) { const g = g0.index ? g0.toNonIndexed() : g0; const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, c = g.attributes.color;
+      for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); U.push(u ? u.getX(i) : 0, u ? u.getY(i) : 0); if (c) C.push(c.getX(i), c.getY(i), c.getZ(i)); } }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); if (C.length === P.length) geo.setAttribute('color', new T.Float32BufferAttribute(C, 3)); return geo;
+  }
+  /* 초 몸통: 위가 녹아 파인 왁스 + 테두리 고르지 않게 + 흘러내린 촛농 2~3줄 (맺힌 방울 포함) */
+  function cdCandle(R, H, melt, seed, ph) {
+    const r = cdRng(seed), dip = 0.014 + 0.01 * melt;
+    const lg = new T.LatheGeometry([[0, 0], [R * 0.98, 0], [R, 0.003], [R, H - 0.006], [R * 0.985, H - 0.0015], [R * 0.93, H], [R * 0.84, H - 0.004 - 0.004 * melt], [R * 0.6, H - dip + 0.004], [R * 0.3, H - dip + 0.001], [0, H - dip]].map(([a, b]) => new T.Vector2(a, b)), 36);
+    const p = lg.attributes.position, s1 = r() * 6, s2 = r() * 6;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), rr = Math.hypot(x, z); if (y > H - 0.007 && rr > R * 0.88) { const a = Math.atan2(z, x), dy = (Math.sin(a * 3 + s1) * 0.5 + Math.sin(a * 7 + s2) * 0.3 + 0.25) * 0.006 * melt; if (dy > 0) p.setY(i, y - dy); } }
+    lg.computeVertexNormals();
+    const parts = [lg], nd = melt > 0.7 ? 3 : 2;
+    for (let k = 0; k < nd; k++) {
+      const a = r() * Math.PI * 2, L = 0.018 + r() * 0.04 * melt, cx = Math.cos(a) * (R + 0.0012), cz = Math.sin(a) * (R + 0.0012), rot = Math.PI / 2 - a;
+      const d = new T.SphereGeometry(1, 10, 8); d.scale(0.0042, L / 2, 0.0022); d.rotateY(rot); d.translate(cx, H - 0.005 - L / 2, cz); parts.push(d);
+      const b = new T.SphereGeometry(1, 8, 6); b.scale(0.0048, 0.0042, 0.0026); b.rotateY(rot); b.translate(Math.cos(a) * (R + 0.0016), H - 0.006 - L, Math.sin(a) * (R + 0.0016)); parts.push(b);
+    }
+    const body = new T.Mesh(cdMerge(parts), cdWax(H, R, ph)); body.castShadow = true; body.receiveShadow = true;
+    /* 심지: 아래는 무명 빛, 위는 검게 그을림, 끝에 붉은 불씨 (꼭짓점 색 한 메시) */
+    const wl = 0.011, wk = new T.CylinderGeometry(0.0011, 0.0014, wl, 6, 4), wc = [], wp = wk.attributes.position;
+    for (let i = 0; i < wp.count; i++) { const t = (wp.getY(i) + wl / 2) / wl, k = t < 0.25 ? 0.8 : 0.07; wc.push(k, k * 0.95, k * 0.85); }
+    wk.setAttribute('color', new T.Float32BufferAttribute(wc, 3)); wk.translate(0, wl / 2, 0);
+    const em = new T.SphereGeometry(0.0017, 6, 5); em.translate(0, wl, 0); em.setAttribute('color', new T.Float32BufferAttribute(new Array(em.attributes.position.count).fill(0).flatMap(() => [2.2, 0.75, 0.25]), 3));
+    const wg = cdMerge([wk, em]); wg.rotateZ(0.22 * (r() - 0.5)); wg.rotateX(0.18 * (r() - 0.5)); wg.translate(0, H - dip, 0);
+    const wick = new T.Mesh(wg, new T.MeshBasicMaterial({ vertexColors: true }));
+    return { body, wick, tipY: H - dip + wl * 0.97 };
+  }
+  function cdWax(H, R, ph) {
+    const m = new T.MeshStandardMaterial({ color: 0xefe4cc, roughness: 0.5, emissive: 0xffa868, emissiveIntensity: 1 });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = CDX.uTime; sh.uniforms.uH = { value: H }; sh.uniforms.uR = { value: R }; sh.uniforms.uPh = { value: ph };
+      sh.vertexShader = 'varying vec3 vCdL;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCdL = position;');
+      sh.fragmentShader = 'uniform float uTime;\nuniform float uH;\nuniform float uR;\nuniform float uPh;\nvarying vec3 vCdL;\n' + CD_GLSL + sh.fragmentShader
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat cdPool = (1.0 - step(uH - 0.0035, vCdL.y)) * smoothstep(uH - 0.03, uH - 0.012, vCdL.y) * (1.0 - step(uR * 0.86, length(vCdL.xz)));\nroughnessFactor = mix(roughnessFactor, 0.08, cdPool);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float cdT = smoothstep(uH - 0.11, uH, vCdL.y); totalEmissiveRadiance *= (0.05 + 0.7 * cdT * cdT + 0.6 * cdPool) * cdFl(uTime, uPh); }');
+    };
+    m.customProgramCacheKey = () => 'cdWax1'; return m;
+  }
+  /* 불꽃: 위아래 축 고정 빌보드 한 장 안에 불꽃 + 아주 작은 둥근 번짐(가장자리 안 보임). list = [[x, y(심지 끝), z, 위상]] */
+  function cdFlames(list) {
+    const mat = new T.ShaderMaterial({ uniforms: { uTime: CDX.uTime }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false,
+      vertexShader: 'attribute vec4 iF;\nuniform float uTime;\nvarying vec2 vP;\nvarying vec4 vF;\nvarying float vK;\n' + CD_GLSL +
+        'void main() {\n vec3 c = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;\n float ph = iF.x, k = cdFl(uTime, ph), st = 1.0 + 0.28 * pow(max(0.0, sin(uTime * 0.73 + ph * 2.3)), 14.0);\n' +
+        ' float H = iF.y * (0.9 + 0.14 * k) * st, W = iF.z * (0.95 + 0.06 * k) / sqrt(st), R = iF.w;\n vec3 v = cameraPosition - c; vec3 rt = normalize(vec3(v.z, 0.0, -v.x) + vec3(1e-5, 0.0, 0.0));\n' +
+        ' float lx = position.x * 2.0 * R, ly = 0.4 * H + position.y * 2.0 * R;\n vP = vec2(lx, ly); vF = vec4(ph, H, W, R); vK = k;\n gl_Position = projectionMatrix * viewMatrix * vec4(c + rt * lx + vec3(0.0, ly, 0.0), 1.0);\n}',
+      fragmentShader: 'uniform float uTime;\nvarying vec2 vP;\nvarying vec4 vF;\nvarying float vK;\n' +
+        'void main() {\n float ph = vF.x, H = vF.y, W = vF.z, R = vF.w;\n float y = vP.y / H;\n float sw = (sin(uTime * 4.3 + ph) * 0.22 + sin(uTime * 7.9 + ph * 1.3) * 0.08) * W * y * y;\n float x = (vP.x - sw) / W;\n' +
+        ' float yc = clamp(y, 0.0, 1.0);\n float r = pow(sin(3.14159 * pow(yc, 0.6)), 0.85) * (1.0 - 0.3 * yc) + 1e-3;\n float d = abs(x) / r;\n float ins = step(0.0, y) * step(y, 1.0);\n' +
+        ' float body = ins * smoothstep(1.0, 0.55, d) * smoothstep(1.0, 0.72, y) * smoothstep(-0.02, 0.06, y);\n float core = smoothstep(0.65, 0.1, d) * smoothstep(0.06, 0.2, y) * smoothstep(0.78, 0.3, y);\n' +
+        ' vec3 col = mix(vec3(1.0, 0.36, 0.06), vec3(1.0, 0.7, 0.28), smoothstep(0.95, 0.35, d) * (1.0 - 0.5 * yc));\n col = mix(col, vec3(1.0, 0.96, 0.84), core);\n' +
+        ' float blue = smoothstep(0.25, 0.02, y) * smoothstep(0.15, 0.75, d);\n col = mix(col, vec3(0.22, 0.38, 1.0), blue * 0.85);\n float a = body * (1.0 - 0.55 * blue);\n' +
+        ' vec2 hp = vec2(vP.x, vP.y - 0.45 * H); float hr = length(hp) / R;\n float halo = exp(-hr * hr * 6.0) * smoothstep(1.0, 0.8, hr) * 0.12 * vK;\n' +
+        ' gl_FragColor = vec4(col * a * (1.35 + 0.5 * vK) + vec3(1.0, 0.6, 0.26) * halo, 1.0);\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}' });
+    const im = new T.InstancedMesh(new T.PlaneGeometry(1, 1), mat, list.length), f = new Float32Array(list.length * 4), m4 = new T.Matrix4();
+    list.forEach(([x, y, z, ph], i) => { im.setMatrixAt(i, m4.makeTranslation(x, y, z)); f.set([ph, 0.036, 0.0085, 0.075], i * 4); });
+    im.geometry.setAttribute('iF', new T.InstancedBufferAttribute(f, 4)); im.frustumCulled = false; im.renderOrder = 6; im.name = 'cd-flames'; return im;
+  }
+  /* 빛 웅덩이 · 창호지에 비친 불빛: 가산 방사형 그라데이션 판 (한 메시). list = [{ x, y, z, ph, w, h, k, ry, flat }] */
+  function cdGlows(list) {
+    const mat = new T.ShaderMaterial({ uniforms: { uTime: CDX.uTime }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8,
+      vertexShader: 'attribute vec2 iG;\nuniform float uTime;\nvarying vec2 vUv;\nvarying float vI;\n' + CD_GLSL + 'void main() { vUv = uv; vI = iG.y * cdFl(uTime, iG.x); gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying vec2 vUv;\nvarying float vI;\nvoid main() { vec2 p = vUv * 2.0 - 1.0; float a = pow(max(0.0, 1.0 - dot(p, p)), 2.2) * vI; gl_FragColor = vec4(vec3(1.0, 0.64, 0.3) * a, 1.0);\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}' });
+    const im = new T.InstancedMesh(new T.PlaneGeometry(1, 1), mat, list.length), g = new Float32Array(list.length * 2), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3();
+    list.forEach((o, i) => { q.setFromEuler(e.set(o.flat ? -Math.PI / 2 : 0, o.flat ? 0 : o.ry || 0, 0, 'YXZ')); im.setMatrixAt(i, m4.compose(v.set(o.x, o.y, o.z), q, s.set(o.w, o.h, 1))); g.set([o.ph, o.k], i * 2); });
+    im.geometry.setAttribute('iG', new T.InstancedBufferAttribute(g, 2)); im.renderOrder = 5; im.name = 'cd-glow'; im.computeBoundingSphere(); return im;
+  }
+  /* 한지(닥 섬유 · 얼룩) + 나무 등살 그림. 빛도 이 그림을 따라 비침(등살은 어둡게) */
+  function cdHanjiTex() {
+    const r = cdRng(4242);
+    return canvasTex(256, 256, (g, w, h) => {
+      g.fillStyle = 'rgb(242,231,208)'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 16; i++) { const x = r() * w, y = r() * h, R = 20 + r() * 50, gr = g.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, `rgba(${r() < 0.5 ? '210,190,150' : '255,250,236'},0.25)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+      for (let i = 0; i < 520; i++) { const x = r() * w, y = r() * h, a = r() * 6.28, L = 6 + r() * 26; g.strokeStyle = r() < 0.6 ? 'rgba(170,140,100,0.16)' : 'rgba(255,255,248,0.3)'; g.lineWidth = 0.6 + r() * 0.8; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + 0.6) * L * 0.5, y + Math.sin(a + 0.6) * L * 0.5, x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
+      g.fillStyle = 'rgb(66,42,28)'; const b = 14, t = 7; g.fillRect(0, 0, w, b); g.fillRect(0, h - b, w, b); g.fillRect(0, 0, b, h); g.fillRect(w - b, 0, b, h); g.fillRect(w / 2 - t / 2, 0, t, h); g.fillRect(0, h / 2 - t / 2, w, t);
+      g.fillStyle = 'rgba(255,220,170,0.12)'; g.fillRect(b, b, w - 2 * b, 2); g.fillRect(b, h / 2 + t / 2, w - 2 * b, 2);
+    });
+  }
+  /* 한지 등 재질: 가운데(안쪽 촛불 높이)가 밝고 가장자리로 어두워짐 + 깜빡임. 인스턴스 · 일반 메시 둘 다 */
+  function cdPaper() {
+    if (CDX.paper) return CDX.paper;
+    const tx = cdHanjiTex(), m = new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffbf72, emissiveIntensity: 1.25, roughness: 0.92 });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = CDX.uTime;
+      sh.vertexShader = 'varying vec3 vCdL;\nvarying float vCdPh;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCdL = position;\n#ifdef USE_INSTANCING\nvec4 cdO = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);\n#else\nvec4 cdO = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);\n#endif\nvCdPh = cdO.x * 1.7 + cdO.z * 2.3;');
+      sh.fragmentShader = 'uniform float uTime;\nvarying vec3 vCdL;\nvarying float vCdPh;\n' + CD_GLSL + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec3 q = vCdL - vec3(0.0, -0.08, 0.0); vec3 aq = abs(q); if (aq.x >= aq.y && aq.x >= aq.z) q.x = 0.0; else if (aq.z >= aq.y) q.z = 0.0; else q.y *= 1.6; totalEmissiveRadiance *= (0.35 + 1.2 * exp(-dot(q, q) * 7.0)) * cdFl(uTime, vCdPh); }');
+    };
+    m.customProgramCacheKey = () => 'cdPaper1';
+    return (CDX.paper = m);
+  }
+  const cdUnitBox = () => CDX.box || (CDX.box = new T.BoxGeometry(1, 1, 1));
+  /* 청사초롱 비단: 세로 살 · 비단 결 · 위아래 단. 안쪽 불(가운데 이음매 높이)에서 멀어질수록 어두워짐 */
+  function cdSilk(color, em, ei, isTop, ph) {
+    const tx = CDX.silkTx || (CDX.silkTx = (() => { const r = cdRng(717); return canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},0.05)`; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1); }
+      for (let k = 0; k < 16; k++) { const x = (k + 0.5) * w / 16, gr = g.createLinearGradient(x - 6, 0, x + 6, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(40,20,10,0.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - 6, 0, 12, h); }
+      g.fillStyle = 'rgba(30,15,8,0.35)'; g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5); }); })());
+    const m = new T.MeshStandardMaterial({ color, map: tx, emissive: em, emissiveIntensity: ei, emissiveMap: tx, roughness: 0.6 });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = CDX.uTime; sh.uniforms.uTop = { value: isTop }; sh.uniforms.uPh = { value: ph };
+      sh.fragmentShader = 'uniform float uTime;\nuniform float uTop;\nuniform float uPh;\n' + CD_GLSL + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float cdV = uTop > 0.5 ? vMapUv.y : 1.0 - vMapUv.y; totalEmissiveRadiance *= (0.3 + 1.5 * exp(-cdV * 2.6)) * cdFl(uTime, uPh); }');
+    };
+    m.customProgramCacheKey = () => 'cdSilk1';
+    return m;
+  }
+  /* 놋: 반사 높이고 얼룩·때(작은 그림) */
+  function cdBrass(m) {
+    const r = cdRng(99);
+    const col = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 30; i++) { const x = r() * w, y = r() * h, R = 6 + r() * 22, gr = g.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, `rgba(${r() < 0.7 ? '90,70,30' : '60,90,70'},0.16)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); } });
+    const rough = canvasTex(128, 128, (g, w, h) => { g.fillStyle = 'rgb(80,80,80)'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const v = 50 + r() * 90; g.fillStyle = `rgba(${v},${v},${v},0.5)`; g.fillRect(r() * w, r() * h, 2, 2); } for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(40,40,40,0.25)'; g.lineWidth = 1; g.beginPath(); const y = r() * h; g.moveTo(0, y); g.lineTo(w, y + (r() - 0.5) * 6); g.stroke(); } });
+    rough.colorSpace = T.NoColorSpace;
+    m.map = col; m.roughnessMap = rough; m.roughness = 1; m.metalness = 0.92; m.emissiveIntensity = 0.2; m.needsUpdate = true;
+  }
+  /* 모은 석등 · 회랑 등을 한 번에: 빛(가산 판) 1 · 한지 등 1 · 나무틀 1 */
+  function cdFinish() {
+    const G = [];
+    for (const [x, y, z, s] of CDX.lan) {
+      const ph = x * 1.7 + z * 2.3;
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; G.push({ x: x + Math.sin(a) * 0.228 * s, y: y + 1.22 * s, z: z + Math.cos(a) * 0.228 * s, ph, w: 0.42 * s, h: 0.44 * s, k: 0.55, ry: a }); }
+      G.push({ x, y: y + 0.03, z, ph, w: 3 * s, h: 3 * s, k: 0.2, flat: true });
+    }
+    for (const [x, y, z, fy] of CDX.hang) if (!CDX.low) G.push({ x, y: fy + 0.012, z, ph: x * 1.7 + z * 2.3, w: 2.2, h: 2.2, k: 0.2, flat: true });
+    if (G.length) scene.add(cdGlows(G));
+    if (CDX.hang.length) {
+      const n = CDX.hang.length, paper = new T.InstancedMesh(cdUnitBox(), cdPaper(), n), m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), s = new T.Vector3(0.3, 0.42, 0.3);
+      const fp = []; const fb = (w, h, d, x, y, z) => { const b = new T.BoxGeometry(w, h, d); b.translate(x, y, z); fp.push(b); };
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) fb(0.022, 0.44, 0.022, sx * 0.16, 0, sz * 0.16);
+      fb(0.38, 0.035, 0.38, 0, 0.225, 0); fb(0.3, 0.02, 0.3, 0, 0.252, 0); fb(0.35, 0.025, 0.35, 0, -0.22, 0); fb(0.01, 0.2, 0.01, 0, 0.36, 0);
+      const frame = new T.InstancedMesh(cdMerge(fp), new T.MeshStandardMaterial({ color: 0x3a2416, roughness: 0.7 }), n);
+      CDX.hang.forEach(([x, y, z], i) => { paper.setMatrixAt(i, m4.compose(v.set(x, y, z), q, s)); frame.setMatrixAt(i, m4.makeTranslation(x, y, z)); });
+      for (const o of [paper, frame]) { o.castShadow = false; o.receiveShadow = false; o.computeBoundingSphere(); scene.add(o); }
+      paper.name = 'cd-hang-paper'; frame.name = 'cd-hang-frame';
+    }
+  }
+
   function glowTex() {
     return canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(255,226,160,1)'); gr.addColorStop(.35, 'rgba(255,190,110,.45)'); gr.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
   }
@@ -462,7 +606,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     box(0.5 * s, 0.5 * s, 0.5 * s, M.lamp, x, y + 1.27 * s, z, P_(), false);
     const cap = new T.Mesh(new T.ConeGeometry(0.62 * s, 0.38 * s, 4), M.woodDark); cap.rotation.y = Math.PI / 4; cap.position.set(x, y + 1.71 * s, z); cap.castShadow = true; P_().add(cap);
     });
-    const sp = new T.Sprite(M.glow); { const m = cmap(x, z); sp.position.set(m.x, y + 1.32 * s, m.z); } sp.scale.setScalar(2.2 * s); scene.add(sp);
+    /* (2026-12-14 초 실사화) 큰 원형 빛 판(지름 2.2m) 대신: 창호지 네 면에 비친 불빛 + 바닥 빛 웅덩이 (cdFinish에서 한 메시로) */
+    { const m = cmap(x, z); CDX.lan.push([m.x, y, m.z, s]); }
     addBox(x - 0.36 * s, x + 0.36 * s, z - 0.36 * s, z + 0.36 * s);
   }
   function pine(x, z, s = 1, y = 0, far = false) {
@@ -1007,7 +1152,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       });
     }
     // 안쪽 등 (처마 밑 초롱) — 칸마다 하나
-    for (let b = 0; b < C.bays; b++) { const z = C.zS - (b + 0.5) * bay; box(0.32, 0.42, 0.32, M.lamp, sx * (C.xIn + 0.9), C.floorY + 2.75, z, P_(), false); const sp = new T.Sprite(M.glow); sp.position.set(sx * (C.xIn + 0.9), C.floorY + 2.75, z); sp.scale.setScalar(1.6); P_().add(sp); }
+    /* (2026-12-14 초 실사화) 흰 상자 + 큰 빛 판 대신 나무틀 한지 등(안쪽 촛불 높이가 밝고 깜빡임) + 바닥 빛 웅덩이, 모두 cdFinish에서 인스턴스로 */
+    for (let b = 0; b < C.bays; b++) { const z = C.zS - (b + 0.5) * bay; CDX.hang.push([sx * (C.xIn + 0.9), C.floorY + 2.75, z, C.floorY]); }
   }
   function terraces() {
     const T1 = P.terrace1, T2 = P.terrace2, S = P.stairs;
@@ -1275,20 +1421,16 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
           g.fillStyle = 'rgba(217,178,90,.6)'; for (let y = 56; y < h - 40; y += 56) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 6 : 14; g.lineTo(w / 2 + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); } });
         const rm = new T.MeshStandardMaterial({ map: rt, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }); // (2026-12-13 깜빡임 점검) 추모단 면에 바짝 붙은 러너 → 앞으로 당겨 그림 + 1.2cm 띄움
         B(-0.34, 0.34, lB - 1.232, lB - 0.6, top, top + 0.012, rm); B(-0.34, 0.34, lB - 1.252, lB - 1.234, F1 + 0.42, top + 0.012, rm); }
-      // 놋쇠 촛대 + 흔들리는 불꽃
-      const flameGeo = new T.LatheGeometry([[0, 0], [0.011, 0.007], [0.016, 0.02], [0.012, 0.036], [0.005, 0.052], [0, 0.064]].map(([r, y]) => new T.Vector2(r, y)), 16);
-      const coreGeo = flameGeo.clone(); coreGeo.scale(0.5, 0.55, 0.5);
-      const flameM = new T.MeshBasicMaterial({ color: 0xffbe55, transparent: true, opacity: 0.92, depthWrite: false }), coreM = new T.MeshBasicMaterial({ color: 0xfff7e0 });
-      const waxM = new T.MeshStandardMaterial({ color: 0xfbf6ea, roughness: 0.5, emissive: 0xffe2b0, emissiveIntensity: 0.22 });
-      for (const sx of [-1, 1]) {
-        const x = sx * 1.02, l = za + 0.08;
-        at(lathe([[0, 0], [0.095, 0], [0.1, 0.012], [0.068, 0.028], [0.03, 0.045], [0.02, 0.13], [0.034, 0.15], [0.03, 0.16], [0.062, 0.172], [0.066, 0.186], [0.038, 0.19], [0, 0.19]], brassM, 32), x, top, l);
-        at(new T.Mesh(new T.CylinderGeometry(0.032, 0.034, 0.2, 20), waxM), x, top + 0.19 + 0.1, l);
-        at(new T.Mesh(new T.CylinderGeometry(0.0025, 0.0025, 0.018, 6), new T.MeshBasicMaterial({ color: 0x2a1a10 })), x, top + 0.398, l);
-        const fl = at(new T.Mesh(flameGeo, flameM), x, top + 0.395, l), co = at(new T.Mesh(coreGeo, coreM), x, top + 0.397, l), ph = sx * 2.1;
-        fl.onBeforeRender = () => { const t = performance.now() / 1000 + ph, k = 1 + 0.09 * Math.sin(t * 9.1) + 0.05 * Math.sin(t * 15.7); fl.scale.set(1, k, 1); co.scale.set(1, k, 1); fl.rotation.z = co.rotation.z = 0.06 * Math.sin(t * 4.3); };
-        const gl = new T.Sprite(M.glow); gl.position.set(x, top + 0.43, Z(l)); gl.scale.setScalar(0.34); P0.add(gl);
-      }
+      // 놋쇠 촛대 + 초 (2026-12-14 초 실사화: 녹아 파인 윗면 · 고인 촛농 · 흘러내린 촛농 · 그을린 심지 · 셰이더 불꽃 · 제단 위 빛 웅덩이, 촛대는 놋 얼룩·때)
+      cdBrass(brassM);
+      { const cdF = [], cdP = [];
+        for (const sx of [-1, 1]) {
+          const x = sx * 1.02, l = za + 0.08, Hc = sx < 0 ? 0.2 : 0.182, melt = sx < 0 ? 0.55 : 0.95, ph = sx * 2.1 + 1;
+          at(lathe([[0, 0], [0.095, 0], [0.1, 0.012], [0.068, 0.028], [0.03, 0.045], [0.02, 0.13], [0.034, 0.15], [0.03, 0.16], [0.062, 0.172], [0.066, 0.186], [0.038, 0.19], [0, 0.19]], brassM, 32), x, top, l);
+          const cd = cdCandle(0.032, Hc, melt, 31 + sx, ph); at(cd.body, x, top + 0.19, l); at(cd.wick, x, top + 0.19, l);
+          cdF.push([x, top + 0.19 + cd.tipY, Z(l), ph]); cdP.push({ x, y: top + 0.004, z: Z(l), ph, w: 0.62, h: 0.62, k: 0.45, flat: true });
+        }
+        P0.add(cdFlames(cdF)); P0.add(cdGlows(cdP)); }
       // 백자 화병 + 흰 국화
       const stemM = new T.MeshStandardMaterial({ color: 0x4f7a3a, roughness: 0.7 }), leafM = new T.MeshStandardMaterial({ color: 0x3f6b35, roughness: 0.7 });
       const petalM = new T.MeshStandardMaterial({ color: 0xfbfaf4, roughness: 0.55, emissive: 0x3a3a34, emissiveIntensity: 0.35 }), centerM = new T.MeshStandardMaterial({ color: 0xe6c64a, roughness: 0.6, emissive: 0x3a2e08, emissiveIntensity: 0.4 });
@@ -1489,6 +1631,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     /* (2026-12-14 화단 실사화) 정전 뒤 화계 + 모은 화단 메시 만들기 */
     memorialBeds(); fbHwagye(); fbFinish(); courtPond(); courtBoards(); jangdokdae().catch((e) => console.warn('[theme3] jangdokdae', e)); facilitySigns(); try { annexFronts(); } catch (e) { console.warn('[theme3] annex fronts', e); } forestRing(); farRidges();
     for (const z of [28, 20, -12]) { lantern(-4.6, z); lantern(4.6, z); }
+    /* (2026-12-14 초 실사화) 석등 · 회랑 등 빛을 한 번에 */
+    cdFinish();
     for (const [x, z] of [[-26, -44], [26, -44], [-16, -47.5], [16, -47.5]]) { cherry(x, z, 1.1); addBox(x - 0.4, x + 0.4, z - 0.4, z + 0.4); }
     for (const [x, z, s] of [[-27, 35], [27, 35], [-8, -46], [8, -46], [-36, -42], [38, -30], [-36, 46], [36, 44], [0, -58], [-24, -57], [24, -57]]) { pine(x, z, s ?? 1.3); addBox(x - 0.5, x + 0.5, z - 0.5, z + 0.5); }
     // 고른 자리 표시
@@ -2337,12 +2481,12 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const lantern = (x, y, z, G, H) => { // 청사초롱
       const L = new T.Group(); L.position.set(x, y, z); G.add(L);
       const cord = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, H - y), K.dark[0]); cord.position.y = (H - y) / 2 + 0.25; L.add(cord);
-      const red = std({ color: 0xa8302a, emissive: 0xd8462e, emissiveIntensity: 0.42, roughness: 0.75 }), blue = std({ color: 0x24407a, emissive: 0x2a4a90, emissiveIntensity: 0.3, roughness: 0.75 });
+      /* (2026-12-14 초 실사화) 비단 결 · 세로 살 + 안쪽 불빛 그라데이션 · 깜빡임 */ const lph = x * 1.7 + z * 2.3, red = cdSilk(0xa8302a, 0xe8582e, 0.75, 1, lph), blue = cdSilk(0x24407a, 0x3a5cb0, 0.55, 0, lph);
       const a = new T.Mesh(new T.CylinderGeometry(0.17, 0.19, 0.24, 16), red); a.position.y = 0.11; L.add(a); const b = new T.Mesh(new T.CylinderGeometry(0.19, 0.16, 0.2, 16), blue); b.position.y = -0.11; L.add(b);
       for (const yy of [0.25, -0.23]) { const c = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 0.03, 12), K.dark[0]); c.position.y = yy; L.add(c); }
-      const tas = new T.Mesh(new T.CylinderGeometry(0.02, 0.05, 0.22, 8), red); tas.position.y = -0.38; L.add(tas);
-      const sp = new T.Sprite(M.glow); sp.scale.setScalar(1.1); L.add(sp);
-      const pl = new T.PointLight(0xffb070, 5, 5.5, 2); L.add(pl);
+      const tas = new T.Mesh(new T.CylinderGeometry(0.02, 0.05, 0.22, 8), std({ color: 0xa8302a, roughness: 0.8 })); tas.position.y = -0.38; L.add(tas);
+      /* (2026-12-14 초 실사화) 빛 판 1.1m → 0.5m, 기존 라이트만 불빛처럼 살짝 떨림 */ const sp = new T.Sprite(M.glow); sp.scale.setScalar(0.5); L.add(sp);
+      const pl = new T.PointLight(0xffb070, 5, 5.5, 2); L.add(pl); CDX.lights.push({ l: pl, b: 5, ph: lph });
     };
     const planter = (x, z, G) => { // 옹기 화분 + 소나무
       const pts = []; for (let i = 0; i <= 10; i++) { const s = i / 10; pts.push(new T.Vector2(0.2 + 0.12 * Math.sin(Math.PI * s * 0.9), s * 0.5)); } pts.push(new T.Vector2(0.21, 0.52), new T.Vector2(0.19, 0.5));
@@ -2357,7 +2501,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       for (let i = 0; i < n; i++) { const t = -len / 2 + (i + 0.5) * len / n, c = new T.Mesh(new T.BoxGeometry(0.5, 0.07, 0.5), std({ color: cols[i % 3], roughness: 0.95 })); c.position.set(x + (alongZ ? 0 : t), 0.54, z + (alongZ ? t : 0)); c.castShadow = true; G.add(c); }
       r.rects.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2].map((v, i) => v - (i < 2 ? r.cx : r.cz) + (i < 2 ? r.cx : r.cz)));
     };
-    const standLamp = (x, z, G) => { ub(0.34, 0.06, 0.34, K.dark, x, 0.03, z, G); ub(0.04, 0.9, 0.04, K.dark, x, 0.5, z, G); const s = new T.Mesh(new T.BoxGeometry(0.42, 0.58, 0.42), M.lamp); s.position.set(x, 1.2, z); G.add(s); for (const sx of [-1, 1]) for (const sz of [-1, 1]) ub(0.035, 0.62, 0.035, K.dark, x + sx * 0.21, 1.2, z + sz * 0.21, G); const pl = new T.PointLight(0xffc88a, 6, 6, 2); pl.position.set(x, 1.25, z); G.add(pl); };
+    const standLamp = (x, z, G) => { ub(0.34, 0.06, 0.34, K.dark, x, 0.03, z, G); ub(0.04, 0.9, 0.04, K.dark, x, 0.5, z, G); /* (2026-12-14 초 실사화) 한지 좌등 */ const s = new T.Mesh(cdUnitBox(), cdPaper()); s.scale.set(0.42, 0.58, 0.42); s.position.set(x, 1.2, z); G.add(s); for (const sx of [-1, 1]) for (const sz of [-1, 1]) ub(0.035, 0.62, 0.035, K.dark, x + sx * 0.21, 1.2, z + sz * 0.21, G); const pl = new T.PointLight(0xffc88a, 6, 6, 2); pl.position.set(x, 1.25, z); G.add(pl); CDX.lights.push({ l: pl, b: 6, ph: x * 1.7 + z * 2.3 }); };
     const hit = (w, h, d, x, y, z, action, r) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ visible: false })); m.position.set(r.cx + x, ROOM_Y + y, r.cz + z); m.userData.action = action; roomRoot.add(m); roomHits.push(m); };
     const staff = (id, color, x, z, ry, label, fy = 0) => {
       const r = ROOMS[id], st = measuredCharacter(1.65 * 0.9, color); roomRoot.add(st.g); st.g.rotation.y = ry; st.place(r.cx + x, ROOM_Y + fy, r.cz + z); st.update(0, 0, 0, 0); st.anchorFeet?.(ROOM_Y + fy);
@@ -2714,7 +2858,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       if (ins && (ins.r || ins.b)) camera.setViewOffset(w, h, (ins.r || 0) / 2, (ins.b || 0) / 2, w, h); else { if (camera.view) camera.clearViewOffset(); camera.updateProjectionMatrix(); }
     }
     setWhere(whereName()); hallLightTick && hallLightTick(); showTick();
-    const fl = 0.78 + Math.sin(t * 2.3) * 0.06; for (const g of glowMats) g.opacity = fl;
+    const fl = 0.78 + Math.sin(t * 2.3) * 0.06; for (const g of glowMats) g.opacity = fl; cdTick();
     { // 해 그림자는 내 캐릭터 둘레 80m만 (넓어진 마을 어디서나 그림자가 보이게)
       const sx = Math.round(player.x / 4) * 4, sz = Math.round(player.z / 4) * 4;
       if (sun.target.position.x !== sx || sun.target.position.z !== sz) { sun.target.position.set(sx, 0, sz); sun.position.set(sx - 40, 60, sz + 34); sun.target.updateMatrixWorld(); }
