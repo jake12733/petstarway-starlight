@@ -12,12 +12,12 @@ import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261213i6';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261213d5';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261213pf6';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261213r6';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261213r6';
-import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261213s32'; // 테마7 싱가포르 명소 정원 (2026-12-13)
-import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261213i6'; // 테마8 인도 명소 정원 (2026-12-13)
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261213d6';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261213pf7';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261213r7';
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261213r7';
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261213s33'; // 테마7 싱가포르 명소 정원 (2026-12-13)
+import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261213i7'; // 테마8 인도 명소 정원 (2026-12-13)
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
 // 자리 등록 항목만 보이게 (2026-12-13 태현님 요청, 1층 ~ 테마7 공통). 화면이 닫히면 그대로 돌아옴.
@@ -1141,7 +1141,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
           const tex = b.id === 'left' ? faces.left : faces.right;
           const m = new T.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: new T.Color(0xffffff), emissiveIntensity: 0.42, roughness: 0.75, metalness: 0.02 });
           const plane = new T.Mesh(new T.PlaneGeometry(b.w, b.h), m);
-          plane.position.set(b.cx + Math.sin(b.rotY) * 0.065, b.y, b.cz + Math.cos(b.rotY) * 0.065);
+          plane.position.set(b.cx + Math.sin(b.rotY) * 0.085, b.y, b.cz + Math.cos(b.rotY) * 0.085); // 2026-12-14 깜빡임: 돌 게시판 앞면과 1.4cm → 3.4cm
+          m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2;
           plane.rotation.y = b.rotY;
           plane.userData.boardId = b.id;
           scene.add(plane);
