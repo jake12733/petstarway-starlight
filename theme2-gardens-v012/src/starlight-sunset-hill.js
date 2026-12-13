@@ -138,11 +138,21 @@ function startAiCustomPetSong(songData, petName = '소망이', petPrompt = '', l
   };
 }
 
-function startSunsetSunoBgm() {
+// 노을 언덕 배경음악 (2026-12-13): assets/bgm/sunset-hill.mp3 (Suno Pro 연주곡 '노을 언덕에서')
+// 본 사이트에서는 src/theme-bgm.js가 body.is-sunset-hill을 보고 크로스페이드로 틀어 줌 (예전 무료 플랜 Suno 임베드 곡은 상업 이용 불가라 제거)
+// 이 함수는 theme-bgm.js가 없는 화면에서만 직접 재생하는 예비용
+const SUNSET_HILL_BGM_URL = new URL('../assets/bgm/sunset-hill.mp3', import.meta.url).href;
+function startSunsetHillBgm() {
+  if (window.__petstarwayThemeBgm) {
+    try { window.__petstarwayThemeBgm.refresh(); } catch {}
+    return () => { try { window.__petstarwayThemeBgm.refresh(); } catch {} };
+  }
   try {
-    const el = new Audio('assets/sunset-hill-bgm.m4a');
+    const el = new Audio();
+    el.preload = 'none';
     el.loop = true;
-    el.volume = 0.65;
+    el.volume = 0.35;
+    el.src = SUNSET_HILL_BGM_URL;
     el.muted = Boolean(window.__petstarwayMuted);
     const onMute = (e) => { el.muted = Boolean(e?.detail?.muted); };
     window.addEventListener('petstarway-mute-change', onMute);
@@ -152,8 +162,8 @@ function startSunsetSunoBgm() {
       window.removeEventListener('petstarway-mute-change', onMute);
       try {
         el.pause();
-        el.currentTime = 0;
-        el.src = '';
+        el.removeAttribute('src');
+        el.load();
       } catch {}
     };
   } catch {
@@ -2257,7 +2267,7 @@ export function createSunsetHillTheme({
       };
       if (petPhotoAnalysis) go(petPhotoAnalysis); else analyzePetPhoto(custSrc).then(go).catch((err) => console.warn('[sunset] custom pet', err));
     }
-    // 노을 언덕 입장 시 로비 기존 BGM은 꺼지고 Suno 지정곡(The Place Beyond the Blue)이 Suno Embed로 자동 재생됨
+    // 노을 언덕 입장 시 테마 곡이 노을 언덕 곡(assets/bgm/sunset-hill.mp3)으로 크로스페이드됨 (theme-bgm.js · body.is-sunset-hill)
     if (stopPianoSong) { stopPianoSong(); stopPianoSong = null; }
     void prefetchFarewellSong('');
 
@@ -2642,7 +2652,7 @@ export function createSunsetHillTheme({
 
     await prefetchFarewellSong(farewellText);
 
-    // 배웅 모노드라마 컷신 (노을 언덕 Suno 지정곡 유지)
+    // 배웅 모노드라마 컷신 (노을 언덕 곡 유지)
     farewellCutscene = true;
     farewellProgress = 0;
     hud.querySelector('#slSunsetActionBar').hidden = true;

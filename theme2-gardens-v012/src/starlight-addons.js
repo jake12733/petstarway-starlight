@@ -15,13 +15,14 @@ import { mountStarlightSocial } from './starlight-social.js?v=20261211t5y';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261213k53';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261212k4';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261211t5y';
-import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261211pf2';
+import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261214bgm1';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { SOMANG_PROFILE } from './starlight-pet-albums.js';
 import { tx as trX } from './starlight-extra-i18n.js?v=20261213i6';
+import { getThemeBgm, THEME_BGM_TRACKS, themeBgmTitle } from './theme-bgm.js?v=20261213bgm1';
 
 const STORAGE_KEY = 'petstarway_starlight_addons_v1';
 const ONLINE_THRESHOLD = 15;
@@ -262,33 +263,17 @@ function wrapCanvasText(ctx, text, maxWidth, maxLines = 2) {
   return lines.slice(0, maxLines);
 }
 
-/* 6. Suno 2곡 순차 자동전환·무한반복 플레이리스트 ("Quiet Things" -> "A Hundred Little Ways" -> 반복) */
-const SUNO_BGM_PLAYLIST = [
-  {
-    index: 0,
-    num: 1,
-    title: 'Quiet Things',
-    shareUrl: 'https://suno.com/s/QkJin2Gdqr0CyhR5',
-    clipId: 'c837a5e2-ea2d-49d8-835b-c2a7ff03a9e6',
-    durationSec: 174.12,
-    durationLabel: '2:54',
-  },
-  {
-    index: 1,
-    num: 2,
-    title: 'A Hundred Little Ways',
-    shareUrl: 'https://suno.com/s/hwJU086dXJ2UGcgA',
-    clipId: 'c0e67a5e-2f02-4af0-8d3e-35a6b3d905c8',
-    durationSec: 202.52,
-    durationLabel: '3:23',
-  },
-];
+/* 6. 테마별 배경음악 (2026-12-13: 무료 플랜 Suno 임베드 2곡을 빼고, Suno Pro로 만든 테마별 연주곡 assets/bgm/*.mp3로 교체)
+ *    테마1 별빛 숲 · 테마2 등대 서고 · 테마3~8 · 노을 언덕마다 다른 곡, 바뀔 때 크로스페이드 · 반복 (src/theme-bgm.js)
+ *    내 MP3/WAV를 등록하면 그 곡이 우선 */
 const BGM_PREF_KEY = 'petstarway_bgm_pref_v3';
 const BGM_IDB_NAME = 'petstarway_bgm_store_v1';
-
-function buildSunoEmbedUrl(clipId, autoplay = false) {
-  return 'https://suno.com/embed/' + clipId + (autoplay ? '?autoplay=1' : '');
-}
+const BGM_DEFAULT_VOL = 0.35;
+const BGM_TX = {
+  ko: { title: '테마별 배경음악', loop: '🔁 테마마다 다른 곡 · 반복 재생', note: '테마(별빛 숲 · 등대 서고 · 궁궐 · 미국 · 중국 · 일본 · 싱가포르 · 인도 · 노을 언덕)에 들어가면 그곳의 곡으로 자연스럽게 바뀌어요.', customNote: '등록하신 음원이 <strong>자동 무한반복</strong>으로 재생 중입니다.', vol: '배경음악 볼륨', reset: '테마 음악으로 돌아가기', resetDone: '🎵 테마별 배경음악으로 돌아왔어요.', on: '켜짐', off: '배경음악을 껐어요.', btnOff: '🎵 BGM 꺼짐' },
+  en: { title: 'Theme music', loop: '🔁 A different song for each theme · loops', note: 'Each theme (Starlight Forest, Lighthouse Library, Palace, USA, China, Japan, Singapore, India, Sunset Hill) has its own song, and it changes smoothly when you move.', customNote: 'Your uploaded track is playing on <strong>repeat</strong>.', vol: 'Music volume', reset: 'Back to theme music', resetDone: '🎵 Back to the theme music.', on: 'on', off: 'Background music is off.', btnOff: '🎵 BGM off' },
+};
+const bgmTx = (k) => (getLang() === 'ko' ? BGM_TX.ko : BGM_TX.en)[k] || BGM_TX.ko[k];
 
 function openBgmIdb() {
   return new Promise((resolve, reject) => {
@@ -345,25 +330,21 @@ function createStarlightAudio(onChange = () => {}) {
   let ctx = null;
   let masterAmbient = null;
   let windNode = null;
-  let playing = false;
-  let currentIdx = 0;
-  let trackElapsedSec = 0;
-  let lastTickAt = 0;
-  let tickTimer = null;
-  let transitionCount = 0;
+  let playing = false; // 배경음악을 켜 둔 상태 (실제 소리는 첫 터치 · 클릭 뒤에 남)
   let hasCustomMp3 = false;
   let customTrackName = '';
   let customObjUrl = null;
-  let bgmVol = 0.65;
+  let bgmVol = BGM_DEFAULT_VOL;
   let ambVol = 0.25;
-  let iframeMountCb = null;
+  let gestureSeen = false;
+  try { gestureSeen = Boolean(navigator.userActivation?.hasBeenActive); } catch {}
 
   try {
     const raw = JSON.parse(localStorage.getItem(BGM_PREF_KEY) || 'null');
     if (raw && typeof raw === 'object') {
-      if (typeof raw.bgmVol === 'number') bgmVol = Math.max(0, Math.min(1, raw.bgmVol));
+      // 예전 Suno 임베드 시절 볼륨(기본 65%)은 새 곡에 너무 커서 volV 4부터만 이어 씀
+      if (raw.volV === 4 && typeof raw.bgmVol === 'number') bgmVol = Math.max(0, Math.min(1, raw.bgmVol));
       if (typeof raw.ambVol === 'number') ambVol = Math.max(0, Math.min(1, raw.ambVol));
-      if (Number.isInteger(raw.currentIdx)) currentIdx = ((raw.currentIdx % SUNO_BGM_PLAYLIST.length) + SUNO_BGM_PLAYLIST.length) % SUNO_BGM_PLAYLIST.length;
     }
   } catch {}
 
@@ -375,7 +356,7 @@ function createStarlightAudio(onChange = () => {}) {
         JSON.stringify({
           bgmVol,
           ambVol,
-          currentIdx,
+          volV: 4,
           userMuted: userMuted === null ? Boolean(prev.userMuted) : Boolean(userMuted),
         })
       );
@@ -391,36 +372,77 @@ function createStarlightAudio(onChange = () => {}) {
     }
   }
 
+  const themeBgm = getThemeBgm();
+  themeBgm.setVolume(bgmVol);
+
+  // 내 MP3/WAV 전용 (테마 곡은 theme-bgm.js가 따로 하나만 유지)
   const audioEl = new Audio();
   audioEl.loop = true;
   audioEl.playsInline = true;
+  audioEl.preload = 'none';
   audioEl.volume = bgmVol;
 
-  let overrideClip = null;
-  function getCurrentSunoSpec() {
-    return overrideClip || SUNO_BGM_PLAYLIST[currentIdx] || SUNO_BGM_PLAYLIST[0];
+  let globalMuted = false;
+  let wasPlayingBeforeGlobalMute = false;
+  try { globalMuted = localStorage.getItem('petstarway_global_mute_v1') === '1'; } catch {}
+  if (typeof window !== 'undefined') {
+    window.__petstarwayMuted = globalMuted;
+  }
+  audioEl.muted = globalMuted;
+
+  function currentSpec() {
+    const key = themeBgm.getKey();
+    const tr = THEME_BGM_TRACKS[key] || THEME_BGM_TRACKS.theme1;
+    const durationSec = tr.durationSec || 0;
+    return {
+      key,
+      index: 0,
+      num: 1,
+      title: themeBgmTitle(key, getLang()),
+      durationSec,
+      durationLabel: Math.floor(durationSec / 60) + ':' + String(Math.floor(durationSec % 60)).padStart(2, '0'),
+    };
   }
 
   function syncDebugState() {
-    if (typeof window !== 'undefined') {
-      const cur = getCurrentSunoSpec();
-      window.__bgmState = {
-        playlistSize: SUNO_BGM_PLAYLIST.length,
-        currentTrackIndex: currentIdx,
-        currentTrackNum: cur.num,
-        track: hasCustomMp3 ? customTrackName : cur.title,
-        shareUrl: cur.shareUrl,
-        sunoEmbedUrl: buildSunoEmbedUrl(cur.clipId, playing),
-        durationSec: cur.durationSec,
-        elapsedSec: Number(trackElapsedSec.toFixed(1)),
-        transitionCount,
-        mode: hasCustomMp3 ? 'custom-mp3-loop' : 'suno-2song-playlist-loop',
-        playing,
-        ambientVolume: Number(ambVol.toFixed(2)),
-        bgmVolume: Number(bgmVol.toFixed(2)),
-      };
-    }
+    if (typeof window === 'undefined') return;
+    const cur = currentSpec();
+    const st = themeBgm.getState();
+    window.__bgmState = {
+      mode: hasCustomMp3 ? 'custom-mp3-loop' : 'theme-bgm-loop',
+      themeKey: cur.key,
+      track: hasCustomMp3 ? customTrackName : cur.title,
+      src: hasCustomMp3 ? 'custom' : st.src,
+      playing,
+      audible: hasCustomMp3 ? !audioEl.paused : !st.paused,
+      currentTime: hasCustomMp3 ? Number((audioEl.currentTime || 0).toFixed(2)) : st.currentTime,
+      durationSec: cur.durationSec,
+      ambientVolume: Number(ambVol.toFixed(2)),
+      bgmVolume: Number(bgmVol.toFixed(2)),
+    };
   }
+
+  function canMakeSound() {
+    return playing && !globalMuted && document.visibilityState !== 'hidden';
+  }
+
+  // 테마 곡 / 내 MP3 중 하나만 소리 나게 맞춤
+  function applyOutputs() {
+    themeBgm.setSuppressed(hasCustomMp3);
+    themeBgm.setEnabled(playing && !globalMuted && !hasCustomMp3);
+    if (hasCustomMp3 && canMakeSound() && gestureSeen) {
+      audioEl.volume = bgmVol;
+      if (audioEl.paused) void audioEl.play().catch(() => {});
+    } else if (!audioEl.paused) {
+      audioEl.pause();
+    }
+    syncDebugState();
+  }
+
+  themeBgm.onChange(() => {
+    syncDebugState();
+    onChange();
+  });
 
   void loadCustomBgmBlob().then((rec) => {
     if (rec?.blob instanceof Blob) {
@@ -429,18 +451,18 @@ function createStarlightAudio(onChange = () => {}) {
       audioEl.src = customObjUrl;
       hasCustomMp3 = true;
       customTrackName = rec.name || '커스텀 배경음악';
-      syncDebugState();
+      applyOutputs();
       onChange();
     }
   });
 
   function ensureAmbientContext() {
-    if (ctx) return;
+    if (ctx || !gestureSeen) return; // 첫 사용자 입력 전에는 AudioContext를 만들지 않음 (자동재생 경고 방지)
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     ctx = new AudioCtx();
     masterAmbient = ctx.createGain();
-    masterAmbient.gain.value = ambVol * 0.14;
+    masterAmbient.gain.value = playing && !globalMuted ? ambVol * 0.14 : 0.0001;
     masterAmbient.connect(ctx.destination);
 
     const sampleRate = ctx.sampleRate;
@@ -469,133 +491,49 @@ function createStarlightAudio(onChange = () => {}) {
     windNode = source;
   }
 
-  function startPlaylistClock() {
-    clearInterval(tickTimer);
-    lastTickAt = performance.now();
-    tickTimer = setInterval(() => {
-      if (!playing || hasCustomMp3) return;
-      const now = performance.now();
-      const dt = Math.max(0, Math.min(2.0, (now - lastTickAt) / 1000));
-      lastTickAt = now;
-      trackElapsedSec += dt;
-      const cur = getCurrentSunoSpec();
-      // 임베드 초기 로딩 + autoplay=1 지연(~1.6s)을 감안하여 곡 종료 시점에 다음 곡으로 자동 전환 후 2곡 무한 순환!
-      if (trackElapsedSec >= cur.durationSec + 1.6) {
-        advanceToNextTrack({ autoTriggered: true });
-        return;
-      }
-      syncDebugState();
-      onChange();
-    }, 500);
-  }
-
-  function stopPlaylistClock() {
-    clearInterval(tickTimer);
-    tickTimer = null;
-  }
-
-  function advanceToNextTrack({ autoTriggered = false } = {}) {
-    currentIdx = (currentIdx + 1) % SUNO_BGM_PLAYLIST.length;
-    trackElapsedSec = 0;
-    transitionCount += 1;
-    savePref(false);
-    if (playing && !hasCustomMp3) {
-      iframeMountCb?.(buildSunoEmbedUrl(getCurrentSunoSpec().clipId, true));
-      startPlaylistClock();
-    } else if (!hasCustomMp3) {
-      iframeMountCb?.(buildSunoEmbedUrl(getCurrentSunoSpec().clipId, false));
-    }
-    syncDebugState();
-    onChange({ switchedTrack: getCurrentSunoSpec(), autoTriggered });
-  }
-
-  function selectTrack(idx, { playNow = true } = {}) {
-    currentIdx = ((idx % SUNO_BGM_PLAYLIST.length) + SUNO_BGM_PLAYLIST.length) % SUNO_BGM_PLAYLIST.length;
-    trackElapsedSec = 0;
-    savePref(playNow ? false : null);
-    if (playNow) {
-      void start({ reloadIframe: true });
-    } else if (!hasCustomMp3) {
-      iframeMountCb?.(buildSunoEmbedUrl(getCurrentSunoSpec().clipId, false));
-      syncDebugState();
-      onChange();
-    }
-  }
-
-  let globalMuted = false;
-  let wasPlayingBeforeGlobalMute = false;
-  try { globalMuted = localStorage.getItem('petstarway_global_mute_v1') === '1'; } catch {}
-  if (typeof window !== 'undefined') {
-    window.__petstarwayMuted = globalMuted;
-  }
-  audioEl.muted = globalMuted;
-
-  async function start({ reloadIframe = true } = {}) {
-    if (globalMuted) return false;
-    ensureAmbientContext();
-    if (ctx && ctx.state === 'suspended') void ctx.resume().catch(() => {});
-    if (ctx && masterAmbient) {
+  function syncAmbient() {
+    if (canMakeSound() && ambVol > 0.001) ensureAmbientContext();
+    if (!ctx || !masterAmbient) return;
+    if (canMakeSound()) {
+      if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
       masterAmbient.gain.setTargetAtTime(ambVol * 0.14, ctx.currentTime, 0.2);
+    } else {
+      masterAmbient.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.15);
     }
+  }
+
+  async function start() {
+    if (globalMuted) return false;
     playing = true;
     savePref(false);
-    if (hasCustomMp3) {
-      stopPlaylistClock();
-      audioEl.volume = bgmVol;
-      await audioEl.play().catch(() => {});
-    } else {
-      if (reloadIframe) {
-        trackElapsedSec = 0;
-        iframeMountCb?.(buildSunoEmbedUrl(getCurrentSunoSpec().clipId, true));
-      }
-      startPlaylistClock();
-    }
-    syncDebugState();
+    applyOutputs();
+    syncAmbient();
     onChange();
     return true;
   }
 
   function stop({ persistMute = true } = {}) {
     playing = false;
-    stopPlaylistClock();
-    if (hasCustomMp3) {
-      audioEl.pause();
-    } else {
-      // 정지 시 iframe을 자동재생 없는 대기 상태로 전환해 즉시 소리 중지 보장 + 포커스 잠김 0%
-      iframeMountCb?.(buildSunoEmbedUrl(getCurrentSunoSpec().clipId, false));
-    }
-    if (ctx && masterAmbient) {
-      masterAmbient.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.15);
-    }
+    applyOutputs();
+    syncAmbient();
     if (persistMute) savePref(true);
-    syncDebugState();
     onChange();
   }
 
-  // 사이트 접속 즉시(160ms) 1번 곡("Quiet Things")부터 자동 재생 시작 + 브라우저 정책으로 오디오가 일시 보류된 새 탭의 경우 첫 입력 즉시 무중단 재점화!
-  let gestureFallbackNeeded = false;
+  // 접속하면 '켜짐' 상태로 두고 (음소거 · 끄기 저장값이 없을 때), 실제 소리는 첫 터치 · 클릭 · 키 입력 때 시작
   setTimeout(() => {
     if (isUserMuted() || globalMuted) return;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let blockedByBrowserPolicy = false;
-    if (AudioCtx) {
-      try {
-        const probe = new AudioCtx();
-        blockedByBrowserPolicy = probe.state === 'suspended';
-        void probe.close().catch(() => {});
-      } catch {}
-    }
-    gestureFallbackNeeded = blockedByBrowserPolicy;
-    void start({ reloadIframe: true });
+    void start();
   }, 160);
 
   function onFirstGardenGesture(e) {
-    if (!gestureFallbackNeeded) return;
-    gestureFallbackNeeded = false;
-    if (e?.target?.closest?.('#slBgmBtn, #slAudioPopover')) return;
-    if (!isUserMuted() && !globalMuted) {
-      void start({ reloadIframe: true });
-    }
+    if (e?.type === 'keydown' && (e.key === 'Escape' || e.repeat)) return;
+    if (e?.target?.closest?.('#slGlobalMuteBtn, #slBgmBtn, #slAudioPopover')) { gestureSeen = true; return; }
+    const first = !gestureSeen;
+    gestureSeen = true;
+    if (!playing) return;
+    if (first || (hasCustomMp3 && audioEl.paused && canMakeSound())) applyOutputs();
+    if (first || ctx?.state === 'suspended') syncAmbient();
   }
   window.addEventListener('petstarway-mute-change', (e) => {
     const next = Boolean(e?.detail?.muted);
@@ -610,100 +548,57 @@ function createStarlightAudio(onChange = () => {}) {
     if (next) {
       wasPlayingBeforeGlobalMute = playing;
       if (playing) stop({ persistMute: false });
-      else if (ctx && masterAmbient) masterAmbient.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05);
+      else syncAmbient();
     } else if ((wasPlayingBeforeGlobalMute || !playing) && !isUserMuted()) { // 음소거로 새로고침한 뒤 해제해도 음악이 다시 나오게
       wasPlayingBeforeGlobalMute = false;
-      void start({ reloadIframe: true });
+      gestureSeen = true; // 음소거 해제 버튼을 누른 것 자체가 사용자 입력
+      void start();
     }
   });
-  window.addEventListener('pointerdown', onFirstGardenGesture, { capture: true, passive: true });
-  window.addEventListener('touchstart', onFirstGardenGesture, { capture: true, passive: true });
-  window.addEventListener('keydown', onFirstGardenGesture, { capture: true, passive: true });
-  window.addEventListener('wheel', onFirstGardenGesture, { capture: true, passive: true });
-
-  if (typeof window !== 'undefined') {
-    window.__bgmFastForwardEndForTest = () => {
-      trackElapsedSec = getCurrentSunoSpec().durationSec + 2.0;
-      advanceToNextTrack({ autoTriggered: true });
-      return window.__bgmState;
-    };
+  // 탭이 숨으면 내 MP3 · 밤바람도 쉼 (테마 곡은 theme-bgm.js가 직접 멈춤)
+  document.addEventListener('visibilitychange', () => {
+    applyOutputs();
+    syncAmbient();
+  });
+  for (const type of ['pointerup', 'touchend', 'keydown', 'click']) {
+    window.addEventListener(type, onFirstGardenGesture, { capture: true, passive: true });
   }
 
   syncDebugState();
 
   return {
-    bindIframeLoader(fn) {
-      iframeMountCb = fn;
-    },
-    getPlaylist() {
-      return SUNO_BGM_PLAYLIST;
-    },
     getCurrentTrack() {
-      return getCurrentSunoSpec();
+      return currentSpec();
     },
     getElapsedSec() {
-      return trackElapsedSec;
+      return hasCustomMp3 ? audioEl.currentTime || 0 : themeBgm.getCurrentTime();
     },
-    selectTrack,
-    nextTrack() {
-      if (!playing) {
-        selectTrack(currentIdx + 1, { playNow: true });
-      } else {
-        advanceToNextTrack({ autoTriggered: false });
-      }
+    refreshTheme() {
+      themeBgm.refresh();
     },
     toggle() {
-      gestureFallbackNeeded = false;
+      gestureSeen = true; // 켜기/끄기 버튼 클릭 = 사용자 입력
+      themeBgm.unlock();
       if (playing) {
         stop({ persistMute: true });
         return Promise.resolve(false);
       }
-      return start({ reloadIframe: true });
-    },
-    enterClipOverride(spec) {
-      const wasPlaying = playing;
-      overrideClip = spec ? { index: 0, num: 0, durationSec: 210, shareUrl: 'https://suno.com/s/oMEdnMdzKcJYjyLI', ...spec } : null;
-      if (playing) stop({ persistMute: false });
-      void start({ reloadIframe: true });
-      return wasPlaying;
-    },
-    clearClipOverride(shouldResume = true) {
-      overrideClip = null;
-      if (playing) stop({ persistMute: false });
-      if (shouldResume && !isUserMuted()) {
-        return start({ reloadIframe: true });
-      }
-      iframeMountCb?.('about:blank');
-      return Promise.resolve(false);
-    },
-    markActiveFromIframeClick() {
-      gestureFallbackNeeded = false;
-      if (!playing) {
-        playing = true;
-        trackElapsedSec = 0;
-        savePref(false);
-        ensureAmbientContext();
-        if (ctx && ctx.state === 'suspended') void ctx.resume().catch(() => {});
-        if (ctx && masterAmbient) masterAmbient.gain.setTargetAtTime(ambVol * 0.14, ctx.currentTime, 0.2);
-        startPlaylistClock();
-      }
-      syncDebugState();
-      onChange();
+      return start();
     },
     async attachCustomFile(file) {
       if (!file) return false;
-      gestureFallbackNeeded = false;
-      const cleanName = String(file.name || 'Quiet Things').replace(/\.[^.]+$/, '').slice(0, 32);
+      gestureSeen = true;
+      const cleanName = String(file.name || 'My music').replace(/\.[^.]+$/, '').slice(0, 32);
       await saveCustomBgmBlob(file, cleanName);
       if (customObjUrl) URL.revokeObjectURL(customObjUrl);
       customObjUrl = URL.createObjectURL(file);
       audioEl.src = customObjUrl;
       hasCustomMp3 = true;
       customTrackName = cleanName;
-      await start({ reloadIframe: false });
+      await start();
       return true;
     },
-    async resetToSunoEmbed() {
+    async resetToThemeBgm() {
       audioEl.pause();
       audioEl.removeAttribute('src');
       if (customObjUrl) URL.revokeObjectURL(customObjUrl);
@@ -711,20 +606,14 @@ function createStarlightAudio(onChange = () => {}) {
       hasCustomMp3 = false;
       customTrackName = '';
       await clearCustomBgmBlob();
-      if (playing) {
-        iframeMountCb?.(buildSunoEmbedUrl(getCurrentSunoSpec().clipId, true));
-        startPlaylistClock();
-      } else {
-        iframeMountCb?.(buildSunoEmbedUrl(getCurrentSunoSpec().clipId, false));
-      }
-      syncDebugState();
+      applyOutputs();
       onChange();
     },
     hasCustomMp3() {
       return hasCustomMp3;
     },
     getTrackTitle() {
-      return hasCustomMp3 ? customTrackName : getCurrentSunoSpec().title;
+      return hasCustomMp3 ? customTrackName : currentSpec().title;
     },
     isPlaying() {
       return playing;
@@ -732,15 +621,13 @@ function createStarlightAudio(onChange = () => {}) {
     setBgmVolume(v) {
       bgmVol = Math.max(0, Math.min(1, v));
       audioEl.volume = bgmVol;
+      themeBgm.setVolume(bgmVol);
       savePref(null);
       syncDebugState();
     },
     setAmbientVolume(v) {
       ambVol = Math.max(0, Math.min(1, v));
-      if (ambVol > 0.001) ensureAmbientContext();
-      if (ctx && masterAmbient && playing) {
-        masterAmbient.gain.setTargetAtTime(ambVol * 0.14, ctx.currentTime, 0.1);
-      }
+      syncAmbient();
       savePref(null);
       syncDebugState();
     },
@@ -749,10 +636,9 @@ function createStarlightAudio(onChange = () => {}) {
     },
     destroy() {
       stop({ persistMute: false });
-      window.removeEventListener('pointerdown', onFirstGardenGesture, { capture: true });
-      window.removeEventListener('touchstart', onFirstGardenGesture, { capture: true });
-      window.removeEventListener('wheel', onFirstGardenGesture, { capture: true });
-      window.removeEventListener('keydown', onFirstGardenGesture, { capture: true });
+      for (const type of ['pointerup', 'touchend', 'keydown', 'click']) {
+        window.removeEventListener(type, onFirstGardenGesture, { capture: true });
+      }
       try { windNode?.stop(); } catch {}
     },
   };
@@ -2065,7 +1951,6 @@ export function mountStarlightAddons({
 
   statusBar.append(dock);
 
-  let lobbyBgmWasPlaying = false;
   const makeSunsetHill = () => createSunsetHillTheme({
     T,
     scene,
@@ -2076,17 +1961,8 @@ export function mountStarlightAddons({
     notify,
     nightSkyGroup,
     renderNow,
-    onModeChange: (isSunset) => {
-      if (isSunset) {
-        lobbyBgmWasPlaying = audio.enterClipOverride({
-          clipId: 'efd0c8f6-6410-4d3f-896b-45738f9ae05a',
-          title: 'The Place Beyond the Blue',
-        });
-      } else {
-        void audio.clearClipOverride(lobbyBgmWasPlaying);
-        lobbyBgmWasPlaying = false;
-      }
-    },
+    // 노을 언덕 곡(assets/bgm/sunset-hill.mp3)은 theme-bgm.js가 body.is-sunset-hill을 보고 크로스페이드로 바꿈 · 나오면 이전 테마 곡으로
+    onModeChange: () => audio.refreshTheme(),
   });
   // 노을 언덕은 처음 열 때 만듦 (모바일 경량화: 테마1 첫 입장 때 노을 언덕 3D 모델·사진 약 30MB를 미리 받지 않음)
   let sunsetHillReal = null;
@@ -2251,7 +2127,7 @@ export function mountStarlightAddons({
     }
   }
 
-  // ===== 6. BGM & 환경음 팝오버 (Suno 2곡 순차 자동전환·무한반복 플레이리스트 + 포커스 고착 원천 차단) =====
+  // ===== 6. BGM & 환경음 팝오버 (2026-12-13: 테마별 배경음악 assets/bgm/*.mp3 · Suno 임베드 iframe 제거) =====
   const initVols = audio.getVolumes();
   const initBgmPct = Math.round(initVols.bgm * 100);
   const initAmbPct = Math.round(initVols.ambient * 100);
@@ -2261,50 +2137,26 @@ export function mountStarlightAddons({
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
 
-  bgmBtn.querySelector('span').textContent = '🎵 BGM (2곡 반복)';
+  bgmBtn.querySelector('span').textContent = bgmTx('btnOff');
 
-  const playlistSpecs = audio.getPlaylist();
   const audioPop = document.createElement('div');
   audioPop.id = 'slAudioPopover';
   audioPop.className = 'is-closed';
   audioPop.innerHTML = `
     <div class="sl-audio-head">
-      <span id="slAudioHeadTitle">🎵 별빛 숲 2곡 반복 BGM</span>
+      <span id="slAudioHeadTitle">🎵 ${bgmTx('title')}</span>
       <div class="sl-audio-actions">
         <button type="button" class="sl-mini-btn" id="slAudioPlayToggleBtn">▶ 켜기</button>
-        <button type="button" class="sl-mini-btn" id="slAudioNextBtn" title="다음 곡으로 전환">⏭ 다음곡</button>
         <button type="button" class="sl-mini-btn" id="slAudioCloseBtn">접기</button>
       </div>
     </div>
-    <div class="sl-suno-playlist-tabs" id="slSunoPlaylistTabs">
-      ${playlistSpecs
-        .map(
-          (tr) => `
-        <button type="button" class="sl-suno-track-btn" data-track-idx="${tr.index}">
-          <span>${tr.num}. ${tr.title}</span>
-          <small>${tr.durationLabel} · 순차 무한반복</small>
-        </button>`
-        )
-        .join('')}
+    <div class="sl-suno-playlist-status" id="slThemeBgmStatus">
+      <span id="slThemeBgmBadge">${bgmTx('loop')}</span>
+      <span id="slThemeBgmTimer">0:00</span>
     </div>
-    <div class="sl-suno-playlist-status" id="slSunoPlaylistStatus">
-      <span id="slSunoLoopBadge">🔁 1번 ↔ 2번 자동 연속 재생</span>
-      <span id="slSunoTimerText">0:00 / 2:54</span>
-    </div>
-    <div class="sl-suno-embed-wrap" id="slSunoEmbedWrap">
-      <iframe
-        id="slSunoIframe"
-        class="sl-suno-embed-frame"
-        title="PetStarWay 배경음악 2곡 연속 플레이어 (Suno)"
-        allow="autoplay; encrypted-media; fullscreen"
-        loading="lazy"
-      ></iframe>
-    </div>
-    <p class="sl-audio-subnote" id="slAudioSubnote">
-      한 곡이 끝나면 자동으로 다음 곡으로 넘어가며 <strong>Quiet Things ↔ A Hundred Little Ways</strong> 2곡이 무한 반복됩니다.
-    </p>
-    <div class="sl-audio-row" id="slCustomVolRow" hidden>
-      <label for="slBgmVol"><span>MP3 배경음악 볼륨</span><span id="slBgmVolVal">${initBgmPct}%</span></label>
+    <p class="sl-audio-subnote" id="slAudioSubnote"></p>
+    <div class="sl-audio-row" id="slCustomVolRow">
+      <label for="slBgmVol"><span id="slBgmVolLabel">${bgmTx('vol')}</span><span id="slBgmVolVal">${initBgmPct}%</span></label>
       <input id="slBgmVol" type="range" min="0" max="100" value="${initBgmPct}">
     </div>
     <div class="sl-audio-row">
@@ -2316,58 +2168,24 @@ export function mountStarlightAddons({
         📁 내 MP3/WAV 파일 등록
         <input id="slCustomBgmFile" type="file" accept="audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/webm,.mp3,.m4a,.wav,.ogg">
       </label>
-      <button type="button" class="sl-mini-btn" id="slResetSunoBtn" hidden>Suno 2곡 복원</button>
+      <button type="button" class="sl-mini-btn" id="slResetThemeBgmBtn" hidden>${bgmTx('reset')}</button>
     </div>
   `;
   document.body.append(audioPop);
 
-  const sunoIframe = audioPop.querySelector('#slSunoIframe');
-  const sunoWrap = audioPop.querySelector('#slSunoEmbedWrap');
-  const playlistTabsEl = audioPop.querySelector('#slSunoPlaylistTabs');
-  const playlistStatusEl = audioPop.querySelector('#slSunoPlaylistStatus');
-  const timerTextEl = audioPop.querySelector('#slSunoTimerText');
+  const playlistStatusEl = audioPop.querySelector('#slThemeBgmStatus');
+  const timerTextEl = audioPop.querySelector('#slThemeBgmTimer');
+  const loopBadgeEl = audioPop.querySelector('#slThemeBgmBadge');
   const playToggleBtn = audioPop.querySelector('#slAudioPlayToggleBtn');
-  const nextTrackBtn = audioPop.querySelector('#slAudioNextBtn');
-  const trackBtns = [...audioPop.querySelectorAll('.sl-suno-track-btn')];
-  const customVolRow = audioPop.querySelector('#slCustomVolRow');
-  const resetSunoBtn = audioPop.querySelector('#slResetSunoBtn');
+  const resetThemeBgmBtn = audioPop.querySelector('#slResetThemeBgmBtn');
   const customBgmInput = audioPop.querySelector('#slCustomBgmFile');
   const audioHeadTitle = audioPop.querySelector('#slAudioHeadTitle');
   const audioSubnote = audioPop.querySelector('#slAudioSubnote');
   const audioCloseBtn = audioPop.querySelector('#slAudioCloseBtn');
   const bgmVolInput = audioPop.querySelector('#slBgmVol');
+  const bgmVolLabel = audioPop.querySelector('#slBgmVolLabel');
   const ambVolInput = audioPop.querySelector('#slAmbVol');
   let popOpen = false;
-  let lastLoadedUrl = '';
-
-  function loadIframeUrl(url) {
-    if (!url) return;
-    if (url === 'about:blank') {
-      lastLoadedUrl = 'about:blank';
-      sunoIframe.src = 'about:blank';
-      return;
-    }
-    // 동일 곡 재시작(?autoplay=1)도 즉시 반영되도록 타임스탬프 부여 가능
-    const sep = url.includes('?') ? '&' : '?';
-    const finalUrl = url.includes('autoplay=1') ? `${url}${sep}_t=${Date.now() % 100000}` : url;
-    if (finalUrl === lastLoadedUrl) return;
-    lastLoadedUrl = finalUrl;
-    sunoIframe.src = finalUrl;
-  }
-
-  audio.bindIframeLoader((url) => {
-    loadIframeUrl(url);
-  });
-
-  // 초기 프레임 직후 자동 재생(기본 ON) 상태 동기화
-  setTimeout(() => {
-    if (!lastLoadedUrl) {
-      // 음소거해 둔 상태로 새로고침하면 자동재생하지 않음 (예전엔 무조건 autoplay=1로 불러와 음소거가 풀린 것처럼 들렸음)
-      const autoOk = !window.__petstarwayMuted && audio.isPlaying();
-      loadIframeUrl(buildSunoEmbedUrl(audio.getCurrentTrack().clipId, autoOk));
-    }
-    syncAudioUI();
-  }, 220);
 
   function reclaimGardenFocus() {
     if (document.querySelector('dialog[open]')) return;
@@ -2384,99 +2202,40 @@ export function mountStarlightAddons({
 
   function setPopOpen(next) {
     popOpen = Boolean(next);
-    if (popOpen && !lastLoadedUrl) {
-      loadIframeUrl(buildSunoEmbedUrl(audio.getCurrentTrack().clipId, audio.isPlaying()));
-    }
     audioPop.classList.toggle('is-closed', !popOpen);
     reclaimGardenFocus();
   }
 
-  // 매 0.5초 음악 표시 갱신: 바뀐 것만 다시 씀 (화면 잔렉 줄이기, 2026-12-06)
+  // 음악 표시 갱신: 바뀐 것만 다시 씀 (화면 잔렉 줄이기, 2026-12-06)
   const __setT = (el, v) => { if (el && el.__raw !== v) { el.__raw = v; el.textContent = v; } };
   const __setH = (el, v) => { if (el && el.__rawH !== v) { el.__rawH = v; el.innerHTML = v; } };
   const __hid = (el, v) => { if (el && el.hidden !== v) el.hidden = v; };
-  function syncAudioUI(evt = null) {
+  function syncAudioUI() {
     const on = audio.isPlaying();
     const isCustom = audio.hasCustomMp3();
-    const cur = audio.getCurrentTrack();
+    const title = audio.getTrackTitle();
     bgmBtn.classList.toggle('is-active', on || popOpen);
-    const shortTitle = cur.title.length > 14 ? 'Hundred Ways' : cur.title;
-    __setT(bgmBtn.querySelector('span'), on
-      ? `🎵 ${cur.num}/2 ${shortTitle}`
-      : '🎵 BGM (2곡 반복)');
+    __setT(bgmBtn.querySelector('span'), on ? `🎵 ${title.length > 16 ? title.slice(0, 15) + '…' : title}` : bgmTx('btnOff'));
     __setT(playToggleBtn, on ? '⏸ 끄기' : '▶ 켜기');
-
-    trackBtns.forEach((b) => {
-      const idx = Number(b.dataset.trackIdx);
-      b.classList.toggle('is-current', !isCustom && idx === cur.index);
-    });
-
-    const shownElapsed = Math.min(cur.durationSec, audio.getElapsedSec());
-    __setT(timerTextEl, `${fmtSec(shownElapsed)} / ${cur.durationLabel}`);
-
-    __hid(sunoWrap, isCustom);
-    __hid(playlistTabsEl, isCustom);
+    if (popOpen) __setT(timerTextEl, fmtSec(audio.getElapsedSec()));
+    __setT(loopBadgeEl, bgmTx('loop'));
+    __setT(bgmVolLabel, bgmTx('vol'));
+    __setT(resetThemeBgmBtn, bgmTx('reset'));
     __hid(playlistStatusEl, isCustom);
-    __hid(nextTrackBtn, isCustom);
-    __hid(customVolRow, !isCustom);
-    __hid(resetSunoBtn, !isCustom);
-    __setT(audioHeadTitle, isCustom
-      ? `🎵 ${audio.getTrackTitle()} (무한반복)`
-      : `🎵 ${cur.num}/2 · ${cur.title}`);
-    __setH(audioSubnote, isCustom
-      ? '등록하신 음원이 <strong>자동 무한반복</strong>으로 재생 중입니다.'
-      : '한 곡이 끝나면 자동으로 다음 곡으로 넘어가며 <strong>1. Quiet Things ↔ 2. A Hundred Little Ways</strong> 2곡이 무한 반복됩니다.');
-
-    if (evt?.switchedTrack && evt.autoTriggered) {
-      notify(`🎵 다음 배경음악 '${evt.switchedTrack.title}'(${evt.switchedTrack.num}/2) 곡으로 자동 전환되었어요.`);
-    }
+    __hid(resetThemeBgmBtn, !isCustom);
+    __setT(audioHeadTitle, isCustom ? `🎵 ${title} (∞)` : `🎵 ${title}`);
+    __setH(audioSubnote, isCustom ? bgmTx('customNote') : bgmTx('note'));
   }
   syncAudioUIRef = syncAudioUI;
-
-  // 플레이어 iframe 내부 직접 클릭 시에도 재생 상태 동기화 + 90ms 내 즉시 캔버스 포커스 회수!
-  let iframeRefocusTimer = null;
-  let iframeFocusedSince = 0;
-  window.addEventListener('blur', () => {
-    clearTimeout(iframeRefocusTimer);
-    setTimeout(() => {
-      if (document.activeElement === sunoIframe) {
-        audio.markActiveFromIframeClick();
-        syncAudioUI();
-        iframeRefocusTimer = setTimeout(() => {
-          reclaimGardenFocus();
-        }, 90);
-      }
-    }, 25);
-  });
-  sunoWrap.addEventListener('pointerleave', () => {
-    if (document.activeElement === sunoIframe) reclaimGardenFocus();
-  });
-
-  trackBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.trackIdx) || 0;
-      audio.selectTrack(idx, { playNow: true });
-      syncAudioUI();
-      reclaimGardenFocus();
-      const picked = audio.getCurrentTrack();
-      notify(`🎵 ${picked.num}번 배경음악 '${picked.title}' 재생을 시작합니다.`);
-    });
-  });
+  setTimeout(syncAudioUI, 220);
+  window.addEventListener('petstarway-lang-change', () => syncAudioUI());
+  setInterval(() => { if (popOpen) syncAudioUI(); }, 1000);
 
   playToggleBtn.addEventListener('click', async () => {
     const ok = await audio.toggle();
     syncAudioUI();
     reclaimGardenFocus();
-    const cur = audio.getCurrentTrack();
-    notify(ok ? `🎵 '${cur.title}'(${cur.num}/2) 재생 켜짐 · 2곡 자동 반복` : '배경음악을 껐어요.');
-  });
-
-  nextTrackBtn.addEventListener('click', () => {
-    audio.nextTrack();
-    syncAudioUI();
-    reclaimGardenFocus();
-    const cur = audio.getCurrentTrack();
-    notify(`⏭ 다음 곡 '${cur.title}'(${cur.num}/2)으로 전환했어요.`);
+    notify(ok ? `🎵 '${audio.getTrackTitle()}' ${bgmTx('on')}` : bgmTx('off'));
   });
 
   bgmBtn.addEventListener('click', async (e) => {
@@ -2508,11 +2267,11 @@ export function mountStarlightAddons({
     reclaimGardenFocus();
     notify(`🎵 '${audio.getTrackTitle()}' 음원을 무한반복 배경음악으로 적용했어요!`);
   });
-  resetSunoBtn.addEventListener('click', async () => {
-    await audio.resetToSunoEmbed();
+  resetThemeBgmBtn.addEventListener('click', async () => {
+    await audio.resetToThemeBgm();
     syncAudioUI();
     reclaimGardenFocus();
-    notify('🎵 Suno 2곡 자동 반복 플레이어로 복원했어요.');
+    notify(bgmTx('resetDone'));
   });
   bgmVolInput.addEventListener('input', () => {
     const v = Number(bgmVolInput.value);
@@ -4503,19 +4262,6 @@ export function mountStarlightAddons({
     // 9-B. 노을 언덕 개인 맞춤형 배웅 테마 업데이트
     sunsetHill.update(dt, now);
 
-    // 10. Suno 크로스오리진 iframe 포커스 고착 원천 방지 (노래 껐다 켠 직후에도 WASD·방향키·조이스틱 즉시 반응 보장)
-    if (document.activeElement === sunoIframe) {
-      if (!iframeFocusedSince) {
-        iframeFocusedSince = now;
-        audio.markActive(true);
-        syncAudioUI();
-      } else if (now - iframeFocusedSince > 120) {
-        iframeFocusedSince = 0;
-        reclaimGardenFocus();
-      }
-    } else {
-      iframeFocusedSince = 0;
-    }
   }
 
   applyDockTranslations();
