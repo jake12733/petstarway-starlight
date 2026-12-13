@@ -13,12 +13,12 @@ import { makeBedKit } from './flowerbed-kit.js'; // 2026-12-14 화단 실사화 
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261213i6';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261214d7';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261214pf8';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261214r8';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261214r8';
-import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261214s34'; // 테마7 싱가포르 명소 정원 (2026-12-13)
-import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261214i12'; // 테마8 인도 명소 정원 (2026-12-13)
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261214d8';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261214pf9';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261214r9';
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261214r9';
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261214s35'; // 테마7 싱가포르 명소 정원 (2026-12-13)
+import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261214i13'; // 테마8 인도 명소 정원 (2026-12-13)
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
 // 자리 등록 항목만 보이게 (2026-12-13 태현님 요청, 1층 ~ 테마7 공통). 화면이 닫히면 그대로 돌아옴.
