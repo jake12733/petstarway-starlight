@@ -12,7 +12,7 @@ import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
 
 export const INDIA = {
-  ver: 'v10-room',
+  ver: 'v11-gate',
   bounds: { x0: -121, x1: 121, z0: -129.6, z1: 119 },
   square: { x0: -16, x1: 16, z0: 56, z1: 96 },
   gate: { z: 98, half: 13, depth: 4.5, pass: 2.6, archH: 8.4, h: 14 },
@@ -25,7 +25,7 @@ export const INDIA = {
   wallH: 7, half: 2.6, para: 0.6,
   fort: { half: 15, wall: 1.2, inner: 13.8, door: 1.8, h1: 10, ceil: 7.9 },
   hall: { x: 0, z: -92, y: 4.2 },
-  spawn: { x: 0, z: 110 },
+  spawn: { x: 0, z: 91 }, // i11: 라호르 문을 잠가서 문 안쪽(바자르 입구)에서 시작
 };
 const NICHE = { cw: 1.3, ch: 0.59, pitch: 1.36, rp: 0.65, y0: 0.85, rows: 5, D: 0.26, bayGap: 0.44 };
 // 2026-12-14 연꽃 만다라 배치: 가운데 둥근 연꽃 연못에서 휘어진 꽃잎 벽 8장이 퍼지고, 꽃잎 사이 8개 정원(남쪽 = 입구 길) · 서/북/동 정원 끝에 육각 별빛 등탑
@@ -64,6 +64,7 @@ const MSG = {
   tsukubai: ["💧 쓰쿠바이: 들어가기 전에 손을 씻고 마음을 가다듬는 돌 물그릇이에요.","💧 Tsukubai: a stone basin to rinse your hands and calm your heart before entering.","💧 つくばい:入る前に手を清め、心を整える石の手水鉢です。","💧 蹲踞：进去前洗手、静心的石水钵。","💧 蹲踞：進去前洗手、靜心的石水缽。","💧 Tsukubai: una pila de piedra para lavarse las manos y serenarse antes de entrar.","💧 Tsukubai : une vasque de pierre pour se laver les mains et s’apaiser avant d’entrer.","💧 Tsukubai: ein Steinbecken, um vor dem Eintreten die Hände zu waschen und zur Ruhe zu kommen.","💧 Tsukubai: chậu đá để rửa tay và tĩnh tâm trước khi vào."],
   niche: [(n) => `🏮 ${n.label} (${n.id}) · 빈 자리`, (n) => `🏮 ${n.labelEn} (${n.id}) · Available`, (n) => `🏮 ${n.labelEn} (${n.id}) · 空き`, (n) => `🏮 ${n.labelEn} (${n.id}) · 空位`, (n) => `🏮 ${n.labelEn} (${n.id}) · 空位`, (n) => `🏮 ${n.labelEn} (${n.id}) · Libre`, (n) => `🏮 ${n.labelEn} (${n.id}) · Libre`, (n) => `🏮 ${n.labelEn} (${n.id}) · Frei`, (n) => `🏮 ${n.labelEn} (${n.id}) · Còn trống`],
   showHint: ['🧸 공방에서 장난감을 만들면 벽 감실과 계단 선반에 전시돼요.', '🧸 Toys you make in the workshop are displayed in the wall niches and the tiered shelves.', '🧸 工房で作ったおもちゃは壁のくぼみと段の棚に展示されます。', '🧸 在工坊制作的玩具会展示在墙龛和阶梯架上。', '🧸 在工坊製作的玩具會展示在牆龕和階梯架上。', '🧸 Los juguetes que hagas en el taller se exhiben en los nichos de la pared y los estantes escalonados.', '🧸 Les jouets créés à l’atelier sont exposés dans les niches murales et sur les étagères en gradins.', '🧸 In der Werkstatt gemachte Spielzeuge werden in den Wandnischen und auf den Stufenregalen ausgestellt.', '🧸 Đồ chơi làm ở xưởng sẽ được trưng bày trong các hốc tường và kệ bậc thang.'],
+  gateLocked: ['🔒 라호르 문은 잠겨 있어요. 안쪽 바자르와 정원을 둘러보세요.', '🔒 The Lahore Gate is locked. Explore the bazaar and gardens inside.', '🔒 ラホール門は閉まっています。中のバザールと庭園を見て回ってください。', '🔒 拉合尔门已上锁。请参观里面的集市和花园。', '🔒 拉合爾門已上鎖。請參觀裡面的市集和花園。', '🔒 La Puerta de Lahore está cerrada con llave. Recorre el bazar y los jardines del interior.', '🔒 La porte de Lahore est verrouillée. Explorez le bazar et les jardins à l’intérieur.', '🔒 Das Lahore-Tor ist verschlossen. Erkunde den Basar und die Gärten drinnen.', '🔒 Cổng Lahore đang khóa. Hãy tham quan khu chợ và khu vườn bên trong.'],
   deer: ['🦌 사슴: 공원에서 쉬고 있는 사슴이에요. 살며시 다가가 보세요.', '🦌 Deer: resting in the park. Approach gently.', '🦌 鹿:公園で休んでいる鹿です。そっと近づいてみて。', '🦌 鹿：在公园里休息的小鹿，轻轻靠近吧。', '🦌 鹿：在公園裡休息的小鹿，輕輕靠近吧。', '🦌 Ciervo: descansa en el parque. Acércate con calma.', '🦌 Cerf : il se repose dans le parc. Approchez doucement.', '🦌 Hirsch: ruht im Park. Nähere dich sanft.', '🦌 Hươu: đang nghỉ trong công viên. Hãy nhẹ nhàng lại gần.'],
 };
 const WALL_KO = { W: '서쪽 꽃잎 정원', N: '북쪽 꽃잎 정원', E: '동쪽 꽃잎 정원', S: '입구 꽃잎길', I: '모퉁이 꽃잎 정원' };
@@ -362,7 +363,7 @@ const MUS_DESC = {
 INFO.hotel = INFO.seaside; INFO.hall = INFO8.mausoleum;
 // 텔레포트 장소 (테마6이 켜져 있을 때 goSpot). look = 바라볼 점 [x, z]
 export const INDIA_SPOTS = [
-  { id: 'entry', label: '🏯 붉은 요새 · 라호르 문 · 입구', x: 0, z: 110, look: [0, 80] },
+  { id: 'entry', label: '🏯 붉은 요새 · 라호르 문 · 입구', x: 0, z: 91, look: [0, 80] },
   { id: 'desk', label: '💁 안내데스크', x: -4.2, z: 75, look: [-11.6, 75] },
   { id: 'shop', label: '🧸 추억 공방', x: 4.2, z: 75, look: [11.6, 75] },
   { id: 'bazaar', label: '🏮 차타 초크 바자르', x: 0, z: 90, look: [0, 62] },
@@ -7824,9 +7825,31 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 뒷면(바자르 쪽)에도 작은 아치 창 줄
     for (const sd of [1, -1]) for (const x of [-9.5, -7.4, 7.4, 9.5]) put(bd, archSolid(1.1, 1.2, 2.2, 0.12), x, 8.6, g.z + sd * (g.depth / 2 + 0.05), sd > 0 ? 0 : Math.PI);
     // 통로 안 등불 2개 · 문 앞 디야
-    HOLE_EXTRA.push([-6, 6, g.z - 8, g.z + 8]);
+    // i11 (2026-12-14 태현님 요청) 라호르 문 잠금: 아치 통로 앞 · 뒤 입구를 무굴식 큰 티크 두 짝 문으로 막음 (놋 징 · 띠 경첩 · 고리 손잡이 · 빗장 + 자물쇠 · 아치 윗부분은 고정 판 + 놋 장식)
+    // 문 바깥 면 = 벽 면에서 4cm 안쪽 (벽 · 피슈타크와 겹치지 않게) · 통로 전체를 충돌 상자로 막아 걷기 · 달리기 · 점프 · 카메라 모두 못 지나감 (예전 통로 투명화 구역은 뺌)
+    { const tk = batch('gateTeak', M.gateTeak || (M.gateTeak = new T.MeshStandardMaterial({ color: 0x6e3c1e, roughness: 0.58, metalness: 0 }))), wd = batch('woodD', M.woodD), br = batch('brass', M.brass);
+      const DW = g.pass * 2 - 0.02, DH = 5.6, LW = DW / 2 - 0.01, stud = () => new T.SphereGeometry(0.045, 6, 4);
+      for (const sd of [1, -1]) { const ry = sd > 0 ? 0 : Math.PI, zf = g.z + sd * (g.depth / 2 - 0.04);
+        const P = (b, geo, lx, ly, lz) => put(b, geo, sd * lx, ly, zf + sd * lz, ry); // lz: 문 바깥 면 기준 (+ = 밖)
+        { const a = archSolid(DW - 0.02, DH, g.archH - 0.03, 0.06); a.userData.r8skip = 1; P(wd, a, 0, 0, -0.16); } // 아치 윗부분 고정 판 (짙은 티크)
+        P(br, new T.BoxGeometry(DW - 0.04, 0.18, 0.06), 0, DH + 0.06, -0.1); // 문 위 놋 가로대
+        P(br, new T.CylinderGeometry(0.42, 0.42, 0.04, 24).rotateX(Math.PI / 2), 0, DH + 1.35, -0.11); P(tk, new T.CylinderGeometry(0.3, 0.3, 0.05, 24).rotateX(Math.PI / 2), 0, DH + 1.35, -0.1);
+        for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; P(br, stud(), Math.cos(a) * 0.62, DH + 1.35 + Math.sin(a) * 0.62, -0.13); }
+        { const r = archRing(2.7, 0.25, 2.3, 2.5, 0.25, 2.15, 0.03); r.userData.r8skip = 1; P(br, r, 0, DH + 0.2, -0.115); }
+        for (const e of [-1, 1]) { const x0 = e * 0.01, xc = e * (0.01 + LW / 2), xo = e * (0.01 + LW); // 문짝: 가운데 틈 2cm
+          P(tk, new T.BoxGeometry(LW, DH - 0.03, 0.1), xc, 0.02 + (DH - 0.03) / 2, -0.05);
+          for (const x of [x0 + e * 0.08, xo - e * 0.08]) P(wd, new T.BoxGeometry(0.16, DH - 0.03, 0.03), x, 0.02 + (DH - 0.03) / 2, 0.015); // 세로 틀
+          for (const y of [0.12, 1.95, 3.75, DH - 0.1]) P(wd, new T.BoxGeometry(LW - 0.34, 0.16, 0.025), xc, y, 0.0125); // 가로 틀 (세로 틀보다 5mm 얕게)
+          for (const [ya, yb] of [[0.2, 1.87], [2.03, 3.67], [3.83, DH - 0.18]]) for (let q = 0; q < 3; q++) { const y = ya + (yb - ya) * (q + 0.5) / 3; for (const u of [0.55, 0.95, 1.35, 1.75, 2.15]) P(br, stud(), e * (0.01 + u), y, 0.01); } // 놋 징
+          for (const y of [0.9, 2.85, 4.65]) { P(br, new T.BoxGeometry(1.5, 0.12, 0.02), xo - e * 0.75, y, 0.04); P(br, new T.CylinderGeometry(0.1, 0.1, 0.02, 12).rotateX(Math.PI / 2), xo - e * 1.5, y, 0.04); for (const u of [0.2, 0.6, 1.0, 1.4]) P(br, stud(), xo - e * u, y, 0.055); } // 띠 경첩
+          P(br, new T.CylinderGeometry(0.12, 0.12, 0.03, 16).rotateX(Math.PI / 2), e * 0.22, 2.4, 0.045); P(br, new T.TorusGeometry(0.17, 0.028, 6, 18), e * 0.22, 2.23, 0.07); // 고리 손잡이
+          P(br, new T.BoxGeometry(0.08, 0.24, 0.06), e * 0.52, 2.95, 0.06); } // 빗장 걸쇠
+        P(br, new T.BoxGeometry(1.3, 0.12, 0.05), 0, 2.95, 0.085); // 빗장
+        P(br, new T.BoxGeometry(0.2, 0.24, 0.08), 0, 2.72, 0.12); P(br, new T.TorusGeometry(0.07, 0.018, 6, 12, Math.PI), 0, 2.84, 0.12); // 자물쇠
+      }
+      obs(-g.half - 2.6, g.half + 2.6, g.z - g.depth / 2 - 0.45, g.z + g.depth / 2 + 0.45, g.h + 1.5, -2); } // 문 · 문루 벽 앞 45cm까지 막아서 카메라 최소 거리(0.6m)로도 문 · 벽 안에 안 들어감
     for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) DIYAS.push([sd * 3.2, 0.05, g.z + g.depth / 2 + 1.2 + k * 1.6]);
-    sign('gate', -5.4, 104, 0);
+    sign('gate', 4.6, 93.0, 0); // i11: 문이 잠겨서 안내판을 문 안쪽(바자르 쪽)으로
     infoBox('gate', 0, 7, g.z, 26, 14, 4.6);
     // 둘레 성벽 (안쪽 면 = 경계)
     const wh = 6.5, wt = 1.6, XW = -122.6, XE = 122.6, Zs = g.z;
@@ -10461,7 +10484,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (!silent) { const p = pavInfo[id]; if (p) { const [x, z] = p.L(0, -C.pav.d / 2 - 4.3); player.x = x; player.z = z; player.y = surfaceAt(x, z); const [fx, fz] = p.L(0, -C.pav.d / 2 - 12); setLook(Math.atan2(-(fx - x), -(fz - z)), 0); camInit = false; } }
     renderer.shadowMap.needsUpdate = true;
   }
+  let gateNoteOn = false;
+  function gateLockTick() {
+    if (roomIn || keepFl || !mapReady) return; const g = C.gate, ax = Math.abs(player.x), dz = Math.abs(player.z - g.z) - g.depth / 2;
+    if (ax < g.pass + 0.4 && dz < 1.1 && player.y < 3) { if (!gateNoteOn) { gateNoteOn = true; notify(MSG.gateLocked[langIdx()] || MSG.gateLocked[0]); } }
+    else if (ax > g.pass + 1.5 || dz > 2.6) gateNoteOn = false;
+  }
   function roomTick(t) {
+    gateLockTick();
     roomBarTick();
     if (!roomIn || ovRoom) return;
     const r = ROOMS[roomIn];
