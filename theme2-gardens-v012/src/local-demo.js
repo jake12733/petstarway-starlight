@@ -22,7 +22,7 @@ export async function openDemo(){
  if(!occupancy.ids.length)occupancy.initialize(await(await fetch('occupancy-ids.json',{signal:AbortSignal.timeout(10000)})).json());
  if(deployment.mode==='disconnected'){occupancy.failure='계정·저장 서버 연결 준비 중입니다. 등록 여부는 아직 확인되지 않았어요.';occupancyEvent();return localRecords;}
  poller=new OccupancyPoller(occupancy,{url:client.base+'/api/occupancy?themeId=theme2',onChange:occupancyEvent});await poller.refresh();
- const timer=setInterval(()=>{if(!document.hidden)poller.refresh();},5000);window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
+ /* 자리 현황 갱신: 10~15초 간격(사람마다 조금씩 어긋나게), 서버 쪽은 1.5초 캐시 (2026-12-14 성능 2단계) */let timer=0;const tick=()=>{timer=setTimeout(()=>{if(!document.hidden)poller.refresh();tick();},10000+Math.floor(Math.random()*5000));};tick();window.addEventListener('pagehide',()=>clearTimeout(timer),{once:true});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){poller.refresh();revalidateAccount();}});window.addEventListener('focus',()=>revalidateAccount());
  const savedSess=deployment.mode==="cognito"?readSession(sessionStorage):null;if(deployment.mode==="cognito"&&!savedSess)return localRecords;if(savedSess?.profile?.sub){client.identity(savedSess.profile.sub);client.verified=true;}
  try{await client.session();}catch(e){window.__openDemoSessionErr=String(e?.message||e);return localRecords;}try{await client.refresh();}catch(e){console.warn("openDemo refresh:",e);}if(deployment.mode==='local-db'&&new URLSearchParams(location.search).has('previewPay'))import('./preview-seat-pay.js').then((m)=>m.finishPreviewPay(client)).catch(()=>{});return localRecords;
