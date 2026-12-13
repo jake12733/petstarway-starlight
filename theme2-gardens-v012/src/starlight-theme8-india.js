@@ -7842,7 +7842,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const [x, z] of [[-14, 104], [14, 104], [-14, 114], [14, 114]]) { cyl(bs, x, 0, z, 0.32, 0.26, 2.4, 8); put(bm, new T.CylinderGeometry(0.42, 0.42, 0.14, 8), x, 2.45, z); lamps.push([x, 2.55, z, 1.1]); circ(x, z, 0.45, 3); }
     lanternSet(lamps, null, 't8-fore-lamps', 2.2);
     // 앞뜰 화분 (금잔화)
-    for (const [x, z] of [[-9, 116], [9, 116], [-9, 106], [9, 106]]) { cyl(batch('clay', M.clay), x, 0, z, 0.55, 0.7, 0.75, 12); FLOWERS.push([x, z, 0.6, 20, 0.8]); circ(x, z, 0.8, 1); }
+    for (const [x, z] of [[-9, 116], [9, 116], [-9, 106], [9, 106]]) { cyl(batch('clay', M.clay), x, 0, z, 0.55, 0.7, 0.75, 12); FLOWERS.push([x, z, 0.6, 20, 0.8, 'pot', 0.75]); circ(x, z, 0.8, 1); }
   }
 
   // ================= 놋등 바자르 거리 (상점 · 차양 · 줄 등) · 안내데스크 · 추억 공방 =================
@@ -8315,7 +8315,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const lx0 = 83.4, lx1 = 95.4, lz0 = -106, lz1 = -82;
     pool(lx0, lx1, lz0, lz1, 0.1, { deep: 0x1e322c, bot: 0x55493a, depth: 1.4, abs: 1.0, lum: 0.1, amp: 0.04, rough: 0.03, envAt: [89, 2.0, -84] }, 't8-water-amber');
     rimRect(ba, lx0, lx1, lz0, lz1, 0.3, 0.45); NOCURB.push([lx0 - 1, lx1 + 1, lz0 - 1, lz1 + 1]);
-    { const ix = 89.4, iz = -96; put(ba, new T.BoxGeometry(5, 0.45, 5), ix, 0.22, iz); FLOWERS.push([ix - 1.2, iz - 1.2, 0.8, 26, 0.5], [ix + 1.2, iz + 1.2, 0.8, 26, 0.5], [ix - 1.2, iz + 1.2, 0.8, 26, 0.5], [ix + 1.2, iz - 1.2, 0.8, 26, 0.5]); }
+    { const ix = 89.4, iz = -96; put(ba, new T.BoxGeometry(5, 0.45, 5), ix, 0.22, iz); FLOWERS.push([ix - 1.2, iz - 1.2, 0.8, 26, 0.5, 'island', 0.45], [ix + 1.2, iz + 1.2, 0.8, 26, 0.5, 'island', 0.45], [ix - 1.2, iz + 1.2, 0.8, 26, 0.5, 'island', 0.45], [ix + 1.2, iz - 1.2, 0.8, 26, 0.5, 'island', 0.45]); }
     pave(86, 90, -81.6, -45); pave(78.6, 86, -81.6, -77.6); pave(78.6, 82.9, -108, -81.6);
     sign('amber', 85.3, -62, Math.PI / 2, { y: 1.9 });
     infoBox('amber', AMB.x, 14, AMB.z, 24, 24, 26);
@@ -8860,18 +8860,284 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const [x, z, k] of PALMS8) PALMS.push([x, 0, z, k]);
     void fol;
   }
+  // ---------- 화단 (2026-12-13 태현님 요청: "전체적인 화단 퀄리티 실사급으로") ----------
+  // 공 모양 꽃 + 어두운 둔덕 → 붉은 사암 팔각 테두리 + 흙 · 바크 멀칭 + 꽃잎이 보이는 꽃(금잔화 · 장미 · 재스민 · 부겐빌레아 · 칸나)
+  //  · 꽃 · 잎 아틀라스 1장(PC 1024 · 휴대폰 512) + 흙 1장 · InstancedMesh 2개(잎 덩어리 카드 · 꽃송이) + 테두리 1 + 흙 1 = draw call 4
+  //  · 바람: 정점 셰이더로 살짝 흔들림 · 그림자는 받기만 · 꽃송이는 멀어지면(PC 30 m · 휴대폰 18 m) 작아지다 사라지고 잎 카드(꽃 그려 넣음)만 남음
+  //  · 화단 자리 · 크기 · 충돌 그대로 (꽃은 테두리 안쪽, 가장자리 잎만 테두리 위로 살짝)
+  const FBU = { value: 0 };
+  function fbAtlasTex(N) {
+    const t = canvasTex(N, N, (g, w) => {
+      const C = w / 4, R = rng(4242);
+      const rr = (a, b) => a + R() * (b - a);
+      const at = (col, row, fn) => { g.save(); g.translate(col * C, row * C); g.beginPath(); g.rect(0, 0, C, C); g.clip(); g.scale(C / 256, C / 256); fn(); g.restore(); };
+      const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
+      // 꽃잎 하나 (원점 = 꽃잎 밑동, -y 방향으로 뻗음)
+      const petal = (len, wid, c0, c1, edge, notch = 0) => {
+        g.beginPath(); g.moveTo(0, 0);
+        g.bezierCurveTo(wid * 0.95, -len * 0.2, wid * 0.8, -len * 0.92, 0, -len);
+        g.bezierCurveTo(-wid * 0.8, -len * 0.92, -wid * 0.95, -len * 0.2, 0, 0); g.closePath();
+        const gr = g.createLinearGradient(0, 0, 0, -len); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.fill();
+        if (edge) { g.strokeStyle = edge; g.lineWidth = 1.1; g.stroke(); }
+        if (notch) { g.strokeStyle = 'rgba(90,30,0,.35)'; g.lineWidth = 1; for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(k * wid * 0.28, -len * 0.98); g.lineTo(k * wid * 0.22, -len * (0.8 - Math.abs(k) * 0.05)); g.stroke(); } }
+      };
+      const leaf = (x, y, ang, len, wid, col, vein = 'rgba(255,255,230,.22)', serr = 0) => {
+        g.save(); g.translate(x, y); g.rotate(ang);
+        g.beginPath(); g.moveTo(0, 0);
+        if (serr) { const n = 7; for (let k = 1; k <= n; k++) { const t2 = k / n, ww = Math.sin(t2 * Math.PI) * wid * (k % 2 ? 1 : 0.86); g.lineTo(ww, -len * t2 + len * 0.04); } for (let k = n; k >= 1; k--) { const t2 = k / n, ww = Math.sin(t2 * Math.PI) * wid * (k % 2 ? 1 : 0.86); g.lineTo(-ww, -len * t2 + len * 0.04); } }
+        else { g.quadraticCurveTo(wid * 1.2, -len * 0.45, 0, -len); g.quadraticCurveTo(-wid * 1.2, -len * 0.45, 0, 0); }
+        g.closePath(); g.fillStyle = col; g.fill();
+        g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 0.8; g.stroke();
+        g.strokeStyle = vein; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -len * 0.92); g.stroke();
+        g.restore();
+      };
+      const shade = (on) => { if (on) { g.shadowColor = 'rgba(30,12,0,.45)'; g.shadowBlur = 5; g.shadowOffsetY = 2; } else { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0; } };
+      // 아래쪽 어둡게 (가짜 AO): 이미 그린 픽셀에만
+      const darkBottom = (from = 120, a = 0.6) => { g.save(); g.globalCompositeOperation = 'source-atop'; const gr = g.createLinearGradient(0, from, 0, 256); gr.addColorStop(0, 'rgba(8,14,4,0)'); gr.addColorStop(1, `rgba(8,14,4,${a})`); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); g.restore(); };
+      // ---- 금잔화 (위에서 본 모습): 겹겹이 주름진 꽃잎 ----
+      const marigold = (cx, cy, Rr, hue, lit, pet = 1) => {
+        const rings = [[24, 0.5, 0.44], [21, 0.47, 0.36], [18, 0.43, 0.28], [14, 0.38, 0.19], [10, 0.3, 0.1]];
+        rings.forEach(([n, ln, d], ri) => { shade(ri > 0); const nn = Math.round(n * pet);
+          for (let k = 0; k < nn; k++) { const a = (k / nn) * Math.PI * 2 + ri * 0.37 + rr(-0.12, 0.12); g.save(); g.translate(cx + Math.cos(a) * d * Rr, cy + Math.sin(a) * d * Rr); g.rotate(a + Math.PI / 2 + rr(-0.25, 0.25));
+            const L = ln * Rr * rr(0.85, 1.1), Wd = L * rr(0.42, 0.55), l0 = lit - 16 + ri * 2, l1 = lit + 4 + ri * 3 + rr(-3, 3);
+            petal(L, Wd, hsl(hue - 6, 95, l0), hsl(hue + 4, 100, Math.min(72, l1)), hsl(hue - 10, 90, l0 - 8, 0.6), 1); g.restore(); } });
+        shade(false); g.fillStyle = hsl(hue - 8, 90, lit - 22); g.beginPath(); g.arc(cx, cy, Rr * 0.09, 0, 7); g.fill();
+        for (let k = 0; k < 14; k++) { const a = R() * 6.28, d = R() * Rr * 0.08; g.fillStyle = hsl(hue + 8, 100, lit + 6); g.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2, 2); }
+      };
+      // ---- 장미 (위에서): 바깥 넓은 꽃잎 → 안쪽 소용돌이 ----
+      const rose = (cx, cy, Rr, base, edge, rim) => {
+        const rings = [[5, 0.98, 0.86, 0], [5, 0.8, 0.8, 0.63], [5, 0.62, 0.78, 0.2], [4, 0.46, 0.75, 0.9], [4, 0.32, 0.72, 0.4]];
+        rings.forEach(([n, ln, wr, off], ri) => { shade(true);
+          for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2 + off + rr(-0.1, 0.1); g.save(); g.translate(cx + Math.cos(a) * Rr * 0.05, cy + Math.sin(a) * Rr * 0.05); g.rotate(a + Math.PI / 2);
+            const L = ln * Rr, Wd = L * wr;
+            g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(Wd, -L * 0.15, Wd * 0.95, -L * 0.98, 0, -L); g.bezierCurveTo(-Wd * 0.95, -L * 0.98, -Wd, -L * 0.15, 0, 0); g.closePath();
+            const gr = g.createLinearGradient(0, 0, 0, -L); gr.addColorStop(0, base); gr.addColorStop(0.75, edge); gr.addColorStop(1, rim); g.fillStyle = gr; g.fill();
+            g.strokeStyle = 'rgba(40,0,10,.3)'; g.lineWidth = 1; g.stroke(); g.restore(); } });
+        shade(false); g.strokeStyle = 'rgba(50,0,10,.55)'; g.lineWidth = 2;
+        for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(cx + rr(-2, 2), cy + rr(-2, 2), Rr * (0.06 + k * 0.05), k * 1.3, k * 1.3 + 3.6); g.stroke(); }
+      };
+      const jasFlower = (cx, cy, Rr, rot) => { shade(true);
+        for (let k = 0; k < 5; k++) { g.save(); g.translate(cx, cy); g.rotate(rot + (k / 5) * Math.PI * 2); petal(Rr, Rr * 0.36, '#f3f1e2', '#ffffff', 'rgba(150,140,110,.45)'); g.restore(); }
+        shade(false); g.fillStyle = '#d9d36a'; g.beginPath(); g.arc(cx, cy, Rr * 0.14, 0, 7); g.fill(); };
+      const bract = (cx, cy, Rr, rot, h0) => { shade(true);
+        for (let k = 0; k < 3; k++) { g.save(); g.translate(cx, cy); g.rotate(rot + (k / 3) * Math.PI * 2);
+          const L = Rr, Wd = Rr * 0.82; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(Wd, -L * 0.1, Wd * 1.05, -L * 0.9, Wd * 0.2, -L); g.quadraticCurveTo(0, -L * 0.9, -Wd * 0.2, -L); g.bezierCurveTo(-Wd * 1.05, -L * 0.9, -Wd, -L * 0.1, 0, 0); g.closePath();
+          const gr = g.createLinearGradient(0, 0, 0, -L); gr.addColorStop(0, hsl(h0, 62, 30)); gr.addColorStop(1, hsl(h0 + 4, 70, 52)); g.fillStyle = gr; g.fill(); g.strokeStyle = hsl(h0, 60, 28, 0.5); g.lineWidth = 1; g.stroke();
+          g.strokeStyle = hsl(h0, 70, 30, 0.45); g.lineWidth = 0.8; for (const s of [-0.4, 0, 0.4]) { g.beginPath(); g.moveTo(0, -2); g.quadraticCurveTo(s * Wd * 0.6, -L * 0.5, s * Wd * 0.7, -L * 0.85); g.stroke(); } g.restore(); }
+        shade(false); g.fillStyle = '#f6f2dc'; for (let k = 0; k < 3; k++) { const a = rot + k * 2.1 + 1; g.beginPath(); g.arc(cx + Math.cos(a) * Rr * 0.12, cy + Math.sin(a) * Rr * 0.12, Rr * 0.07, 0, 7); g.fill(); } };
+      // 깃꼴 잎 (금잔화 잎): 잎줄기 + 좁은 작은 잎 쌍
+      const pinnate = (x, y, ang, len, col, col2) => { g.save(); g.translate(x, y); g.rotate(ang); g.strokeStyle = col; g.lineWidth = 2.2; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(len * 0.12, -len * 0.5, 0, -len); g.stroke();
+        for (let k = 2; k < 11; k++) { const t2 = k / 11, yy = -len * t2, xx = Math.sin(t2 * Math.PI) * len * 0.06, s = 1 - t2 * 0.5; for (const sd of [-1, 1]) { g.save(); g.translate(xx, yy); g.rotate(sd * 0.95); g.beginPath(); g.ellipse(0, -9 * s, 2.6 * s, 10 * s, 0, 0, 7); g.fillStyle = (k + sd) % 3 ? col : col2; g.fill(); g.restore(); } }
+        g.restore(); };
+      const bloomsSmall = (fn, n, y0, y1) => { for (let k = 0; k < n; k++) fn(rr(40, 216), rr(y0, y1)); };
+
+      // (0,0) 금잔화 주황 · (1,0) 금잔화 노랑 · (2,0) 장미 빨강 · (3,0) 장미 분홍
+      at(0, 0, () => marigold(128, 128, 118, 26, 50));
+      at(1, 0, () => marigold(128, 128, 118, 44, 54));
+      at(2, 0, () => rose(128, 128, 116, '#5c0710', '#b8162a', '#e8566a'));
+      at(3, 0, () => rose(128, 128, 116, '#a3365a', '#ec8fac', '#fde0e8'));
+      // (0,1) 재스민 송이 (꽃 6 + 봉오리 + 잎)
+      at(0, 1, () => { for (let k = 0; k < 4; k++) leaf(128 + rr(-60, 60), 128 + rr(-40, 60), rr(0, 6.28), rr(50, 70), 16, hsl(100, 45, rr(24, 32)));
+        for (let k = 0; k < 4; k++) { g.save(); g.translate(128 + rr(-70, 70), 128 + rr(-70, 70)); g.rotate(rr(0, 6.28)); g.fillStyle = '#f2dfe2'; g.beginPath(); g.ellipse(0, 0, 6, 16, 0, 0, 7); g.fill(); g.restore(); }
+        for (const [x, y, r2] of [[128, 128, 46], [70, 86, 38], [186, 84, 38], [76, 180, 38], [182, 178, 40], [128, 50, 32], [128, 210, 32]]) jasFlower(x + rr(-6, 6), y + rr(-6, 6), r2, rr(0, 6.28)); });
+      // (1,1) 부겐빌레아 꽃 묶음 (포엽 3장씩)
+      at(1, 1, () => { for (let k = 0; k < 5; k++) leaf(128 + rr(-60, 60), 128 + rr(-60, 60), rr(0, 6.28), rr(50, 70), 22, hsl(100, 40, rr(24, 32)));
+        for (const [x, y, r2] of [[128, 128, 56], [66, 80, 44], [190, 76, 44], [70, 186, 46], [188, 184, 46]]) bract(x + rr(-6, 6), y + rr(-6, 6), r2, rr(0, 6.28), 318 + rr(-8, 8)); });
+      // (2,1) 칸나 꽃대 (옆에서): 줄기 + 위쪽 너풀거리는 큰 꽃잎
+      at(2, 1, () => { g.strokeStyle = '#3f6a26'; g.lineWidth = 9; g.beginPath(); g.moveTo(128, 256); g.quadraticCurveTo(122, 180, 128, 120); g.stroke();
+        for (const [a, L, W2, l] of [[-2.6, 92, 40, 44], [-0.55, 96, 42, 46], [-1.95, 104, 46, 48], [-1.15, 106, 46, 50], [-1.57, 112, 44, 52], [-3.0, 70, 30, 38], [-0.15, 72, 30, 38]]) { g.save(); g.translate(128 + rr(-4, 4), 118); g.rotate(a + Math.PI / 2 + rr(-0.1, 0.1)); shade(true);
+          g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(W2, -L * 0.25, W2 * 0.7, -L * 0.8, rr(-6, 6), -L); g.bezierCurveTo(-W2 * 0.8, -L * 0.85, -W2 * 0.9, -L * 0.3, 0, 0); g.closePath();
+          const gr = g.createLinearGradient(0, 0, 0, -L); gr.addColorStop(0, hsl(4, 85, l - 14)); gr.addColorStop(0.7, hsl(6, 90, l)); gr.addColorStop(1, hsl(14, 95, l + 8)); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(80,0,0,.35)'; g.lineWidth = 1; g.stroke(); g.restore(); }
+        shade(false); for (let k = 0; k < 3; k++) { g.fillStyle = hsl(8, 70, 30); g.beginPath(); g.ellipse(128 + rr(-8, 8), 60 - k * 14, 6, 12, rr(-0.3, 0.3), 0, 7); g.fill(); } });
+      // (3,1) 금잔화 봉오리 (위에서): 초록 꽃받침 별 + 가운데 주황 술
+      at(3, 1, () => { shade(true); for (let k = 0; k < 7; k++) { g.save(); g.translate(128, 128); g.rotate((k / 7) * 6.28); petal(96, 34, hsl(100, 45, 22), hsl(95, 50, 40), 'rgba(0,30,0,.4)'); g.restore(); }
+        marigold(128, 128, 54, 28, 50, 0.6); });
+      // (0,2) 금잔화 잎 덩어리 (옆에서 · 꽃 몇 송이) — 멀리서는 이 카드만 남음
+      const mariFol = (hue, lit, bl) => { for (let k = 0; k < 22; k++) { const x = 128 + rr(-40, 40); pinnate(x, 256, rr(-1.15, 1.15) + (x - 128) * 0.006, rr(110, 190), hsl(hue + rr(-6, 6), 45, lit + rr(-6, 4)), hsl(hue + 6, 48, lit + 8)); }
+        darkBottom(110, 0.6); bloomsSmall((x, y) => marigold(x, y, rr(16, 20), bl, 58, 0.8), 2, 40, 90); };
+      at(0, 2, () => mariFol(108, 27, 26));
+      // (1,2) 장미 잎 덩어리: 갈색 줄기 + 톱니 잎 3~5장 겹잎 + 붉은 새잎 + 꽃 2
+      at(1, 2, () => { g.strokeStyle = '#4c4a26'; g.lineWidth = 3; const tips = [];
+        for (let k = 0; k < 9; k++) { const x0 = 128 + rr(-25, 25), a = rr(-0.9, 0.9), L = rr(150, 230), x1 = x0 + Math.sin(a) * L, y1 = 256 - Math.cos(a) * L; g.beginPath(); g.moveTo(x0, 256); g.quadraticCurveTo(x0 + Math.sin(a) * L * 0.4, 256 - L * 0.5, x1, y1); g.stroke(); tips.push([x1, y1, a]);
+          for (let q = 0; q < 4; q++) { const t2 = rr(0.35, 1), px = x0 + (x1 - x0) * t2, py = 256 + (y1 - 256) * t2; for (const sd of [-1, 0, 1]) leaf(px, py, a + sd * 0.9 + rr(-0.2, 0.2), rr(22, 32), rr(9, 12), R() < 0.12 ? hsl(355, 40, 30) : hsl(112, 42, rr(18, 30)), 'rgba(220,255,200,.25)', 1); } }
+        darkBottom(100, 0.6); for (const [x, y] of tips.slice(0, 3)) rose(x, y + 6, 18, '#5c0710', '#b8162a', '#e8566a'); });
+      // (2,2) 재스민 · 늘어지는 덩굴 (낮고 넓게)
+      at(2, 2, () => { g.lineWidth = 1.6; for (let k = 0; k < 18; k++) { const a = rr(-1.45, 1.45), L = rr(90, 140), x0 = 128 + rr(-15, 15), x1 = x0 + Math.sin(a) * L, y1 = 256 - Math.cos(a) * L * 0.75; g.strokeStyle = hsl(85, 35, 28); g.beginPath(); g.moveTo(x0, 256); g.quadraticCurveTo(x0 + Math.sin(a) * L * 0.6, 256 - L * 0.7, x1, y1); g.stroke();
+          for (let q = 0; q < 7; q++) { const t2 = rr(0.2, 1); leaf(x0 + (x1 - x0) * t2, 256 + (y1 - 256) * t2 - (1 - Math.abs(2 * t2 - 1)) * L * 0.12, rr(-2, 2), rr(14, 20), 5.5, hsl(95, 50, rr(28, 42))); } }
+        darkBottom(150, 0.55); bloomsSmall((x, y) => jasFlower(x, y, rr(7, 10), rr(0, 6)), 16, 90, 210); });
+      // (3,2) 부겐빌레아 덤불: 휘는 가지 + 하트 잎 + 자홍 포엽 많이
+      at(3, 2, () => { g.strokeStyle = '#5a4a2e'; g.lineWidth = 3; for (let k = 0; k < 10; k++) { const a = rr(-1.2, 1.2), L = rr(150, 240), x0 = 128 + rr(-20, 20), x1 = x0 + Math.sin(a) * L * 0.8, y1 = 256 - Math.cos(a) * L; g.beginPath(); g.moveTo(x0, 256); g.quadraticCurveTo(x0 + Math.sin(a) * L * 0.2, 256 - L * 0.8, x1, y1); g.stroke();
+          for (let q = 0; q < 5; q++) { const t2 = rr(0.3, 1); leaf(x0 + (x1 - x0) * t2, 256 + (y1 - 256) * t2, rr(-2.2, 2.2), rr(18, 26), 11, hsl(100, 40, rr(22, 34))); } }
+        darkBottom(120, 0.55); bloomsSmall((x, y) => bract(x, y, rr(10, 15), rr(0, 6.28), 318 + rr(-8, 8)), 10, 20, 150); });
+      // (0,3) 칸나 잎: 크고 넓은 노 모양 잎 (초록 · 구릿빛)
+      at(0, 3, () => { for (let k = 0; k < 7; k++) { const bronze = k % 3 === 2, a = rr(-0.55, 0.55), L = rr(150, 235), W2 = rr(26, 34); g.save(); g.translate(128 + rr(-18, 18), 256); g.rotate(a);
+          g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(W2 * 1.4, -L * 0.3, W2 * 1.2, -L * 0.85, 0, -L); g.bezierCurveTo(-W2 * 1.2, -L * 0.85, -W2 * 1.4, -L * 0.3, 0, 0); g.closePath();
+          const gr = g.createLinearGradient(-W2, 0, W2, 0); const hh = bronze ? 14 : 105, ss = bronze ? 35 : 45, ll = bronze ? 26 : 30; gr.addColorStop(0, hsl(hh, ss, ll - 6)); gr.addColorStop(0.5, hsl(hh, ss, ll + 6)); gr.addColorStop(1, hsl(hh, ss, ll - 4)); g.fillStyle = gr; g.fill();
+          g.strokeStyle = 'rgba(255,255,220,.3)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -L * 0.96); g.stroke();
+          g.strokeStyle = 'rgba(0,20,0,.22)'; g.lineWidth = 0.8; for (let q = 1; q < 12; q++) { const yy = -L * q / 12; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(0, yy); g.lineTo(sd * W2 * 0.95 * Math.sin((q / 12) * Math.PI), yy - 10); g.stroke(); } }
+          g.restore(); } darkBottom(120, 0.55); });
+      // (1,3) 꽃줄기 (꽃송이 아래 세로 카드)
+      at(1, 3, () => { const gr = g.createLinearGradient(100, 0, 156, 0); gr.addColorStop(0, '#2f5220'); gr.addColorStop(0.5, '#5c8a3a'); gr.addColorStop(1, '#2f5220'); g.fillStyle = gr; g.fillRect(108, 0, 40, 256);
+        leaf(128, 170, -0.9, 70, 18, hsl(105, 45, 28)); leaf(128, 95, 0.95, 64, 16, hsl(105, 45, 32)); darkBottom(60, 0.5); });
+      // (2,3) 금잔화 잎 덩어리 (밝은 연두 · 노랑 꽃)
+      at(2, 3, () => mariFol(96, 31, 44));
+      // (3,3) 시든 꽃 (갈색 · 쪼그라든 꽃잎)
+      at(3, 3, () => { const rings = [[14, 0.5, 0.36], [11, 0.42, 0.24], [8, 0.34, 0.12]]; rings.forEach(([n, ln, d], ri) => { shade(true); for (let k = 0; k < n; k++) { const a = (k / n) * 6.28 + rr(-0.3, 0.3); g.save(); g.translate(128 + Math.cos(a) * d * 110, 128 + Math.sin(a) * d * 110); g.rotate(a + Math.PI / 2 + rr(-0.5, 0.5)); petal(ln * 110 * rr(0.7, 1), 30 * rr(0.7, 1.1), hsl(22, 55, 20 + ri * 3), hsl(28, 60, 36 + ri * 4), 'rgba(40,15,0,.6)', 1); g.restore(); } }); shade(false); });
+    });
+    t.userData.r8 = 1; t.anisotropy = 4; return t;
+  }
+  // 흙 · 바크 멀칭 (알갱이 · 나무껍질 조각 · 젖은 얼룩 · 작은 돌) — 이음매 없이 반복
+  function fbSoilTex(N) {
+    const t = canvasTex(N, N, (g, w) => {
+      const R = rng(5151), s = w / 512, wrap = (fn, x, y, r) => { for (const dx of [-w, 0, w]) for (const dy of [-w, 0, w]) if (x + dx > -r && x + dx < w + r && y + dy > -r && y + dy < w + r) fn(x + dx, y + dy); };
+      g.fillStyle = '#4a3426'; g.fillRect(0, 0, w, w);
+      for (let k = 0; k < 40; k++) { const x = R() * w, y = R() * w, r = (30 + R() * 70) * s; wrap((xx, yy) => { const gr = g.createRadialGradient(xx, yy, 0, xx, yy, r); gr.addColorStop(0, R() < 0.5 ? 'rgba(25,15,8,.35)' : 'rgba(110,80,55,.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(xx - r, yy - r, r * 2, r * 2); }, x, y, r); }
+      for (let k = 0; k < 9000 * s * s; k++) { const v = R(); g.fillStyle = v < 0.4 ? '#2c1d13' : v < 0.75 ? '#5d4332' : v < 0.93 ? '#7a5c44' : '#8f7a62'; const z = (0.8 + R() * 1.8) * s; g.fillRect(R() * w, R() * w, z, z); }
+      for (let k = 0; k < 420 * s * s; k++) { const x = R() * w, y = R() * w, L = (6 + R() * 16) * s, W2 = (2.5 + R() * 5) * s, a = R() * 6.28, c = R(); const col = c < 0.4 ? '#6b3f26' : c < 0.75 ? '#835030' : '#4a2c1a';
+        wrap((xx, yy) => { g.save(); g.translate(xx, yy); g.rotate(a); g.beginPath(); g.moveTo(-L / 2, -W2 / 2 + R() * 1.5); g.lineTo(L / 2 - R() * 3, -W2 / 2); g.lineTo(L / 2, W2 / 2 - R() * 1.5); g.lineTo(-L / 2 + R() * 3, W2 / 2); g.closePath(); g.fillStyle = 'rgba(15,8,4,.55)'; g.save(); g.translate(1.2 * s, 1.4 * s); g.fill(); g.restore(); g.fillStyle = col; g.fill();
+          g.strokeStyle = 'rgba(200,150,110,.22)'; g.lineWidth = 0.8 * s; g.beginPath(); g.moveTo(-L / 2 + 1, -W2 / 4); g.lineTo(L / 2 - 2, -W2 / 4); g.stroke(); g.restore(); }, x, y, L); }
+      for (let k = 0; k < 50 * s * s; k++) { const x = R() * w, y = R() * w, r = (1.5 + R() * 3) * s; wrap((xx, yy) => { g.fillStyle = 'rgba(20,10,5,.5)'; g.beginPath(); g.arc(xx + s, yy + s, r, 0, 7); g.fill(); g.fillStyle = R() < 0.5 ? '#9c8f7c' : '#b8a98f'; g.beginPath(); g.arc(xx, yy, r, 0, 7); g.fill(); }, x, y, r); }
+      g.strokeStyle = 'rgba(30,18,10,.6)'; g.lineWidth = 1 * s; for (let k = 0; k < 30; k++) { const x = R() * w, y = R() * w; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (R() - 0.5) * 30 * s, y + (R() - 0.5) * 30 * s, x + (R() - 0.5) * 50 * s, y + (R() - 0.5) * 50 * s); g.stroke(); }
+    });
+    t.userData.r8 = 1; t.anisotropy = 8; return t;
+  }
+  // 카드 도형: 잎 덩어리(세로 카드 3장 + 기운 카드 1장) / 꽃송이(꽃잎 면 2겹 + 줄기 카드). 앞뒤 두 면(노멀은 위쪽으로 기울여 뒷면도 밝게) · 아래쪽 정점 어둡게(AO)
+  function fbGeo(kind) {
+    const P = [], Nn = [], U = [], Cc = [], Pt = [];
+    const quad = (o, ax, ay, w2, h2, nrm, uv0, uv1, c0, c1, part) => { // o = 아래 가운데, ax = 가로 축, ay = 세로 축
+      const v = (sx, sy) => [o[0] + ax[0] * sx * w2 + ay[0] * sy * h2, o[1] + ax[1] * sx * w2 + ay[1] * sy * h2, o[2] + ax[2] * sx * w2 + ay[2] * sy * h2];
+      const a = v(-0.5, 0), b = v(0.5, 0), c = v(0.5, 1), d = v(-0.5, 1);
+      const ua = [uv0[0], uv0[1]], ub = [uv1[0], uv0[1]], uc = [uv1[0], uv1[1]], ud = [uv0[0], uv1[1]];
+      for (const sd of [1, -1]) { const n = [nrm[0] * sd * 0.45, 1, nrm[2] * sd * 0.45], l = Math.hypot(...n); n[0] /= l; n[1] /= l; n[2] /= l;
+        const tri = sd > 0 ? [[a, ua, c0], [b, ub, c0], [c, uc, c1], [a, ua, c0], [c, uc, c1], [d, ud, c1]] : [[a, ua, c0], [c, uc, c1], [b, ub, c0], [a, ua, c0], [d, ud, c1], [c, uc, c1]];
+        for (const [p, uv, cl] of tri) { P.push(...p); Nn.push(...n); U.push(...uv); Cc.push(cl, cl, cl); Pt.push(part); } }
+    };
+    if (kind === 'clump') {
+      for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI, ax = [Math.cos(a), 0, Math.sin(a)], nr = [-Math.sin(a), 0, Math.cos(a)];
+        quad([0, 0, 0], ax, [0, 1, 0], 1, 0.5, nr, [0, 0], [1, 0.5], 0.42, 0.78, 0); quad([0, 0.5, 0], ax, [0, 1, 0], 1, 0.5, nr, [0, 0.5], [1, 1], 0.78, 1, 0); }
+      { const a = Math.PI / 6, tl = 0.95, ax = [Math.cos(a), 0, Math.sin(a)], nr = [-Math.sin(a), 0, Math.cos(a)], ay = [nr[0] * Math.sin(tl), Math.cos(tl), nr[2] * Math.sin(tl)];
+        quad([-nr[0] * 0.25, 0.12, -nr[2] * 0.25], ax, ay, 0.9, 0.95, [nr[0] * 0.5, 0, nr[2] * 0.5], [0, 0], [1, 1], 0.55, 1, 0); }
+    } else {
+      // 꽃잎 면: 위쪽(y=0) 수평 2겹 / 줄기: y -3.2 → 0
+      quad([0, 0.02, -0.5], [1, 0, 0], [0, 0, 1], 1, 1, [0, 0, 0], [0, 0], [1, 1], 1, 1, 0);
+      { const c = Math.SQRT1_2; quad([c * 0.43, -0.07, -c * 0.43], [c, 0, c], [-c, 0, c], 0.86, 0.86, [0, 0, 0], [0, 0], [1, 1], 0.72, 0.72, 0); }
+      quad([0, -3.2, 0], [1, 0, 0], [0, 1, 0], 0.42, 3.15, [0, 0, 1], [0, 0], [1, 1], 0.55, 0.9, 1);
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3));
+    geo.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); geo.setAttribute('color', new T.Float32BufferAttribute(Cc, 3)); geo.setAttribute('aPart', new T.Float32BufferAttribute(Pt, 1));
+    return geo;
+  }
+  function fbMat(map, emi, kind, far) {
+    const m = new T.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: emi, alphaTest: 0.4, alphaToCoverage: true, roughness: 0.78, metalness: 0, vertexColors: true });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uFbT = FBU; sh.uniforms.uFbFar = { value: far };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec2 aCell;\nattribute float aPart;\nuniform float uFbT;\nuniform float uFbFar;')
+        .replace('#include <uv_vertex>', '#include <uv_vertex>\n  vec2 fbC = aPart > 0.5 ? vec2(1.0, 0.0) : aCell;\n#ifdef USE_MAP\n  vMapUv = (uv * 0.992 + 0.004 + fbC) * 0.25;\n#endif\n#ifdef USE_EMISSIVEMAP\n  vEmissiveMapUv = (uv * 0.992 + 0.004 + fbC) * 0.25;\n#endif')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  { vec4 fbW = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); float ph = fbW.x * 0.71 + fbW.z * 0.53;\n' + (kind === 'head'
+          ? '    float fbF = clamp((position.y + 3.2) / 3.2, 0.0, 1.0); transformed.x += sin(uFbT * 2.1 + ph) * 0.2 * fbF; transformed.z += cos(uFbT * 1.7 + ph * 1.3) * 0.15 * fbF;\n    transformed *= clamp((uFbFar - distance(fbW.xyz, cameraPosition)) / 5.0, 0.0, 1.0); }'
+          : '    float fbF = max(position.y, 0.0); fbF *= fbF; transformed.x += sin(uFbT * 1.6 + ph) * 0.045 * fbF; transformed.z += cos(uFbT * 1.25 + ph * 1.2) * 0.035 * fbF; }'));
+    };
+    m.customProgramCacheKey = () => 'fb8-' + kind;
+    return m;
+  }
   function flowersBuild() {
     if (!FLOWERS.length) return;
-    let n = 0; for (const f of FLOWERS) n += f[3];
-    const g = new T.IcosahedronGeometry(0.11, 0), base = new T.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-    const fm = new T.InstancedMesh(g, new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, emissive: 0x3a1800, emissiveIntensity: 0.35 }), n);
-    const bm = new T.InstancedMesh(base, new T.MeshStandardMaterial({ color: 0x3e5a26, roughness: 0.95 }), FLOWERS.length);
-    const m4 = new T.Matrix4(), c = new T.Color(); let i = 0;
-    FLOWERS.forEach(([x, z, r, cnt, h], j) => {
-      m4.makeScale(r, h * 0.55, r); m4.setPosition(x, 0, z); bm.setMatrixAt(j, m4);
-      for (let k = 0; k < cnt; k++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * r * 0.92, yy = Math.sqrt(Math.max(0, 1 - (d / r) ** 2)) * h * 0.55; m4.makeTranslation(x + Math.cos(a) * d, yy + 0.04, z + Math.sin(a) * d); fm.setMatrixAt(i, m4); fm.setColorAt(i, c.setHex(rnd() < 0.55 ? 0xf08a12 : rnd() < 0.7 ? 0xf6c21a : 0xd8402a)); i++; }
+    const LOW = R8LOW, atlas = fbAtlasTex(LOW ? 512 : 1024), soilT = fbSoilTex(LOW ? 256 : 512);
+    // 종류: leaf = 잎 카드 칸들 [col,row] · h/w = 덩어리 키 · 폭 (m) · dens = 심는 비율 · heads = 꽃송이 수 · head = 꽃 칸 · hs = 꽃 지름 · hy = 꽃 높이(덩어리 키 비) · trail = 가장자리에서 밖으로 늘어짐
+    const SP = {
+      mariO: { leaf: [[0, 2], [0, 2], [2, 3]], h: [0.24, 0.34], w: [0.3, 0.4], dens: 1, heads: [1, 2], head: [[0, 0], [0, 0], [0, 0], [1, 0]], hs: [0.07, 0.095], hy: [0.82, 1.06], fade: 1 },
+      mariY: { leaf: [[2, 3], [2, 3], [0, 2]], h: [0.24, 0.32], w: [0.3, 0.4], dens: 1, heads: [1, 2], head: [[1, 0], [1, 0], [1, 0], [0, 0]], hs: [0.07, 0.095], hy: [0.82, 1.06], fade: 1 },
+      roseR: { leaf: [[1, 2]], h: [0.46, 0.64], w: [0.42, 0.56], dens: 0.5, heads: [1, 2], head: [[2, 0]], hs: [0.085, 0.115], hy: [0.78, 1.04], fade: 1 },
+      roseP: { leaf: [[1, 2]], h: [0.46, 0.62], w: [0.42, 0.56], dens: 0.5, heads: [1, 2], head: [[3, 0]], hs: [0.085, 0.115], hy: [0.78, 1.04], fade: 1 },
+      jas: { leaf: [[2, 2]], h: [0.2, 0.3], w: [0.42, 0.58], dens: 0.75, heads: [0, 1], head: [[0, 1]], hs: [0.12, 0.16], hy: [0.6, 0.95], trail: 1 },
+      boug: { leaf: [[3, 2]], h: [0.7, 0.95], w: [0.66, 0.9], dens: 0.32, heads: [0, 2], head: [[1, 1]], hs: [0.15, 0.2], hy: [0.45, 1.0], side: 1 },
+      canna: { leaf: [[0, 3]], h: [0.95, 1.25], w: [0.5, 0.66], dens: 0.38, heads: [0, 0], spike: [2, 1] },
+    };
+    const BIG = [[[0.3, 'canna'], [0.66, 'roseR'], [0.86, 'mariO'], [1, 'jas']], [[0.3, 'boug'], [0.62, ['mariY', 'roseP']], [0.86, 'mariO'], [1, 'jas']],
+      [[0.28, 'canna'], [0.62, 'roseP'], [0.86, 'mariY'], [1, 'jas']], [[0.32, 'boug'], [0.66, ['roseR', 'mariY']], [0.88, 'mariO'], [1, 'jas']]];
+    const GRAND = [[[0.3, 'canna'], [0.6, 'boug'], [0.84, 'roseP'], [1, 'mariO']], [[0.32, 'boug'], [0.64, 'roseR'], [0.86, 'mariY'], [1, 'jas']]];
+    const SMALL = [[[0.5, 'roseR'], [0.84, ['mariO', 'mariY']], [1, 'jas']], [[0.55, 'mariY'], [0.84, 'mariO'], [1, 'jas']], [[0.5, 'roseP'], [1, ['mariO', 'jas']]], [[0.55, 'boug'], [1, 'mariO']]];
+    const ISLE = [[[0.6, 'mariO'], [1, 'jas']], [[0.6, 'mariY'], [1, 'jas']]];
+    const POT = [[[0.55, 'mariO'], [1, 'jas']], [[0.55, 'mariY'], [1, 'jas']]];
+    const CL = [], HD = []; // [x,y,z, qx,qy,qz,qw, sx,sy,sz, col,row, r,g,b]
+    const curbG = [], soilP = [], soilN = [], soilU = [];
+    const q = new T.Quaternion(), qy = new T.Quaternion(), qt = new T.Quaternion(), v = new T.Vector3(), up = new T.Vector3(0, 1, 0), ax = new T.Vector3();
+    const TONES = [[1, 1, 1], [0.86, 0.95, 0.8], [1.08, 1.06, 0.9]];
+    const OCT = Math.PI / 8, CH = 0.13, CW = 0.14;
+    let nBeds = 0; const kinds = {};
+    FLOWERS.forEach(([x, z, r, , , kind0, y00], j) => {
+      const R = rng(9100 + j * 7), rr = (a, b) => a + R() * (b - a), pick = (a) => a[Math.floor(R() * a.length) % a.length];
+      const kind = kind0 || (r >= 2.2 ? 'big' : r >= 1.8 ? 'grand' : 'small'), pot = kind === 'pot', y0 = y00 || 0;
+      kinds[kind] = (kinds[kind] || 0) + 1; nBeds++;
+      const zones = (pot ? POT : kind === 'island' ? ISLE : kind === 'big' ? BIG : kind === 'grand' ? GRAND : SMALL)[j % (pot || kind === 'island' ? 2 : kind === 'grand' ? 2 : 4)];
+      const rIn = pot ? 0.5 : r - CW, top = pot ? y0 + 0.004 : y0 + 0.07, dome = pot ? 0.045 : 0.035;
+      // 테두리: 붉은 사암 팔각 고리 (모서리 살짝 깎음)
+      if (!pot) { const ro = (r - 0.012) / Math.cos(OCT), ri = (rIn) / Math.cos(OCT), sh = new T.Shape(), hole = new T.Path();
+        for (let k = 0; k < 8; k++) { const a = OCT + (k * Math.PI) / 4; (k ? sh.lineTo.bind(sh) : sh.moveTo.bind(sh))(Math.cos(a) * ro, Math.sin(a) * ro); } sh.closePath();
+        for (let k = 0; k < 8; k++) { const a = OCT + (k * Math.PI) / 4; (k ? hole.lineTo.bind(hole) : hole.moveTo.bind(hole))(Math.cos(a) * ri, Math.sin(a) * ri); } hole.closePath(); sh.holes.push(hole);
+        const eg = new T.ExtrudeGeometry(sh, { depth: CH - 0.024, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1, steps: 1 });
+        eg.rotateX(-Math.PI / 2); eg.translate(x, y0 - 0.012, z); curbG.push(eg.index ? eg.toNonIndexed() : eg); }
+      // 흙: 가운데 살짝 볼록한 팔각(화분은 둥근) 판 · uv = 월드 좌표
+      { const seg = pot ? 16 : 8, rad = pot ? rIn : rIn / Math.cos(OCT) + 0.004, off = pot ? 0 : OCT, rings = [[0, dome], [0.55, dome * 0.72], [1, 0]];
+        const ptAt = (ri, k) => { const a = off + (k * Math.PI * 2) / seg, f = rings[ri][0] * rad; return [x + Math.cos(a) * f, top + rings[ri][1], z + Math.sin(a) * f]; };
+        for (let ri = 0; ri < 2; ri++) for (let k = 0; k < seg; k++) { const a = ptAt(ri, k), b = ptAt(ri, k + 1), c = ptAt(ri + 1, k + 1), d = ptAt(ri + 1, k);
+          for (const p of ri === 0 ? [a, c, d] : [a, c, d, a, b, c]) { soilP.push(...p); soilN.push(0, 1, 0); soilU.push(p[0] * 0.55, p[2] * 0.55); } } }
+      const soilY = (rho) => top + dome * (rho < 0.55 ? 1 - (rho / 0.55) * 0.28 : 0.72 * (1 - (rho - 0.55) / 0.45));
+      // 심기: 엇갈린 격자 → 영역(가운데 키 큰 것 · 가장자리 낮은 것) → 같은 종끼리 무리
+      const st = (LOW ? 0.27 : 0.19) * (pot ? 0.85 : 1), lim = rIn - 0.03, ph = R() * 6.28;
+      for (let gx = -lim; gx <= lim; gx += st) for (let gz = -lim; gz <= lim; gz += st) {
+        const px = gx + (R() - 0.5) * st * 0.95, pz = gz + (R() - 0.5) * st * 0.95;
+        const d = pot ? Math.hypot(px, pz) : Math.max(Math.abs(px), Math.abs(pz), Math.abs(px + pz) * Math.SQRT1_2, Math.abs(px - pz) * Math.SQRT1_2);
+        if (d > lim) continue;
+        const th = Math.atan2(pz, px), rho = d / rIn, rn = rho + Math.sin(th * 3 + ph) * 0.05 + (R() - 0.5) * 0.06;
+        let zi = zones.findIndex((zz) => rn <= zz[0]); if (zi < 0) zi = zones.length - 1;
+        let key = zones[zi][1]; if (Array.isArray(key)) key = key[Math.floor(((th + Math.PI + Math.sin(rho * 5 + ph) * 0.5) / (Math.PI * 2)) * key.length * 2 + 8) % key.length];
+        const sp = SP[key]; if (R() > sp.dens) continue;
+        const w = rr(...sp.w), h = rr(...sp.h), cy = soilY(rho) - 0.02, cell = pick(sp.leaf), tone = pick(TONES), tv = rr(0.86, 1.08);
+        qy.setFromAxisAngle(up, R() * 6.28);
+        const edge = sp.trail && rho > 0.72;
+        let tilt = edge ? rr(0.4, 0.68) * (pot ? 1.7 : 1) : rr(0, 0.12), tdir = edge ? th : R() * 6.28;
+        ax.set(Math.sin(tdir), 0, -Math.cos(tdir)); qt.setFromAxisAngle(ax, tilt); q.copy(qt).multiply(qy);
+        let bx = x + px, bz = z + pz;
+        { const ext = w * 0.45 + (edge ? h * Math.sin(tilt) : 0), allow = pot ? 0.74 : r - 0.015, over = d + ext - allow; // 길 위로 넘어오지 않게 안쪽으로 당김
+          if (over > 0) { if (over > d * 0.9) continue; bx -= Math.cos(th) * over; bz -= Math.sin(th) * over; } }
+        CL.push([bx, cy, bz, q.x, q.y, q.z, q.w, w, h, w, cell[0], cell[1], tone[0] * tv, tone[1] * tv, tone[2] * tv]);
+        if (sp.spike) { const ns = R() < 0.65 ? 1 : 2; for (let k = 0; k < ns; k++) { const sx = rr(-0.12, 0.12) * w, sz = rr(-0.12, 0.12) * w, s2 = rr(0.9, 1.15); qy.setFromAxisAngle(up, R() * 6.28);
+          CL.push([bx + sx, cy + h * rr(0.62, 0.78), bz + sz, qy.x, qy.y, qy.z, qy.w, 0.26 * s2, 0.42 * s2, 0.26 * s2, sp.spike[0], sp.spike[1], 1, R() < 0.4 ? 1.35 : 1, 1]); } }
+        const nh = sp.head ? Math.floor(rr(sp.heads[0], sp.heads[1] + 0.999)) : 0;
+        for (let k = 0; k < nh; k++) {
+          const a = R() * 6.28, dd = Math.sqrt(R()) * w * (sp.side ? 0.42 : 0.3), hy = rr(...sp.hy);
+          v.set(Math.cos(a) * dd, h * hy, Math.sin(a) * dd).applyQuaternion(qt);
+          let cellH = pick(sp.head), size = rr(...sp.hs), yo = 0;
+          if (sp.fade) { const u = R(); if (u < 0.09) { cellH = [3, 1]; size *= 0.62; yo = -0.03; } else if (u < 0.15) { cellH = [3, 3]; size *= 0.9; yo = -h * 0.12; } }
+          const ht = sp.side ? rr(0.3, 1.25) : rr(0, 0.42), hd = sp.side ? a : R() * 6.28;
+          ax.set(Math.sin(hd), 0, -Math.cos(hd)); const qh = new T.Quaternion().setFromAxisAngle(ax, ht).multiply(new T.Quaternion().setFromAxisAngle(up, R() * 6.28));
+          const g2 = rr(0.9, 1.1);
+          HD.push([bx + v.x, cy + v.y + yo, bz + v.z, qh.x, qh.y, qh.z, qh.w, size, size, size, cellH[0], cellH[1], g2, g2, g2]);
+        }
+      }
     });
-    fm.name = 't8-marigolds'; bm.name = 't8-flowerbeds'; bm.receiveShadow = true; scene.add(fm, bm);
+    const mk = (geo, arr, mat, name) => {
+      const im = new T.InstancedMesh(geo, mat, arr.length), cellA = new Float32Array(arr.length * 2), m4 = new T.Matrix4(), p = new T.Vector3(), qq = new T.Quaternion(), s = new T.Vector3(), c = new T.Color();
+      arr.forEach((a, i) => { m4.compose(p.set(a[0], a[1], a[2]), qq.set(a[3], a[4], a[5], a[6]), s.set(a[7], a[8], a[9])); im.setMatrixAt(i, m4); cellA[i * 2] = a[10]; cellA[i * 2 + 1] = 3 - a[11]; im.setColorAt(i, c.setRGB(a[12], a[13], a[14])); });
+      geo.setAttribute('aCell', new T.InstancedBufferAttribute(cellA, 2));
+      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.name = name; im.castShadow = false; im.receiveShadow = true; im.computeBoundingSphere?.();
+      im.onBeforeRender = () => { FBU.value = performance.now() * 0.001; };
+      scene.add(im); return im;
+    };
+    mk(fbGeo('clump'), CL, fbMat(atlas, 0.06, 'clump', 0), 't8-flowerbed-plants');
+    mk(fbGeo('head'), HD, fbMat(atlas, 0.08, 'head', LOW ? 18 : 30), 't8-flowerbed-blooms');
+    if (curbG.length) { let n = 0; for (const g of curbG) n += g.attributes.position.count; const Pp = new Float32Array(n * 3), Nq = new Float32Array(n * 3), Uq = new Float32Array(n * 2); let o = 0;
+      for (const g of curbG) { Pp.set(g.attributes.position.array, o * 3); Nq.set(g.attributes.normal.array, o * 3); Uq.set(g.attributes.uv.array, o * 2); o += g.attributes.position.count; g.dispose(); }
+      const cg = new T.BufferGeometry(); cg.setAttribute('position', new T.BufferAttribute(Pp, 3)); cg.setAttribute('normal', new T.BufferAttribute(Nq, 3)); cg.setAttribute('uv', new T.BufferAttribute(Uq, 2));
+      const cm = new T.Mesh(cg, M.sand); cm.name = 't8-flowerbed-curbs'; cm.receiveShadow = true; cm.castShadow = false; scene.add(cm); }
+    { const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(soilP, 3)); sg.setAttribute('normal', new T.Float32BufferAttribute(soilN, 3)); sg.setAttribute('uv', new T.Float32BufferAttribute(soilU, 2));
+      const sm = new T.Mesh(sg, new T.MeshStandardMaterial({ map: soilT, bumpMap: soilT, bumpScale: 1.2, roughness: 0.97, metalness: 0, color: 0xd8ccc0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+      sm.name = 't8-flowerbed-soil'; sm.receiveShadow = true; scene.add(sm); }
+    LAY.fb = { beds: nBeds, kinds, plants: CL.length, blooms: HD.length, atlas: LOW ? 512 : 1024 };
   }
   // ---------- 성벽 밖: 들판 · 먼 언덕 (노을 안개 속 실루엣) ----------
   function farBuild() {
