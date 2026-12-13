@@ -14,7 +14,10 @@ export function integrateMasatoEdges(mesh,items,paving,layout){
   const outward=poly.map((a,i)=>{const b=poly[(i+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);return[dz/length,-dx/length];});
   const outer=poly.map((v,i)=>{const a=outward[(i+n-1)%n],b=outward[i],x=a[0]+b[0],z=a[1]+b[1],length=Math.hypot(x,z),nx=x/length,nz=z/length,reach=Math.min(.32,width/Math.max(.5,nx*b[0]+nz*b[1]));return[v[0]+nx*reach,v[1]+nz*reach];});
   for(let i=0;i<n;i++){const j=(i+1)%n,a=poly[i],b=poly[j],normal=outward[i],mx=item.x+(a[0]+b[0])/2,mz=item.z+(a[1]+b[1])/2;if(pavingAt(mx+normal[0]*.045,mz+normal[1]*.045)||protect(mx,mz)||protect(mx+normal[0]*width,mz+normal[1]*width))continue;
-   if([a,b,outer[i],outer[j]].some(v=>protect(item.x+v[0],item.z+v[1])))continue;const ai=add(item.x+a[0]+normal[0]*.002,top,item.z+a[1]+normal[1]*.002),bi=add(item.x+b[0]+normal[0]*.002,top,item.z+b[1]+normal[1]*.002),ao=add(item.x+outer[i][0],MASATO.height-.001,item.z+outer[i][1]),bo=add(item.x+outer[j][0],MASATO.height-.001,item.z+outer[j][1]);indices.push(ai,bi,ao,bi,bo,ao);edges++;
+   if([a,b,outer[i],outer[j]].some(v=>protect(item.x+v[0],item.z+v[1])))continue;
+   // 2026-12-14 마감: 판석 사이 줄눈(2.8cm)이 길 가장자리에서 흙 어깨 사이 검은 실금으로 보이던 것 → 어깨 띠를 변 방향으로 조금씩 늘려 이웃 판석 어깨와 겹치게(같은 재질·같은 UV라 겹쳐도 티 안 남)
+   const el=Math.hypot(b[0]-a[0],b[1]-a[1]),ex=(b[0]-a[0])/el,ez=(b[1]-a[1])/el,ji=.018,jo=.04;
+   const ai=add(item.x+a[0]-ex*ji+normal[0]*.002,top,item.z+a[1]-ez*ji+normal[1]*.002),bi=add(item.x+b[0]+ex*ji+normal[0]*.002,top,item.z+b[1]+ez*ji+normal[1]*.002),ao=add(item.x+outer[i][0]-ex*jo,MASATO.height-.001,item.z+outer[i][1]-ez*jo),bo=add(item.x+outer[j][0]+ex*jo,MASATO.height-.001,item.z+outer[j][1]+ez*jo);indices.push(ai,bi,ao,bi,bo,ao);edges++;
   }
  }
  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();mesh.geometry=geometry;old.dispose();mesh.userData.earthShoulder={edges,width,upperY:top,extraTriangles:edges*2,affectsMovement:false};return mesh.userData.earthShoulder;
