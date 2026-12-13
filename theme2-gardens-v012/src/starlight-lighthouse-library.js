@@ -9,15 +9,16 @@
 
 import { josa } from './ko-josa.js?v=20261212k3';
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
+import { makeBedKit } from './flowerbed-kit.js'; // 2026-12-14 화단 실사화 공통 키트
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261213i6';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261213d6';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261213pf7';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261213r7';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261213r7';
-import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261213s33'; // 테마7 싱가포르 명소 정원 (2026-12-13)
-import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261213i8'; // 테마8 인도 명소 정원 (2026-12-13)
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261214d7';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261214pf8';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261214r8';
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261214r8';
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261214s34'; // 테마7 싱가포르 명소 정원 (2026-12-13)
+import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261214i9'; // 테마8 인도 명소 정원 (2026-12-13)
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
 // 자리 등록 항목만 보이게 (2026-12-13 태현님 요청, 1층 ~ 테마7 공통). 화면이 닫히면 그대로 돌아옴.
@@ -440,7 +441,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   installExtraI18n(); // 언어를 바꾸면 2층·엘리베이터·결제 등 나중에 추가된 화면 글자도 함께 번역
   let built = false;
   let active = false;
-  let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, seaU = null, seaMat = null, modelReady = false, sunShadow = null;
+  let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, seaU = null, bedKitT2 = null, seaMat = null, modelReady = false, sunShadow = null;
   let prevShadow = null, shadowFrame = 0;
   let ferris = null; // 대관람차 (천천히 회전, 곤돌라는 늘 똑바로)
   let modelRoot = null, sunParts = []; // 클릭 가림 검사용 모델 / Blender로 만든 노을 해
@@ -1076,6 +1077,21 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       }
       out.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(patchHole); });
       modelRoot = out;
+      // 2026-12-14 화단 실사화: 잔디 위 초록 둔덕(BedGreen) + 납작한 꽃 조각 → 멀칭 흙 + 낮은 사암 테두리 + 꽃잎 보이는 꽃·잎 덩어리
+      // (위치·크기·충돌은 Blender 화단 그대로, GLB 파일은 그대로 두고 화면에서만 바꿔 그림)
+      try {
+        let bedMesh = null, grassMesh = null; const flowerMeshes = [];
+        out.traverse((o) => { const n = o.material && [].concat(o.material)[0]?.name; if (o.isInstancedMesh && n === 'BedGreen') bedMesh = o; else if (o.isMesh && !o.isInstancedMesh && n === 'Grass') grassMesh = o; else if (o.isInstancedMesh && /^Flower(White|Yellow|Pink)$/.test(n || '')) flowerMeshes.push(o); });
+        if (bedMesh) {
+          out.updateMatrixWorld(true);
+          const m4 = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(), rc = new T.Raycaster(), beds = [];
+          for (let i = 0; i < bedMesh.count; i++) { bedMesh.getMatrixAt(i, m4); m4.premultiply(bedMesh.matrixWorld); m4.decompose(p, q, s); rc.set(new T.Vector3(p.x, 6, p.z), new T.Vector3(0, -1, 0)); const h = grassMesh ? rc.intersectObject(grassMesh, false)[0] : null; beds.push({ x: p.x, y: h ? h.point.y : 0, z: p.z, rx: s.x * 0.92, rz: s.z * 0.92, yaw: new T.Euler().setFromQuaternion(q, 'YXZ').y, seed: i + 1 }); }
+          bedMesh.visible = false;
+          for (const f of flowerMeshes) { let ch = false; for (let i = 0; i < f.count; i++) { f.getMatrixAt(i, m4); p.setFromMatrixPosition(m4).applyMatrix4(f.matrixWorld); if (p.y > 1.2) continue; for (const b of beds) { const dx = p.x - b.x, dz = p.z - b.z, c = Math.cos(b.yaw), sn = Math.sin(b.yaw), lx = dx * c - dz * sn, lz = dx * sn + dz * c; if ((lx / (b.rx * 1.15)) ** 2 + (lz / (b.rz * 1.15)) ** 2 < 1) { m4.makeScale(0, 0, 0); f.setMatrixAt(i, m4); ch = true; break; } } } if (ch) f.instanceMatrix.needsUpdate = true; }
+          bedKitT2 = makeBedKit(T, { mobile: window.innerWidth < 900 });
+          scene.add(bedKitT2.build(beds, { species: ['lavender', 'daisy', 'cosmos', 'rose', 'hydrangea'], curbColor: 0xe3cfc2, density: 15 }));
+        }
+      } catch (e) { console.warn('[theme2] flower beds', e); }
       if (sunHalo) sunHalo.visible = false;
       // Blender에서 만든 사실적인 노을 해 (주연 감광 원판 + 3겹 빛무리 + 가로 빛줄기), 늘 카메라를 향함, 아래쪽은 바다 뒤로 잠김
       new T.TextureLoader().load('assets/theme2/sun-v2.png', (st) => {
@@ -2891,6 +2907,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     lanternMat.opacity = 0.88 + Math.sin(t * 2.1) * 0.06;
     sunHalo.material.opacity = 0.5 + Math.sin(t * 0.7) * 0.06;
     if (seaU) seaU.uSeaT.value = t;
+    bedKitT2?.tick(t);
     if (ferris) {
       ferrisAng += dt * (ride ? (Math.PI * 2) / RIDE_TIME : 0.045);
       ferris.hide = ride ? ride.k : -1;
