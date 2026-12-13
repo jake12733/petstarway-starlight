@@ -7,6 +7,7 @@
  */
 
 import { nicheLayout, defaultNicheDecor } from './niche-layout.js';
+import { candleKit } from './candle-kit.js'; // 2026-12-14 초 실사화 공통 키트
 import { fitTripo } from './tripo-fit.js';
 import { previewLines } from './niche-controls.js';
 import { softDisc } from './bouquet.js';
@@ -880,43 +881,27 @@ export function makeNiche({ data, photo = null, assets = [], models = new Map(),
   const candleGroup = new T.Group();
   candleGroup.position.set(-0.242, 0.036, -0.078);
 
+  // 2026-12-14 초 실사화: 녹아 파인 윗면·흘러내린 촛농·그을린 심지의 왁스 초 + 눈물 모양 절차 불꽃(셰이더 깜빡임)
+  //   + 불꽃 둘레 작은 글로우 + 받침 둘레 바닥 빛 웅덩이 (예전 큰 원형 후광 스프라이트는 없앰)
+  const ck = candleKit(T);
   const saucer = new T.Mesh(
-    new T.CylinderGeometry(0.038, 0.032, 0.008, 20),
-    new T.MeshStandardMaterial({ color: 0xf5efe6, roughness: 0.3 })
+    new T.CylinderGeometry(0.038, 0.032, 0.008, 28),
+    new T.MeshStandardMaterial({ color: 0xf2ece2, roughness: 0.22, metalness: 0.0 })
   );
   saucer.position.y = 0.004;
   candleGroup.add(saucer);
+  const saucerRim = new T.Mesh(new T.TorusGeometry(0.036, 0.0022, 6, 28), saucer.material);
+  saucerRim.rotation.x = Math.PI / 2;
+  saucerRim.position.y = 0.0082;
+  candleGroup.add(saucerRim);
 
-  const waxMat = new T.MeshStandardMaterial({
-    color: 0xfff8ea,
-    emissive: 0xffd488,
-    emissiveIntensity: 0.42,
-    roughness: 0.45,
-  });
-  const wax = new T.Mesh(new T.CylinderGeometry(0.025, 0.026, 0.078, 20), waxMat);
-  wax.position.y = 0.044;
-  candleGroup.add(wax);
-
-  const wick = new T.Mesh(new T.CylinderGeometry(0.0018, 0.0018, 0.012, 6), material(0x2a1f18));
-  wick.position.y = 0.088;
-  candleGroup.add(wick);
-
-  const flameMat = new T.MeshBasicMaterial({ color: 0xfff3b8, toneMapped: false });
-  const flame = new T.Mesh(new T.ConeGeometry(0.0095, 0.028, 12), flameMat);
-  flame.position.y = 0.104;
-  candleGroup.add(flame);
-
-  const candleHaloMat = new T.SpriteMaterial({
-    map: glowTex,
-    transparent: true,
-    opacity: 0.92,
-    blending: T.AdditiveBlending,
-    depthWrite: false,
-  });
-  const candleHalo = new T.Sprite(candleHaloMat);
-  candleHalo.position.set(0, 0.095, 0);
-  candleHalo.scale.set(0.32, 0.32, 1);
-  candleGroup.add(candleHalo);
+  const waxMat = ck.patchWax(new T.MeshStandardMaterial({ color: 0xf6ead8, emissive: 0x3a2818, emissiveIntensity: 0.22, roughness: 0.5 }), { glow: 0.75, tint: 0xff9a48 });
+  const candle = ck.makeCandle({ r: 0.025, h: 0.078, seed: 7, waxMaterial: waxMat, flameH: 0.03, flameW: 0.017, glowSize: 0.075, poolR: 0.12, poolGain: 0.2, drips: 3, melt: 0.09 });
+  candle.position.y = 0.0082;
+  candle.userData.candle.body.castShadow = true;
+  candleGroup.add(candle);
+  const { flame, pool: candlePool } = candle.userData.candle;
+  if (candlePool) { candlePool.removeFromParent(); candlePool.position.set(0, 0.0012, 0); candleGroup.add(candlePool); }
 
   const candleLight = new T.PointLight(0xffcb78, 1.35, 0.95, 1.8);
   candleLight.position.set(0, 0.12, -0.02);
@@ -969,11 +954,10 @@ export function makeNiche({ data, photo = null, assets = [], models = new Map(),
 
   function update(now = performance.now()) {
     const sec = now * 0.001;
-    const flick = 0.90 + Math.sin(sec * 11.5) * 0.11 + Math.cos(sec * 17.3) * 0.05;
-    flame.scale.set(1, flick, 1);
-    candleHalo.scale.setScalar(0.30 + Math.sin(sec * 8.2) * 0.025);
-    candleHaloMat.opacity = 0.84 + Math.sin(sec * 7.1) * 0.10;
-    candleLight.intensity = 1.25 + Math.sin(sec * 9.5) * 0.16;
+    // 불꽃 모양·밝기 떨림은 셰이더(시간 하나)가 처리. 기존 촛불 라이트만 비슷한 리듬으로 살짝 떨림
+    const flick = 0.93 + 0.045 * Math.sin(sec * 9.3) + 0.03 * Math.sin(sec * 23.1) + 0.02 * Math.sin(sec * 41.0);
+    candleLight.intensity = 1.32 * flick;
+    void flame;
   }
 
   return {
