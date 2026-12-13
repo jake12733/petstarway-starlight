@@ -11,13 +11,13 @@ import { josa } from './ko-josa.js?v=20261212k3';
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
-import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261213i5';
+import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261213i6';
 import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261213d5';
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261213pf6';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261213r6';
 import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261213r6';
 import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261213s32'; // 테마7 싱가포르 명소 정원 (2026-12-13)
-import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261213i5'; // 테마8 인도 명소 정원 (2026-12-13)
+import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261213i6'; // 테마8 인도 명소 정원 (2026-12-13)
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
 // 자리 등록 항목만 보이게 (2026-12-13 태현님 요청, 1층 ~ 테마7 공통). 화면이 닫히면 그대로 돌아옴.
@@ -1614,7 +1614,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   if (/[?&]t4pay=/.test(location.search)) {
     // 2026-12-15: 휴대폰 결제창에서 취소하고 돌아와도 테마1 입구가 아니라 그 자리 앞 + 안내데스크(그 자리 선택)로 돌려보냄
     let pendSeat = ''; try { pendSeat = JSON.parse(sessionStorage.getItem('petstarway.t4.testpay') || 'null')?.seat || ''; } catch {}
-    import('./theme8-desk.js?v=20261213i5').then((m8) => m8.finishIndiaPay(notify), () => undefined).then((s8) => {
+    import('./theme8-desk.js?v=20261213i6').then((m8) => m8.finishIndiaPay(notify), () => undefined).then((s8) => {
       if (s8 !== undefined) { if (s8) backToSeatTheme(s8); else if (/^IN-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); return; } // 테마8 자리 (2026-12-13)
       return import('./theme4-desk.js?v=20261213s1').then((m) => { const seat = m.finishUsaPay(notify); if (seat) backToSeatTheme(seat); else if (/^(T3|PT|CN|JP|SG|IN)-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); });
     }).catch(() => {});
@@ -1698,7 +1698,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && inDesk.openSeat ? inDesk.openSeat(seat) : inDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (inDesk) return go();
-    import('./theme8-desk.js?v=20261213i5').then((m) => { inDesk = inDesk || m.createIndiaDesk({ garden: getIn(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme8] desk', e); guide(); });
+    import('./theme8-desk.js?v=20261213i6').then((m) => { inDesk = inDesk || m.createIndiaDesk({ garden: getIn(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme8] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마8 안내데스크 · 추억 공방 열기) · 본섭 배포 전 제거
   window.__lhIndia = () => ({ ind, desk: openInDesk, shop: () => openWorkshop() });
