@@ -8,12 +8,13 @@
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#1b1d26;font-family:"Pretendard",system-ui,sans-serif}
   canvas#c{display:block;width:100vw;height:100vh;touch-action:none}
-  #where{position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:7px 16px;border-radius:999px;background:rgba(18,25,48,.82);color:#fff3dc;font:600 14px/1.2 inherit;pointer-events:none}
+  #where{position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:7px 16px;border-radius:999px;background:rgba(18,25,48,.82);color:#fff3dc;font:600 14px/1.2 inherit;pointer-events:none;white-space:nowrap;max-width:calc(100vw - 28px);overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
   #help{position:fixed;left:14px;bottom:14px;padding:10px 14px;border-radius:12px;background:rgba(18,25,48,.78);color:#f2e8d6;font:12px/1.6 inherit;pointer-events:none}
-  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);padding:10px 18px;border-radius:12px;background:rgba(42,30,18,.9);color:#ffe9bf;font:600 13px/1.3 inherit;opacity:0;transition:opacity .3s;pointer-events:none}
+  #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:2000;width:max-content;max-width:calc(100vw - 28px);box-sizing:border-box;text-align:center;padding:10px 18px;border-radius:12px;background:rgba(42,30,18,.9);color:#ffe9bf;font:600 13px/1.3 inherit;opacity:0;transition:opacity .3s;pointer-events:none}
   #toast.on{opacity:1}
   #map{position:fixed;right:14px;top:14px;width:200px;height:200px;border-radius:12px;background:rgba(18,25,48,.78);border:1px solid rgba(255,230,190,.35)}
-  @media (max-width:700px){#map{width:110px;height:160px;top:auto;bottom:120px;right:10px}#badge{display:none}#help{font-size:11px;right:14px}}
+  #map.off,#help.off{display:none}
+  @media (max-width:700px){#map{width:110px;height:160px;top:60px;right:10px}#badge{display:none}#help{font-size:11px;right:14px}}
   #badge{position:fixed;left:14px;top:14px;padding:6px 10px;border-radius:8px;background:#f3d9a4;color:#2a2d48;font:700 12px/1.2 inherit}
 </style>
 </head>
@@ -22,11 +23,11 @@
 <div id="badge">테마 4 · 백악관 광장 · Blender 맵 + Tripo 3D</div>
 <div id="where">백악관 광장</div>
 <canvas id="map" width="400" height="400"></canvas>
-<div id="help">WASD/방향키 이동 · Shift 달리기 · 마우스 끌기 둘러보기 · 휠 확대<br>안내데스크 클릭 = 맵 전체 보기 · 자리 선택 · 1~7 순간이동 · T 위에서 보기</div>
+<div id="help">WASD/방향키 이동 · Shift 달리기 · 마우스 끌기 둘러보기 · 휠 확대<br>안내데스크 클릭 = 맵 전체 보기 · 자리 선택 · 숫자 1~9 순간이동 · T 위에서 보기</div>
 <div id="toast"></div>
 <script type="module">
 import * as T from './vendor/three.module.js';
-import { createUsaPlaza, USA, USA_SPOTS } from './src/starlight-theme4-usa.js?v=20261215pf10';
+import { createUsaPlaza, USA, USA_SPOTS } from './src/starlight-theme4-usa.js?v=20261215pf11';
 const cv = document.getElementById('c');
 const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -34,7 +35,9 @@ renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmi
 const fit = () => renderer.setSize(innerWidth, innerHeight, false); fit(); addEventListener('resize', fit);
 let yaw = 0, pitch = 0, zoom = 1, toastT = 0;
 const toast = document.getElementById('toast');
-const notify = (m) => { toast.textContent = m; toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 3200); };
+const helpEl = document.getElementById('help');
+// 알림은 조작 안내 상자 바로 위에 띄움 (예전엔 bottom 22px이라 안내 상자와 겹침, 2026-12-15)
+const notify = (m) => { const nar = innerWidth <= 760; let base = 0; for (const el of [nar && document.querySelector('.psw-desk.on'), !helpEl.classList.contains('off') && helpEl, nar && document.querySelector('#t4FacBar:not([hidden])')]) if (el) base = Math.max(base, innerHeight - el.getBoundingClientRect().top); toast.style.bottom = Math.round(base + 12) + 'px'; toast.textContent = m; toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 3200); };
 const q = new URLSearchParams(location.search);
 const usa = createUsaPlaza({ T, renderer, canvas: cv, notify, getZoom: () => zoom, getLook: () => ({ yaw, pitch }), setLook: (y, p) => { yaw = y; pitch = p; }, setWhere: (t) => { const w = document.getElementById('where'); if (w.textContent !== t) w.textContent = t; }, onFacility: (id) => (id === 'shop' ? notify('🧸 추억 공방: 장난감 만들기는 본 사이트(테마 엘리베이터 4층)에서 열려요.') : openDesk()) });
 let desk = null, deskMod = null;
@@ -45,7 +48,7 @@ usa.setActive(true);
 let ready = false;
 usa.whenReady((f) => { document.getElementById('where').textContent = '불러오는 중… ' + Math.round(f * 100) + '%'; }).then(() => { ready = true; if (q.has('spot')) usa.goSpot(q.get('spot')); if (q.get('desk') === '1') openDesk(); if (q.has('x')) { usa.player.x = +q.get('x'); usa.player.z = +q.get('z'); usa.player.y = usa.surfaceAt(usa.player.x, usa.player.z); yaw = +(q.get('yaw') || 0); pitch = +(q.get('pitch') || 0); } });
 const keys = new Set();
-addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); keys.add(k); if (k === 't') top = !top; const n = +e.key; if (n >= 1 && n <= USA_SPOTS.length) { usa.goSpot(USA_SPOTS[n - 1].id); notify('✨ ' + USA_SPOTS[n - 1].label); } });
+addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); keys.add(k); if (k === 't') top = !top; const n = +e.key; if (n >= 1 && n <= Math.min(9, USA_SPOTS.length)) { usa.goSpot(USA_SPOTS[n - 1].id); notify('✨ ' + USA_SPOTS[n - 1].label); } });
 addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 let drag = null, top = q.get('top') === '1';
 cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.setPointerCapture(e.pointerId); });
@@ -54,7 +57,25 @@ cv.addEventListener('pointerup', (e) => { if (drag && drag.moved < 6) usa.pickAt
 cv.addEventListener('wheel', (e) => { zoom = Math.max(0.65, Math.min(2.2, zoom * (e.deltaY < 0 ? 1.08 : 0.93))); e.preventDefault(); }, { passive: false });
 const mp = document.getElementById('map'), mg = mp.getContext('2d');
 const X0 = -70, X1 = 90, Z0 = -70, Z1 = 50, sc = 400 / Math.max(X1 - X0, Z1 - Z0), toMap = (x, z) => [(x - X0) * sc, (z - Z0) * sc + 40];
+// 명예의 전당 · 봉안당(지도 밖 실내) 안에서는 실내 지도를 그림 (예전엔 광장 지도가 그대로 나오고 내 점은 지도 밖, 2026-12-15)
+function drawIndoor() {
+  const L = usa.phLayout, D = L.dim, W = L.wing, s2 = 400 / 120, tm = (lx, lz) => [200 + lx * s2, 200 + (lz + 21.5) * s2];
+  const w2l = (w, u, v) => [w.mx + w.tx * u + w.nx * v, w.mz + w.tz * u + w.nz * v];
+  const poly = (pts, fill) => { mg.fillStyle = fill; mg.beginPath(); pts.forEach(([x, z], i) => { const [a, b] = tm(x, z); i ? mg.lineTo(a, b) : mg.moveTo(a, b); }); mg.closePath(); mg.fill(); };
+  mg.clearRect(0, 0, 400, 400);
+  for (const w of L.wings) poly([w2l(w, -W.W / 2, 0), w2l(w, W.W / 2, 0), w2l(w, W.W / 2, W.L), w2l(w, -W.W / 2, W.L)], 'rgba(214,180,120,.55)');
+  poly([[-5, D.cz + D.a - 1], [5, D.cz + D.a - 1], [5, D.zEnd], [-5, D.zEnd]], 'rgba(150,40,50,.75)');
+  poly([0, 1, 2, 3, 4].map((k) => { const a = -Math.PI / 2 + 2 * Math.PI * k / 5; return [Math.cos(a) * D.R, D.cz + Math.sin(a) * D.R]; }), 'rgba(245,238,220,.9)');
+  mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.font = '700 18px sans-serif';
+  mg.fillStyle = '#2a2d48'; mg.fillText('명예의 전당', ...tm(0, D.cz));
+  mg.fillStyle = '#fff3dc'; for (const w of L.wings) mg.fillText(w.side + '관', ...tm(...w2l(w, 0, W.L * 0.6)));
+  mg.fillText('입구', ...tm(0, D.zEnd - 4));
+  const p = usa.player, [px, pz] = tm(p.x - L.x, p.z - L.z);
+  mg.fillStyle = '#5ee0ff'; mg.beginPath(); mg.arc(px, pz, 7, 0, 7); mg.fill();
+  mg.strokeStyle = '#5ee0ff'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(px, pz); mg.lineTo(px - Math.sin(yaw) * 18, pz - Math.cos(yaw) * 18); mg.stroke();
+}
 function drawMap() {
+  if (usa.phInside && usa.phLayout) return drawIndoor();
   mg.clearRect(0, 0, 400, 400);
   mg.fillStyle = 'rgba(60,120,170,.7)'; { const [a] = toMap(41.5, 0); mg.fillRect(a, 0, 400 - a, 400); }
   mg.fillStyle = 'rgba(120,120,130,.6)'; { const B = USA.bounds, [a, b] = toMap(B.x0, B.z0), [c, d] = toMap(B.x1, B.z1); mg.fillRect(a, b, c - a, d - b); }
@@ -75,7 +96,7 @@ function loop(now) {
   usa.drive(f, s, keys.has('shift') ? 3.0 * 1.85 : 3.0, yaw, pitch);
   usa.render(dt, now);
   if (top && ready && !usa.deskMode) { usa.topView(true); usa.renderOnly(); usa.topView(false); }
-  if ((frames++ % 6) === 0) drawMap();
+  if ((frames++ % 6) === 0) { const dk = !!usa.deskMode || !!document.querySelector('.psw-desk.on'); mp.classList.toggle('off', dk); helpEl.classList.toggle('off', dk); drawMap(); } // 안내데스크 패널이 열리면 미니맵 · 조작 안내를 숨김 (패널 · 지도 이름표를 덮던 것, 2026-12-15)
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

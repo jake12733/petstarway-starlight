@@ -6711,3 +6711,72 @@ dialog#pickerDialog > p:last-of-type {
 .sl-sunset-cam-flash.is-flashing {
   opacity: 0.78;
 }
+
+/* =========================================================
+ * 2026-12-15 공통 화면 수정 (점검 보고)
+ * 1) 별빛 기능 버튼 글자 잘림 → 2줄까지 허용 (넘치면 …), 마우스를 올리면 전체 문구 툴팁(title, JS에서 넣음)
+ * 2) 휴대폰: 헤더가 2줄이 되면 "별빛 숲에서 아이를 기억해요" 배지가 헤더 밑에 가려지고,
+ *    독일어처럼 배지가 2줄이 되면 오른쪽 '사업자 정보' 버튼과 겹치던 문제
+ *    → starlight-addons.js가 실제 위치를 재서 --sl-hdr-bottom / --sl-right-col / --sl-hud-bottom 변수로 넘김
+ * 3) 휴대폰: 알림(#notice)이 별빛 기능 패널(언어·테마 버튼)을 덮던 문제 → 패널·배지 아래로
+ * ========================================================= */
+.sl-dock-btn {
+  white-space: normal;
+  text-overflow: clip;
+  line-height: 1.15;
+  text-align: center;
+}
+.sl-dock-btn > span {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.sl-dock-btn > span.sl-dock-badge {
+  display: inline-flex;
+}
+@media (max-width: 759px) {
+  body > header {
+    max-width: calc(100vw - var(--sl-right-col, 122px) - 20px) !important;
+  }
+  body:not(.is-sunset-hill) #slStatusBar {
+    top: calc(var(--sl-hdr-bottom, 56px) + 6px);
+    max-width: none;
+  }
+  #slStatusBar .sl-presence-pill {
+    max-width: calc(100vw - var(--sl-right-col, 134px) - 20px);
+    white-space: normal;
+    text-align: left;
+    line-height: 1.25;
+  }
+  body:not(.is-sunset-hill) #slDock {
+    margin-top: var(--sl-dock-mt, 2px);
+  }
+  body:not(.is-sunset-hill) #slDock:not(.is-collapsed) {
+    width: min(296px, calc(100vw - 24px));
+  }
+  #slDock .sl-dock-head-top {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .sl-dock-btn {
+    font-size: 10.5px;
+    padding: 4px 6px;
+  }
+  #notice {
+    top: calc(var(--sl-hud-bottom, 110px) + 8px) !important;
+    max-width: calc(100vw - 24px);
+  }
+}
+/* 넓은 화면: '사업자 정보 · 정책'을 마이페이지 버튼 실제 폭만큼 왼쪽에 (베트남어 등 긴 문구에서 두 버튼 겹침 방지) */
+@media (min-width: 760px) {
+  body.has-home-legal .home-legal-jump,
+  .home-legal-jump {
+    right: calc(max(14px, env(safe-area-inset-right, 0px)) + var(--sl-mypage-w, 110px) + 8px) !important;
+  }
+}
