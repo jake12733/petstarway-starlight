@@ -8,7 +8,7 @@ import {readLaunchAccess,launchPeriodText} from './launch-access.js';
 import {mountSurfaceProbe} from './surface-probe.js';
 import {seatArrivalMessage,seatBlockedMessage} from './owned-toy-controls.js';
 import {mountMyPage} from './my-page.js?v=20261211t5y';
-import {mountStarlightAddons} from './starlight-addons.js?v=20261213k58';
+import {mountStarlightAddons} from './starlight-addons.js?v=20261214k62';
 import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261214k61';
 import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.js?v=20261211t5y';
 import {PORTAL_POS} from './starlight-heaven-portal.js?v=20261211t5y';
