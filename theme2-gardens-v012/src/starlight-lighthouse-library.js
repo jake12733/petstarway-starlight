@@ -53,14 +53,14 @@ const ldTx = (k) => { let i = 0; try { i = Math.max(0, ['ko', 'en', 'ja', 'zh-CN
 
 
 // 테마6(일본)은 본섭(petstarway.com)에서는 아직 숨김 (2026-12-11 · 미리보기에서는 보임 · 본섭 점검은 주소에 ?t6=1)
-const T6_ON = !/(^|\.)petstarway\.com$/.test(location.hostname) || /[?&](t6|review)=1\b/.test(location.search);
+const T6_ON = true; // (2026-12-14) 사용자 요청: 본섭에도 공개
 // 테마7(싱가포르 명소 정원): 본섭에서는 승인 전까지 ?t7=1 / ?review=1 일 때만 보임 (2026-12-13)
-const T7_ON = !/(^|\.)petstarway\.com$/.test(location.hostname) || /[?&](t7|review)=1\b/.test(location.search);
+const T7_ON = true; // (2026-12-14) 사용자 요청: 본섭에도 공개
 // 테마8(인도 명소 정원): 본섭에서는 승인 전까지 ?t8=1 / ?review=1 일 때만 보임 (2026-12-13)
-const T8_ON = !/(^|\.)petstarway\.com$/.test(location.hostname) || /[?&](t8|review)=1\b/.test(location.search);
+const T8_ON = true; // (2026-12-14) 사용자 요청: 본섭에도 공개 (인도 테마까지)
 // (2026-12-12 대표 제안 6-3) 실제 정부 건물 · 해외 명소 테마(테마4 백악관 · 테마5 중국 명소)는 공개 전 검토가 끝날 때까지 본섭에서 숨김.
 // 미리보기에서는 그대로 보임 · 본섭 점검은 주소에 ?review=1 · 검토가 끝나면 아래 값을 true 로 바꾸면 바로 공개됨
-const SENSITIVE_THEMES_APPROVED = false;
+const SENSITIVE_THEMES_APPROVED = true; // (2026-12-14) 사용자 요청으로 본섭 공개
 const T45_ON = SENSITIVE_THEMES_APPROVED || !/(^|\.)petstarway\.com$/.test(location.hostname) || /[?&]review=1\b/.test(location.search);
 const MODEL_URL = 'assets/theme2/lighthouse-v36.glb'; // v35: 핵심 공간만 모은 작은 섬 (정자 제거 · 꽃밭/잔디 띠 압축 · 섬 반경 55→41.3m); // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
 const INTERIOR_URL = 'assets/theme2/interiors-v4.glb';
