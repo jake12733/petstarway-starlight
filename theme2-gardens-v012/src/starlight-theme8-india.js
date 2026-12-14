@@ -8820,7 +8820,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     TICKS.push((t) => {
       if (st.state !== 'wait' || t < next) return; next = t + 0.5;
       if ((player.x - x) ** 2 + (player.z - z) ** 2 > near * near) return;
-      st.state = 'load'; const t0 = performance.now(), url = `${assetBase}theme8/models/${key}.dr.glb?v=20261215x6`;
+      st.state = 'load'; const t0 = performance.now(), url = `${assetBase}theme8/models/${key}.dr.glb?v=${opt.v || '20261215x6'}`;
       import('../vendor/jsm/loaders/DRACOLoader.js').then(({ DRACOLoader }) => {
         if (!real8Draco) { real8Draco = new DRACOLoader(); real8Draco.setDecoderPath(new URL('../vendor/jsm/libs/draco/gltf/', import.meta.url).href); real8Draco.setDecoderConfig({ type: 'wasm' }); real8Draco.setWorkerLimit(1); }
         const ld = new GLTFLoader(); ld.setDRACOLoader(real8Draco);
@@ -8829,7 +8829,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           const m = g.scene; m.updateMatrixWorld(true); const sz = new T.Box3().setFromObject(m).getSize(new T.Vector3()), k = opt.w ? opt.w / Math.max(0.001, sz.x) : h / Math.max(0.001, sz.y);
           m.scale.setScalar(k); m.rotation.y = ry; m.position.set(0, 0, 0); m.updateMatrixWorld(true);
           const wb = new T.Box3().setFromObject(m); m.position.set(opt.frontX != null ? opt.frontX - wb.max.x : opt.frontMinX != null ? opt.frontMinX - wb.min.x : x - (wb.min.x + wb.max.x) / 2, (opt.y || 0) - wb.min.y, z - (wb.min.z + wb.max.z) / 2);
-          m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; const mt = o.material; if (mt && mt.isMeshStandardMaterial) { mt.roughness = Math.max(mt.roughness ?? 1, 0.75); mt.metalness = 0; mt.envMapIntensity = 0.7; } } });
+          // (2026-12-14 점토 느낌 수정) opt.pbr = 모델의 거칠기 · 금속 지도를 그대로 씀(금빛 돔이 금속처럼) · 텍스처 비스듬히 볼 때도 선명하게(anisotropy)
+          const an = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1);
+          m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; const mt = o.material; if (mt && mt.isMeshStandardMaterial) { if (opt.pbr) { mt.envMapIntensity = 1.0; for (const tk of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) if (mt[tk]) { mt[tk].anisotropy = an; mt[tk].needsUpdate = true; } } else { mt.roughness = Math.max(mt.roughness ?? 1, 0.75); mt.metalness = 0; mt.envMapIntensity = 0.7; } } } });
           m.name = 't8-real-' + key; scene.add(m); grp.visible = false; st.state = 'on'; st.ms = Math.round(performance.now() - t0); st.model = m; if (opt.onLoad) opt.onLoad(m);
         }, undefined, (e) => { st.state = 'fail'; console.warn('[theme8] 실사 모델 실패 → 코드 모델 유지', key, e); });
       }).catch((e) => { st.state = 'fail'; console.warn('[theme8] Draco 로더 실패 → 코드 모델 유지', e); });
@@ -8978,7 +8980,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const zz of [cz - 16, cz + 16]) FLOWERS.push([70, zz, 2.0, 70, 0.5]);
     for (const zz of [cz - 10, cz + 10]) { cyl(bmarO, 66, 0, zz, 0.3, 0.24, 3.0, 8); LAMP_PTS.push([66, 3.15, zz]); circ(66, zz, 0.4, 3); }
     obs(fx + D, fx + 36, cz - Wl / 2 - 1, cz + Wl / 2 + 1, 40); // 궁전 뒤 빈 땅 (실사 모델 뒤채가 여기까지 옴)
-    real8('mysore', MG, fx + 9, cz, 0, -Math.PI / 2, 110, { w: Wl + 2, frontMinX: fx - 6, onLoad: () => { obs(fx - 6, fx - 0.5, cz - Wl / 2 - 1, cz + Wl / 2 + 1, 40); gridBuild(); } }); // 실사 모델 앞 기단
+    real8('mysore', MG, fx + 9, cz, 0, -Math.PI / 2, 110, { pbr: true, v: '20261215x8', w: Wl + 2, frontMinX: fx - 6, onLoad: () => { obs(fx - 6, fx - 0.5, cz - Wl / 2 - 1, cz + Wl / 2 + 1, 40); gridBuild(); } }); // 실사 모델 앞 기단
     sign('mysore', 63.4, cz + 3.6, Math.PI / 2, { y: 1.9 });
     infoBox('mysore', fx + 6, 14, cz, 16, 28, Wl);
   }
