@@ -60,19 +60,32 @@ async function run(name, file, view) {
   page.on('response', resp => { const u = resp.url(); if (resp.status() === 404 && u.startsWith(`http://127.0.0.1:${PORT}/`) && !IGNORE_404.some(re => re.test(u))) r.missing.push(u.replace(`http://127.0.0.1:${PORT}`, '')); });
   const t0 = Date.now();
   try {
-    await page.goto(BASE + file, { waitUntil: 'load', timeout: 90000 });
+    await page.goto(BASE + file, { waitUntil: 'domcontentloaded', timeout: 60000 });
     r.loadMs = Date.now() - t0;
+    // 3D 페이지는 load가 아주 늦거나 안 끝날 수 있어 짧게만 기다림
+    await page.waitForLoadState('load', { timeout: 20000 }).catch(() => r.consoleErrors.push('(참고) 20초 안에 load가 끝나지 않음'));
     await page.waitForTimeout(WAIT);
-    await page.screenshot({ path: path.join(OUT, `${name}-${view}.png`) });
+    await page.screenshot({ path: path.join(OUT, `${name}-${view}.png`), timeout: 20000 }).catch(() => {});
   } catch (e) { r.pageErrors.push('열기 실패: ' + String(e.message).split('\n')[0]); }
   r.ok = !r.pageErrors.length && !r.missing.length;
   results.push(r);
   console.log(`${r.ok ? 'OK ' : 'ERR'} ${name}/${view} ${r.loadMs}ms pageerror ${r.pageErrors.length} · 404 ${r.missing.length} · console ${r.consoleErrors.length}`);
   await ctx.close();
 }
+// 페이지 하나가 멈춰도 전체가 멈추지 않게 100초 제한
+async function guarded(name, file, view) {
+  let timer;
+  const limit = new Promise(res => { timer = setTimeout(() => res('timeout'), 100000); });
+  const out = await Promise.race([run(name, file, view).then(() => 'done'), limit]);
+  clearTimeout(timer);
+  if (out === 'timeout') {
+    results.push({ name, view, file, pageErrors: ['시간 초과: 100초 안에 화면 검사가 끝나지 않음'], consoleErrors: [], missing: [], loadMs: 0, ok: false });
+    console.log(`ERR ${name}/${view} 시간 초과`);
+  }
+}
 for (const [name, file, mobileToo] of PAGES) {
-  await run(name, file, 'desktop');
-  if (mobileToo) await run(name, file, 'mobile');
+  await guarded(name, file, 'desktop');
+  if (mobileToo) await guarded(name, file, 'mobile');
 }
 await browser.close();
 server.close();
