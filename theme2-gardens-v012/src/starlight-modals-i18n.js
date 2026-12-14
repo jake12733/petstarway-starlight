@@ -106,6 +106,7 @@ export const MODALS_KO_MAP = {
     'Viết điều bạn muốn hỏi hoặc nhắn nhủ với bé...'
   ],
   '🌈 소망이 만나러 가는 문': ['🌈 Gate to Meet Somang', '🌈 ソマンに会いに行く門', '🌈 前往相见小望之门', '🌈 前往相見小望之門', '🌈 Puerta para ver a Somang', '🌈 Porte vers Somang', '🌈 Tor zu Somang', '🌈 Cổng gặp bé Somang'],
+  '🌈 우리 아이 만나러 가는 문': ['🌈 Gate to Meet Your Little One', '🌈 うちの子に会いに行く門', '🌈 前往相见宝贝之门', '🌈 前往相見宝贝之門', '🌈 Puerta para ver a Your Little One', '🌈 Porte vers Your Little One', '🌈 Tor zu Your Little One', '🌈 Cổng gặp bé Your Little One'],
   '무지개 소용돌이 너머 아이가 기다리는 천국의 마당·카페·전시관으로 이동하시겠습니까?': [
     'Would you like to enter Heaven’s Yard, Cafe, and Gallery beyond the rainbow?',
     '虹の向こうの天国の庭・カフェ・展示館へ移動しますか？',

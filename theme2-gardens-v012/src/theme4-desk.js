@@ -130,13 +130,14 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
   // 패널 안에서 글자를 쳐도 캐릭터가 움직이지 않게
   for (const ev of ['keydown', 'keyup']) el.addEventListener(ev, (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   const st = { hall: '1', wall: 'L', bay: 1, seat: null, view: 'all', step: 'pick', busy: false, live: false };
-  let mine = new Set();
+  let mine = new Set(), taken = new Set(); // taken: 다른 분이 이미 산 자리 (서버 /api/occupancy, 2026-12-15 p3)
   const seats = () => usa.seatList?.() || [];
   const inset = () => { if (!el.classList.contains('on')) return null; const r = el.getBoundingClientRect(); return innerWidth <= 760 ? { b: Math.round(r.height) } : { r: Math.round(r.width + 12) }; };
   const onPick = (key) => { if (/^hall[1-4]$/.test(key)) { st.hall = key.slice(4); st.seat = null; view('all'); draw(); } else if (key === 'shop') notify('🧸 추억 공방은 백악관 실내 동쪽에 있어요. 장난감 만들기는 공방 직원을 눌러 주세요.'); };
   const view = (v) => { st.view = v; if (v === 'seat' && st.seat) usa.deskView({ mode: 'seat', id: st.seat }, { onPick, inset }); else usa.deskView({ mode: v === 'seat' ? 'hall' : v, hall: st.hall }, { onPick, inset }); };
   function refreshMine() {
     mine = new Set(readUsaSeats().map((r) => r.seat));
+    window.petstarwaySeats?.taken?.().then((s) => { taken = s; if (isOpen()) draw(); }).catch(() => {});
     const api = window.petstarwaySeats;
     if (api?.signedIn?.() && api.mine) api.mine().then((rows) => { for (const m of rows || []) { const id = m?.seatId || m?.id || ''; if (SEAT_RE.test(id)) mine.add(id); } if (isOpen()) draw(); }).catch(() => {});
   }
@@ -159,21 +160,21 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
         <p class="t4d-note">결제하기를 누르면 토스페이먼츠 결제창이 열려요.${st.live ? '' : ' 지금은 미리보기라 테스트 결제창이며 실제로 청구되지 않아요.'}</p></div></div>
         <div class="t4d-row"><button type="button" class="t4d-b" data-a="back">← 자리 다시 고르기</button></div>`;
     } else {
-      const hallBtn = (n) => { const free = all.filter((s) => s.hall === n && !mine.has(s.id)).length; return `<button type="button" class="t4d-b${st.hall === n ? ' on' : ''}" data-a="hall" data-v="${n}">${n}관<small>빈자리 ${free}</small></button>`; };
+      const hallBtn = (n) => { const free = all.filter((s) => s.hall === n && !mine.has(s.id) && !taken.has(s.id)).length; return `<button type="button" class="t4d-b${st.hall === n ? ' on' : ''}" data-a="hall" data-v="${n}">${n}관<small>빈자리 ${free}</small></button>`; };
       const grid = [];
       for (let r = 5; r >= 1; r--) for (let c = 1; c <= 5; c++) {
         const s = all.find((q) => q.hall === st.hall && q.wall === st.wall && q.bay === st.bay && q.row === r && q.c === c); if (!s) continue;
-        const m = mine.has(s.id), cls = [m ? 'mine' : '', st.seat === s.id ? 'sel' : ''].join(' ').trim();
-        grid.push(`<button type="button" class="${cls}" data-a="seat" data-v="${s.id}" title="${s.id}${m ? ' · 내 자리' : ' · 빈자리'}"><b>${m ? '★' : '○'}</b>${s.col}열 ${r}단</button>`);
+        const m = mine.has(s.id), tk = !m && taken.has(s.id), cls = [m ? 'mine' : tk ? 'taken' : '', st.seat === s.id ? 'sel' : ''].join(' ').trim();
+        grid.push(`<button type="button" class="${cls}" data-a="seat" data-v="${s.id}" title="${s.id}${m ? ' · 내 자리' : tk ? ' · 판매됨' : ' · 빈자리'}"><b>${m ? '★' : tk ? '●' : '○'}</b>${s.col}열 ${r}단</button>`);
       }
       body = `<div class="t4d-sec"><div class="t4d-row"><button type="button" class="t4d-b${st.view === 'all' ? ' on' : ''}" data-a="view" data-v="all">🗺️ 봉안당 전체 보기</button><button type="button" class="t4d-b${st.view === 'hall' ? ' on' : ''}" data-a="view" data-v="hall">🏛️ ${st.hall}관 안 보기</button></div></div>
         <div class="t4d-sec"><p class="t4d-l">① 봉안당 관 <span>관마다 250석 · 지도 이름표를 눌러도 돼요</span></p><div class="t4d-row">${['1', '2', '3', '4'].map(hallBtn).join('')}</div></div>
         <div class="t4d-sec"><p class="t4d-l">② 벽 · 구역 <span>관 입구에서 안쪽을 볼 때 기준</span></p><div class="t4d-row" style="margin-bottom:6px"><button type="button" class="t4d-b${st.wall === 'L' ? ' on' : ''}" data-a="wall" data-v="L">왼쪽 벽<small>1~25열</small></button><button type="button" class="t4d-b${st.wall === 'R' ? ' on' : ''}" data-a="wall" data-v="R">오른쪽 벽<small>26~50열</small></button></div>
         <div class="t4d-row">${[1, 2, 3, 4, 5].map((b) => `<button type="button" class="t4d-b${st.bay === b ? ' on' : ''}" data-a="bay" data-v="${b}">구역 ${b}</button>`).join('')}</div></div>
         <div class="t4d-sec"><p class="t4d-l">③ 칸 선택 <span>○ 빈자리 · ★ 내 자리 · 위가 5단</span></p><div class="t4d-grid">${grid.join('') || '<p class="t4d-note">봉안당을 준비하고 있어요…</p>'}</div></div>
-        ${cur ? `<div class="t4d-card"><p>선택한 자리<br><b>${esc(seatLabel(cur))}</b><br><code>${cur.id}</code>${mine.has(cur.id) ? ' · ★ 내가 등록한 자리' : ' · 빈자리'}</p>
+        ${cur ? `<div class="t4d-card"><p>선택한 자리<br><b>${esc(seatLabel(cur))}</b><br><code>${cur.id}</code>${mine.has(cur.id) ? ' · ★ 내가 등록한 자리' : taken.has(cur.id) ? ' · 다른 분이 등록한 자리' : ' · 빈자리'}</p>
           <div class="t4d-row"><button type="button" class="t4d-b" data-a="look">👀 자리 보기</button><button type="button" class="t4d-b" data-a="go">🚶 자리로 가기</button></div>
-          ${mine.has(cur.id) ? '' : '<button type="button" class="t4d-go" data-a="reg">📝 이 자리 등록하기 · 2,900원</button>'}</div>` : '<p class="t4d-note">칸을 누르면 카메라가 그 자리 앞으로 가서 보여 드려요.</p>'}`;
+          ${mine.has(cur.id) || taken.has(cur.id) ? '' : '<button type="button" class="t4d-go" data-a="reg">📝 이 자리 등록하기 · 2,900원</button>'}</div>` : '<p class="t4d-note">칸을 누르면 카메라가 그 자리 앞으로 가서 보여 드려요.</p>'}`;
     }
     const foot = openLegacyGuide ? '<div class="t4d-foot"><button type="button" class="t4d-b" data-a="legacy">📋 내 자리 보기 · 로그인 · 기존 안내</button></div>' : '';
     el.innerHTML = head + `<div class="t4d-body">${body}</div>` + foot;
@@ -193,9 +194,9 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
     if (a === 'seat') { st.seat = v; view('seat'); return draw(); }
     if (a === 'look' && st.seat) { view('seat'); return; }
     if (a === 'go' && st.seat) { const id = st.seat; close(); if (usa.goSeat(id)) notify('✨ 고른 자리 앞으로 순간이동했어요. 노란 칸이 그 자리예요.'); return; }
-    if (a === 'reg' && st.seat) { st.step = 'pay'; return draw(); }
+    if (a === 'reg' && st.seat && !taken.has(st.seat)) { st.step = 'pay'; return draw(); }
     if (a === 'back') { st.step = 'pick'; return draw(); }
-    if (a === 'pay' && st.seat && !st.busy) {
+    if (a === 'pay' && st.seat && !st.busy && !taken.has(st.seat)) {
       const msg = el.querySelector('#t4dMsg'), say = (t) => { msg.textContent = t; msg.classList.add('on'); };
       const pet = el.querySelector('#t4dPet').value.trim(), s = seats().find((q) => q.id === st.seat);
       try { localStorage.setItem('petstarway_t4_petname', pet); } catch {}
@@ -223,7 +224,7 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
     const s = seats().find((q) => q.id === id); if (!s) return false;
     if (st.busy) return true;
     refreshMine(); void liveMode().then((v) => { st.live = v; });
-    st.hall = s.hall; st.wall = s.wall; st.bay = s.bay; st.seat = id; st.view = 'seat'; st.step = mine.has(id) ? 'pick' : 'pay';
+    st.hall = s.hall; st.wall = s.wall; st.bay = s.bay; st.seat = id; st.view = 'seat'; st.step = mine.has(id) || taken.has(id) ? 'pick' : 'pay';
     el.classList.add('on'); draw(); return true;
   }
   function close() { if (!isOpen()) return; el.classList.remove('on'); usa.deskView(null); }
