@@ -8820,7 +8820,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     TICKS.push((t) => {
       if (st.state !== 'wait' || t < next) return; next = t + 0.5;
       if ((player.x - x) ** 2 + (player.z - z) ** 2 > near * near) return;
-      st.state = 'load'; const t0 = performance.now(), url = `${assetBase}theme8/models/${key}.dr.glb?v=20261215x5`;
+      st.state = 'load'; const t0 = performance.now(), url = `${assetBase}theme8/models/${key}.dr.glb?v=20261215x6`;
       import('../vendor/jsm/loaders/DRACOLoader.js').then(({ DRACOLoader }) => {
         if (!real8Draco) { real8Draco = new DRACOLoader(); real8Draco.setDecoderPath(new URL('../vendor/jsm/libs/draco/gltf/', import.meta.url).href); real8Draco.setDecoderConfig({ type: 'wasm' }); real8Draco.setWorkerLimit(1); }
         const ld = new GLTFLoader(); ld.setDRACOLoader(real8Draco);
@@ -8828,7 +8828,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           if (disposed) return;
           const m = g.scene; m.updateMatrixWorld(true); const sz = new T.Box3().setFromObject(m).getSize(new T.Vector3()), k = opt.w ? opt.w / Math.max(0.001, sz.x) : h / Math.max(0.001, sz.y);
           m.scale.setScalar(k); m.rotation.y = ry; m.position.set(0, 0, 0); m.updateMatrixWorld(true);
-          const wb = new T.Box3().setFromObject(m); m.position.set(opt.frontX != null ? opt.frontX - wb.max.x : opt.frontMinX != null ? opt.frontMinX - wb.min.x : x - (wb.min.x + wb.max.x) / 2, -wb.min.y, z - (wb.min.z + wb.max.z) / 2);
+          const wb = new T.Box3().setFromObject(m); m.position.set(opt.frontX != null ? opt.frontX - wb.max.x : opt.frontMinX != null ? opt.frontMinX - wb.min.x : x - (wb.min.x + wb.max.x) / 2, (opt.y || 0) - wb.min.y, z - (wb.min.z + wb.max.z) / 2);
           m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; const mt = o.material; if (mt && mt.isMeshStandardMaterial) { mt.roughness = Math.max(mt.roughness ?? 1, 0.75); mt.metalness = 0; mt.envMapIntensity = 0.7; } } });
           m.name = 't8-real-' + key; scene.add(m); grp.visible = false; st.state = 'on'; st.ms = Math.round(performance.now() - t0); st.model = m; if (opt.onLoad) opt.onLoad(m);
         }, undefined, (e) => { st.state = 'fail'; console.warn('[theme8] 실사 모델 실패 → 코드 모델 유지', key, e); });
@@ -8985,7 +8985,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
 
   // ---- 게이트웨이 오브 인디아 (동남 바닷가, 바다를 봄): 노란 현무암 아치 기념문 · 네 귀 팔각 탑 · 가운데 낮은 돔 · 부두 · 바다 ----
   function gatewayBuild() {
-    const x = 106, z = 80, bb = batch('basalt', M.basalt), bd = batch('basaltD', M.basaltD), bm = batch('marble', M.marble), bk = batch('winDark', M.winDark, { uvS: 0, po: true, shadow: false });
+    // (2026-12-14 실사화) 문 건물 부분은 따로 묶음(GG) → 실사 3D 모델이 오면 숨김 (못 받으면 그대로) · 기단 · 계단 · 바닷가 · 등불은 밖에 둠
+    const GG = new T.Group(); GG.name = 't8-code-gateway'; scene.add(GG);
+    const x = 106, z = 80, bb = batch('gw-basalt', M.basalt, { parent: GG }), bd = batch('basaltD', M.basaltD), bdG = batch('gw-basaltD', M.basaltD, { parent: GG }), bm = batch('marble', M.marble), bk = batch('gw-winDark', M.winDark, { uvS: 0, po: true, shadow: false, parent: GG });
     const SX = 113.6;
     addW({ x0: SX - 0.3, x1: 700, z0: 46, z1: 700 });
     put(bd, new T.BoxGeometry(1.0, 3.4, 126.4 - 46.6), SX - 0.5, -1.6, (46.6 + 126.4) / 2); put(bd, new T.BoxGeometry(127.4 - SX, 3.4, 1.0), (SX + 127.4) / 2, -1.6, 46.1);
@@ -8997,18 +8999,19 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     put(bd, new T.BoxGeometry(Dp + 1.4, 0.7, W + 1.4), x, 0.35, z);
     put(bb, archWall(W, H, Dp, [{ cx: 0, w: AW, s: AS, h: AH }]), x, 0.7, z, Math.PI / 2);
     for (const sx of [-1, 1]) { const fx = x + sx * (Dp / 2 + 0.02);
-      put(bd, archRing(AW + 1.2, AS, AH + 0.8, AW, AS, AH, 0.3), fx + sx * 0.12, 0.7, z, Math.PI / 2);
+      put(bdG, archRing(AW + 1.2, AS, AH + 0.8, AW, AS, AH, 0.3), fx + sx * 0.12, 0.7, z, Math.PI / 2);
       for (const sz of [-1, 1]) for (const [yy, s, h] of [[0.6, 2.6, 4.4], [6.6, 2.4, 4.0]]) put(bk, archSolid(2.4, s, h, 0.04), fx + sx * 0.02, 0.7 + yy, z + sz * 6.6, sx > 0 ? Math.PI / 2 : -Math.PI / 2);
-      for (const yy of [6.0, 11.5]) put(bd, new T.BoxGeometry(0.3, 0.3, W), fx + sx * 0.12, 0.7 + yy, z);
-      for (let q = 0; q < 16; q++) put(bd, new T.BoxGeometry(0.2, 0.9, 0.5), fx + sx * 0.14, 0.7 + H - 1.3, z - W / 2 + 0.9 + q * 1.22); }
-    put(bd, new T.BoxGeometry(Dp + 0.8, 0.45, W + 0.8), x, 0.7 + H + 0.22, z);
+      for (const yy of [6.0, 11.5]) put(bdG, new T.BoxGeometry(0.3, 0.3, W), fx + sx * 0.12, 0.7 + yy, z);
+      for (let q = 0; q < 16; q++) put(bdG, new T.BoxGeometry(0.2, 0.9, 0.5), fx + sx * 0.14, 0.7 + H - 1.3, z - W / 2 + 0.9 + q * 1.22); }
+    put(bdG, new T.BoxGeometry(Dp + 0.8, 0.45, W + 0.8), x, 0.7 + H + 0.22, z);
     kanguras(bb, x - Dp / 2, z - W / 2 + 0.6, x - Dp / 2, z + W / 2 - 0.6, 0.7 + H + 0.45, 0.9, 0.4); kanguras(bb, x + Dp / 2, z - W / 2 + 0.6, x + Dp / 2, z + W / 2 - 0.6, 0.7 + H + 0.45, 0.9, 0.4);
-    put(bb, new T.BoxGeometry(Dp - 2.6, 2.6, 9), x, 0.7 + H + 1.75, z); put(bb, onionGeo(3.1, 3.2, 28, 0.95), x, 0.7 + H + 3.05, z); put(bd, new T.ConeGeometry(0.12, 1.0, 8), x, 0.7 + H + 6.7, z);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const tx = x + sx * (Dp / 2 - 0.6), tz = z + sz * (W / 2 - 0.6), th = H + 4.6; put(bb, new T.CylinderGeometry(1.25, 1.45, th, 8), tx, 0.7 + th / 2, tz, Math.PI / 8); for (const yy of [6.2, 11.8, H + 0.4]) put(bd, new T.CylinderGeometry(1.55, 1.55, 0.3, 8), tx, 0.7 + yy, tz, Math.PI / 8); put(bb, onionGeo(1.35, 1.9, 16, 0.9), tx, 0.7 + th, tz); put(bd, new T.ConeGeometry(0.08, 0.7, 6), tx, 0.7 + th + 2.2, tz); }
+    put(bb, new T.BoxGeometry(Dp - 2.6, 2.6, 9), x, 0.7 + H + 1.75, z); put(bb, onionGeo(3.1, 3.2, 28, 0.95), x, 0.7 + H + 3.05, z); put(bdG, new T.ConeGeometry(0.12, 1.0, 8), x, 0.7 + H + 6.7, z);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const tx = x + sx * (Dp / 2 - 0.6), tz = z + sz * (W / 2 - 0.6), th = H + 4.6; put(bb, new T.CylinderGeometry(1.25, 1.45, th, 8), tx, 0.7 + th / 2, tz, Math.PI / 8); for (const yy of [6.2, 11.8, H + 0.4]) put(bdG, new T.CylinderGeometry(1.55, 1.55, 0.3, 8), tx, 0.7 + yy, tz, Math.PI / 8); put(bb, onionGeo(1.35, 1.9, 16, 0.9), tx, 0.7 + th, tz); put(bdG, new T.ConeGeometry(0.08, 0.7, 6), tx, 0.7 + th + 2.2, tz); }
     obs(x - Dp / 2 - 0.8, x + Dp / 2 + 0.8, z - W / 2 - 0.8, z - AW / 2, 30); obs(x - Dp / 2 - 0.8, x + Dp / 2 + 0.8, z + AW / 2, z + W / 2 + 0.8, 30);
     FLOORS.push({ k: 'rect', x0: x - Dp / 2 - 0.7, x1: x + Dp / 2 + 0.7, z0: z - AW / 2 + 0.05, z1: z + AW / 2 - 0.05, y: 0.7 });
     for (const sx of [-1, 1]) { for (let k = 0; k < 3; k++) put(bd, new T.BoxGeometry(0.6, 0.23 * (k + 1), AW), x + sx * (Dp / 2 + 0.7 + 1.5 - k * 0.6), 0.115 * (k + 1), z); FLOORS.push({ k: 'rampX', x0: x + sx * (Dp / 2 + 2.5), x1: x + sx * (Dp / 2 + 0.7), z0: z - AW / 2 + 0.05, z1: z + AW / 2 - 0.05, y0: 0, y1: 0.7, st: 3 }); }
     HOLE_EXTRA.push([x - 8, x + 8, z - 4.5, z + 4.5]);
+    real8('gateway', GG, x, z, 0, Math.PI / 2, 110, { w: W, y: 0.7, onLoad: () => { for (const sz of [-1, 1]) obs(x - Dp / 2 - 0.8, x + Dp / 2 + 0.8, z + sz * 2.75, z + sz * AW / 2, 30); gridBuild(); } }); // 실사 모델 아치는 5.6m 폭 → 통로를 그만큼 좁힘
     for (let zz = 66; zz <= 96; zz += 6) { cyl(bm, 92, 0, zz, 0.18, 0.14, 3.0, 8); LAMP_PTS.push([92, 3.15, zz]); circ(92, zz, 0.25, 3); }
     sign('gateway', 95.6, 69.4, Math.PI / 2, { y: 1.9 });
     infoBox('gateway', x, 9, z, Dp, 20, W);
