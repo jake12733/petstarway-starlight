@@ -13,6 +13,6 @@ export async function requirePrelaunchLogin(options={}){
  // 2026-12-13 PG 심사 대비: 본섭 CloudFront는 /terms 같은 짧은 주소를 403으로 막으므로 실제 파일 주소로 연결 (외국어 화면이면 영어판)
  for(const [doc,label]of [['terms','이용약관'],['privacy','개인정보처리방침'],['refund','환불정책']]){const a=document.createElement('a');const ko=new URL('../'+doc+'/index.html',import.meta.url).href,en=new URL('../'+doc+'/en/index.html',import.meta.url).href;const pick=()=>{a.href=String(document.documentElement.lang||'ko').startsWith('ko')?ko:en;};pick();a.addEventListener('pointerdown',pick);a.addEventListener('focus',pick);a.addEventListener('click',pick);a.textContent=label;links.append(a);}
  main.append(links);
- document.body.replaceChildren(main);try{(await import('./starlight-extra-i18n.js?v=20261211jp3')).installExtraI18n();}catch{}return false;
+ document.body.replaceChildren(main);try{(await import('./starlight-extra-i18n.js?v=20261215p2')).installExtraI18n();}catch{}return false;
 }
 

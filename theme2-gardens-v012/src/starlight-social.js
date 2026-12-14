@@ -15,7 +15,7 @@ import {
   removePhotoFromPetAlbum,
   drawCoverPhotoWithMotion,
 } from './starlight-pet-albums.js';
-import { getCurrentFloor, getFloorHeroWallShowcase } from './starlight-floors.js?v=20261211t5y';
+import { getCurrentFloor, getFloorHeroWallShowcase } from './starlight-floors.js?v=20261215p2';
 
 function getRealisticPhotoForSpecies(species = '', petId = '') {
   const s = `${species} ${petId}`;
@@ -945,19 +945,8 @@ export function mountStarlightSocial({
   function getPhotosForPet(pet) {
     const saved = loadSavedPetAlbum(pet);
     // 1층 말티즈 '소망이' 자리는 실제 말티즈 개인 사진 4장으로 자동 슬라이드쇼 구성!
-    if (pet.id === 'w-somang' || (pet.slotId === SOMANG_SEAT_ID && getCurrentFloor() === 1)) {
+    if (pet.id === 'w-somang') {
       return [...saved, ...SOMANG_PHOTOS];
-    }
-    if (pet.slotId === SOMANG_SEAT_ID && getCurrentFloor() > 1) {
-      const hero = getFloorHeroWallShowcase(getCurrentFloor());
-      return [
-        ...saved,
-        ...hero.photos.map((src, i) => ({
-          src,
-          title: `${hero.name}의 추억 사진 ${i + 1}`,
-          caption: `${hero.sub} · 천상 별빛 정원`,
-        })),
-      ];
     }
     const album = PET_ALBUM_THEMES[pet.id] || PET_ALBUM_THEMES['w-bori'];
     const base = album.photos.map((spec, idx) => ({
@@ -1129,7 +1118,7 @@ export function mountStarlightSocial({
   }
 
   function openMemorialGallery(pet) {
-    const isSomang = pet.id === 'w-somang' || (pet.slotId === SOMANG_SEAT_ID && getCurrentFloor() === 1);
+    const isSomang = pet.id === 'w-somang'; // 2026-12-15: 소망이 예시 자리 제거 - 자리 번호로는 소망이로 보지 않음
     currentGalleryPet = {
       id: pet.id || (pet.slotId ? `slot-${pet.slotId}` : `slot-${pet.name}`),
       slotId: pet.slotId || (isSomang ? SOMANG_SEAT_ID : null),
@@ -1230,10 +1219,6 @@ export function mountStarlightSocial({
   ];
 
   function resolvePetForSlot(slot, data = null) {
-    // 1층 예시 등록 자리: 정원 01 · 벽 1 · 2단 2열 (소망이 · 말티즈)
-    if (slot.id === SOMANG_SEAT_ID && getCurrentFloor() === 1) {
-      return { ...SOMANG_PROFILE };
-    }
     const liveData = data || (typeof profile === 'function' ? profile(slot.id) : null);
     // 예전: 이름을 모르는 자리(비공개 · 확인 중)에 해피 · 보리 같은 예시 이름을 붙였음 → 실제 정보만 (2026-12-11)
     const sample = { name: liveData?.redacted ? '비공개 자리' : (liveData && liveData.occupied === false && !liveData.stateUnknown ? '빈자리' : '확인 중인 자리'), species: '', quote: '' };
@@ -1287,7 +1272,7 @@ export function mountStarlightSocial({
 
   function showNicheNamePill(slot, data = null, { locked = false, screenX = null, screenY = null, openDetail = null, register = null } = {}) {
     if (!slot) return;
-    const emptySeat = !!data && data.occupied === false && !data.stateUnknown && !(slot.id === SOMANG_SEAT_ID && getCurrentFloor() === 1);
+    const emptySeat = !!data && data.occupied === false && !data.stateUnknown;
     activeRegisterFn = emptySeat ? register : null;
     nicheRegBtn.hidden = !activeRegisterFn;
     activePillSlot = slot;

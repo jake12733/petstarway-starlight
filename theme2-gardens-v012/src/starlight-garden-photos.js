@@ -9,14 +9,12 @@
 import { toWorld } from './layout.js';
 import { sourceSlot, gardenMatrix } from './world-scale.js';
 import { SOMANG_SEAT_ID, drawCoverPhotoWithMotion } from './starlight-pet-albums.js';
-import { getCurrentFloor, buildFloorGardenRisingRoster, getFloorHeroWallShowcase } from './starlight-floors.js?v=20261211t5y';
+import { getCurrentFloor, buildFloorGardenRisingRoster, getFloorHeroWallShowcase } from './starlight-floors.js?v=20261215p2';
 import { t, trMap } from './starlight-i18n.js?v=20261130bd';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 
 const FALLBACK_GARDEN_ROSTER = [
   [
-    { name: '소망이', sub: '정원 01 · 벽 1 · 2단 2열 (말티즈)', src: 'assets/thumbs/somang-1.webp' },
-    { name: '소망이', sub: '정원 01 · 가을 산책길 (말티즈)', src: 'assets/thumbs/somang-3.webp' },
     { name: '해피', sub: '정원 01 · 골든 리트리버', src: 'assets/thumbs/dog.webp' },
     { name: '나비', sub: '정원 01 · 코리안 숏헤어', src: 'assets/thumbs/sample-cat.webp' },
     { name: '몽실', sub: '정원 01 · 롭이어 토끼', src: 'assets/thumbs/rabbit.webp' },
@@ -561,7 +559,7 @@ export function createColumbariumRisingPhotos({ T, scene, layout, groundAt, prof
     };
   }
 
-  buildSomangWallShowcase();
+  // 2026-12-15: 소망이 예시 벽면 전시 제거 (buildSomangWallShowcase 호출 안 함)
 
   function refreshRosters() {
     for (const cluster of gardenClusters) {
