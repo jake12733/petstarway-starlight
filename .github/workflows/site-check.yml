@@ -1,0 +1,72 @@
+name: 사이트 검사
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 19 * * *' # 매일 04:00 KST
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: 정적 검사 (문법·참조·캐시 태그·비밀키)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 비교 기준 정하기
+        id: base
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "ref=origin/${{ github.base_ref }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "push" ] && [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            echo "ref=${{ github.event.before }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 정적 검사
+        env:
+          CHECK_BASE: ${{ steps.base.outputs.ref }}
+        run: node --experimental-vm-modules --no-warnings tools/ci/check-site.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check-site
+          path: ci-report/
+          retention-days: 14
+
+  smoke:
+    name: 화면 연기 시험 (실제 크롬 PC·폰)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 크롬 준비
+        run: |
+          npm i --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: 화면 열어 보기
+        run: node tools/ci/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke
+          path: ci-report/
+          retention-days: 14
