@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import {MASATO} from './masato-ground.js';
+import {MASATO} from './masato-ground.js?v=20261215bf2';
 import {workshopDoor,WORKSHOP} from './workshop-plan.js';
 import {toLocal} from './layout.js';
 // Merge shallow earth shoulders into the one existing terrain. Stone, walking

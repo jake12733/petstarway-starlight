@@ -3,7 +3,7 @@
 // 오른쪽(모바일은 아래) 패널에서 벽 → 구역 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마3·4와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
 // 자리 번호: JP-벽-열-단 (예: JP-N-07-3). 벽 = W 서 · N 북 · E 동 · S 남(문 양옆) · I 가운데 봉안장
-import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261215p3';
+import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261215bf2';
 
 const WALLS = [
   { k: 'W', name: '서쪽 벽', bays: 3 },
@@ -40,6 +40,7 @@ export function createJapanDesk({ japan, notify = () => {}, openLegacyGuide = nu
     const all = seats(), cur = all.find((s) => s.id === st.seat);
     const head = `<div class="t4d-head"><div><p class="t4d-k">일본 명소 성곽 · 안내데스크</p><h2>💁 일본 명소 성곽 안내데스크</h2><p class="t4d-sub">천수각 별빛 봉안당 안을 위에서 보면서 아이가 머물 자리를 골라 주세요. 5개 구역 · ${all.length.toLocaleString()}석</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
     let body = '';
+    if (st.step === 'pay' && cur && !st.busy && taken.has(cur.id) && !mine.has(cur.id)) { st.step = 'pick'; notify('이미 다른 분이 먼저 등록한 자리예요. 다른 자리를 골라 주세요.'); } // 결제 화면을 연 뒤 판매됨으로 확인되면 되돌림 (bh20261215-0232)
     if (st.step === 'pay' && cur) {
       const pet = (() => { try { return localStorage.getItem('petstarway_t4_petname') || ''; } catch { return ''; } })();
       body = `<div class="t4d-sec"><p class="t4d-l">자리 등록 · 결제</p><div class="t4d-card"><p>${esc(seatLabel(cur))}<br><code>${cur.id}</code></p>

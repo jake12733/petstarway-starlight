@@ -2,7 +2,7 @@
 // 테마1 · 테마4 안내데스크처럼: 데스크(안내 직원)를 누르면 카메라가 별빛전 봉안당 층을 위에서(윗층 · 천장은 잘라서) 보여 주고,
 // 오른쪽(모바일은 아래) 패널에서 층 → 벽 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마4 안내데스크와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
-import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261215p3';
+import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261215bf2';
 
 const FLOORS = [
   { n: 1, name: '1층 추모홀' },
@@ -49,6 +49,7 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
     const all = seats(), cur = all.find((s) => s.id === st.seat);
     const head = `<div class="t4d-head"><div><p class="t4d-k">별빛 궁궐 · 안내데스크</p><h2>💁 궁궐 안내데스크</h2><p class="t4d-sub">별빛전 봉안당 안을 위에서 보면서 아이가 머물 자리를 골라 주세요. 3개 층 · ${all.length.toLocaleString()}석</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
     let body = '';
+    if (st.step === 'pay' && cur && !st.busy && taken.has(cur.id) && !mine.has(cur.id)) { st.step = 'pick'; notify('이미 다른 분이 먼저 등록한 자리예요. 다른 자리를 골라 주세요.'); } // 결제 화면을 연 뒤 판매됨으로 확인되면 되돌림 (bh20261215-0232)
     // (2026-12-12 대표 제안 2-2) 로그인 전에는 결제 화면 대신 로그인 안내 → 로그인 후 고른 자리로 돌아와 결제를 이어감
     if (st.step === 'pay' && cur && !signedIn()) {
       body = `<div class="t4d-sec"><p class="t4d-l">자리 등록 · 로그인 필요</p><div class="t4d-card"><p>${esc(seatLabel(cur))}<br><small class="t4d-code">자리 번호 ${cur.id}</small></p>

@@ -6,7 +6,7 @@
 // 실제 상표 · 로고 · 글자 그림 없음 (머라이언 등 상표 캐릭터 제외). 좌표: x 동쪽, y 위, z 남쪽(+z = 입구 쪽). 단위 m.
 // 걷기 · 카메라 · 봉안당 실내 · 안내데스크 지도 보기 · 자리 이동은 테마6과 같은 코드.
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
-import { GLTFLoader } from './gltf-loader.js?v=20261210pf1';
+import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
 
@@ -7715,8 +7715,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     scene.fog = new T.Fog(FOG, 40, 760);
     camera = new T.PerspectiveCamera(61, 1, 0.3, 7000); // (2026-12-16 깜빡임 정리) near 0.2 → 0.3: 먼 겹친 면 깊이 정밀도 1.5배 (실내 · 승선교 · 계단 · 좁은 길 잘림 없음 확인)
     materials(); const sk = skyMesh = sky();
-    hemi = new T.HemisphereLight(0x8a9ad0, 0x3a3028, 0.62); scene.add(hemi);
-    sun = new T.DirectionalLight(0xb8c8f0, 0.32); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
+    hemi = new T.HemisphereLight(0x8a9ad0, 0x3a3028, 0.8); scene.add(hemi);
+    sun = new T.DirectionalLight(0xb8c8f0, 0.55); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
     const sc = sun.shadow.camera; sc.left = -48; sc.right = 48; sc.top = 48; sc.bottom = -48; sc.near = 10; sc.far = 400; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
     scene.add(sun, sun.target); placeSun(0, 0);
     try { const es = new T.Scene(); const ek = sk.clone(); ek.material = sk.material.clone(); ek.material.uniforms.boost.value = 1.0; ek.material.uniforms.stars = sk.material.uniforms.stars; ek.material.uniforms.pole = sk.material.uniforms.pole; /* (2026-12-15) 재질 복제가 아직 안 불러온 별 지도 텍스처를 복제(needsUpdate)해 "Texture marked for update but no image data" 경고 12개가 나던 것 → 원본 공유 */ es.add(ek); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme7] env', e); }
@@ -8328,8 +8328,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       else setLook(Math.atan2(-14, 11.5), 0);
       if (playerTag && nickname) playerTag.userData.setText(nickname); // (2026-12-15) 함수 그대로 넘김: 언어를 바꾸면 이름표도 다시 그림
       prevR = { enabled: renderer.shadowMap.enabled, type: renderer.shadowMap.type, tm: renderer.toneMapping, exp: renderer.toneMappingExposure };
-      renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85;
-      renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+      renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+      renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     } else if (!on && active) {
       if (roomIn) exitRoom(true);
       if (saved) setLook(saved.yaw, saved.pitch);

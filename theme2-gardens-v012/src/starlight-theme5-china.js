@@ -1209,7 +1209,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const x = s * 12, z = 52.5;
       marbleB.box([x, 0, z], t0, 2.2, 2.2, 0.6, 0); marbleB.box([x, 0, z], t0, 1.6, 1.6, 0.5, 0.6);
       const col = meshAdd(new T.CylinderGeometry(0.42, 0.48, 8.4, 8), M.marble, x, 1.1 + 4.2, z); col.rotation.y = Math.PI / 8;
-      const cloud = meshAdd(new T.BoxGeometry(2.6, 0.5, 0.18), M.marble, x, 7.6, z); cloud.rotation.y = 0.0;
+      const cloud = meshAdd(new T.BoxGeometry(1.4, 0.9, 0.18), M.marble, x, 7.6, z); cloud.rotation.z = s * 0.35; // 구름판을 짧고 비스듬히: 정면에서 십자가처럼 보이지 않게 (bh20261215-0232)
       meshAdd(new T.CylinderGeometry(0.85, 0.7, 0.3, 16), M.marble, x, 9.6, z); meshAdd(new T.SphereGeometry(0.42, 10, 8), M.marble, x, 10.05, z);
       circ(x, z, 1.2, 10.5);
       // 사자: 받침 + 몸 + 머리
