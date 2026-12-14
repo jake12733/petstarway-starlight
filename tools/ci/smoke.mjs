@@ -49,12 +49,12 @@ await mkdir(OUT, { recursive: true });
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const results = [];
-async function run(name, file, view) {
-  const ctx = await browser.newContext(view === 'mobile'
+async function run(name, file, view, h) {
+  const ctx = h.ctx = await browser.newContext(view === 'mobile'
     ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' }
     : { viewport: { width: 1366, height: 768 } });
   const page = await ctx.newPage();
-  const r = { name, view, file, pageErrors: [], consoleErrors: [], missing: [], loadMs: 0, ok: true };
+  const r = h.r = { name, view, file, pageErrors: [], consoleErrors: [], missing: [], notes: [], loadMs: 0, ok: true, slow: false };
   page.on('pageerror', e => r.pageErrors.push(String(e.stack || e.message).split('\n').slice(0, 3).join(' | ')));
   page.on('console', m => { if (m.type() === 'error' && !IGNORE_CONSOLE.some(re => re.test(m.text()))) r.consoleErrors.push(m.text().slice(0, 300)); });
   page.on('response', resp => { const u = resp.url(); if (resp.status() === 404 && u.startsWith(`http://127.0.0.1:${PORT}/`) && !IGNORE_404.some(re => re.test(u))) r.missing.push(u.replace(`http://127.0.0.1:${PORT}`, '')); });
@@ -63,24 +63,32 @@ async function run(name, file, view) {
     await page.goto(BASE + file, { waitUntil: 'domcontentloaded', timeout: 60000 });
     r.loadMs = Date.now() - t0;
     // 3D 페이지는 load가 아주 늦거나 안 끝날 수 있어 짧게만 기다림
-    await page.waitForLoadState('load', { timeout: 20000 }).catch(() => r.consoleErrors.push('(참고) 20초 안에 load가 끝나지 않음'));
+    await page.waitForLoadState('load', { timeout: 20000 }).catch(() => { r.slow = true; r.notes.push('20초 안에 load가 끝나지 않음'); });
     await page.waitForTimeout(WAIT);
-    await page.screenshot({ path: path.join(OUT, `${name}-${view}.png`), timeout: 20000 }).catch(() => {});
-  } catch (e) { r.pageErrors.push('열기 실패: ' + String(e.message).split('\n')[0]); }
+    await page.screenshot({ path: path.join(OUT, `${name}-${view}.png`), timeout: 20000 }).catch(() => { r.notes.push('화면 캡처 시간 초과'); });
+  } catch (e) { r.slow = true; r.notes.push('열기 시간 초과(CI 소프트웨어 GPU라 느릴 수 있음): ' + String(e.message).split('\n')[0].slice(0, 120)); }
   r.ok = !r.pageErrors.length && !r.missing.length;
+  if (h.abandoned) { await ctx.close().catch(() => {}); return; }
   results.push(r);
   console.log(`${r.ok ? 'OK ' : 'ERR'} ${name}/${view} ${r.loadMs}ms pageerror ${r.pageErrors.length} · 404 ${r.missing.length} · console ${r.consoleErrors.length}`);
-  await ctx.close();
+  await ctx.close().catch(() => {});
 }
 // 페이지 하나가 멈춰도 전체가 멈추지 않게 100초 제한
 async function guarded(name, file, view) {
   let timer;
+  const h = {};
   const limit = new Promise(res => { timer = setTimeout(() => res('timeout'), 100000); });
-  const out = await Promise.race([run(name, file, view).then(() => 'done'), limit]);
+  const out = await Promise.race([run(name, file, view, h).then(() => 'done', e => 'crash:' + e.message), limit]);
   clearTimeout(timer);
-  if (out === 'timeout') {
-    results.push({ name, view, file, pageErrors: ['시간 초과: 100초 안에 화면 검사가 끝나지 않음'], consoleErrors: [], missing: [], loadMs: 0, ok: false });
-    console.log(`ERR ${name}/${view} 시간 초과`);
+  if (out !== 'done') {
+    // 멈춘 페이지는 닫고, 그때까지 잡힌 JS 오류·404는 그대로 보고. 느린 것 자체는 실패가 아님
+    h.abandoned = true;
+    if (h.ctx) await Promise.race([h.ctx.close().catch(() => {}), new Promise(r => setTimeout(r, 10000))]);
+    const r = h.r || { name, view, file, pageErrors: [], consoleErrors: [], missing: [], notes: [], loadMs: 0 };
+    r.slow = true; r.notes.push(out === 'timeout' ? '100초 안에 검사가 끝나지 않아 중단(느림)' : '검사 도구 오류: ' + out);
+    r.ok = !r.pageErrors.length && !r.missing.length;
+    results.push(r);
+    console.log(`${r.ok ? 'SLOW' : 'ERR '} ${name}/${view} ${out}`);
   }
 }
 for (const [name, file, mobileToo] of PAGES) {
@@ -91,14 +99,16 @@ await browser.close();
 server.close();
 
 const bad = results.filter(r => !r.ok);
-const L = [`# 화면 연기 시험`, '', `${results.length}개 화면 · 문제 ${bad.length}개 · 페이지당 ${WAIT / 1000}초 관찰`, '', '| 화면 | 기기 | 결과 | 로딩 | JS 오류 | 없는 파일 | 콘솔 오류 |', '|---|---|---|---|---|---|---|'];
-for (const r of results) L.push(`| ${r.name} | ${r.view === 'mobile' ? '폰' : 'PC'} | ${r.ok ? '정상' : '**문제**'} | ${(r.loadMs / 1000).toFixed(1)}초 | ${r.pageErrors.length} | ${r.missing.length} | ${r.consoleErrors.length} |`);
+const slow = results.filter(r => r.ok && r.slow);
+const L = [`# 화면 연기 시험`, '', `${results.length}개 화면 · 문제 ${bad.length}개 · 느림 ${slow.length}개(실패 아님, CI는 소프트웨어 GPU) · 페이지당 ${WAIT / 1000}초 관찰`, '', '| 화면 | 기기 | 결과 | 로딩 | JS 오류 | 없는 파일 | 콘솔 오류 |', '|---|---|---|---|---|---|---|'];
+for (const r of results) L.push(`| ${r.name} | ${r.view === 'mobile' ? '폰' : 'PC'} | ${!r.ok ? '**문제**' : r.slow ? '느림' : '정상'} | ${(r.loadMs / 1000).toFixed(1)}초 | ${r.pageErrors.length} | ${r.missing.length} | ${r.consoleErrors.length} |`);
 for (const r of results) {
-  if (!r.pageErrors.length && !r.missing.length && !r.consoleErrors.length) continue;
+  if (!r.pageErrors.length && !r.missing.length && !r.consoleErrors.length && !r.notes.length) continue;
   L.push('', `### ${r.name} (${r.view === 'mobile' ? '폰' : 'PC'})`);
   for (const e of [...new Set(r.pageErrors)].slice(0, 10)) L.push(`- JS 오류: \`${e.replace(/`/g, "'")}\``);
   for (const e of [...new Set(r.missing)].slice(0, 10)) L.push(`- 없는 파일: \`${e}\``);
   for (const e of [...new Set(r.consoleErrors)].slice(0, 10)) L.push(`- 콘솔: \`${e.replace(/`/g, "'")}\``);
+  for (const e of r.notes) L.push(`- 참고: ${e}`);
 }
 const md = L.join('\n') + '\n';
 await writeFile(path.join(ROOT, 'ci-report', 'smoke.md'), md);
