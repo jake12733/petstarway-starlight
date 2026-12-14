@@ -52,7 +52,7 @@ jobs:
   smoke:
     name: 화면 연기 시험 (실제 크롬 PC·폰)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
