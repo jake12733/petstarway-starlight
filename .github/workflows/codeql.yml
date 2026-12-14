@@ -1,0 +1,41 @@
+name: CodeQL 보안 검사
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 20 * * 0' # 매주 월 05:30 KST
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: CodeQL (JavaScript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          build-mode: none
+          queries: security-and-quality
+          config: |
+            paths:
+              - theme2-gardens-v012
+            paths-ignore:
+              - theme2-gardens-v012/vendor
+              - theme2-gardens-v012/assets
+              - theme2-gardens-v012/refund/archive
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-typescript
