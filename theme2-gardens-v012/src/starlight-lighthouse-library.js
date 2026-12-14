@@ -13,7 +13,7 @@ import { makeBedKit } from './flowerbed-kit.js'; // 2026-12-14 화단 실사화 
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261215p3';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261215d10';
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261215bh2';
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261215pf11';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261215r11';
 import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261215r11';
@@ -1387,8 +1387,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     selectMesh.matrixWorldNeedsUpdate = true;
     selectMesh.visible = true;
     const label = `서가 ${String(s.level + 1).padStart(2, '0')} · ${s.n + 1}번 칸`;
+    const h = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     card.innerHTML = s.occupied
-      ? `<div class="lh-row">${s.photo ? `<img src="${s.photo}" alt="">` : ''}<div><strong>${s.mine ? '🐾 ' : ''}${s.name}</strong><small>${label} · ${s.id}</small><br><small>${s.mine ? '내 아이 자리예요' : '예시로 등록된 자리예요'}</small></div></div><div class="lh-actions"><button type="button" data-act="close">닫기</button></div>`
+      ? `<div class="lh-row">${s.photo ? `<img src="${h(s.photo)}" alt="">` : ''}<div><strong>${s.mine ? '🐾 ' : ''}${h(s.name)}</strong><small>${label} · ${s.id}</small><br><small>${s.mine ? '내 아이 자리예요' : '예시로 등록된 자리예요'}</small></div></div><div class="lh-actions"><button type="button" data-act="close">닫기</button></div>`
       : `<div class="lh-row"><div><strong>빈자리 · ${label}</strong><small>등대 별빛 서고 · ${s.id}</small><br><small>노을 바다가 보이는 서가 자리예요</small></div></div><div class="lh-actions"><button type="button" data-act="close">닫기</button><button type="button" class="lh-primary" data-act="reg">이 자리 등록하기</button></div>`;
     card.classList.add('is-on');
   }

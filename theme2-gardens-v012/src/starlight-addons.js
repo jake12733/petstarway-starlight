@@ -15,7 +15,7 @@ import { mountStarlightSocial } from './starlight-social.js?v=20261215p2';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261213k53';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261212k4';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261215p3';
-import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261215p3';
+import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261215bh2';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
@@ -2756,8 +2756,8 @@ export function mountStarlightAddons({
       card.className = 'sl-card';
       card.innerHTML = `
         <div class="sl-card-top">
-          <span class="sl-card-title">${item.emoji} ${item.label}</span>
-          <span class="sl-pill-soft">${item.timeLabel || '방금 전'}</span>
+          <span class="sl-card-title">${tpEsc(item.emoji)} ${tpEsc(item.label)}</span>
+          <span class="sl-pill-soft">${tpEsc(item.timeLabel || '방금 전')}</span>
         </div>
         <div class="sl-card-actions">
           <button type="button" class="sl-mini-btn" data-tribute-go>✨ 설치 위치로 순간이동</button>
@@ -2869,10 +2869,10 @@ export function mountStarlightAddons({
       card.className = 'sl-card';
       card.innerHTML = `
         <div class="sl-card-top">
-          <span class="sl-card-title">${pet.name} · <small>${pet.species}</small></span>
+          <span class="sl-card-title">${tpEsc(pet.name)} · <small>${tpEsc(pet.species)}</small></span>
           <span class="sl-pill-warm">🕯️ ${pet.candles} · 🤗 ${pet.hugs}</span>
         </div>
-        <p class="sl-card-desc">${pet.slotLabel} — "${pet.quote}"</p>
+        <p class="sl-card-desc">${tpEsc(pet.slotLabel)} — "${tpEsc(pet.quote)}"</p>
         <div class="sl-card-actions">
           <button type="button" class="sl-mini-btn accent" data-act="candle">🕯️ 묘지 사진·촛불 놓기</button>
           <button type="button" class="sl-mini-btn" data-act="hug">🤗 보호자께 포옹 보내기</button>
@@ -2922,12 +2922,12 @@ export function mountStarlightAddons({
       card.className = 'sl-card';
       card.innerHTML = `
         <div class="sl-card-top">
-          <span class="sl-card-title">${item.sender} 님</span>
-          <span class="sl-pill-soft">${item.visitedBack ? '답방 완료 ✓' : item.time}</span>
+          <span class="sl-card-title">${tpEsc(item.sender)} 님</span>
+          <span class="sl-pill-soft">${item.visitedBack ? '답방 완료 ✓' : tpEsc(item.time)}</span>
         </div>
-        <p class="sl-card-desc">${item.action}</p>
+        <p class="sl-card-desc">${tpEsc(item.action)}</p>
         <div class="sl-card-actions">
-          <button type="button" class="sl-mini-btn accent" data-act="visitback">🚶 '${item.petName}' 자리로 답방 가기</button>
+          <button type="button" class="sl-mini-btn accent" data-act="visitback">🚶 '${tpEsc(item.petName)}' 자리로 답방 가기</button>
           <button type="button" class="sl-mini-btn" data-act="hugback">🤗 답장 포옹 보내기</button>
           <button type="button" class="sl-mini-btn danger" data-act="delnoti">🗑️ 삭제</button>
         </div>

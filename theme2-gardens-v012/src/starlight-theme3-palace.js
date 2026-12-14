@@ -1600,7 +1600,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     for (const sx of [-1, 1]) addBox(sx * xs[5] - 0.25, sx * xs[5] + 0.25, zB - 0.3, zF + 0.3);
     for (const x of xs.slice(1, -1)) for (const y of [ys[1], ys[2]]) addBox(x - 0.34, x + 0.34, Z(y) - 0.34, Z(y) + 0.34);
     CB(-7.3, 7.3, -2.95, -2.65, F3 - 0.3); CB(-7.3, 7.3, 2.65, 2.95, F3 - 0.3); CB(-7.3, -6.95, -2.95, 2.95, F3 - 0.3); CB(6.95, 7.3, -2.95, 2.95, F3 - 0.3);
-    console.log('[theme3] 별빛전 봉안당 칸', cnt, cnt[0] + cnt[1] + cnt[2]);
+    if (new URLSearchParams(location.search).get('debug') === '1') console.debug('[theme3] 별빛전 봉안당 칸', cnt, cnt[0] + cnt[1] + cnt[2]);
   }
   function hallBody() { // 중층 정전
     const H = P.hall, y0 = P.terrace2.y, z = H.zC;
