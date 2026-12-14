@@ -8718,7 +8718,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
 
   // ---- 하와 마할 · 바람의 궁전 (서남쪽, 동쪽을 봄): 분홍 사암 5층 피라미드 정면 + 자로카 수백 개 · 꼭대기 반원 지붕 · 분홍 거리 ----
   function palaceBuild() {
-    const x0 = -76, z0 = 56, z1 = 88, bp = batch('pink', M.pink), bpw = batch('pinkW', M.pinkW), bl = batch('winLit', M.winLit, { uvS: 0, po: true, shadow: false }), bg = batch('gold', M.gold);
+    // (2026-12-14 실사화) 하와 마할 건물 부분은 따로 묶음(HG) → 실사 3D 모델이 오면 숨김 (못 받으면 그대로)
+    const HG = new T.Group(); HG.name = 't8-code-hawa'; scene.add(HG);
+    const x0 = -76, z0 = 56, z1 = 88, bp = batch('hwm-pink', M.pink, { parent: HG }), bpw = batch('hwm-pinkW', M.pinkW, { parent: HG }), bl = batch('hwm-winLit', M.winLit, { uvS: 0, po: true, shadow: false, parent: HG }), bg = batch('hwm-gold', M.gold, { parent: HG }), bwd = batch('hwm-winDark', M.winDark, { uvS: 0, po: true, shadow: false, parent: HG });
     pave(-73, -48, 52, 92, 'pink'); NOCURB.push([-76, -73, 54, 90]);
     const W = z1 - z0, cz = (z0 + z1) / 2;
     put(bp, new T.BoxGeometry(18, 9, W), x0 - 9, 4.5, cz); obs(-95, x0 + 0.95, z0, z1);
@@ -8733,10 +8735,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       put(bpw, half(r * 1.02, r * 1.38, 0.12 * s), X, y + 1.41 * s, z);
       { const g = new T.SphereGeometry(r * 0.86, 6, 4, 0, Math.PI, 0, Math.PI / 2); g.scale(1, 1.2, 1); put(bpw, hp(g), X, y + 1.47 * s, z, Math.PI / 2); }
       put(bg, new T.ConeGeometry(0.05 * s, 0.32 * s, 5), X + r * 0.3, y + 1.47 * s + r * 1.08, z);
-      const wg = new T.PlaneGeometry(r * 0.78, 0.92 * s); put(rnd() < 0.55 ? bl : batch('winDark', M.winDark, { uvS: 0, po: true, shadow: false }), wg, X + r * 0.866 + 0.015, y + 0.7 * s, z, Math.PI / 2);
+      const wg = new T.PlaneGeometry(r * 0.78, 0.92 * s); put(rnd() < 0.55 ? bl : bwd, wg, X + r * 0.866 + 0.015, y + 0.7 * s, z, Math.PI / 2);
     };
     for (const [w, h, y] of tiers) { const rows = Math.max(1, Math.floor(h / 2)); for (let r = 0; r < rows; r++) { const n = Math.floor(w / 1.35); for (let k = 0; k < n; k++) jar(y + 0.6 + r * 2.0, cz - (n - 1) * 1.35 / 2 + k * 1.35, 0.95); } }
-    for (const dz of [-8, 0, 8]) put(batch('doorGlow', M.doorGlow, { uvS: 0, shadow: false }), archSolid(2.6, 2.2, 3.9, 0.05), x0 + 0.04, 0, cz + dz, Math.PI / 2);
+    for (const dz of [-8, 0, 8]) put(batch('hwm-doorGlow', M.doorGlow, { uvS: 0, shadow: false, parent: HG }), archSolid(2.6, 2.2, 3.9, 0.05), x0 + 0.04, 0, cz + dz, Math.PI / 2);
+    real8('hawa', HG, x0 - 8, cz, 0, Math.PI / 2, 110, { w: W, frontX: x0 + 0.6 });
     sign('palace', -52, 60.5, -Math.PI / 2 + 0.5, { y: 1.9 });
     infoBox('palace', x0 - 2, 10, cz, 6, 20, W);
     for (const z of [58, 86]) ROUND.push([-62, z, 1.1, 'neem']);
@@ -8810,22 +8813,22 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   //   ?glb8=0 이면 실사 모델을 쓰지 않음 (비교용). 충돌 · 표지판 · 안내 상자는 코드 모델 것을 그대로 씀
   const GLB8 = !/[?&]glb8=0\b/.test(location.search);
   let real8Draco = null;
-  function real8(key, grp, x, z, h, ry, near = 110) {
+  function real8(key, grp, x, z, h, ry, near = 110, opt = {}) { // opt.w = 가로(모델 x축)로 크기 맞춤 · opt.frontX = 회전 뒤 +x 쪽 앞면을 이 x에 맞춤
     if (!GLB8) return;
     const st = REAL8[key] = { state: 'wait', grp, bytes: 0, ms: 0 };
     let next = 0;
     TICKS.push((t) => {
       if (st.state !== 'wait' || t < next) return; next = t + 0.5;
       if ((player.x - x) ** 2 + (player.z - z) ** 2 > near * near) return;
-      st.state = 'load'; const t0 = performance.now(), url = `${assetBase}theme8/models/${key}.dr.glb?v=20261215x3`;
+      st.state = 'load'; const t0 = performance.now(), url = `${assetBase}theme8/models/${key}.dr.glb?v=20261215x4`;
       import('../vendor/jsm/loaders/DRACOLoader.js').then(({ DRACOLoader }) => {
         if (!real8Draco) { real8Draco = new DRACOLoader(); real8Draco.setDecoderPath(new URL('../vendor/jsm/libs/draco/gltf/', import.meta.url).href); real8Draco.setDecoderConfig({ type: 'wasm' }); real8Draco.setWorkerLimit(1); }
         const ld = new GLTFLoader(); ld.setDRACOLoader(real8Draco);
         ld.load(url, (g) => {
           if (disposed) return;
-          const m = g.scene; m.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(m), sz = bb.getSize(new T.Vector3()), k = h / Math.max(0.001, sz.y);
-          m.scale.setScalar(k); m.rotation.y = ry; m.position.set(x - (bb.min.x + bb.max.x) / 2 * k, -bb.min.y * k, z - (bb.min.z + bb.max.z) / 2 * k);
-          if (ry) { const c = new T.Vector3((bb.min.x + bb.max.x) / 2 * k, 0, (bb.min.z + bb.max.z) / 2 * k).applyAxisAngle(new T.Vector3(0, 1, 0), ry); m.position.set(x - c.x, -bb.min.y * k, z - c.z); }
+          const m = g.scene; m.updateMatrixWorld(true); const sz = new T.Box3().setFromObject(m).getSize(new T.Vector3()), k = opt.w ? opt.w / Math.max(0.001, sz.x) : h / Math.max(0.001, sz.y);
+          m.scale.setScalar(k); m.rotation.y = ry; m.position.set(0, 0, 0); m.updateMatrixWorld(true);
+          const wb = new T.Box3().setFromObject(m); m.position.set(opt.frontX != null ? opt.frontX - wb.max.x : x - (wb.min.x + wb.max.x) / 2, -wb.min.y, z - (wb.min.z + wb.max.z) / 2);
           m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; const mt = o.material; if (mt && mt.isMeshStandardMaterial) { mt.roughness = Math.max(mt.roughness ?? 1, 0.75); mt.metalness = 0; mt.envMapIntensity = 0.7; } } });
           m.name = 't8-real-' + key; scene.add(m); grp.visible = false; st.state = 'on'; st.ms = Math.round(performance.now() - t0); st.model = m;
         }, undefined, (e) => { st.state = 'fail'; console.warn('[theme8] 실사 모델 실패 → 코드 모델 유지', key, e); });
