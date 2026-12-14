@@ -3,7 +3,7 @@
 // 오른쪽(모바일은 아래) 패널에서 벽 → 구역 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마3·4와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
 // 자리 번호: IN-벽-열-단 (예: IN-N-07-3). 키 = W 서쪽 정원 · N 북쪽 정원 · E 동쪽 정원 · S 입구 꽃잎길 · I 모퉁이 정원 4곳 (2026-12-14 배치 바꿈, 번호 체계는 그대로)
-import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261215x1';
+import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261215p3';
 
 // 테마8 자리 (IN-벽-열-단). theme4-desk.js 의 SEAT_RE 에 IN- 가 없어서(수정 금지) 공용 목록에서 빠지므로, 테마8 전용 키에도 따로 적어 둠
 export const IN_SEAT_RE = /^IN-[WNESI]-\d{2}-[1-5]$/;
@@ -45,7 +45,7 @@ export function createIndiaDesk({ garden: china, notify = () => {}, openLegacyGu
   document.body.append(el);
   for (const ev of ['keydown', 'keyup']) el.addEventListener(ev, (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   const st = { wall: 'N', bay: 1, seat: null, view: 'all', step: 'pick', busy: false, live: false };
-  let mine = new Set();
+  let mine = new Set(), taken = new Set(); // taken: 다른 분이 이미 산 자리 (서버 /api/occupancy, 2026-12-15 p3)
   const seats = () => china.seatList?.() || [];
   const isOpen = () => el.classList.contains('on');
   const inset = () => { if (!isOpen()) return null; const r = el.getBoundingClientRect(); return innerWidth <= 760 ? { b: Math.round(r.height) } : { r: Math.round(r.width + 12) }; };
@@ -54,6 +54,7 @@ export function createIndiaDesk({ garden: china, notify = () => {}, openLegacyGu
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function refreshMine() {
     mine = new Set([...readUsaSeats(), ...readIndiaSeats()].map((r) => r.seat));
+    window.petstarwaySeats?.taken?.().then((s) => { taken = s; if (isOpen()) draw(); }).catch(() => {});
     const api = window.petstarwaySeats;
     if (api?.signedIn?.() && api.mine) api.mine().then((rows) => { for (const m of rows || []) { const id = m?.seatId || m?.id || ''; if (okSeat(id)) mine.add(id); } if (isOpen()) draw(); }).catch(() => {});
   }
@@ -74,21 +75,21 @@ export function createIndiaDesk({ garden: china, notify = () => {}, openLegacyGu
         <div class="t4d-row"><button type="button" class="t4d-b" data-a="back">← 자리 다시 고르기</button></div>`;
     } else {
       const W = WALLS.find((w) => w.k === st.wall) || WALLS[1]; if (st.bay > W.bays) st.bay = 1;
-      const wallBtn = (w) => { const free = all.filter((s) => s.wall === w.k && !mine.has(s.id)).length; return `<button type="button" class="t4d-b${st.wall === w.k ? ' on' : ''}" data-a="wall" data-v="${w.k}" style="flex:1 1 30%">${w.name}<small>빈자리 ${free}</small></button>`; };
+      const wallBtn = (w) => { const free = all.filter((s) => s.wall === w.k && !mine.has(s.id) && !taken.has(s.id)).length; return `<button type="button" class="t4d-b${st.wall === w.k ? ' on' : ''}" data-a="wall" data-v="${w.k}" style="flex:1 1 30%">${w.name}<small>빈자리 ${free}</small></button>`; };
       const list = all.filter((s) => s.wall === st.wall && s.bay === st.bay);
       const grid = [];
       for (let r = 5; r >= 1; r--) for (let c = 1; c <= 6; c++) {
         const s = list.find((q) => q.row === r && q.c === c); if (!s) { grid.push('<span></span>'); continue; }
-        const m = mine.has(s.id), cls = [m ? 'mine' : '', st.seat === s.id ? 'sel' : ''].join(' ').trim();
-        grid.push(`<button type="button" class="${cls}" data-a="seat" data-v="${s.id}" title="${s.id}${m ? ' · 내 자리' : ' · 빈자리'}"><b>${m ? '★' : '○'}</b>${r}단 ${c}</button>`);
+        const m = mine.has(s.id), tk = !m && taken.has(s.id), cls = [m ? 'mine' : tk ? 'taken' : '', st.seat === s.id ? 'sel' : ''].join(' ').trim();
+        grid.push(`<button type="button" class="${cls}" data-a="seat" data-v="${s.id}" title="${s.id}${m ? ' · 내 자리' : tk ? ' · 판매됨' : ' · 빈자리'}"><b>${m ? '★' : tk ? '●' : '○'}</b>${r}단 ${c}</button>`);
       }
       body = `<div class="t4d-sec"><div class="t4d-row"><button type="button" class="t4d-b${st.view === 'all' ? ' on' : ''}" data-a="view" data-v="all">🗺️ 봉안당 전체 보기</button><button type="button" class="t4d-b${st.view === 'wall' ? ' on' : ''}" data-a="view" data-v="wall">🧱 고른 구역 앞에서 보기</button></div></div>
         <div class="t4d-sec"><p class="t4d-l">① 정원 <span>연꽃 연못에서 정원 쪽을 볼 때 왼쪽 · 오른쪽 · 지도 이름표를 눌러도 돼요</span></p><div class="t4d-row">${WALLS.map(wallBtn).join('')}</div></div>
         <div class="t4d-sec"><p class="t4d-l">② 구역 <span>한 구역 = 6칸 × 5단</span></p><div class="t4d-row">${Array.from({ length: W.bays }, (_, i) => i + 1).map((b) => `<button type="button" class="t4d-b${st.bay === b ? ' on' : ''}" data-a="bay" data-v="${b}" style="flex:1 1 ${W.bays > 4 ? '22%' : '30%'}">${bayName(st.wall, b)}</button>`).join('')}</div></div>
         <div class="t4d-sec"><p class="t4d-l">③ 칸 선택 <span>○ 빈자리 · ★ 내 자리 · 위가 5단 · 숫자 = 왼쪽부터 번호</span></p><div class="t4d-grid" style="grid-template-columns:repeat(6,1fr)">${grid.join('') || '<p class="t4d-note">봉안당을 준비하고 있어요…</p>'}</div></div>
-        ${cur ? `<div class="t4d-card"><p>선택한 자리<br><b>${esc(seatLabel(cur))}</b><br><code>${cur.id}</code>${mine.has(cur.id) ? ' · ★ 내가 등록한 자리' : ' · 빈자리'}</p>
+        ${cur ? `<div class="t4d-card"><p>선택한 자리<br><b>${esc(seatLabel(cur))}</b><br><code>${cur.id}</code>${mine.has(cur.id) ? ' · ★ 내가 등록한 자리' : taken.has(cur.id) ? ' · 다른 분이 등록한 자리' : ' · 빈자리'}</p>
           <div class="t4d-row"><button type="button" class="t4d-b" data-a="look">👀 자리 보기</button><button type="button" class="t4d-b" data-a="go">🚶 자리로 가기</button></div>
-          ${mine.has(cur.id) ? '' : '<button type="button" class="t4d-go" data-a="reg">📝 이 자리 등록하기 · 2,900원</button>'}</div>` : '<p class="t4d-note">칸을 누르면 카메라가 그 자리 앞으로 가서 보여 드려요.</p>'}`;
+          ${mine.has(cur.id) || taken.has(cur.id) ? '' : '<button type="button" class="t4d-go" data-a="reg">📝 이 자리 등록하기 · 2,900원</button>'}</div>` : '<p class="t4d-note">칸을 누르면 카메라가 그 자리 앞으로 가서 보여 드려요.</p>'}`;
     }
     const foot = openLegacyGuide ? '<div class="t4d-foot"><button type="button" class="t4d-b" data-a="legacy">📋 내 자리 보기 · 로그인 · 기존 안내</button></div>' : '';
     el.innerHTML = head + `<div class="t4d-body">${body}</div>` + foot;
@@ -107,9 +108,9 @@ export function createIndiaDesk({ garden: china, notify = () => {}, openLegacyGu
     if (a === 'seat') { st.seat = v; view('seat'); return draw(); }
     if (a === 'look' && st.seat) { view('seat'); return; }
     if (a === 'go' && st.seat) { const id = st.seat; close(); if (china.goSeat(id)) notify('✨ 고른 자리 앞으로 순간이동했어요. 노란 칸이 그 자리예요.'); return; }
-    if (a === 'reg' && st.seat) { st.step = 'pay'; return draw(); }
+    if (a === 'reg' && st.seat && !taken.has(st.seat)) { st.step = 'pay'; return draw(); }
     if (a === 'back') { st.step = 'pick'; return draw(); }
-    if (a === 'pay' && st.seat && !st.busy) {
+    if (a === 'pay' && st.seat && !st.busy && !taken.has(st.seat)) {
       const msg = el.querySelector('#t8dMsg'), say = (t) => { msg.textContent = t; msg.classList.add('on'); };
       const pet = el.querySelector('#t8dPet').value.trim(), s = seats().find((q) => q.id === st.seat);
       try { localStorage.setItem('petstarway_t4_petname', pet); } catch {}
@@ -137,7 +138,7 @@ export function createIndiaDesk({ garden: china, notify = () => {}, openLegacyGu
     const s = seats().find((q) => q.id === id); if (!s) return false;
     if (st.busy) return true;
     refreshMine(); void liveMode().then((v) => { st.live = v; });
-    st.wall = s.wall; st.bay = s.bay; st.seat = id; st.view = 'seat'; st.step = mine.has(id) ? 'pick' : 'pay';
+    st.wall = s.wall; st.bay = s.bay; st.seat = id; st.view = 'seat'; st.step = mine.has(id) || taken.has(id) ? 'pick' : 'pay';
     el.classList.add('on'); draw(); return true;
   }
   function close() { if (!isOpen()) return; el.classList.remove('on'); china?.deskView(null); }

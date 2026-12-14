@@ -2,7 +2,7 @@
 // 테마1 · 테마4 안내데스크처럼: 데스크(안내 직원)를 누르면 카메라가 별빛전 봉안당 층을 위에서(윗층 · 천장은 잘라서) 보여 주고,
 // 오른쪽(모바일은 아래) 패널에서 층 → 벽 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마4 안내데스크와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
-import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261215x1';
+import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261215p3';
 
 const FLOORS = [
   { n: 1, name: '1층 추모홀' },
@@ -22,7 +22,7 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
   document.body.append(el);
   for (const ev of ['keydown', 'keyup']) el.addEventListener(ev, (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   const st = { floor: 1, wall: 'N1', seat: null, step: 'pick', busy: false, live: false, photo: null, age: '', scope: 'private', name: undefined };
-  let mine = new Set();
+  let mine = new Set(), taken = new Set(); // taken: 다른 분이 이미 산 자리 (서버 /api/occupancy, 2026-12-15 p3)
   const seats = () => palace?.seatList?.() || [];
   const isOpen = () => el.classList.contains('on');
   // (2026-12-12 대표 제안 5-2) 좁은 화면(폭 1024 이하)에서는 오른쪽 패널 대신 아래에서 올라오는 시트로 · 3D 화면을 덜 가리게
@@ -40,6 +40,7 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function refreshMine() {
     mine = new Set(readUsaSeats().map((r) => r.seat));
+    window.petstarwaySeats?.taken?.().then((s) => { taken = s; if (isOpen()) draw(); }).catch(() => {});
     const api = window.petstarwaySeats;
     if (api?.signedIn?.() && api.mine) api.mine().then((rows) => { for (const m of rows || []) { const id = m?.seatId || m?.id || ''; if (SEAT_RE.test(id)) mine.add(id); } if (isOpen()) draw(); }).catch(() => {});
   }
@@ -76,7 +77,7 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
         <p class="t4d-note">결제하기를 누르면 토스페이먼츠 결제창이 열려요.${st.live ? '' : ' 지금은 미리보기라 테스트 결제창이며 실제로 청구되지 않아요.'}</p></div></div>
         <div class="t4d-row"><button type="button" class="t4d-b" data-a="back">← 자리 다시 고르기</button></div>`;
     } else {
-      const floorBtn = (f) => { const free = all.filter((s) => s.floor === f.n && !mine.has(s.id)).length; return `<button type="button" class="t4d-b${st.floor === f.n ? ' on' : ''}" data-a="floor" data-v="${f.n}">${f.name.replace(' ', '<br>')}<small>빈자리 ${free}</small></button>`; };
+      const floorBtn = (f) => { const free = all.filter((s) => s.floor === f.n && !mine.has(s.id) && !taken.has(s.id)).length; return `<button type="button" class="t4d-b${st.floor === f.n ? ' on' : ''}" data-a="floor" data-v="${f.n}">${f.name.replace(' ', '<br>')}<small>빈자리 ${free}</small></button>`; };
       const ws = wallsOf(st.floor); if (!ws.includes(st.wall)) st.wall = ws[0] || 'N1';
       const list = all.filter((s) => s.floor === st.floor && s.wall === st.wall);
       const rows = Math.max(0, ...list.map((s) => s.row)), cols = Math.max(0, ...list.map((s) => s.col));
@@ -84,16 +85,16 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
       for (let r = rows; r >= 1; r--) for (let c = 1; c <= cols; c++) {
         const s = list.find((q) => q.row === r && q.col === c);
         if (!s) { grid.push('<span></span>'); continue; }
-        const m = mine.has(s.id), cls = [m ? 'mine' : '', st.seat === s.id ? 'sel' : ''].join(' ').trim();
-        grid.push(`<button type="button" class="${cls}" data-a="seat" data-v="${s.id}" title="${s.id}${m ? ' · 내 자리' : ' · 빈자리'}"><b>${m ? '★' : '○'}</b>${r}단 ${c}</button>`);
+        const m = mine.has(s.id), tk = !m && taken.has(s.id), cls = [m ? 'mine' : tk ? 'taken' : '', st.seat === s.id ? 'sel' : ''].join(' ').trim();
+        grid.push(`<button type="button" class="${cls}" data-a="seat" data-v="${s.id}" title="${s.id}${m ? ' · 내 자리' : tk ? ' · 판매됨' : ' · 빈자리'}"><b>${m ? '★' : tk ? '●' : '○'}</b>${r}단 ${c}</button>`);
       }
       body = `<div class="t4d-sec"><div class="t4d-row"><button type="button" class="t4d-b${!st.seat ? ' on' : ''}" data-a="fview">🗺️ ${floorName(st.floor)} 전체 보기</button></div></div>
         <div class="t4d-sec"><p class="t4d-l">① 층 <span>별빛전 봉안당 · 3층은 큰 가족 칸</span></p><div class="t4d-row">${FLOORS.map(floorBtn).join('')}</div></div>
         <div class="t4d-sec"><p class="t4d-l">② 벽 <span>지도 이름표를 눌러도 돼요</span></p><div class="t4d-row">${ws.map((w) => `<button type="button" class="t4d-b${st.wall === w ? ' on' : ''}" data-a="wall" data-v="${w}" style="flex:1 1 30%">${WALLS[w]}<small>${all.filter((s) => s.floor === st.floor && s.wall === w).length}석</small></button>`).join('')}</div></div>
         <div class="t4d-sec"><p class="t4d-l">③ 칸 선택 <span>○ 빈자리 · ★ 내 자리 · 위가 ${rows}단 · 숫자 = 왼쪽부터 번호</span></p><div class="t4d-grid" style="grid-template-columns:repeat(${Math.max(1, cols)},1fr)">${grid.join('') || '<p class="t4d-note">봉안당을 준비하고 있어요…</p>'}</div></div>
-        ${cur ? `<div class="t4d-card"><p>선택한 자리<br><b>${esc(seatLabel(cur))}</b><br><small class="t4d-code">자리 번호 ${cur.id}</small>${mine.has(cur.id) ? ' · ★ 내가 등록한 자리' : ' · 빈자리'}</p>
+        ${cur ? `<div class="t4d-card"><p>선택한 자리<br><b>${esc(seatLabel(cur))}</b><br><small class="t4d-code">자리 번호 ${cur.id}</small>${mine.has(cur.id) ? ' · ★ 내가 등록한 자리' : taken.has(cur.id) ? ' · 다른 분이 등록한 자리' : ' · 빈자리'}</p>
           <div class="t4d-row"><button type="button" class="t4d-b" data-a="look">👀 자리 보기</button><button type="button" class="t4d-b" data-a="go">🚶 자리로 가기</button></div>
-          ${mine.has(cur.id) ? '<button type="button" class="t4d-b" data-a="share" style="width:100%;margin-top:8px">🔗 가족 · 친구에게 자리 링크 보내기</button>' : '<button type="button" class="t4d-go" data-a="reg">📝 이 자리 등록하기 · 2,900원</button>'}</div>` : '<p class="t4d-note">칸을 누르면 카메라가 그 자리 앞으로 가서 보여 드려요.</p>'}`;
+          ${mine.has(cur.id) ? '<button type="button" class="t4d-b" data-a="share" style="width:100%;margin-top:8px">🔗 가족 · 친구에게 자리 링크 보내기</button>' : taken.has(cur.id) ? '' : '<button type="button" class="t4d-go" data-a="reg">📝 이 자리 등록하기 · 2,900원</button>'}</div>` : '<p class="t4d-note">칸을 누르면 카메라가 그 자리 앞으로 가서 보여 드려요.</p>'}`;
     }
     const foot = openLegacyGuide ? '<div class="t4d-foot"><button type="button" class="t4d-b" data-a="legacy">📋 내 자리 보기 · 로그인 · 기존 안내</button></div>' : '';
     el.innerHTML = head + `<div class="t4d-body">${body}</div>` + foot;
@@ -136,7 +137,7 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
     if (a === 'seat') { st.seat = v; seatView(); return draw(); }
     if (a === 'look' && st.seat) { seatView(); return; }
     if (a === 'go' && st.seat) { const id = st.seat; close(); if (palace.goSeat(id)) notify('✨ 고른 자리 앞으로 순간이동했어요. 노란 칸이 그 자리예요.'); return; }
-    if (a === 'reg' && st.seat) { st.step = 'pay'; return draw(); }
+    if (a === 'reg' && st.seat && !taken.has(st.seat)) { st.step = 'pay'; return draw(); }
     if (a === 'back') { st.step = 'pick'; return draw(); }
     if (a === 'photo-x') { st.photo = null; return draw(); }
     // (2026-12-12 대표 제안 3-2) 공유 링크로 온 가족 · 친구는 이 아이 자리 바로 앞에서 시작
@@ -153,7 +154,7 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
       if (api?.login) { api.login(); watchLogin(); } else notify('🔐 오른쪽 위 마이페이지에서 로그인한 뒤 다시 눌러 주세요.');
       return;
     }
-    if (a === 'pay' && st.seat && !st.busy) {
+    if (a === 'pay' && st.seat && !st.busy && !taken.has(st.seat)) {
       const msg = el.querySelector('#t3dMsg'), say = (t) => { msg.textContent = t; msg.classList.add('on'); };
       const pet = el.querySelector('#t3dPet').value.trim(), s = seats().find((q) => q.id === st.seat);
       try { localStorage.setItem('petstarway_t4_petname', pet); } catch {}
@@ -192,7 +193,7 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
     const s = seats().find((q) => q.id === id); if (!s) return false;
     if (st.busy) return true;
     refreshMine(); void liveMode().then((v) => { st.live = v; });
-    st.floor = s.floor; st.wall = s.wall; st.seat = id; st.step = mine.has(id) ? 'pick' : 'pay';
+    st.floor = s.floor; st.wall = s.wall; st.seat = id; st.step = mine.has(id) || taken.has(id) ? 'pick' : 'pay';
     el.classList.add('on'); foldDock(); draw(); return true;
   }
   function close() { if (!isOpen()) return; el.classList.remove('on'); palace?.deskView(null); }

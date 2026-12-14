@@ -14,14 +14,14 @@ import { josaOnly } from './ko-josa.js?v=20261212k3';
 import { mountStarlightSocial } from './starlight-social.js?v=20261215p2';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261213k53';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261212k4';
-import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261215q1';
-import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261214bgm1';
+import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261215p3';
+import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261215p3';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
-import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
+import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { SOMANG_PROFILE } from './starlight-pet-albums.js';
-import { tx as trX } from './starlight-extra-i18n.js?v=20261215p2';
+import { tx as trX } from './starlight-extra-i18n.js?v=20261215p3';
 import { getThemeBgm, THEME_BGM_TRACKS, themeBgmTitle } from './theme-bgm.js?v=20261213bgm1';
 
 const STORAGE_KEY = 'petstarway_starlight_addons_v1';

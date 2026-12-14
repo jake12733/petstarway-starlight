@@ -7,7 +7,7 @@
 
 import { SOMANG_PROFILE, SOMANG_SEAT_ID, SOMANG_PHOTOS } from './starlight-pet-albums.js';
 import { t, L, drawFittedCanvasText, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
-import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
+import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
 
 const BOARD_POSTS_STORAGE_KEY = 'petstarway_plaza_board_posts_v1';
 // (2026-12-15 점검) 게시판 · 이달의 기일 보드 판 위 제목 · 안내 · 빈 상태 문구 (예시 글/예시 기일을 뺀 뒤 판이 텅 비어 보이던 문제)

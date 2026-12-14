@@ -8,7 +8,7 @@
  */
 
 import { t, drawFittedCanvasText, applyKoMapToTree, getLang, I18N_FONT_STACK } from './starlight-i18n.js?v=20261130bd';
-import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261130bd';
+import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
 import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { analyzePetPhoto, resolvePetPlan, buildCustomPet, describePlan, CUSTOM_PET_SPECIES, buildPhotoPet } from './starlight-custom-pet.js?v=20261207cp3';
@@ -92,7 +92,7 @@ const DEFAULT_MEMORY_PHOTOS = [
   'assets/hd/somang-4.webp',
 ];
 
-function startAiCustomPetSong(songData, petName = '소망이', petPrompt = '', locale = 'ko-KR') {
+function startAiCustomPetSong(songData, petName = '우리 아이', petPrompt = '', locale = 'ko-KR') {
   const stopPiano = startFarewellPianoSong();
   let cancelled = false;
   let timerId = null;
@@ -760,7 +760,7 @@ export function createSunsetHillTheme({
     img.src = sc.imgUrl;
     return img;
   });
-  function drawSunsetPromoHologram(tSec, activePetName = '소망이') {
+  function drawSunsetPromoHologram(tSec, activePetName = '우리 아이') {
     const W = 960, H = 400;
     const loop = tSec % 20;
     const sceneIdx = Math.floor(loop / 4); // 0..4
@@ -870,10 +870,10 @@ export function createSunsetHillTheme({
     phCtx.fillStyle = '#8ef5ff';
     phCtx.fillRect(30, H - 30, (W - 60) * (loop / 20), 6);
   }
-  drawSunsetPromoHologram(0, '소망이');
+  drawSunsetPromoHologram(0, '우리 아이');
   const promoHoloTex = new T.CanvasTexture(promoHoloCv);
   promoHoloTex.colorSpace = T.SRGBColorSpace;
-  window.addEventListener('petstarway-lang-change', () => { drawSunsetPromoHologram(0, '소망이'); promoHoloTex.needsUpdate = true; }); // 언어 바꾸면 새로고침 없이 다시 그림
+  window.addEventListener('petstarway-lang-change', () => { drawSunsetPromoHologram(0, '우리 아이'); promoHoloTex.needsUpdate = true; }); // 언어 바꾸면 새로고침 없이 다시 그림
   const promoHoloMat = new T.MeshBasicMaterial({
     map: promoHoloTex,
     transparent: true,
@@ -993,7 +993,7 @@ export function createSunsetHillTheme({
     drawFittedCanvasText(ctx, shText('gateSign', name), 256, 56, 468, { baseSize: 30, minSize: 16, color: '#fff9f0' });
     gateSignTex.needsUpdate = true;
   }
-  updateGateSign('소망이');
+  updateGateSign('우리 아이');
 
   // ===== 문 너머 넓은 마당 + 왼쪽 '☕ 천국 반려동물 카페' + 오른쪽 '🏡 반려동물 추억 전시관(집·간식·장난감·사진)' =====
   function makeZoneSignMesh(text, bgHex = '#321c3e', borderHex = '#ffd89c') {
@@ -1870,7 +1870,7 @@ export function createSunsetHillTheme({
     <div class="sl-sunset-form">
       <label class="sl-sunset-label">
         <span>🐾 아이 이름</span>
-        <input type="text" id="slSunsetPetName" maxlength="16" value="" placeholder="예: 보리, 소망이, 코코">
+        <input type="text" id="slSunsetPetName" maxlength="16" value="" placeholder="예: 보리, 콩이, 코코">
       </label>
       <div class="sl-sunset-field">
         <span class="sl-sunset-label-text">🐶 함께할 아이 모습</span>
@@ -2052,7 +2052,7 @@ export function createSunsetHillTheme({
   gateConfirmDialog.innerHTML = `
     <div class="sl-dialog-head">
       <div>
-        <h2 id="slGateConfirmTitle">🌈 소망이 만나러 가는 문</h2>
+        <h2 id="slGateConfirmTitle">🌈 우리 아이 만나러 가는 문</h2>
         <p class="sl-sub" id="slGateConfirmDesc">무지개 소용돌이 너머 아이가 기다리는 천국의 마당·카페·전시관으로 이동하시겠습니까?</p>
       </div>
     </div>
