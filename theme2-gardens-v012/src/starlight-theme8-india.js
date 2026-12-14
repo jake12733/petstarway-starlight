@@ -39,7 +39,7 @@ const KEEP_TIERS = [[25, 25, 5.4], [21, 21, 5.0], [17, 17, 4.8], [13.5, 13.5, 4.
 const LANGS = ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'];
 const langIdx = () => { try { const i = LANGS.indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko'); return i < 0 ? 0 : i; } catch (e) { return 0; } };
 const TXT = {
-  fort: ['대리석 영묘 별빛 봉안당', 'Marble Mausoleum Starlight Columbarium', '大理石廟 星明かりの納骨堂', '大理石陵墓星光灵骨堂', '大理石陵墓星光靈骨堂', 'Columbario Estelar del Mausoleo de Mármol', 'Columbarium étoilé du mausolée de marbre', 'Sternenlicht-Kolumbarium im Marmormausoleum', 'Nhà lưu tro Ánh sao Lăng đá cẩm thạch'],
+  fort: ['타지마할 별빛 봉안당', 'Taj Mahal Starlight Columbarium', 'タージ・マハル 星明かりの納骨堂', '泰姬陵星光灵骨堂', '泰姬瑪哈陵星光靈骨堂', 'Columbario Estelar del Taj Mahal', 'Columbarium étoilé du Taj Mahal', 'Sternenlicht-Kolumbarium im Taj Mahal', 'Nhà lưu tro Ánh sao Taj Mahal'],
   desk: ['안내데스크', 'Info Desk', '案内デスク', '服务台', '服務台', 'Información', 'Accueil', 'Info-Schalter', 'Quầy thông tin'],
   shop: ['추억 공방', 'Memory Workshop', '思い出工房', '回忆工坊', '回憶工坊', 'Taller de recuerdos', 'Atelier souvenirs', 'Erinnerungswerkstatt', 'Xưởng kỷ niệm'],
   deskStaff: ['안내 직원', 'Guide', '案内スタッフ', '服务人员', '服務人員', 'Guía', 'Guide', 'Begleiter', 'Nhân viên'],
@@ -3910,8 +3910,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       off.set(0.03, -geo.userData.inner[1] + 0.005, nb.D * 0.5).applyQuaternion(q).add(new T.Vector3(n.lx, n.y, n.lz)); n.gpos = off.clone(); n.gq = q.clone();
       n.bay = bayOf(n); n.c = (n.col - 1) % 6 + 1; n.inst = i;
       n.id = `IN-${n.wall}-${String(n.col).padStart(2, '0')}-${n.row}`;
-      n.label = `대리석 영묘 별빛 봉안당 ${WALL_KO[n.wall]} · ${bayKo(n.wall, n.bay)} · ${n.c}번 ${n.row}단`;
-      n.labelEn = `Marble Mausoleum Starlight Columbarium · ${WALL_EN[n.wall]} · ${bayEn(n.wall, n.bay)} · No.${n.c} · Row ${n.row}`;
+      n.label = `타지마할 별빛 봉안당 ${WALL_KO[n.wall]} · ${bayKo(n.wall, n.bay)} · ${n.c}번 ${n.row}단`;
+      n.labelEn = `Taj Mahal Starlight Columbarium · ${WALL_EN[n.wall]} · ${bayEn(n.wall, n.bay)} · No.${n.c} · Row ${n.row}`;
       NICHES.push(n);
     });
     for (const G of GLASS) { G.list.forEach((n, k) => { m4.compose(n.gpos, n.gq, one); G.m.setMatrixAt(k, m4); }); G.m.instanceMatrix.needsUpdate = true; G.m.computeBoundingSphere(); FG.add(G.m); LODS.push({ o: G.m, x: LAY.FX, z: LAY.FZ, r: 40, k1: 1 }); }
