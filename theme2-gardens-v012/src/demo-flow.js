@@ -9,7 +9,7 @@ import {loginSheetMarkup,makeLoginSheet,setProviderButtonState,loginSheetDescrip
 import {mountLocalDbAuth} from './local-db-auth-ui.js';
 import {requestId} from './request-id.js';
 import {savePetVideo,loadPetVideo,deletePetVideo} from './starlight-pet-albums.js';
-import {getCurrentFloor,recordPetOnFloor} from './starlight-floors.js?v=20261211t5y';
+import {getCurrentFloor,recordPetOnFloor} from './starlight-floors.js?v=20261215p2';
 import {resumePendingSeatPayment} from './seat-payment.js';
 export function makeDemoFlow({layout,profile,focusSlot,visitOwnedSeat,refresh,chooseEmpty,review,readOnly=false,captureNavigation=()=>null,prepareRegistration=async()=>{},previewRegistration=()=>{},finishRegistration=async()=>{},closeRegistration=()=>{},registrationAccess=async()=>null,confirmRegistration=async()=>false}){
  const draftKey='petstarway.v012.registrationDraft';

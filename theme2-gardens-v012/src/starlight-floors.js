@@ -81,7 +81,7 @@ export const HEAVEN_FLOORS = [
     floor: 1,
     code: '1F',
     name: '1층 · 별빛 벚꽃 정원',
-    subtitle: '소망이와 첫 별빛 친구들이 머무는 벚꽃 안식처',
+    subtitle: '첫 별빛 친구들이 머무는 벚꽃 안식처',
     badgeColor: '#ffdca0',
     veilTop: '#7eb8ff',
     veilMid: '#ffe6b8',
@@ -100,7 +100,6 @@ export const HEAVEN_FLOORS = [
       ],
     },
     residents: [
-      { slotId: 'T2-G01-W01-R2-C02', name: '소망이', species: '말티즈', age: 11, photo: 'assets/hd/somang-1.webp', desc: '꽃길 산책을 제일 좋아하던 하얀 천사 소망이' },
       { slotId: 'T2-G01-W02-R2-C03', name: '해피', species: '골든 리트리버', age: 13, photo: 'assets/hd/dog.webp', desc: '따스한 눈빛으로 가족을 지켜주던 든든한 해피' },
       { slotId: 'T2-G03-W02-R3-C02', name: '코코', species: '코리안 숏헤어', age: 14, photo: 'assets/hd/cat.webp', desc: '창가 햇살 아래 골골송을 불러주던 코코' },
       { slotId: 'T2-G04-W01-R2-C04', name: '몽실이', species: '롭이어 토끼', age: 7, photo: 'assets/hd/rabbit.webp', desc: '귀를 쫑긋 세우며 당근을 기다리던 몽실이' },
