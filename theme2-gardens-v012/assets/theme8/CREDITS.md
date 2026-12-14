@@ -10,3 +10,5 @@ Generated 2026-12-14 with Tripo Studio (image to 3D, model H3.5 Preview) from co
 - gateway.dr.glb: yellow basalt triumphal arch inspired by the Gateway of India, plaque panels left blank on purpose (Tripo task 121094f1-f39d-40ab-905e-52e724b972f2). Raw export 143,772 triangles / 6.50 MB → 48,612 triangles / 701 KB (base colour, normal, metallic-roughness 1024 WebP).
 
 - 2026-12-14 (x8, 점토 느낌 수정) mysore.dr.glb 다시 만듦: 같은 Tripo 작업(3fd88c62)을 4k 텍스처로 내보낸 뒤 삼각형 145,952 → 120,160, 텍스처 2048 WebP(색 · 노멀 · 거칠기/금속) · Draco → 1.62MB. 엔진에서 모델의 거칠기 · 금속 지도를 그대로 쓰고(금빛 돔) 텍스처 선명도(anisotropy)를 올림. 추가 크레딧 없음.
+
+- 2026-12-14 (x9, 점토 느낌 수정) qutb · hawa · gateway 도 같은 방식으로 다시 만듦: 각 Tripo 작업(d9a81f35 · e8b90aab · 121094f1)을 4k 텍스처로 내보낸 뒤 삼각형 약 6할 유지, 텍스처 2048 WebP(색 · 노멀 · 거칠기/금속) · Draco. qutb 88,542 tri 1.08MB · hawa 88,868 tri 1.61MB · gateway 108,238 tri 1.69MB. 추가 크레딧 없음.

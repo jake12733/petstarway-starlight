@@ -8739,7 +8739,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     };
     for (const [w, h, y] of tiers) { const rows = Math.max(1, Math.floor(h / 2)); for (let r = 0; r < rows; r++) { const n = Math.floor(w / 1.35); for (let k = 0; k < n; k++) jar(y + 0.6 + r * 2.0, cz - (n - 1) * 1.35 / 2 + k * 1.35, 0.95); } }
     for (const dz of [-8, 0, 8]) put(batch('hwm-doorGlow', M.doorGlow, { uvS: 0, shadow: false, parent: HG }), archSolid(2.6, 2.2, 3.9, 0.05), x0 + 0.04, 0, cz + dz, Math.PI / 2);
-    real8('hawa', HG, x0 - 8, cz, 0, Math.PI / 2, 70, { w: W, frontX: x0 + 0.6 });
+    real8('hawa', HG, x0 - 8, cz, 0, Math.PI / 2, 70, { pbr: true, v: '20261215x9', w: W, frontX: x0 + 0.6 });
     sign('palace', -52, 60.5, -Math.PI / 2 + 0.5, { y: 1.9 });
     infoBox('palace', x0 - 2, 10, cz, 6, 20, W);
     for (const z of [58, 86]) ROUND.push([-62, z, 1.1, 'neem']);
@@ -8863,7 +8863,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     });
     put(qw, new T.CylinderGeometry(1.15, 1.35, 1.4, 12), x, y + 0.7, z); put(qw, new T.SphereGeometry(0.95, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), x, y + 1.4, z);
     circ(x, z, 3.8, 60);
-    real8('qutb', QG, x, z, 41.6, 0);
+    real8('qutb', QG, x, z, 41.6, 0, 110, { pbr: true, v: '20261215x9' });
     for (const [x0, x1] of [[53, 64.2], [67.8, 77.5]]) {
       const W = x1 - x0, cxA = (x0 + x1) / 2, n = Math.max(2, Math.round(W / 3)), sp = W / n, pz = z + 13, H = 6.2, th = 1.1;
       const holes = []; for (let q = 0; q < n; q++) holes.push({ cx: -W / 2 + sp * (q + 0.5), w: sp * 0.62, s: 3.0, h: 4.9 });
@@ -9013,7 +9013,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     FLOORS.push({ k: 'rect', x0: x - Dp / 2 - 0.7, x1: x + Dp / 2 + 0.7, z0: z - AW / 2 + 0.05, z1: z + AW / 2 - 0.05, y: 0.7 });
     for (const sx of [-1, 1]) { for (let k = 0; k < 3; k++) put(bd, new T.BoxGeometry(0.6, 0.23 * (k + 1), AW), x + sx * (Dp / 2 + 0.7 + 1.5 - k * 0.6), 0.115 * (k + 1), z); FLOORS.push({ k: 'rampX', x0: x + sx * (Dp / 2 + 2.5), x1: x + sx * (Dp / 2 + 0.7), z0: z - AW / 2 + 0.05, z1: z + AW / 2 - 0.05, y0: 0, y1: 0.7, st: 3 }); }
     HOLE_EXTRA.push([x - 8, x + 8, z - 4.5, z + 4.5]);
-    real8('gateway', GG, x, z, 0, Math.PI / 2, 70, { w: W, y: 0.7, onLoad: () => { for (const sz of [-1, 1]) obs(x - Dp / 2 - 0.8, x + Dp / 2 + 0.8, z + sz * 2.75, z + sz * AW / 2, 30); gridBuild(); } }); // 실사 모델 아치는 5.6m 폭 → 통로를 그만큼 좁힘
+    real8('gateway', GG, x, z, 0, Math.PI / 2, 70, { pbr: true, v: '20261215x9', w: W, y: 0.7, onLoad: () => { for (const sz of [-1, 1]) obs(x - Dp / 2 - 0.8, x + Dp / 2 + 0.8, z + sz * 2.75, z + sz * AW / 2, 30); gridBuild(); } }); // 실사 모델 아치는 5.6m 폭 → 통로를 그만큼 좁힘
     for (let zz = 66; zz <= 96; zz += 6) { cyl(bm, 92, 0, zz, 0.18, 0.14, 3.0, 8); LAMP_PTS.push([92, 3.15, zz]); circ(92, zz, 0.25, 3); }
     sign('gateway', 95.6, 69.4, Math.PI / 2, { y: 1.9 });
     infoBox('gateway', x, 9, z, Dp, 20, W);
