@@ -405,7 +405,7 @@ export function createIndiaGarden({ T, renderer, canvas: cv, notify = () => {}, 
   const texUrl3 = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme3/tex/${f}`;
   const jpUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme6/${f}?v=2`;
   const pickables = [];
-  const EXP8 = { gpool: null, bodhi: null }; // (2026-12-14) 황금 사원 연못 · 마하보디 큰 나무 체험
+  const EXP8 = { gpool: null, bodhi: null }, REAL8 = {}; // (2026-12-14) 황금 사원 연못 · 마하보디 큰 나무 체험
   const rnd = (() => { let s = 20261211; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const LANG_REDRAW = [];
 
@@ -8805,28 +8805,60 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     infoBox('ghat', -98, 0, 0, 12, 2, gz1 - gz0);
   }
 
+  // ---- (2026-12-14 대표 승인 · 실사화) 명소 실사 3D 모델: Tripo 생성 → Draco + WebP 압축 (assets/theme8/models/*.dr.glb, 모델당 0.3~0.8MB)
+  //   첫 입장에는 받지 않음: 사람이 그 명소 110m 안에 오면 그때 받음 → 받으면 코드 모델 묶음(grp)을 숨기고 실사 모델을 보임. 실패하면 코드 모델 그대로.
+  //   ?glb8=0 이면 실사 모델을 쓰지 않음 (비교용). 충돌 · 표지판 · 안내 상자는 코드 모델 것을 그대로 씀
+  const GLB8 = !/[?&]glb8=0\b/.test(location.search);
+  let real8Draco = null;
+  function real8(key, grp, x, z, h, ry, near = 110) {
+    if (!GLB8) return;
+    const st = REAL8[key] = { state: 'wait', grp, bytes: 0, ms: 0 };
+    let next = 0;
+    TICKS.push((t) => {
+      if (st.state !== 'wait' || t < next) return; next = t + 0.5;
+      if ((player.x - x) ** 2 + (player.z - z) ** 2 > near * near) return;
+      st.state = 'load'; const t0 = performance.now(), url = `${assetBase}theme8/models/${key}.dr.glb?v=20261215x3`;
+      import('../vendor/jsm/loaders/DRACOLoader.js').then(({ DRACOLoader }) => {
+        if (!real8Draco) { real8Draco = new DRACOLoader(); real8Draco.setDecoderPath(new URL('../vendor/jsm/libs/draco/gltf/', import.meta.url).href); real8Draco.setDecoderConfig({ type: 'wasm' }); real8Draco.setWorkerLimit(1); }
+        const ld = new GLTFLoader(); ld.setDRACOLoader(real8Draco);
+        ld.load(url, (g) => {
+          if (disposed) return;
+          const m = g.scene; m.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(m), sz = bb.getSize(new T.Vector3()), k = h / Math.max(0.001, sz.y);
+          m.scale.setScalar(k); m.rotation.y = ry; m.position.set(x - (bb.min.x + bb.max.x) / 2 * k, -bb.min.y * k, z - (bb.min.z + bb.max.z) / 2 * k);
+          if (ry) { const c = new T.Vector3((bb.min.x + bb.max.x) / 2 * k, 0, (bb.min.z + bb.max.z) / 2 * k).applyAxisAngle(new T.Vector3(0, 1, 0), ry); m.position.set(x - c.x, -bb.min.y * k, z - c.z); }
+          m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; const mt = o.material; if (mt && mt.isMeshStandardMaterial) { mt.roughness = Math.max(mt.roughness ?? 1, 0.75); mt.metalness = 0; mt.envMapIntensity = 0.7; } } });
+          m.name = 't8-real-' + key; scene.add(m); grp.visible = false; st.state = 'on'; st.ms = Math.round(performance.now() - t0); st.model = m;
+        }, undefined, (e) => { st.state = 'fail'; console.warn('[theme8] 실사 모델 실패 → 코드 모델 유지', key, e); });
+      }).catch((e) => { st.state = 'fail'; console.warn('[theme8] Draco 로더 실패 → 코드 모델 유지', e); });
+    });
+  }
+
   // ---- 쿠트브 미나르 (동북): 5층 홈 파인 테이퍼 탑 (아래 3층 붉은 사암 · 위 2층 대리석) · 발코니 띠(무카르나스 받침) · 아치 회랑 · 쇠기둥 ----
   function minarBuild() {
     const x = 66, z = -108, bs = batch('sand', M.sand), bd = batch('sandD', M.sandD), bm = batch('sandW', M.sandW), bw = batch('marbleW', M.marbleW);
     paveC(x, z, 10); pave(64.4, 67.6, -99.5, -42.2); // (마감 정리) 둥근 광장과 길 사이 틈 없앰
+    // (2026-12-14 실사화) 탑 몸체는 따로 묶음(QG) → 실사 3D 모델이 오면 이 묶음만 숨김. 못 받으면 그대로 보임
+    const QG = new T.Group(); QG.name = 't8-code-qutb'; scene.add(QG);
+    const qs = batch('qtb-sand', M.sand, { parent: QG }), qd = batch('qtb-sandD', M.sandD, { parent: QG }), qm = batch('qtb-sandW', M.sandW, { parent: QG }), qw = batch('qtb-marbleW', M.marbleW, { parent: QG });
     const stories = [[3.4, 2.85, 11, 0], [2.85, 2.4, 8.6, 1], [2.4, 2.02, 7.2, 2], [2.02, 1.76, 5.2, 3], [1.76, 1.56, 4.6, 3]]; let y = 0;
     stories.forEach(([r0, r1, h, kind], si) => {
       const g = new T.CylinderGeometry(r1, r0, h, 72, 6); const p = g.attributes.position, nF = 24;
       for (let k = 0; k < p.count; k++) { const px = p.getX(k), pz = p.getZ(k), fa = ((Math.atan2(pz, px) / (Math.PI * 2)) * nF + nF) % nF, u = fa % 1, idx = Math.floor(fa);
         const round = Math.sin(Math.PI * u), ang = 1 - Math.abs(2 * u - 1), f = 1 + 0.13 * (kind === 0 ? (idx % 2 ? ang : round) : kind === 1 ? round : kind === 2 ? ang : 0.25 * round);
         p.setX(k, px * f); p.setZ(k, pz * f); }
-      g.computeVertexNormals(); put(si < 3 ? bs : bw, g, x, y + h / 2, z);
-      for (const f of [0.3, 0.62]) put(si < 3 ? bd : bs, new T.CylinderGeometry(r0 + (r1 - r0) * f + 0.2, r0 + (r1 - r0) * f + 0.2, 0.34, 48), x, y + h * f, z);
+      g.computeVertexNormals(); put(si < 3 ? qs : qw, g, x, y + h / 2, z);
+      for (const f of [0.3, 0.62]) put(si < 3 ? qd : qs, new T.CylinderGeometry(r0 + (r1 - r0) * f + 0.2, r0 + (r1 - r0) * f + 0.2, 0.34, 48), x, y + h * f, z);
       y += h;
-      put(bd, new T.CylinderGeometry(r1 + 0.95, r1 + 0.25, 0.55, 28), x, y + 0.27, z);
-      put(bd, new T.CylinderGeometry(r1 + 0.5, r1 + 0.02, 1.2, 28), x, y - 0.6, z);
-      for (let k = 0; k < 28; k++) for (const [o, yy, hh, ww, dd, sh] of [[0.12, -1.0, 0.34, 0.26, 0.3, 0], [0.36, -0.66, 0.3, 0.3, 0.32, 0.5], [0.6, -0.38, 0.28, 0.34, 0.34, 0], [0.82, -0.12, 0.24, 0.38, 0.3, 0.5]]) { const aa = (k + sh) * Math.PI / 14, q = new T.BoxGeometry(ww, hh, dd); q.userData.r8skip = 1; put(bd, q, x + Math.cos(aa) * (r1 + o), y + yy + hh / 2, z + Math.sin(aa) * (r1 + o), Math.PI / 2 - aa); }
-      put(bm, new T.TorusGeometry(r1 + 0.8, 0.06, 4, 36).rotateX(Math.PI / 2), x, y + 1.0, z);
-      for (let k = 0; k < 26; k++) { const a = k * Math.PI / 13; put(bm, new T.BoxGeometry(0.08, 0.5, 0.08), x + Math.cos(a) * (r1 + 0.8), y + 0.8, z + Math.sin(a) * (r1 + 0.8)); }
+      put(qd, new T.CylinderGeometry(r1 + 0.95, r1 + 0.25, 0.55, 28), x, y + 0.27, z);
+      put(qd, new T.CylinderGeometry(r1 + 0.5, r1 + 0.02, 1.2, 28), x, y - 0.6, z);
+      for (let k = 0; k < 28; k++) for (const [o, yy, hh, ww, dd, sh] of [[0.12, -1.0, 0.34, 0.26, 0.3, 0], [0.36, -0.66, 0.3, 0.3, 0.32, 0.5], [0.6, -0.38, 0.28, 0.34, 0.34, 0], [0.82, -0.12, 0.24, 0.38, 0.3, 0.5]]) { const aa = (k + sh) * Math.PI / 14, q = new T.BoxGeometry(ww, hh, dd); q.userData.r8skip = 1; put(qd, q, x + Math.cos(aa) * (r1 + o), y + yy + hh / 2, z + Math.sin(aa) * (r1 + o), Math.PI / 2 - aa); }
+      put(qm, new T.TorusGeometry(r1 + 0.8, 0.06, 4, 36).rotateX(Math.PI / 2), x, y + 1.0, z);
+      for (let k = 0; k < 26; k++) { const a = k * Math.PI / 13; put(qm, new T.BoxGeometry(0.08, 0.5, 0.08), x + Math.cos(a) * (r1 + 0.8), y + 0.8, z + Math.sin(a) * (r1 + 0.8)); }
       y += 0.55;
     });
-    put(bw, new T.CylinderGeometry(1.15, 1.35, 1.4, 12), x, y + 0.7, z); put(bw, new T.SphereGeometry(0.95, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), x, y + 1.4, z);
+    put(qw, new T.CylinderGeometry(1.15, 1.35, 1.4, 12), x, y + 0.7, z); put(qw, new T.SphereGeometry(0.95, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), x, y + 1.4, z);
     circ(x, z, 3.8, 60);
+    real8('qutb', QG, x, z, 41.6, 0);
     for (const [x0, x1] of [[53, 64.2], [67.8, 77.5]]) {
       const W = x1 - x0, cxA = (x0 + x1) / 2, n = Math.max(2, Math.round(W / 3)), sp = W / n, pz = z + 13, H = 6.2, th = 1.1;
       const holes = []; for (let q = 0; q < n; q++) holes.push({ cx: -W / 2 + sp * (q + 0.5), w: sp * 0.62, s: 3.0, h: 4.9 });
@@ -11680,6 +11712,6 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; },
     renderOnly: () => { if (!built || disposed) return; skyFollow(performance.now() * 0.001); renderer.render(scene, camera); }, dispose, get disposed() { return disposed; }, get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
     zoneAt, floorAt: surfaceAt, enterRoom, exitRoom, get room() { return roomIn; }, ROOMS,
-    debug: () => ({ mem: { geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, prog: renderer.info.programs?.length || 0, calls: renderer.info.render.calls }, disposed, india: LAY.india, r8ms: LAY.r8ms, r8: LAY.r8, ver: C.ver, towers: LAY.towers.length, FY: LAY.FY, F: [LAY.FX, LAY.FZ, LAY.fYaw], trees: LAY.treeCount, city: LAY.cityCount || 0, snow: AMB.S.length, lotus: LAY.lotus, lotusFlowers: LAY.lotusFlowers, boats: AMB.boats.length, petals: AMB.P.length, fireflies: AMB.F.length, niches: NICHES.length, slots: showSlots.length, obs: OBS.length, circ: CIRC.length, floors: FLOORS.length, water: WATER.length }),
+    debug: () => ({ real8: Object.fromEntries(Object.entries(REAL8).map(([k, v]) => [k, { state: v.state, ms: v.ms }])), mem: { geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, prog: renderer.info.programs?.length || 0, calls: renderer.info.render.calls }, disposed, india: LAY.india, r8ms: LAY.r8ms, r8: LAY.r8, ver: C.ver, towers: LAY.towers.length, FY: LAY.FY, F: [LAY.FX, LAY.FZ, LAY.fYaw], trees: LAY.treeCount, city: LAY.cityCount || 0, snow: AMB.S.length, lotus: LAY.lotus, lotusFlowers: LAY.lotusFlowers, boats: AMB.boats.length, petals: AMB.P.length, fireflies: AMB.F.length, niches: NICHES.length, slots: showSlots.length, obs: OBS.length, circ: CIRC.length, floors: FLOORS.length, water: WATER.length }),
   };
 }

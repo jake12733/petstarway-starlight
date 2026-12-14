@@ -1,0 +1,7 @@
+# Theme 8 (India landmarks garden) – asset credits
+
+## Landmark 3D models (made by us, assets/theme8/models/)
+
+Generated 2026-12-14 with Tripo Studio (image to 3D, model H3.5 Preview) from concept images we generated in Tripo's image tab (Nano Banana 2) from our own prompts. Prompts asked for no text, inscriptions, logos, flags, religious symbols or people. Exported as GLB with 1k textures, then reduced with gltf-transform 4.5.1 (weld, simplify, resize 1024, WebP q82, Draco). Loaded only when the player comes within 110 m of the landmark; ?glb8=0 turns them off.
+
+- qutb.dr.glb: tall fluted sandstone victory tower inspired by the Qutb Minar (Tripo task d9a81f35-6e73-4f61-bf9d-6041f8cc1bf1). Raw export 147,580 triangles / 5.24 MB → 17,706 triangles / 340 KB (base colour + normal 1024 WebP).
