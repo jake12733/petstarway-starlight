@@ -13,10 +13,10 @@ export function makeMasatoGround(root,c){const texture=new T.DataTexture(masatoP
  float masatoHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float masatoNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(masatoHash(i),masatoHash(i+vec2(1,0)),f.x),mix(masatoHash(i+vec2(0,1)),masatoHash(i+vec2(1,1)),f.x),f.y);}
  `).replace('#include <opaque_fragment>',`float masatoLight=dot(outgoingLight/max(diffuseColor.rgb,vec3(.02)),vec3(.2126,.7152,.0722));
- float masatoSoft=.60+.40*max(masatoLight,0.)/(1.+max(masatoLight,0.));
- float masatoPatch=.96+.08*masatoNoise(masatoWorldXZ*.43);
+ float masatoSoft=.25+.75*max(masatoLight,0.)/(1.+max(masatoLight,0.));
+ float masatoPatch=.925+.15*masatoNoise(masatoWorldXZ*.43);
  outgoingLight=diffuseColor.rgb*masatoSoft*masatoPatch;
- #include <opaque_fragment>`);};material.customProgramCacheKey=()=> 'masato-neutral-diffuse-v2';
+ #include <opaque_fragment>`);};material.customProgramCacheKey=()=> 'masato-neutral-diffuse-v3';
  const mesh=new T.Mesh(new T.CircleGeometry(MASATO.radius,MASATO.segments),material);mesh.name='Continuous visual-only masato terrain';mesh.rotation.x=-Math.PI/2;mesh.position.y=MASATO.height;mesh.receiveShadow=true;mesh.castShadow=false;mesh.userData.visualGroundOnly=true;root.add(mesh);
  // Fill only existing air below foundations. No changes to their mesh or walk height.
  const supports=[];for(const [name,b,width,depth,bottom]of [['workshop',c.shop,2*WORKSHOP.wall+.25,2*WORKSHOP.wall+.25,-.05],['information',c.desk,5.65,4.8,-.0375]]){const top=bottom*b.scale+.004,height=top-MASATO.height,geo=new T.BoxGeometry(width*b.scale*(b.widthScale||1)-.04,height,depth*b.scale-.04),support=new T.Mesh(geo,material);support.name='Visual soil foundation contact: '+name;support.position.set(b.x,MASATO.height+height/2,b.z);support.castShadow=false;support.receiveShadow=true;support.userData.visualGroundOnly=true;root.add(support);supports.push(support);}

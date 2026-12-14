@@ -1,5 +1,5 @@
 import {startupAsset} from './startup-assets.js';
-import {LITE_MODELS} from './perf-tuner.js?v=20261210pf1';
+import {LITE_MODELS} from './perf-tuner.js?v=20261211pf2';
 import {makeField} from './field.js';
 import * as T from '../vendor/three.module.js';
 import {batchStatic} from './batch.js';

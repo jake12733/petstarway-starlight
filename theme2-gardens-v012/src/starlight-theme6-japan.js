@@ -8,7 +8,7 @@
 // 실제 상표 · 로고 · 글자 그림 없음. 좌표: x 동쪽, y 위, z 남쪽(+z = 입구 쪽). 단위 m.
 // 걷기 · 카메라 · 봉안당 실내 · 안내데스크 지도 보기 · 자리 이동은 테마5와 같은 방식.
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
-import { GLTFLoader } from './gltf-loader.js?v=20261210pf1';
+import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
 
@@ -23,7 +23,7 @@ export const JAPAN = {
   wallH: 7, half: 2.6, para: 0.6,
   fort: { half: 15, wall: 1.2, inner: 13.8, door: 1.8, h1: 10, ceil: 7.9 },
   hall: { x: 0, z: -62, y: 4.8 },
-  spawn: { x: 0, z: 101.5 },
+  spawn: { x: 0, z: 103.5 },
 };
 const NICHE = { cw: 1.3, ch: 0.59, pitch: 1.36, rp: 0.65, y0: 0.85, rows: 5, D: 0.26, bayGap: 0.44 };
 const ISLANDS = [[-7, -6.0], [-7, 4.2], [7, -6.0], [7, 4.2]];
@@ -95,7 +95,7 @@ const INFO = {
 
 // 텔레포트 장소 (테마6이 켜져 있을 때 goSpot). look = 바라볼 점 [x, z]
 export const JAPAN_SPOTS = [
-  { id: 'entry', label: '🏮 가미나리몬 · 입구', x: 0, z: 101.5, look: [0, 60] },
+  { id: 'entry', label: '🏮 가미나리몬 · 입구', x: 0, z: 103.5, look: [0, 60] },
   { id: 'desk', label: '💁 안내데스크', x: -19.6, z: 80, look: [-24, 80] },
   { id: 'shop', label: '🧸 추억 공방', x: 19.6, z: 80, look: [24, 80] },
   { id: 'otemon', label: '🏯 오테몬 (성문)', x: 0, z: 53, look: [0, 30] },

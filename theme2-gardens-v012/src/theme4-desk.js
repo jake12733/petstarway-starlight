@@ -148,6 +148,7 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
     const all = seats(), cur = all.find((s) => s.id === st.seat);
     const head = `<div class="t4d-head"><div><p class="t4d-k">백악관 별빛 기념관 · 안내데스크</p><h2>💁 백악관 안내데스크</h2><p class="t4d-sub">펜타곤 봉안당 안을 위에서 보면서 아이가 머물 자리를 골라 주세요. 4개 관 · 1,000석</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
     let body = '';
+    if (st.step === 'pay' && cur && !st.busy && taken.has(cur.id) && !mine.has(cur.id)) { st.step = 'pick'; notify('이미 다른 분이 먼저 등록한 자리예요. 다른 자리를 골라 주세요.'); } // 결제 화면을 연 뒤 판매됨으로 확인되면 되돌림 (bh20261215-0232)
     if (st.step === 'pay' && cur) {
       const pet = (() => { try { return localStorage.getItem('petstarway_t4_petname') || ''; } catch { return ''; } })();
       body = `<div class="t4d-sec"><p class="t4d-l">자리 등록 · 결제</p><div class="t4d-card"><p>${esc(seatLabel(cur))}<br><code>${cur.id}</code></p>

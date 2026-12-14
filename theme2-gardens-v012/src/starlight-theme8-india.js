@@ -7,7 +7,7 @@
 // 종교 성지(황금 사원 · 마하보디 · 가트 사원)는 건축 모형으로 정중하게: 상징 · 글자 없음, 사원 안 · 지붕은 막음. 상표 · 로고 · 국기 없음.
 // 좌표: x 동쪽, y 위, z 남쪽(+z = 입구 쪽). 단위 m. 자리 번호: IN-벽-열-단 (W/N/E 3구역 · S 문 양옆 2구역 · I 가운데 병풍 8면, 한 구역 6칸 × 5단)
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
-import { GLTFLoader } from './gltf-loader.js?v=20261210pf1';
+import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
 
