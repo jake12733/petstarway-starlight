@@ -8813,14 +8813,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   //   ?glb8=0 이면 실사 모델을 쓰지 않음 (비교용). 충돌 · 표지판 · 안내 상자는 코드 모델 것을 그대로 씀
   const GLB8 = !/[?&]glb8=0\b/.test(location.search);
   let real8Draco = null;
-  function real8(key, grp, x, z, h, ry, near = 110, opt = {}) { // opt.w = 가로(모델 x축)로 크기 맞춤 · opt.frontX = 회전 뒤 +x 쪽 앞면을 이 x에 맞춤
+  function real8(key, grp, x, z, h, ry, near = 110, opt = {}) { // opt.w = 가로(모델 x축)로 크기 맞춤 · opt.frontX / opt.frontMinX = 회전 뒤 +x / -x 쪽 앞면을 이 x에 맞춤
     if (!GLB8) return;
     const st = REAL8[key] = { state: 'wait', grp, bytes: 0, ms: 0 };
     let next = 0;
     TICKS.push((t) => {
       if (st.state !== 'wait' || t < next) return; next = t + 0.5;
       if ((player.x - x) ** 2 + (player.z - z) ** 2 > near * near) return;
-      st.state = 'load'; const t0 = performance.now(), url = `${assetBase}theme8/models/${key}.dr.glb?v=20261215x4`;
+      st.state = 'load'; const t0 = performance.now(), url = `${assetBase}theme8/models/${key}.dr.glb?v=20261215x5`;
       import('../vendor/jsm/loaders/DRACOLoader.js').then(({ DRACOLoader }) => {
         if (!real8Draco) { real8Draco = new DRACOLoader(); real8Draco.setDecoderPath(new URL('../vendor/jsm/libs/draco/gltf/', import.meta.url).href); real8Draco.setDecoderConfig({ type: 'wasm' }); real8Draco.setWorkerLimit(1); }
         const ld = new GLTFLoader(); ld.setDRACOLoader(real8Draco);
@@ -8828,9 +8828,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           if (disposed) return;
           const m = g.scene; m.updateMatrixWorld(true); const sz = new T.Box3().setFromObject(m).getSize(new T.Vector3()), k = opt.w ? opt.w / Math.max(0.001, sz.x) : h / Math.max(0.001, sz.y);
           m.scale.setScalar(k); m.rotation.y = ry; m.position.set(0, 0, 0); m.updateMatrixWorld(true);
-          const wb = new T.Box3().setFromObject(m); m.position.set(opt.frontX != null ? opt.frontX - wb.max.x : x - (wb.min.x + wb.max.x) / 2, -wb.min.y, z - (wb.min.z + wb.max.z) / 2);
+          const wb = new T.Box3().setFromObject(m); m.position.set(opt.frontX != null ? opt.frontX - wb.max.x : opt.frontMinX != null ? opt.frontMinX - wb.min.x : x - (wb.min.x + wb.max.x) / 2, -wb.min.y, z - (wb.min.z + wb.max.z) / 2);
           m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; const mt = o.material; if (mt && mt.isMeshStandardMaterial) { mt.roughness = Math.max(mt.roughness ?? 1, 0.75); mt.metalness = 0; mt.envMapIntensity = 0.7; } } });
-          m.name = 't8-real-' + key; scene.add(m); grp.visible = false; st.state = 'on'; st.ms = Math.round(performance.now() - t0); st.model = m;
+          m.name = 't8-real-' + key; scene.add(m); grp.visible = false; st.state = 'on'; st.ms = Math.round(performance.now() - t0); st.model = m; if (opt.onLoad) opt.onLoad(m);
         }, undefined, (e) => { st.state = 'fail'; console.warn('[theme8] 실사 모델 실패 → 코드 모델 유지', key, e); });
       }).catch((e) => { st.state = 'fail'; console.warn('[theme8] Draco 로더 실패 → 코드 모델 유지', e); });
     });
@@ -8949,7 +8949,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
 
   // ---- 마이소르 궁전 (동쪽, 서쪽을 봄): 회색 화강암 + 3단 아치 회랑 · 가운데 높은 탑 위 금빛 돔 · 분홍 돔 탑들 · 외곽선 따라 전구 수천 개 ----
   function mysoreBuild() {
-    const fx = 84, cz = 4, D = 18, Wl = 40, H = 12, bmy = batch('mysW', M.mysW), bp = batch('mysP', M.mysP, { uvS: 0 }), bg = batch('gold', M.gold), bk = batch('shade', M.shade, { po: true }), bmar = batch('marble', M.marble);
+    // (2026-12-14 실사화) 궁전 건물 부분은 따로 묶음(MG) → 실사 3D 모델이 오면 숨김 (못 받으면 그대로) · 앞마당 등불 기둥은 밖(bmarO)
+    const MG = new T.Group(); MG.name = 't8-code-mysore'; scene.add(MG);
+    const fx = 84, cz = 4, D = 18, Wl = 40, H = 12, bmy = batch('mys-mysW', M.mysW, { parent: MG }), bp = batch('mys-mysP', M.mysP, { uvS: 0, parent: MG }), bg = batch('mys-gold', M.gold, { parent: MG }), bk = batch('mys-shade', M.shade, { po: true, parent: MG }), bmar = batch('mys-marble', M.marble, { parent: MG }), bmarO = batch('marble', M.marble);
     pave(62, fx, cz - 22, cz + 22); pave(G.half + G.ring, 62, cz - 2, cz + 2); NOCURB.push([fx - 1, fx + 1, cz - 21, cz + 21]);
     const BUL = [], line = (ax, ay, az, bx, by, bz, st = 0.55) => { const L = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.round(L / st)); for (let k = 0; k <= n; k++) BUL.push(ax + (bx - ax) * k / n, ay + (by - ay) * k / n, az + (bz - az) * k / n); };
     const archBul = (x, y, z, w, s, st = 0.45) => { line(x, y, z - w / 2, x, y + s, z - w / 2, st); line(x, y, z + w / 2, x, y + s, z + w / 2, st); const n = Math.max(4, Math.round(Math.PI * w / 2 / st)); for (let k = 0; k <= n; k++) { const a = Math.PI * k / n; BUL.push(x, y + s + Math.sin(a) * w / 2, z - Math.cos(a) * w / 2); } };
@@ -8961,7 +8963,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     kanguras(bmar, fx - 0.2, cz - Wl / 2 + 0.4, fx - 0.2, cz + Wl / 2 - 0.4, H, 1.0, 0.4); line(fx - 0.3, H + 0.6, cz - Wl / 2, fx - 0.3, H + 0.6, cz + Wl / 2, 0.5);
     const tx = fx + 2.5, tw = 12.6, th = 22;
     put(bmy, new T.BoxGeometry(11, th, tw), tx, th / 2, cz);
-    for (const dz of [-3.6, 0, 3.6]) { const w = dz ? 2.6 : 3.4, s = dz ? 3.2 : 4.2; put(doorInB(), doorUV(roundArch(w, s)), tx - 5.52, 0.3, cz + dz, -Math.PI / 2); archBul(tx - 5.7, 0.3, cz + dz, w, s, 0.4); }
+    for (const dz of [-3.6, 0, 3.6]) { const w = dz ? 2.6 : 3.4, s = dz ? 3.2 : 4.2; put((doorInB(), batch('mys-doorIn', doorInMat, { uvS: 0, shadow: false, parent: MG })), doorUV(roundArch(w, s)), tx - 5.52, 0.3, cz + dz, -Math.PI / 2); archBul(tx - 5.7, 0.3, cz + dz, w, s, 0.4); }
     for (const yy of [8, 14]) { put(bmar, new T.BoxGeometry(1.2, 0.3, tw + 0.6), tx - 5.8, yy, cz); line(tx - 6.4, yy + 0.2, cz - tw / 2, tx - 6.4, yy + 0.2, cz + tw / 2, 0.45); for (let k = 0; k < 5; k++) put(bk, archSolid(1.3, 1.6, 2.6, 0.04), tx - 5.52, yy + 0.6, cz - 4.4 + k * 2.2, -Math.PI / 2); }
     line(tx - 5.6, 0, cz - tw / 2, tx - 5.6, th, cz - tw / 2, 0.5); line(tx - 5.6, 0, cz + tw / 2, tx - 5.6, th, cz + tw / 2, 0.5); line(tx - 5.6, th, cz - tw / 2, tx - 5.6, th, cz + tw / 2, 0.5);
     put(bmar, new T.CylinderGeometry(4.6, 4.8, 2.2, 24), tx, th + 1.1, cz); put(bg, onionGeo(4.6, 7.4, 64, 0.92, 16), tx, th + 2.2, cz); put(bg, new T.CylinderGeometry(0.15, 0.3, 2.0, 10), tx, th + 10.4, cz); put(bg, new T.SphereGeometry(0.4, 10, 8), tx, th + 9.7, cz);
@@ -8971,10 +8973,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (let m = 0; m < 6; m++) { const a = (m / 6) * Math.PI * 2; for (let k = 0; k <= 6; k++) { const t = k / 6, rr = r * 1.2 * prof[Math.min(8, Math.floor(t * 8))], yy = h + 0.2 + r * 2.2 * t; BUL.push(px + Math.cos(a) * rr, yy, cz + dz + Math.sin(a) * rr); } }
       line(px - r * 1.15, 0.5, cz + dz, px - r * 1.15, h, cz + dz, 0.5); }
     for (let z = cz - 16; z <= cz + 16; z += 4) if (Math.abs(z - cz) > 7) chhatri(bmar, bg, fx + 1.2, H + 0.4, z, 0.55, { n: 4 });
-    glowPoints(BUL, 0.55, null, 't8-mysore-bulbs', 0xffd07a);
+    glowPoints(BUL, 0.55, MG, 't8-mysore-bulbs', 0xffd07a);
     obs(fx - 0.5, fx + D, cz - Wl / 2 - 0.5, cz + Wl / 2 + 0.5, 40); obs(tx - 5.6, fx, cz - tw / 2, cz + tw / 2, 40);
     for (const zz of [cz - 16, cz + 16]) FLOWERS.push([70, zz, 2.0, 70, 0.5]);
-    for (const zz of [cz - 10, cz + 10]) { cyl(bmar, 66, 0, zz, 0.3, 0.24, 3.0, 8); LAMP_PTS.push([66, 3.15, zz]); circ(66, zz, 0.4, 3); }
+    for (const zz of [cz - 10, cz + 10]) { cyl(bmarO, 66, 0, zz, 0.3, 0.24, 3.0, 8); LAMP_PTS.push([66, 3.15, zz]); circ(66, zz, 0.4, 3); }
+    obs(fx + D, fx + 36, cz - Wl / 2 - 1, cz + Wl / 2 + 1, 40); // 궁전 뒤 빈 땅 (실사 모델 뒤채가 여기까지 옴)
+    real8('mysore', MG, fx + 9, cz, 0, -Math.PI / 2, 110, { w: Wl + 2, frontMinX: fx - 6, onLoad: () => { obs(fx - 6, fx - 0.5, cz - Wl / 2 - 1, cz + Wl / 2 + 1, 40); gridBuild(); } }); // 실사 모델 앞 기단
     sign('mysore', 63.4, cz + 3.6, Math.PI / 2, { y: 1.9 });
     infoBox('mysore', fx + 6, 14, cz, 16, 28, Wl);
   }

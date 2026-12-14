@@ -6,3 +6,4 @@ Generated 2026-12-14 with Tripo Studio (image to 3D, model H3.5 Preview) from co
 
 - qutb.dr.glb: tall fluted sandstone victory tower inspired by the Qutb Minar (Tripo task d9a81f35-6e73-4f61-bf9d-6041f8cc1bf1). Raw export 147,580 triangles / 5.24 MB → 17,706 triangles / 340 KB (base colour + normal 1024 WebP).
 - hawa.dr.glb: five-storey pink sandstone palace facade inspired by the Hawa Mahal (Tripo task e8b90aab-e245-4f9e-a675-9fa4941feb50). Raw export 148,118 triangles / 5.74 MB → 31,982 triangles / 530 KB (base colour, normal, metallic-roughness 1024 WebP).
+- mysore.dr.glb: Indo-Saracenic royal palace with gilded central dome inspired by the Mysore Palace (Tripo task 3fd88c62-f0f3-4f22-8370-b4ef80518e77). Raw export 145,952 triangles / 6.35 MB → 41,558 triangles / 611 KB (base colour, normal, metallic-roughness 1024 WebP).
