@@ -1101,14 +1101,6 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       g.fillStyle = '#1b1917'; for (let k = 1; k < 6; k++) g.fillRect(14 + k * (w - 28) / 6 - 3, 14, 6, h - 28);
     });
   }
-  // 장지문 (한지 + 나무 살)
-  function shojiTex() {
-    return canvasTex(256, 256, (g, w, h) => {
-      g.fillStyle = '#f1e4c8'; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#5a3c26'; for (let k = 0; k <= 4; k++) g.fillRect(k * w / 4 - 3, 0, 6, h); for (let k = 0; k <= 6; k++) g.fillRect(0, k * h / 6 - 3, w, 6);
-      g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10);
-    });
-  }
   // ================= 일본 건물 고급 재질 (2026-12-12 태현님 요청: 일본 건물 전체 퀄리티를 고급스럽게) =================
   //   이부시 기와(은빛 둥근 기와 + 돌출감 + 살짝 쌓인 눈) · 회벽 흙손 결 · 검은 판자벽(시타미이타) · 금박 칸 · 옻칠 주홍 · 나뭇결 · 이시가키 돌출감
   const LX = (() => { const P = new Float32Array(65536); for (let i = 0; i < P.length; i++) P[i] = Math.random(); const at = (a, b, per) => P[(((b % per) + per) % per) * 256 + (((a % per) + per) % per)];
@@ -1424,13 +1416,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     darkB.box([0, 0, z], t0, ridge + 0.6, 0.5, 0.5, ry0 + rh - 0.25);
     for (const s of [-1, 1]) { darkB.box([s * (ridge / 2 + 0.3), 0, z], t0, 0.5, 0.6, 0.9, ry0 + rh - 0.3); goldB.box([s * (ridge / 2 + 0.3), 0, z], t0, 0.56, 0.66, 0.12, ry0 + rh + 0.55); }
     // 커다란 붉은 제등 (글자 없음)
-    const lg = new T.CylinderGeometry(1.25, 1.25, 3.0, 28, 8, true), lp = lg.attributes.position;
-    for (let i = 0; i < lp.count; i++) { const k = 0.8 + 0.2 * Math.sin(Math.PI * (lp.getY(i) / 3 + 0.5)); lp.setX(i, lp.getX(i) * k); lp.setZ(i, lp.getZ(i) * k); }
+    const lg = new T.CylinderGeometry(1.0, 1.0, 2.3, 28, 8, true), lp = lg.attributes.position;
+    for (let i = 0; i < lp.count; i++) { const k = 0.8 + 0.2 * Math.sin(Math.PI * (lp.getY(i) / 2.3 + 0.5)); lp.setX(i, lp.getX(i) * k); lp.setZ(i, lp.getZ(i) * k); }
     lg.computeVertexNormals();
-    const lm = meshAdd(lg, bigLanternMat(), 0, H - 2.0, z); lm.name = 't5-big-lantern';
-    for (const dy of [-1.55, 1.55]) meshAdd(new T.CylinderGeometry(1.05, 1.05, 0.22, 24), M.black, 0, H - 2.0 + dy, z);
+    const lm = meshAdd(lg, bigLanternMat(), 0, H - 1.6, z); lm.name = 't5-big-lantern';
+    for (const dy of [-1.2, 1.2]) meshAdd(new T.CylinderGeometry(0.84, 0.84, 0.22, 24), M.black, 0, H - 1.6 + dy, z);
     goldB.box([0, 0, z], t0, 0.08, 0.08, 0.5, H - 0.45);
-    glowPts.push(0, H - 2.0, z + 1.3, 0, H - 2.0, z - 1.3, 0, H - 2.6, z + 1.2);
+    glowPts.push(0, H - 1.6, z + 1.05, 0, H - 1.6, z - 1.05, 0, H - 2.1, z + 0.95);
     plaque({ add: (m) => scene.add(m) }, TXT2.kaminarimon, 0, H - 0.05, z1 - 0.1, 0, 4.4, { w: 1024, h: 240, bg: '#2a1210' });
     infoBox('kaminarimon', 0, H / 2 + 2, z, w, H + 4, d);
     for (const s of [-1, 1]) { lanternPts.push({ x: s * 4.2, y: H - 0.9, z: z1 + 0.4, s: 0.9 }); glowPts.push(s * 4.2, H - 0.95, z1 + 0.4); }

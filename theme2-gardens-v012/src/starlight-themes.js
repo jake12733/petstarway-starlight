@@ -11,7 +11,7 @@
 import * as T from '../vendor/three.module.js';
 import { createCharacter } from './ongi/character.js';
 import { appearanceFromCustom } from './actors.js?v=20261211ap1';
-import { applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
+import { applyKoMapToTree } from './starlight-i18n.js?v=20261215bh1506';
 import { THEME_KO_MAP } from './starlight-themes-i18n.js?v=20261130bd';
 
 const THEME_STORAGE_KEY = 'petstarway_ui_preferences_v1';

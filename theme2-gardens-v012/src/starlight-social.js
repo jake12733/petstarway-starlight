@@ -5,7 +5,7 @@
 
 import { makeNiche, disposeNiche, NICHE } from './niche-model.js';
 import { detailOrbit, nicheFit } from './niche-controls.js';
-import { applyKoMapToTree, trMap } from './starlight-i18n.js?v=20261130bd';
+import { applyKoMapToTree, trMap } from './starlight-i18n.js?v=20261215bh1506';
 import { SOCIAL_KO_MAP } from './starlight-social-i18n.js?v=20261130bd';
 import {
   SOMANG_SEAT_ID,
@@ -15,7 +15,7 @@ import {
   removePhotoFromPetAlbum,
   drawCoverPhotoWithMotion,
 } from './starlight-pet-albums.js';
-import { getCurrentFloor, getFloorHeroWallShowcase } from './starlight-floors.js?v=20261215p2';
+import { getCurrentFloor, getFloorHeroWallShowcase } from './starlight-floors.js?v=20261215bh1506';
 
 function getRealisticPhotoForSpecies(species = '', petId = '') {
   const s = `${species} ${petId}`;

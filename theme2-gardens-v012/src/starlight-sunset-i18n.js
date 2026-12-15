@@ -1,4 +1,4 @@
-import { getLang } from './starlight-i18n.js?v=20261130bd';
+import { getLang } from './starlight-i18n.js?v=20261215bh1506';
 
 function hasKoBatchim(word) {
   const s = String(word || '').trim();

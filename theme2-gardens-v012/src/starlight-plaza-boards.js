@@ -6,7 +6,7 @@
  */
 
 import { SOMANG_PROFILE, SOMANG_SEAT_ID, SOMANG_PHOTOS } from './starlight-pet-albums.js';
-import { t, L, drawFittedCanvasText, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
+import { t, L, drawFittedCanvasText, applyKoMapToTree } from './starlight-i18n.js?v=20261215bh1506';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
 
 const BOARD_POSTS_STORAGE_KEY = 'petstarway_plaza_board_posts_v1';

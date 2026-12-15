@@ -5,7 +5,7 @@
  * - 화면에 나타나는 글자를 자동으로 바꿈 (언어를 바꾸거나 새 창·알림이 뜰 때)
  * - 숫자가 들어가는 문장은 RULES 패턴으로 처리
  */
-import { getLang } from './starlight-i18n.js?v=20261130bd';
+import { getLang } from './starlight-i18n.js?v=20261215bh1506';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
 import { SOCIAL_KO_MAP } from './starlight-social-i18n.js?v=20261130bd';

@@ -33,7 +33,7 @@ function ask(item) {
 <h3 style="margin:0 0 6px;font-size:17px">추모 자리 정보</h3>
 <p style="margin:0 0 12px;font-size:13px;opacity:.8">결제 전에 사진과 나이를 넣어 주세요. 사진은 추모 자리 액자에 공개로 보여요.</p>
 <p style="margin:0 0 10px;font-size:14px">이름: <b>${esc(item.name)}</b></p>
-<label style="display:block;font-size:13px;margin:0 0 4px" for="pswPxAge">나이 (0~40)</label>
+<label style="display:block;font-size:13px;margin:0 0 4px" for="pswPxAge">나이 (0~100)</label>
 <input id="pswPxAge" inputmode="numeric" maxlength="3" placeholder="예: 7 또는 0" value="${esc(item.age ?? '')}" style="width:100%;box-sizing:border-box;padding:9px 10px;border-radius:10px;border:1px solid rgba(232,196,140,.5);background:#101226;color:#fff;font-size:15px">
 <div style="display:flex;gap:10px;align-items:center;margin:12px 0 4px">
 <label id="pswPxPick" style="width:72px;height:96px;flex:0 0 72px;border-radius:10px;border:1px dashed rgba(232,196,140,.6);display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;cursor:pointer;overflow:hidden"></label>
@@ -61,7 +61,7 @@ function ask(item) {
       if (x === 'no') return done(() => reject(cancelErr()));
       if (x !== 'ok') return;
       const age = $('pswPxAge').value.trim();
-      if (!/^\d{1,2}$/.test(age) || +age > 40) { msg.textContent = '나이를 숫자로 적어 주세요. (0~40)'; return; }
+      if (!/^\d{1,3}$/.test(age) || +age > 100) { msg.textContent = '나이를 숫자로 적어 주세요. (0~100)'; return; }
       if (!photo) { msg.textContent = '사진을 한 장 골라 주세요.'; return; }
       done(() => resolve({ age, photo }));
     });

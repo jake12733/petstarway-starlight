@@ -1,6 +1,6 @@
 import {spaces} from './space-client.js';
 import {client} from './local-demo.js';
-import {profile} from './demo-data.js?v=20261215p2';
+import {profile} from './demo-data.js?v=20261215bh1506';
 const $=id=>document.getElementById(id),copy=x=>structuredClone(x),date=x=>x?new Date(x).toLocaleString('ko-KR'):'작성일 기록 없음';
 export function makeSpaceUI({props,back,register,photo,refresh,readOnly=false}){
  const visibility=document.createElement('select');visibility.id='letterVisibility';visibility.setAttribute('aria-label','이 편지 공개 범위');for(const[value,text]of [['public','공개 편지'],['private','비공개 편지']])visibility.add(new Option(text,value));$('letterBody').before(visibility);let slot=null,data=null,epoch=0,editor=null,draft=null,recordId=null,lastRevision=null,draftOwner=false,reading=null,listScroll=0,deleteResolve=null;const letterDrafts=new Map();
@@ -41,7 +41,7 @@ export function makeSpaceUI({props,back,register,photo,refresh,readOnly=false}){
  $('spaceDecor').onclick=()=>{if(!data?.memorial.mine||readOnly)return;draft=copy(data.decor);fields();$('decorError').textContent='';show('decorDialog');};$('decorItem').onchange=fields;
  for(const id of ['decorOn','decorX','decorZ','decorRotation','decorScale'])$(id).oninput=()=>{const k=$('decorItem').value,p=draft[k];p.on=$('decorOn').checked;for(const[f,id]of [['x','decorX'],['z','decorZ'],['rotation','decorRotation'],['scale','decorScale']])p[f]=Number($(id).value);if(k==='vase'){for(const f of ['x','z','scale','rotation'])draft.flowers[f]=p[f];if(!p.on)draft.flowers.on=false;}preview();};
  $('decorSave').onclick=()=>guarded('decorError',async()=>{await spaces.mutate(recordId,'decor',{revision:data?.revision||lastRevision,decor:draft});close('decorDialog');await reload();});$('decorCancel').onclick=()=>close('decorDialog');
- for(const b of document.querySelectorAll('[data-space-close]'))b.onclick=()=>close(b.dataset.spaceClose);for(const id of ['flowerDialog','decorDialog'])$(id).addEventListener('cancel',()=>{if(slot)props.preview(slot.id,null);});
+ for(const b of document.querySelectorAll('[data-space-close]'))b.onclick=()=>close(b.dataset.spaceClose);for(const id of ['flowerDialog','decorDialog'])$(id).addEventListener('close',()=>{if(slot)props.preview(slot.id,null);});
  window.addEventListener('petstarway-account-clear',()=>{hide();letterDrafts.clear();editor=null;reading=null;resolveDelete(false);for(const id of ['readerBody','readerDate','readerTitle','firstLetterCard','ownerLetterList','visitorLetterList'])$(id).textContent='';$('letterBody').value='';$('visitorBody').value='';});window.addEventListener('petstarway-account-pending',()=>{document.body.classList.add('authPending');for(const id of ['readerBody','firstLetterCard','ownerLetterList','visitorLetterList'])$(id).textContent='계정과 연결을 확인하고 있습니다.';});window.addEventListener('petstarway-account-ready',async()=>{document.body.classList.remove('authPending');if(slot){await open(slot);if($('lettersHub').open&&data)await letters();if($('letterReader').open&&reading&&data)await read(reading.kind,reading.n);}});
  return{open,hide,letters,first(){letters({top:true});}};
 }

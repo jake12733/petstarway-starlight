@@ -3,7 +3,7 @@
 // 오른쪽(모바일은 아래) 패널에서 벽 → 구역 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마3·4와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
 // 자리 번호: JP-벽-열-단 (예: JP-N-07-3). 벽 = W 서 · N 북 · E 동 · S 남(문 양옆) · I 가운데 봉안장
-import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261215bf2';
+import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261215bh1506';
 
 const WALLS = [
   { k: 'W', name: '서쪽 벽', bays: 3 },
@@ -95,7 +95,7 @@ export function createJapanDesk({ japan, notify = () => {}, openLegacyGuide = nu
       try { localStorage.setItem('petstarway_t4_petname', pet); } catch {}
       st.busy = true; syncPay(); b.textContent = '결제창 여는 중…'; msg.classList.remove('on');
       try {
-        if (st.live) await window.petstarwaySeats.pay({ id: s.id, name: pet, description: '6층 ' + seatLabel(s) });
+        if (st.live) await window.petstarwaySeats.pay({ id: s.id, name: pet, scope: 'private', description: '6층 ' + seatLabel(s) });
         else await payTest(s.id, pet);
         refreshMine(); st.step = 'pick'; draw();
         notify(`💳 ${s.id} 자리 등록이 끝났어요.${st.live ? '' : ' (테스트 결제 · 실제 청구 없음)'}`);

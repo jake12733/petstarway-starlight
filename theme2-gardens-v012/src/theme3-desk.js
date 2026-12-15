@@ -2,7 +2,7 @@
 // 테마1 · 테마4 안내데스크처럼: 데스크(안내 직원)를 누르면 카메라가 별빛전 봉안당 층을 위에서(윗층 · 천장은 잘라서) 보여 주고,
 // 오른쪽(모바일은 아래) 패널에서 층 → 벽 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마4 안내데스크와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
-import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261215bf2';
+import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261215bh1506';
 
 const FLOORS = [
   { n: 1, name: '1층 추모홀' },
@@ -101,14 +101,14 @@ export function createPalaceDesk({ palace, notify = () => {}, openLegacyGuide = 
     el.innerHTML = head + `<div class="t4d-body">${body}</div>` + foot;
     syncPay();
   }
-  // 입력값 검사: 이름 필수 · 나이는 0~40 숫자 · 방문자 공개면 공개 동의 필요
+  // 입력값 검사: 이름 필수 · 나이는 0~100 숫자 · 방문자 공개면 공개 동의 필요
   function fieldsOk() {
     const nm = el.querySelector('#t3dPet'), ag = el.querySelector('#t3dAge'), sc = el.querySelector('#t3dScope'), fm = el.querySelector('#t3dFieldMsg');
     if (!nm) return false;
     st.name = nm.value; st.age = ag?.value.trim() || ''; st.scope = sc?.value || 'private';
     const pubRow = el.querySelector('#t3dPubRow'); if (pubRow) pubRow.hidden = st.scope !== 'public';
     let err = '';
-    if (st.age && !/^\d{1,2}$/.test(st.age)) err = '나이는 숫자로 적어 주세요. (예: 7 또는 0)'; else if (st.age && +st.age > 40) err = '나이를 다시 확인해 주세요. (0~40)';
+    if (st.age && !/^\d{1,3}$/.test(st.age)) err = '나이는 숫자로 적어 주세요. (예: 7 또는 0)'; else if (st.age && +st.age > 100) err = '나이를 다시 확인해 주세요. (0~100)';
     if (fm) { fm.textContent = err; fm.classList.toggle('on', !!err); }
     st.pubAgree = !!el.querySelector('#t3dPubAgree')?.checked; st.agree = !!el.querySelector('#t3dAgree')?.checked;
     const pubOk = st.scope !== 'public' || st.pubAgree;

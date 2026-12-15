@@ -9,7 +9,7 @@
  *   3) 1층 ~ 5층 카드 중 원하는 층 클릭 시 확인 단계 없이 즉시 해당 층으로 순간이동!
  */
 
-import { t, drawFittedCanvasText } from './starlight-i18n.js?v=20261130bd';
+import { t, drawFittedCanvasText } from './starlight-i18n.js?v=20261215bh1506';
 import {
   HEAVEN_FLOORS,
   TOTAL_FLOORS,
@@ -18,7 +18,7 @@ import {
   setCurrentFloor,
   getCustomPetsForFloor,
   toThumbAsset,
-} from './starlight-floors.js?v=20261215p2';
+} from './starlight-floors.js?v=20261215bh1506';
 
 export const PORTAL_POS = Object.freeze({ x: 0, z: 6.35 });
 const INTERACT_RADIUS = 6.4;

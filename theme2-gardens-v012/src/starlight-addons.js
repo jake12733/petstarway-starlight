@@ -11,17 +11,17 @@
  */
 
 import { josaOnly } from './ko-josa.js?v=20261212k3';
-import { mountStarlightSocial } from './starlight-social.js?v=20261215p2';
-import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261213k53';
-import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261212k4';
-import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261215p3';
-import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261215p3';
-import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
-import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
+import { mountStarlightSocial } from './starlight-social.js?v=20261215bh1506';
+import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261215bh1506';
+import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261215bh1506';
+import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261215bh1506';
+import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261215bh1506';
+import { shText } from './starlight-sunset-i18n.js?v=20261215bh1506';
+import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261215bh1506';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { SOMANG_PROFILE } from './starlight-pet-albums.js';
-import { tx as trX } from './starlight-extra-i18n.js?v=20261215p3';
+import { tx as trX } from './starlight-extra-i18n.js?v=20261215bh1506';
 import { getThemeBgm, THEME_BGM_TRACKS, themeBgmTitle } from './theme-bgm.js?v=20261213bgm1';
 
 const STORAGE_KEY = 'petstarway_starlight_addons_v1';
@@ -671,19 +671,7 @@ export function mountStarlightAddons({
   let syncAudioUIRef = () => {};
   const audio = createStarlightAudio((evt) => syncAudioUIRef(evt));
 
-  // 기존 #flowerChoice 드롭다운에도 5종 꽃 반영
-  const existingFlowerSelect = document.getElementById('flowerChoice');
-  if (existingFlowerSelect) {
-    const existingVals = new Set([...existingFlowerSelect.options].map((o) => o.value));
-    for (const f of FLOWERS) {
-      if (!existingVals.has(f.id)) {
-        const opt = document.createElement('option');
-        opt.value = f.id;
-        opt.textContent = `${f.name} · ${f.meaning}`;
-        existingFlowerSelect.append(opt);
-      }
-    }
-  }
+  // #flowerChoice(자리 헌화)는 index.html의 none/white/lavender만 씀 — 서버·space-props 꽃 색과 맞춤(5종 꽃은 넣지 않음)
 
   // ===== 3D 이펙트 그룹 (동적 PointLight 제거 → WebGL 셰이더 재컴파일 0회, 지오메트리/머티리얼 공유) =====
   const fxGroup = new T.Group();
@@ -1658,7 +1646,7 @@ export function mountStarlightAddons({
       const suffix = info.milestone ? ` · ${info.milestone}` : '';
       todayBanner.textContent = getLang() === 'ko'
         ? `✨ 오늘 기억하는 날 · ${first.petName} (${first.label}${suffix})${matches.length > 1 ? ` 외 ${matches.length - 1}건` : ''}`
-        : `✨ ${t('bannerToday')}`;
+        : `✨ ${t('bannerToday')} · ${first.petName}${matches.length > 1 ? ` +${matches.length - 1}` : ''}`;
     } else if (list.length > 0) {
       const sorted = [...list]
         .map((a) => ({ ...a, d: computeDDay(a.month, a.day, a.year, a.label) }))
@@ -1666,7 +1654,7 @@ export function mountStarlightAddons({
       todayBanner.hidden = false;
       todayBanner.textContent = getLang() === 'ko'
         ? `📅 다가오는 기억일 · ${sorted[0].petName} ${sorted[0].label} (${sorted[0].d.label})`
-        : `📅 ${t('bannerToday')}`;
+        : `📅 ${t('bannerUpcoming')} · ${sorted[0].petName}`;
     } else {
       todayBanner.hidden = true;
     }

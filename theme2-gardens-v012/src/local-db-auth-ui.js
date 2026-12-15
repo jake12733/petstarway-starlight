@@ -1,7 +1,7 @@
 // Local SQLite DB 4-provider authentication UI (Email + Google + Kakao + Apple)
 // Strictly external JS/CSS (CSP compliant, no inline scripts/styles, no native form-action).
 
-import { applyKoMapToTree } from './starlight-i18n.js?v=20261130bd';
+import { applyKoMapToTree } from './starlight-i18n.js?v=20261215bh1506';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 
 const PROVIDER_META = {

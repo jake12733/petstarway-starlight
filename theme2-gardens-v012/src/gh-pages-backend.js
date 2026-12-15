@@ -1018,7 +1018,7 @@ const nativeFetch = window.fetch.bind(window);
 window.fetch = async function patchedGhFetch(input, init = {}) {
   const rawUrl = typeof input === 'string' ? input : input?.url || '';
   const u = new URL(rawUrl, location.href);
-  if (!u.pathname.includes('/__localdb/') && !u.pathname.startsWith('/api/site/stats') && !u.pathname.endsWith('/api/occupancy')) {
+  if (!u.pathname.includes('/__localdb/') && !u.pathname.startsWith('/api/site/stats') && !(u.origin === location.origin && u.pathname.endsWith('/api/occupancy'))) {
     return nativeFetch(input, init);
   }
 
