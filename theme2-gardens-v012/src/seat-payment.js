@@ -14,6 +14,7 @@ function sdk(){
  if(!sdkPromise)sdkPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://js.tosspayments.com/v2/standard';let settled=false;const finish=code=>{if(settled)return;settled=true;clearTimeout(timer);if(code){sdkPromise=null;script.remove();reject(Object.assign(Error(code),{code}));}else resolve(window.TossPayments);};const timer=setTimeout(()=>finish('SDK_LOAD_TIMEOUT'),20000);script.onload=()=>finish(typeof window.TossPayments==='function'?null:'SDK_NOT_AVAILABLE');script.onerror=()=>finish('SDK_LOAD_FAILED');document.head.append(script);});return sdkPromise;
 }
 export async function startSeatPayment(client,item){
+try{window.psFunnel&&window.psFunnel('select_seat',String(item?.id||'').split('-')[0])}catch(e){}
  if(busy)throw Error('같은 자리 주문을 처리 중입니다.');busy=true;
  let stage='INPUT';try{
   const input={seatId:item.id,themeId:'theme2',name:item.name,age:item.age??'',description:item.description||'',visibility:item.scope},fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify({...input,photo:item.photo||null}))))).map(n=>n.toString(16).padStart(2,'0')).join(''),who=client.sub;
@@ -52,7 +53,7 @@ export async function startSeatPayment(client,item){
   stage='ORDER_VALIDATE';recordSeatPhase(stage,{serverOrderState:checkout.order?.state,mode:checkout.order?.mode,amount:checkout.order?.amount});if(!validateSeatCheckout(checkout))throw Error('자리 결제 주문 상태를 다시 확인해주세요.');
   pending.orderId=checkout.order.id;saveSeatPayment(pending);
   stage='SDK_LOAD';try{sessionStorage.removeItem('petstarway.seat-csp-diagnostic');}catch{}const Toss=await sdk();
-  try{stage='SDK_INIT';recordSeatPhase(stage,seatRequestShape(checkout));const payment=Toss(checkout.clientKey).payment({customerKey:checkout.order.customerKey});stage='SDK_REQUEST';recordSeatPhase(stage);await payment.requestPayment({method:'CARD',windowTarget:'self',amount:{currency:'KRW',value:checkout.order.amount},orderId:checkout.order.id,orderName:checkout.orderName,successUrl:checkout.successUrl,failUrl:checkout.failUrl});}
+  try{stage='SDK_INIT';recordSeatPhase(stage,seatRequestShape(checkout));const payment=Toss(checkout.clientKey).payment({customerKey:checkout.order.customerKey});stage='SDK_REQUEST';try{window.psFunnel&&window.psFunnel('pay_start',String(item?.id||'').split('-')[0])}catch(e){}recordSeatPhase(stage);await payment.requestPayment({method:'CARD',windowTarget:'self',amount:{currency:'KRW',value:checkout.order.amount},orderId:checkout.order.id,orderName:checkout.orderName,successUrl:checkout.successUrl,failUrl:checkout.failUrl});}
   catch(e){try{await api('/orders/'+pending.orderId+'/cancel',{reason:'CANCELED'});}catch{}clearSeatPayment();throw e;}
   // Redirect flow must never resolve as a registered memorial before approval.
   return await new Promise(()=>{});
