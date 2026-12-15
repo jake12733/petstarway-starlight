@@ -203,7 +203,7 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
       try { localStorage.setItem('petstarway_t4_petname', pet); } catch {}
       st.busy = true; syncPay(); b.textContent = '결제창 여는 중…'; msg.classList.remove('on');
       try {
-        if (st.live) await window.petstarwaySeats.pay({ id: s.id, name: pet, description: '4층 ' + seatLabel(s) });
+        if (st.live) await window.petstarwaySeats.pay({ id: s.id, name: pet, scope: 'private', description: '4층 ' + seatLabel(s) });
         else await payTest(s.id, pet);
         refreshMine(); st.step = 'pick'; draw();
         notify(`💳 ${s.id} 자리 등록이 끝났어요.${st.live ? '' : ' (테스트 결제 · 실제 청구 없음)'}`);

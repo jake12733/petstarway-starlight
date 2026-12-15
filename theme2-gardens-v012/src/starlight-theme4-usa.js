@@ -1698,11 +1698,6 @@ const SIGNS = {
   }
 
   let glowT = null;
-  function glowTex() {
-    if (glowT) return glowT;
-    glowT = canvasTex(128, 128, (gx) => { const gr = gx.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,.75)'); gr.addColorStop(0.5, 'rgba(255,255,255,.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); gx.fillStyle = gr; gx.fillRect(0, 0, 128, 128); });
-    return glowT;
-  }
   // ---------- 밤 조명 (다리 · 여신상 · 백악관 투광) ----------
   const beacons = [];
   function nightLights() {

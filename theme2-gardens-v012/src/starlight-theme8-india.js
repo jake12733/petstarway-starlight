@@ -1722,14 +1722,6 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       g.fillStyle = '#1b1917'; for (let k = 1; k < 6; k++) g.fillRect(14 + k * (w - 28) / 6 - 3, 14, 6, h - 28);
     });
   }
-  // 장지문 (한지 + 나무 살)
-  function shojiTex() {
-    return canvasTex(256, 256, (g, w, h) => {
-      g.fillStyle = '#f1e4c8'; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#5a3c26'; for (let k = 0; k <= 4; k++) g.fillRect(k * w / 4 - 3, 0, 6, h); for (let k = 0; k <= 6; k++) g.fillRect(0, k * h / 6 - 3, w, 6);
-      g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10);
-    });
-  }
   // ================= 일본 건물 고급 재질 (2026-12-12 태현님 요청: 일본 건물 전체 퀄리티를 고급스럽게) =================
   //   이부시 기와(은빛 둥근 기와 + 돌출감 + 살짝 쌓인 눈) · 회벽 흙손 결 · 검은 판자벽(시타미이타) · 금박 칸 · 옻칠 주홍 · 나뭇결 · 이시가키 돌출감
   const LX = (() => { const P = new Float32Array(65536); for (let i = 0; i < P.length; i++) P[i] = Math.random(); const at = (a, b, per) => P[(((b % per) + per) % per) * 256 + (((a % per) + per) % per)];
@@ -8439,7 +8431,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const sd of [-1, 1]) { pave(-22, 22, sd * 21 - 1, sd * 21 + 1); pave(sd * 21 - 1, sd * 21 + 1, -22, 22); } // (마감 정리) 네모 둘레길 모서리 1m 튀어나온 토막 없앰
     for (const sd of [-1, 1]) { pave(-chN - 0.3, chN + 0.3, sd > 0 ? H - 1.7 : -H, sd > 0 ? H : -H + 1.7); pave(sd > 0 ? H - 1.7 : -H, sd > 0 ? H : -H + 1.7, -ch - 0.3, ch + 0.3); } // (마감 정리) 수로 끝과 둘레길 사이 잔디 조각 → 포장으로 이음
     // 수로 4갈래 (물 + 대리석 테) · 물은 둘레길 앞(±38)에서 끝남
-    const L0 = g.deck, L1 = H - 2, wm = pondMat({ deep: 0x1a3029, bot: 0x6a5a44, depth: 0.35, abs: 1.6, lum: 0.13, tile: 0, amp: 0.022, rough: 0.02, depth: 0.6, abs: 1.2 });
+    const L0 = g.deck, L1 = H - 2, wm = pondMat({ deep: 0x1a3029, bot: 0x6a5a44, lum: 0.13, tile: 0, amp: 0.022, rough: 0.02, depth: 0.6, abs: 1.2 });
     const wg = [];
     for (const [ax, az] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
       const cw = ax ? ch : chN, cx = ax * (L0 + L1) / 2, cz = az * (L0 + L1) / 2, len = L1 - L0, ry = ax ? Math.PI / 2 : 0;

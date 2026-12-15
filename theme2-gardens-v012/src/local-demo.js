@@ -1,7 +1,7 @@
 import {sweepPrivateBrowser,allowPrivateDraftWrites} from './privacy-browser.js';
 void sweepPrivateBrowser();
 import {OccupancyState,OccupancyPoller} from './occupancy-state.js';
-import {AccountClient} from './account-client.js?v=20261204op1';
+import {AccountClient} from './account-client.js?v=20261215bh1506';
 import {deployment,readSession,clearSession,createLogin} from './account-auth.js';
 import {startSeatPayment} from './seat-payment.js';
 import {authenticationProvider} from './login-sheet.js';
@@ -43,7 +43,7 @@ export async function completeLocalDbLogin(){
  await client.session();await client.refresh();window.dispatchEvent(new Event('petstarway-account-ready'));
 }
 export async function logout({switchAccount=false}={}){
- await sweepPrivateBrowser({logout:true});client.identity(null);clearSession(sessionStorage);sessionStorage.removeItem('petstarway.v012.registrationDraft');sessionStorage.removeItem('petstarway.v012.pending');
+ await sweepPrivateBrowser({logout:true});if(switchAccount)sessionStorage.setItem('petstarway.accountSwitch','1');client.identity(null);clearSession(sessionStorage);sessionStorage.removeItem('petstarway.v012.registrationDraft');sessionStorage.removeItem('petstarway.v012.pending');
  try{localStorage.setItem('petstarway.logoutNotice',String(Date.now())+'-'+Math.random());}catch{}
  if(deployment.mode==='local-fixture')await fetch(client.base+'/__test/logout',{method:'POST'});
  else if(deployment.mode==='local-db')await fetch(client.base+'/auth/logout',{method:'POST',credentials:'same-origin'});

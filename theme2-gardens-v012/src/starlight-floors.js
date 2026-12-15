@@ -341,7 +341,8 @@ export function resolveFloorSlotProfile(slotId, baseProfile, floor = activeFloor
   }
 
   const customOnThisFloor = customFloorPets[String(floor)]?.[slotId];
-  if (customOnThisFloor) {
+  // 서버가 내 자리로 확인한 경우에만 이 브라우저의 기록으로 보완 (빈자리·남의 자리·비공개·미확인은 서버 결과 우선)
+  if (customOnThisFloor && baseProfile?.owner === true) {
     return {
       name: customOnThisFloor.name,
       age: customOnThisFloor.age,

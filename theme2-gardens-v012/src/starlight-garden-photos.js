@@ -9,8 +9,8 @@
 import { toWorld } from './layout.js';
 import { sourceSlot, gardenMatrix } from './world-scale.js';
 import { SOMANG_SEAT_ID, drawCoverPhotoWithMotion } from './starlight-pet-albums.js';
-import { getCurrentFloor, buildFloorGardenRisingRoster, getFloorHeroWallShowcase } from './starlight-floors.js?v=20261215p2';
-import { t, trMap } from './starlight-i18n.js?v=20261130bd';
+import { getCurrentFloor, buildFloorGardenRisingRoster, getFloorHeroWallShowcase } from './starlight-floors.js?v=20261215bh1506';
+import { t, trMap } from './starlight-i18n.js?v=20261215bh1506';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 
 const FALLBACK_GARDEN_ROSTER = [

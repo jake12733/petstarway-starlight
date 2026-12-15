@@ -7,9 +7,9 @@
  * - 다리가 이어지면 '오늘은 돌아갈게요' 또는 '마지막 인사하기(텍스트 입력 → 친구들과 반려동물 행성으로 배웅 컷신)' 선택
  */
 
-import { t, drawFittedCanvasText, applyKoMapToTree, getLang, I18N_FONT_STACK } from './starlight-i18n.js?v=20261130bd';
+import { t, drawFittedCanvasText, applyKoMapToTree, getLang, I18N_FONT_STACK } from './starlight-i18n.js?v=20261215bh1506';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
-import { shText } from './starlight-sunset-i18n.js?v=20261201i18n';
+import { shText } from './starlight-sunset-i18n.js?v=20261215bh1506';
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { analyzePetPhoto, resolvePetPlan, buildCustomPet, describePlan, CUSTOM_PET_SPECIES, buildPhotoPet } from './starlight-custom-pet.js?v=20261207cp3';
 
