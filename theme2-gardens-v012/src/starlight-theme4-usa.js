@@ -420,8 +420,8 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const NEON = ['#ff5fa8', '#5fd6ff', '#ffd45f', '#b98bff', '#6dffb5', '#ff8a5f'];
   function paw(g, x, y, s, col) { g.fillStyle = col; g.beginPath(); g.ellipse(x, y + s * 0.25, s * 0.42, s * 0.34, 0, 0, Math.PI * 2); g.fill(); for (const [dx, dy] of [[-0.42, -0.2], [-0.15, -0.45], [0.15, -0.45], [0.42, -0.2]]) { g.beginPath(); g.ellipse(x + dx * s, y + dy * s, s * 0.14, s * 0.18, 0, 0, Math.PI * 2); g.fill(); } }
   function heart(g, x, y, s, col, stroke) { g.beginPath(); g.moveTo(x, y + s * 0.35); g.bezierCurveTo(x - s * 0.9, y - s * 0.25, x - s * 0.35, y - s * 0.85, x, y - s * 0.35); g.bezierCurveTo(x + s * 0.35, y - s * 0.85, x + s * 0.9, y - s * 0.25, x, y + s * 0.35); if (stroke) { g.strokeStyle = col; g.stroke(); } else { g.fillStyle = col; g.fill(); } }
-  // 실제 국기(성조기) 대신 쓰는 무늬 없는 깃발: 짙은 보랏빛 단색 + 가운데 금빛 별 하나. 글자 · 줄무늬 없음. 빨강+노란 별은 베트남 국기처럼 보여서 보라로 (2026-12-15 점검 R3)
-  function plainFlag(g, w, h) { g.fillStyle = '#43306e'; g.fillRect(0, 0, w, h); star(g, w / 2, h / 2, h * 0.3, '#e3bf62'); }
+  // 2026-12-15 태현님 요청: 다시 미국 국기(성조기)로. 13줄 + 왼쪽 위 파란 칸 + 흰 별 50개(6·5줄 번갈아 9줄)
+  function plainFlag(g, w, h) { for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#b22234'; g.fillRect(0, i * h / 13, w, h / 13 + 1); } const cw = w * 0.4, ch = h * 7 / 13; g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, cw, ch); for (let r = 0; r < 9; r++) { const n = r % 2 ? 5 : 6; for (let k = 0; k < n; k++) star(g, cw * ((k + (r % 2 ? 1 : 0.5)) / 6), ch * (r + 1) / 10, h * 0.0205, '#ffffff'); } }
   function star(g, x, y, s, col) { g.fillStyle = col; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s * 0.42 : s; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.fill(); }
   function cat(g, x, y, s, col, stroke) { g.beginPath(); g.moveTo(x - s * 0.3, y + s * 0.5); g.quadraticCurveTo(x - s * 0.45, y - s * 0.05, x - s * 0.22, y - s * 0.25); g.lineTo(x - s * 0.3, y - s * 0.55); g.lineTo(x - s * 0.08, y - s * 0.36); g.lineTo(x + s * 0.08, y - s * 0.36); g.lineTo(x + s * 0.3, y - s * 0.55); g.lineTo(x + s * 0.22, y - s * 0.25); g.quadraticCurveTo(x + s * 0.45, y - s * 0.05, x + s * 0.3, y + s * 0.5); g.closePath(); g.moveTo(x + s * 0.3, y + s * 0.45); g.quadraticCurveTo(x + s * 0.75, y + s * 0.4, x + s * 0.6, y); if (stroke) { g.strokeStyle = col; g.stroke(); } else { g.fillStyle = col; g.fill(); } }
   function dog(g, x, y, s, col) { g.fillStyle = col; g.beginPath(); g.ellipse(x, y + s * 0.1, s * 0.5, s * 0.24, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(x + s * 0.48, y - s * 0.18, s * 0.2, s * 0.17, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(x + s * 0.38, y - s * 0.24, s * 0.08, s * 0.16, -0.5, 0, Math.PI * 2); g.fill(); for (const dx of [-0.35, -0.15, 0.2, 0.38]) g.fillRect(x + dx * s - s * 0.05, y + s * 0.2, s * 0.1, s * 0.34); g.beginPath(); g.moveTo(x - s * 0.48, y); g.quadraticCurveTo(x - s * 0.75, y - s * 0.2, x - s * 0.7, y - s * 0.4); g.lineWidth = s * 0.07; g.strokeStyle = col; g.stroke(); }
@@ -1138,7 +1138,7 @@ const SIGNS = {
       for (const x of [-16.8, 16.8]) { console2(G, x, 0, x < 0 ? 'b09' : 'b13'); solid(G, x - 0.9, x + 0.9, 0, 0.55); }
       for (const x of [-21.3, 21.3]) { palm(G, x, 0.75); solid(G, x - 0.4, x + 0.4, 0.35, 1.15); }
     }
-    // -- 계단 양옆 깃발 (금빛 별 깃발 · PetStarway 깃발). 실제 성조기는 뺌 (2026-12-15 R3) --
+    // -- 계단 양옆 깃발 (성조기 · PetStarway 깃발). 2026-12-15 태현님 요청으로 성조기 복원 --
     { const usT = canvasTex(380, 200, plainFlag);
       const psT = canvasTex(380, 200, (g, w, h) => { g.fillStyle = '#172650'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d9b45a'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); star(g, w / 2, h / 2 - 8, 58, '#e3bf62'); paw(g, w / 2, h / 2 - 4, 24, '#172650'); g.fillStyle = '#f2d58e'; g.font = '700 22px Georgia, serif'; g.textAlign = 'center'; g.fillText('PETSTARWAY', w / 2, h - 26); });
       const flagGeo = () => { const g = new T.PlaneGeometry(1.35, 0.85, 18, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) + 0.675, y = p.getY(i); p.setZ(i, Math.sin(x * 5.2) * 0.07 * (x / 1.35)); p.setY(i, y - x * x * 0.28); } g.translate(0.675, 0, 0); g.computeVertexNormals(); return g; };
@@ -1923,7 +1923,7 @@ const SIGNS = {
       mesh.castShadow = false; mesh.receiveShadow = false; scene.add(mesh);
     }
   }
-  // 지붕 위 깃발 (실제 국기 대신 금빛 별 하나 단색 깃발, 2026-12-15). 캔버스로 그린 깃발을 바람에 흔들리게
+  // 지붕 위 성조기 (2026-12-15 태현님 요청으로 복원). 캔버스로 그린 깃발을 바람에 흔들리게
   // 2026-12-11 태현님 요청: 성조기를 전광판 크기(가로 약 22m · 세로 11.6m, 전광판 15~20m급)로 키움. 깃대도 30m로
   let flagGeo = null, flagBase = null;
   const FW = 22, FH = 11.6;
@@ -1932,7 +1932,7 @@ const SIGNS = {
     const pole = new T.Mesh(new T.CylinderGeometry(0.22, 0.38, PH, 12), new T.MeshStandardMaterial({ color: 0xdedede, metalness: 0.7, roughness: 0.35 }));
     pole.position.set(px, roofY + PH / 2, fz); pole.castShadow = true; scene.add(pole);
     const knob = new T.Mesh(new T.SphereGeometry(0.55, 14, 10), M.M_gold); knob.position.set(px, roofY + PH + 0.2, fz); scene.add(knob);
-    const tex = canvasTex(1024, 540, plainFlag); // 실제 성조기 대신 금빛 별 하나 단색 깃발 (2026-12-15 R3)
+    const tex = canvasTex(1024, 540, plainFlag); // 성조기 (plainFlag)
     tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping; tex.repeat.set(1, 1); tex.anisotropy = 4;
     flagGeo = new T.PlaneGeometry(FW, FH, 40, 16); flagGeo.translate(FW / 2, 0, 0);
     flagBase = flagGeo.attributes.position.array.slice();
@@ -2140,7 +2140,7 @@ const SIGNS = {
       star(g, w / 2, 112, 36, '#e8c56a'); g.fillStyle = '#e8c56a'; g.font = '700 17px Georgia, serif'; g.textAlign = 'center'; g.fillText('PetStarway', w / 2, 196);
       g.fillStyle = 'rgba(232,197,106,.7)'; phSilhouette(g, 'paw', w / 2, 240); 
     });
-    const usFlag = canvasTex(380, 200, plainFlag); // 실제 성조기 대신 금빛 별 하나 단색 깃발 (2026-12-15 R3)
+    const usFlag = canvasTex(380, 200, plainFlag); // 성조기 (plainFlag)
     const psFlag = canvasTex(380, 200, (g, w, h) => {
       g.fillStyle = '#13205a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d9b25a'; g.lineWidth = 8; g.strokeRect(6, 6, w - 12, h - 12);
       star(g, 90, h / 2, 58, '#e8c56a'); g.fillStyle = '#f3e3b5'; g.font = '700 38px Georgia, serif'; g.textBaseline = 'middle'; g.fillText('PetStarway', 160, h / 2);
@@ -2477,7 +2477,7 @@ const SIGNS = {
       cyl(0.05, 0.16, 1.0, MM.brass, x, 0.5, z, 16); cyl(0.14, 0.1, 0.06, MM.brass, x, 1.02, z, 18);
       { const q = (i * 0.618 + 0.13) % 1; phCandles.push({ p: [x, 1.05, z], r: 0.056 + q * 0.008, h: 0.25 + q * 0.09, col: i % 2 ? 0xf1e4c8 : 0xe9d8b8, fk: 1.2, pool: [0.018, 0.75, 0.22] }); }
     }
-    // ---- 깃발 두 개 (금빛 별 단색 깃발 · PetStarway 별 깃발). 실제 성조기는 뺌 (2026-12-15)
+    // ---- 깃발 두 개 (성조기 · PetStarway 별 깃발)
     PH_POLES.forEach(([x, z], i) => {
       cyl(0.045, 0.06, 4.4, MM.gold, x, 2.2, z, 10); add(new T.Mesh(new T.SphereGeometry(0.11, 10, 8), MM.gold)).position.set(x, 4.46, z); cyl(0.22, 0.3, 0.12, MM.gold, x, 0.06, z, 14);
       const g = new T.PlaneGeometry(1.9, 1.0, 16, 6); g.translate(0.95, 0, 0); const p = g.attributes.position;
