@@ -1,0 +1,41 @@
+name: 속도·품질 점수 (Lighthouse)
+
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 19 * * *' # 매일 04:30 KST
+  push:
+    branches: [main]
+    paths:
+      - 'theme2-gardens-v012/**'
+      - 'lighthouserc.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    name: Lighthouse (폰 기준, 점수는 경고만)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lighthouse 측정
+        run: npx --yes @lhci/cli@0 autorun --config=./lighthouserc.json || echo "lhci 경고 또는 일부 실패 (점수는 아래 요약)"
+      - name: 점수 요약
+        if: always()
+        run: node tools/ci/lighthouse-summary.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse
+          path: ci-report/
+          retention-days: 30
