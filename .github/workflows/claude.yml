@@ -1,0 +1,46 @@
+name: AI 수정 담당 (Claude)
+
+# 대표(저장소 주인)가 이슈에 fix-me 라벨을 붙이거나, 댓글에 @claude 를 쓰면
+# Claude가 AGENTS.md 규칙대로 별도 브랜치에서 고치고 PR을 엽니다. main·본섭에는 직접 반영하지 않습니다.
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+
+concurrency:
+  group: claude-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  claude:
+    if: |
+      (github.event_name == 'issues' && github.event.label.name == 'fix-me' && github.event.sender.login == github.repository_owner) ||
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude') && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude') && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.review.author_association))
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Claude Code
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          label_trigger: fix-me
+          branch_prefix: ai-fix/
+          claude_args: |
+            --max-turns 40
+            --append-system-prompt "먼저 저장소의 AGENTS.md와 docs/ai 문서를 읽고 그대로 따르세요. 작게 고치고, 내용이 바뀐 파일은 그 파일을 부르는 모든 곳의 ?v= 캐시 태그를 올리세요. vendor 폴더는 고치지 마세요. 결제·로그인·약관·개인정보·사업자 정보 파일을 바꿨다면 PR 맨 위에 '결제/로그인 파일 변경'이라고 쓰세요. 비밀키를 넣지 마세요. main에 직접 커밋하지 말고 PR로만 내세요. 본섭(petstarway.com) 배포는 하지 마세요. 고친 뒤 node --experimental-vm-modules tools/ci/check-site.mjs 로 확인하고 결과를 PR에 적으세요. 답변과 PR 설명은 한국어로 쓰세요."
