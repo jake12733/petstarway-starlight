@@ -60,7 +60,7 @@ export function mountMyPage({login,register,visit,editPhoto,readLetters,toys,pau
    }else if(next==='payments'){
     body.append(node('p','추모 자리는 2,900원에 1개월 단건 이용권이며 자동결제 없이 직접 재결제합니다.'));
     const seats=await client.mine();let seatCap=null;try{seatCap=await api('/api/seat-payments/capabilities');}catch{}if(mark!==epoch)return;
-    for(const item of seats){if(item.serviceTerms?.version!=='single-seat-month-toy-364-v1')continue;const box=node('div',undefined,'mp-item');box.append(node('strong',item.name),node('p','이용 종료: '+new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'long',timeStyle:'short'}).format(new Date(item.accessEndsAt))+' (한국시간)'));const renew=action(box,'1개월 직접 재결제 · 2,900원',()=>startSeatRenewal(client,item));renew.disabled=seatCap?.enabled!==true;body.append(box);}
+    for(const item of seats){if(item.serviceTerms?.version!=='single-seat-month-toy-364-v1')continue;const box=node('div',undefined,'mp-item');box.append(node('strong',item.name),node('p',Number.isNaN(new Date(item.accessEndsAt).getTime())?'이용 종료일 확인 중':'이용 종료: '+new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'long',timeStyle:'short'}).format(new Date(item.accessEndsAt))+' (한국시간)'));const renew=action(box,'1개월 직접 재결제 · 2,900원',()=>startSeatRenewal(client,item));renew.disabled=seatCap?.enabled!==true;body.append(box);}
     renderToyProductCopy(body);
     try{const cap=await api('/api/shop/payments/capabilities');if(mark!==epoch)return;body.append(node('p',toyCheckoutStatus(cap)));}catch{if(mark!==epoch)return;body.append(node('p','장난감 결제 연결 상태를 확인하지 못했어요. 잠시 후 다시 확인해주세요.','mp-error'));}
     body.append(node('p','결제 내역 목록 조회는 연결 준비 중입니다. 기존 주문 기록이 삭제된 것은 아닙니다.','mp-empty'));

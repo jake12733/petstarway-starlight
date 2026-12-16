@@ -96,7 +96,7 @@
         paying = true;
         try {
           await widgets.requestPayment({ orderId, orderName: '추모 자리 1개월 이용권', customerName: pet || undefined, successUrl: base + '?lhpay=success', failUrl: base + '?lhpay=fail' });
-        } catch (e) { paying = false; done(e?.message || '결제를 완료하지 못했어요.'); }
+        } catch (e) { paying = false; clearInterval(iv); done(e?.message || '결제를 완료하지 못했어요.'); }
       });
       const iv = setInterval(() => {
         const f = document.querySelector('iframe[src*="payment-widget.tosspayments.com"]');
