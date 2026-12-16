@@ -4,7 +4,7 @@
 // 2026-12-16 법인 사업자등록번호 833-87-03859로 교체 (이전 개인사업자 722-06-03434). 통신판매업 신고번호는 아직 없음.
 // mailOrderNo 가 비어 있으면 해당 줄은 표시하지 않습니다.
 export const businessInfo=Object.freeze({
- name:'라이즈위드모어',representative:'김민찬',registration:'833-87-03859',
+ name:'라이즈위드모어 주식회사',representative:'김민찬',registration:'833-87-03859',
  mailOrderNo:'',
  address:'서울특별시 영등포구 선유동2로 74, 11층 L29호(당산동5가, 디모어타워)',
  phone:'010-5840-1229',email:'contact@risewithmore.com',
