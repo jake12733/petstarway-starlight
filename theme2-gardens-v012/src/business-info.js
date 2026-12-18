@@ -7,7 +7,7 @@ export const businessInfo=Object.freeze({
  name:'라이즈위드모어 주식회사',representative:'김민찬',registration:'833-87-03859',
  mailOrderNo:'',
  address:'서울특별시 영등포구 선유동2로 74, 11층 L29호(당산동5가, 디모어타워)',
- phone:'010-5840-1229',email:'contact@risewithmore.com',
+ phone:'010-5840-1229',email:'kimmc@risewithmore.com',
  hosting:'Amazon Web Services, Inc.'
 });
 export function appendBusinessInfo(parent){

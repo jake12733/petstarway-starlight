@@ -20,7 +20,7 @@ import {worldDetailViews} from './world-detail-views.js';
 
 import {mapGardenPlacements,signLocal,restoreWorldPose} from './world-scale.js';
 
-import {makeWorkshopFlow} from './workshop-flow.js?v=20261215q1';import {makeWorkshopStaff} from './workshop-staff.js?v=20261211ap1';
+import {makeWorkshopFlow} from './workshop-flow.js?v=20261218e1';import {makeWorkshopStaff} from './workshop-staff.js?v=20261211ap1';
 import {mountShopToys} from './shop-toys.js';
 import {readRegistrationIntent,validRegistrationNavigation} from './registration-auth.js';
 import {createJoystick} from './touch-joystick.js?v=joy1';
