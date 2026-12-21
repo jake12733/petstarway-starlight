@@ -11,7 +11,7 @@ import {mountSurfaceProbe} from './surface-probe.js';
 import {seatArrivalMessage,seatBlockedMessage} from './owned-toy-controls.js';
 import {mountMyPage} from './my-page.js?v=20261222w1';
 import {mountStarlightAddons} from './starlight-addons.js?v=20261216n1';
-import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261222w2';
+import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261222il1';
 import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.js?v=20261215bh1506';
 import {PORTAL_POS} from './starlight-heaven-portal.js?v=20261215bh1506';
 import {WORLD_CHARACTER_SCALE} from './world-character-units.js';

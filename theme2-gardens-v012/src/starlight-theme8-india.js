@@ -15,6 +15,7 @@ import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh2';
 import { createCowHerd } from './india-cows.js?v=20261222q1'; // (2026-12-21) 추모관 사이사이 체험: 차르바그 소 무리
 import { createThemeMinimap } from './theme-minimap.js?v=20261222q1'; // (2026-12-21) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험 지점
 import { createPrayerSpace } from './india-puja.js?v=20261222x1'; // 기도 공간 만다파 (종 · 디야 108 · 정각 아르티)
+import { createIndiaLandmarkExperiences, IN_LM_MAP, indiaLandmarkBlocks } from './india-landmarks-exp.js?v=20261222il1'; // (2026-12-22) 명소 체험: 인디아 게이트 연(패탕) 날리기 · 찬드 바오리 계단 우물 디야 (719S)
 
 export const INDIA = {
   ver: 'i16-fix', // (2026-12-15 점검 수정: 기단 가로등 · 문 안 · 가트 계단 · 장소 이동 · 언어 갱신)
@@ -412,7 +413,7 @@ export function createIndiaGarden({ T, renderer, canvas: cv, notify = () => {}, 
   const pickables = [];
   let MH = null; // 별빛 추모관 (memorial-halls.js)
   let MINI = null; // 미니맵
-  const EXPX = { cows: null, puja: null, PUJA: { x: -74, z: -38.5, ry: -Math.PI / 2 }, COWS: { x: 0, z: -20, r: 30 } }; // (2026-12-21) 체험 지점: 가까이 오면 만듦
+  const EXPX = { cows: null, puja: null, lm: null, PUJA: { x: -74, z: -38.5, ry: -Math.PI / 2 }, COWS: { x: 0, z: -20, r: 30 } }; // (2026-12-21) 체험 지점: 가까이 오면 만듦
   const EXP8 = { gpool: null, bodhi: null }, REAL8 = {}; // (2026-12-14) 황금 사원 연못 · 마하보디 큰 나무 체험
   const rnd = (() => { let s = 20261211; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const LANG_REDRAW = [];
@@ -7769,7 +7770,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // (2026-12-21 대표 지시) 추모 칸 1만 개 넘게: 마이소르 궁전 · 하와 마할 · 아그라 성 · 암베르 성 입구에 금빛 문 → 고급 실내 홀 4곳 (타지마할 실내 570석은 그대로)
     try { expxBuild(); } catch (e) { console.warn('[theme8] exp', e); }
     try { MH = createMemorialHalls({ T, scene, prefix: 'IN', halls: MEMORIAL_HALLS.IN, palette: 'india', geo: cubbyGeo(NICHE.cw, NICHE.ch, NICHE.D, 0.05), mats: cubbyMaterials().mats, obs, notify, langIdx }); LAY.hallSeats = MH.count; } catch (e) { console.warn('[theme8] halls', e); MH = null; }
-    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '인도 명소 정원', halls: MEMORIAL_HALLS.IN, spots: INDIA_SPOTS.filter((q) => q.x != null && !q.fort), extras: [{ icon: '🐄', label: '차르바그 소 무리', x: EXPX.COWS.x, z: EXPX.COWS.z }, { icon: '🪔', label: '기도 공간', x: EXPX.PUJA.x, z: EXPX.PUJA.z, ry: EXPX.PUJA.ry }], aerial: { T, renderer, scene: () => scene }, onGo: miniGo }); DOM_ADDED.push(MINI.el);
+    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '인도 명소 정원', halls: MEMORIAL_HALLS.IN, spots: INDIA_SPOTS.filter((q) => q.x != null && !q.fort), extras: [{ icon: '🐄', label: '차르바그 소 무리', x: EXPX.COWS.x, z: EXPX.COWS.z }, { icon: '🪔', label: '기도 공간', x: EXPX.PUJA.x, z: EXPX.PUJA.z, ry: EXPX.PUJA.ry }, ...IN_LM_MAP.map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[1], x: e.x, z: e.z, ry: e.ry }))], aerial: { T, renderer, scene: () => scene }, onGo: miniGo }); DOM_ADDED.push(MINI.el);
       TICKS.push(() => { if (!MINI) return; const on = !MH?.inHall && !ov && !roomIn; MINI.show(on); if (on) MINI.update(player.x, player.z, input.yaw); }); } catch (e) { console.warn('[theme8] minimap', e); MINI = null; }
     gridBuild();
     for (const sp of INDIA_SPOTS) if (sp.fort === 'in') { const [x, z] = fWorld(0, 7.6); const [lx, lz] = fWorld(0, ALTAR.z); sp.x = x; sp.z = z; sp.look = [lx, lz]; }
@@ -10697,6 +10698,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         notify(MSG.niche[langIdx()]({ id: fh.seat.id, label: MH.label(fh.seat.id), labelEn: MH.label(fh.seat.id, 1) })); return true;
       }
     }
+    if (!keepFl) for (const h of hits) { if (h.distance > 30) break; let o = h.object, p = null; while (o && !(p = pickables.find((q) => q.mesh === o))) o = o.parent; if (p?.onPick && (p.kind === 'kite' || p.kind === 'swdiya') && p.onPick(h)) return true; } // (2026-12-22) 명소 체험(연 가게 · 디야 받침) 먼저: 안내 상자(안 보임)가 앞을 가려도 눌림
     for (const h of hits) {
       let o = h.object, p = null; while (o && !(p = pickables.find((q) => q.mesh === o))) o = o.parent;
       if (!p) continue;
@@ -11665,14 +11667,22 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
   function expxBuild() {
     const P = EXPX.PUJA, c = Math.cos(P.ry), sn = Math.sin(P.ry);
     for (const gx of [-2.85, -0.95, 0.95, 2.85]) for (const gz of [-2.85, -0.95, 0.95, 2.85]) { if (Math.abs(gx) < 2 && Math.abs(gz) < 2) continue; if (gz > 2 && Math.abs(gx) < 2) continue; const wx = P.x + gx * c + gz * sn, wz = P.z - gx * sn + gz * c; circ(wx, wz, 0.32, 6); } // 정자 기둥 (입구 +z 쪽 가운데 2개는 비움)
+    for (const [x, z, r] of indiaLandmarkBlocks()) circ(x, z, r, 3); // (2026-12-22) 명소 체험 충돌: 연 가게 · 디야 받침
     const glb = /[?&]glb8=0\b/.test(location.search) ? null : load8, wb = (x, z) => blocked(x, z, 0), sf = (x, z) => surfaceAt(x, z);
+    let lmT0 = null;
     TICKS.push((t, dt) => {
       if (MH?.inHall || roomIn) return;
       const near = (x, z, r) => (player.x - x) ** 2 + (player.z - z) ** 2 < r * r;
       if (!EXPX.cows && near(EXPX.COWS.x, EXPX.COWS.z, 80)) { EXPX.cows = createCowHerd({ T, parent: scene, blocked: wb, surfaceAt: sf, notify, langIdx, center: { x: EXPX.COWS.x, z: EXPX.COWS.z }, radius: EXPX.COWS.r, count: 7, loadGLTF: glb, assetBase: assetBase + 'theme8/models/' }); pickables.push(...EXPX.cows.pickables); }
       if (!EXPX.puja && near(P.x, P.z, 80)) { EXPX.puja = createPrayerSpace({ T, parent: scene, blocked: wb, surfaceAt: (x, z) => 0, notify, langIdx, x: P.x, z: P.z, ry: P.ry, loadGLTF: glb, assetBase: assetBase + 'theme8/models/' }); pickables.push(...EXPX.puja.pickables); }
-      EXPX.cows?.update(t, dt); EXPX.puja?.update(t, dt);
+      if (lmT0 === null) lmT0 = t;
+      if (!EXPX.lm && t - lmT0 > 4 && IN_LM_MAP.some((m) => near(m.x, m.z, 80))) { try { EXPX.lm = createIndiaLandmarkExperiences({ T, parent: scene, surfaceAt: sf, notify, langIdx, onDone: lmExpDone }); pickables.push(...EXPX.lm.pickables); } catch (e) { console.warn('[theme8] landmarks', e); EXPX.lm = { update() {}, pickables: [], dispose() {} }; } } // (2026-12-22) 명소 체험: 들어온 지 4초 뒤, 80m 안에 오면 만듦
+      EXPX.cows?.update(t, dt); EXPX.puja?.update(t, dt); EXPX.lm?.update(t, dt);
     });
+  }
+  function lmExpDone() { // (2026-12-22) 명소 체험을 마치면 가까운 추모관 금빛 문 안내(번호 · 거리 없이 이름만)
+    let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.IN) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
+    if (best && bd < 140) setTimeout(() => { if (!disposed) notify(langIdx() ? `✨ The golden door of the ${best.en} Starlight Memorial Hall is close by. Give your companion a place there too.` : `✨ 가까운 ${best.ko} 별빛 추모관 금빛 문에도 들러 아이 자리를 마련해 보세요.`); }, 2600);
   }
   // 미니맵에서 고른 곳 앞으로: 명소 = goSpot · 추모관 = 금빛 문 4.5m 앞에서 문을 봄 · 체험 = 입구(ry) 쪽 빈 땅
   function miniGo(it) {
@@ -11748,7 +11758,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     try { if (active) setActive(false); } catch (e) { console.warn('[theme8] dispose leave', e); }
     disposed = true; active = false; holdRender = true; mapReady = false;
     try { MH?.dispose(); } catch (e) { void e; } MH = null; MINI = null;
-    try { EXPX.cows?.dispose(); EXPX.puja?.dispose(); } catch (e) { void e; } EXPX.cows = EXPX.puja = null;
+    try { EXPX.cows?.dispose(); EXPX.puja?.dispose(); EXPX.lm?.dispose(); } catch (e) { void e; } EXPX.cows = EXPX.puja = EXPX.lm = null;
     window.removeEventListener('petstarway-account-ready', onAcctReady); window.removeEventListener('petstarway-account-clear', onAcctClear);
     for (const el of [facBar, roomBar, keepFade, keepZoomEl, ...DOM_ADDED]) try { el?.remove(); } catch (e) { void e; }
     facBar = roomBar = keepFade = keepZoomEl = null; facKey = ''; DOM_ADDED.length = 0;
