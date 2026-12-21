@@ -7,7 +7,7 @@
 //   3. 33번 종 (대문 안 서쪽 종각)      보신각종 꼴(젖꼭지 없음, 띠 3줄, 쌍룡 고리, 당좌). 하루 1번. '내가 채운 33번'은 이 기기에만 저장
 // 금기(조사 1장 C): 49재 의식 · 위패 · 배 태우기 흉내 없음, 개 석상 없음, 에밀레종 이야기 없음, 이름은 먹색, 숫자 4 피함, 풍등 없음, 일본식 소품 없음
 // 반환: { group, update(t, dt), pickables: [{ mesh, kind, onPick(hit) }], dispose() }. 넣는 법은 '궁궐테마_체험지점_모듈안내.md' 3절
-import { createFloatLanterns, createBell, canvasTex, part, merge, rng, load, save, daily, pickLang, fill, siteMuted, disposeTree } from './exp-kit.js?v=20261222c1';
+import { createFloatLanterns, createBell, canvasTex, part, merge, rng, load, save, daily, pickLang, fill, siteMuted, disposeTree } from './exp-kit.js?v=20261222s1';
 // 키트 x1 판(PR #27)에는 없는 도우미 4개는 여기 작게 둠 (어느 판 키트든 돌게)
 const langFn = (li) => () => (typeof li === 'function' ? li() : li) || 0;
 const sayer = (notify) => (s) => { if (s) notify(s); };

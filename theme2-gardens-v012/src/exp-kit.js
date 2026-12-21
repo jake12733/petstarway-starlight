@@ -377,8 +377,8 @@ export function createFloatLanterns(o) {
     if (LK.style === 'sphere') { const g = new T.SphereGeometry(S * 0.5, 24, 16); g.translate(0, S * 0.42, 0); return g; }
     const g = new T.BoxGeometry(S, S * 1.1, S); g.translate(0, S * 0.05 + S * 0.55, 0); return g;
   })();
-  const baseGeo = LK.style === 'lotus' ? (() => { const g = new T.CircleGeometry(S * 0.8, 20); g.rotateX(-Math.PI / 2); g.translate(0, 0.01, 0); return g; })() : LK.style === 'sphere' ? (() => { const g = new T.TorusGeometry(S * 0.5, 0.012, 6, 32); g.rotateX(Math.PI / 2); g.translate(0, S * 0.42, 0); return g; })() : (() => { const g = new T.BoxGeometry(S * 1.35, S * 0.12, S * 1.35); g.translate(0, S * 0.06 - 0.01, 0); return g; })();
-  const mkPaperMat = (map) => new T.MeshStandardMaterial({ map, emissive: LK.glow, emissiveMap: map, emissiveIntensity: 1.25, roughness: 0.9, side: T.DoubleSide, transparent: LK.style === 'sphere', opacity: LK.style === 'sphere' ? 0.92 : 1 });
+  const baseGeo = LK.style === 'lotus' ? (() => { const g = new T.CircleGeometry(S * 0.8, 20); g.rotateX(-Math.PI / 2); g.translate(0, 0.01, 0); return g; })() : LK.style === 'sphere' ? (() => { const g = new T.TorusGeometry(Math.sqrt(Math.max(0, (S * 0.5) ** 2 - (S * 0.42 - 0.02) ** 2)) + 0.006, 0.012, 6, 32); g.rotateX(Math.PI / 2); g.translate(0, 0.02, 0); return g; })() /* 구슬 고리는 물선에(가운데 둠레에 두면 이름을 가림) */ : (() => { const g = new T.BoxGeometry(S * 1.35, S * 0.12, S * 1.35); g.translate(0, S * 0.06 - 0.01, 0); return g; })();
+  const mkPaperMat = (map) => new T.MeshStandardMaterial({ map, emissive: LK.glow, emissiveMap: map, emissiveIntensity: 1.25, roughness: 0.9, side: LK.style === 'sphere' ? T.FrontSide : T.DoubleSide, transparent: LK.style === 'sphere', /* 구슬은 안쪽면을 안 그림: 뒤쪽 이름이 비쳐 뒤집힌 채 보임 */ opacity: LK.style === 'sphere' ? 0.92 : 1 });
   const baseMat = new T.MeshStandardMaterial({ color: LK.style === 'lotus' ? 0x3f7a3a : LK.style === 'sphere' ? 0xd9b46a : LK.base, roughness: 0.8, metalness: LK.style === 'sphere' ? 0.5 : 0 });
   const amb = [];
   for (let i = 0; i < ambient; i++) amb.push({ s: (LEN * (i + rnd() * 0.6)) / Math.max(1, ambient), off: (rnd() - 0.5) * 2 * spread, spd: speed * (0.75 + rnd() * 0.5), ph: rnd() * 6.283 });
@@ -393,6 +393,7 @@ export function createFloatLanterns(o) {
   function addOwn(rec) {
     if (own.length >= MAXOWN) { const old = own.shift(); group.remove(old.mesh); old.mesh.material.map.dispose(); old.mesh.material.dispose(); }
     const mesh = new T.Mesh(paperGeo, mkPaperMat(paperTex(rec.name || ''))); mesh.name = name + '-mine';
+    mesh.frustumCulled = false; // 테마의 거리별 숨김(작은 물체는 28~40m 밖에서 숨김)에서 빼서, 내 등불이 멀리 돌아도 빛만 남고 사라지지 않게
     group.add(mesh); own.push({ ...rec, mesh, off: ((own.length % 3) - 1) * spread * 0.6 + (rnd() - 0.5) * 0.1, spd: speed * (0.9 + rnd() * 0.2), ph: rnd() * 6.283 }); // 연달아 띄워도 좌·가운데·우로 나띈서 안 겹침
   }
   const keepList = () => load(key + '-list', []).filter((r) => r && Date.now() - r.t < life * 1000);
@@ -422,7 +423,7 @@ export function createFloatLanterns(o) {
   function update(t) {
     let b = 0;
     amb.forEach((l, i) => {
-      const k = pose(l.s + l.spd * t, l.off, l.ph, t, 0);
+      const k = pose(l.s + l.spd * t, l.off, l.ph, t, 1); // 남들 등불은 처음부터 길 위(1). 0 을 주면 모두 물가 한 점에 겹침
       m4.compose(v, q, sc.set(k, k, k)); ambPaper.setMatrixAt(i, m4); bases.setMatrixAt(b, m4);
       m4.compose(v.setY(waterY + 0.015), q.identity(), sc.set(1.5 * k, 1, 1.5 * k)); glows.setMatrixAt(b++, m4);
     });

@@ -10,7 +10,7 @@
 // 규격(일본 japan-exp.js 와 같음): createLighthouseExperiences({ T, parent, surfaceAt, notify, langIdx, ask, refreshShadow, onDone, spots })
 //   → { group, spots, lit, update(t, dt), pickables: [{ mesh, kind, onPick(hit) }], dispose() }   (lit = 점등 불빛 0..1, 기존 회전 불빛을 줄일 때 씀)
 //   길 막기는 lhExpBlocked(x, z) 를 장면 blocked() 에. 넣는 법은 등대섬_체험지점_모듈안내.md
-import { canvasTex, radialTex, askText, daily, load, save, pickLang, fill, sfx, disposeTree, part, merge } from './exp-kit.js?v=20261222c1';
+import { canvasTex, radialTex, askText, daily, load, save, pickLang, fill, sfx, disposeTree, part, merge } from './exp-kit.js?v=20261222s1';
 
 // 키트 구판(저장소 ?v=20261222x1)에는 없는 작은 도우미라 여기 둠 (어느 판과 붙어도 돎)
 const langFn = (v) => () => (typeof v === 'function' ? v() : v) || 0;

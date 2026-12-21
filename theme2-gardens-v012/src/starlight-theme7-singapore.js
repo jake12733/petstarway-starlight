@@ -9,6 +9,7 @@ import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261222q1'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관 · 칸 10,080개
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222q1';
 import { createThemeMinimap } from './theme-minimap.js?v=20261222q1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
+import { createSingaporeExperiences, SG_EXP_MAP, singaporeExpBlocks } from './singapore-exp.js?v=20261222s1'; // (2026-12-22) 추모관 사이사이 체험: 베이 소원 구슬 · 난초 이름 붙이기 · 중추절 등 회랑 (719S)
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
@@ -385,7 +386,7 @@ export function createSingaporeGarden({ T, renderer, canvas: cv, notify = () => 
   const texUrl3 = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme3/tex/${f}`;
   const jpUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme6/${f}?v=2`;
   const pickables = [];
-  let MH = null, MINI = null; // 별빛 추모관 7곳 (memorial-halls.js) · 미니맵
+  let MH = null, MINI = null, SX = null, sxT0 = null; // 별빛 추모관 7곳 (memorial-halls.js) · 미니맵 · 체험 묶음 (singapore-exp.js)
   const rnd = (() => { let s = 20261211; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const LANG_REDRAW = [];
 
@@ -7700,7 +7701,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     mist();
     // (2026-12-21) 추모 칸 1만 개: 지도 곳곳 명소 건물 7곳 입구에 금빛 대문 → 고급 실내 홀 (사이사이 체험 지점)
     try { MH = createMemorialHalls({ T, scene, prefix: 'SG', halls: MEMORIAL_HALLS.SG, palette: 'singapore', geo: cubbyGeo(NICHE.cw, NICHE.ch, NICHE.D, 0.05), mats: cubbyMaterials().mats, obs, notify, langIdx }); } catch (e) { console.warn('[theme7] halls', e); MH = null; }
-    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '싱가포르 명소 정원', halls: MEMORIAL_HALLS.SG, spots: SINGAPORE_SPOTS.filter((q) => q.x != null && !q.fort), onGo: miniGo, aerial: { T, renderer, scene: () => scene }, isOn: () => active && !disposed && !MH?.inHall && !ov && !roomIn && !keepFl, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
+    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '싱가포르 명소 정원', halls: MEMORIAL_HALLS.SG, spots: SINGAPORE_SPOTS.filter((q) => q.x != null && !q.fort), extras: SG_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[0], x: e.x, z: e.z, ry: e.ry })), onGo: miniGo, aerial: { T, renderer, scene: () => scene }, isOn: () => active && !disposed && !MH?.inHall && !ov && !roomIn && !keepFl, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
+    for (const [x, z, r] of singaporeExpBlocks()) circ(x, z, r); // 체험 충돌: 구슬 받침 · 난초 작업대 · 등 회랑 기둥
+    TICKS.push((t, dt) => sxTick(t, dt));
     gridBuild();
     for (const sp of SINGAPORE_SPOTS) if (sp.fort === 'in') { const [x, z] = fWorld(0, 7.6); const [lx, lz] = fWorld(0, ALTAR.z); sp.x = x; sp.z = z; sp.look = [lx, lz]; }
     // 불빛 (점광원은 적게: 광장 1 · 봉안당 문 1 · 실내 2 · 별 1)
@@ -8296,6 +8299,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (ov) { if (ovLbl && ovLbl.visible) { const lh = raycaster.intersectObjects(ovLbl.children, false)[0]; if (lh) ovPick?.(lh.object.userData.key); } return true; }
     if (roomIn) { const h = raycaster.intersectObjects(roomHits.filter((m) => ROOMS[roomIn].G === m.parent), false)[0]; if (!h || h.distance > 25) return false; const a = h.object.userData.action; if (a === 'exit') exitRoom(); else { ROOMS[roomIn].staff?.nod?.(); onFacility(a); } return true; }
     const hits = raycaster.intersectObjects(pickables.map((p) => p.mesh), true);
+    if (!keepFl) for (const h of hits) { if (h.distance > 30) break; let o = h.object, p = null; while (o && !(p = pickables.find((q) => q.mesh === o))) o = o.parent; if (p?.onPick && p.onPick(h)) return true; } // 체험(소원 구슬 · 난초 · 등 회랑) 먼저: 슈퍼트리 숲 안내 상자(안 보임)가 회랑 길에 걸쳐 있어도 등이 눌리게
     { // 별빛 추모관: 칸 → 등록 · 결제, 제단 → 촛불, 바깥 금빛 대문 → 들어가기
       const fh = keepFl ? null : MH?.pick(raycaster);
       if (fh && (MH.inHall || !hits.length || fh.d < hits[0].distance)) {
@@ -8309,7 +8313,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const h of hits) {
       let o = h.object, p = null; while (o && !(p = pickables.find((q) => q.mesh === o))) o = o.parent;
       if (!p) continue;
-      if ((p.fl || 0) !== keepFl) continue;
+      if ((p.fl || 0) !== keepFl || p.onPick) continue;
       if (p.kind === 'gal') { if (h.distance > 16) return false; keepZoom(p.item); return true; }
       if (p.kind === 'kstair') { if (h.distance > 18 || p.from !== keepFl) return false; keepGo(p.dir); return true; }
       if (p.kind === 'niche') {
@@ -9130,11 +9134,20 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
   // 미니맵에서 고른 곳 앞으로: 명소 = goSpot · 추모관 = 금빛 문 4.5m 앞에서 문을 봄
   function miniGo(it) {
     if (disposed || !it) return;
-    if (it.type !== 'hall') { if (it.id) goSpot(it.id); return; }
-    const [bx, bz, ry] = it.door; let x = bx + Math.sin(ry) * 4.5, z = bz + Math.cos(ry) * 4.5;
-    for (const d of [4.5, 6, 3.5]) { const tx = bx + Math.sin(ry) * d, tz = bz + Math.cos(ry) * d; if (!blocked(tx, tz, surfaceAt(tx, tz))) { x = tx; z = tz; break; } }
+    if (it.type === 'spot') { if (it.id) goSpot(it.id); return; }
+    const H = it.type === 'hall', [bx, bz, ry] = H ? it.door : [it.x, it.z, it.ry ?? 0]; let x = bx + Math.sin(ry) * 4.5, z = bz + Math.cos(ry) * 4.5;
+    for (const d of H ? [4.5, 6, 3.5] : [3, 5, 7, 9, 1.5]) { const tx = bx + Math.sin(ry) * d, tz = bz + Math.cos(ry) * d; if (!blocked(tx, tz, surfaceAt(tx, tz))) { x = tx; z = tz; break; } }
     deskView(null); if (roomIn) exitRoom(true); if (MH?.inHall) MH.leave();
-    hallJump({ x, z, yaw: ry }); notify(`✨ ${it.ko} 별빛 추모관 금빛 문 앞이에요. 문으로 걸어 들어가세요.`);
+    hallJump({ x, z, yaw: ry }); notify(H ? `✨ ${it.ko} 별빛 추모관 금빛 문 앞이에요. 문으로 걸어 들어가세요.` : langIdx() ? `✨ ${it.label}: tap it to take part.` : `✨ ${it.label} 앞이에요. 눌러서 함께해 보세요.`);
+  }
+  function sxTick(t, dt) { // 체험 3곳: 입장 4초 뒤 만듦(첫 화면을 늦추지 않게), 추모관 안에서는 멈춤
+    if (MH?.inHall) return; if (sxT0 === null) sxT0 = t;
+    if (!SX && t - sxT0 > 4) { try { SX = createSingaporeExperiences({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, refreshShadow: () => { renderer.shadowMap.needsUpdate = true; }, onDone: sxDone }); pickables.push(...SX.pickables); } catch (e) { console.warn('[theme7] exp', e); SX = { update() {}, pickables: [], dispose() {} }; } }
+    SX?.update(t, dt);
+  }
+  function sxDone() { // 체험 하나를 마치면 가장 가까운 추모관 문 안내 (번호 없이 이름만)
+    let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.SG) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
+    if (best && bd < 140) setTimeout(() => notify(langIdx() ? `✨ ${best.en} Starlight Memorial Hall is ${Math.round(bd)} m away. Give your companion a place there.` : `✨ 가까운 ${best.ko} 별빛 추모관 금빛 문이 ${Math.round(bd)}m 거리에 있어요. 아이 자리를 마련해 보세요.`), 2600);
   }
   function hallJump(tp) { if (!tp) return; player.x = tp.x; player.z = tp.z; player.y = tp.y ?? surfaceAt(tp.x, tp.z); camInit = false; setLook(tp.yaw, tp.pitch || 0); }
   function goSeat(id) {
@@ -9195,7 +9208,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     if (disposed) return;
     try { if (active) setActive(false); } catch (e) { console.warn('[theme7] dispose leave', e); }
     disposed = true; active = false; holdRender = true; mapReady = false;
-    try { MH?.dispose(); } catch (e) { void e; } MH = null; try { MINI?.dispose(); } catch (e) { void e; } MINI = null;
+    try { MH?.dispose(); } catch (e) { void e; } MH = null; try { MINI?.dispose(); } catch (e) { void e; } MINI = null; try { SX?.dispose(); } catch (e) { void e; } SX = null;
     window.removeEventListener('petstarway-account-ready', onAcctReady); window.removeEventListener('petstarway-account-clear', onAcctClear);
     for (const el of [facBar, roomBar, keepFade, keepZoomEl, ...DOM_ADDED]) try { el?.remove(); } catch (e) { void e; }
     facBar = roomBar = keepFade = keepZoomEl = null; DOM_ADDED.length = 0;

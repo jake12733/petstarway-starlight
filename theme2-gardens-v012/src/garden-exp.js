@@ -6,7 +6,7 @@
 // 정원은 첫 화면 테마라 휴대폰을 아낌: 그리기 약 10번, 삼각형 약 6천, 점광원 없음, 모델 파일 없음(코드 모양).
 // 넣는 법 (펫스타웨이 작업창): japan-exp.js 와 같음. 입장 4초 뒤 createGardenExperiences({ T, parent: scene, blocked, surfaceAt, notify, langIdx,
 //   player: () => player, refreshShadow, onDone }) → TICKS 에서 GX.update(t, dt), pickables.push(...GX.pickables) (pick() 에서 p.onPick(h)).
-import { daily, load, save, pickLang, fill, rng, canvasTex, radialTex, disposeTree, sfx, part, merge, pawPrint } from './exp-kit.js?v=20261222c1';
+import { daily, load, save, pickLang, fill, rng, canvasTex, radialTex, disposeTree, sfx, part, merge, pawPrint } from './exp-kit.js?v=20261222s1';
 // 새 키트(c1)에만 있는 작은 도우미 셋은 여기 둠: 키트가 옛 판(x1)이어도 돌아가게
 const langFn = (li) => () => (typeof li === 'function' ? li() : li) || 0;
 const noPick = (m) => { m.raycast = () => {}; return m; };

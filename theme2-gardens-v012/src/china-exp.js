@@ -9,7 +9,7 @@
 //     vegPart: (name) => 테마가 읽은 veg-v2.glb 부품(PM[name]) 을 주는 Promise(키 1m 모양) · 없으면 코드 나무 });
 //   TICKS.push((t, dt) => CX.update(t, dt)); pickables.push(...CX.pickables);  // pick() 에서 맞으면 p.onPick(h)
 //   충돌: chinaExpBlocks(spots) 의 [x, z, r] 를 circ 로 넣음 (리본 나무 난간 · 등 받침 · 돌 탁자 · 우체통).
-import { createFloatLanterns, createWishRack, canvasTex, radialTex, load, save, daily, pickLang, fill, askText, sfx, siteMuted, pawPrint, wrapLines, disposeTree, part, merge, rng, langFn, sayer, noPick, smooth } from './exp-kit.js?v=20261222c1';
+import { createFloatLanterns, createWishRack, canvasTex, radialTex, load, save, daily, pickLang, fill, askText, sfx, siteMuted, pawPrint, wrapLines, disposeTree, part, merge, rng, langFn, sayer, noPick, smooth } from './exp-kit.js?v=20261222s1';
 
 export const CHINA_EXP_SPOTS = {
   ribbon: { x: -14.5, z: -28.5, ry: 1.05 }, // 자금성 정전 계단(0, -31) 서쪽 빈 화강암 마당(x -32~-9, z -36~-20). 내 카드는 문(0, -20) 쪽을 보는 면에 걸림
