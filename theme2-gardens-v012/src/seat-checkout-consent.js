@@ -1,5 +1,6 @@
 // 2026-12-22 PG 심사 대비: 결제 전 주문 확인·동의 창 (상품·금액·이용기간·자동결제 없음·청약철회·만 19세·정책 링크·동의 체크).
-// 동의에 체크하고 '2,900원 결제하기'를 눌러야 true. <dialog>를 못 쓰는 브라우저는 예전처럼 확인창으로 묻습니다.
+// 동의에 체크하고 '2,900원 결제하기'를 눌러야 true. 다른 코드가 창을 닫아도 false 로 끝나 busy 가 풀립니다.
+// <dialog>를 못 쓰는 브라우저는 같은 요약을 확인창으로 묻습니다.
 import {businessInfo} from './business-info.js';
 import {getLang} from './legal-i18n.js?v=20261222pg1';
 
@@ -11,7 +12,7 @@ const css='.psw-consent{box-sizing:border-box;width:min(440px,calc(100vw - 24px)
 const tr=s=>{try{return globalThis.__pswTx?globalThis.__pswTx(s):s;}catch{return s;}};
 
 export function confirmSeatCheckout({renew=false,endsAt=NaN,now=Date.now(),doc=globalThis.document}={}){
- if(typeof HTMLDialogElement!=='function'||!doc?.body)return Promise.resolve(globalThis.confirm(tr('추모 자리 1개월 이용권 2,900원(부가세 포함)은 1회 결제이며 자동결제는 없습니다. 만 19세 이상이고 이용약관·환불정책에 동의하면 결제창으로 계속합니다.')));
+ if(typeof HTMLDialogElement!=='function'||!doc?.body)return Promise.resolve(globalThis.confirm(tr('추모 자리 1개월 이용권은 2,900원(부가세 포함) 1회 결제이며 자동결제는 없습니다. 이용기간은 결제 완료 시각(연장은 지금 끝나는 시각)부터 1개월입니다. 결제 후 7일 이내 청약철회, 이용 중 해지 시 남은 기간 일할 환불(환불정책 기준). 만 19세 이상이고 이용약관·환불정책에 동의하면 확인을 눌러 결제창으로 계속합니다.')+'\n'+tr('판매자')+': '+tr(businessInfo.name)));
  const lang=getLang(),known=!renew||endsAt>now,end=monthAfter(renew&&endsAt>now?endsAt:now);
  const fmt=t=>{try{return new Intl.DateTimeFormat(lang==='ko'?'ko-KR':lang,{timeZone:'Asia/Seoul',dateStyle:'long',timeStyle:'short'}).format(t);}catch{return new Date(t).toISOString();}};
  const el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text)n.textContent=tr(text);if(cls)n.className=cls;return n;};
@@ -32,5 +33,5 @@ export function confirmSeatCheckout({renew=false,endsAt=NaN,now=Date.now(),doc=g
  // 3D 화면의 키보드·마우스 조작이 창 뒤로 새지 않게
  for(const ev of['keydown','keyup','pointerdown','pointermove','pointerup','wheel','touchstart','touchmove'])dialog.addEventListener(ev,e=>e.stopPropagation());
  doc.body.append(dialog);dialog.showModal();box.focus();
- return new Promise(resolve=>{let settled=false;const done=ok=>{if(settled)return;settled=true;dialog.close();dialog.remove();resolve(ok);};cancel.onclick=()=>done(false);pay.onclick=()=>{if(box.checked)done(true);};dialog.addEventListener('cancel',e=>{e.preventDefault();done(false);});});
+ return new Promise(resolve=>{let settled=false;const done=ok=>{if(settled)return;settled=true;dialog.close();dialog.remove();resolve(ok);};cancel.onclick=()=>done(false);pay.onclick=()=>{if(box.checked)done(true);};dialog.addEventListener('cancel',e=>{e.preventDefault();done(false);});dialog.addEventListener('close',()=>done(false));});
 }
