@@ -13,12 +13,15 @@ import { makeBedKit } from './flowerbed-kit.js'; // 2026-12-14 화단 실사화 
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261216n1';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261221mh3';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261221mh3';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261221mh3';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261221mh3';
-import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261221mh3'; // 테마7 싱가포르 명소 정원 (2026-12-13)
-import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261221mh3'; // 테마8 인도 명소 정원 (2026-12-13)
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261222x2';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261222x2';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261222x2';
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261222x2';
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261222x2'; // 테마7 싱가포르 명소 정원 (2026-12-13)
+import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222x2'; // 테마8 인도 명소 정원 (2026-12-13)
+import { mountGardenHalls } from './garden-halls.js?v=20261222x2';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222x2';
+import { createThemeMinimap } from './theme-minimap.js?v=20261222x1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
 // 자리 등록 항목만 보이게 (2026-12-13 태현님 요청, 1층 ~ 테마7 공통). 화면이 닫히면 그대로 돌아옴.
@@ -521,6 +524,7 @@ if (uHoleOn > 0.5) {
   let sg = null, sgOn = false; // 테마7 싱가포르 명소 정원 (엘리베이터 테마7, 2026-12-13)
   let ind = null, inOn = false; // 테마8 인도 명소 정원 (엘리베이터 테마8, 2026-12-13)
   let japan = null, japanOn = false; // 테마6 일본 명소 성곽 (엘리베이터 6F, 2026-12-11)
+  let GH = null; // 등대 섬 별빛 추모관 7곳 (build 때 만듦)
    // 테마4 백악관 광장 (엘리베이터 4F, 2026-12-09) // 테마3 궁궐 마당 (엘리베이터 3F)
   const boardFaces = [];
   const buildingHits = [];
@@ -561,6 +565,7 @@ if (uHoleOn > 0.5) {
   // ---------- 걸을 수 있는 면 · 벽 충돌 ----------
   const angN = (x, z) => ((Math.atan2(x, z) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
   function surfaceAt(x, z, curY) {
+    if (GH?.inHall) return GH.MH.floorY;
     if (curY < -30) return ROOM_Y;
     const r = Math.hypot(x, z);
     let best = r < R_BOTTOM + 1.9 ? (r < radiusAt(BASE_Y) - 0.1 ? BASE_Y + 0.05 : 0.7) : 0.03;
@@ -645,6 +650,8 @@ if (uHoleOn > 0.5) {
     return false;
   }
   function blocked(x, z, y, forCam = false) {
+    if (GH?.inHall) return GH.MH.blocked(x, z, y, forCam);
+    if (!forCam && y > -30 && GH?.MH.outBlocked(x, z)) return true; // 금빛 대문 기둥
     if (y < -30) return roomBlocked(x, z);
     if (!forCam && (collHit(x, z, y) || npcHit(x, z, y))) return true;
     const r = Math.hypot(x, z);
@@ -777,6 +784,32 @@ if (uHoleOn > 0.5) {
     scene = new T.Scene();
     scene.background = new T.Color(0xf2a98e);
     scene.fog = new T.Fog(0xf0ae9c, 140, 560);
+    try {
+      if (!document.getElementById('lhHallCss')) { const cs = document.createElement('style'); cs.id = 'lhHallCss'; cs.textContent = 'body.lh-theme2-on #guideQuickHalls{display:none!important}body:not(.lh-t2-here) #guideQuickHallsLH{display:none!important}'; document.head.append(cs); }
+      GH = mountGardenHalls({ T, scene, canvas: cv, notify, prefix: 'LH', palette: 'lighthouse', place: '등대 별빛 서고', sub: '등대 둘레 언덕 · 바닷가 사이사이 금빛 대문 7곳 안 실내 추모관에서 아이가 머물 자리를 골라 주세요.', extra: ' · 등대 서가 1,000칸은 기존 \'자리 등록\'에서 골라요.', deskId: 'lhHallDesk', quickId: 'guideQuickHallsLH', exitPush: 2.4, jump: (tp) => {
+        if (!tp) return; if (sitting) standUp();
+        player.x = tp.x; player.z = tp.z; player.y = tp.y ?? surfaceAt(tp.x, tp.z, 1); camInit = false;
+        setLook(tp.yaw || 0, tp.pitch || 0); visitor?.restoreState?.({ heading: (tp.yaw || 0) + Math.PI, phase: 0 }, player);
+      } });
+    } catch (e) { console.warn('[theme2] halls', e); GH = null; }
+    // 오른쪽 아래 미니맵 (다른 테마와 같은 theme-minimap.js): 추모관 7곳 · 등대 · 안내데스크 · 공방 · 대관람차, 누르면 그 앞으로 순간이동
+    try {
+      const go = (x, z, yaw) => { if (sitting) standUp(); player.x = x; player.z = z; player.y = surfaceAt(x, z, 1); camInit = false; setLook(yaw, 0); visitor?.restoreState?.({ heading: yaw + Math.PI, phase: 0 }, player); };
+      const free = (x, z) => !blocked(x, z, surfaceAt(x, z, 1) + 0.2) && Math.hypot(x, z) < 39;
+      const B = (id) => BUILDINGS.find((b) => b.id === id);
+      const spots = [
+        { id: 'tower', label: '등대 별빛 서고', x: 0, z: 0 }, { id: 'gate', label: '입구', x: SPAWN.x, z: SPAWN.z },
+        { id: 'desk', label: '안내데스크', x: B('desk').x, z: B('desk').z }, { id: 'shop', label: '추억 공방', x: B('shop').x, z: B('shop').z },
+        { id: 'ferris', label: '대관람차', x: FERRIS_C.x, z: FERRIS_C.z },
+      ];
+      createThemeMinimap({ title: '등대 별빛 서고', halls: MEMORIAL_HALLS.LH, spots, isOn: () => active && !inside && !ride && !GH?.inHall && !GH?.deskOpen && !pick2.open, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }), onGo: (it) => {
+        if (it.type === 'hall') { const [bx, bz, ry] = it.door; for (const d of [4.5, 6, 3.5]) { const x = bx + Math.sin(ry) * d, z = bz + Math.cos(ry) * d; if (free(x, z) || d === 3.5) { go(x, z, ry); break; } } notify(`✨ 별빛 추모관 ${it.k} · ${it.ko} 금빛 문 앞이에요. 문으로 걸어 들어가세요.`); return; }
+        if (it.id === 'gate') { go(SPAWN.x, SPAWN.z, 0); return; }
+        const b = B(it.id); if (b) { const o = b.d / 2 + 3; go(b.x + Math.sin(b.rotY) * o, b.z + Math.cos(b.rotY) * o, b.rotY); return; }
+        const r = Math.hypot(it.x, it.z) || 1, ux = -it.x / r, uz = -it.z / r; // 섬 가운데 쪽에서 그 명소를 바라봄
+        for (const d of it.id === 'tower' ? [-20, -22, -18] : [10, 12, 8, 14]) { const x = it.id === 'tower' ? 0 : it.x + ux * d, z = it.id === 'tower' ? -d : it.z + uz * d; if (free(x, z)) { go(x, z, Math.atan2(-(it.x - x), -(it.z - z))); return; } }
+      } });
+    } catch (e) { console.warn('[theme2] minimap', e); }
     camera = new T.PerspectiveCamera(61, 1, 0.2, 1400); // 2026-12-14 near 0.1→0.2: 중원거리 겹친 면 깜빡임 줄임 (0.75 안쪽은 가림 구멍이 어차피 지움)
     try { buildSkyBoards(); } catch (e) { console.warn('[theme2] sky boards', e); }
     const tex = (c, rx = 1, ry = 1) => {
@@ -1325,6 +1358,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     }
   }
   function pick(cx, cy) {
+    if (GH && !inside) { const rh = cv.getBoundingClientRect(); ndc.set(((cx - rh.left) / rh.width) * 2 - 1, -((cy - rh.top) / rh.height) * 2 + 1); raycaster.setFromCamera(ndc, camera); if (GH.pick(raycaster)) return; }
     if (inside) {
       const rr = cv.getBoundingClientRect();
       ndc.set(((cx - rr.left) / rr.width) * 2 - 1, -((cy - rr.top) / rr.height) * 2 + 1);
@@ -1618,14 +1652,14 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   function openPalaceDesk(seat) {
     const go = () => (seat && palaceDesk.openSeat ? palaceDesk.openSeat(seat) : palaceDesk.open());
     if (palaceDesk) return go();
-    import('./theme3-desk.js?v=20261221mh3').then((m) => { palaceDesk = palaceDesk || m.createPalaceDesk({ palace: getPalace(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme3] desk', e); guide(); });
+    import('./theme3-desk.js?v=20261222x2').then((m) => { palaceDesk = palaceDesk || m.createPalaceDesk({ palace: getPalace(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme3] desk', e); guide(); });
   }
   if (/[?&]debug=1/.test(location.search)) window.__lhPalace =() => ({ palace, desk: openPalaceDesk, shop: () => openWorkshop() });
   // ---------- (2026-12-12 대표 제안 3-2) 테마3 '아이 보러 가기' · 공유 링크 · 로그인 후 이어서 결제 ----------
   // 내 별빛 궁궐 자리 목록: 서버(로그인) + 이 기기 테스트 결제 기록
   async function myPalaceSeats() {
     const out = new Map(), api = window.petstarwaySeats;
-    try { const m = await import('./theme4-desk.js?v=20261221mh3'); for (const r of m.readUsaSeats()) if (/^T3-H/.test(r.seat)) out.set(r.seat, r.name || r.pet || ''); } catch (e) {}
+    try { const m = await import('./theme4-desk.js?v=20261222x2'); for (const r of m.readUsaSeats()) if (/^T3-H/.test(r.seat)) out.set(r.seat, r.name || r.pet || ''); } catch (e) {}
     if (api?.signedIn?.() && api.mine) { try { for (const r of (await api.mine()) || []) { const id = r?.seatId || r?.id || ''; if (/^T3-H/.test(id)) out.set(id, r?.name || r?.petName || out.get(id) || ''); } } catch (e) {} }
     return [...out].map(([id, name]) => ({ id, name }));
   }
@@ -1697,14 +1731,14 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && usaDesk.openSeat ? usaDesk.openSeat(seat) : usaDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (usaDesk) return go();
-    import('./theme4-desk.js?v=20261221mh3').then((m) => { usaDesk = usaDesk || m.createUsaDesk({ usa: usaProxy, notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme4] desk', e); guide(); });
+    import('./theme4-desk.js?v=20261222x2').then((m) => { usaDesk = usaDesk || m.createUsaDesk({ usa: usaProxy, notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme4] desk', e); guide(); });
   }
   if (/[?&]t4pay=/.test(location.search)) {
     // 2026-12-15: 휴대폰 결제창에서 취소하고 돌아와도 테마1 입구가 아니라 그 자리 앞 + 안내데스크(그 자리 선택)로 돌려보냄
     let pendSeat = ''; try { pendSeat = JSON.parse(sessionStorage.getItem('petstarway.t4.testpay') || 'null')?.seat || ''; } catch {}
-    import('./theme8-desk.js?v=20261221mh3').then((m8) => m8.finishIndiaPay(notify), () => undefined).then((s8) => {
+    import('./theme8-desk.js?v=20261222x2').then((m8) => m8.finishIndiaPay(notify), () => undefined).then((s8) => {
       if (s8 !== undefined) { if (s8) backToSeatTheme(s8); else if (/^IN-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); return; } // 테마8 자리 (2026-12-13)
-      return import('./theme4-desk.js?v=20261221mh3').then((m) => { const seat = m.finishUsaPay(notify); if (seat) backToSeatTheme(seat); else if (/^(T3|PT|CN|JP|SG|IN)-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); });
+      return import('./theme4-desk.js?v=20261222x2').then((m) => { const seat = m.finishUsaPay(notify); if (seat) backToSeatTheme(seat); else if (/^(T3|PT|CN|JP|SG|IN)-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); });
     }).catch(() => {});
   }
   // 휴대폰 결제창에서 돌아오면 페이지가 새로 열려 테마1 입구에서 시작함 → 결제한 자리의 테마로 다시 데려가서 그 자리 앞에 세움
@@ -1736,7 +1770,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && chinaDesk.openSeat ? chinaDesk.openSeat(seat) : chinaDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (chinaDesk) return go();
-    import('./theme5-desk.js?v=20261221mh3').then((m) => { chinaDesk = chinaDesk || m.createChinaDesk({ china: getChina(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme5] desk', e); guide(); });
+    import('./theme5-desk.js?v=20261222x2').then((m) => { chinaDesk = chinaDesk || m.createChinaDesk({ china: getChina(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme5] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마5 안내데스크 · 추억 공방 열기)
   if (/[?&]debug=1/.test(location.search)) window.__lhChina =() => ({ china, desk: openChinaDesk, shop: () => openWorkshop() });
@@ -1756,7 +1790,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && japanDesk.openSeat ? japanDesk.openSeat(seat) : japanDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (japanDesk) return go();
-    import('./theme6-desk.js?v=20261221mh3').then((m) => { japanDesk = japanDesk || m.createJapanDesk({ japan: getJapan(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme6] desk', e); guide(); });
+    import('./theme6-desk.js?v=20261222x2').then((m) => { japanDesk = japanDesk || m.createJapanDesk({ japan: getJapan(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme6] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마6 안내데스크 · 추억 공방 열기)
   if (/[?&]debug=1/.test(location.search)) window.__lhJapan =() => ({ japan, desk: openJapanDesk, shop: () => openWorkshop() });
@@ -1776,7 +1810,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && sgDesk.openSeat ? sgDesk.openSeat(seat) : sgDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (sgDesk) return go();
-    import('./theme7-desk.js?v=20261221mh3').then((m) => { sgDesk = sgDesk || m.createSingaporeDesk({ garden: getSg(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme7] desk', e); guide(); });
+    import('./theme7-desk.js?v=20261222x2').then((m) => { sgDesk = sgDesk || m.createSingaporeDesk({ garden: getSg(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme7] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마7 안내데스크 · 추억 공방 열기) · 본섭 배포 전 제거
   if (/[?&]debug=1/.test(location.search)) window.__lhSingapore =() => ({ sg, desk: openSgDesk, shop: () => openWorkshop() });
@@ -1796,7 +1830,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && inDesk.openSeat ? inDesk.openSeat(seat) : inDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (inDesk) return go();
-    import('./theme8-desk.js?v=20261221mh3').then((m) => { inDesk = inDesk || m.createIndiaDesk({ garden: getIn(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme8] desk', e); guide(); });
+    import('./theme8-desk.js?v=20261222x2').then((m) => { inDesk = inDesk || m.createIndiaDesk({ garden: getIn(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme8] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마8 안내데스크 · 추억 공방 열기) · 본섭 배포 전 제거
   if (/[?&]debug=1/.test(location.search)) window.__lhIndia =() => ({ ind, desk: openInDesk, shop: () => openWorkshop() });
@@ -2509,6 +2543,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       setLook(saved1F.yaw, saved1F.pitch);
     }
     if (!on && inside) { inside = null; roomBar.classList.remove('is-on'); }
+    if (GH && on !== active) { GH.close(); if (GH.inHall) GH.MH.leave(); } // 들어오고 나갈 때 추모관 · 데스크 정리
     if (on && !active) {
       prevShadow = { enabled: renderer.shadowMap.enabled, type: renderer.shadowMap.type };
       renderer.shadowMap.enabled = true;
@@ -2998,6 +3033,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, 0.65 / camera.aspect)) * 180 / Math.PI;
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     }
+    if (GH && !inside && !ride) { const tp = GH.update(player.x, player.z, dt, t); void tp; } // 문을 지나면 들어가고 나옴 (jump 로 순간이동)
+    GH?.camera(camera, dt);
     if (pick2.open) pickerCamera(dt);
     if (ride && ferris && ridePath) {
       const u = (((performance.now() - ride.t0) / 1000 / RIDE_TIME) % 1 + 1) % 1; // 계속 돌며 탑승 유지
@@ -3034,7 +3071,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     {
       const r = Math.hypot(player.x, player.z);
       const lvl = Math.max(0, Math.min(LEVELS - 1, Math.round((player.y - BASE_Y) / LEVEL_H)));
-      if (inside) { setWhere(ROOMS[inside].label); } else if (ride) { setWhere('2층 · 대관람차'); } else { // (2026-12-15 점검) 관람차 안에서 '2층 · 입구'로 뜨던 것
+      if (GH?.inHall) { setWhere('2층 · ' + GH.where()); } else if (inside) { setWhere(ROOMS[inside].label); } else if (ride) { setWhere('2층 · 대관람차'); } else { // (2026-12-15 점검) 관람차 안에서 '2층 · 입구'로 뜨던 것
       const nearB = BUILDINGS.find((b) => Math.hypot(player.x - b.x, player.z - b.z) < 9);
       if (nearB) { setWhere(nearB.id === 'desk' ? '2층 · 안내데스크' : '2층 · 추억 공방'); } else setWhere(r < radiusAt(player.y) ? (player.y > BASE_Y + 1 ? `2층 · 서가 ${String(lvl + 1).padStart(2, '0')}` : '2층 · 등대 1층') : r < 20 ? '2층 · 등대 광장' : '2층 · 입구');
       }

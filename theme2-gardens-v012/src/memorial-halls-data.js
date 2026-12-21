@@ -62,6 +62,16 @@ export const MEMORIAL_HALLS = {
     { k: 7, id: 'pbridge', ko: '펜타곤 별빛 다리', en: 'Pentagon Starlight Bridge', door: [31.84, 36.5, 2.7053] },
   ],
   // 별빛 숲(테마2 정원): 1번 = 별빛 벚나무 정자(메인). 정원 10곳 사이 빈 땅에 금빛 대문(앞면이 가운데 벚나무 쪽)
+  // 테마2 등대 별빛 서고(섬): 등대 둘레 언덕 · 바닷가 사이사이 금빛 대문 7곳 (모두 등대를 바라봄). 섬 빈 땅(문 6m × 3.6m, 앞 6.4m 길) 검사로 고름. 안내데스크 · 공방 문 앞(나오는 자리)은 비움.
+  LH: [
+    { k: 1, id: 'north', ko: '등대 뒤 노을 언덕', en: 'Sunset Hill behind the Lighthouse', door: [15, -34, -0.2618] },
+    { k: 2, id: 'ferris', ko: '대관람차 곁', en: 'By the Ferris Wheel', door: [25, -12, -1.309] },
+    { k: 3, id: 'east', ko: '동쪽 바닷가', en: 'East Seaside', door: [28, -1, -2.0944] },
+    { k: 4, id: 'shop', ko: '추억 공방 쪽 정원', en: 'Workshop-side Garden', door: [15, 9, -1.8326] },
+    { k: 5, id: 'desk', ko: '안내데스크 쪽 정원', en: 'Info Desk-side Garden', door: [-12, 12, 2.3562] },
+    { k: 6, id: 'west', ko: '서쪽 등대 정원', en: 'West Lighthouse Garden', door: [-17, 5, 1.309] },
+    { k: 7, id: 'nw', ko: '북서쪽 언덕', en: 'Northwest Hill', door: [-20, -20, 0.7854] },
+  ],
   T2: [
     { k: 1, id: 'tree', ko: '별빛 벚나무 정자', en: 'Starlight Cherry Pavilion', door: [0, -20.5, 0] },
     { k: 2, id: 'g12', ko: '1·2 정원 사이 정자', en: 'Garden 1-2 Pavilion', door: [15.95, 12.87, -2.2497] },

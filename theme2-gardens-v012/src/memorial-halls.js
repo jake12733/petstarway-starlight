@@ -5,7 +5,7 @@
 // 자리 번호: 접두-M홀-벽면-칸-단 (예: IN-M02-07A-05-3). 벽은 북쪽 줄부터 서→동, A면 = 남쪽(입구 쪽)을 보는 면. 칸은 마주 볼 때 왼쪽부터 1번, 단은 아래부터 1단.
 // 성능: 홀은 들어가 있거나 안내데스크로 볼 때만 보임. 칸 · 문 · 벽 · 기둥 · 등은 모두 InstancedMesh(홀 하나 그리기 약 30번), 점광원 없음(셰이더 다시 만들기 없음).
 export const HALL = { halls: 7, walls: 12, cols: 10, rows: 6, pitch: 1.36, W: 45.5, D: 48, H: 10 };
-export const HALL_RE = /^(T2|T3|PT|CN|JP|SG|IN)-M(0[1-7])-(0[1-9]|1[0-2])([AB])-(0[1-9]|10)-([1-6])$/;
+export const HALL_RE = /^(T2|LH|T3|PT|CN|JP|SG|IN)-M(0[1-7])-(0[1-9]|1[0-2])([AB])-(0[1-9]|10)-([1-6])$/;
 const p2 = (n) => String(n).padStart(2, '0');
 export function hallSeatIds(prefix) {
   const out = [];
@@ -31,6 +31,7 @@ export const HALL_PAL = {
   usa: { marble: '#f3f1ec', vein: 'rgba(130,135,145,.3)', gold: '#c6a454', carpet: '#1d2b55', carpet2: '#8b1e2b', wood: '#3a2a22', panel: '#eef0f2', accent: '#1d2b55', star: '#e8f0ff', glow: 0.32 },
   singapore: { marble: '#eef2ef', vein: 'rgba(110,135,130,.3)', gold: '#c9a24a', carpet: '#1f4f52', carpet2: '#7a1f3a', wood: '#3a2a20', panel: '#e3ece8', accent: '#1f6f6a', star: '#dff6ff', glow: 0.25 },
   palace: { marble: '#ece6da', vein: 'rgba(130,120,105,.3)', gold: '#c9a24a', carpet: '#7a1f22', carpet2: '#2f6e5a', wood: '#4a1e14', panel: '#e6d6b8', accent: '#2f6e5a', star: '#ffe6b0', glow: 0.05 },
+  lighthouse: { marble: '#f4ece2', vein: 'rgba(150,120,110,.3)', gold: '#d2a45a', carpet: '#1f2f52', carpet2: '#a84a3e', wood: '#3a2430', panel: '#f1e4d6', accent: '#2c4a6e', star: '#ffe1c4', glow: 0.1 },
   garden: { marble: '#eef0e8', vein: 'rgba(120,130,115,.3)', gold: '#c9a24a', carpet: '#3a4f2a', carpet2: '#7a4a1f', wood: '#3a2a1a', panel: '#e8e6d8', accent: '#4a6e3a', star: '#fff2c8', glow: 0.08 },
 };
 const TXT = {
