@@ -5,6 +5,7 @@
  * 표: "한국어 => en|ja|zh-CN|zh-TW" · 규칙: {0} = 번역해서 넣음, {!0} = 번역 못 하면 이 규칙을 건너뜀, {@0} = 그대로, {#0} = 숫자
  * 앞 이모지는 번역기가 떼고 찾으므로 표에는 이모지 뺀 글만 적음
  * '별빛 추모관' 일본어 이름(星明かりの追悼館)은 대표 결정 전 제안이라 HJ 한 곳만 바꾸면 됨
+ * 2026-12-22 추모관 일반 이름 17줄(빛나무 숲 ~ 강가 계단): 719S 문화 점검 2장 제안, fix/hall-names 준비(대표 결정 전)
  */
 const HJ = '星明かりの追悼館', HC = '星光追思馆', HT = '星光追思館';
 const HANGUL = /[가-힣]/;
@@ -30,6 +31,23 @@ const TABLE = `
 구름 숲 돔 => Cloud Forest Dome|雲の森ドーム|云雾林温室|雲霧林溫室
 하와 마할 => Hawa Mahal|ハワー・マハル|风之宫殿|風之宮殿
 무굴 정원 정자 => Mughal Garden Pavilion|ムガル庭園の東屋|莫卧儿花园凉亭|蒙兀兒花園涼亭
+빛나무 숲 => Light Tree Grove|光の木の森|光之树林|光之樹林
+금빛 기와 궁궐 => Golden Roof Palace|金色の瓦の宮殿|金瓦宫殿|金瓦宮殿
+추억의 전당 광장 => Memory Hall Plaza|思い出の殿堂の広場|回忆殿堂广场|回憶殿堂廣場
+추억의 전당 남문 => Memory Hall South Gate|思い出の殿堂の南門|回忆殿堂南门|回憶殿堂南門
+별빛 다리 => Starlight Bridge|星明かりの橋|星光桥|星光橋
+동쪽 뜰 => East Court|東の庭|东庭|東庭
+서쪽 뜰 => West Court|西の庭|西庭|西庭
+주황 다리 전망대 => Orange Bridge Lookout|オレンジ色の橋の展望台|橙色大桥观景台|橘色大橋觀景台
+푸른 지붕 원형 전각 => Blue-Roof Round Hall|青い屋根の円形殿閣|蓝顶圆形殿阁|藍頂圓形殿閣
+흙 병사 전시 마당 => Clay Soldier Court|土の兵士の展示広場|陶土士兵展示庭院|陶土士兵展示庭院
+금빛 누각 => Gilded Pavilion|金色の楼閣|金色楼阁|金色樓閣
+큰 등 문 => Great Lantern Gate|大提灯の門|大灯笼门|大燈籠門
+베이 광장 => Bay Plaza|ベイ広場|海湾广场|海灣廣場
+안개 숲 돔 => Mist Forest Dome|霧の森ドーム|雾林圆顶馆|霧林圓頂館
+중앙 전각 => Central Pavilion|中央の殿閣|中央殿阁|中央殿閣
+호숫가 정원 => Lakeside Garden|湖畔の庭園|湖畔花园|湖畔花園
+강가 계단 => River Steps|川辺の石段|河畔台阶|河畔台階
 별빛 벚나무 정자 => Starlight Cherry Pavilion|星明かりの桜の東屋|星光樱花凉亭|星光櫻花涼亭
 수국 정자 => Hydrangea Pavilion|紫陽花の東屋|绣球花凉亭|繡球花涼亭
 목련 정자 => Magnolia Pavilion|木蓮の東屋|木兰凉亭|木蘭涼亭
