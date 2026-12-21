@@ -14,7 +14,7 @@ import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.j
 import {PORTAL_POS} from './starlight-heaven-portal.js?v=20261215bh1506';
 import {WORLD_CHARACTER_SCALE} from './world-character-units.js';
 import {makeExpandedWorkshop} from './expanded-workshop.js';import {makeWorkshopItems} from './workshop-items.js';import {makeWorkshopStudio} from './workshop-studio.js';import {makeAtelierPanel} from './atelier-panel.js';import {WORKSHOP,insideWorkshop,workshopDoor,workshopExitPoints} from './workshop-plan.js';
-import {makeNicheDetail} from './niche-detail.js?v=20261215bh1506';
+import {makeNicheDetail} from './niche-detail.js?v=20261221op2fa';
 import {createWorldCamera as createFollowController,cameraGeometryClearance,clampWorldPitch} from './world-camera.js';import {createWorldLook} from './world-look.js';import {integrateMovement,frameRecorder,advanceRoute} from './motion-runtime.js';
 import {worldDetailViews} from './world-detail-views.js';
 

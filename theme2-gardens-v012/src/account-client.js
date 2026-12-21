@@ -1,4 +1,4 @@
-import {selectAPIBase} from './write-api-routing.js?v=20261204op1';
+import {selectAPIBase} from './write-api-routing.js?v=20261221op2fa';
 import {rememberAPIFailure,safeAPIFailure} from './api-diagnostics.js';
 import {requestId} from './request-id.js';
 import {normalizeAge} from './registration-validation.js';
