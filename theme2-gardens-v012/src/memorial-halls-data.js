@@ -74,11 +74,11 @@ export const MEMORIAL_HALLS = {
   ],
   T2: [
     { k: 1, id: 'tree', ko: '별빛 벚나무 정자', en: 'Starlight Cherry Pavilion', door: [0, -20.5, 0] },
-    { k: 2, id: 'g12', ko: '1·2 정원 사이 정자', en: 'Garden 1-2 Pavilion', door: [15.95, 12.87, -2.2497] },
-    { k: 3, id: 'g23', ko: '2·3 정원 사이 정자', en: 'Garden 2-3 Pavilion', door: [20.36, 2.39, -1.6877] },
-    { k: 4, id: 'g34', ko: '3·4 정원 사이 정자', en: 'Garden 3-4 Pavilion', door: [18.5, -8.83, -1.1258] },
-    { k: 5, id: 'g78', ko: '7·8 정원 사이 정자', en: 'Garden 7-8 Pavilion', door: [-18.49, -8.86, 1.124] },
-    { k: 6, id: 'g89', ko: '8·9 정원 사이 정자', en: 'Garden 8-9 Pavilion', door: [-20.36, 2.39, 1.6877] },
-    { k: 7, id: 'g910', ko: '9·10 정원 사이 정자', en: 'Garden 9-10 Pavilion', door: [-15.95, 12.87, 2.2497] },
+    { k: 2, id: 'g12', ko: '수국 정자', en: 'Hydrangea Pavilion', door: [15.95, 12.87, -2.2497] },
+    { k: 3, id: 'g23', ko: '목련 정자', en: 'Magnolia Pavilion', door: [20.36, 2.39, -1.6877] },
+    { k: 4, id: 'g34', ko: '라일락 정자', en: 'Lilac Pavilion', door: [18.5, -8.83, -1.1258] },
+    { k: 5, id: 'g78', ko: '은방울꽃 정자', en: 'Lily of the Valley Pavilion', door: [-18.49, -8.86, 1.124] },
+    { k: 6, id: 'g89', ko: '물망초 정자', en: 'Forget-me-not Pavilion', door: [-20.36, 2.39, 1.6877] },
+    { k: 7, id: 'g910', ko: '안개꽃 정자', en: 'Baby’s Breath Pavilion', door: [-15.95, 12.87, 2.2497] },
   ],
 };
