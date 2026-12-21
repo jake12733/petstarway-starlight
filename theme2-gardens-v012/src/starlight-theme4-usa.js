@@ -4,6 +4,8 @@
 // 여신상·분수·샹들리에·택시는 Tripo 3D 모델(assets/theme4/models/<이름>-v1.glb). 없으면 그냥 빼고 보여 줌.
 // 좌표: x 동쪽, y 위, z 남쪽(입구). 캐릭터 이동·카메라는 테마2·3과 같은 방식.
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
+import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261221mh2'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관 · 칸 10,080개
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261221mh2';
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { mergeGeometries } from '../vendor/jsm/utils/BufferGeometryUtils.js';
@@ -94,6 +96,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const ledScreens = [], ledCanvases = []; let ledTick = 0;
   const lightsInside = [], pentMeshes = []; let sea = null;
   const pickables = []; // {mesh, kind}
+  let MH = null; // 별빛 추모관 7곳 (memorial-halls.js)
   const rnd = (() => { let s = 20261209; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
 
   // ---------- 높이 · 충돌 ----------
@@ -161,6 +164,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const inRect = (x, z, r, x0, x1, z0, z1) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r;
   const inHall = (x, z, r = 0) => x > H.x0 + r && x < H.x1 - r && z > H.z0 + r && z < H.z1 - r;
   function surfaceAt(x, z) {
+    if (MH?.inHall) return MH.floorY;
     { const [s, u] = brUV(x, z); if (s > 0 && s < PBR.L1 && Math.abs(u) < PBR.W / 2 + 0.6) return brDeck(s) + 0.03; } // 다리 위
     if (inRect(x, z, 0.3, F.x0, F.x1, F.zB, F.zF)) return H.y;
     const px = wx(6.6), tx = wx(17.6);
@@ -184,6 +188,8 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2 + 0.05, rr = I.r - 9 - (k % 3) * 4; const x = I.x + Math.cos(a) * rr, z = I.z + Math.sin(a) * rr; if (inPentagon(x, z, 7)) continue; { const [bs, bu] = brUV(x, z); if (bs > -2 && bs < PBR.L + 3 && Math.abs(bu) < 8) continue; if (nearWalk(x, z, 7)) continue; } if (x > P[0] - 5 && x < P[1] + 5 && z > P[2] - 5 && z < P[3] + 5) continue; U.trees.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10, 8]); }
   }
   function blocked(x, z, y, forCam = false) {
+    if (MH?.inHall) return MH.blocked(x, z, y, forCam);
+    if (MH?.outBlocked(x, z, forCam ? 0.1 : R)) return true; // 바깥 금빛 대문 기둥
     const r = forCam ? 0.2 : R, B = U.bounds; // 카메라 반지름 0.06 → 0.2: 근평면(0.2m)이 벽을 뚫고 벽 속이 보이던 것 줄임 (2026-12-15)
     if (inPH(x, z) && z - PHL.z > PH_DIM.zEnd) { // 실내 입구 밖 = 바깥 정문 앞
       if (Math.abs(x - PHL.x) > PG_HW - r || (forCam && y > PG_H - 0.2)) return true;
@@ -2812,6 +2818,8 @@ const SIGNS = {
     try { const es = new T.Scene(); const sk = scene.children.find((o) => o.renderOrder === -10); if (sk) es.add(sk.clone()); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme4] env', e); }
     bay(); loadMap(); hallInterior(); flowers(); fountain(); lampHeads(); signs(); flag(); nightLights(); ggTowers(); pentHall(); pentBridge(); pentHolo(); whWindowTrim();
     { const amb = new T.PointLight(0xfff0dc, 0, 0); scene.add(amb); } for (const [x, z] of [[-11, -25], [11, -25], [-11, -34], [11, -34], [0, -21.5], [0, -30]].map(([x, z]) => [wx(x), wz(z)])) { const l = new T.PointLight(0xffe6c4, 40, 30, 1.4); l.position.set(x, H.top - 3.2, z); scene.add(l); lightsInside.push(l); }
+    // (2026-12-21) 추모 칸 1만 개: 명소 건물 7곳 입구에 금빛 대문 → 고급 실내 홀
+    try { MH = createMemorialHalls({ T, scene, prefix: 'PT', halls: MEMORIAL_HALLS.PT, palette: 'usa', notify, langIdx: typeof langIdx === 'function' ? langIdx : () => 0 }); } catch (e) { console.warn('[theme4] halls', e); MH = null; }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     if (nickname) { playerTag = nameSprite(() => nickname()); visitor.g.add(playerTag); }
@@ -2821,6 +2829,7 @@ const SIGNS = {
   function placeSun(px, pz) { const sx = Math.round(px / 4) * 4, sz = Math.round(pz / 4) * 4, sc = sun.shadow.camera, tx = (sc.right - sc.left) / sun.shadow.mapSize.x; sunV.set(sx, 0, sz).applyQuaternion(sunQi); sunV.x = Math.round(sunV.x / tx) * tx; sunV.y = Math.round(sunV.y / tx) * tx; sunV.applyQuaternion(sunQ); sun.target.position.copy(sunV); sun.position.set(sunV.x + 34, sunV.y + 62, sunV.z + 40); sun.target.updateMatrixWorld(); }
 
   function whereName() {
+    if (MH?.inHall) { const h = MH.halls.find((q) => q.k === MH.inHall); return `${wherePrefix} · 별빛 추모관 · ${h.ko}`; }
     if (inPH(player.x, player.z)) { const w = phWing(player.x - PHL.x, player.z - PHL.z, 0); return w ? `${wherePrefix} · 펜타곤 봉안당 ${w.side}관` : `${wherePrefix} · 펜타곤 명예의 전당`; }
     if (inHall(player.x, player.z)) return `${wherePrefix} · 백악관 별빛 기념관`;
     { const [s, u] = brUV(player.x, player.z); if (s > 0 && s < PBR.L1 && Math.abs(u) < PBR.W) return `${wherePrefix} · 펜타곤 별빛 다리`; }
@@ -2837,6 +2846,16 @@ const SIGNS = {
     // 안내데스크 지도 보기 중: 이름표(관 · 장소)만 누를 수 있음
     if (ov) { if (ovLbl && ovLbl.visible) { const lh = raycaster.intersectObjects(ovLbl.children, false)[0]; if (lh) ovPick?.(lh.object.userData.key); } return true; }
     const hits = raycaster.intersectObjects(pickables.map((p) => p.mesh), true);
+    { // (2026-12-21) 별빛 추모관: 칸 → 등록 · 결제, 제단 → 촛불, 바깥 금빛 대문 → 들어가기
+      const fh = MH?.pick(raycaster);
+      if (fh && (MH.inHall || fh.d < 30)) {
+        if (fh.portal) { hallJump(MH.enter(fh.portal)); return true; }
+        if (fh.altar) return true;
+        selMarker && (selMarker.visible = false); if (phSel) phSel.visible = false; MH.mark(fh.seat);
+        if (onSeat(fh.seat.id)) return true;
+        notify(`🏮 ${MH.label(fh.seat.id)} (${fh.seat.id}) · 빈 자리`); return true;
+      }
+    }
     for (const h of hits) {
       let o = h.object, p = null; while (o && !(p = pickables.find((q) => q.mesh === o))) o = o.parent;
       if (!p) continue;
@@ -2942,6 +2961,7 @@ const SIGNS = {
       player.y = gy > player.y ? Math.min(gy, player.y + Math.max(2.6, (gy - player.y) * 16) * dt) : Math.max(gy, player.y - 9 * dt);
     }
     visitor?.updatePose(player, input.yaw, dt, t, player.y, false);
+    { const tp = MH?.update(player.x, player.z, dt, t); if (tp) hallJump(tp); } // 추모관 문 통과 → 안/밖 순간이동
     { // 카메라 (테마2·3과 같은 공식)
       const yaw = input.yaw, pitch = input.pitch;
       const h0 = 1.965 + T.MathUtils.clamp(-pitch * 0.8, -0.2, 0.35);
@@ -3021,6 +3041,7 @@ const SIGNS = {
   function goSpot(id) {
     const s = USA_SPOTS.find((q) => q.id === id); if (!s || disposed) return false;
     if (!built) build();
+    if (MH?.inHall) MH.leave();
     player.x = s.x; player.z = s.z; player.y = surfaceAt(s.x, s.z); camInit = false;
     setLook(Math.atan2(-(s.look[0] - s.x), -(s.look[1] - s.z)), 0);
     return true;
@@ -3102,12 +3123,15 @@ const SIGNS = {
   function deskView(v, opt = {}) {
     if (!built) return false;
     if (opt.onPick) ovPick = opt.onPick; if (opt.inset) ovInset = opt.inset;
+    MH?.setFocus(0);
     if (!v) {
       if (ov) { ov = null; ovCut(false); camInit = false; if (camera.view) camera.clearViewOffset(); if (ovFog && scene.fog) { scene.fog.near = ovFog[0]; scene.fog.far = ovFog[1]; } ovFog = null; if (ovLbl) ovLbl.visible = false; }
       return true;
     }
     let to = null; const P = PHL;
-    if (v.mode === 'all') to = { p: [P.x, 128, P.z + 26], l: [P.x, 0, P.z - 29], fov: 50, inside: true, cut: true };
+    if (v.mode === 'mhall') to = MH?.hallView(v.k) || null; // 별빛 추모관 하나를 위에서 (천장 걷고) · 'hall' 은 펜타곤 관
+    else if (v.mode === 'seat' && HALL_RE.test(v.id)) to = MH?.viewFor(v.id) || null;
+    else if (v.mode === 'all') to = { p: [P.x, 128, P.z + 26], l: [P.x, 0, P.z - 29], fov: 50, inside: true, cut: true };
     else if (v.mode === 'hall') { const w = PH_WINGS.find((q) => q.side === String(v.hall)) || PH_WINGS[0], a = phW2L(w, 0, 0.4), b = phW2L(w, 0, 26); to = { p: [P.x + a[0], 4.6, P.z + a[1]], l: [P.x + b[0], 1.4, P.z + b[1]], fov: 64, inside: true }; }
     else if (v.mode === 'seat') { const n = phNiches.find((q) => q.id === v.id); if (!n) return false; to = { p: [P.x + n.lx + n.fx * 3.4, n.y + 0.5, P.z + n.lz + n.fz * 3.4], l: [P.x + n.lx, n.y - 0.05, P.z + n.lz], fov: 54, inside: true }; markSeat(n); }
     if (!to) return false;
@@ -3123,9 +3147,12 @@ const SIGNS = {
     for (const sp of lb.children) { const on = sp.userData.key === 'hall' + v.hall || sp.userData.key === 'desk'; if (on !== sp.userData.on) { sp.userData.on = on; sp.userData.draw(); } }
     return true;
   }
-  function seatList() { return phNiches.map((n) => { const k = (n.col - 1) % 25; return { id: n.id, hall: n.hall, col: n.col, row: n.row, wall: n.col <= 25 ? 'L' : 'R', bay: Math.floor(k / 5) + 1, c: (k % 5) + 1 }; }); }
+  function seatList() { return phNiches.map((n) => { const k = (n.col - 1) % 25; return { id: n.id, hall: n.hall, col: n.col, row: n.row, wall: n.col <= 25 ? 'L' : 'R', bay: Math.floor(k / 5) + 1, c: (k % 5) + 1 }; }).concat(MH ? MH.seatList() : []); }
+  function hallJump(tp) { if (!tp) return; player.x = tp.x; player.z = tp.z; player.y = tp.y ?? surfaceAt(tp.x, tp.z); camInit = false; setLook(tp.yaw, tp.pitch || 0); }
   // 고른 자리 앞으로 순간이동 (칸을 바라보게)
   function goSeat(id) {
+    if (HALL_RE.test(id)) { const s = MH?.stand(id); if (!s) return false; deskView(null); if (phInside) phSet(false); selMarker && (selMarker.visible = false); if (phSel) phSel.visible = false; hallJump(s); return true; } // 별빛 추모관 칸 앞으로
+    if (MH?.inHall) MH.leave();
     const n = phNiches.find((q) => q.id === id); if (!n || disposed) return false;
     deskView(null);
     player.x = PHL.x + n.lx + n.fx * 2.6; player.z = PHL.z + n.lz + n.fz * 2.6; player.y = 0; camInit = false;
@@ -3159,6 +3186,7 @@ const SIGNS = {
     try { if (active) setActive(false); } catch (e) { console.warn('[theme4] dispose leave', e); }
     try { if (built) deskView(null); topView(false); } catch (e) {}
     disposed = true;
+    try { MH?.dispose(); } catch (e) { void e; } MH = null;
     if (typeof window !== 'undefined') { window.removeEventListener('petstarway-lang-change', onLang); window.removeEventListener('petstarway-account-ready', onAcctReady); window.removeEventListener('petstarway-account-clear', onAcctClear); }
     facBar?.remove(); facBar = null; facStyle?.remove(); facStyle = null; facKey = '';
     document.body.classList.remove('lh-theme4-on');
@@ -3185,5 +3213,5 @@ const SIGNS = {
     return { geometries: geos.size, materials: mats.size, textures: texs.size };
   }
 
-  return { get active() { return active; }, setActive, whenReady, dispose, get disposed() { return disposed; }, get phInside() { return phInside; }, phLayout: { x: PHL.x, z: PHL.z, dim: PH_DIM, wing: PH_WING, wings: PH_WINGS }, spots: USA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, get hallMergeInfo() { return hallMergeInfo; }, hallRects, layout: USA, surfaceAt, blocked, topView, deskView, seatList, goSeat, showcaseDemo, refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; }, renderOnly: () => built && renderer.render(scene, camera), modelState, get scene() { return scene; }, get phMergeInfo() { return phMergeInfo; }, get camera() { return camera; }, player };
+  return { get active() { return active; }, setActive, whenReady, dispose, get disposed() { return disposed; }, get phInside() { return phInside; }, phLayout: { x: PHL.x, z: PHL.z, dim: PH_DIM, wing: PH_WING, wings: PH_WINGS }, spots: USA_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, get hallMergeInfo() { return hallMergeInfo; }, hallRects, layout: USA, surfaceAt, blocked, topView, deskView, seatList, paintSeats: (t, m) => MH?.paint(t, m), memorialHalls: () => MH?.halls || [], goSeat, showcaseDemo, refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; }, renderOnly: () => built && renderer.render(scene, camera), modelState, get scene() { return scene; }, get phMergeInfo() { return phMergeInfo; }, get camera() { return camera; }, player };
 }

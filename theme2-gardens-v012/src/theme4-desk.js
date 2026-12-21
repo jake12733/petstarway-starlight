@@ -8,7 +8,9 @@
 const AMOUNT = 2900, ORDER_NAME = '추모 자리 1개월 이용권';
 const REG_KEY = 'petstarway_t4_seats_v1', PEND_KEY = 'petstarway.t4.testpay';
 // 테마4 펜타곤 봉안당(PT-관-열-단) · 테마3 별빛전(T3-H층벽구역-단-번) · 테마5 별빛 망루 봉안당(CN-벽-열-단) · 테마6 천수각 별빛 봉안당(JP-벽-열-단) · 테마7 유리 온실 별빛 봉안당(SG-벽-열-단, 2026-12-13) · 테마8 타지마할 별빛 봉안당(IN-벽-열-단, 2026-12-14 대표 승인)
-export const SEAT_RE = /^(PT-[1-4]-\d{2}-[1-5]|T3-H[1-3](?:N|W|E|IN|IS)[12]-\d-\d{1,2}|CN-[WNESI]-\d{2}-[1-5]|JP-[WNESI]-\d{2}-[1-5]|SG-[WNESI]-\d{2}-[1-5]|IN-[WNESI]-\d{2}-[1-5])$/;
+export const SEAT_RE = /^(PT-[1-4]-\d{2}-[1-5]|T3-H[1-3](?:N|W|E|IN|IS)[12]-\d-\d{1,2}|CN-[WNESI]-\d{2}-[1-5]|JP-[WNESI]-\d{2}-[1-5]|SG-[WNESI]-\d{2}-[1-5]|IN-[WNESI]-\d{2}-[1-5]|(?:T2|T3|PT|CN|JP|SG|IN)-M0[1-7]-(?:0[1-9]|1[0-2])[AB]-(?:0[1-9]|10)-[1-6])$/; // 2026-12-21 별빛 추모관
+import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261221mh2'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261221mh2';
 
 export function readUsaSeats() {
   try { const a = JSON.parse(localStorage.getItem(REG_KEY) || '[]'); return Array.isArray(a) ? a.filter((r) => SEAT_RE.test(r?.seat || '')) : []; } catch { return []; }
@@ -17,7 +19,7 @@ function addSeat(r) {
   const a = readUsaSeats().filter((x) => x.seat !== r.seat); a.push(r);
   try { localStorage.setItem(REG_KEY, JSON.stringify(a.slice(-200))); } catch {}
 }
-const seatLabel = (s) => `펜타곤 봉안당 ${s.hall}관 · ${s.wall === 'L' ? '왼쪽' : '오른쪽'} 벽 · ${s.col}열 ${s.row}단`;
+const seatLabel = (s) => (HALL_RE.test(s.id) ? hallSeatLabel(MEMORIAL_HALLS.PT, s.id) : `펜타곤 봉안당 ${s.hall}관 · ${s.wall === 'L' ? '왼쪽' : '오른쪽'} 벽 · ${s.col}열 ${s.row}단`);
 const isMobile = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 const rand = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
 function customerKey() {
@@ -129,12 +131,12 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
   document.body.append(el);
   // 패널 안에서 글자를 쳐도 캐릭터가 움직이지 않게
   for (const ev of ['keydown', 'keyup']) el.addEventListener(ev, (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
-  const st = { hall: '1', wall: 'L', bay: 1, seat: null, view: 'all', step: 'pick', busy: false, live: false };
+  const st = { hall: '1', wall: 'L', bay: 1, seat: null, view: 'all', step: 'pick', busy: false, live: false, area: 'old', mk: 1, hw: 1, hf: 'A' };
   let mine = new Set(), taken = new Set(); // taken: 다른 분이 이미 산 자리 (서버 /api/occupancy, 2026-12-15 p3)
   const seats = () => usa.seatList?.() || [];
   const inset = () => { if (!el.classList.contains('on')) return null; const r = el.getBoundingClientRect(); return innerWidth <= 760 ? { b: Math.round(r.height) } : { r: Math.round(r.width + 12) }; };
   const onPick = (key) => { if (/^hall[1-4]$/.test(key)) { st.hall = key.slice(4); st.seat = null; view('all'); draw(); } else if (key === 'shop') notify('🧸 추억 공방은 백악관 실내 동쪽에 있어요. 장난감 만들기는 공방 직원을 눌러 주세요.'); };
-  const view = (v) => { st.view = v; if (v === 'seat' && st.seat) usa.deskView({ mode: 'seat', id: st.seat }, { onPick, inset }); else usa.deskView({ mode: v === 'seat' ? 'hall' : v, hall: st.hall }, { onPick, inset }); };
+  const view = (v) => { st.view = v; if (v === 'seat' && st.seat) usa.deskView({ mode: 'seat', id: st.seat }, { onPick, inset }); else if (st.area === 'hall') hallView(usa, st, 'PT', v, { onPick, inset }); else usa.deskView({ mode: v === 'seat' ? 'hall' : v, hall: st.hall }, { onPick, inset }); };
   function refreshMine() {
     mine = new Set(readUsaSeats().map((r) => r.seat));
     window.petstarwaySeats?.taken?.().then((s) => { taken = s; if (isOpen()) draw(); }).catch(() => {});
@@ -146,7 +148,7 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
 
   function draw() {
     const all = seats(), cur = all.find((s) => s.id === st.seat);
-    const head = `<div class="t4d-head"><div><p class="t4d-k">백악관 별빛 기념관 · 안내데스크</p><h2>💁 백악관 안내데스크</h2><p class="t4d-sub">펜타곤 봉안당 안을 위에서 보면서 아이가 머물 자리를 골라 주세요. 4개 관 · 1,000석</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
+    const head = `<div class="t4d-head"><div><p class="t4d-k">백악관 별빛 기념관 · 안내데스크</p><h2>💁 백악관 안내데스크</h2><p class="t4d-sub">펜타곤 봉안당 또는 명소 건물 7곳 안 별빛 추모관에서 아이가 머물 자리를 골라 주세요. 모두 ${seats().length.toLocaleString()}칸</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
     let body = '';
     if (st.step === 'pay' && cur && !st.busy && taken.has(cur.id) && !mine.has(cur.id)) { st.step = 'pick'; notify('이미 다른 분이 먼저 등록한 자리예요. 다른 자리를 골라 주세요.'); } // 결제 화면을 연 뒤 판매됨으로 확인되면 되돌림 (bh20261215-0232)
     if (st.step === 'pay' && cur) {
@@ -160,6 +162,9 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
         <div class="t4d-msg" id="t4dMsg"></div>
         <p class="t4d-note">결제하기를 누르면 토스페이먼츠 결제창이 열려요.${st.live ? '' : ' 지금은 미리보기라 테스트 결제창이며 실제로 청구되지 않아요.'}</p></div></div>
         <div class="t4d-row"><button type="button" class="t4d-b" data-a="back">← 자리 다시 고르기</button></div>`;
+    } else if (st.area === 'hall') {
+      usa.paintSeats?.(taken, mine);
+      body = hallAreaRow(st, '펜타곤 봉안당', all.filter((s) => s.wall !== 'M').length, MEMORIAL_HALLS.PT) + hallPickHtml(st, 'PT', MEMORIAL_HALLS.PT, mine, taken) + hallCard(cur, cur ? seatLabel(cur) : '', mine, taken);
     } else {
       const hallBtn = (n) => { const free = all.filter((s) => s.hall === n && !mine.has(s.id) && !taken.has(s.id)).length; return `<button type="button" class="t4d-b${st.hall === n ? ' on' : ''}" data-a="hall" data-v="${n}">${n}관<small>빈자리 ${free}</small></button>`; };
       const grid = [];
@@ -168,7 +173,7 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
         const m = mine.has(s.id), tk = !m && taken.has(s.id), cls = [m ? 'mine' : tk ? 'taken' : '', st.seat === s.id ? 'sel' : ''].join(' ').trim();
         grid.push(`<button type="button" class="${cls}" data-a="seat" data-v="${s.id}" title="${s.id}${m ? ' · 내 자리' : tk ? ' · 판매됨' : ' · 빈자리'}"><b>${m ? '★' : tk ? '●' : '○'}</b>${s.col}열 ${r}단</button>`);
       }
-      body = `<div class="t4d-sec"><div class="t4d-row"><button type="button" class="t4d-b${st.view === 'all' ? ' on' : ''}" data-a="view" data-v="all">🗺️ 봉안당 전체 보기</button><button type="button" class="t4d-b${st.view === 'hall' ? ' on' : ''}" data-a="view" data-v="hall">🏛️ ${st.hall}관 안 보기</button></div></div>
+      body = hallAreaRow(st, '펜타곤 봉안당', all.filter((s) => s.wall !== 'M').length, MEMORIAL_HALLS.PT) + `<div class="t4d-sec"><div class="t4d-row"><button type="button" class="t4d-b${st.view === 'all' ? ' on' : ''}" data-a="view" data-v="all">🗺️ 봉안당 전체 보기</button><button type="button" class="t4d-b${st.view === 'hall' ? ' on' : ''}" data-a="view" data-v="hall">🏛️ ${st.hall}관 안 보기</button></div></div>
         <div class="t4d-sec"><p class="t4d-l">① 봉안당 관 <span>관마다 250석 · 지도 이름표를 눌러도 돼요</span></p><div class="t4d-row">${['1', '2', '3', '4'].map(hallBtn).join('')}</div></div>
         <div class="t4d-sec"><p class="t4d-l">② 벽 · 구역 <span>관 입구에서 안쪽을 볼 때 기준</span></p><div class="t4d-row" style="margin-bottom:6px"><button type="button" class="t4d-b${st.wall === 'L' ? ' on' : ''}" data-a="wall" data-v="L">왼쪽 벽<small>1~25열</small></button><button type="button" class="t4d-b${st.wall === 'R' ? ' on' : ''}" data-a="wall" data-v="R">오른쪽 벽<small>26~50열</small></button></div>
         <div class="t4d-row">${[1, 2, 3, 4, 5].map((b) => `<button type="button" class="t4d-b${st.bay === b ? ' on' : ''}" data-a="bay" data-v="${b}">구역 ${b}</button>`).join('')}</div></div>
@@ -189,6 +194,7 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
     if (a === 'close') return close();
     if (a === 'legacy') { close(); openLegacyGuide?.(); return; }
     if (a === 'view') { view(v); return draw(); }
+    if (hallClick(st, a, v, view, draw)) return; // 별빛 추모관 고르기
     if (a === 'hall') { st.hall = v; st.seat = null; view(st.view === 'all' ? 'all' : 'hall'); return draw(); }
     if (a === 'wall') { st.wall = v; st.seat = null; return draw(); }
     if (a === 'bay') { st.bay = Number(v); st.seat = null; return draw(); }
@@ -225,7 +231,7 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
     const s = seats().find((q) => q.id === id); if (!s) return false;
     if (st.busy) return true;
     refreshMine(); void liveMode().then((v) => { st.live = v; });
-    st.hall = s.hall; st.wall = s.wall; st.bay = s.bay; st.seat = id; st.view = 'seat'; st.step = mine.has(id) || taken.has(id) ? 'pick' : 'pay';
+    if (!hallOpenSeat(st, id)) { st.area = 'old'; st.hall = s.hall; st.wall = s.wall; st.bay = s.bay; } st.seat = id; st.view = 'seat'; st.step = mine.has(id) || taken.has(id) ? 'pick' : 'pay';
     el.classList.add('on'); draw(); return true;
   }
   function close() { if (!isOpen()) return; el.classList.remove('on'); usa.deskView(null); }
