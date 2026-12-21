@@ -5,7 +5,7 @@
 // 성능: 7곳 대문을 부품(모양 × 재질)마다 InstancedMesh 하나로 → 테마당 그리기 약 20번(예전엔 대문 하나에 약 44번), 점광원 · 그림자 없음.
 // 앞 = +z (사람이 다가오는 쪽). 기둥 중심 x = ±2.45 · 문 폭 4.2m · 별빛 막(4.2 × 5.0, memorial-halls.js 가 대문마다 따로)과 충돌 상자는 예전 그대로.
 // createGateKit({ T, own, tex, C, M, G, domeG, urnG, oct8, palette }) → { sign: [y, w, h, z], build(gateMatrices) → Group }
-const FLW = {
+export const FLW = { // 별빛 추모관 대문 · 실내 꽃다발이 같이 씀
   india: [0xf39c12, 0xf7c548, 0xfff6e0, 0xe8762a, 0xf7c548], // 메리골드 주황 · 노랑, 재스민 흰색
   china: [0xf6f3e8, 0xf2d35a, 0xfbf8ef, 0xf6f3e8, 0xeed07a], // 흰 · 노란 국화
   japan: [0xf6f3ea, 0xfbf9f2, 0xf1e6b8, 0xf6f3ea, 0xe8e0c8],
