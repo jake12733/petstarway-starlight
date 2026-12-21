@@ -1107,7 +1107,7 @@ export function createPlazaWoodenBoards({
         <h3 class="sl-board-post-title">${escapeHtml(post.title)}</h3>
         <p class="sl-board-post-body">${escapeHtml(post.body)}</p>
         <div class="sl-board-post-foot">
-          <button type="button" class="sl-board-like-btn" data-like-id="${escapeHtml(post.id)}">💛 위로해요 (${post.likes || 0})</button>
+          <button type="button" class="sl-board-like-btn" data-like-id="${escapeHtml(post.id)}">💛 위로해요 (${Number(post.likes) || 0})</button>
           ${post.userAuthored ? `<button type="button" class="sl-board-del-btn" data-del-id="${escapeHtml(post.id)}">🗑️ 삭제</button>` : ''}
         </div>
       `;
