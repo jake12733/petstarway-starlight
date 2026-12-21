@@ -4930,12 +4930,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         notify(MSG.niche[langIdx()]({ id: fh.seat.id, label: MH.label(fh.seat.id), labelEn: MH.label(fh.seat.id, 1) })); return true;
       }
     }
+    if (!GAL.cur) for (const h of hits) { if (h.distance > 30) break; let o = h.object, p = null; while (o && !(p = pickables.find((q) => q.mesh === o))) o = o.parent; if (p?.onPick && p.onPick(h)) return true; } // 체험(리본 · 연꽃 등 · 편지) 먼저(추모관 문 다음): 계림 안내 상자(안 보임)가 편지 탁자 · 우체통을 덮어도 눌리게 (719S 광선 확인)
     for (const h of hits) {
       let o = h.object, p = null; while (o && !(p = pickables.find((q) => q.mesh === o))) o = o.parent;
       if (!p) continue;
       // 누각 전시관 · 승강기 (위층에 있으면 바깥 것은 무시)
       if (GAL.cur && p.kind !== 'lift' && p.kind !== 'exhibit') continue;
-      if (p.onPick) { if (h.distance > 30) return false; if (p.onPick(h)) return true; continue; } // 체험(리본 · 연꽃 등 · 편지)
+      if (p.onPick) continue; // 체험은 위에서 먼저 봄
       if (p.kind === 'lift') { if (p.fl !== (GAL.cur || 1)) continue; if (h.distance > 16) return false; if (p.side) GAL.side = p.side; rideStart(p.side || GAL.side); return true; }
       if (p.kind === 'exhibit') { if (p.fl !== GAL.cur) continue; if (h.distance > 14) return false; if (GAL_INFO[p.key]) galZoomOpen(p.item || p.key, p.key); return true; }
       if (p.kind === 'niche') {
