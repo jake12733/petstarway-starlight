@@ -133,11 +133,11 @@ export async function refreshSession(storage, request = fetch, now = Date.now())
  let session;try{session=JSON.parse(storage.getItem(sessionKey)||(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage?localStorage.getItem(sessionKey):null));}catch{}
  if(!session?.refreshToken||!Number.isFinite(session.expiresAt))return readSession(storage,now);
  if(session.expiresAt-now>3*60*1000){scheduleRefresh(storage,session.expiresAt-now);return readSession(storage,now);}
- let r;try{r=await request(new URL('/oauth2/token',config.domain),{method:'POST',cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',client_id:config.clientId,refresh_token:session.refreshToken}),signal:AbortSignal.timeout(10000)});}catch{return readSession(storage,now);} // 네트워크 끊김: 지우지 않고 다음에 다시
- if(!r.ok){if(r.status===400||r.status===401){clearSession(storage);return null;}return readSession(storage,now);} // 400·401 = 갱신 토큰 만료·취소 → 다시 로그인
+ let r;try{r=await request(new URL('/oauth2/token',config.domain),{method:'POST',cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',client_id:config.clientId,refresh_token:session.refreshToken}),signal:AbortSignal.timeout(10000)});}catch{scheduleRefresh(storage,150000);return readSession(storage,now);} // 네트워크 끊김: 지우지 않고 30초 뒤 다시
+ if(!r.ok){if(r.status===400||r.status===401){storage.removeItem(sessionKey);try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.removeItem(sessionKey);}catch{}return null;}scheduleRefresh(storage,150000);return readSession(storage,now);} // 400·401 = 갱신 토큰 만료·취소 → 다시 로그인 (진행 중인 로그인 거래는 남김), 5xx는 30초 뒤 다시
  let t;try{t=await r.json();}catch{return readSession(storage,now);}
  if(typeof t?.access_token!=='string'||!t.access_token||!Number.isFinite(t.expires_in)||t.expires_in<=0)return readSession(storage,now);
- const next=JSON.stringify({...session,accessToken:t.access_token,expiresAt:now+t.expires_in*1000});
+ const next=JSON.stringify({...session,accessToken:t.access_token,expiresAt:now+t.expires_in*1000,refreshToken:typeof t.refresh_token==='string'&&t.refresh_token?t.refresh_token:session.refreshToken});
  storage.setItem(sessionKey,next);try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.setItem(sessionKey,next);}catch{}
  scheduleRefresh(storage,t.expires_in*1000);return readSession(storage,now);
 }
