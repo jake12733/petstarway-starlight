@@ -305,11 +305,12 @@ function neemTree(T) { // 줄기 + 가지 셋 + 잎 덩어리 여섯(한 덩어�
   blobs.forEach(([bx, by, bz, r], i) => { const g = new T.IcosahedronGeometry(r, 1); g.scale(1, 0.78, 1); P.push(part(T, g, leaf[i % 3], Mq(T, bx, by, bz))); });
   return { geo: merge(T, P), blobs };
 }
-function potGeo(T) { // 줄 꼭대기 = 원점. 흙 물그릇(지름 37cm) 바닥 y -1.04 · 테 y -0.92, 줄은 0.5m 내려와 셋으로 갈라져 테에 묶임
+const PS = 1.3, RIM_Y = -1.04 + 0.12 * PS; // 물그릇 크기(멀리서도 보이게 1.3배, 줄 길이는 그대로) · 테 높이
+function potGeo(T) { // 줄 꼭대기 = 원점. 흙 물그릇(지름 48cm) 바닥 y -1.04 · 테 y RIM_Y, 줄은 0.5m 내려와 셋으로 갈라져 테에 묶임
   const P = [], V = (x, y, z) => new T.Vector3(x, y, z), rope = 0xd9c9a3;
-  const pr = [[0.001, 0], [0.09, 0], [0.14, 0.025], [0.172, 0.07], [0.186, 0.12], [0.168, 0.12], [0.156, 0.078], [0.12, 0.04], [0.001, 0.035]].map(([r, y]) => new T.Vector2(r, y));
+  const pr = [[0.001, 0], [0.09, 0], [0.14, 0.025], [0.172, 0.07], [0.186, 0.12], [0.168, 0.12], [0.156, 0.078], [0.12, 0.04], [0.001, 0.035]].map(([r, y]) => new T.Vector2(r * PS, y * PS));
   P.push(part(T, new T.LatheGeometry(pr, 16), 0xb5653d, Mq(T, 0, -1.04, 0)), rod(T, V(0, -0.5, 0), V(0, 0, 0), 0.006, 0.006, rope, 4));
-  for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5; P.push(rod(T, V(Math.cos(a) * 0.176, -0.92, Math.sin(a) * 0.176), V(0, -0.5, 0), 0.005, 0.005, rope, 4)); }
+  for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5; P.push(rod(T, V(Math.cos(a) * 0.176 * PS, RIM_Y, Math.sin(a) * 0.176 * PS), V(0, -0.5, 0), 0.005, 0.005, rope, 4)); }
   return merge(T, P);
 }
 function birdGeo(T) { // 참새(부리 끝까지 22cm, 앞 = +z, 발 = y 0). 날개는 따로(날 때만 보임)
@@ -328,7 +329,10 @@ function createBirdBowls(o) {
   const { geo, blobs } = neemTree(T);
   const tree = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true })); tree.name = 'in-birdbowl-tree'; tree.add(hitBox(T, 2.9, 2.4, 2.9, 1.2)); root.add(tree);
   const pots = noPick(new T.InstancedMesh(potGeo(T), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), 6)); pots.name = 'in-birdbowl-pots';
-  const wg = new T.CircleGeometry(0.152, 16); wg.rotateX(-PI / 2);
+  const rimG = new T.TorusGeometry(0.177 * PS, 0.012, 6, 24); rimG.rotateX(PI / 2); rimG.translate(0, RIM_Y, 0); // 놋쇠 테(옅게 반짝임)
+  const rimM = new T.MeshStandardMaterial({ color: 0xd9b45f, metalness: 0.6, roughness: 0.3, emissive: 0x6b4a16, emissiveIntensity: 0.25 });
+  const rims = noPick(new T.InstancedMesh(rimG, rimM, 6)); rims.name = 'in-birdbowl-rims'; root.add(rims);
+  const wg = new T.CircleGeometry(0.152 * PS, 16); wg.rotateX(-PI / 2);
   const waters = noPick(new T.InstancedMesh(wg, new T.MeshBasicMaterial({ map: canvasTex(T, 64, 64, (g, w, h) => { const r = g.createRadialGradient(w * 0.4, h * 0.4, 0, w / 2, h / 2, w / 2); r.addColorStop(0, '#e6f6fa'); r.addColorStop(0.45, '#a9d4e2'); r.addColorStop(1, '#6a9fb4'); g.fillStyle = r; g.fillRect(0, 0, w, h); }) }), 6));
   waters.name = 'in-birdbowl-water'; root.add(pots, waters);
   // 내 이름표: 512×256 그림 한 장(256×128 칸)에 모아 그리고 네모 여러 장을 한 덩어리로(한 번 그리기)
@@ -345,7 +349,7 @@ function createBirdBowls(o) {
   function tagGeo(list) { // 물그릇 바로 아래 앞(+z)에 매단 이름표, 앞을 봄
     const P = [], U = [], I = [], W = 0.3, H = 0.15;
     list.forEach((r, i) => {
-      const [sx, sy, sz] = BOWL_SLOTS[MY_SLOTS[r.s]], y0 = sy - 1.02 - H, zc = sz + 0.2, u0 = (i % 2) * 0.5, v0 = 1 - (Math.floor(i / 2) + 1) * 0.5, b = i * 4;
+      const [sx, sy, sz] = BOWL_SLOTS[MY_SLOTS[r.s]], y0 = sy - 1.02 - H, zc = sz + 0.27, u0 = (i % 2) * 0.5, v0 = 1 - (Math.floor(i / 2) + 1) * 0.5, b = i * 4;
       P.push(sx - W / 2, y0, zc, sx + W / 2, y0, zc, sx + W / 2, y0 + H, zc - 0.01, sx - W / 2, y0 + H, zc - 0.01);
       U.push(u0, v0, u0 + 0.5, v0, u0 + 0.5, v0 + 0.5, u0, v0 + 0.5); I.push(b, b + 1, b + 2, b, b + 2, b + 3);
     });
@@ -358,8 +362,9 @@ function createBirdBowls(o) {
     mine = keep(); const now = Date.now(), dn = dayNo(), slots = [...OTHER_SLOTS, ...mine.map((r) => MY_SLOTS[r.s])];
     slots.forEach((s, i) => pots.setMatrixAt(i, m4.compose(v.set(...BOWL_SLOTS[s]), q0, one)));
     pots.count = slots.length; pots.instanceMatrix.needsUpdate = true; pots.computeBoundingSphere();
+    rims.instanceMatrix.array.set(pots.instanceMatrix.array); rims.count = pots.count; rims.instanceMatrix.needsUpdate = true; rims.computeBoundingSphere();
     wetSlots = [OTHER_SLOTS[0], ...OTHER_SLOTS.slice(1).filter((s, k) => (dn + k) % 3 !== 0), ...mine.filter((r) => now - r.t < wet * 1000).map((r) => MY_SLOTS[r.s])]; // 다른 이들 것은 날마다 둘이나 셋이 차 있음
-    wetSlots.forEach((s, i) => { const [sx, sy, sz] = BOWL_SLOTS[s]; waters.setMatrixAt(i, m4.compose(v.set(sx, sy - 0.945, sz), q0, one)); });
+    wetSlots.forEach((s, i) => { const [sx, sy, sz] = BOWL_SLOTS[s]; waters.setMatrixAt(i, m4.compose(v.set(sx, sy - 1.04 + 0.095 * PS, sz), q0, one)); });
     waters.count = wetSlots.length; waters.instanceMatrix.needsUpdate = true; waters.computeBoundingSphere();
     mine.forEach((r, i) => drawTag(i, r.name)); tags.geometry.dispose(); tags.geometry = tagGeo(mine); tags.visible = mine.length > 0; atlas.needsUpdate = true;
   }
@@ -369,7 +374,7 @@ function createBirdBowls(o) {
   const wings = noPick(new T.InstancedMesh(wingGeo(T), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: T.DoubleSide }), NB * 2));
   birds.name = 'in-birdbowl-birds'; wings.name = 'in-birdbowl-wings'; birds.frustumCulled = wings.frustumCulled = false; root.add(birds, wings);
   const PERCH = blobs.filter(([bx, , bz]) => Math.hypot(bx, bz) > 0.5).map(([bx, by, bz, r]) => { const d = Math.hypot(bx, bz); return [bx + bx / d * r * 0.95, by - 0.25, bz + bz / d * r * 0.95, Math.atan2(bx, bz)]; });
-  const DRINK = BOWL_SLOTS.map(([sx, sy, sz]) => { const d = Math.hypot(sx, sz); return [sx + sx / d * 0.176, sy - 0.92, sz + sz / d * 0.176, Math.atan2(-sx, -sz)]; });
+  const DRINK = BOWL_SLOTS.map(([sx, sy, sz]) => { const d = Math.hypot(sx, sz); return [sx + sx / d * 0.176 * PS, sy + RIM_Y, sz + sz / d * 0.176 * PS, Math.atan2(-sx, -sz)]; });
   const ground = () => { const a = rnd() * 6.283, r = 1.7 + rnd() * 0.9; return [Math.sin(a) * r, 0, Math.cos(a) * r, rnd() * 6.283]; };
   const B = Array.from({ length: NB }, (_, i) => ({ st: 'perch', t0: 0, dur: 1 + i * 0.7, a: new T.Vector3(), b: new T.Vector3(...PERCH[i % PERCH.length].slice(0, 3)), c: new T.Vector3(), next: 'perch', slot: -1, endYaw: 0, yaw: PERCH[i % PERCH.length][3], ph: rnd() * 6.283 }));
   const pos = B.map((bd) => bd.b.clone());
@@ -402,7 +407,7 @@ function createBirdBowls(o) {
   let checked = -1e9;
   function update(t) {
     if (t - checked > 20) { checked = t; const now = Date.now(); if (dayNo() !== lastDn || mine.some((r) => now - r.t >= wet * 1000 && wetSlots.includes(MY_SLOTS[r.s]))) { lastDn = dayNo(); rebuild(); } } // 날이 바뀌거나 내 물이 마르면 다시 그림
-    updBirds(t);
+    updBirds(t); rimM.emissiveIntensity = 0.25 + 0.35 * Math.pow(Math.max(0, Math.sin(t * 0.9)), 8); // 몇 초마다 한 번 옅게 반짝
   }
   update(0);
   let busy = false;
@@ -429,11 +434,21 @@ function createBirdBowls(o) {
 // ---------- 4) 조용한 1분 벤치 ----------
 // 등받이 없는 사암 벤치 + 옆 작은 돌(윗면에 빛 점 일곱 = 지난 7일, 오른쪽 끝이 오늘). 누르면 이름을 묻고 1분 동안 벤치 곁(5.5m 안)에 머물면 끝:
 // 하트 모양 빛 잎(어느 나무 잎인지 밝히지 않음)이 내려와 이름이 잠깐 떴다가 사라짐. 이름은 어디에도 남기지 않음(돌에는 빛 점만). 떠나면 조용히 멈추고 하루 횟수도 안 씀
+// 꿀빛 사암(옆 정자와 같은 결) 한 덩어리: 앉는 판 + 앞 처마 단 · 다리 위 바깥이 둥근 받침돌 · 발밑 돌판 · 왼쪽 끝 연꽃잎 테 돌 화분(풀만, 물 · 꽃 · 등 없음: 공양 그릇으로 안 보이게)
+const FRONT_Z = 0.245, FRONT_Y = 0.465; // 앞 처마 단 앞면(점 무늬 둘째 줄 자리)
 function benchGeo(T) {
-  const P = [], st = 0xc2a886, stD = 0xa88f70, pl = 0xb89f80;
-  P.push(part(T, new T.BoxGeometry(1.6, 0.09, 0.42), st, Mq(T, 0, 0.455, 0)));
-  for (const lx of [-0.6, 0.6]) P.push(part(T, new T.BoxGeometry(0.16, 0.41, 0.34), stD, Mq(T, lx, 0.205, 0)));
+  const P = [], st = 0xc9924f, stD = 0xb07b3e, pl = 0xbd8a4c, slab = 0xa98463;
+  P.push(part(T, new T.BoxGeometry(1.6, 0.09, 0.42), st, Mq(T, 0, 0.455, 0)), part(T, new T.BoxGeometry(1.66, 0.07, 0.035), stD, Mq(T, 0, FRONT_Y, FRONT_Z - 0.0175)));
+  for (const lx of [-0.6, 0.6]) {
+    const sx = Math.sign(lx);
+    P.push(part(T, new T.BoxGeometry(0.16, 0.41, 0.34), stD, Mq(T, lx, 0.205, 0)), part(T, new T.CylinderGeometry(0.12, 0.12, 0.34, 8, 1, false, sx > 0 ? PI / 2 : PI, PI / 2), stD, Mq(T, lx + sx * 0.08, 0.41, 0, -PI / 2)));
+  }
+  P.push(part(T, new T.BoxGeometry(1.6, 0.03, 0.8), slab, Mq(T, 0, 0.015, 0.2)));
   P.push(part(T, new T.BoxGeometry(0.48, 0.06, 0.22), stD, Mq(T, 1.1, 0.03, 0.04)), part(T, new T.BoxGeometry(0.42, 0.46, 0.14), pl, Mq(T, 1.1, 0.29, 0.04)), part(T, new T.BoxGeometry(0.47, 0.05, 0.19), stD, Mq(T, 1.1, 0.545, 0.04)));
+  const px = -1.06, pz = 0.04, bowl = [[0.001, 0], [0.1, 0], [0.16, 0.05], [0.19, 0.13], [0.17, 0.13], [0.14, 0.06], [0.001, 0.05]].map(([r, y]) => new T.Vector2(r, y));
+  P.push(part(T, new T.CylinderGeometry(0.1, 0.13, 0.16, 10), stD, Mq(T, px, 0.08, pz)), part(T, new T.LatheGeometry(bowl, 12), pl, Mq(T, px, 0.16, pz)));
+  for (let k = 0; k < 8; k++) { const a = k * PI / 4 + 0.2, g = new T.SphereGeometry(0.07, 6, 4); g.scale(0.6, 0.22, 1); P.push(part(T, g, st, new T.Matrix4().makeRotationY(a).multiply(new T.Matrix4().makeRotationX(-0.55)).setPosition(px + Math.sin(a) * 0.16, 0.25, pz + Math.cos(a) * 0.16))); }
+  const herb = new T.IcosahedronGeometry(0.13, 1); herb.scale(1, 0.62, 1); P.push(part(T, herb, 0x5d8a44, Mq(T, px, 0.3, pz)));
   return merge(T, P);
 }
 const leafTex = (T, label) => canvasTex(T, 512, 512, (g) => { // 하트 모양 빛 잎 + 이름(먹색)
@@ -452,11 +467,15 @@ function createQuietBench(o) {
   const group = new T.Group(); group.name = 'in-quiet'; parent.add(group);
   const root = new T.Group(); root.position.set(x, surfaceAt(x, z), z); root.rotation.y = ry; group.add(root);
   const bench = new T.Mesh(benchGeo(T), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })); bench.name = 'in-quiet-bench';
-  const hb = hitBox(T, 2.3, 1.0, 0.8, 0.45); hb.position.x = 0.25; bench.add(hb); root.add(bench);
-  const dots = noPick(new T.InstancedMesh(new T.SphereGeometry(0.02, 8, 6), new T.MeshBasicMaterial(), 7)); dots.name = 'in-quiet-dots'; root.add(dots);
-  for (let k = 0; k < 7; k++) dots.setMatrixAt(k, new T.Matrix4().compose(new T.Vector3(1.1 + (k - 3) * 0.055, 0.572, 0.04), new T.Quaternion(), new T.Vector3(1.25, 1.25, 1.25)));
+  const hb = hitBox(T, 2.7, 1.0, 0.9, 0.45); hb.position.set(0.05, 0.45, 0.1); bench.add(hb); root.add(bench);
+  // 빛 점 일곱 = 지난 7일(오른쪽 끝이 오늘): 옆 돌 윗면 한 줄 + 앞 처마 단 앞면 한 줄(서서도 보이게). 한 번 그리기
+  const dots = noPick(new T.InstancedMesh(new T.SphereGeometry(0.02, 8, 6), new T.MeshBasicMaterial(), 14)); dots.name = 'in-quiet-dots'; root.add(dots);
+  for (let k = 0; k < 7; k++) {
+    dots.setMatrixAt(k, new T.Matrix4().compose(new T.Vector3(1.1 + (k - 3) * 0.055, 0.572, 0.04), new T.Quaternion(), new T.Vector3(1.25, 1.25, 1.25)));
+    dots.setMatrixAt(k + 7, new T.Matrix4().compose(new T.Vector3((k - 3) * 0.18, FRONT_Y, FRONT_Z), new T.Quaternion(), new T.Vector3(1.2, 1.2, 0.55)));
+  }
   const cOn = new T.Color(0xfff1cf), cOff = new T.Color(0x6e5c49);
-  function paintDots() { const got = new Set(load(DAYS, [])), dn = dayNo(); for (let k = 0; k < 7; k++) dots.setColorAt(k, got.has(dn - 6 + k) ? cOn : cOff); dots.instanceColor.needsUpdate = true; }
+  function paintDots() { const got = new Set(load(DAYS, [])), dn = dayNo(); for (let k = 0; k < 7; k++) { const c = got.has(dn - 6 + k) ? cOn : cOff; dots.setColorAt(k, c); dots.setColorAt(k + 7, c); } dots.instanceColor.needsUpdate = true; }
   paintDots();
   const ringG = new T.RingGeometry(1.4, 1.52, 64, 1, -PI / 2, PI * 2); ringG.rotateX(-PI / 2); // 1분 동안 땅 위 고리가 한 바퀴 차오름(풀잎 위로 보이게 살짝 띄움)
   const ring = noPick(new T.Mesh(ringG, new T.MeshBasicMaterial({ color: 0xfff1d6, transparent: true, opacity: 0.75, depthWrite: false }))); ring.name = 'in-quiet-ring'; ring.position.set(0.15, 0.08, 0); ring.renderOrder = 2; ring.visible = false; root.add(ring);
