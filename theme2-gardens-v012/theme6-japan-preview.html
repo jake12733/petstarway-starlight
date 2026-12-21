@@ -14,6 +14,7 @@
   #map.off,#help.off{display:none}
   #toast.on{opacity:1}
   #map{position:fixed;right:14px;top:14px;width:200px;height:200px;border-radius:12px;background:rgba(48,18,14,.72);border:1px solid rgba(255,214,170,.35)}
+body:has(.psw-mini) #map{display:none} /* 2026-12-22 둥근 금테 미니맵(theme-minimap.js)이 있으면 옛 사각 지도는 숨김: 미니맵 두 개가 겹쳐 보이던 것 */
   @media (max-width:700px){#map{width:110px;height:110px;top:auto;bottom:120px;right:10px}#badge{display:none}#help{font-size:11px;right:14px}#where{font-size:13px;padding:6px 13px}}
   @media (pointer:coarse){#help{display:none}} /* 휴대폰: 키보드 · 마우스 조작 안내는 안 맞고 알림 · 화면을 가려서 숨김 (2026-12-15) */
   #badge{position:fixed;left:14px;top:14px;padding:6px 10px;border-radius:8px;background:#f3c48a;color:#3a1712;font:700 12px/1.2 inherit}
