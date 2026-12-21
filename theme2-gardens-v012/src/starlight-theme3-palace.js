@@ -4,7 +4,7 @@
 // 좌표: 남(+z)=대문, 북(-z)=정전, 단위 m. 캐릭터 이동·카메라는 테마2(등대)와 같은 방식.
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261222q1'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관 · 칸 10,080개
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222hn1';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222hn2';
 import { createThemeMinimap } from './theme-minimap.js?v=20261222i18n1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
 import { createPalaceExperiences, PALACE_EXP_MAP, palaceExpBoxes } from './palace-exp.js?v=20261222s1'; // (2026-12-22) 추모관 사이사이 체험: 연꽃등 띄우기 · 까치밥 · 33번 종
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';

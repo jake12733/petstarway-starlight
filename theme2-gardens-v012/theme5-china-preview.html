@@ -27,7 +27,7 @@ body:has(.psw-mini) #map{display:none} /* 2026-12-22 둥근 금테 미니맵(the
 <div id="toast"></div>
 <script type="module">
 import * as T from './vendor/three.module.js';
-import { createChinaWall, CHINA_SPOTS } from './src/starlight-theme5-china.js?v=20261222hn1';
+import { createChinaWall, CHINA_SPOTS } from './src/starlight-theme5-china.js?v=20261222hn2';
 // 미리보기 화면 글자 번역 (2026-12-12 번역 점검) · 언어는 본 사이트와 같은 저장값(petstarway_lang_v1)을 따름
 const pvReadLi = () => { try { return Math.max(0, ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'].indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko')); } catch (e) { return 0; } };
 let PV_LI = pvReadLi(); // 언어가 바뀌면(다른 탭 · 본 사이트) 배지 · 도움말 · 지도 이름표도 따라감 (2026-12-15)
@@ -37,7 +37,7 @@ const pvApply = () => { document.getElementById('badge').textContent = PV_BADGE[
 if (PV_LI) pvApply();
 const pvLangCheck = () => { const li = pvReadLi(); if (li !== PV_LI) { PV_LI = li; pvApply(); } };
 addEventListener('storage', (e) => { if (e.key === 'petstarway_lang_v1') pvLangCheck(); });
-import('./src/starlight-extra-i18n.js?v=20261222hn1').catch(() => {}); // 안내데스크 · 알림 등 나머지 글자는 본 사이트 번역기로
+import('./src/starlight-extra-i18n.js?v=20261222hn2').catch(() => {}); // 안내데스크 · 알림 등 나머지 글자는 본 사이트 번역기로
 const cv = document.getElementById('c');
 const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer:coarse)').matches ? 1.75 : 2));
@@ -49,9 +49,9 @@ const notify = (m) => { toast.textContent = m; toast.classList.add('on'); clearT
 const q = new URLSearchParams(location.search);
 const cn = createChinaWall({ T, renderer, canvas: cv, notify, getZoom: () => zoom, getLook: () => ({ yaw, pitch }), setLook: (y, p) => { yaw = y; pitch = p; }, setWhere: (t) => { const w = document.getElementById('where'); if (w.textContent !== t) w.textContent = t; }, onFacility: (id) => (id === 'shop' ? notify('🧸 추억 공방: 장난감 만들기는 본 사이트(테마 엘리베이터 5층)에서 열려요.') : openDesk()) });
 let desk = null, deskMod = null;
-const deskLoad = () => deskMod || (deskMod = import('./src/theme5-desk.js?v=20261222hn1'));
+const deskLoad = () => deskMod || (deskMod = import('./src/theme5-desk.js?v=20261222hn2'));
 function openDesk() { deskLoad().then((m) => { desk = desk || m.createChinaDesk({ china: cn, notify }); desk.open(); }).catch((e) => notify('안내데스크를 열지 못했어요: ' + (e?.message || e))); }
-if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20261222hn1').then((m) => m.finishUsaPay(notify));
+if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20261222hn2').then((m) => m.finishUsaPay(notify));
 cn.setActive(true);
 let ready = false;
 cn.whenReady((f) => { document.getElementById('where').textContent = PV_LOAD[PV_LI] + ' ' + Math.round(f * 100) + '%'; }).then(() => { ready = true; cn.setActive(false); cn.setActive(true); if (q.has('spot')) cn.goSpot(q.get('spot')); if (q.get('desk') === '1') openDesk(); if (q.has('x')) { cn.player.x = +q.get('x'); cn.player.z = +q.get('z'); cn.player.y = cn.surfaceAt(cn.player.x, cn.player.z); yaw = +(q.get('yaw') || 0); pitch = +(q.get('pitch') || 0); } });
