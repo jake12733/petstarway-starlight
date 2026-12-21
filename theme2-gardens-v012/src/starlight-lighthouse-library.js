@@ -22,6 +22,7 @@ import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20
 import { mountGardenHalls } from './garden-halls.js?v=20261222x2';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222x2';
 import { createThemeMinimap } from './theme-minimap.js?v=20261222m2'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
+import { createLighthouseExperiences, LH_EXP_MAP, lhExpBlocked } from './lighthouse-exp.js?v=20261222u1'; // (2026-12-22) 등대 섬 체험 3곳: 등대 점등 · 바람 전화 · 모래에 이름 쓰기 (U8A1)
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
 // 자리 등록 항목만 보이게 (2026-12-13 태현님 요청, 1층 ~ 테마7 공통). 화면이 닫히면 그대로 돌아옴.
@@ -525,6 +526,12 @@ if (uHoleOn > 0.5) {
   let ind = null, inOn = false; // 테마8 인도 명소 정원 (엘리베이터 테마8, 2026-12-13)
   let japan = null, japanOn = false; // 테마6 일본 명소 성곽 (엘리베이터 6F, 2026-12-11)
   let GH = null; // 등대 섬 별빛 추모관 7곳 (build 때 만듦)
+  let LX = null, lxT0 = null; // 등대 섬 체험 3곳 (lighthouse-exp.js, 입장 4초 뒤 만듦)
+  const lhLang = () => { try { return Math.max(0, ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'].indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko')); } catch (e) { return 0; } };
+  function lxDone() { // 체험 하나를 마치면 가장 가까운 추모관 문 안내 (번호는 보여 주지 않음)
+    let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.LH) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
+    if (best && bd < 140) setTimeout(() => notify(lhLang() ? `✨ ${best.en} Starlight Memorial Hall is ${Math.round(bd)} m away. Give your companion a place there.` : `✨ 가까운 ${best.ko} 별빛 추모관 금빛 문이 ${Math.round(bd)}m 거리에 있어요. 아이 자리를 마련해 보세요.`), 2600);
+  }
   // 선착순 채널 (2026-12-21): 지금 테마의 자리 접두로 서버 채널에 들어감 (1,000명 단위). 서버 경로가 없으면 offline → 표시 안 함. 자리 번호·판매는 채널과 상관없음.
   {
     const PFX = { 1: 'T2', 2: 'LH', 3: 'T3', 4: 'PT', 5: 'CN', 6: 'JP', 7: 'SG', 8: 'IN' }, chans = {};
@@ -693,6 +700,7 @@ if (uHoleOn > 0.5) {
       const lx = dx * c - dz * s, lz = dx * s + dz * c;
       if (Math.abs(lx) < 2.35 && Math.abs(lz) < 0.75) return true;
     }
+    if (!forCam && lhExpBlocked(x, z)) return true; // 체험: 일지 받침 · 종 기둥 · 바람 전화 부스
     return false;
   }
   function tryMove(nx, nz) {
@@ -819,9 +827,10 @@ if (uHoleOn > 0.5) {
         { id: 'desk', label: '안내데스크', x: B('desk').x, z: B('desk').z }, { id: 'shop', label: '추억 공방', x: B('shop').x, z: B('shop').z },
         { id: 'ferris', label: '대관람차', x: FERRIS_C.x, z: FERRIS_C.z },
       ];
-      createThemeMinimap({ title: '등대 별빛 서고', halls: MEMORIAL_HALLS.LH, spots, aerial: { T, renderer, scene: () => scene, hide: () => [beamPivot] }, isOn: () => active && !inside && !ride && !GH?.inHall && !GH?.deskOpen && !pick2.open, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }), onGo: (it) => {
+      createThemeMinimap({ title: '등대 별빛 서고', halls: MEMORIAL_HALLS.LH, spots, extras: LH_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[lhLang()] || e.label[1], x: e.x, z: e.z, ry: e.ry })), aerial: { T, renderer, scene: () => scene, hide: () => [beamPivot] }, isOn: () => active && !inside && !ride && !GH?.inHall && !GH?.deskOpen && !pick2.open, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }), onGo: (it) => {
         if (it.type === 'hall') { const [bx, bz, ry] = it.door; for (const d of [4.5, 6, 3.5]) { const x = bx + Math.sin(ry) * d, z = bz + Math.cos(ry) * d; if (free(x, z) || d === 3.5) { go(x, z, ry); break; } } notify(`✨ ${it.ko} 별빛 추모관 금빛 문 앞이에요. 문으로 걸어 들어가세요.`); return; }
         if (it.id === 'gate') { go(SPAWN.x, SPAWN.z, 0); return; }
+        if (it.type === 'extra') { const ry = it.ry ?? 0; for (const d of [3, 5, 7, 9, 1.5]) { const x = it.x + Math.sin(ry) * d, z = it.z + Math.cos(ry) * d; if (free(x, z) || d === 1.5) { go(x, z, ry); break; } } notify(lhLang() ? `✨ ${it.label}: tap it to take part.` : `✨ ${it.label} 앞이에요. 눌러서 함께해 보세요.`); return; }
         const b = B(it.id); if (b) { const o = b.d / 2 + 3; go(b.x + Math.sin(b.rotY) * o, b.z + Math.cos(b.rotY) * o, b.rotY); return; }
         const r = Math.hypot(it.x, it.z) || 1, ux = -it.x / r, uz = -it.z / r; // 섬 가운데 쪽에서 그 명소를 바라봄
         for (const d of it.id === 'tower' ? [-20, -22, -18] : [10, 12, 8, 14]) { const x = it.id === 'tower' ? 0 : it.x + ux * d, z = it.id === 'tower' ? -d : it.z + uz * d; if (free(x, z)) { go(x, z, Math.atan2(-(it.x - x), -(it.z - z))); return; } }
@@ -1388,6 +1397,16 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         if (act === 'workshop') { shopStaff?.nod?.(); return openWorkshop(); }
       }
       return;
+    }
+    if (LX?.pickables.length) { // 등대 섬 체험 3곳
+      const rx = cv.getBoundingClientRect();
+      ndc.set(((cx - rx.left) / rx.width) * 2 - 1, -((cy - rx.top) / rx.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const xh = raycaster.intersectObjects(LX.pickables.map((p) => p.mesh), false)[0];
+      if (xh && xh.distance < 14) {
+        const d = (o) => (o ? o.distance : Infinity), oc = modelRoot ? raycaster.intersectObject(modelRoot, true)[0] : null;
+        if (xh.distance < Math.min(d(oc) + 0.35, d(raycaster.intersectObjects(buildingHits, false)[0]), d(raycaster.intersectObjects(boardFaces, false)[0]), d(raycaster.intersectObject(frames, false)[0]))) { clearSelection(); LX.pickables.find((p) => p.mesh === xh.object)?.onPick(xh); return; }
+      }
     }
     if (skyBoardHits.length) {
       const rs = cv.getBoundingClientRect();
@@ -3114,6 +3133,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       if ((shadowFrame++ & 1) === 0) renderer.shadowMap.needsUpdate = true;
     }
     beamPivot.rotation.y = t * 0.45;
+    if (!LX && !GH?.inHall && t - (lxT0 ??= t) > 4) { try { LX = createLighthouseExperiences({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z, 1), notify, langIdx: lhLang, refreshShadow: () => { renderer.shadowMap.needsUpdate = true; }, onDone: lxDone }); } catch (e) { console.warn('[theme2] exp', e); LX = { lit: 0, update() {}, pickables: [], dispose() {} }; } }
+    if (LX && !GH?.inHall && !inside) { LX.update(t, dt); beamPivot.children[0].material.opacity = 0.08 * (1 - LX.lit); } // 점등 중에는 기존 흰 회전 불빛을 줄여 금빛 불빛과 안 겹치게
     lanternMat.opacity = 0.88 + Math.sin(t * 2.1) * 0.06;
     sunHalo.material.opacity = 0.5 + Math.sin(t * 0.7) * 0.06;
     if (seaU) seaU.uSeaT.value = t;
