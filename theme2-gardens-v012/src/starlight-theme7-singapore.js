@@ -10,6 +10,7 @@ import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261222q1';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh2';
 import { createThemeMinimap } from './theme-minimap.js?v=20261222q1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
 import { createSingaporeExperiences, SG_EXP_MAP, singaporeExpBlocks } from './singapore-exp.js?v=20261222s1'; // (2026-12-22) 추모관 사이사이 체험: 베이 소원 구슬 · 난초 이름 붙이기 · 중추절 등 회랑 (719S)
+import { createSingaporeLandmarkExperiences, SG_LM_EXP_MAP } from './singapore-landmark-exp.js?v=20261222k1'; // (2026-12-22) 추모관 없는 명소 4곳 체험: 머라이언 공원 기념 액자 벽 · 클락 키 종이배 선착장 · 이중나선 다리 불빛 메시지 · 센토사 별 찾는 망원경 (U8A1)
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
@@ -386,7 +387,7 @@ export function createSingaporeGarden({ T, renderer, canvas: cv, notify = () => 
   const texUrl3 = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme3/tex/${f}`;
   const jpUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme6/${f}?v=2`;
   const pickables = [];
-  let MH = null, MINI = null, SX = null, sxT0 = null; // 별빛 추모관 7곳 (memorial-halls.js) · 미니맵 · 체험 묶음 (singapore-exp.js)
+  let MH = null, MINI = null, SX = null, sxT0 = null, LMX = null; // 별빛 추모관 7곳 (memorial-halls.js) · 미니맵 · 체험 묶음 (singapore-exp.js) · 명소 체험 4곳 (singapore-landmark-exp.js)
   const rnd = (() => { let s = 20261211; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const LANG_REDRAW = [];
 
@@ -7701,7 +7702,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     mist();
     // (2026-12-21) 추모 칸 1만 개: 지도 곳곳 명소 건물 7곳 입구에 금빛 대문 → 고급 실내 홀 (사이사이 체험 지점)
     try { MH = createMemorialHalls({ T, scene, prefix: 'SG', halls: MEMORIAL_HALLS.SG, palette: 'singapore', geo: cubbyGeo(NICHE.cw, NICHE.ch, NICHE.D, 0.05), mats: cubbyMaterials().mats, obs, notify, langIdx }); } catch (e) { console.warn('[theme7] halls', e); MH = null; }
-    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '싱가포르 명소 정원', halls: MEMORIAL_HALLS.SG, spots: SINGAPORE_SPOTS.filter((q) => q.x != null && !q.fort), extras: SG_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[0], x: e.x, z: e.z, ry: e.ry })), onGo: miniGo, aerial: { T, renderer, scene: () => scene }, isOn: () => active && !disposed && !MH?.inHall && !ov && !roomIn && !keepFl, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
+    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '싱가포르 명소 정원', halls: MEMORIAL_HALLS.SG, spots: SINGAPORE_SPOTS.filter((q) => q.x != null && !q.fort), extras: [...SG_EXP_MAP, ...SG_LM_EXP_MAP].map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[0], x: e.x, z: e.z, ry: e.ry })), onGo: miniGo, aerial: { T, renderer, scene: () => scene }, isOn: () => active && !disposed && !MH?.inHall && !ov && !roomIn && !keepFl, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
     for (const [x, z, r] of singaporeExpBlocks()) circ(x, z, r); // 체험 충돌: 구슬 받침 · 난초 작업대 · 등 회랑 기둥
     TICKS.push((t, dt) => sxTick(t, dt));
     gridBuild();
@@ -8214,6 +8215,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (roomIn) return roomBlocked(x, z, y, forCam);
     if (!mapReady) return false;
     const r = forCam ? 0.08 : R, F = FT, B = C.bounds;
+    if (!forCam && LMX?.blocked(x, z, r)) return true; // 명소 체험 4곳: 액자 벽 · 선착장 · 콘솔 · 망원경
     void B; if (!onIsland(x, z, r)) return forCam ? y < 0.3 : true; // 테마7: 섬 밖 = 바다
     const [lx, lz] = fLocal(x, z);
     if (inFortBox(lx, lz, forCam ? 0.1 : 0.35)) {
@@ -9143,7 +9145,8 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
   function sxTick(t, dt) { // 체험 3곳: 입장 4초 뒤 만듦(첫 화면을 늦추지 않게), 추모관 안에서는 멈춤
     if (MH?.inHall) return; if (sxT0 === null) sxT0 = t;
     if (!SX && t - sxT0 > 4) { try { SX = createSingaporeExperiences({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, refreshShadow: () => { renderer.shadowMap.needsUpdate = true; }, onDone: sxDone }); pickables.push(...SX.pickables); } catch (e) { console.warn('[theme7] exp', e); SX = { update() {}, pickables: [], dispose() {} }; } }
-    SX?.update(t, dt);
+    else if (SX && !LMX && !roomIn) { try { LMX = createSingaporeLandmarkExperiences({ T, parent: scene, blocked: (x, z) => blocked(x, z, surfaceAt(x, z)), surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, player, bridge: SGL.bridge, onDone: sxDone }); pickables.push(...LMX.pickables); } catch (e) { console.warn('[theme7] lm-exp', e); LMX = { blocked: () => false, update() {}, pickables: [], dispose() {} }; } } // 명소 4곳은 다음 프레임에 (한 프레임에 몰리지 않게)
+    SX?.update(t, dt); LMX?.update(t, dt);
   }
   function sxDone() { // 체험 하나를 마치면 가장 가까운 추모관 문 안내 (번호 없이 이름만)
     let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.SG) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
@@ -9208,7 +9211,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     if (disposed) return;
     try { if (active) setActive(false); } catch (e) { console.warn('[theme7] dispose leave', e); }
     disposed = true; active = false; holdRender = true; mapReady = false;
-    try { MH?.dispose(); } catch (e) { void e; } MH = null; try { MINI?.dispose(); } catch (e) { void e; } MINI = null; try { SX?.dispose(); } catch (e) { void e; } SX = null;
+    try { MH?.dispose(); } catch (e) { void e; } MH = null; try { MINI?.dispose(); } catch (e) { void e; } MINI = null; try { SX?.dispose(); } catch (e) { void e; } SX = null; try { LMX?.dispose(); } catch (e) { void e; } LMX = null;
     window.removeEventListener('petstarway-account-ready', onAcctReady); window.removeEventListener('petstarway-account-clear', onAcctClear);
     for (const el of [facBar, roomBar, keepFade, keepZoomEl, ...DOM_ADDED]) try { el?.remove(); } catch (e) { void e; }
     facBar = roomBar = keepFade = keepZoomEl = null; DOM_ADDED.length = 0;
