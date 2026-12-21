@@ -21,10 +21,10 @@ export function load(k, def) { try { const v = JSON.parse(localStorage.getItem(k
 export function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장 못 해도 체험은 됨 */ } }
 export const pickLang = (arr, li) => (arr ? arr[li] || arr[1] || arr[0] || '' : '');
 export const fill = (s, o = {}) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o[k] != null ? o[k] : ''));
-const langFn = (langIdx) => () => (typeof langIdx === 'function' ? langIdx() : langIdx) || 0;
+export const langFn = (langIdx) => () => (typeof langIdx === 'function' ? langIdx() : langIdx) || 0;
 export function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 const ang = (a) => a - Math.PI * 2 * Math.floor((a + Math.PI) / (Math.PI * 2)); // -π..π
-const smooth = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+export const smooth = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 // 오늘 몇 번 했는지 (날짜가 바뀌면 0)
 export function daily(key) {
   return {
@@ -46,8 +46,8 @@ export function disposeTree(o) {
     if (n.isInstancedMesh) n.dispose();
   });
 }
-const noPick = (m) => { m.raycast = () => {}; return m; }; // 장식(그림자 · 빛 번짐)은 누르기 판정에서 뺌
-const sayer = (notify) => (s) => { if (s) notify(s); };
+export const noPick = (m) => { m.raycast = () => {}; return m; }; // 장식(그림자 · 빛 번짐)은 누르기 판정에서 뺌
+export const sayer = (notify) => (s) => { if (s) notify(s); };
 // 색인 있는 도형 여러 개를 이어 붙이고 재질 칸(group)을 차례로 매김 (position · normal · uv)
 function joinGroups(T, geos) {
   const pos = [], nor = [], uv = [], idx = [], out = new T.BufferGeometry(); let base = 0, start = 0;
@@ -328,7 +328,7 @@ export function createHerd(o) {
 // 2) 물 위 등불 (일본 도로 나가시 · 중국 연꽃 하등 · 싱가포르 소원 구슬 · 궁궐 연등 띄우기)
 // =====================================================================
 // stand: 받침대 자리 {x, z, ry}(물가 땅 위). route: 물 위 길 [[x, z], ...] (loop=true 면 한 바퀴 돎). waterY: 수면 높이.
-// look.style: 'toro'(네모 종이 등) · 'lotus'(연꽃 등) · 'sphere'(빛나는 구슬). 내 등불은 life 초 동안 남음(다시 와도 떠 있음).
+// look.style: 'toro'(네모 종이 등) · 'lotus'(연꽃 등) · 'sphere'(빛나는 구슬). look.ink: 이름 글자색(빨간 글씨를 피하는 나라는 먹색). 내 등불은 life 초 동안 남음(다시 와도 떠 있음).
 // txt: { ask, first, more, limit, noname } — {name}, {n}, {left}, {max}
 export function createFloatLanterns(o) {
   const {
@@ -365,9 +365,11 @@ export function createFloatLanterns(o) {
       else { g.fillStyle = 'rgba(255,214,150,.55)'; g.fillRect(0, h * 0.46, w, h * 0.08); }
     }
     if (label) {
-      g.fillStyle = LK.style === 'lotus' ? '#5a2a36' : '#2a2018'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = LK.ink || (LK.style === 'lotus' ? '#5a2a36' : '#2a2018'); g.textAlign = 'center'; g.textBaseline = 'middle';
       g.font = '600 46px "Noto Serif KR","Noto Sans KR","Noto Serif JP",serif';
-      const lines = wrapLines(g, label, w * 0.84, 2); lines.forEach((ln, i) => g.fillText(ln, w / 2, h * 0.52 + (i - (lines.length - 1) / 2) * 52));
+      if (LK.style === 'sphere') { // 구슬은 무늬가 한 바퀴 감겨 가로로 2배 늘어남: 앞뒤 두 군데에 가로를 반으로 줄여 씀
+        for (const cx of [0.25, 0.75]) { g.save(); g.translate(w * cx, h * 0.5); g.scale(0.5, 1); const lines = wrapLines(g, label, w * 0.8, 2); lines.forEach((ln, i) => g.fillText(ln, 0, (i - (lines.length - 1) / 2) * 50)); g.restore(); }
+      } else { const lines = wrapLines(g, label, w * 0.84, 2); lines.forEach((ln, i) => g.fillText(ln, w / 2, h * 0.52 + (i - (lines.length - 1) / 2) * 52)); }
     } else pawPrint(g, w / 2, h * 0.55, 46, LK.style === 'lotus' ? 'rgba(150,60,80,.35)' : 'rgba(60,45,35,.28)');
   });
   const paperGeo = (() => {
@@ -461,20 +463,22 @@ export function createFloatLanterns(o) {
 // 3) 소원 걸이 (일본 에마 · 중국 노란 리본 카드 · 궁궐 소원지 · 미국 리본 태그)
 // =====================================================================
 // 앞면(+z 쪽)이 사람을 봄. look.shape: 'ema'(오각 나무판) · 'card'(네모 카드). look.art(g, w, h, variant) = 남들 판 앞면 그림(2가지),
-// look.mine(g, w, h, {text, date}) = 내 판 그림. slots 를 주면 그 자리(걸이 기준 [x, y, z])에 걸고, 없으면 걸이 가로대에 줄지어 검.
+// look.mine(g, w, h, {text, date}) = 내 판 그림. slots 를 주면 그 자리(걸이 기준 [x, y, z, 앞1/뒤1, 돌림])에 걸고, 없으면 걸이 가로대에 줄지어 검.
+// look.ribbon: 가는 끈 대신 리본(매듭 + 꼬리 둘, 너비 ribbon m). life(초): 내 판이 그만큼 걸려 있다 빠짐(0 = 계속), 낡을수록 리본 색이 바래.
+// look.geo(T, LK): 판 대신 다른 모양(재질 묶음 0 그림 · 1 뒷면 · 2 끈). look.glow(색) · glowI: 그림이 스스로 빛남(종이 등). look.px: 그림 가로 픽셀(기본 256).
 // txt: { ask, first, more, limit } — {n}, {max}
 export function createWishRack(o) {
   const {
     T, parent, notify = () => {}, langIdx = 0, surfaceAt = () => 0, refreshShadow = () => {}, name = 'wishes', kind = 'wish',
-    x = 0, z = 0, ry = 0, cols = 12, rows = 3, width = 2.6, h0 = 1.05, dh = 0.42, fillRatio = 0.7, keep = 12, slots = null, frame = true,
+    x = 0, z = 0, ry = 0, cols = 12, rows = 3, width = 2.6, h0 = 1.05, dh = 0.42, fillRatio = 0.7, keep = 12, life = 0, slots = null, frame = true,
     key = 'psw-wish', perDay = 1, ask = null, txt = {}, onDone = null, seed = 21, muted = siteMuted, look = {},
   } = o;
-  const LK = { shape: 'ema', w: 0.15, h: 0.105, cord: 0.07, cordColor: 0xc23b2e, wood: 0x5a3a22, roof: 0x3c4640, art: null, mine: null, maxChars: 40, ...look };
+  const LK = { shape: 'ema', w: 0.15, h: 0.105, cord: 0.07, cordColor: 0xc23b2e, ribbon: 0, wood: 0x5a3a22, roof: 0x3c4640, art: null, mine: null, maxChars: 40, ...look };
   const L = langFn(langIdx), say = sayer(notify), rnd = rng(seed), day = daily(key), W = LK.w, H = LK.h;
   const group = new T.Group(); group.name = name; group.position.set(x, surfaceAt(x, z), z); group.rotation.y = ry; parent.add(group);
-  // 걸 자리: [x, y, z, 앞(1)/뒤(-1)]
-  const S = slots ? slots.map((s) => [s[0], s[1], s[2], s[3] || 1]) : [];
-  if (!slots) for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) for (const f of [1, -1]) S.push([-width / 2 + ((c + 0.5) * width) / cols, h0 + r * dh, f * 0.03, f]);
+  // 걸 자리: [x, y, z, 앞(1)/뒤(-1), 돌림(라디안, 둥근 난간 등)]
+  const S = slots ? slots.map((s) => [s[0], s[1], s[2], s[3] || 1, s[4] || 0]) : [];
+  if (!slots) for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) for (const f of [1, -1]) S.push([-width / 2 + ((c + 0.5) * width) / cols, h0 + r * dh, f * 0.03, f, 0]);
   // 틀 (코드): 기둥 2 · 가로대 · 작은 맞배지붕
   if (frame && !slots) {
     const wm = new T.MeshStandardMaterial({ color: LK.wood, roughness: 0.8 }), rm = new T.MeshStandardMaterial({ color: LK.roof, roughness: 0.7 }), topY = h0 + (rows - 1) * dh;
@@ -485,24 +489,33 @@ export function createWishRack(o) {
     add(new T.BoxGeometry(width + 0.62, 0.06, 0.06), wm, 0, topY + 0.72, 0);
   }
   // 판 모양: 앞면 그림(재질 0) + 뒷면 나무(재질 1, 얇아서 옆면 없음) + 끈(재질 2). 걸리는 곳 = y 0, 판 꼭대기 = -cord
-  const plaque = (() => {
+  const plaque = LK.geo ? LK.geo(T, LK) : (() => { // look.geo(T, LK): 다른 모양(예: 둥근 종이 등). 재질 묶음 0 그림 · 1 뒷면(나무) · 2 끈, 걸리는 곳 = y 0
     const sh = new T.Shape();
     if (LK.shape === 'ema') { sh.moveTo(-W / 2, -H); sh.lineTo(W / 2, -H); sh.lineTo(W / 2, -H * 0.28); sh.lineTo(0, 0); sh.lineTo(-W / 2, -H * 0.28); sh.closePath(); }
     else { sh.moveTo(-W / 2, -H); sh.lineTo(W / 2, -H); sh.lineTo(W / 2, 0); sh.lineTo(-W / 2, 0); sh.closePath(); }
     const f = new T.ShapeGeometry(sh), b = new T.ShapeGeometry(sh);
     for (const g of [f, b]) { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + W / 2) / W, (p.getY(i) + H) / H); g.translate(0, -LK.cord, 0); }
     f.translate(0, 0, 0.004); b.rotateY(Math.PI); b.translate(0, 0, -0.004);
-    const c = new T.BoxGeometry(0.006, LK.cord + H * 0.12, 0.006); c.translate(0, -(LK.cord + H * 0.12) / 2, 0);
+    const cl = LK.cord + H * 0.12, rw = LK.ribbon;
+    const c = !rw ? (() => { const g = new T.BoxGeometry(0.006, cl, 0.006); g.translate(0, -cl / 2, 0); return g; })() : (() => {
+      // 리본: 가로대에 매듭 → 카드까지 띠 하나 + 카드 양옆으로 늘어진 꼬리 둘(카드보다 조금 뒤)
+      const knot = new T.BoxGeometry(rw * 1.5, rw * 0.9, 0.016), strap = new T.BoxGeometry(rw * 0.8, cl, 0.003); strap.translate(0, -cl / 2, 0);
+      const tails = [-1, 1].map((s) => { const tl = (LK.cord + H + 0.12) * (s > 0 ? 0.84 : 1), g = new T.BoxGeometry(rw, tl, 0.003); g.translate(0, -tl / 2, 0); g.rotateZ(s * 0.07); g.translate(s * rw * 0.45, 0, -0.008); return g; });
+      return joinGroups(T, [knot, strap, ...tails]);
+    })();
     return joinGroups(T, [f, b, c]);
   })();
-  const cordMat = new T.MeshBasicMaterial({ color: LK.cordColor });
-  const PW = 256, PH = Math.round((256 * H) / W);
+  const cordMat = LK.ribbon ? new T.MeshStandardMaterial({ color: LK.cordColor, roughness: 0.6, emissive: LK.cordColor, emissiveIntensity: 0.05, side: T.DoubleSide }) : new T.MeshBasicMaterial({ color: LK.cordColor });
+  const fadeTo = new T.Color(0xe6dfcc);
+  const PW = LK.px || 256, PH = Math.round((PW * H) / W);
+  const glowOf = (map) => (LK.glow ? { emissive: LK.glow, emissiveMap: map, emissiveIntensity: LK.glowI ?? 1 } : {}); // look.glow: 종이 등처럼 스스로 빛나는 그림
   const defArt = (g, w, h, k) => { woodGrain(g, w, h, '#cfa36b', 3 + k); pawPrint(g, w / 2, h * 0.6, h * 0.32, k ? 'rgba(160,40,40,.75)' : 'rgba(70,45,30,.7)'); };
   const backTex = canvasTex(T, 128, Math.round((128 * H) / W), (g, w, h) => woodGrain(g, w, h, '#c79a60', 9));
   const backMat = new T.MeshStandardMaterial({ map: backTex, roughness: 0.85, side: T.FrontSide });
-  const artMats = [0, 1].map((k) => new T.MeshStandardMaterial({ map: canvasTex(T, PW, PH, (g, w, h) => { (LK.art || defArt)(g, w, h, k); if (LK.shape === 'ema') { g.fillStyle = '#3a2a1e'; g.beginPath(); g.arc(w / 2, h * 0.16, 5, 0, 6.283); g.fill(); } }), roughness: 0.85 }));
+  const artMats = [0, 1].map((k) => { const map = canvasTex(T, PW, PH, (g, w, h) => { (LK.art || defArt)(g, w, h, k); if (LK.shape === 'ema') { g.fillStyle = '#3a2a1e'; g.beginPath(); g.arc(w / 2, h * 0.16, 5, 0, 6.283); g.fill(); } }); return new T.MeshStandardMaterial({ map, roughness: 0.85, ...glowOf(map) }); });
   // 남들 판 (미리 걸린 것) + 내 판
-  const mineList = () => load(key + '-list', []).filter((r) => r && r.text != null).slice(-keep);
+  const alive = (r) => !life || Date.now() - r.t < life * 1000;
+  const mineList = () => load(key + '-list', []).filter((r) => r && r.text != null && alive(r)).slice(-keep);
   const order = S.map((s, i) => i).filter((i) => S[i][3] > 0).sort((a, b) => { const sa = S[a], sb = S[b], mid = h0 + Math.floor(rows / 2) * dh; return Math.abs(sa[1] - mid) - Math.abs(sb[1] - mid) || Math.abs(sa[0]) - Math.abs(sb[0]); });
   const mineSlots = order.slice(0, keep), taken = new Set(mineSlots);
   const fillIdx = S.map((s, i) => i).filter((i) => !taken.has(i) && rnd() < fillRatio);
@@ -519,14 +532,16 @@ export function createWishRack(o) {
   });
   function addMine(r, k) {
     const i = mineSlots[k]; if (i == null) return;
-    const mesh = new T.Mesh(plaque, [new T.MeshStandardMaterial({ map: mineTex(r), roughness: 0.85, emissive: 0x2a1a08, emissiveIntensity: 0.25 }), backMat, cordMat]);
+    const age = life ? Math.min(1, (Date.now() - r.t) / (life * 1000)) : 0, cm = age > 0.05 ? cordMat.clone() : cordMat; // 낡은 리본은 바램
+    if (cm !== cordMat) { cm.color.lerp(fadeTo, age * 0.7); if (cm.emissive) cm.emissive.copy(cm.color); }
+    const map = mineTex(r), mesh = new T.Mesh(plaque, [new T.MeshStandardMaterial({ map, roughness: 0.85, emissive: 0x2a1a08, emissiveIntensity: 0.25, ...glowOf(map) }), backMat, cm]);
     mesh.name = name + '-mine'; mesh.castShadow = true; group.add(mesh); own.push({ mesh, i });
   }
   mineList().forEach((r, k) => addMine(r, k));
   refreshShadow();
 
   const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), one = new T.Vector3(1, 1, 1);
-  const swing = (i, t) => q.setFromEuler(e.set(Math.sin(t * 1.7 + ph[i]) * 0.06, (S[i][3] > 0 ? 0 : Math.PI) + tilt[i] * 0.3, tilt[i] * 0.2 + Math.sin(t * 1.3 + ph[i]) * 0.03));
+  const swing = (i, t) => q.setFromEuler(e.set(Math.sin(t * 1.7 + ph[i]) * 0.06, (S[i][3] > 0 ? 0 : Math.PI) + S[i][4] + tilt[i] * 0.3, tilt[i] * 0.2 + Math.sin(t * 1.3 + ph[i]) * 0.03));
   function update(t) {
     for (const m of inst) { m.userData.ids.forEach((i, j) => { const s = S[i]; m.setMatrixAt(j, m4.compose(v.set(s[0], s[1], s[2]), swing(i, t), one)); }); m.instanceMatrix.needsUpdate = true; }
     for (const p of own) { const s = S[p.i]; p.mesh.position.set(s[0], s[1], s[2]); p.mesh.quaternion.copy(swing(p.i, t)); }
@@ -540,7 +555,7 @@ export function createWishRack(o) {
     if (!text) return true; // 취소 · 빈 글
     const n = day.add(), list = [...mineList(), { t: Date.now(), text }].slice(-keep);
     save(key + '-list', list);
-    for (const p of own) { group.remove(p.mesh); p.mesh.material[0].map.dispose(); p.mesh.material[0].dispose(); } own.length = 0;
+    for (const p of own) { group.remove(p.mesh); freeMine(p); } own.length = 0;
     list.forEach((r, k) => addMine(r, k)); update(performance.now() / 1000); refreshShadow(); sfx('clack', { muted });
     say(fill(pickLang(n === 1 ? txt.first : txt.more, li), { n, max: perDay }));
     if (onDone) onDone({ kind, n });
@@ -549,8 +564,9 @@ export function createWishRack(o) {
   return {
     group, update, mineCount: () => own.length,
     pickables: [{ mesh: group, kind, onPick }],
-    dispose() { parent.remove(group); for (const p of own) { p.mesh.material[0].map.dispose(); p.mesh.material[0].dispose(); } disposeTree(group); },
+    dispose() { parent.remove(group); for (const p of own) { group.remove(p.mesh); freeMine(p); } disposeTree(group); },
   };
+  function freeMine(p) { p.mesh.material[0].map.dispose(); p.mesh.material[0].dispose(); if (p.mesh.material[2] !== cordMat) p.mesh.material[2].dispose(); }
 }
 
 // =====================================================================
