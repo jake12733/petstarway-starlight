@@ -65,6 +65,7 @@ const T8_ON = true; // (2026-12-14) 사용자 요청: 본섭에도 공개 (인�
 // (2026-12-12 대표 제안 6-3) 실제 정부 건물 · 해외 명소 테마(테마4 백악관 · 테마5 중국 명소)는 공개 전 검토가 끝날 때까지 본섭에서 숨김.
 // 미리보기에서는 그대로 보임 · 본섭 점검은 주소에 ?review=1 · 검토가 끝나면 아래 값을 true 로 바꾸면 바로 공개됨
 const SENSITIVE_THEMES_APPROVED = true; // (2026-12-14) 사용자 요청으로 본섭 공개
+const LIVE_HOST = /(^|\.)petstarway\.com$/.test(location.hostname); // 본섭 주소: 미리보기용 테스트 결제 돌아오기(?lhpay · ?t4pay)는 본섭에서 쓰지 않음 (126단계 점검 C절)
 const T45_ON = SENSITIVE_THEMES_APPROVED || !/(^|\.)petstarway\.com$/.test(location.hostname) || /[?&]review=1\b/.test(location.search);
 const MODEL_URL = 'assets/theme2/lighthouse-v36.glb'; // v35: 핵심 공간만 모은 작은 섬 (정자 제거 · 꽃밭/잔디 띠 압축 · 섬 반경 55→41.3m); // v23: 발코니 2.2m · 계단 2.8m + 난간 이음 기둥
 const INTERIOR_URL = 'assets/theme2/interiors-v4.glb';
@@ -91,7 +92,7 @@ const SKY_URL = 'assets/theme2/sunset-sky-v2.jpg';
 const SEATS_URL = 'assets/theme2/lighthouse-seats-v3.json';
 // GitHub 프리뷰: 2층 테스트 결제가 끝난 자리 (결제 서버가 없어서 이 브라우저에만 저장)
 const LH_PAID_KEY = 'petstarway.lh.paidSeats.v1';
-const readPaidSeats = () => { try { const a = JSON.parse(localStorage.getItem(LH_PAID_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => x && /^LH-\d{2}-\d{3}$/.test(x.seat)) : []; } catch { return []; } };
+const readPaidSeats = () => { if (LIVE_HOST) return []; try { const a = JSON.parse(localStorage.getItem(LH_PAID_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => x && /^LH-\d{2}-\d{3}$/.test(x.seat)) : []; } catch { return []; } };
 const addPaidSeat = (rec) => { try { const a = readPaidSeats().filter((x) => x.seat !== rec.seat); a.push(rec); localStorage.setItem(LH_PAID_KEY, JSON.stringify(a)); } catch {} };
 const COLLISION_URL = 'assets/theme2/collision-v21.json';
 const HEIGHTMAP_URL = 'assets/theme2/heightmap-v2.json'; // 바깥 정원의 올라설 수 있는 면 높이 (정자 바닥·계단·받침 등, Blender s35b_heightmap.py) // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
@@ -1565,9 +1566,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     if (r) {
       let info = null; try { info = JSON.parse(sessionStorage.getItem('petstarway.lh.testpay')); } catch {}
       const seat = info?.seat || '';
-      const okPay = r === 'success' && q.get('amount') === '2900' && /^LH-\d{2}-\d{3}$/.test(seat) && (!info?.orderId || info.orderId === q.get('orderId'));
+      const okPay = !LIVE_HOST && r === 'success' && q.get('amount') === '2900' && /^LH-\d{2}-\d{3}$/.test(seat) && (!info?.orderId || info.orderId === q.get('orderId'));
       if (okPay) { addPaidSeat({ seat, name: info?.name || '', at: Date.now() }); try { sessionStorage.removeItem('petstarway.lh.testpay'); } catch {} }
-      setTimeout(() => notify(okPay
+      if (!LIVE_HOST) setTimeout(() => notify(okPay
         ? `💳 ${seat} 자리 등록이 완료됐어요. (테스트 결제 · 실제 출금 없음) 별빛 기능 › 등록 자리 확인에서 볼 수 있어요.`
         : r === 'success' ? '💳 결제 정보를 확인하지 못해 자리를 등록하지 않았어요. 다시 시도해 주세요.'
         : `💳 결제가 완료되지 않았어요${q.get('message') ? ' · ' + q.get('message') : ''}. 다시 시도해 주세요.`), 2500);
@@ -1769,7 +1770,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     if (usaDesk) return go();
     import('./theme4-desk.js?v=20261222x2').then((m) => { usaDesk = usaDesk || m.createUsaDesk({ usa: usaProxy, notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme4] desk', e); guide(); });
   }
-  if (/[?&]t4pay=/.test(location.search)) {
+  if (LIVE_HOST && /[?&]t4pay=/.test(location.search)) { const u = new URL(location.href); for (const k of ['t4pay', 'paymentKey', 'orderId', 'amount', 'paymentType', 'code', 'message']) u.searchParams.delete(k); history.replaceState(null, '', u.toString()); }
+  else if (/[?&]t4pay=/.test(location.search)) {
     // 2026-12-15: 휴대폰 결제창에서 취소하고 돌아와도 테마1 입구가 아니라 그 자리 앞 + 안내데스크(그 자리 선택)로 돌려보냄
     let pendSeat = ''; try { pendSeat = JSON.parse(sessionStorage.getItem('petstarway.t4.testpay') || 'null')?.seat || ''; } catch {}
     import('./theme8-desk.js?v=20261222x2').then((m8) => m8.finishIndiaPay(notify), () => undefined).then((s8) => {
