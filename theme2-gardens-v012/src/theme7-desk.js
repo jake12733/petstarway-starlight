@@ -5,7 +5,7 @@
 // 자리 번호: SG-벽-열-단 (예: SG-N-07-3). 키 = W 서쪽 정원 · N 북쪽 정원 · E 동쪽 정원 · S 입구 꽃잎길 · I 모퉁이 정원 4곳 (2026-12-14 배치 바꿈, 번호 체계는 그대로)
 import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222q1';
 import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261222q1'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222q1';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh2';
 
 // 2026-12-14 연꽃 만다라 배치: 연못에서 퍼지는 꽃잎 벽 8장 사이 정원 · 서/북/동 정원 끝 육각 별빛 등탑 (자리 번호는 예전 그대로)
 const WALLS = [

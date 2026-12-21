@@ -4,7 +4,7 @@
 // 결제는 테마4 안내데스크와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
 import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222q1';
 import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261222q1'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222q1';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh2';
 
 const FLOORS = [
   { n: 1, name: '1층 추모홀' },

@@ -20,7 +20,7 @@ import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20
 import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261222q1'; // 테마7 싱가포르 명소 정원 (2026-12-13)
 import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222q1'; // 테마8 인도 명소 정원 (2026-12-13)
 import { mountGardenHalls } from './garden-halls.js?v=20261222q1';
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222q1';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh2';
 import { createThemeMinimap } from './theme-minimap.js?v=20261222q1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
 import { createLighthouseExperiences, LH_EXP_MAP, lhExpBlocked } from './lighthouse-exp.js?v=20261222s1'; // (2026-12-22) 등대 섬 체험 3곳: 등대 점등 · 바람 전화 · 모래에 이름 쓰기 (U8A1)
 

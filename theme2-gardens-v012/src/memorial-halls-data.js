@@ -18,7 +18,7 @@ export const MEMORIAL_HALLS = {
     { k: 3, id: 'temple', ko: '천단 기년전', en: 'Temple of Heaven', door: [-27.61, -49.97, 0.0873] },
     { k: 4, id: 'terracotta', ko: '병마용', en: 'Terracotta Army', door: [-8.31, -7.66, -0.2618] },
     { k: 5, id: 'summer', ko: '이화원', en: 'Summer Palace', door: [6.76, -9.8, -0.1745] },
-    { k: 6, id: 'karst', ko: '계림 · 장가계', en: 'Guilin · Zhangjiajie', door: [17.14, -44.96, 0.6981] },
+    { k: 6, id: 'karst', ko: '계림 · 장가계', en: 'Guilin · Zhangjiajie', door: [29.5, -31.5, -1.5708] },
     { k: 7, id: 'bund', ko: '와이탄', en: 'The Bund', door: [19.61, -120.58, 0.3491] },
   ],
   // 일본: 1번 = 천수각(메인). 신사(도리이)에는 두지 않고 성 · 불교 사찰 쪽에 둠 (일본 반려동물 추모는 주로 절에서 함)
@@ -29,7 +29,7 @@ export const MEMORIAL_HALLS = {
     { k: 4, id: 'kinkaku', ko: '금각사', en: 'Kinkaku-ji', door: [-11, 17.5, -1.5708] },
     { k: 5, id: 'daibutsu', ko: '대불전', en: 'Great Buddha Hall', door: [18.74, -8.8, 0.1745] },
     { k: 6, id: 'onsen', ko: '대나무숲 · 온천', en: 'Bamboo Grove · Onsen', door: [0, -89.5, 0] },
-    { k: 7, id: 'entry', ko: '가미나리몬', en: 'Kaminarimon', door: [10.65, 96.04, -0.9599] },
+    { k: 7, id: 'entry', ko: '가미나리몬', en: 'Kaminarimon', door: [22.5, 95, -0.9599] },
   ],
   // 싱가포르: 1번 = 마리나 베이(메인). 사원 · 모스크 경내에는 두지 않음
   SG: [
@@ -39,17 +39,17 @@ export const MEMORIAL_HALLS = {
     { k: 4, id: 'museum', ko: '별빛 유산 박물관', en: 'Starlight Heritage Museum', door: [47.96, -69.34, -0.4363] },
     { k: 5, id: 'torii', ko: '대관람차', en: 'Singapore Flyer', door: [60.02, -49.4, -0.3491] },
     { k: 6, id: 'pagoda', ko: '슈퍼트리 숲', en: 'Supertree Grove', door: [42.43, 44.34, -0.6981] },
-    { k: 7, id: 'kinkaku', ko: '연꽃 미술관', en: 'Lotus Art Museum', door: [28.95, 1.05, -0.7854] },
+    { k: 7, id: 'kinkaku', ko: '연꽃 미술관', en: 'Lotus Art Museum', door: [26.3, 3.7, -0.7854] },
   ],
   // 궁궐(테마3): 마당이 좁아 전각마다 옆에 붙임. 1번 = 정전(메인)
   T3: [
     { k: 1, id: 'hall', ko: '정전', en: 'Throne Hall', door: [7.5, -21, 0] },
-    { k: 2, id: 'gate', ko: '대문', en: 'Main Gate', door: [-8.5, 24.5, 3.1416] },
+    { k: 2, id: 'gate', ko: '대문', en: 'Main Gate', door: [-8.5, 23.5, 3.1416] },
     { k: 3, id: 'west', ko: '서쪽 행각', en: 'West Corridor', door: [-19.5, -1, 1.5708] },
     { k: 4, id: 'east', ko: '동쪽 행각', en: 'East Corridor', door: [19.5, -1, -1.5708] },
     { k: 5, id: 'desk', ko: '안내데스크 전각', en: 'Guide Pavilion', door: [-26, -27.5, 0] },
     { k: 6, id: 'shop', ko: '추억 공방 전각', en: 'Memory Workshop Pavilion', door: [26, -27.5, 0] },
-    { k: 7, id: 'pond', ko: '연꽃 연못 정자', en: 'Lotus Pond Pavilion', door: [8.5, 24.5, 3.1416] },
+    { k: 7, id: 'pond', ko: '연꽃 연못 정자', en: 'Lotus Pond Pavilion', door: [8.5, 23.5, 3.1416] },
   ],
   // 미국(테마4): 1번 = 백악관(메인)
   PT: [
@@ -57,7 +57,7 @@ export const MEMORIAL_HALLS = {
     { k: 2, id: 'west', ko: '백악관 서관', en: 'White House West Wing', door: [-16.5, -6.5, 0] },
     { k: 3, id: 'bay', ko: '자유의 여신상 산책로', en: 'Statue of Liberty Promenade', door: [36.1, 3.94, 0.5236] },
     { k: 4, id: 'bridge', ko: '금문교 전망대', en: 'Golden Gate Lookout', door: [35.15, -4.22, 0.3491] },
-    { k: 5, id: 'pentagon', ko: '펜타곤 광장', en: 'Pentagon Plaza', door: [108.8, 55.5, -2.0944] },
+    { k: 5, id: 'pentagon', ko: '펜타곤 광장', en: 'Pentagon Plaza', door: [109.43, 52.4, -2.0944] },
     { k: 6, id: 'pentagon', ko: '펜타곤 남문', en: 'Pentagon South Gate', door: [111.04, 34.94, -0.6109] },
     { k: 7, id: 'pbridge', ko: '펜타곤 별빛 다리', en: 'Pentagon Starlight Bridge', door: [31.84, 36.5, 2.7053] },
   ],
@@ -65,11 +65,11 @@ export const MEMORIAL_HALLS = {
   // 테마2 등대 별빛 서고(섬): 등대 둘레 언덕 · 바닷가 사이사이 금빛 대문 7곳 (모두 등대를 바라봄). 섬 빈 땅(문 6m × 3.6m, 앞 6.4m 길) 검사로 고름. 안내데스크 · 공방 문 앞(나오는 자리)은 비움.
   LH: [
     { k: 1, id: 'north', ko: '등대 뒤 노을 언덕', en: 'Sunset Hill behind the Lighthouse', door: [15, -34, -0.2618] },
-    { k: 2, id: 'ferris', ko: '대관람차 곁', en: 'By the Ferris Wheel', door: [25, -12, -1.309] },
+    { k: 2, id: 'ferris', ko: '대관람차 곁', en: 'By the Ferris Wheel', door: [24.48, -13.93, -1.309] },
     { k: 3, id: 'east', ko: '동쪽 바닷가', en: 'East Seaside', door: [28, -1, -2.0944] },
     { k: 4, id: 'shop', ko: '추억 공방 쪽 정원', en: 'Workshop-side Garden', door: [15, 9, -1.8326] },
     { k: 5, id: 'desk', ko: '안내데스크 쪽 정원', en: 'Info Desk-side Garden', door: [-12, 12, 2.3562] },
-    { k: 6, id: 'west', ko: '서쪽 등대 정원', en: 'West Lighthouse Garden', door: [-17, 5, 1.309] },
+    { k: 6, id: 'west', ko: '서쪽 등대 정원', en: 'West Lighthouse Garden', door: [-27, -7.2, 1.3101] },
     { k: 7, id: 'nw', ko: '북서쪽 언덕', en: 'Northwest Hill', door: [-20, -20, 0.7854] },
   ],
   T2: [

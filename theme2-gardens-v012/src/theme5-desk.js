@@ -5,7 +5,7 @@
 // 자리 번호: CN-벽-열-단 (예: CN-N-07-3). 벽 = W 서 · N 북 · E 동 · S 남(문 양옆) · I 가운데 봉안장
 import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222q1';
 import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261222q1'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222q1';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh2';
 
 const WALLS = [
   { k: 'W', name: '서쪽 벽', bays: 3 },
