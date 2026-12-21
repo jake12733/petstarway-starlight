@@ -5,6 +5,7 @@ export const deployment=validateDeployment(await fetch(configURL,{cache:'no-stor
 export const config=Object.freeze(deployment.cognito||{});
 const transactionKey = 'petstarway.v012.oauth.transaction';
 const sessionKey = 'petstarway.v012.oauth.session';
+const refreshKey = 'petstarway.v012.oauth.refresh'; // 갱신 토큰: 이 탭(sessionStorage)에만, 탭 공유 localStorage에는 두지 않음
 const maxAge = 10 * 60 * 1000;
 const diagnosticKey='petstarway.v012.oauth.diagnostic';
 const oauthTypes=new Set(['upstream_invalid_client','upstream_invalid_grant','client_authentication_required','upstream_token_exchange_failed','upstream_jwks_failed','upstream_timeout','redirect_uri_mismatch','invalid_scope','userinfo_failed','required_attributes_missing','attribute_mapping','provider_configuration','provider_unavailable','provider_http_error','unclassified']);
@@ -105,6 +106,7 @@ export async function completeLogin(search, storage, request = fetch, now = Date
     profile: { sub: profile.sub, email: profile.email,
       provider:verifiedProvider(profile) } });
   storage.setItem(sessionKey, sessionPayload);
+  if(typeof token.refresh_token==='string'&&token.refresh_token)storage.setItem(refreshKey,token.refresh_token);else storage.removeItem(refreshKey);
   try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.setItem(sessionKey,sessionPayload);}catch{}
   recordLoginDiagnostic(storage,{stage:'session',status:'success',provider,code:'ok'});
   return safeReturnPath(transaction.returnTo);
@@ -119,17 +121,37 @@ export function readSession(storage, now = Date.now()) {
     }
     const session = JSON.parse(raw);
     if (session?.accessToken && Number.isFinite(session.expiresAt) && session.expiresAt > now) {const p=session.profile||{};session.profile={sub:p.sub,email:p.email,provider:p.provider};const clean=JSON.stringify(session);storage.setItem(sessionKey,clean);try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.setItem(sessionKey,clean);}catch{}return session;}
+    if (storage.getItem(refreshKey)) return null; // 만료돼도 갱신 토큰이 있으면 남겨 refreshSession이 새 출입증을 받게 한다
   } catch { /* Invalid session is discarded. */ }
   storage.removeItem(sessionKey);
   try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.removeItem(sessionKey);}catch{}
   return null;
 }
 
+// 자동 로그인 유지 (2026-12-21): 출입증(1시간)이 끝나기 2분 전, 또는 페이지를 열 때 이미 끝났으면 Cognito 갱신 토큰(5일)으로 새 출입증을 받는다.
+let refreshTimer=null;
+const scheduleRefresh=(storage,ms)=>{clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refreshSession(storage).catch(()=>{}),Math.max(0,ms-2*60*1000));};
+export async function refreshSession(storage, request = fetch, now = Date.now()) {
+ const rt=storage.getItem(refreshKey);let session;try{session=JSON.parse(storage.getItem(sessionKey));}catch{}
+ if(!rt||!Number.isFinite(session?.expiresAt))return readSession(storage,now);
+ if(session.expiresAt-now>3*60*1000){scheduleRefresh(storage,session.expiresAt-now);return readSession(storage,now);}
+ let r;try{r=await request(new URL('/oauth2/token',config.domain),{method:'POST',cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',client_id:config.clientId,refresh_token:rt}),signal:AbortSignal.timeout(10000)});}catch{scheduleRefresh(storage,150000);return readSession(storage,now);} // 네트워크 끊김: 지우지 않고 30초 뒤 다시
+ if(!r.ok){if(r.status===400||r.status===401){storage.removeItem(refreshKey);storage.removeItem(sessionKey);try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.removeItem(sessionKey);}catch{}return null;}scheduleRefresh(storage,150000);return readSession(storage,now);} // 400·401 = 갱신 토큰 만료·취소 → 다시 로그인 (진행 중인 로그인 거래는 남김), 5xx는 30초 뒤 다시
+ let t;try{t=await r.json();}catch{return readSession(storage,now);}
+ if(typeof t?.access_token!=='string'||!t.access_token||!Number.isFinite(t.expires_in)||t.expires_in<=0)return readSession(storage,now);
+ if(typeof t.refresh_token==='string'&&t.refresh_token)storage.setItem(refreshKey,t.refresh_token);
+ const next=JSON.stringify({...session,accessToken:t.access_token,expiresAt:now+t.expires_in*1000});
+ storage.setItem(sessionKey,next); // 다른 탭과 나누는 사본은 아래 readSession()이 씀
+ scheduleRefresh(storage,t.expires_in*1000);return readSession(storage,now);
+}
+
 export function clearSession(storage) {
   storage.removeItem(sessionKey);
+  storage.removeItem(refreshKey);
   storage.removeItem(transactionKey);
   try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.removeItem(sessionKey);}catch{}
 }
+if(deployment.mode==='cognito'&&typeof sessionStorage!=='undefined')await refreshSession(sessionStorage).catch(()=>null);
 // Cognito userInfo is fetched using the access token and tied to the API-verified sub.
 // Never infer identity/provider from an email address or a decoded unsigned JWT.
 export function verifiedProvider(profile){
