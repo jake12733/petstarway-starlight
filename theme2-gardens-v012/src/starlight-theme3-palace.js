@@ -6,6 +6,7 @@ import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261222x2'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관 · 칸 10,080개
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222x2';
 import { createThemeMinimap } from './theme-minimap.js?v=20261222m2'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
+import { createPalaceExperiences, PALACE_EXP_MAP, palaceExpBoxes } from './palace-exp.js?v=20261222u1'; // (2026-12-22) 추모관 사이사이 체험: 연꽃등 띄우기 · 까치밥 · 33번 종
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 
@@ -228,7 +229,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     for (const s of hallWalk.stairs) if (ly >= s.ly0 && ly <= s.ly1 && x >= s.x0 && x <= s.x0 + s.n * s.run) c.push(s.yb + (Math.min(s.n - 1, Math.floor((x - s.x0) / s.run)) + 1) * s.rise);
     let best = -Infinity; for (const v of c) if (v <= y + 0.5 && v > best) best = v; return best > -Infinity ? best : Math.min(...c);
   }
-  let MH = null, MINI = null; // 별빛 추모관 7곳 (memorial-halls.js) · 미니맵
+  let MH = null, MINI = null, PX = null, pxT0 = null; // 별빛 추모관 7곳 (memorial-halls.js) · 미니맵 · 체험 묶음 (palace-exp.js)
   function surfaceAt(x, z, y = player.y) { if (MH?.inHall) return MH.floorY; if (inside) return ROOM_Y; const hl = hallLevel(x, z, y); if (hl !== null) return hl; const w = walkAt(x, z); const s = baseSurface(x, z); return Number.isNaN(w) ? s : Math.max(s, w); }
   function baseSurface(x, z) {
     const B = P.bridge, I = P.isle; // 연못 돌다리(남쪽 기슭 z0 → 섬 z1) — 충돌 굽기 전 임시값
@@ -1683,6 +1684,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     walls(); gate(); corridor(-1); corridor(1); terraces(); hall(); for (const a of P.annex) annex(a);
     // 테마3은 담장 안만 씀: 마을(village) · 담장 밖 별당·사당(sideCourts) · 소나무 화단(island)은 빼고, 연못 · 게시판 · 안내데스크 · 추억 공방을 마당 안에 (2026-12-08)
     { const Wl = P.wall; addBox(-Wl.x - 0.45, -Wl.x + 0.45, Wl.zN, Wl.zS); addBox(Wl.x - 0.45, Wl.x + 0.45, Wl.zN, Wl.zS); addBox(-Wl.x, Wl.x, Wl.zN - 0.45, Wl.zN + 0.45); } // 담장 옆·뒤
+    for (const b of palaceExpBoxes()) addBox(...b); // (2026-12-22) 체험 충돌: 연꽃등 받침 · 등줄 기둥 · 감나무 돌 화단 · 종각 기단
     /* (2026-12-14 화단 실사화) 정전 뒤 화계 + 모은 화단 메시 만들기 */
     memorialBeds(); fbHwagye(); fbFinish(); courtPond(); courtBoards(); jangdokdae().catch((e) => console.warn('[theme3] jangdokdae', e)); facilitySigns(); try { annexFronts(); } catch (e) { console.warn('[theme3] annex fronts', e); } forestRing(); farRidges();
     for (const z of [28, 20, -12]) { lantern(-4.6, z); lantern(4.6, z); }
@@ -1694,7 +1696,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     selMarker = new T.Mesh(new T.BoxGeometry(0.08, P.niche.h - 0.02, P.niche.w - 0.02), new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.55, depthWrite: false })); selMarker.visible = false; P_().add(selMarker);
     // (2026-12-21) 추모 칸 1만 개: 명소 건물 7곳 입구에 금빛 대문 → 고급 실내 홀
     try { MH = createMemorialHalls({ T, scene, prefix: 'T3', halls: MEMORIAL_HALLS.T3, palette: 'palace', notify, langIdx: typeof langIdx === 'function' ? langIdx : () => 0 }); } catch (e) { console.warn('[theme3] halls', e); MH = null; }
-    try { MINI = createThemeMinimap({ bounds: null, title: '별빛 궁궐', halls: MEMORIAL_HALLS.T3, spots: PALACE_SPOTS.filter((q) => q.x != null && !q.fort), onGo: miniGo, aerial: { T, renderer, scene: () => scene }, isOn: () => active && !disposed && !MH?.inHall && !ov && !inside, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
+    try { MINI = createThemeMinimap({ bounds: null, title: '별빛 궁궐', halls: MEMORIAL_HALLS.T3, spots: PALACE_SPOTS.filter((q) => q.x != null && !q.fort), extras: PALACE_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[showLang()] || e.label[1], x: e.x, z: e.z, ry: e.ry })), onGo: miniGo, aerial: { T, renderer, scene: () => scene }, isOn: () => active && !disposed && !MH?.inHall && !ov && !inside, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     if (nickname) { playerTag = nameSprite(nickname); visitor.g.add(playerTag); } // (2026-12-15) 함수를 넘겨 언어를 바꾸면 이름표도 다시 그림
@@ -2872,6 +2874,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
         notify(`🏮 ${MH.label(fh.seat.id)} (${fh.seat.id}) · 빈 자리`); return true;
       }
     }
+    if (PX && !MH?.inHall) { const ph = raycaster.intersectObjects(PX.pickables.map((p) => p.mesh), true)[0]; if (ph && ph.distance < 14 && !pxWall(ph.point)) { const p = PX.pickables.find((q) => { for (let n = ph.object; n; n = n.parent) if (n === q.mesh) return true; return false; }); if (p) { p.onPick(ph); return true; } } } // (2026-12-22) 체험 3곳: 14m 안, 사이에 벽이 없을 때만
     const hit = raycaster.intersectObjects(nicheMeshes, false)[0];
     const fx = (boardFaces.length || facilityHits.length) ? raycaster.intersectObjects([...boardFaces, ...facilityHits], false)[0] : null; // 게시판 · 안내데스크 · 추억 공방
     if (fx && fx.distance < (fx.object.isSprite ? 160 : 45) && (!hit || fx.distance < hit.distance)) { if (fx.object.userData.boardId) onBoard(fx.object.userData.boardId); else facilityTap(fx.object.userData.facility); return true; }
@@ -3021,6 +3024,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     }
     visitor?.updatePose(player, input.yaw, dt, t, player.y, false);
     { const tp = MH?.update(player.x, player.z, dt, t); if (tp) hallJump(tp); } // 추모관 문 통과 → 안/밖 순간이동
+    pxTick(t, dt); // (2026-12-22) 체험 3곳
     if (inside) { const r = ROOMS[inside]; if (player.z - r.cz > r.D / 2 - 0.3 && Math.abs(player.x - r.cx) < 0.9) exitRoom(); else for (const k in roomStaff) if (k === inside) roomStaff[k].update(dt, 0, 0, t); }
     { // 카메라 (테마2와 같은 공식)
       const yaw = input.yaw, pitch = input.pitch;
@@ -3177,6 +3181,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   // 미니맵에서 고른 곳 앞으로: 명소 = goSpot · 추모관 = 금빛 문 4.5m 앞에서 문을 봄
   function miniGo(it) {
     if (disposed || !it) return;
+    if (it.type === 'extra') { pxGo(it); return; } // (2026-12-22) 체험 지점 앞으로
     if (it.type !== 'hall') { if (it.id) goSpot(it.id); return; }
     const [bx, bz, ry] = it.door; let x = bx + Math.sin(ry) * 4.5, z = bz + Math.cos(ry) * 4.5;
     for (const d of [4.5, 6, 3.5]) { const tx = bx + Math.sin(ry) * d, tz = bz + Math.cos(ry) * d; if (!blocked(tx, tz, surfaceAt(tx, tz))) { x = tx; z = tz; break; } }
@@ -3184,6 +3189,26 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     hallJump({ x, z, yaw: ry }); notify(`✨ ${it.ko} 별빛 추모관 금빛 문 앞이에요. 문으로 걸어 들어가세요.`);
   }
   function hallJump(tp) { if (!tp) return; player.x = tp.x; player.z = tp.z; player.y = tp.y ?? surfaceAt(tp.x, tp.z); camInit = false; setLook(tp.yaw, tp.pitch || 0); }
+  function pxTick(t, dt) { // (2026-12-22) 체험 3곳(palace-exp.js): 입장 4초 뒤 만듦(첫 화면을 늦추지 않게), 추모관 안에서는 멈춤
+    if (MH?.inHall) return; if (pxT0 === null) pxT0 = t;
+    if (!PX && t - pxT0 > 4) { try { PX = createPalaceExperiences({ T, parent: scene, blocked: (x, z) => blocked(x, z, surfaceAt(x, z)), surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx: showLang, assetBase: assetBase + 'theme3/models/', player: () => player, refreshShadow: () => { renderer.shadowMap.needsUpdate = true; }, onDone: pxDone }); } catch (e) { console.warn('[theme3] exp', e); PX = { update() {}, pickables: [], dispose() {} }; } }
+    PX?.update(t, dt);
+  }
+  function pxDone() { // 체험 하나를 마치면 가장 가까운 추모관 문 안내 (번호는 보이지 않음)
+    let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.T3) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
+    if (best && bd < 140) setTimeout(() => { if (!disposed) notify(showLang() ? `✨ ${best.en} Starlight Memorial Hall is ${Math.round(bd)} m away. Give your companion a place there.` : `✨ 가까운 ${best.ko} 별빛 추모관 금빛 문이 ${Math.round(bd)}m 거리에 있어요. 아이 자리를 마련해 보세요.`); }, 2600);
+  }
+  function pxGo(it) { // 미니맵 체험 아이콘: 체험 앞(ry 쪽 3~9m 중 안 막힌 곳)에서 체험을 봄
+    const ry = it.ry ?? 0; let x = it.x + Math.sin(ry) * 3, z = it.z + Math.cos(ry) * 3;
+    for (const d of [3, 5, 7, 9]) { const tx = it.x + Math.sin(ry) * d, tz = it.z + Math.cos(ry) * d; if (!blocked(tx, tz, surfaceAt(tx, tz))) { x = tx; z = tz; break; } }
+    deskView(null); if (inside) exitRoom(true); if (MH?.inHall) MH.leave();
+    hallJump({ x, z, yaw: ry }); notify(showLang() ? `✨ ${it.label}: tap it to take part.` : `✨ ${it.label} 앞이에요. 눌러서 함께해 보세요.`);
+  }
+  function pxWall(p) { // 사람과 체험 사이에 벽(눈높이 충돌 상자)이 있으면 true. 체험 자기 상자(맞은 곳 3m 안)는 뺌
+    const dx = p.x - player.x, dz = p.z - player.z, L = Math.hypot(dx, dz);
+    for (let s = 0.6; s < L - 3; s += 0.5) { const x = player.x + (dx * s) / L, z = player.z + (dz * s) / L; if (blocked(x, z, surfaceAt(x, z) + 1.6, true)) return true; }
+    return false;
+  }
   // 고른 자리 앞으로 순간이동 (칸을 바라보게)
   function goSeat(id) {
     if (HALL_RE.test(id)) { const s = MH?.stand(id); if (!s) return false; deskView(null); if (inside) exitRoom(true); selMarker && (selMarker.visible = false); hallJump(s); return true; } // 별빛 추모관 칸 앞으로
@@ -3202,6 +3227,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   let disposed = false;
   function dispose() {
     if (disposed) return; disposed = true; try { MH?.dispose(); } catch (e) { void e; } MH = null; try { MINI?.dispose(); } catch (e) { void e; } MINI = null;
+    try { PX?.dispose(); } catch (e) { void e; } PX = null; // (2026-12-22) 체험
     try { setActive(false); } catch (e) {}
     window.removeEventListener('petstarway-account-ready', onAcctReady);
     window.removeEventListener('petstarway-account-clear', onAcctClear);
