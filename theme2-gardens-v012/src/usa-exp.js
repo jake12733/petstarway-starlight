@@ -137,6 +137,16 @@ function codeFir(T) { // 키 1m 기준 전나무(상록수)
   [[0.36, 0.34, 0.3, 0x24452f], [0.3, 0.3, 0.48, 0x2a4f35], [0.23, 0.26, 0.64, 0x30593b], [0.15, 0.22, 0.79, 0x376443], [0.08, 0.18, 0.92, 0x3d6c4a]].forEach(([r, hh, y, c], k) => P.push(part(T, new T.ConeGeometry(r, hh, 10), c, M4(T, 0, y, 0, k * 0.35))));
   return merge(T, P);
 }
+function fairyLights(T, rnd) { // (2026-12-22) 꼬마전구: codeFir 층마다 아래 가장자리, 따뜻한 흰빛·금빛, 천천히 반짝임. 점 한 번 그리기, 점광원 없음
+  const P = [], B = [];
+  [[0.36, 0.34, 0.3], [0.3, 0.3, 0.48], [0.23, 0.26, 0.64], [0.15, 0.22, 0.79], [0.08, 0.18, 0.92]].forEach(([r, hh, y]) => {
+    for (let i = 0, n = Math.round(r * 60); i < n; i++) { const f = 0.08 + rnd() * 0.5, rr = r * (1 - f) * 1.04, a = rnd() * Math.PI * 2; P.push(Math.sin(a) * rr, y - hh / 2 + f * hh, Math.cos(a) * rr); B.push(rnd() < 0.3 ? [1, 0.74, 0.36] : [1, 0.88, 0.66], rnd() * 6.28, 1.1 + rnd() * 1.6); }
+  });
+  const g = new T.BufferGeometry(), col = new Float32Array(P.length); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
+  const points = noPick(new T.Points(g, new T.PointsMaterial({ size: 0.2, map: radialTex(T, '255,226,170'), vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending }))); points.name = 'us-ribbon-lights';
+  let last = -1; const tick = (t) => { if (t - last < 0.08) return; last = t; for (let i = 0; i < B.length; i += 3) { const k = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * B[i + 2] + B[i + 1])), c = B[i]; col[i] = c[0] * k; col[i + 1] = c[1] * k; col[i + 2] = c[2] * k; } g.attributes.color.needsUpdate = true; };
+  tick(0); return { points, tick };
+}
 function createRibbonTree(o) {
   const { T, x, z, ry, models = {} } = o;
   const R = 1.8, SIDES = 10, RAILS = [0.55, 0.85], PER = 4, AP = R * Math.cos(Math.PI / SIDES), SIDE = 2 * R * Math.sin(Math.PI / SIDES);
@@ -159,18 +169,19 @@ function createRibbonTree(o) {
   }
   P.push(part(T, new T.CylinderGeometry(1.5, 1.55, 0.08, 20), 0x4e3d2c, M4(T, 0, 0.04, 0)));
   const fence = new T.Mesh(merge(T, P), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })); fence.name = 'us-ribbon-fence'; fence.castShadow = fence.receiveShadow = true; G.add(fence);
-  const tree = new T.Mesh(codeFir(T), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true })); tree.scale.setScalar(5); tree.position.y = 0.06; tree.name = 'us-ribbon-tree'; tree.castShadow = tree.receiveShadow = true; G.add(tree);
+  const tree = new T.Mesh(codeFir(T), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true, emissive: 0x214a35, emissiveIntensity: 0.28 })); tree.scale.setScalar(5); tree.position.y = 0.06; tree.name = 'us-ribbon-tree'; tree.castShadow = tree.receiveShadow = true; G.add(tree);
+  const lights = fairyLights(T, rng(47)); tree.add(lights.points); // (2026-12-22) 밤에 검은 원뿔로 보여서(펫스타웨이 창 의견) 잎 자체 밝기 + 꼬마전구. 실사 모델로 바뀌면 나무와 같이 숨음
   const holder = new T.Group(); G.add(holder); swapModel(o, models.tree, holder, tree, 1);
   // 나무에 묶인 리본(장식, 누르기 없음): 6색이 바람에 살짝 흔들림
   const NR = 30, rnd = rng(31), RB = [];
   const ribGeo = (() => { const g = new T.BoxGeometry(0.03, 0.36, 0.003); g.translate(0, -0.18, 0); return g; })();
-  const rib = noPick(new T.InstancedMesh(ribGeo, new T.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1, side: T.DoubleSide }), NR)); rib.frustumCulled = false; rib.castShadow = false; G.add(rib);
+  const rib = noPick(new T.InstancedMesh(ribGeo, new T.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1, side: T.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.16 }), NR)); rib.frustumCulled = false; rib.castShadow = false; G.add(rib);
   for (let i = 0; i < NR; i++) { const y = 1.3 + rnd() * 1.6, rr = (0.36 - (y / 5 - 0.26) * 0.42) * 5 + 0.03, a = i * 2.39996; RB.push({ a, y, r: Math.max(0.35, rr), ph: rnd() * 6.28 }); rib.setColorAt(i, new T.Color(RIB[i % 6])); }
   rib.instanceColor.needsUpdate = true;
   const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), one = new T.Vector3(1, 1, 1);
   const pose = (t) => { RB.forEach((b, i) => { v.set(Math.sin(b.a) * b.r, b.y, Math.cos(b.a) * b.r); q.setFromEuler(e.set(Math.sin(t * 1.7 + b.ph) * 0.12, b.a, Math.sin(t * 1.3 + b.ph) * 0.08)); rib.setMatrixAt(i, m4.compose(v, q, one)); }); rib.instanceMatrix.needsUpdate = true; };
   pose(0);
-  return { group: G, mineCount: rack.mineCount, pickables: rack.pickables, update(t) { rack.update(t); pose(t); }, dispose() { holder.userData.gone = true; ribGeo.dispose(); rack.dispose(); } };
+  return { group: G, mineCount: rack.mineCount, pickables: rack.pickables, update(t) { rack.update(t); pose(t); lights.tick(t); }, dispose() { holder.userData.gone = true; ribGeo.dispose(); rack.dispose(); } };
 }
 
 // ---------- 3) 컨페티 소원 벽 ----------
