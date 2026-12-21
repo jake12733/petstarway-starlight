@@ -2,8 +2,8 @@
 // 정원 사이사이 금빛 대문 7곳 → 실내 추모관(1곳 1,440칸, 모두 10,080칸). 자리 번호 T2-M홀-벽면-칸-단 (예: T2-M01-05A-04-3).
 // app.js 는 이 파일이 주는 hooks 만 부름: ground · blocked · update · pick · camera · where · openDesk.
 import { createMemorialHalls, HALL_RE, hallSeatLabel } from './memorial-halls.js?v=20261222q1';
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh6';
-import { readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222mh6';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222hn1';
+import { readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222hn1';
 import { hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard } from './memorial-hall-desk.js?v=20261222q1';
 
 // 등대(테마2 섬)도 같은 다리를 씀: prefix 'LH' · palette 'lighthouse' · deskId · quickId · 문구만 바꿔 부름 (2026-12-21)
