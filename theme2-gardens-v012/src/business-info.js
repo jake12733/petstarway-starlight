@@ -14,5 +14,8 @@ export function appendBusinessInfo(parent){
  const section=document.createElement('section');section.className='mp-business';section.setAttribute('aria-label','사업자 정보');
  const h=document.createElement('h3');h.textContent='사업자 정보';section.append(h);
  const rows=[['상호명',businessInfo.name],['대표자명',businessInfo.representative],['사업자등록번호',businessInfo.registration],['통신판매업 신고번호',businessInfo.mailOrderNo],['사업장주소',businessInfo.address],['대표전화번호',businessInfo.phone],['이메일',businessInfo.email],['호스팅 서비스 제공자',businessInfo.hosting]].filter(([,value])=>value);
- const dl=document.createElement('dl');for(const [label,value]of rows){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;if(label==='이메일'){const a=document.createElement('a');a.href='mailto:'+value;a.textContent=value;dd.append(a);}else dd.textContent=value;dl.append(dt,dd);}section.append(dl);parent.append(section);
+ const dl=document.createElement('dl');for(const [label,value]of rows){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;if(label==='이메일'){const a=document.createElement('a');a.href='mailto:'+value;a.textContent=value;dd.append(a);}
+  // 2026-12-22 PG 심사 대비: 신고번호가 들어가면 공정위 통신판매 사업자정보 조회 링크를 함께 표시
+  else if(label==='통신판매업 신고번호'){const a=document.createElement('a');a.href='https://www.ftc.go.kr/bizCommPop.do?wrkr_no='+businessInfo.registration.replace(/\D/g,'');a.target='_blank';a.rel='noopener noreferrer';a.textContent='사업자정보 확인';dd.append(value,' ',a);}
+  else dd.textContent=value;dl.append(dt,dd);}section.append(dl);parent.append(section);
 }
