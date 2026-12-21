@@ -101,7 +101,7 @@ export async function completeLogin(search, storage, request = fetch, now = Date
   const verified=await call('session',deployment.apiBase+'/api/session',{cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+token.access_token}});
   if(!verified.ok)throw failed('session','http_error',verified.status);
   const server=await json('session',verified);if(!server||server.sub!==profile.sub)throw failed('session','subject_mismatch');if(server.contract!=='v006'||!server.capabilities?.includes('theme2-private-spaces'))throw failed('session','contract_mismatch');
-  const sessionPayload = JSON.stringify({ accessToken: token.access_token, expiresAt: now + token.expires_in * 1000,
+  const sessionPayload = JSON.stringify({ accessToken: token.access_token, expiresAt: now + token.expires_in * 1000, refreshToken: typeof token.refresh_token==='string'&&token.refresh_token?token.refresh_token:undefined,
     profile: { sub: profile.sub, email: profile.email,
       provider:verifiedProvider(profile) } });
   storage.setItem(sessionKey, sessionPayload);
@@ -119,10 +119,27 @@ export function readSession(storage, now = Date.now()) {
     }
     const session = JSON.parse(raw);
     if (session?.accessToken && Number.isFinite(session.expiresAt) && session.expiresAt > now) {const p=session.profile||{};session.profile={sub:p.sub,email:p.email,provider:p.provider};const clean=JSON.stringify(session);storage.setItem(sessionKey,clean);try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.setItem(sessionKey,clean);}catch{}return session;}
+    if (session?.refreshToken) return null; // 만료돼도 갱신 토큰은 남겨 refreshSession이 새 출입증을 받게 한다
   } catch { /* Invalid session is discarded. */ }
   storage.removeItem(sessionKey);
   try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.removeItem(sessionKey);}catch{}
   return null;
+}
+
+// 자동 로그인 유지 (2026-12-21): 출입증(1시간)이 끝나기 2분 전, 또는 페이지를 열 때 이미 끝났으면 Cognito 갱신 토큰(5일)으로 새 출입증을 받는다.
+let refreshTimer=null;
+const scheduleRefresh=(storage,ms)=>{clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refreshSession(storage).catch(()=>{}),Math.max(0,ms-2*60*1000));};
+export async function refreshSession(storage, request = fetch, now = Date.now()) {
+ let session;try{session=JSON.parse(storage.getItem(sessionKey)||(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage?localStorage.getItem(sessionKey):null));}catch{}
+ if(!session?.refreshToken||!Number.isFinite(session.expiresAt))return readSession(storage,now);
+ if(session.expiresAt-now>3*60*1000){scheduleRefresh(storage,session.expiresAt-now);return readSession(storage,now);}
+ let r;try{r=await request(new URL('/oauth2/token',config.domain),{method:'POST',cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',client_id:config.clientId,refresh_token:session.refreshToken}),signal:AbortSignal.timeout(10000)});}catch{return readSession(storage,now);} // 네트워크 끊김: 지우지 않고 다음에 다시
+ if(!r.ok){if(r.status===400||r.status===401){clearSession(storage);return null;}return readSession(storage,now);} // 400·401 = 갱신 토큰 만료·취소 → 다시 로그인
+ let t;try{t=await r.json();}catch{return readSession(storage,now);}
+ if(typeof t?.access_token!=='string'||!t.access_token||!Number.isFinite(t.expires_in)||t.expires_in<=0)return readSession(storage,now);
+ const next=JSON.stringify({...session,accessToken:t.access_token,expiresAt:now+t.expires_in*1000});
+ storage.setItem(sessionKey,next);try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.setItem(sessionKey,next);}catch{}
+ scheduleRefresh(storage,t.expires_in*1000);return readSession(storage,now);
 }
 
 export function clearSession(storage) {
@@ -130,6 +147,7 @@ export function clearSession(storage) {
   storage.removeItem(transactionKey);
   try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.removeItem(sessionKey);}catch{}
 }
+if(deployment.mode==='cognito'&&typeof sessionStorage!=='undefined')await refreshSession(sessionStorage).catch(()=>null);
 // Cognito userInfo is fetched using the access token and tied to the API-verified sub.
 // Never infer identity/provider from an email address or a decoded unsigned JWT.
 export function verifiedProvider(profile){
