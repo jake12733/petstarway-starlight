@@ -105,10 +105,10 @@ function tapper(kind, run) {
 const lastOf = (st) => st.list[st.list.length - 1] || null;
 
 // ---------- 1) 기념 액자 벽 (머라이언 공원) ----------
-const FW = { W: 3.7, H: 2.0, T: 0.2, PL: 0.22 }; // 벽 너비 · 처마 아래 높이 · 두께 · 받침 높이
+const FW = { W: 3.7, H: 1.42, T: 0.2, PL: 0.2 }; // 벽 너비 · 처마 아래 높이(눈높이보다 낮게: 벽 너머 머라이언 상이 가리지 않게) · 두께 · 받침 높이
 const FSLOT = [ // [x, y, w, h] 앞면 액자 자리: 위 줄 5 · 아래 줄 5
-  [-1.36, 1.55, 0.46, 0.4], [-0.68, 1.55, 0.44, 0.54], [0, 1.55, 0.56, 0.46], [0.68, 1.55, 0.44, 0.54], [1.36, 1.55, 0.46, 0.4],
-  [-1.36, 0.9, 0.44, 0.54], [-0.68, 0.9, 0.52, 0.42], [0, 0.9, 0.46, 0.56], [0.68, 0.9, 0.52, 0.42], [1.36, 0.9, 0.44, 0.54],
+  [-1.36, 1.08, 0.46, 0.36], [-0.68, 1.08, 0.38, 0.44], [0, 1.08, 0.52, 0.42], [0.68, 1.08, 0.38, 0.44], [1.36, 1.08, 0.46, 0.36],
+  [-1.36, 0.58, 0.38, 0.44], [-0.68, 0.58, 0.48, 0.38], [0, 0.58, 0.42, 0.44], [0.68, 0.58, 0.48, 0.38], [1.36, 0.58, 0.38, 0.44],
 ];
 const FMINE = [2, 7, 1, 3, 6, 8]; // 내 액자 자리 차례(가운데 · 눈높이부터). 일곱째부터는 가장 오래된 자리에
 const FSTY = [['#e3c473', '#8f6d2b'], ['#7a5634', '#3f2a19'], ['#f4efe4', '#b9b0a0'], ['#d2c3a3', '#7f6f54']]; // 금 · 호두 · 흰 · 샴페인 테
@@ -198,8 +198,8 @@ function createFrameWall(c) {
 }
 
 // ---------- 2) 종이배 선착장 (클락 키 강변) ----------
-const BB = { X: 3.4, Z: 1.7, H: 0.4, R: 0.16, WY: 0.32, L: 0.6, HH: 0.13 }; // 돌 물받이: 바깥 가로 · 세로 · 높이 · 테 두께 · 물 높이, 종이배 길이 · 뱃전 높이
-const BSLOT = [[-1.08, 0.3, 0.08], [-0.36, 0.3, -0.05], [0.36, 0.3, 0.1], [1.08, 0.3, -0.07], [-0.72, -0.32, 0.06], [0, -0.32, -0.09], [0.72, -0.32, 0.04]]; // [x, z, 돌림] 앞 줄(사람 쪽) 4 · 뒤 줄 3
+const BB = { X: 3.4, Z: 1.7, H: 0.4, R: 0.16, WY: 0.4, L: 0.6, HH: 0.13 }; // 돌 물받이: 바깥 가로 · 세로 · 높이 · 테 두께 · 물 높이(테와 거의 같게: 앞 널빤지가 뱃전 이름을 가리지 않게), 종이배 길이 · 뱃전 높이
+const BSLOT = [[-1.08, 0.2, 0.08], [-0.36, 0.2, -0.05], [0.36, 0.2, 0.1], [1.08, 0.2, -0.07], [-0.72, -0.36, 0.06], [0, -0.36, -0.09], [0.72, -0.36, 0.04]]; // [x, z, 돌림] 앞 줄(사람 쪽) 4 · 뒤 줄 3
 const BMINE = [1, 2, 0, 3, 5, 4, 6]; // 내 배 자리 차례(앞 줄 가운데부터): 일주일 = 최대 7척
 const PAPER = ['#fbf8f0', '#dcebf7', '#f8efc8', '#dcf1e4', '#e9e1f5', '#f5eee2']; // 흰 · 하늘 · 노랑 · 민트 · 연보라 · 크림(빨강 없음)
 const BA = { W: 512, H: 512, cw: 256, ch: 64 }; // 종이 그림(칸 2 × 8): 0~3 남들 배, 4~10 내 배
@@ -224,7 +224,7 @@ function boatCell(g, k, paper, name) {
   const [x, y, w, h] = bCell(k);
   g.fillStyle = paper; g.fillRect(x, y, w, h);
   g.strokeStyle = 'rgba(120,110,95,.16)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 36, y + h); g.lineTo(x + w / 2, y + 3); g.lineTo(x + w - 36, y + h); g.stroke(); // 접은 자국
-  if (name) { g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, name, w * 0.6, 34, 14); g.fillText(name, x + w / 2, y + h * 0.56); }
+  if (name) { g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, name, w * 0.6, 38, 14); g.fillText(name, x + w / 2, y + h * 0.56); }
   else pawPrint(g, x + w / 2, y + h * 0.56, 16, 'rgba(140,120,95,.32)');
 }
 function rippleTex(T) {
@@ -371,8 +371,8 @@ function createHelixMessage(c) {
 }
 
 // ---------- 4) 별 찾는 망원경 (센토사 · 케이블카) ----------
-const SC = { PY: 1.2, D: 64, LH: 2.2 }; // 망원경 회전축 높이, 별까지 거리, 하늘 이름표 높이(m)
-const LA = { W: 512, H: 512, ch: 64 }; // 하늘 이름표 그림(한 줄씩 8칸)
+const SC = { PY: 1.2, D: 64, LW: 9.6, LH: 4.8 }; // 망원경 회전축 높이, 별까지 거리, 내 별 그림(빛나는 별 + 이름) 가로 · 세로(m)
+const LA = { W: 512, H: 512, cw: 256, ch: 128, sy: 36 }; // 내 별 그림 칸(2 × 4): 위쪽 sy 에 빛나는 별, 아래에 이름
 const skyPos = (a, e, d = SC.D) => [Math.sin(a) * Math.cos(e) * d, SC.PY + Math.sin(e) * d, -Math.cos(a) * Math.cos(e) * d]; // a = 망원경 정면(-z)에서 옆으로, e = 올려본 각
 function createStarScope(c) {
   const { T, parent, s, say, L, ask, onDone } = c;
@@ -385,46 +385,37 @@ function createStarScope(c) {
   const tube = new T.Mesh(merge(T, [part(T, new T.CylinderGeometry(0.075, 0.09, 0.78, 18), NAVY, M4(T, 0, 0, -0.09, PI / 2)), part(T, new T.CylinderGeometry(0.095, 0.095, 0.05, 18), BRASS, M4(T, 0, 0, -0.47, PI / 2)),
     part(T, new T.CylinderGeometry(0.08, 0.08, 0.04, 18), BRASS, M4(T, 0, 0, 0.12, PI / 2)), part(T, new T.CylinderGeometry(0.03, 0.035, 0.14, 12), BRASS, M4(T, 0, 0, 0.36, PI / 2)), part(T, new T.CircleGeometry(0.078, 18), 0x15283a, M4(T, 0, 0, -0.496, 0, PI))]), std());
   tube.name = 'sg-lm-scope-tube'; piv.add(tube);
-  // 받침 앞 놋쇠 명패: 오늘(가장 최근) 별 이름을 먹색으로
-  const plTex = canvasTex(T, 256, 96, () => {}), plate = new T.Mesh(new T.PlaneGeometry(0.22, 0.0825), new T.MeshStandardMaterial({ map: plTex, roughness: 0.4, metalness: 0.3, emissive: 0xffffff, emissiveMap: plTex, emissiveIntensity: 0.25 }));
-  plate.position.set(0, 0.86, 0.088); plate.rotation.x = -0.12; plate.name = 'sg-lm-scope-plate'; G.add(plate);
-  const paintPlate = (nm) => { const g = plTex.image.getContext('2d'), w = 256, h = 96, gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#e2c27a'); gr.addColorStop(1, '#a9843c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(70,50,20,.6)'; g.lineWidth = 3; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = INK; star(g, 34, h / 2, 14);
-    if (nm) { g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, nm, w - 84, 34, 14); g.fillText(nm, w / 2 + 16, h / 2 + 2); } else pawPrint(g, w / 2 + 16, h / 2, 22, 'rgba(43,38,34,.55)');
-    plTex.needsUpdate = true; };
-  // 하늘: 장식 별(희미, 반짝임) + 내 별(밝음) + 내 별 이름표(흰빛) + 찾을 때 둘레 빛 고리
-  const starTex = radialTex(T, '255,255,255', 1, 0.42), rs = rng(53), AMB = [];
+  // 하늘: 장식 별(희미, 반짝임) 한 덩어리 + 내 별(빛나는 별 + 흰빛 이름) 한 덩어리 + 찾을 때 둘레 빛 고리. 그리기를 줄이려고 명패는 두지 않음(이름은 하늘과 알림에)
+  const rs = rng(53), AMB = [];
   for (let i = 0; i < 26; i++) AMB.push(skyPos((rs() - 0.5) * 1.2, 0.32 + rs() * 0.46, SC.D * (1 + rs() * 0.15)));
   const ac = new Float32Array(AMB.length * 3), ag = new T.BufferGeometry(); ag.setAttribute('position', new T.Float32BufferAttribute(AMB.flat(), 3)); ag.setAttribute('color', new T.BufferAttribute(ac, 3));
-  const sky = (geo, size) => { const p = noPick(new T.Points(geo, new T.PointsMaterial({ size, map: starTex, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }))); p.frustumCulled = false; G.add(p); return p; };
-  sky(ag, 1.3);
-  const og = new T.BufferGeometry(), own = sky(og, 3.2);
+  const amb = noPick(new T.Points(ag, new T.PointsMaterial({ size: 1.3, map: radialTex(T, '255,255,255', 1, 0.42), vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })));
+  amb.frustumCulled = false; G.add(amb);
   const ltex = canvasTex(T, LA.W, LA.H, () => {}), labels = noPick(new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ map: ltex, transparent: true, depthWrite: false, fog: false })));
   labels.frustumCulled = false; G.add(labels);
   const ringM = new T.MeshBasicMaterial({ color: 0xfff1c9, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false, side: T.DoubleSide });
   const ring = noPick(new T.Mesh(new T.RingGeometry(1.5, 1.85, 48), ringM)); ring.visible = false; G.add(ring);
   const rec = record('psw-t7-lm-scope', 7), day = daily('psw-t7-lm-scope-day'), EYE = new T.Vector3(0, SC.PY + 0.4, 2.5);
-  function build() {
-    const list = rec.st.list, g = ltex.image.getContext('2d'), pos = [], col = [], Q = [], up = new T.Vector3(0, 1, 0);
-    g.clearRect(0, 0, LA.W, LA.H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(255,220,160,.9)'; g.shadowBlur = 12; g.fillStyle = '#fff4dc'; // 밤하늘 이름은 흰빛(먹색은 하늘에서 안 보임, 빨강 없음)
-    list.forEach((r, i) => {
-      const p = skyPos(r.a, r.e); pos.push(...p); col.push(1, 0.95, 0.82);
-      fitText(g, r.name, LA.W - 40, 44, 18); g.fillText(r.name, LA.W / 2, i * LA.ch + LA.ch / 2 + 2);
-      const cpos = new T.Vector3(p[0], p[1] - 2.6, p[2]), n = EYE.clone().sub(cpos).normalize(), rr = new T.Vector3().crossVectors(up, n).normalize(), uu = new T.Vector3().crossVectors(n, rr);
-      Q.push({ c: cpos.toArray(), r: rr.toArray(), u: uu.toArray(), w: SC.LH * (LA.W / LA.ch), h: SC.LH, uv: cellUV(LA.W, LA.H, [0, i * LA.ch, LA.W, LA.ch]) });
+  function build() { // 칸 하나 = 빛나는 별(위) + 이름(아래). 별이 그 자리에 오게 그림 가운데를 lift 만큼 내림, 그림은 망원경 앞 사람 쪽을 봄
+    const g = ltex.image.getContext('2d'), Q = [], up = new T.Vector3(0, 1, 0), lift = (0.5 - LA.sy / LA.ch) * SC.LH;
+    g.clearRect(0, 0, LA.W, LA.H); g.textAlign = 'center'; g.textBaseline = 'middle';
+    rec.st.list.forEach((r, i) => {
+      const x = (i % 2) * LA.cw, y = Math.floor(i / 2) * LA.ch, cx = x + LA.cw / 2, cy = y + LA.sy, halo = g.createRadialGradient(cx, cy, 0, cx, cy, 34);
+      halo.addColorStop(0, 'rgba(255,248,226,.95)'); halo.addColorStop(0.3, 'rgba(255,228,176,.45)'); halo.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = halo; g.fillRect(cx - 36, cy - 36, 72, 72);
+      g.fillStyle = '#fffaf0'; star(g, cx, cy, 13);
+      g.shadowColor = 'rgba(255,220,160,.9)'; g.shadowBlur = 10; g.fillStyle = '#fff4dc'; fitText(g, r.name, LA.cw - 24, 40, 16); g.fillText(r.name, cx, y + 98); g.shadowBlur = 0; // 밤하늘 이름은 흰빛(먹색은 하늘에서 안 보임, 빨강 없음)
+      const p = new T.Vector3(...skyPos(r.a, r.e)), n = EYE.clone().sub(p).normalize(), rr = new T.Vector3().crossVectors(up, n).normalize(), uu = new T.Vector3().crossVectors(n, rr);
+      Q.push({ c: p.addScaledVector(uu, -lift).toArray(), r: rr.toArray(), u: uu.toArray(), w: SC.LW, h: SC.LH, uv: cellUV(LA.W, LA.H, [x, y, LA.cw, LA.ch]) });
     });
-    g.shadowBlur = 0; ltex.needsUpdate = true;
-    og.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); og.setAttribute('color', new T.Float32BufferAttribute(col, 3)); og.computeBoundingSphere();
-    labels.geometry.dispose(); labels.geometry = Q.length ? quads(T, Q) : new T.BufferGeometry();
-    const last = lastOf(rec.st); paintPlate(last ? last.name : '');
+    ltex.needsUpdate = true; labels.geometry.dispose(); labels.geometry = Q.length ? quads(T, Q) : new T.BufferGeometry();
   }
   build();
   let aim = { y: 0, x: 0.21 }, ringT = -1, ringAt = null, clock = 0, twT = -1;
   const look = (r) => { if (!r) return; aim = { y: -r.a, x: r.e }; ringAt = r; ringT = clock; }; // 망원경이 별을 가리키고 별 둘레에 빛 고리
   const last0 = lastOf(rec.st); if (last0) { aim = { y: -last0.a, x: last0.e }; piv.rotation.set(aim.x, aim.y, 0); } else piv.rotation.set(aim.x, 0, 0);
-  function newStar(seed) { // 다른 내 별 · 이름표와 겹치지 않는 자리(센토사 쪽 하늘, 20~40도 위)
+  function newStar(seed) { // 다른 내 별 · 이름표와 겹치지 않는 자리(센토사 쪽 하늘, 앞에서 조금 오른쪽 · 23~41도 위: 왼쪽은 야자수 잎이 가림)
     const r = rng(seed), list = rec.st.list; let best = null;
-    for (let k = 0; k < 30; k++) { const a = (r() - 0.5) * 1.0, e = 0.34 + r() * 0.36; best = { a, e }; if (list.every((q) => Math.abs(q.a - a) > 0.2 || Math.abs(q.e - e) > 0.09)) break; }
+    for (let k = 0; k < 30; k++) { const a = 0.12 + r() * 0.48, e = 0.4 + r() * 0.32; best = { a, e }; if (list.every((q) => Math.abs(q.a - a) > 0.2 || Math.abs(q.e - e) > 0.09)) break; }
     return best;
   }
   const onPick = tapper('scope', async () => {
