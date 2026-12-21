@@ -62,7 +62,7 @@ export function mountMyPage({login,register,visit,editPhoto,readLetters,toys,pau
     const seats=await client.mine();let seatCap=null;try{seatCap=await api('/api/seat-payments/capabilities');}catch{}if(mark!==epoch)return;
     for(const item of seats){if(item.serviceTerms?.version!=='single-seat-month-toy-364-v1')continue;const box=node('div',undefined,'mp-item');box.append(node('strong',item.name),node('p','이용 종료: '+new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',dateStyle:'short',timeStyle:'short'}).format(new Date(item.accessEndsAt))+' (KST)'));const renew=action(box,'1개월 직접 재결제 · 2,900원',()=>startSeatRenewal(client,item));renew.disabled=seatCap?.enabled!==true;body.append(box);}
     renderToyProductCopy(body);
-    try{const cap=await api('/api/shop/payments/capabilities');if(mark!==epoch)return;body.append(node('p',toyCheckoutStatus(cap)));}catch{if(mark!==epoch)return;body.append(node('p','장난감 결제 연결 상태를 확인하지 못했어요. 잠시 후 다시 확인해주세요.','mp-error'));}
+    try{const cap=await api('/api/shop/payments/capabilities');if(mark!==epoch)return;body.append(node('p',toyCheckoutStatus(cap)));}catch{if(mark!==epoch)return;body.append(node('p',toyCheckoutStatus(null)));} // (2026-12-22) 본섭 API 에 이 경로가 아직 없어(404·CORS) 빨간 '확인하지 못했어요' 대신 '현재 장난감 결제를 이용할 수 없어요.' (126단계 점검 ⑤)
     body.append(node('p','결제 내역 목록 조회는 연결 준비 중입니다. 기존 주문 기록이 삭제된 것은 아닙니다.','mp-empty'));
     const policy=node('a','환불·해지 및 제작 정책');policy.href='./refund/index.html';policy.target='_blank';policy.rel='noopener noreferrer';body.append(policy);
     try{const period=await readLaunchAccess(client);if(mark===epoch)body.append(node('p',launchPeriodText(period)));}catch{if(mark===epoch)body.append(node('p','출시 일정 확인 중'));}
