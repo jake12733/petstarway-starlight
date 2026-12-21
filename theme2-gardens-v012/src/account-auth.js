@@ -105,7 +105,7 @@ export async function completeLogin(search, storage, request = fetch, now = Date
     profile: { sub: profile.sub, email: profile.email,
       provider:verifiedProvider(profile) } });
   storage.setItem(sessionKey, sessionPayload);
-  try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.setItem(sessionKey,sessionPayload);}catch{}
+  try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.setItem(sessionKey,forShared(sessionPayload));}catch{}
   recordLoginDiagnostic(storage,{stage:'session',status:'success',provider,code:'ok'});
   return safeReturnPath(transaction.returnTo);
 }
@@ -118,7 +118,7 @@ export function readSession(storage, now = Date.now()) {
       if (raw) storage.setItem(sessionKey, raw);
     }
     const session = JSON.parse(raw);
-    if (session?.accessToken && Number.isFinite(session.expiresAt) && session.expiresAt > now) {const p=session.profile||{};session.profile={sub:p.sub,email:p.email,provider:p.provider};const clean=JSON.stringify(session);storage.setItem(sessionKey,clean);try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.setItem(sessionKey,clean);}catch{}return session;}
+    if (session?.accessToken && Number.isFinite(session.expiresAt) && session.expiresAt > now) {const p=session.profile||{};session.profile={sub:p.sub,email:p.email,provider:p.provider};const clean=JSON.stringify(session);storage.setItem(sessionKey,clean);try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.setItem(sessionKey,forShared(clean));}catch{}return session;}
     if (session?.refreshToken) return null; // 만료돼도 갱신 토큰은 남겨 refreshSession이 새 출입증을 받게 한다
   } catch { /* Invalid session is discarded. */ }
   storage.removeItem(sessionKey);
@@ -128,6 +128,8 @@ export function readSession(storage, now = Date.now()) {
 
 // 자동 로그인 유지 (2026-12-21): 출입증(1시간)이 끝나기 2분 전, 또는 페이지를 열 때 이미 끝났으면 Cognito 갱신 토큰(5일)으로 새 출입증을 받는다.
 let refreshTimer=null;
+// 갱신 토큰은 이 탭(sessionStorage, 탭을 닫으면 사라짐)에만 둔다. 탭끼리 공유하는 localStorage 사본에는 넣지 않는다 (CodeQL js/clear-text-storage).
+function forShared(raw){try{const s=JSON.parse(raw);delete s.refreshToken;return JSON.stringify(s);}catch{return raw;}}
 const scheduleRefresh=(storage,ms)=>{clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refreshSession(storage).catch(()=>{}),Math.max(0,ms-2*60*1000));};
 export async function refreshSession(storage, request = fetch, now = Date.now()) {
  let session;try{session=JSON.parse(storage.getItem(sessionKey)||(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage?localStorage.getItem(sessionKey):null));}catch{}
@@ -138,7 +140,7 @@ export async function refreshSession(storage, request = fetch, now = Date.now())
  let t;try{t=await r.json();}catch{return readSession(storage,now);}
  if(typeof t?.access_token!=='string'||!t.access_token||!Number.isFinite(t.expires_in)||t.expires_in<=0)return readSession(storage,now);
  const next=JSON.stringify({...session,accessToken:t.access_token,expiresAt:now+t.expires_in*1000,refreshToken:typeof t.refresh_token==='string'&&t.refresh_token?t.refresh_token:session.refreshToken});
- storage.setItem(sessionKey,next);try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.setItem(sessionKey,next);}catch{}
+ storage.setItem(sessionKey,next);try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.setItem(sessionKey,forShared(next));}catch{}
  scheduleRefresh(storage,t.expires_in*1000);return readSession(storage,now);
 }
 
