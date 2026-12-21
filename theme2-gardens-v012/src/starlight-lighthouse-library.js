@@ -525,6 +525,23 @@ if (uHoleOn > 0.5) {
   let ind = null, inOn = false; // 테마8 인도 명소 정원 (엘리베이터 테마8, 2026-12-13)
   let japan = null, japanOn = false; // 테마6 일본 명소 성곽 (엘리베이터 6F, 2026-12-11)
   let GH = null; // 등대 섬 별빛 추모관 7곳 (build 때 만듦)
+  // 선착순 채널 (2026-12-21): 지금 테마의 자리 접두로 서버 채널에 들어감 (1,000명 단위). 서버 경로가 없으면 offline → 표시 안 함. 자리 번호·판매는 채널과 상관없음.
+  {
+    const PFX = { 1: 'T2', 2: 'LH', 3: 'T3', 4: 'PT', 5: 'CN', 6: 'JP', 7: 'SG', 8: 'IN' }, chans = {};
+    const badge = document.createElement('div'); badge.id = 'pswChannel'; badge.setAttribute('aria-live', 'polite');
+    badge.style.cssText = 'position:fixed;top:18px;right:232px;z-index:41;display:none;padding:6px 12px;border-radius:999px;background:rgba(20,24,48,.72);color:#ffe9b0;font:700 12px system-ui;border:1px solid rgba(232,200,120,.5);pointer-events:none';
+    if (innerWidth < 760) Object.assign(badge.style, { top: '58px', right: '12px' }); // 폰: 사업자 정보 · 마이페이지 버튼 아래
+    document.body.append(badge);
+    let curP = null;
+    const show = (s) => { if (s.prefix !== curP) return; badge.style.display = s.offline ? 'none' : 'block'; badge.textContent = `채널 ${s.channel}` + (s.size != null ? ` · ${Number(s.size).toLocaleString()}/${Number(s.capacity).toLocaleString()}명` : ''); };
+    setInterval(() => {
+      const th = inOn ? 8 : sgOn ? 7 : japanOn ? 6 : chinaOn ? 5 : usaOn ? 4 : palaceOn ? 3 : active ? 2 : 1, p = PFX[th];
+      if (p === curP) return;
+      if (curP) chans[curP]?.stop();
+      curP = p; badge.style.display = 'none';
+      import('./theme-channel.js?v=20261221ch1').then(({ createThemeChannel }) => { if (curP !== p) return; (chans[p] ??= createThemeChannel({ prefix: p, onChange: show })).start(); }).catch((e) => console.warn('[channel]', e));
+    }, 1000);
+  }
    // 테마4 백악관 광장 (엘리베이터 4F, 2026-12-09) // 테마3 궁궐 마당 (엘리베이터 3F)
   const boardFaces = [];
   const buildingHits = [];
@@ -1743,7 +1760,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   }
   // 휴대폰 결제창에서 돌아오면 페이지가 새로 열려 테마1 입구에서 시작함 → 결제한 자리의 테마로 다시 데려가서 그 자리 앞에 세움
   function backToSeatTheme(seat, retry = false) {
-    const t = seat.startsWith('IN-') ? [rideIn, () => inOn, () => getIn(), openInDesk] : seat.startsWith('SG-') ? [rideSg, () => sgOn, () => getSg(), openSgDesk] : seat.startsWith('JP-') ? [rideJapan, () => japanOn, () => getJapan(), openJapanDesk] : seat.startsWith('CN-') ? [rideChina, () => chinaOn, () => getChina(), openChinaDesk] : seat.startsWith('PT-') ? [rideUsa, () => usaOn, () => getUsa(), openUsaDesk] : seat.startsWith('T3-') ? [ridePalace, () => palaceOn, () => getPalace(), openPalaceDesk] : null;
+    const t = seat.startsWith('IN-') ? [rideIn, () => inOn, () => getIn(), openInDesk] : seat.startsWith('SG-') ? [rideSg, () => sgOn, () => getSg(), openSgDesk] : seat.startsWith('JP-') ? [rideJapan, () => japanOn, () => getJapan(), openJapanDesk] : seat.startsWith('CN-') ? [rideChina, () => chinaOn, () => getChina(), openChinaDesk] : seat.startsWith('PT-') ? [rideUsa, () => usaOn, () => getUsa(), openUsaDesk] : seat.startsWith('T3-') ? [ridePalace, () => palaceOn, () => getPalace(), openPalaceDesk] : seat.startsWith('LH-M') ? [() => rideElevator(true), () => active && !(palaceOn || usaOn || chinaOn || japanOn || sgOn || inOn) && !!GH, () => ({ goSeat: (id) => GH?.goSeat(id) }), (id) => GH?.openSeat(id)] : null; // LH-M: 등대 섬 별빛 추모관 (2026-12-21)
     if (!t) return;
     tpWait(() => document.body.classList.contains('scene-ready') && !evBusy, () => {
       if (!t[1]() || inSunsetHill()) t[0](); // 이미 그 테마면 엘리베이터 없이 자리로만
