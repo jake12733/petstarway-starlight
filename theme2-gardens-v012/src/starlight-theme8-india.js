@@ -11,7 +11,7 @@ import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
 import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261222q1'; // (2026-12-21) 하이라이트 명소 7곳 안 별빛 추모관 · 칸 10,080개
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh2';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh3';
 import { createCowHerd } from './india-cows.js?v=20261222q1'; // (2026-12-21) 추모관 사이사이 체험: 차르바그 소 무리
 import { createThemeMinimap } from './theme-minimap.js?v=20261222q1'; // (2026-12-21) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험 지점
 import { createPrayerSpace } from './india-puja.js?v=20261222x1'; // 기도 공간 만다파 (종 · 디야 108 · 정각 아르티)
@@ -8583,7 +8583,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     obs(x0, x1 + 1.2, z0, z1 + 1.2, H + 12);
     sign('agra', -86.5, -94.4, -0.6, { y: 1.9 });
     infoBox('agra', (x0 + x1) / 2, 8, (z0 + z1) / 2, x1 - x0, 18, z1 - z0);
-    for (const x of [-84, -78]) ROUND.push([x, -104, 1.1, 'neem']);
+    for (const [x, z] of [[-73, -113], [-70, -104]]) ROUND.push([x, z, 1.1, 'neem']);
   }
 
   // ---- 황금 사원 (서쪽): 네모 연못 · 가운데 금빛 2층 사원 · 서쪽 둑길 · 흰 대리석 둘레길과 회랑 ----

@@ -9,7 +9,7 @@
 // 걷기 · 카메라 · 봉안당 실내 · 안내데스크 지도 보기 · 자리 이동은 테마5와 같은 방식.
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261222q1'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관 · 칸 10,080개
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh2';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh3';
 import { createJapanExperiences, JAPAN_EXP_SPOTS, JAPAN_EXP_MAP } from './japan-exp.js?v=20261222s1';
 import { createJapanShoreExperience, JP_SHORE_EXP_MAP, jpShoreBlocks } from './japan-shore-exp.js?v=20261222k1'; // (2026-12-22) 바닷가 · 바다 위 도리이 명소 체험: 이름 조개 선반
 import { createThemeMinimap } from './theme-minimap.js?v=20261222q1'; // (2026-12-21) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험 // (2026-12-21) 추모관 사이사이 체험: 사슴 센베이 · 범종 · 도로 나가시 · 에마

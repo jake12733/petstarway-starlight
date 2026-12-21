@@ -58,7 +58,7 @@ export const MEMORIAL_HALLS = {
     { k: 3, id: 'bay', ko: '자유의 여신상 산책로', en: 'Statue of Liberty Promenade', door: [36.1, 3.94, 0.5236] },
     { k: 4, id: 'bridge', ko: '금문교 전망대', en: 'Golden Gate Lookout', door: [35.15, -4.22, 0.3491] },
     { k: 5, id: 'pentagon', ko: '펜타곤 광장', en: 'Pentagon Plaza', door: [109.43, 52.4, -2.0944] },
-    { k: 6, id: 'pentagon', ko: '펜타곤 남문', en: 'Pentagon South Gate', door: [111.04, 34.94, -0.6109] },
+    { k: 6, id: 'pentagon', ko: '펜타곤 남문', en: 'Pentagon South Gate', door: [109.6, 37.0, -0.6109] },
     { k: 7, id: 'pbridge', ko: '펜타곤 별빛 다리', en: 'Pentagon Starlight Bridge', door: [31.84, 36.5, 2.7053] },
   ],
   // 별빛 숲(테마2 정원): 1번 = 별빛 벚나무 정자(메인). 정원 10곳 사이 빈 땅에 금빛 대문(앞면이 가운데 벚나무 쪽)

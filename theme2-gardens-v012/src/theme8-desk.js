@@ -3,9 +3,9 @@
 // 오른쪽(모바일은 아래) 패널에서 벽 → 구역 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마3·4와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
 // 자리 번호: IN-벽-열-단 (예: IN-N-07-3). 키 = W 서쪽 정원 · N 북쪽 정원 · E 동쪽 정원 · S 입구 꽃잎길 · I 모퉁이 정원 4곳 (2026-12-14 배치 바꿈, 번호 체계는 그대로)
-import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222q1';
+import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222mh3';
 import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261222q1'; // (2026-12-21) 별빛 추모관 7곳
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh2';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh3';
 
 // 테마8 자리 (IN-벽-열-단). theme4-desk.js 의 SEAT_RE 에 IN- 가 없어서(수정 금지) 공용 목록에서 빠지므로, 테마8 전용 키에도 따로 적어 둠
 export const IN_SEAT_RE = /^IN-(?:[WNESI]-\d{2}-[1-5]|M0[1-7]-(?:0[1-9]|1[0-2])[AB]-(?:0[1-9]|10)-[1-6])$/; // 2026-12-21: 별빛 추모관 IN-M홀-벽면-칸-단
