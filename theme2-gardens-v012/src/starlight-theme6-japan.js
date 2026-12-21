@@ -10,6 +10,7 @@
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261221mh2'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관 · 칸 10,080개
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261221mh2';
+import { createJapanExperiences, JAPAN_EXP_SPOTS } from './japan-exp.js?v=20261221x1'; // (2026-12-21) 추모관 사이사이 체험: 사슴 센베이 · 범종 · 도로 나가시 · 에마
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
@@ -131,6 +132,7 @@ export function createJapanCastle({ T, renderer, canvas: cv, notify = () => {}, 
   const jpUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme6/${f}?v=2`;
   const pickables = [];
   let MH = null; // 별빛 추모관 7곳 (memorial-halls.js)
+  let JX = null, jxDraco = null; // 체험 묶음 (japan-exp.js) · 실사 모델 Draco
   const rnd = (() => { let s = 20261211; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const LANG_REDRAW = [];
 
@@ -2591,7 +2593,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     NOTREE.push([cx - w / 2 - 3, cx + w / 2 + 3, cz - d / 2 - 3, cz + d / 2 + 9]);
     ROOF_HIDE.push([cx - w / 2 - 2.5, cx + w / 2 + 2.5, cz - d / 2 - 2.5, cz + d / 2 + 2.5, b + ch + 0.4]);
     // 사슴 (서 있는 · 누운)
-    for (const [x, z, ry, t] of [[12.5, -3, 0.6, 'st'], [15, 2, -1.2, 'lie'], [18.2, 6.5, 2.2, 'st'], [24.5, 3.5, -2.6, 'lie'], [28.8, -2.5, 1.4, 'st'], [30.5, 8, -0.4, 'st'], [13.5, 12.5, 2.9, 'lie'], [21.5, 14.5, 0.3, 'st'], [27.5, 16.5, -1.9, 'lie'], [16.5, 19, 1.0, 'st'], [31, 20.5, 2.4, 'lie'], [11, 7.5, -2.2, 'st']]) DEER.push([x, z, ry, t]);
+    for (const [x, z, ry, t] of [[12.5, -3, 0.6, 'st'], [15, 2, -1.2, 'lie'], [18.2, 6.5, 2.2, 'st'], [24.5, 3.5, -2.6, 'lie'], [28.8, -2.5, 1.4, 'st'], [30.5, 8, -0.4, 'st'], [13.5, 12.5, 2.9, 'lie'], [21.5, 14.5, 0.3, 'st'], [27.5, 16.5, -1.9, 'lie'], [16.5, 19, 1.0, 'st'], [31, 20.5, 2.4, 'lie'], [11, 7.5, -2.2, 'st']]) if (t !== 'st') DEER.push([x, z, ry, t]); // (2026-12-21) 서 있는 사슴은 체험 '사슴 센베이' 무리(japan-exp.js)가 대신함, 누운 사슴은 그대로
     for (const [x, z] of [[11.2, -8.5], [31.5, -8.6], [11.5, 21.5], [31.8, 13]]) SAKURA.push([x, 0, z, 0.95, 'sakura']);
     for (const [x, z] of [[20.5, 9.5], [26, 11]]) treeLists.broad.push([x, 0, z, 1.0]);
     for (let z = -6; z <= 20; z += 6.5) for (const x of [9.6, 32.4]) stoneLantern(x, z, 0.85);
@@ -4347,6 +4349,17 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     mist();
     // (2026-12-21) 추모 칸 1만 개: 지도 곳곳 명소 건물 7곳 입구에 금빛 대문 → 고급 실내 홀 (사이사이 체험 지점)
     try { MH = createMemorialHalls({ T, scene, prefix: 'JP', halls: MEMORIAL_HALLS.JP, palette: 'japan', geo: cubbyGeo(NICHE.cw, NICHE.ch, NICHE.D, 0.05), mats: cubbyMaterials().mats, obs, notify, langIdx }); } catch (e) { console.warn('[theme6] halls', e); MH = null; }
+    { // (2026-12-21) 체험 지점 충돌: 종루 기둥 4개 · 에마 걸이 (움직이는 사슴은 스스로 피함)
+      const S = JAPAN_EXP_SPOTS, rot = (x0, z0, ry, u, w) => [x0 + u * Math.cos(ry) + w * Math.sin(ry), z0 - u * Math.sin(ry) + w * Math.cos(ry)];
+      for (const [u, w] of [[-1.07, -0.96], [1.07, -0.96], [-1.07, 0.96], [1.07, 0.96]]) { const [x, z] = rot(S.bell.x, S.bell.z, S.bell.ry, u, w); circ(x, z, 0.3); }
+      for (const u of [-1.2, -0.4, 0.4, 1.2]) { const [x, z] = rot(S.ema.x, S.ema.z, S.ema.ry, u, 0); circ(x, z, 0.35); }
+      let jxT0 = null; // 입장 4초 뒤에 만듦(첫 화면을 늦추지 않게), 실사 모델은 그다음 받음
+      TICKS.push((t, dt) => {
+        if (MH?.inHall) return; if (jxT0 === null) jxT0 = t;
+        if (!JX && t - jxT0 > 4) { try { JX = createJapanExperiences({ T, parent: scene, blocked: (x, z) => blocked(x, z, surfaceAt(x, z)), surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, loadGLTF: /[?&]glb6=0\b/.test(location.search) ? null : loadJx, assetBase: assetBase + 'theme6/models/', player: () => player, refreshShadow: () => { renderer.shadowMap.needsUpdate = true; }, onDone: jxDone }); pickables.push(...JX.pickables); } catch (e) { console.warn('[theme6] exp', e); JX = { update() {}, pickables: [], dispose() {} }; } }
+        JX?.update(t, dt);
+      });
+    }
     gridBuild();
     for (const sp of JAPAN_SPOTS) if (sp.fort === 'in') { const [x, z] = fWorld(0, 7.6); const [lx, lz] = fWorld(0, ALTAR.z); sp.x = x; sp.z = z; sp.look = [lx, lz]; }
     // 불빛 (점광원은 적게: 광장 1 · 봉안당 문 1 · 실내 2 · 별 1)
@@ -4928,6 +4941,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       let o = h.object, p = null; while (o && !(p = pickables.find((q) => q.mesh === o))) o = o.parent;
       if (!p) continue;
       if ((p.fl || 0) !== keepFl) continue;
+      if (p.onPick) { if (h.distance > 30) return false; if (p.onPick(h)) return true; continue; } // 체험(사슴 · 종 · 등불 · 에마)
       if (p.kind === 'gal') { if (h.distance > 16) return false; keepZoom(p.item); return true; }
       if (p.kind === 'kstair') { if (h.distance > 18 || p.from !== keepFl) return false; keepGo(p.dir); return true; }
       if (p.kind === 'niche') {
@@ -5637,6 +5651,17 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return true;
   }
   function seatList() { return NICHES.map((n) => ({ id: n.id, wall: n.wall, col: n.col, row: n.row, bay: n.bay, c: n.c })).concat(MH ? MH.seatList() : []); }
+  function loadJx(url) {
+    return import('../vendor/jsm/loaders/DRACOLoader.js').then(({ DRACOLoader }) => {
+      if (!jxDraco) { jxDraco = new DRACOLoader(); jxDraco.setDecoderPath(new URL('../vendor/jsm/libs/draco/gltf/', import.meta.url).href); jxDraco.setDecoderConfig({ type: 'wasm' }); jxDraco.setWorkerLimit(1); }
+      const ld = new GLTFLoader(); ld.setDRACOLoader(jxDraco); return new Promise((res, rej) => ld.load(url + '?v=20261221x1', res, undefined, rej));
+    });
+  }
+  // 체험을 마치면 가장 가까운 별빛 추모관 문을 알려 줌 (방문 → 추모 자리로 잇기)
+  function jxDone() {
+    let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.JP) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
+    if (best && bd < 140) setTimeout(() => notify(langIdx() ? `✨ Starlight Memorial Hall ${best.k} · ${best.en} is ${Math.round(bd)} m away. Give your companion a place there.` : `✨ 가까운 별빛 추모관 ${best.k} · ${best.ko} 금빛 문이 ${Math.round(bd)}m 거리에 있어요. 아이 자리를 마련해 보세요.`), 2600);
+  }
   function hallJump(tp) { if (!tp) return; player.x = tp.x; player.z = tp.z; player.y = tp.y ?? surfaceAt(tp.x, tp.z); camInit = false; setLook(tp.yaw, tp.pitch || 0); }
   function goSeat(id) {
     if (HALL_RE.test(id)) { const s = MH?.stand(id); if (!s) return false; deskView(null); if (inRoom) exitRoom(true); if (keepFl) keepSet(0); if (selMarker) selMarker.visible = false; hallJump(s); return true; } // 별빛 추모관 칸 앞으로
@@ -5675,6 +5700,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     try { showClear(); } catch (e) { void e; }
     disposed = true; active = false;
     try { MH?.dispose(); } catch (e) { void e; } MH = null;
+    try { JX?.dispose(); } catch (e) { void e; } JX = null;
     window.removeEventListener('petstarway-account-ready', onAcctReady);
     window.removeEventListener('petstarway-account-clear', onAcctClear);
     for (const el of [facBar, roomBar, keepZoomEl, keepFade]) { try { el?.remove(); } catch (e) { void e; } }
