@@ -6,7 +6,7 @@
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261222x2'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관 · 칸 10,080개
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222x2';
-import { createThemeMinimap } from './theme-minimap.js?v=20261222x1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
+import { createThemeMinimap } from './theme-minimap.js?v=20261222m2'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { mergeGeometries } from '../vendor/jsm/utils/BufferGeometryUtils.js';
@@ -2821,7 +2821,7 @@ const SIGNS = {
     { const amb = new T.PointLight(0xfff0dc, 0, 0); scene.add(amb); } for (const [x, z] of [[-11, -25], [11, -25], [-11, -34], [11, -34], [0, -21.5], [0, -30]].map(([x, z]) => [wx(x), wz(z)])) { const l = new T.PointLight(0xffe6c4, 40, 30, 1.4); l.position.set(x, H.top - 3.2, z); scene.add(l); lightsInside.push(l); }
     // (2026-12-21) 추모 칸 1만 개: 명소 건물 7곳 입구에 금빛 대문 → 고급 실내 홀
     try { MH = createMemorialHalls({ T, scene, prefix: 'PT', halls: MEMORIAL_HALLS.PT, palette: 'usa', notify, langIdx: typeof langIdx === 'function' ? langIdx : () => 0 }); } catch (e) { console.warn('[theme4] halls', e); MH = null; }
-    try { MINI = createThemeMinimap({ bounds: null, title: '백악관 별빛 기념관', halls: MEMORIAL_HALLS.PT, spots: USA_SPOTS.filter((q) => q.x != null && !q.fort), onGo: miniGo, isOn: () => active && !disposed && !MH?.inHall && !ov, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
+    try { MINI = createThemeMinimap({ bounds: null, title: '백악관 별빛 기념관', halls: MEMORIAL_HALLS.PT, spots: USA_SPOTS.filter((q) => q.x != null && !q.fort), onGo: miniGo, aerial: { T, renderer, scene: () => scene }, isOn: () => active && !disposed && !MH?.inHall && !ov, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     if (nickname) { playerTag = nameSprite(() => nickname()); visitor.g.add(playerTag); }

@@ -9,7 +9,7 @@
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261222x2'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관 · 칸 10,080개
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222x2';
-import { createThemeMinimap } from './theme-minimap.js?v=20261222x1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
+import { createThemeMinimap } from './theme-minimap.js?v=20261222m2'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { GAL_I18N } from './starlight-theme5-gallery-i18n.js?v=20261212i1';
@@ -124,6 +124,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   const texUrl5 = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme5/tex/${f}?v=2`;
   const texUrl3 = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme3/tex/${f}`;
   const pickables = [];
+  let vegRes = () => {}; const vegReady = new Promise((r) => { vegRes = r; }); // veg-v2.glb 부품(PM) · 체험 vegPart 용 (2026-12-22)
   let MH = null, MINI = null; // 별빛 추모관 7곳 (memorial-halls.js) · 미니맵
   const rnd = (() => { let s = 20261210; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const LANG_REDRAW = [];
@@ -3198,6 +3199,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const cardTex = new T.TextureLoader(LM).load(vegUrl('veg-cards-v2.webp')); cardTex.colorSpace = T.SRGBColorSpace; cardTex.anisotropy = 4;
       new GLTFLoader(LM).load(vegUrl('veg-v2.glb'), (g) => {
         const PM = {}; g.scene.traverse((o) => { if (o.isMesh) PM[o.name] = o; });
+        vegRes(PM); // 체험(리본 추모나무)이 같은 측백 모델을 다시 받지 않게 나눠 줌
         if (!PM.pine || !PM.cyp || !PM.sch || !PM.willow) { console.warn('[theme5] veg parts missing'); return; }
         // 나무
         for (const im of treeIMs) scene.remove(im);
@@ -3252,7 +3254,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           }
         }
         renderer.shadowMap.needsUpdate = true;
-      }, undefined, (err) => console.warn('[theme5] veg model', err));
+      }, undefined, (err) => { vegRes(null); console.warn('[theme5] veg model', err); });
     }
     // 화단 꽃
     if (flowerPts.length) { const fp = [], fc = []; for (let i = 0; i < flowerPts.length; i += 4) { fp.push(flowerPts[i], flowerPts[i + 1], flowerPts[i + 2]); const red = flowerPts[i + 3]; fc.push(red ? 0.95 : 1.0, red ? 0.25 : 0.78, red ? 0.2 : 0.2); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(fp, 3)); g.setAttribute('color', new T.Float32BufferAttribute(fc, 3)); const p = new T.Points(g, new T.PointsMaterial({ size: 0.22, vertexColors: true, sizeAttenuation: true })); p.name = 't5-flowers'; scene.add(p); }
@@ -3662,7 +3664,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     try { roadCurbs(); } catch (e) { console.warn('[theme5] curbs', e); }
     // (2026-12-21) 추모 칸 1만 개: 지도 곳곳 명소 건물 7곳 입구에 금빛 대문 → 고급 실내 홀 (사이사이 체험 지점)
     try { MH = createMemorialHalls({ T, scene, prefix: 'CN', halls: MEMORIAL_HALLS.CN, palette: 'china', geo: cubbyGeo(NICHE.cw, NICHE.ch, NICHE.D, 0.05), mats: cubbyMaterials().mats, obs, notify, langIdx }); } catch (e) { console.warn('[theme5] halls', e); MH = null; }
-    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '중국 명소 정원', halls: MEMORIAL_HALLS.CN, spots: CHINA_SPOTS.filter((q) => q.x != null && !q.fort), onGo: miniGo, isOn: () => active && !disposed && !MH?.inHall && !ov && !inside, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
+    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '중국 명소 정원', halls: MEMORIAL_HALLS.CN, spots: CHINA_SPOTS.filter((q) => q.x != null && !q.fort), onGo: miniGo, aerial: { T, renderer, scene: () => scene }, isOn: () => active && !disposed && !MH?.inHall && !ov && !inside, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
     gridBuild();
     for (const sp of CHINA_SPOTS) if (sp.fort === 'in') { const [x, z] = fWorld(0, 7.6); const [lx, lz] = fWorld(0, ALTAR.z); sp.x = x; sp.z = z; sp.look = [lx, lz]; }
     // 불빛 (점광원은 적게: 광장 1 · 봉안당 문 1 · 실내 2 · 별 1)

@@ -21,7 +21,7 @@ import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singa
 import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222x2'; // 테마8 인도 명소 정원 (2026-12-13)
 import { mountGardenHalls } from './garden-halls.js?v=20261222x2';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222x2';
-import { createThemeMinimap } from './theme-minimap.js?v=20261222x1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
+import { createThemeMinimap } from './theme-minimap.js?v=20261222m2'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
 // 자리 등록 항목만 보이게 (2026-12-13 태현님 요청, 1층 ~ 테마7 공통). 화면이 닫히면 그대로 돌아옴.
@@ -819,7 +819,7 @@ if (uHoleOn > 0.5) {
         { id: 'desk', label: '안내데스크', x: B('desk').x, z: B('desk').z }, { id: 'shop', label: '추억 공방', x: B('shop').x, z: B('shop').z },
         { id: 'ferris', label: '대관람차', x: FERRIS_C.x, z: FERRIS_C.z },
       ];
-      createThemeMinimap({ title: '등대 별빛 서고', halls: MEMORIAL_HALLS.LH, spots, isOn: () => active && !inside && !ride && !GH?.inHall && !GH?.deskOpen && !pick2.open, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }), onGo: (it) => {
+      createThemeMinimap({ title: '등대 별빛 서고', halls: MEMORIAL_HALLS.LH, spots, aerial: { T, renderer, scene: () => scene, hide: () => [beamPivot] }, isOn: () => active && !inside && !ride && !GH?.inHall && !GH?.deskOpen && !pick2.open, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }), onGo: (it) => {
         if (it.type === 'hall') { const [bx, bz, ry] = it.door; for (const d of [4.5, 6, 3.5]) { const x = bx + Math.sin(ry) * d, z = bz + Math.cos(ry) * d; if (free(x, z) || d === 3.5) { go(x, z, ry); break; } } notify(`✨ 별빛 추모관 ${it.k} · ${it.ko} 금빛 문 앞이에요. 문으로 걸어 들어가세요.`); return; }
         if (it.id === 'gate') { go(SPAWN.x, SPAWN.z, 0); return; }
         const b = B(it.id); if (b) { const o = b.d / 2 + 3; go(b.x + Math.sin(b.rotY) * o, b.z + Math.cos(b.rotY) * o, b.rotY); return; }
