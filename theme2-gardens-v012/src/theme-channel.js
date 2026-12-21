@@ -8,7 +8,7 @@
 //   channel.start(); // 테마에 들어올 때: 바로 서버에 들어오고, 그 뒤 30초 칸마다 신호 1번
 //   channel.stop();  // 테마에서 나갈 때: 신호를 멈춤(서버가 곧 자리 비움)
 //   channel.state    // { prefix, channel, size, capacity, offline }  size = 지금 이 채널 인원(대략), offline = 서버 답 없음(채널 표시 숨김 권장)
-// 옵션: prefix = 자리 번호 앞자리 T2·T3·PT·CN·JP·SG·IN (테마 구분, 서버가 검사)
+// 옵션: prefix = 자리 번호 앞자리 T2·LH·T3·PT·CN·JP·SG·IN (테마 구분, 서버가 검사)
 //       request(path) = 시험용. JSON 을 돌려주는 async 함수
 // 서버 주소는 account-config.json 의 apiBase(src/account-auth.js 의 deployment). 그 주소가 없거나 서버가 답하지 않으면 offline.
 // 서버(새 경로, 본섭 반영 전): GET {apiBase}/api/channel?theme=IN[&ch=7 | &prefer=7] → { theme, channel, capacity, size, bucketMs, now }
