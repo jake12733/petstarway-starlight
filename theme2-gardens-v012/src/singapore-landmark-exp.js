@@ -16,7 +16,7 @@ import { canvasTex, radialTex, load, save, daily, pickLang, fill, askText, sfx, 
 const PI = Math.PI;
 // ry = 명소 쪽(benkAh0). 사람은 반대쪽에 서서 체험 너머로 명소를 봄 → 체험 앞면(+z)은 ry + π 쪽. r = 비어 있어야 할 반지름, alt = 예비 자리
 export const SG_LM_EXP_SPOTS = {
-  frames: { x: 66, z: -86, ry: 2.82, r: 4.0, alt: { x: 57.5, z: -91, ry: 2.5 } }, // 머라이언 공원 산책로 안쪽 잔디: 벽 너머로 머라이언 · 바다 · 도심
+  frames: { x: 68.5, z: -86, ry: 2.82, r: 4.0, alt: { x: 57.5, z: -91, ry: 2.5 } }, // 머라이언 공원 산책로 안쪽 잔디: 벽 너머로 머라이언 · 바다 · 도심 (2026-12-22 '머라이언 공원' 간판과 겹쳐 보여 동쪽으로 2.5m)
   boats: { x: -44, z: 90.5, ry: PI, r: 4.3, alt: { x: -39, z: 90.5, ry: PI } }, // 클락 키 꽃잎 차양 데크와 바닷가 길 사이 잔디: 배 너머로 샵하우스
   helix: { x: 17.5, z: -70.5, ry: -2.27, r: 4.0, alt: { x: -17.5, z: -70.5, ry: 2.27 } }, // 이중나선 다리 동쪽 끝 남쪽(물길 벽 · 접근로 사이): 콘솔 너머로 다리
   scope: { x: 74, z: 52, ry: 1.05, r: 4.0, alt: { x: 72, z: 46, ry: 1.05 } }, // 케이블카 정류장 남쪽 잔디: 망원경이 센토사 쪽 바다 하늘을 봄
@@ -377,18 +377,20 @@ const skyPos = (a, e, d = SC.D) => [Math.sin(a) * Math.cos(e) * d, SC.PY + Math.
 function createStarScope(c) {
   const { T, parent, s, say, L, ask, onDone } = c;
   const G = new T.Group(); G.name = 'sg-lm-scope'; G.position.set(s.x, c.surfaceAt(s.x, s.z), s.z); G.rotation.y = s.ry + PI; parent.add(G); // -z = 센토사 쪽 하늘, +z = 사람 쪽
-  const NAVY = 0x23364a, BRASS = 0xb8923f, std = () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.45, emissive: 0x1c1c1a, emissiveIntensity: 0.6 });
-  const stand = new T.Mesh(merge(T, [part(T, new T.CylinderGeometry(0.3, 0.36, 0.08, 20), NAVY, M4(T, 0, 0.04, 0)), part(T, new T.CylinderGeometry(0.06, 0.085, 1.02, 14), NAVY, M4(T, 0, 0.59, 0)),
-    part(T, new T.CylinderGeometry(0.09, 0.09, 0.05, 14), BRASS, M4(T, 0, 1.08, 0)), part(T, new T.BoxGeometry(0.03, 0.16, 0.05), BRASS, M4(T, -0.105, 1.18, 0)), part(T, new T.BoxGeometry(0.03, 0.16, 0.05), BRASS, M4(T, 0.105, 1.18, 0))]), std());
+  const BODY = 0xc29a4c, TRIM = 0x6b4e22, // (2026-12-22) 몸통 놋쇠 · 테 짙은 청동: 밤 잔디 위에서도 보이게 (전: 남색 몸통)
+    std = () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.45, emissive: 0x1c1c1a, emissiveIntensity: 0.6 });
+  const stand = new T.Mesh(merge(T, [part(T, new T.CylinderGeometry(0.3, 0.36, 0.08, 20), BODY, M4(T, 0, 0.04, 0)), part(T, new T.CylinderGeometry(0.06, 0.085, 1.02, 14), BODY, M4(T, 0, 0.59, 0)),
+    part(T, new T.CylinderGeometry(0.09, 0.09, 0.05, 14), TRIM, M4(T, 0, 1.08, 0)), part(T, new T.BoxGeometry(0.03, 0.16, 0.05), TRIM, M4(T, -0.105, 1.18, 0)), part(T, new T.BoxGeometry(0.03, 0.16, 0.05), TRIM, M4(T, 0.105, 1.18, 0))]), std());
   stand.name = 'sg-lm-scope-stand'; G.add(stand);
   const piv = new T.Object3D(); piv.position.y = SC.PY; piv.rotation.order = 'YXZ'; G.add(piv);
-  const tube = new T.Mesh(merge(T, [part(T, new T.CylinderGeometry(0.075, 0.09, 0.78, 18), NAVY, M4(T, 0, 0, -0.09, PI / 2)), part(T, new T.CylinderGeometry(0.095, 0.095, 0.05, 18), BRASS, M4(T, 0, 0, -0.47, PI / 2)),
-    part(T, new T.CylinderGeometry(0.08, 0.08, 0.04, 18), BRASS, M4(T, 0, 0, 0.12, PI / 2)), part(T, new T.CylinderGeometry(0.03, 0.035, 0.14, 12), BRASS, M4(T, 0, 0, 0.36, PI / 2)), part(T, new T.CircleGeometry(0.078, 18), 0x15283a, M4(T, 0, 0, -0.496, 0, PI))]), std());
+  const tube = new T.Mesh(merge(T, [part(T, new T.CylinderGeometry(0.075, 0.09, 0.78, 18), BODY, M4(T, 0, 0, -0.09, PI / 2)), part(T, new T.CylinderGeometry(0.095, 0.095, 0.05, 18), TRIM, M4(T, 0, 0, -0.47, PI / 2)),
+    part(T, new T.CylinderGeometry(0.08, 0.08, 0.04, 18), TRIM, M4(T, 0, 0, 0.12, PI / 2)), part(T, new T.CylinderGeometry(0.03, 0.035, 0.14, 12), TRIM, M4(T, 0, 0, 0.36, PI / 2)), part(T, new T.CircleGeometry(0.078, 18), 0x15283a, M4(T, 0, 0, -0.496, 0, PI))]), std());
   tube.name = 'sg-lm-scope-tube'; piv.add(tube);
   // 하늘: 장식 별(희미, 반짝임) 한 덩어리 + 내 별(빛나는 별 + 흰빛 이름) 한 덩어리 + 찾을 때 둘레 빛 고리. 그리기를 줄이려고 명패는 두지 않음(이름은 하늘과 알림에)
   const rs = rng(53), AMB = [];
   for (let i = 0; i < 26; i++) AMB.push(skyPos((rs() - 0.5) * 1.2, 0.32 + rs() * 0.46, SC.D * (1 + rs() * 0.15)));
-  const ac = new Float32Array(AMB.length * 3), ag = new T.BufferGeometry(); ag.setAttribute('position', new T.Float32BufferAttribute(AMB.flat(), 3)); ag.setAttribute('color', new T.BufferAttribute(ac, 3));
+  const FOOT = AMB.length; AMB.push([0, 0.18, 0.34]); // (2026-12-22) 발밑 작은 불빛: 장식 별 점들과 한 덩어리(그리기 그대로), 반짝이지 않음
+  const ac = new Float32Array(AMB.length * 3), ag = new T.BufferGeometry(); ag.setAttribute('position', new T.Float32BufferAttribute(AMB.flat(), 3)); ag.setAttribute('color', new T.BufferAttribute(ac, 3)); ac.set([1, 0.8, 0.46], FOOT * 3);
   const amb = noPick(new T.Points(ag, new T.PointsMaterial({ size: 1.3, map: radialTex(T, '255,255,255', 1, 0.42), vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })));
   amb.frustumCulled = false; G.add(amb);
   const ltex = canvasTex(T, LA.W, LA.H, () => {}), labels = noPick(new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ map: ltex, transparent: true, depthWrite: false, fog: false })));
@@ -433,7 +435,7 @@ function createStarScope(c) {
       piv.rotation.y += (aim.y - piv.rotation.y) * k; piv.rotation.x += (aim.x - piv.rotation.x) * k;
       if (ringT >= 0 && ringAt) { const q = (t - ringT) / 2.2; if (q > 1) { ringT = -1; ring.visible = false; } else { const p = skyPos(ringAt.a, ringAt.e); ring.visible = true; ring.position.set(p[0], p[1], p[2]); ring.lookAt(EYE.clone().applyMatrix4(G.matrixWorld)); ring.scale.setScalar(0.6 + q * 1.2); ringM.opacity = 0.8 * Math.sin(PI * q); } }
       if (t - twT < 0.1) return; twT = t; // 장식 별 반짝임
-      for (let i = 0; i < AMB.length; i++) { const b = 0.45 + 0.4 * (0.5 + 0.5 * Math.sin(t * (0.8 + (i % 5) * 0.37) + i * 1.9)); ac[i * 3] = b; ac[i * 3 + 1] = b * (i % 3 ? 0.97 : 0.9); ac[i * 3 + 2] = b * (i % 3 ? 0.9 : 1); }
+      for (let i = 0; i < FOOT; i++) { const b = 0.45 + 0.4 * (0.5 + 0.5 * Math.sin(t * (0.8 + (i % 5) * 0.37) + i * 1.9)); ac[i * 3] = b; ac[i * 3 + 1] = b * (i % 3 ? 0.97 : 0.9); ac[i * 3 + 2] = b * (i % 3 ? 0.9 : 1); }
       ag.attributes.color.needsUpdate = true;
     },
   };

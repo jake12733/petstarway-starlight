@@ -65,6 +65,10 @@ function shelfGeo(T) {
   const [ym, zm] = onBoard(SL / 2), P = [B(2.5, 0.03, SL, 0, ym - 0.019 * COS, zm - 0.019 * SIN, 0x6b4a30, TILT), B(2.5, 0.05, 0.025, 0, Y0 + 0.012, Z0 + 0.012, 0x5a3c26)];
   for (const x of [-1.2, 1.2]) P.push(B(0.08, 1.32, 0.08, x, 0.66, -0.43, 0x4a2c1c), B(0.08, Y0, 0.08, x, Y0 / 2, 0.26, 0x4a2c1c));
   P.push(B(2.62, 0.07, 0.09, 0, 1.3, -0.43, 0x4a2c1c), B(2.5, 0.05, 0.05, 0, 0.45, -0.43, 0x4a2c1c), B(2.5, 0.05, 0.05, 0, 0.4, 0.26, 0x4a2c1c));
+  // (2026-12-22) 뒷면(땅 쪽): 진열판 밑면이 어두운 판으로만 보여서, 세로 널 10장(두 가지 나뭇결 색) + 위아래 띠 + 작은 조개 3개를 붙임. 같은 덩어리라 그리기 그대로
+  for (let i = 0; i < 10; i++) P.push(B(0.24, 0.6, 0.02, -1.125 + i * 0.25, 0.82, -0.48, i % 2 ? 0x7c5536 : 0x8a6240));
+  P.push(B(2.5, 0.04, 0.03, 0, 1.12, -0.49, 0x4a2c1c), B(2.5, 0.04, 0.03, 0, 0.52, -0.49, 0x4a2c1c));
+  for (const [x, c] of [[-0.75, 0xeed8bd], [0, 0xefcfc6], [0.75, 0xeed8bd]]) P.push(part(T, new T.SphereGeometry(0.09, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), c, new T.Matrix4().compose(new T.Vector3(x, 0.84, -0.5), new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0)), new T.Vector3(1.1, 0.4, 0.95)))); // 납작한 둥근 조개(뒤로 0.036m 볼록)
   return merge(T, P);
 }
 
