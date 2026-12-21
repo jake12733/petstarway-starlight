@@ -14,7 +14,7 @@ export const MEMORIAL_HALLS = {
   // 중국: 1번 = 자금성(메인, 정면 계단을 막지 않게 동쪽 기단 앞)
   CN: [
     { k: 1, id: 'gate', ko: '자금성', en: 'Forbidden City', door: [12.5, -30, 0] },
-    { k: 2, id: 'tiananmen', ko: '천안문', en: 'Tiananmen', door: [-6.06, 56.5, 2.0944] },
+    { k: 2, id: 'greatwall', ko: '만리장성 망루', en: 'Great Wall Watchtower', door: [102.4, -27, -1.5708] }, // (2026-12-22) 천안문 광장에서 옮김: 광장 · 천안문에는 추모 시설을 두지 않음(정치 민감, 719S 문화 점검)
     { k: 3, id: 'temple', ko: '천단 기년전', en: 'Temple of Heaven', door: [-27.61, -49.97, 0.0873] },
     { k: 4, id: 'terracotta', ko: '병마용', en: 'Terracotta Army', door: [-8.31, -7.66, -0.2618] },
     { k: 5, id: 'summer', ko: '이화원', en: 'Summer Palace', door: [6.76, -9.8, -0.1745] },

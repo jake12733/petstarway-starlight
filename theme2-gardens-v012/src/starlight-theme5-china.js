@@ -8,7 +8,7 @@
 // 좌표: x 동쪽, y 위, z 남쪽(+z = 남쪽, 천안문 광장 쪽). 단위 m.
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261222q1'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관 · 칸 10,080개
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh3';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh4';
 import { createThemeMinimap } from './theme-minimap.js?v=20261222q1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험
 import { createChinaExperiences, CHINA_EXP_MAP, chinaExpBlocks } from './china-exp.js?v=20261222s1'; // (2026-12-22) 추모관 사이사이 체험: 노란 리본 추모나무 · 연꽃 등 · 물에 녹는 편지 (719S)
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
@@ -22,7 +22,7 @@ export const CHINA = {
   desk: { x: -24, z: 80, ry: -Math.PI / 2 },
   shop: { x: 24, z: 80, ry: Math.PI / 2 },
   pav: { w: 9, d: 6.4, base: 0.35 },
-  burner: { x: 0, z: 70, r: 1.5 },
+  burner: { x: 84, z: -16, r: 1.5 }, // (2026-12-22) 천안문 광장 한가운데(0, 70)에서 동쪽 잔디 숲 빈터로 옮김(광장 안 향 · 불 피하기, 종교 건물 앞 아님)
   wallH: 7, half: 2.6, para: 0.6,
   fort: { half: 15, wall: 1.2, inner: 13.8, door: 1.8, h1: 10, ceil: 7.9 },
   hall: { x: 0, z: -62, y: 4.8 },
@@ -3168,6 +3168,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     } }
     for (let k = 0; k < 500; k++) { const x = -700 + rnd() * 1400, z = RIV.z0 - 6 - rnd() * 44; if (Math.hypot(x - 40, z + 318) < 40) continue; L.outer.push([x, -0.1, z, 1.1 + rnd() * 0.7]); }
     for (const b of bigPines) L.pine.push([b[0], b[1], b[2], b[3] * 0.85]);
+    // (2026-12-22) 추모관 문 앞(앞 10m · 좌우 6.5m) · 향로 둘레 6m 는 나무를 비움. 크기 0 으로만 숨겨 다른 나무 자리 · 난수 순서는 그대로
+    const keepClear = (x, z) => Math.hypot(x - C.burner.x, z - C.burner.z) < 6 || MEMORIAL_HALLS.CN.some(({ door: [hx, hz, r] }) => { const dx = x - hx, dz = z - hz, w = dx * Math.sin(r) + dz * Math.cos(r), u = dx * Math.cos(r) - dz * Math.sin(r); return Math.abs(u) < 6.5 && w > -1.5 && w < 10; });
+    for (const l of [L.pine, L.broad, L.cypress, L.small]) for (const t of l) if (keepClear(t[0], t[2])) t[3] = 0;
     // 버드나무: 고급 모델 따로 (2026-12-12)
     const willowN = L.willow.length; willowMeshes(L.willow.splice(0));
     const mat = treeMat(), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3(), c = new T.Color();
