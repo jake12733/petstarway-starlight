@@ -4,6 +4,7 @@
 // 홀 하나 = 벽 12개 × (칸 10 × 6단 × 앞뒤 2면) = 1,440칸. 테마당 홀 7곳 = 10,080칸. 모든 테마 같은 모양이라 서버도 같은 규칙으로 번호를 검사.
 // 자리 번호: 접두-M홀-벽면-칸-단 (예: IN-M02-07A-05-3). 벽은 북쪽 줄부터 서→동, A면 = 남쪽(입구 쪽)을 보는 면. 칸은 마주 볼 때 왼쪽부터 1번, 단은 아래부터 1단.
 // 성능: 홀은 들어가 있거나 안내데스크로 볼 때만 보임. 칸 · 문 · 벽 · 기둥 · 등은 모두 InstancedMesh(홀 하나 그리기 약 30번), 점광원 없음(셰이더 다시 만들기 없음).
+import { createGateKit } from './memorial-gates.js?v=20261222q1'; // 테마별 바깥 대문 (2026-12-22)
 export const HALL = { halls: 7, walls: 12, cols: 10, rows: 6, pitch: 1.36, W: 45.5, D: 48, H: 10 };
 export const HALL_RE = /^(T2|LH|T3|PT|CN|JP|SG|IN)-M(0[1-7])-(0[1-9]|1[0-2])([AB])-(0[1-9]|10)-([1-6])$/;
 const p2 = (n) => String(n).padStart(2, '0');
@@ -90,8 +91,9 @@ export function createMemorialHalls({ T, scene, prefix, halls, palette = 'india'
   const instOf = (g, m, list, name, parent) => { const o = new T.InstancedMesh(g, m, list.length); o.name = name; list.forEach((t, i) => { e.set(t[7] || 0, t[3] || 0, t[8] || 0); q.setFromEuler(e); m4.compose(v.set(t[0], t[1], t[2]), q, s3.set(t[4], t[5], t[6])); o.setMatrixAt(i, m4); }); o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere(); parent.add(o); return o; };
   const mesh = (g, m, x, y, z, sx, sy, sz, ry = 0, rx = 0, parent) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, 0, 'YXZ'); parent.add(o); return o; };
   const oct8 = own(new T.CylinderGeometry(0.5, 0.5, 1, 8));
-  const nameTex = (h) => tex(1024, 256, (g, w, hh) => { g.fillStyle = C.wood; g.fillRect(0, 0, w, hh); g.strokeStyle = C.gold; g.lineWidth = 10; g.strokeRect(12, 12, w - 24, hh - 24); g.fillStyle = C.gold; g.textAlign = 'center'; g.font = '800 72px sans-serif'; g.fillText(`${h.ko} 별빛 추모관`, w / 2, 120); g.font = '600 44px sans-serif'; g.fillText(`Starlight Memorial Hall · ${(HALL.walls * HALL.cols * HALL.rows * 2).toLocaleString()}칸`, w / 2, 200); });
+  const nameTex = (h) => tex(1024, 256, (g, w, hh) => { g.fillStyle = C.wood; g.fillRect(0, 0, w, hh); g.strokeStyle = C.gold; g.lineWidth = 10; g.strokeRect(12, 12, w - 24, hh - 24); g.fillStyle = C.gold; g.textAlign = 'center'; const t = `${h.ko} 별빛 추모관`; let fs = 76; do { g.font = `800 ${fs}px "Noto Serif KR","Nanum Myeongjo",Batang,serif`; fs -= 4; } while (g.measureText(t).width > w - 90 && fs > 36); g.fillText(t, w / 2, 122); g.font = '600 42px "Noto Serif KR",Batang,serif'; g.fillText(`Starlight Memorial Hall · ${(HALL.walls * HALL.cols * HALL.rows * 2).toLocaleString()}칸`, w / 2, 200); });
   const alt = { flames: [], boost: 0, spin: [] };
+  const GATE = createGateKit({ T, own, tex, C, M, G, domeG, urnG, oct8, palette }), gateM = []; // 테마별 대문 모양 · 이름판 자리
   halls.forEach((h, hi) => {
     const R = new T.Group(); R.name = 'mh-' + h.k; R.position.set(hi * 100 - 300, HY, 2400); R.visible = false; scene.add(R);
     const ox = R.position.x, oz = R.position.z;
@@ -163,22 +165,14 @@ export function createMemorialHalls({ T, scene, prefix, halls, palette = 'india'
     mesh(G.plane, M.portal, 0, 2.7, D / 2 - 0.22, 4.4, 5.4, 1, Math.PI, 0, R);
     mesh(G.plane, own(new T.MeshStandardMaterial({ map: nameTex(h), emissive: 0xffffff, emissiveMap: nameTex(h), emissiveIntensity: 0.35 })), 0, 7.9, D / 2 - 0.3, 8, 2, 1, Math.PI, 0, R);
     const hit = [niches, star];
-    // ---- 바깥 입구 (명소 앞): 금 아치 + 별빛 막 + 이름판 ----
-    const [dx, dz, dry] = h.door, PG = new T.Group(); PG.position.set(dx, h.doorY || 0, dz); PG.rotation.y = dry; PG.name = 'mh-portal-' + h.k; scene.add(PG);
-    for (const sd of [-1, 1]) { const x = sd * 2.45;
-      mesh(G.box, M.stone, x, 0.35, 0, 1.0, 0.7, 1.0, 0, 0, PG); mesh(G.box, M.gold, x, 0.74, 0, 1.06, 0.08, 1.06, 0, 0, PG);
-      mesh(G.cyl, M.stone, x, 3.1, 0, 0.62, 4.8, 0.62, 0, 0, PG); for (const y of [1.1, 3.1, 5.4]) mesh(G.cyl, M.gold, x, y, 0, 0.74, 0.12, 0.74, 0, 0, PG);
-      mesh(G.box, M.gold, x, 5.65, 0, 0.9, 0.3, 0.9, 0, 0, PG); mesh(domeG, M.gold, x, 5.8, 0, 0.5, 0.75, 0.5, 0, 0, PG); mesh(G.cone, M.gold, x, 6.75, 0, 0.14, 0.5, 0.14, 0, 0, PG);
-      mesh(G.ball, M.lamp, x * 1.32, 2.6, 0.35, 0.34, 0.44, 0.34, 0, 0, PG); mesh(G.box, M.gold, x * 1.32, 2.2, 0.15, 0.06, 0.5, 0.3, 0, 0, PG);
-      mesh(urnG, M.gold, x * 1.5, 0, 0.9, 1.1, 1.1, 1.1, 0, 0, PG); for (let k = 0; k < 6; k++) { const a = k * 1.05; mesh(G.ball, own(new T.MeshStandardMaterial({ color: [0xf6b81f, 0xe25d4a, 0xf2c6d4][k % 3], roughness: 0.7 })), x * 1.5 + Math.cos(a) * 0.2 * (k ? 1 : 0), 1.05, 0.9 + Math.sin(a) * 0.2 * (k ? 1 : 0), 0.24, 0.2, 0.24, 0, 0, PG); } }
-    mesh(arcG, M.gold, 0, 5.1, 0, 2.45, 1.7, 4.5, 0, 0, PG); mesh(arcG, M.gold, 0, 5.1, 0.06, 2.1, 1.35, 3, 0, 0, PG); mesh(G.box, M.gold, 0, 5.1, 0, 5.6, 0.22, 0.5, 0, 0, PG);
-    mesh(domeG, M.gold, 0, 6.75, 0, 0.9, 1.3, 0.9, 0, 0, PG); mesh(G.cone, M.gold, 0, 8.3, 0, 0.18, 0.7, 0.18, 0, 0, PG); mesh(G.ball, M.crystal, 0, 8.75, 0, 0.26, 0.3, 0.26, 0, 0, PG);
-    for (const [y, d, w] of [[0.08, 1.6, 6.4], [0.2, 1.2, 5.6]]) mesh(G.box, M.stone, 0, y, d / 2 - 0.2, w, 0.16, d, 0, 0, PG); mesh(G.plane, M.carpet, 0, 0.29, 0.6, 2.4, 2.4, 1, 0, -Math.PI / 2, PG);
+    // ---- 바깥 입구 (명소 앞): 테마별 대문 (memorial-gates.js, 7곳을 부품마다 한 번에 그림) + 별빛 막 + 이름판 ----
+    const [dx, dz, dry] = h.door, PG = new T.Group(); PG.position.set(dx, h.doorY || 0, dz); PG.rotation.y = dry; PG.name = 'mh-portal-' + h.k; scene.add(PG); PG.updateMatrix(); gateM.push(PG.matrix.clone());
     const veil = mesh(G.plane, M.portal, 0, 2.75, 0, 4.2, 5.0, 1, 0, 0, PG);
-    const sign = mesh(G.plane, own(new T.MeshStandardMaterial({ map: nameTex(h), emissive: 0xffffff, emissiveMap: nameTex(h), emissiveIntensity: 0.45, side: T.DoubleSide })), 0, 7.6, 0.1, 4.8, 1.2, 1, 0, 0, PG);
+    const nt = nameTex(h), [sy, sw, sh, sz] = GATE.sign, sign = mesh(G.plane, own(new T.MeshStandardMaterial({ map: nt, emissive: 0xffffff, emissiveMap: nt, emissiveIntensity: 0.45, side: T.DoubleSide })), 0, sy, sz, sw, sh, 1, 0, 0, PG);
     if (obs) for (const sd of [-1, 1]) { const px = dx + Math.cos(dry) * sd * 2.45, pz = dz - Math.sin(dry) * sd * 2.45; obs(px - 0.55, px + 0.55, pz - 0.55, pz + 0.55, 6.8, -1); }
     H.push({ h, R, ox, oz, list, niches, hit, ceil, dome, PG, veil, sign, out: [Math.sin(dry), Math.cos(dry)], door: [dx, dz] });
   });
+  const gatesG = GATE.build(gateM); scene.add(gatesG);
   const marker = new T.Mesh(own(new T.BoxGeometry(1.38, 0.67, 0.16)), own(new T.MeshBasicMaterial({ color: 0xffd890, transparent: true, opacity: 0.32, depthWrite: false }))); marker.visible = false; scene.add(marker);
   let inHall = 0, focus = 0, cool = 0;
   const show = () => { for (const o of H) { const on = o.h.k === inHall || o.h.k === focus; o.R.visible = on; o.ceil.visible = o.dome.visible = o.h.k !== focus; } }; // 안내데스크로 볼 때는 천장을 걷음
@@ -226,7 +220,7 @@ export function createMemorialHalls({ T, scene, prefix, halls, palette = 'india'
   function viewFor(id) { const st = byId.get(id); if (!st) return null; focus = st.k; show(); mark(st); return { p: [st.x, st.y + 0.9, st.z + st.fz * 3.6], l: [st.x, st.y, st.z], fov: 56 }; }
   function hallView(k) { const o = H.find((q) => q.h.k === k); if (!o) return null; focus = k; show(); return { p: [o.ox, HY + 40, o.oz + 30], l: [o.ox, HY, o.oz + 2], fov: 52 }; }
   function seatList() { const out = []; for (const o of H) for (const st of o.list) out.push({ id: st.id, wall: 'M', hall: st.k, fw: p2(st.w) + st.face, w: st.w, face: st.face, c: st.c, n: HALL.cols, row: st.row, bay: 0 }); return out; }
-  function dispose() { for (const o of H) { scene.remove(o.R); scene.remove(o.PG); } scene.remove(marker); for (const x of owned) x.dispose?.(); H.length = 0; byId.clear(); }
+  function dispose() { for (const o of H) { scene.remove(o.R); scene.remove(o.PG); } scene.remove(marker); scene.remove(gatesG); for (const x of owned) x.dispose?.(); H.length = 0; byId.clear(); }
   return {
     halls: H.map((o) => o.h), count: byId.size, floorY: HY, get inHall() { return inHall; },
     has: (id) => byId.has(id), get: (id) => byId.get(id), enter, leave, update, blocked, outBlocked, pick, mark, paint, stand, viewFor, hallView, seatList,

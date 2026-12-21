@@ -1,10 +1,10 @@
 // 테마2 별빛 숲(정원) 별빛 추모관 7곳 (2026-12-21). 다른 테마와 같은 memorial-halls.js 를 정원 화면(app.js)에 붙이는 다리.
 // 정원 사이사이 금빛 대문 7곳 → 실내 추모관(1곳 1,440칸, 모두 10,080칸). 자리 번호 T2-M홀-벽면-칸-단 (예: T2-M01-05A-04-3).
 // app.js 는 이 파일이 주는 hooks 만 부름: ground · blocked · update · pick · camera · where · openDesk.
-import { createMemorialHalls, HALL_RE, hallSeatLabel } from './memorial-halls.js?v=20261222x2';
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222x2';
-import { readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222x2';
-import { hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard } from './memorial-hall-desk.js?v=20261222x2';
+import { createMemorialHalls, HALL_RE, hallSeatLabel } from './memorial-halls.js?v=20261222q1';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222q1';
+import { readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222q1';
+import { hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard } from './memorial-hall-desk.js?v=20261222q1';
 
 // 등대(테마2 섬)도 같은 다리를 씀: prefix 'LH' · palette 'lighthouse' · deskId · quickId · 문구만 바꿔 부름 (2026-12-21)
 export function mountGardenHalls({ T, scene, canvas, notify = () => {}, jump, langIdx = () => 0, prefix = 'T2', palette = 'garden', place = '별빛 숲', sub = '정원 사이사이 금빛 대문 7곳 안 실내 추모관에서 아이가 머물 자리를 골라 주세요.', extra = " · 정원 벽 칸은 기존 '자리 등록'에서 골라요.", deskId = 't2HallDesk', quickId = 'guideQuickHalls', exitPush = 0 }) {

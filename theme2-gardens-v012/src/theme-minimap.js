@@ -38,8 +38,9 @@ const CSS = `.psw-mini{position:fixed;right:18px;bottom:104px;z-index:40;width:1
 .psw-map-f .m-e{width:14px;height:14px;border-radius:50%;background:#121a36;box-shadow:0 0 0 1.2px #d9a94a;font-size:9px;line-height:14px;text-align:center}
 .psw-map-f .m-me{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:12px solid #fff4d6}
 .psw-map-f em{font-style:normal;margin-left:auto;color:#bba97f}
+body:has(#slZoomControl) .psw-mini{bottom:134px}
 @media (max-width:760px){.psw-mini{width:116px;right:10px;bottom:150px}.psw-mini canvas{width:116px;height:116px}.psw-mini-t{font-size:10px;max-width:112px;padding:2px 9px 3px}
-.psw-map-box{padding:12px 12px 10px;gap:8px}.psw-map-h h3{font-size:18px}.psw-map-f{font-size:10.5px}.psw-map-f em{margin-left:0}}`;
+.psw-map-box{padding:12px 12px 10px;gap:8px}.psw-map-h h3{font-size:18px}.psw-map-f{font-size:10.5px}.psw-map-f em{margin-left:0}body:has(#slZoomControl) .psw-mini{bottom:234px}}`;
 
 function gold(g, x0, y0, x1, y1) { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, '#fff0bd'); gr.addColorStop(0.42, '#dcae52'); gr.addColorStop(0.58, '#a8782a'); gr.addColorStop(1, '#f1d48a'); return gr; }
 // 별빛 추모관 메달: 금 테 · 남색 속 · 금 별 (번호는 안 씀: 4 = 死 금기, hot = 손가락을 올린 것)

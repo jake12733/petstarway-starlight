@@ -3,9 +3,9 @@
 // 마당 양옆 행각 회랑 벽에 추모 자리(칸)가 줄지어 있음. 지금은 코드로 만든 블록아웃 모형(3D 파일 없음).
 // 좌표: 남(+z)=대문, 북(-z)=정전, 단위 m. 캐릭터 이동·카메라는 테마2(등대)와 같은 방식.
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
-import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261222x2'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관 · 칸 10,080개
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222x2';
-import { createThemeMinimap } from './theme-minimap.js?v=20261222m2'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
+import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261222q1'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관 · 칸 10,080개
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222q1';
+import { createThemeMinimap } from './theme-minimap.js?v=20261222q1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 

@@ -1,6 +1,6 @@
 // 안내데스크 공용 조각: '별빛 추모관' 자리 고르기 (2026-12-21). 테마별 안내데스크(theme3~8-desk.js)가 같은 화면을 씀.
 // 상태: st.area ('old' = 기존 봉안당, 'hall' = 별빛 추모관), st.mk(추모관 1~7), st.hw(벽 1~12), st.hf('A'|'B'). 버튼 data-a: marea · mhall · mhw · mhf · seat (미국 테마 'hall' 과 겹치지 않게).
-import { HALL, HALL_RE, hallName, hallSeatLabel, parseHallSeat } from './memorial-halls.js?v=20261222x2';
+import { HALL, HALL_RE, hallName, hallSeatLabel, parseHallSeat } from './memorial-halls.js?v=20261222q1';
 const p2 = (n) => String(n).padStart(2, '0');
 export { HALL_RE, hallSeatLabel };
 export const hallSeatId = (prefix, k, w, f, c, r) => `${prefix}-M${p2(k)}-${p2(w)}${f}-${p2(c)}-${r}`;
