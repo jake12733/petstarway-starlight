@@ -6,6 +6,7 @@
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261221mh2'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관 · 칸 10,080개
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261221mh2';
+import { createThemeMinimap } from './theme-minimap.js?v=20261222x1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { mergeGeometries } from '../vendor/jsm/utils/BufferGeometryUtils.js';
@@ -96,7 +97,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const ledScreens = [], ledCanvases = []; let ledTick = 0;
   const lightsInside = [], pentMeshes = []; let sea = null;
   const pickables = []; // {mesh, kind}
-  let MH = null; // 별빛 추모관 7곳 (memorial-halls.js)
+  let MH = null, MINI = null; // 별빛 추모관 7곳 (memorial-halls.js) · 미니맵
   const rnd = (() => { let s = 20261209; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
 
   // ---------- 높이 · 충돌 ----------
@@ -2820,6 +2821,7 @@ const SIGNS = {
     { const amb = new T.PointLight(0xfff0dc, 0, 0); scene.add(amb); } for (const [x, z] of [[-11, -25], [11, -25], [-11, -34], [11, -34], [0, -21.5], [0, -30]].map(([x, z]) => [wx(x), wz(z)])) { const l = new T.PointLight(0xffe6c4, 40, 30, 1.4); l.position.set(x, H.top - 3.2, z); scene.add(l); lightsInside.push(l); }
     // (2026-12-21) 추모 칸 1만 개: 명소 건물 7곳 입구에 금빛 대문 → 고급 실내 홀
     try { MH = createMemorialHalls({ T, scene, prefix: 'PT', halls: MEMORIAL_HALLS.PT, palette: 'usa', notify, langIdx: typeof langIdx === 'function' ? langIdx : () => 0 }); } catch (e) { console.warn('[theme4] halls', e); MH = null; }
+    try { MINI = createThemeMinimap({ bounds: null, title: '백악관 별빛 기념관', halls: MEMORIAL_HALLS.PT, spots: USA_SPOTS.filter((q) => q.x != null && !q.fort), onGo: miniGo, isOn: () => active && !disposed && !MH?.inHall && !ov, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     if (nickname) { playerTag = nameSprite(() => nickname()); visitor.g.add(playerTag); }
@@ -3148,6 +3150,15 @@ const SIGNS = {
     return true;
   }
   function seatList() { return phNiches.map((n) => { const k = (n.col - 1) % 25; return { id: n.id, hall: n.hall, col: n.col, row: n.row, wall: n.col <= 25 ? 'L' : 'R', bay: Math.floor(k / 5) + 1, c: (k % 5) + 1 }; }).concat(MH ? MH.seatList() : []); }
+  // 미니맵에서 고른 곳 앞으로: 명소 = goSpot · 추모관 = 금빛 문 4.5m 앞에서 문을 봄
+  function miniGo(it) {
+    if (disposed || !it) return;
+    if (it.type !== 'hall') { if (it.id) goSpot(it.id); return; }
+    const [bx, bz, ry] = it.door; let x = bx + Math.sin(ry) * 4.5, z = bz + Math.cos(ry) * 4.5;
+    for (const d of [4.5, 6, 3.5]) { const tx = bx + Math.sin(ry) * d, tz = bz + Math.cos(ry) * d; if (!blocked(tx, tz, surfaceAt(tx, tz))) { x = tx; z = tz; break; } }
+    deskView(null); if (MH?.inHall) MH.leave();
+    hallJump({ x, z, yaw: ry }); notify(`✨ 별빛 추모관 ${it.k} · ${it.ko} 금빛 문 앞이에요. 문으로 걸어 들어가세요.`);
+  }
   function hallJump(tp) { if (!tp) return; player.x = tp.x; player.z = tp.z; player.y = tp.y ?? surfaceAt(tp.x, tp.z); camInit = false; setLook(tp.yaw, tp.pitch || 0); }
   // 고른 자리 앞으로 순간이동 (칸을 바라보게)
   function goSeat(id) {
@@ -3186,7 +3197,7 @@ const SIGNS = {
     try { if (active) setActive(false); } catch (e) { console.warn('[theme4] dispose leave', e); }
     try { if (built) deskView(null); topView(false); } catch (e) {}
     disposed = true;
-    try { MH?.dispose(); } catch (e) { void e; } MH = null;
+    try { MH?.dispose(); } catch (e) { void e; } MH = null; try { MINI?.dispose(); } catch (e) { void e; } MINI = null;
     if (typeof window !== 'undefined') { window.removeEventListener('petstarway-lang-change', onLang); window.removeEventListener('petstarway-account-ready', onAcctReady); window.removeEventListener('petstarway-account-clear', onAcctClear); }
     facBar?.remove(); facBar = null; facStyle?.remove(); facStyle = null; facKey = '';
     document.body.classList.remove('lh-theme4-on');

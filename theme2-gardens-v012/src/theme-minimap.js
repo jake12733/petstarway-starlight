@@ -2,7 +2,10 @@
 // 누르면 크게 펼침 → 펼친 지도에서 추모관 · 명소 · 체험 지점을 누르면 그 앞으로 순간이동(onGo). 다시 누르거나 ✕ 로 접음.
 // createThemeMinimap({ bounds:{x0,x1,z0,z1}, title, halls:[{k,ko,door:[x,z,ry]}], spots:[{id,label,x,z}], extras:[{icon,label,x,z}], onGo(item) })
 //   → { el, update(px, pz, yaw), show(on), dispose() }   (yaw 0 = -z 를 봄)
-export function createThemeMinimap({ bounds, title = '지도', halls = [], spots = [], extras = [], onGo = () => {} }) {
+// isOn · getMe 를 주면 스스로 0.2초마다 보이기/그리기 (테마에 매 프레임 훅이 없을 때). bounds 가 없으면 명소 · 추모관 좌표로 정함.
+export function createThemeMinimap({ bounds = null, title = '지도', halls = [], spots = [], extras = [], onGo = () => {}, isOn = null, getMe = null }) {
+  spots = spots.filter((p) => p.x != null && Math.abs(p.x) < 400 && Math.abs(p.z) < 400); // 실내 공간(예: 펜타곤 안 -800, 800)은 지도에서 뺌
+  if (!bounds) { const xs = [], zs = []; for (const p of [...spots, ...extras]) if (p.x != null) { xs.push(p.x); zs.push(p.z); } for (const h of halls) { xs.push(h.door[0]); zs.push(h.door[1]); } bounds = { x0: Math.min(...xs) - 12, x1: Math.max(...xs) + 12, z0: Math.min(...zs) - 12, z1: Math.max(...zs) + 12 }; }
   const css = document.getElementById('pswMiniCss') || Object.assign(document.createElement('style'), { id: 'pswMiniCss' });
   css.textContent = `.psw-mini{position:fixed;right:16px;bottom:112px;z-index:40;width:172px;border-radius:14px;background:rgba(14,18,40,.82);border:1px solid rgba(232,200,120,.55);box-shadow:0 6px 22px rgba(0,0,0,.35);padding:6px;color:#f6ecd0;font:600 11px/1.3 system-ui,sans-serif;cursor:pointer;user-select:none}
 .psw-mini canvas{display:block;width:100%;border-radius:10px}.psw-mini .psw-mini-h{display:flex;justify-content:space-between;align-items:center;margin:0 2px 4px}.psw-mini .psw-mini-x{display:none;background:none;border:0;color:#f6ecd0;font-size:15px;cursor:pointer}
@@ -42,10 +45,13 @@ export function createThemeMinimap({ bounds, title = '지도', halls = [], spots
     if (best) { setBig(false); onGo(best.item); } else setBig(false);
   });
   for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'wheel']) el.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
-  return {
+  let timer = 0;
+  const api = {
     el,
     update(px, pz, yaw) { me = { x: px, z: pz, yaw }; const t = performance.now(); if (t - last > 160) { last = t; draw(); } },
     show(on) { if (el.hidden === !on) return; el.hidden = !on; if (!on && big) setBig(false); },
-    dispose() { el.remove(); },
+    dispose() { clearInterval(timer); el.remove(); },
   };
+  if (isOn && getMe) timer = setInterval(() => { let on = false; try { on = !!isOn(); } catch { on = false; } api.show(on); if (on) { const m = getMe(); api.update(m.x, m.z, m.yaw); } }, 200);
+  return api;
 }

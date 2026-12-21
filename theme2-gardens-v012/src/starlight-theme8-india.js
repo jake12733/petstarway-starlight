@@ -13,7 +13,7 @@ import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText }
 import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261221mh2'; // (2026-12-21) 하이라이트 명소 7곳 안 별빛 추모관 · 칸 10,080개
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261221mh2';
 import { createCowHerd } from './india-cows.js?v=20261222x1'; // (2026-12-21) 추모관 사이사이 체험: 차르바그 소 무리
-import { createThemeMinimap } from './theme-minimap.js?v=20261221mh2'; // (2026-12-21) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험 지점
+import { createThemeMinimap } from './theme-minimap.js?v=20261222x1'; // (2026-12-21) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험 지점
 import { createPrayerSpace } from './india-puja.js?v=20261222x1'; // 기도 공간 만다파 (종 · 디야 108 · 정각 아르티)
 
 export const INDIA = {
