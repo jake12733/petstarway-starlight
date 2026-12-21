@@ -7,7 +7,7 @@ export const MEMORIAL_HALLS = {
     { k: 2, id: 'palace', ko: '하와 마할', en: 'Hawa Mahal', door: [-73.5, 78, 1.5708] },
     { k: 3, id: 'agra', ko: '아그라 성', en: 'Agra Fort', door: [-85.74, -111.39, 0.6288] },
     { k: 4, id: 'amber', ko: '암베르 성', en: 'Amber Fort', door: [92.45, -80.22, -0.3491] },
-    { k: 5, id: 'minar', ko: '쿠트브 미나르', en: 'Qutub Minar', door: [66, -100, 0] },
+    { k: 5, id: 'mughal', ko: '무굴 정원 정자', en: 'Mughal Garden Pavilion', door: [-34.5, 39.6, 0] }, // (2026-12-22) 쿠트브 단지(모스크 경내)에서 옮김: 차르바그 남서 모퉁이 흰 차트리 옆 (719S 문화 점검)
     { k: 6, id: 'ghat', ko: '바라나시 가트', en: 'Varanasi Ghats', door: [-97.71, 4.7, 1.3963] },
     { k: 7, id: 'gateway', ko: '게이트웨이 오브 인디아', en: 'Gateway of India', door: [98.26, 77.41, -1.309] },
   ],
