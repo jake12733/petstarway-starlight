@@ -4370,7 +4370,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         JX?.update(t, dt); JSH?.update(t, dt);
       });
     }
-    try { MINI = createThemeMinimap({ bounds: C.bounds, title: langIdx() ? 'Japan' : '일본 명소 성곽', halls: MEMORIAL_HALLS.JP, spots: JAPAN_SPOTS.filter((q) => q.x != null && !q.fort), extras: [...JX_MAP, ...JP_SHORE_EXP_MAP].map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[0], x: e.x, z: e.z, ry: e.ry })), aerial: { T, renderer, scene: () => scene }, onGo: miniGo });
+    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '일본 명소 성곽', halls: MEMORIAL_HALLS.JP, spots: JAPAN_SPOTS.filter((q) => q.x != null && !q.fort), extras: [...JX_MAP, ...JP_SHORE_EXP_MAP].map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[0], x: e.x, z: e.z, ry: e.ry })), aerial: { T, renderer, scene: () => scene }, onGo: miniGo });
       TICKS.push(() => { if (!MINI) return; const on = !MH?.inHall && !ov && !inRoom && !keepFl; MINI.show(on); if (on) MINI.update(player.x, player.z, input.yaw); }); } catch (e) { console.warn('[theme6] minimap', e); MINI = null; }
     gridBuild();
     for (const sp of JAPAN_SPOTS) if (sp.fort === 'in') { const [x, z] = fWorld(0, 7.6); const [lx, lz] = fWorld(0, ALTAR.z); sp.x = x; sp.z = z; sp.look = [lx, lz]; }

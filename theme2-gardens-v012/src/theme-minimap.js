@@ -11,7 +11,7 @@ const dpr = () => Math.min(2, window.devicePixelRatio || 1);
 const CSS = `.psw-mini{position:fixed;right:18px;bottom:104px;z-index:40;width:156px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 8px 16px rgba(0,0,0,.5))}
 .psw-mini canvas{display:block;width:156px;height:156px;transition:filter .2s}.psw-mini:hover canvas{filter:brightness(1.1)}
 .psw-mini:focus-visible{outline:2px solid #f3d68a;outline-offset:4px;border-radius:50%}
-.psw-mini-t{position:relative;margin:-9px auto 0;width:max-content;max-width:150px;padding:3px 12px 4px;border-radius:999px;background:linear-gradient(180deg,#222c52,#0f1530);border:1px solid rgba(226,182,90,.8);color:#f3d68a;font:700 11px/1.25 ${SERIF};letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psw-mini-t{position:relative;box-sizing:border-box;margin:-9px auto 0;width:max-content;max-width:100%;padding:3px 12px 4px;border-radius:999px;background:linear-gradient(180deg,#222c52,#0f1530);border:1px solid rgba(226,182,90,.8);color:#f3d68a;font:700 11px/1.25 ${SERIF};letter-spacing:.03em;text-align:center;overflow-wrap:anywhere}
 .psw-map{position:fixed;inset:0;z-index:66;display:flex;align-items:center;justify-content:center;padding:12px;background:radial-gradient(ellipse at center,rgba(12,16,36,.5),rgba(3,5,12,.8));-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 .psw-map[hidden]{display:none}
 .psw-map-box{position:relative;width:min(780px,96vw);max-height:94vh;display:flex;flex-direction:column;gap:10px;padding:16px 18px 14px;border-radius:18px;background:linear-gradient(160deg,#1a2244 0%,#0d1229 58%,#141c3a 100%);border:1px solid rgba(226,182,90,.75);box-shadow:0 26px 70px rgba(0,0,0,.6),inset 0 0 0 4px rgba(12,16,36,.85),inset 0 0 0 5px rgba(226,182,90,.3);color:#f4e7c4;animation:pswMapIn .22s ease-out}
@@ -39,7 +39,7 @@ const CSS = `.psw-mini{position:fixed;right:18px;bottom:104px;z-index:40;width:1
 .psw-map-f .m-me{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:12px solid #fff4d6}
 .psw-map-f em{font-style:normal;margin-left:auto;color:#bba97f}
 body:has(#slZoomControl) .psw-mini{bottom:134px}
-@media (max-width:760px){.psw-mini{width:116px;right:10px;bottom:150px}.psw-mini canvas{width:116px;height:116px}.psw-mini-t{font-size:10px;max-width:112px;padding:2px 9px 3px}
+@media (max-width:760px){.psw-mini{width:116px;right:10px;bottom:150px}.psw-mini canvas{width:116px;height:116px}.psw-mini-t{font-size:10px;padding:2px 9px 3px}
 .psw-map-box{padding:12px 12px 10px;gap:8px}.psw-map-h h3{font-size:18px}.psw-map-f{font-size:10.5px}.psw-map-f em{margin-left:0}body:has(#slZoomControl) .psw-mini{bottom:234px}}`;
 
 function gold(g, x0, y0, x1, y1) { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, '#fff0bd'); gr.addColorStop(0.42, '#dcae52'); gr.addColorStop(0.58, '#a8782a'); gr.addColorStop(1, '#f1d48a'); return gr; }
@@ -195,7 +195,7 @@ ${halls.length ? `<div class="psw-map-l" aria-label="별빛 추모관 바로 가
     for (const { q, p } of H2) { g.font = `700 12px ${SERIF}`; const t = q.ko, w = g.measureText(t).width + 16, b = place(p, w, 21, 12); if (!b) continue;
       g.fillStyle = 'rgba(14,20,44,.88)'; g.strokeStyle = 'rgba(226,182,90,.85)'; g.lineWidth = 1; g.beginPath(); g.roundRect ? g.roundRect(b.x, b.y, b.w, b.h, 10.5) : g.rect(b.x, b.y, b.w, b.h); g.fill(); g.stroke();
       g.fillStyle = '#f6dc94'; g.textAlign = 'center'; g.fillText(t, b.x + b.w / 2, b.y + b.h / 2 + 0.5); }
-    for (const { q, p } of S2) { g.font = '600 11px system-ui,sans-serif'; const t = clean(q.label).slice(0, 16); if (!t || halls.some((h) => h.ko === t && Math.hypot(h.door[0] - q.x, h.door[1] - q.z) < 40)) continue; /* 같은 이름 추모관 메달이 옆에 있으면 생략 */ const w = g.measureText(t).width + 4, b = place(p, w, 15, 5); if (!b) continue;
+    for (const { q, p } of S2) { g.font = '600 11px system-ui,sans-serif'; const k = clean(q.label), t0 = k.slice(0, 16), tr = window.__pswTx ? window.__pswTx(k) : k; let t = tr !== k ? tr : t0; while (t !== t0 && t.length > 2 && g.measureText(t).width > 170) t = t.slice(0, -2) + '…'; /* 번역은 자르기 전에 (2026-12-22) */ if (!t || halls.some((h) => h.ko === t0 && Math.hypot(h.door[0] - q.x, h.door[1] - q.z) < 40)) continue; /* 같은 이름 추모관 메달이 옆에 있으면 생략 */ const w = g.measureText(t).width + 4, b = place(p, w, 15, 5); if (!b) continue;
       g.textAlign = 'left'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(6,10,24,.88)'; g.lineWidth = 3.2; g.strokeText(t, b.x + 2, b.y + 8); g.fillStyle = '#e6eeff'; g.fillText(t, b.x + 2, b.y + 8); }
     meMark(g, mp[0], mp[1], me.yaw, 10, 38);
     { g.save(); g.translate(rose[0], rose[1]); const r = 17; // 나침반 장미

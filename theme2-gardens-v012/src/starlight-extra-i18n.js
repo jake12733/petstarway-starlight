@@ -16,6 +16,7 @@ import { CHINA_KO_MAP, CHINA_RULES } from './starlight-china-i18n.js?v=20261215p
 import { JAPAN_KO_MAP, JAPAN_RULES } from './starlight-japan-i18n.js?v=20261211jp3';
 import { SINGAPORE_KO_MAP, SINGAPORE_RULES } from './starlight-singapore-i18n.js?v=20261213s15'; // 테마7 싱가포르 (2026-12-13)
 import { INDIA_KO_MAP, INDIA_RULES } from './starlight-india-i18n.js?v=20261215x1'; // 테마8 인도 (2026-12-13)
+import { HALLS_KO_MAP, HALLS_RULES } from './starlight-halls-i18n.js?v=20261222i18n1'; // 별빛 추모관 7곳 · 데스크 · 미니맵 · 궁궐 데스크 (2026-12-22 해외 출시 점검)
 
 export const EXTRA_KO_MAP = {
   // ── 장소 · 간판 ──
@@ -249,12 +250,12 @@ const RULES = [
   [/^결제는 됐지만 자리 저장에 실패했어요: (.*)$/, (m, i) => [`Payment went through, but saving the spot failed: ${m[1]}`, `決済は完了しましたが、区画の保存に失敗しました: ${m[1]}`, `已付款，但保存位置失败：${m[1]}`, `已付款，但儲存位置失敗：${m[1]}`, `El pago se realizó, pero no se pudo guardar: ${m[1]}`, `Paiement effectué, mais enregistrement échoué : ${m[1]}`, `Bezahlt, aber Speichern fehlgeschlagen: ${m[1]}`, `Đã thanh toán nhưng lưu chỗ thất bại: ${m[1]}`][i]],
 ];
 // 2026-12-09: 테마3·텔레포트·노을 언덕·알림 문장 규칙을 먼저 찾음
-const ALL_RULES = [...INDIA_RULES, ...SINGAPORE_RULES, ...JAPAN_RULES, ...CHINA_RULES, ...PALACE_RULES, ...RULES];
+const ALL_RULES = [...HALLS_RULES, ...INDIA_RULES, ...SINGAPORE_RULES, ...JAPAN_RULES, ...CHINA_RULES, ...PALACE_RULES, ...RULES];
 const LANG_IDX = { en: 0, ja: 1, 'zh-CN': 2, 'zh-TW': 3, es: 4, fr: 5, de: 6, vi: 7 };
 
 const HANGUL = /[가-힣]/;
 // 모든 번역표를 한 번에 찾음 (2026-12-06: 사이트 전체 어디서든 같은 문장이면 같은 번역)
-const MAPS = [PALACE_KO_MAP, INDIA_KO_MAP, SINGAPORE_KO_MAP, JAPAN_KO_MAP, CHINA_KO_MAP, EXTRA_KO_MAP, MORE_KO_MAP, CORE_KO_MAP, MODALS_KO_MAP, SOCIAL_KO_MAP, THEME_KO_MAP];
+const MAPS = [PALACE_KO_MAP, INDIA_KO_MAP, SINGAPORE_KO_MAP, JAPAN_KO_MAP, CHINA_KO_MAP, EXTRA_KO_MAP, MORE_KO_MAP, CORE_KO_MAP, MODALS_KO_MAP, SOCIAL_KO_MAP, THEME_KO_MAP, HALLS_KO_MAP];
 const lookup = (s) => { for (const m of MAPS) { const e = m[s]; if (e) return e; } return null; };
 const SEP = /( · | ｜ | \| | — | – |\n|: )/;
 // 같은 조각을 여러 번 찾지 않도록 기억 (깊이 제한으로 실패한 값은 기억하지 않음)

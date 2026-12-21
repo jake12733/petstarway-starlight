@@ -3196,7 +3196,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   }
   function pxDone() { // 체험 하나를 마치면 가장 가까운 추모관 문 안내 (번호는 보이지 않음)
     let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.T3) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
-    if (best && bd < 140) setTimeout(() => { if (!disposed) notify(showLang() ? `✨ ${best.en} Starlight Memorial Hall is ${Math.round(bd)} m away. Give your companion a place there.` : `✨ 가까운 ${best.ko} 별빛 추모관 금빛 문이 ${Math.round(bd)}m 거리에 있어요. 아이 자리를 마련해 보세요.`); }, 2600);
+    if (best && bd < 140) setTimeout(() => { if (!disposed) notify(showLang() ? `✨ The ${best.en} Starlight Memorial Hall is nearby. Give your companion a place there.` : `✨ 가까운 곳에 ${best.ko} 별빛 추모관 금빛 문이 있어요. 아이 자리를 마련해 보세요.`); }, 2600);
   }
   function pxGo(it) { // 미니맵 체험 아이콘: 체험 앞(ry 쪽 3~9m 중 안 막힌 곳)에서 체험을 봄
     const ry = it.ry ?? 0; let x = it.x + Math.sin(ry) * 3, z = it.z + Math.cos(ry) * 3;
