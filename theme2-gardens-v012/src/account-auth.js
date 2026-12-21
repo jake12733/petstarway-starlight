@@ -141,7 +141,7 @@ export async function refreshSession(storage, request = fetch, now = Date.now())
  if(typeof t?.access_token!=='string'||!t.access_token||!Number.isFinite(t.expires_in)||t.expires_in<=0)return readSession(storage,now);
  if(typeof t.refresh_token==='string'&&t.refresh_token)storage.setItem(refreshKey,t.refresh_token);
  const next=JSON.stringify({...session,accessToken:t.access_token,expiresAt:now+t.expires_in*1000});
- storage.setItem(sessionKey,next);try{if(typeof localStorage!=='undefined'&&storage===globalThis.sessionStorage)localStorage.setItem(sessionKey,next);}catch{}
+ storage.setItem(sessionKey,next); // 다른 탭과 나누는 사본은 아래 readSession()이 씀
  scheduleRefresh(storage,t.expires_in*1000);return readSession(storage,now);
 }
 
