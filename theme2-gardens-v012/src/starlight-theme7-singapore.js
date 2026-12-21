@@ -1426,6 +1426,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     });
   }
   function signPost(x, z, ry, key) {
+    for (const { door: [dx, dz, dry] } of MEMORIAL_HALLS.SG) { const c = Math.cos(dry), s = Math.sin(dry), u = (x - dx) * c - (z - dz) * s, w = (x - dx) * s + (z - dz) * c; if (Math.abs(u) < 5.5 && w > -2 && w < 7) { const du = (u < 0 ? -5.5 : 5.5) - u; x += c * du; z -= s * du; } } // (2026-12-22) 추모관 금빛 대문 앞이면 간판을 옆으로 비킴 (두리안 극장 · 슈퍼트리 숲 간판이 문 기둥과 겹치던 것)
     if (XF.on) { XF.signs.push([x, z, ry, key]); return; }
     const SM = signMatsGet(), t = [Math.cos(ry), -Math.sin(ry)], BW = 2.6, BH = BW * 300 / 1024, BY = 2.05;
     const G = new T.Group(); G.position.set(x, 0, z); G.rotation.y = ry; G.name = 't6-sign'; scene.add(G);
@@ -6624,6 +6625,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function palmBuild() {
     const q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
     const [pw, pf, pn] = palmTree();
+    const mhK = MEMORIAL_HALLS.SG.map(({ door: [dx, dz, ry] }) => [dx + Math.sin(ry) * 2, dz + Math.cos(ry) * 2, 3]); // (2026-12-22) 추모관 금빛 대문 앞에는 야자수 없음 (마리나 베이 문을 줄기가 뚫던 것)
+    LAY.keepOut = (LAY.keepOut || []).concat(mhK);
+    for (let i = CIRC.length - 1; i >= 0; i--) { const c = CIRC[i]; if (c[2] === 0.35 && c[3] === 3 && mhK.some(([kx, kz, kr]) => Math.hypot(c[0] - kx, c[1] - kz) < kr + 2)) CIRC.splice(i, 1); } // 빼는 나무의 줄기 충돌(circ 0.35)도 지움
     pf.computeBoundingBox(); const bb = pf.boundingBox, rP = Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z) * 0.8;
     if (LAY.keepOut) for (let i = PALMS.length - 1; i >= 0; i--) { const [x, , z] = PALMS[i]; if (LAY.keepOut.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) < kr + rP * 0.85)) PALMS.splice(i, 1); }
     { const res = treeClear(PALMS.map((t) => t.slice()), rP, 3.5, 9); LAY.palmClear = [PALMS.length, res.shr, res.drop, res.mv]; PALMS.length = 0; for (const t of res.out) PALMS.push(t); }

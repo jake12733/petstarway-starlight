@@ -1075,6 +1075,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const ROOF_HIDE = [];
   const roofHid = (x, y, z) => { for (const r of ROOF_HIDE) if (x > r[0] && x < r[1] && z > r[2] && z < r[3] && y < r[4]) return true; return false; };
   const NOTREE = [], SAKURA = [], SAKURA_FAR = [], FIR_NEAR = [], DEER = [], BAMBOO = [];
+  // (2026-12-22) 추모관 금빛 대문 앞(문 가운데서 옆 5.5m, 뒤 4m ~ 앞 9m)은 나무를 두지 않는 자리: 천수각 · 오층탑 대문을 벚나무가 뚫던 것 고침
+  const MH_KEEP = (x, z) => MEMORIAL_HALLS.JP.some(({ door: [dx, dz, ry] }) => { const ax = x - dx, az = z - dz, u = ax * Math.cos(ry) - az * Math.sin(ry), w = ax * Math.sin(ry) + az * Math.cos(ry); return Math.abs(u) < 5.5 && w > -4 && w < 9; });
   const XF = { on: false, signs: [] };
   const rockLumps = [], rockParts = { p: [], c: [] }, karstPeaks = [];
   const flowerPts = [];
@@ -2876,6 +2878,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
     const FAR_CH = [], FAR_FIR = [];
     for (const t of SAKURA_FAR) (t[1] >= 1 || rnd() < 0.5 ? FAR_FIR : FAR_CH).push(t);
+    for (const A of [SAKURA, FIR_NEAR, FAR_CH, FAR_FIR]) { const k = A.filter((t) => !MH_KEEP(t[0], t[2])); A.length = 0; A.push(...k); } // 대문 앞 나무 빼기
+    for (let i = CIRC.length - 1; i >= 0; i--) if (CIRC[i][2] === 0.35 && CIRC[i][3] === 3 && MH_KEEP(CIRC[i][0], CIRC[i][1])) CIRC.splice(i, 1); // 뺀 나무의 줄기 충돌(circ 0.35)도 지움
     {
       const TG = { sakura: sakuraTree(false), shidare: sakuraTree(true), fir: firTree() }; sakuraBuild.geos = TG;
       const radOf = (g) => { g.computeBoundingBox(); const b = g.boundingBox; return Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) * 0.82; };
