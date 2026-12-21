@@ -3181,7 +3181,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const [bx, bz, ry] = it.door; let x = bx + Math.sin(ry) * 4.5, z = bz + Math.cos(ry) * 4.5;
     for (const d of [4.5, 6, 3.5]) { const tx = bx + Math.sin(ry) * d, tz = bz + Math.cos(ry) * d; if (!blocked(tx, tz, surfaceAt(tx, tz))) { x = tx; z = tz; break; } }
     deskView(null); if (inside) exitRoom(true); if (MH?.inHall) MH.leave();
-    hallJump({ x, z, yaw: ry }); notify(`✨ 별빛 추모관 ${it.k} · ${it.ko} 금빛 문 앞이에요. 문으로 걸어 들어가세요.`);
+    hallJump({ x, z, yaw: ry }); notify(`✨ ${it.ko} 별빛 추모관 금빛 문 앞이에요. 문으로 걸어 들어가세요.`);
   }
   function hallJump(tp) { if (!tp) return; player.x = tp.x; player.z = tp.z; player.y = tp.y ?? surfaceAt(tp.x, tp.z); camInit = false; setLook(tp.yaw, tp.pitch || 0); }
   // 고른 자리 앞으로 순간이동 (칸을 바라보게)

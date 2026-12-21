@@ -11682,7 +11682,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     let x = bx, z = bz;
     for (const d of it.type === 'hall' ? [4.5, 6, 3.5] : [7, 9, 11, 5, 13]) { const tx = bx + Math.sin(ry) * d, tz = bz + Math.cos(ry) * d; if (!blocked(tx, tz, 0)) { x = tx; z = tz; break; } }
     deskView(null); if (roomIn) exitRoom(true); if (SGT.ride) wheelOff(true); if (MH?.inHall) MH.leave();
-    hallJump({ x, z, yaw: ry }); notify(it.type === 'hall' ? `✨ 별빛 추모관 ${it.k} · ${it.ko} 금빛 문 앞이에요. 문으로 걸어 들어가세요.` : `✨ ${it.label} 앞으로 왔어요.`);
+    hallJump({ x, z, yaw: ry }); notify(it.type === 'hall' ? `✨ ${it.ko} 별빛 추모관 금빛 문 앞이에요. 문으로 걸어 들어가세요.` : `✨ ${it.label} 앞으로 왔어요.`);
   }
   function hallJump(tp) { if (!tp) return; player.x = tp.x; player.z = tp.z; player.y = tp.y ?? surfaceAt(tp.x, tp.z); camInit = false; setLook(tp.yaw, tp.pitch || 0); }
   function goSeat(id) {

@@ -5668,7 +5668,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     let x = bx, z = bz;
     for (const d of it.type === 'hall' ? [4.5, 6, 3.5] : [3, 5, 7, 9, 1.5]) { const tx = bx + Math.sin(ry) * d, tz = bz + Math.cos(ry) * d; if (!blocked(tx, tz, surfaceAt(tx, tz))) { x = tx; z = tz; break; } }
     deskView(null); if (inRoom) exitRoom(true); if (keepFl && typeof keepSet === 'function') keepSet(0); if (MH?.inHall) MH.leave();
-    hallJump({ x, z, yaw: ry }); notify(it.type === 'hall' ? (langIdx() ? `✨ In front of Starlight Memorial Hall ${it.k} · ${it.en}. Walk through the golden gate.` : `✨ 별빛 추모관 ${it.k} · ${it.ko} 금빛 문 앞이에요. 문으로 걸어 들어가세요.`) : `✨ ${it.label}`);
+    hallJump({ x, z, yaw: ry }); notify(it.type === 'hall' ? (langIdx() ? `✨ In front of ${it.en} Starlight Memorial Hall. Walk through the golden gate.` : `✨ ${it.ko} 별빛 추모관 금빛 문 앞이에요. 문으로 걸어 들어가세요.`) : `✨ ${it.label}`);
   }
   function loadJx(url) {
     return import('../vendor/jsm/loaders/DRACOLoader.js').then(({ DRACOLoader }) => {
@@ -5679,7 +5679,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 체험을 마치면 가장 가까운 별빛 추모관 문을 알려 줌 (방문 → 추모 자리로 잇기)
   function jxDone() {
     let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.JP) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
-    if (best && bd < 140) setTimeout(() => notify(langIdx() ? `✨ Starlight Memorial Hall ${best.k} · ${best.en} is ${Math.round(bd)} m away. Give your companion a place there.` : `✨ 가까운 별빛 추모관 ${best.k} · ${best.ko} 금빛 문이 ${Math.round(bd)}m 거리에 있어요. 아이 자리를 마련해 보세요.`), 2600);
+    if (best && bd < 140) setTimeout(() => notify(langIdx() ? `✨ ${best.en} Starlight Memorial Hall is ${Math.round(bd)} m away. Give your companion a place there.` : `✨ 가까운 ${best.ko} 별빛 추모관 금빛 문이 ${Math.round(bd)}m 거리에 있어요. 아이 자리를 마련해 보세요.`), 2600);
   }
   function hallJump(tp) { if (!tp) return; player.x = tp.x; player.z = tp.z; player.y = tp.y ?? surfaceAt(tp.x, tp.z); camInit = false; setLook(tp.yaw, tp.pitch || 0); }
   function goSeat(id) {

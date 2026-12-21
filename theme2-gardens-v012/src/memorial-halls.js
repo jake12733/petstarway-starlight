@@ -13,7 +13,7 @@ export function hallSeatIds(prefix) {
   return out;
 }
 export function parseHallSeat(id) { const m = HALL_RE.exec(id || ''); return m ? { prefix: m[1], k: +m[2], w: +m[3], face: m[4], c: +m[5], row: +m[6] } : null; }
-export const hallName = (h, li = 0) => (li ? `Starlight Memorial Hall ${h.k} · ${h.en}` : `별빛 추모관 ${h.k} · ${h.ko}`);
+export const hallName = (h, li = 0) => (li ? `${h.en} Starlight Memorial Hall` : `${h.ko} 별빛 추모관`);
 export function hallSeatLabel(halls, id, li = 0) {
   const s = parseHallSeat(id), h = s && halls.find((q) => q.k === s.k); if (!h) return id;
   return li ? `${hallName(h, 1)} · Wall ${s.w} ${s.face === 'A' ? 'front' : 'back'} · No.${s.c} · Row ${s.row}` : `${hallName(h)} · ${s.w}번 벽 ${s.face === 'A' ? '앞면' : '뒷면'} · ${s.c}번 ${s.row}단`;
@@ -90,7 +90,7 @@ export function createMemorialHalls({ T, scene, prefix, halls, palette = 'india'
   const instOf = (g, m, list, name, parent) => { const o = new T.InstancedMesh(g, m, list.length); o.name = name; list.forEach((t, i) => { e.set(t[7] || 0, t[3] || 0, t[8] || 0); q.setFromEuler(e); m4.compose(v.set(t[0], t[1], t[2]), q, s3.set(t[4], t[5], t[6])); o.setMatrixAt(i, m4); }); o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere(); parent.add(o); return o; };
   const mesh = (g, m, x, y, z, sx, sy, sz, ry = 0, rx = 0, parent) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, 0, 'YXZ'); parent.add(o); return o; };
   const oct8 = own(new T.CylinderGeometry(0.5, 0.5, 1, 8));
-  const nameTex = (h) => tex(1024, 256, (g, w, hh) => { g.fillStyle = C.wood; g.fillRect(0, 0, w, hh); g.strokeStyle = C.gold; g.lineWidth = 10; g.strokeRect(12, 12, w - 24, hh - 24); g.fillStyle = C.gold; g.textAlign = 'center'; g.font = '800 72px sans-serif'; g.fillText(`별빛 추모관 ${h.k} · ${h.ko}`, w / 2, 120); g.font = '600 44px sans-serif'; g.fillText(`Starlight Memorial Hall · ${(HALL.walls * HALL.cols * HALL.rows * 2).toLocaleString()}칸`, w / 2, 200); });
+  const nameTex = (h) => tex(1024, 256, (g, w, hh) => { g.fillStyle = C.wood; g.fillRect(0, 0, w, hh); g.strokeStyle = C.gold; g.lineWidth = 10; g.strokeRect(12, 12, w - 24, hh - 24); g.fillStyle = C.gold; g.textAlign = 'center'; g.font = '800 72px sans-serif'; g.fillText(`${h.ko} 별빛 추모관`, w / 2, 120); g.font = '600 44px sans-serif'; g.fillText(`Starlight Memorial Hall · ${(HALL.walls * HALL.cols * HALL.rows * 2).toLocaleString()}칸`, w / 2, 200); });
   const alt = { flames: [], boost: 0, spin: [] };
   halls.forEach((h, hi) => {
     const R = new T.Group(); R.name = 'mh-' + h.k; R.position.set(hi * 100 - 300, HY, 2400); R.visible = false; scene.add(R);

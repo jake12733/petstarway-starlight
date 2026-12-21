@@ -42,13 +42,13 @@ const CSS = `.psw-mini{position:fixed;right:18px;bottom:104px;z-index:40;width:1
 .psw-map-box{padding:12px 12px 10px;gap:8px}.psw-map-h h3{font-size:18px}.psw-map-f{font-size:10.5px}.psw-map-f em{margin-left:0}}`;
 
 function gold(g, x0, y0, x1, y1) { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, '#fff0bd'); gr.addColorStop(0.42, '#dcae52'); gr.addColorStop(0.58, '#a8782a'); gr.addColorStop(1, '#f1d48a'); return gr; }
-// 별빛 추모관 메달: 금 테 · 남색 속 · 금 숫자 (hot = 손가락을 올린 것)
-function medal(g, x, y, r, n, hot = false) {
+// 별빛 추모관 메달: 금 테 · 남색 속 · 금 별 (번호는 안 씀: 4 = 死 금기, hot = 손가락을 올린 것)
+function medal(g, x, y, r, hot = false) {
   g.save(); g.shadowColor = hot ? 'rgba(255,214,120,.95)' : 'rgba(0,0,0,.55)'; g.shadowBlur = hot ? r * 1.8 : r * 0.5;
   g.fillStyle = gold(g, x - r, y - r, x + r, y + r); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore();
   g.fillStyle = '#16203f'; g.beginPath(); g.arc(x, y, r * 0.74, 0, 7); g.fill();
   g.strokeStyle = 'rgba(255,232,170,.5)'; g.lineWidth = Math.max(0.6, r * 0.07); g.beginPath(); g.arc(x, y, r * 0.6, 0, 7); g.stroke();
-  g.fillStyle = '#f6d98e'; g.font = `800 ${Math.max(6, Math.round(r * 1.02))}px ${SERIF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), x, y + r * 0.07);
+  g.fillStyle = '#f6d98e'; g.beginPath(); for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4 - Math.PI / 2, d = k % 2 ? r * 0.17 : r * 0.56; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } g.closePath(); g.fill(); // 네 갈래 별
 }
 function dot(g, x, y, r, hot = false) {
   g.save(); g.shadowColor = hot ? 'rgba(160,200,255,.95)' : 'rgba(0,0,0,.6)'; g.shadowBlur = hot ? 10 : 3; g.fillStyle = hot ? '#bcd8ff' : '#79acff'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore();
@@ -130,7 +130,7 @@ export function createThemeMinimap({ bounds = null, title = '지도', halls = []
   const ov = document.createElement('div'); ov.className = 'psw-map'; ov.hidden = true; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `${title} 지도`);
   ov.innerHTML = `<div class="psw-map-box"><div class="psw-map-h"><div><p class="psw-map-k">STARLIGHT MAP</p><h3>${esc(title)}</h3></div><button type="button" class="psw-map-x" aria-label="지도 닫기">✕</button></div>
 <div class="psw-map-cw"><canvas aria-label="${esc(title)} 지도: 표시를 누르면 그 앞으로 순간이동"></canvas><div class="psw-map-tip" hidden></div></div>
-${halls.length ? `<div class="psw-map-l" aria-label="별빛 추모관 바로 가기">${halls.map((h) => `<button type="button" data-k="${h.k}"><b>${h.k}</b>${esc(h.ko)}</button>`).join('')}</div>` : ''}
+${halls.length ? `<div class="psw-map-l" aria-label="별빛 추모관 바로 가기">${halls.map((h) => `<button type="button" data-k="${h.k}"><b>✦</b>${esc(h.ko)}</button>`).join('')}</div>` : ''}
 <div class="psw-map-f"><span><i class="m-h"></i>별빛 추모관</span><span><i class="m-s"></i>명소</span>${extras.length ? '<span><i class="m-e">✦</i>체험</span>' : ''}<span><i class="m-me"></i>나</span><em>표시를 누르면 그 앞으로 순간이동해요</em></div></div>`;
   document.body.append(el, ov);
   const mcv = el.querySelector('canvas'), bcv = ov.querySelector('canvas'), tip = ov.querySelector('.psw-map-tip'), box = ov.querySelector('.psw-map-box');
@@ -162,7 +162,7 @@ ${halls.length ? `<div class="psw-map-l" aria-label="별빛 추모관 바로 가
     const at = (x, z) => [c + (x - me.x) * ppm, c + (z - me.z) * ppm], inR = (p, m) => Math.hypot(p[0] - c, p[1] - c) < R - m;
     for (const s of spots) { const p = at(s.x, s.z); if (inR(p, 5)) dot(g, p[0], p[1], 3); }
     for (const e of extras) { const p = at(e.x, e.z); if (inR(p, 8)) badge(g, p[0], p[1], 6.5, e.icon); }
-    for (const h of halls) { const p = at(h.door[0], h.door[1]); if (inR(p, 10)) medal(g, p[0], p[1], 8.2, h.k); else { const a = Math.atan2(p[1] - c, p[0] - c), r = R - 8; medal(g, c + Math.cos(a) * r, c + Math.sin(a) * r, 6.2, h.k); } }
+    for (const h of halls) { const p = at(h.door[0], h.door[1]); if (inR(p, 10)) medal(g, p[0], p[1], 8.2); else { const a = Math.atan2(p[1] - c, p[0] - c), r = R - 8; medal(g, c + Math.cos(a) * r, c + Math.sin(a) * r, 6.2); } }
     meMark(g, c, c, me.yaw, 8.5, R * 0.6);
     g.restore(); bezel(g, c, R);
     drawn = { x: me.x, z: me.z, yaw: me.yaw, t: performance.now() };
@@ -189,7 +189,7 @@ ${halls.length ? `<div class="psw-map-l" aria-label="별빛 추모관 바로 가
     hot = [];
     for (const { q, p } of S2) { dot(g, p[0], p[1], 4.4, hov === q); hot.push({ x: p[0], y: p[1], r: 12, ref: q, item: { type: 'spot', ...q } }); }
     for (const { q, p } of E2) { badge(g, p[0], p[1], 9.5, q.icon, hov === q); hot.push({ x: p[0], y: p[1], r: 14, ref: q, item: { type: 'extra', ...q } }); }
-    for (const { q, p } of H2) { medal(g, p[0], p[1], 11, q.k, hov === q); hot.push({ x: p[0], y: p[1], r: 15, ref: q, item: { type: 'hall', ...q } }); }
+    for (const { q, p } of H2) { medal(g, p[0], p[1], 11, hov === q); hot.push({ x: p[0], y: p[1], r: 15, ref: q, item: { type: 'hall', ...q } }); }
     g.textBaseline = 'middle';
     for (const { q, p } of H2) { g.font = `700 12px ${SERIF}`; const t = q.ko, w = g.measureText(t).width + 16, b = place(p, w, 21, 12); if (!b) continue;
       g.fillStyle = 'rgba(14,20,44,.88)'; g.strokeStyle = 'rgba(226,182,90,.85)'; g.lineWidth = 1; g.beginPath(); g.roundRect ? g.roundRect(b.x, b.y, b.w, b.h, 10.5) : g.rect(b.x, b.y, b.w, b.h); g.fill(); g.stroke();
@@ -209,7 +209,7 @@ ${halls.length ? `<div class="psw-map-l" aria-label="별빛 추모관 바로 가
   const near = (x, y, touch) => { let best = null, bd = 1e9; for (const h of hot) { const d = Math.hypot(h.x - x, h.y - y); if (d < h.r * (touch ? 1.6 : 1.15) && d < bd) { bd = d; best = h; } } return best; };
   function tipAt(h) {
     if (!h) { tip.hidden = true; return; }
-    const it = h.item; tip.innerHTML = it.type === 'hall' ? `<b>별빛 추모관 ${it.k} · ${esc(it.ko)}</b><small>1,440칸 · 누르면 금빛 문 앞으로</small>` : it.type === 'extra' ? `<b>${esc(`${it.icon || ''} ${clean(it.label)}`.trim())}</b><small>체험 지점 · 누르면 그 앞으로</small>` : `<b>${esc(clean(it.label))}</b><small>누르면 그 앞으로</small>`;
+    const it = h.item; tip.innerHTML = it.type === 'hall' ? `<b>${esc(it.ko)} 별빛 추모관</b><small>1,440칸 · 누르면 금빛 문 앞으로</small>` : it.type === 'extra' ? `<b>${esc(`${it.icon || ''} ${clean(it.label)}`.trim())}</b><small>체험 지점 · 누르면 그 앞으로</small>` : `<b>${esc(clean(it.label))}</b><small>누르면 그 앞으로</small>`;
     tip.style.left = `${h.x}px`; tip.style.top = `${h.y}px`; tip.hidden = false;
   }
   function ensureAir(maxAge) {

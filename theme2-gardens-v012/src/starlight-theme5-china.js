@@ -5621,7 +5621,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const H = it.type === 'hall', [bx, bz, ry] = H ? it.door : [it.x, it.z, it.ry ?? 0]; let x = bx + Math.sin(ry) * 4.5, z = bz + Math.cos(ry) * 4.5;
     for (const d of H ? [4.5, 6, 3.5] : [3, 5, 7, 9, 1.5]) { const tx = bx + Math.sin(ry) * d, tz = bz + Math.cos(ry) * d; if (!blocked(tx, tz, surfaceAt(tx, tz))) { x = tx; z = tz; break; } }
     deskView(null); if (inside) exitRoom(true); if (MH?.inHall) MH.leave();
-    hallJump({ x, z, yaw: ry }); notify(H ? `✨ 별빛 추모관 ${it.k} · ${it.ko} 금빛 문 앞이에요. 문으로 걸어 들어가세요.` : langIdx() ? `✨ ${it.label}: tap it to take part.` : `✨ ${it.label} 앞이에요. 눌러서 함께해 보세요.`);
+    hallJump({ x, z, yaw: ry }); notify(H ? `✨ ${it.ko} 별빛 추모관 금빛 문 앞이에요. 문으로 걸어 들어가세요.` : langIdx() ? `✨ ${it.label}: tap it to take part.` : `✨ ${it.label} 앞이에요. 눌러서 함께해 보세요.`);
   }
   function cxTick(t, dt) { // 체험 3곳: 입장 4초 뒤 만듦(첫 화면을 늦추지 않게), 추모관 안에서는 멈춤
     if (MH?.inHall) return; if (cxT0 === null) cxT0 = t;
@@ -5630,7 +5630,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   function cxDone() { // 체험 하나를 마치면 가장 가까운 추모관 문 안내
     let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.CN) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
-    if (best && bd < 140) setTimeout(() => notify(langIdx() ? `✨ Starlight Memorial Hall ${best.k} · ${best.en} is ${Math.round(bd)} m away. Give your companion a place there.` : `✨ 가까운 별빛 추모관 ${best.k} · ${best.ko} 금빛 문이 ${Math.round(bd)}m 거리에 있어요. 아이 자리를 마련해 보세요.`), 2600);
+    if (best && bd < 140) setTimeout(() => notify(langIdx() ? `✨ ${best.en} Starlight Memorial Hall is ${Math.round(bd)} m away. Give your companion a place there.` : `✨ 가까운 ${best.ko} 별빛 추모관 금빛 문이 ${Math.round(bd)}m 거리에 있어요. 아이 자리를 마련해 보세요.`), 2600);
   }
   function hallJump(tp) { if (!tp) return; player.x = tp.x; player.z = tp.z; player.y = tp.y ?? surfaceAt(tp.x, tp.z); camInit = false; setLook(tp.yaw, tp.pitch || 0); }
   function goSeat(id) {

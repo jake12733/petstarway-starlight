@@ -152,6 +152,6 @@ export function mountGardenHalls({ T, scene, canvas, notify = () => {}, jump, la
       notify(`🏮 ${MH.label(fh.seat.id)} (${fh.seat.id}) · 빈 자리`); return true;
     },
     camera,
-    where() { const h = halls.find((q) => q.k === MH.inHall); return h ? `별빛 추모관 ${h.k} · ${h.ko}` : ''; },
+    where() { const h = halls.find((q) => q.k === MH.inHall); return h ? `${h.ko} 별빛 추모관` : ''; },
   };
 }

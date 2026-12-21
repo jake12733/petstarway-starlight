@@ -14,7 +14,7 @@ export function hallPickHtml(st, prefix, halls, mine, taken) {
   const k = st.mk || 1, w = st.hw || 1, f = st.hf || 'A';
   const free = (kk, ww, ff) => { let n = 0; for (let c = 1; c <= HALL.cols; c++) for (let r = 1; r <= HALL.rows; r++) { const id = hallSeatId(prefix, kk, ww, ff, c, r); if (!mine.has(id) && !taken.has(id)) n++; } return n; };
   const hallFree = (kk) => { let n = 0; for (let ww = 1; ww <= HALL.walls; ww++) n += free(kk, ww, 'A') + free(kk, ww, 'B'); return n; };
-  const hb = halls.map((h) => `<button type="button" class="t4d-b${k === h.k ? ' on' : ''}" data-a="mhall" data-v="${h.k}" style="flex:1 1 45%">${h.k}. ${h.ko}<small>빈자리 ${hallFree(h.k).toLocaleString()}</small></button>`).join('');
+  const hb = halls.map((h) => `<button type="button" class="t4d-b${k === h.k ? ' on' : ''}" data-a="mhall" data-v="${h.k}" style="flex:1 1 45%">${h.ko}<small>빈자리 ${hallFree(h.k).toLocaleString()}</small></button>`).join('');
   const wb = Array.from({ length: HALL.walls }, (_, i) => i + 1).map((ww) => `<button type="button" class="t4d-b${w === ww ? ' on' : ''}" data-a="mhw" data-v="${ww}" style="flex:1 1 14%;min-width:44px">${ww}<small>${free(k, ww, f)}</small></button>`).join('');
   const fb = ['A', 'B'].map((ff) => `<button type="button" class="t4d-b${f === ff ? ' on' : ''}" data-a="mhf" data-v="${ff}" style="flex:1 1 45%">${ff === 'A' ? '앞면 (입구 쪽)' : '뒷면 (안쪽)'}</button>`).join('');
   const grid = [];
