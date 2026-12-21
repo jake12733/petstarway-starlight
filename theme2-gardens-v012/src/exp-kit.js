@@ -208,7 +208,7 @@ export function createHerd(o) {
       const clip = g.animations.find((a) => /walk/i.test(a.name)) || g.animations[0];
       src = g.scene;
       for (const c of A) {
-        const root = cloneSkinned(g.scene); root.userData.herdIdx = c.i;
+        const root = cloneSkinned(g.scene); root.userData.herdIdx = c.i; root.position.set(c.x, surfaceAt(c.x, c.z), c.z); root.rotation.set(0, c.yaw, 0); // 받자마자 제자리
         root.scale.setScalar(scale * (0.93 + rnd() * 0.14));
         root.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.receiveShadow = true; n.frustumCulled = false; } });
         const mixer = new T.AnimationMixer(root), walk = clip ? mixer.clipAction(clip) : null;
@@ -249,7 +249,7 @@ export function createHerd(o) {
         c.yaw = ang(c.yaw + Math.max(-turn * dt, Math.min(turn * dt, dy)));
         c.sp += ((Math.abs(dy) > 0.6 ? sp * 0.3 : sp) - c.sp) * Math.min(1, dt * 2);
         const fx = Math.cos(c.yaw), fz = -Math.sin(c.yaw), nx = c.x + fx * c.sp * dt, nz = c.z + fz * c.sp * dt;
-        const crowd = A.some((b) => b !== c && Math.hypot(b.x - nx, b.z - nz) < len * 1.2 && Math.hypot(b.x - nx, b.z - nz) < Math.hypot(b.x - c.x, b.z - c.z));
+        const crowd = c.st !== 'come' && A.some((b) => b !== c && Math.hypot(b.x - nx, b.z - nz) < len * 1.2 && Math.hypot(b.x - nx, b.z - nz) < Math.hypot(b.x - c.x, b.z - c.z)); // 부른 동물은 무리 사이를 지나서라도 옴(멀리서 인사하지 않게)
         const wall = blocked(nx + fx * probe, nz + fz * probe) || blocked(nx, nz) || (c.st === 'walk' && !inArea(nx, nz));
         if (c.st === 'come' && (wall || crowd || c.t < 0)) { c.st = 'greet'; c.gt = 0; }
         else if (c.st === 'walk' && (d < 0.5 || c.t < 0 || crowd || wall)) nextState(c);

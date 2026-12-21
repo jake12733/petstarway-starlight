@@ -68,7 +68,12 @@ export function createCowHerd({ T, parent, blocked = () => false, surfaceAt = ()
   const group = new T.Group(); group.name = 't8-cows'; parent.add(group);
   const body = new T.InstancedMesh(bodyGeo, mat, Math.max(1, cows.length)); body.count = cows.length; body.name = 't8-cow-body';
   const legs = new T.InstancedMesh(legGeo, mat, Math.max(4, cows.length * 4)); legs.count = cows.length * 4; legs.name = 't8-cow-legs';
-  for (const m of [body, legs]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; group.add(m); }
+  for (const m of [body, legs]) { m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; group.add(m); }
+  // (12-21 고침) 움직이는 소는 그림자를 드리우지 않음: 테마 그림자 맵이 멈춰 있어(autoUpdate=false) 소가 떠난 자리에 그림자가 남음 → 바닥에 둥근 그림자
+  const shTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,.5)'); r.addColorStop(0.35, 'rgba(0,0,0,.3)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; return tx; })();
+  const shGeo = new T.PlaneGeometry(1, 1); shGeo.rotateX(-Math.PI / 2);
+  const shadow = new T.InstancedMesh(shGeo, new T.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), Math.max(1, cows.length));
+  shadow.count = cows.length; shadow.name = 't8-cow-shadow'; shadow.frustumCulled = false; shadow.renderOrder = 1; shadow.raycast = () => {}; group.add(shadow);
   const TINT = [0xffffff, 0xf3efe9, 0xe2dcd2, 0xfff4e4, 0xd8d2ca];
   cows.forEach((c, i) => body.setColorAt(i, new T.Color(TINT[i % TINT.length])));
   if (body.instanceColor) body.instanceColor.needsUpdate = true;
@@ -81,19 +86,19 @@ export function createCowHerd({ T, parent, blocked = () => false, surfaceAt = ()
       const clip = g.animations.find((a) => /walk/i.test(a.name)) || g.animations[0];
       modelSrc = g.scene;
       cows.forEach((c, i) => {
-        const root = cloneSkinned(g.scene); root.userData.cowIdx = i;
-        root.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+        const root = cloneSkinned(g.scene); root.userData.cowIdx = i; root.position.set(c.x, surfaceAt(c.x, c.z), c.z); root.rotation.set(0, c.yaw, 0); // 받자마자 제자리(다음 update 전 한 장면도 원점에 안 보이게)
+        root.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; } });
         const mixer = new T.AnimationMixer(root), walk = clip ? mixer.clipAction(clip) : null;
         if (walk) { walk.play(); walk.time = rnd() * clip.duration; walk.setEffectiveWeight(0); }
         let neck = null, head = null; root.traverse((o) => { if (o.isBone && /Spine_?6/.test(o.name)) neck = o; if (o.isBone && /Head/.test(o.name)) head = o; });
-        c.m = { root, mixer, walk, neck, head };
+        c.m = { root, mixer, walk, neck, head, q0: [neck ? neck.quaternion.clone() : null, head ? head.quaternion.clone() : null] };
         group.add(root);
       });
-      body.visible = legs.visible = false;
+      group.remove(body, legs); // (12-21 고침) 숨기기만 하면 광선이 안 보이는 코드 소(옛 자리)를 먼저 맞힘
     }).catch((err) => { console.warn('[t8-cows] 실사 모델 못 받음 → 코드 소 유지', err); });
   }
 
-  const mB = new T.Matrix4(), mL = new T.Matrix4(), q = new T.Quaternion(), qa = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), v = new T.Vector3(), ax = new T.Vector3(), one = new T.Vector3(1, 1, 1), inv = new T.Matrix4();
+  const mB = new T.Matrix4(), mL = new T.Matrix4(), q = new T.Quaternion(), qa = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), v = new T.Vector3(), ax = new T.Vector3(), one = new T.Vector3(1, 1, 1), inv = new T.Matrix4(), sc = new T.Vector3();
   function nextState(c) {
     if (rnd() < 0.55) { const p = spot(); if (p) { c.st = 'walk'; c.tx = p[0]; c.tz = p[1]; c.t = 25; return; } }
     c.st = 'graze'; c.t = 5 + rnd() * 8;
@@ -122,14 +127,19 @@ export function createCowHerd({ T, parent, blocked = () => false, surfaceAt = ()
       if (!walking) c.sp = 0;
       const lowT = c.st === 'graze' && !c.happy ? 1 : 0; c.low += (lowT - c.low) * Math.min(1, dt * 1.2);
       const y = surfaceAt(c.x, c.z);
+      mB.compose(v.set(c.x, y + 0.03, c.z), q.setFromEuler(e.set(0, c.yaw, 0)), sc.set(2.3, 1, 0.95)); shadow.setMatrixAt(i, mB);
       if (c.m) { // 실사 소
-        const { root, mixer, walk, neck, head } = c.m;
+        const { root, mixer, walk, neck, head, q0 } = c.m;
         c.walkW += ((walking ? 1 : 0) - c.walkW) * Math.min(1, dt * 3);
         if (walk) { walk.setEffectiveWeight(c.walkW); walk.timeScale = walking ? c.sp / 0.62 : 0.4; }
         root.position.set(c.x, y, c.z); root.rotation.set(0, c.yaw, 0);
-        mixer.update(dt); root.updateMatrixWorld(true);
-        // 고개 숙이기: 앞 방향(cos, -sin)에 수직인 수평축으로 돌림 (+ 각도 = 머리 아래)
-        ax.set(Math.sin(c.yaw), 0, Math.cos(c.yaw));
+        // (12-21 고침) 지난 장면에 숙인 만큼 되돌린 뒤 동작을 입힘. 미서는 값이 같으면 뼈를 다시 안 써서, 안 되돌리면 서 있는 소의 숙임이 쌓여 목이 돎
+        if (neck) neck.quaternion.copy(q0[0]); if (head) head.quaternion.copy(q0[1]);
+        mixer.update(dt);
+        if (neck) q0[0].copy(neck.quaternion); if (head) q0[1].copy(head.quaternion);
+        root.updateMatrixWorld(true);
+        // 고개 숙이기: 앞 방향(cos, 0, -sin)에 수직인 수평축 (-sin, 0, -cos) 으로 돌림 (+ 각도 = 머리 아래. 12-21 부호 고침: 전에는 머리가 올라감)
+        ax.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw));
         const nod = c.happy ? Math.sin(t * 7) * 0.12 : 0, chew = c.low > 0.5 ? Math.sin(t * 3 + i) * 0.04 : 0;
         bend(neck, ax, c.low * 0.55 + nod); neck && neck.updateMatrixWorld(true);
         bend(head, ax, c.low * 0.35 + chew + nod);
@@ -146,7 +156,7 @@ export function createCowHerd({ T, parent, blocked = () => false, surfaceAt = ()
         legs.setMatrixAt(i * 4 + k, mL.premultiply(mB));
       }
     }
-    body.instanceMatrix.needsUpdate = true; legs.instanceMatrix.needsUpdate = true;
+    body.instanceMatrix.needsUpdate = true; legs.instanceMatrix.needsUpdate = true; shadow.instanceMatrix.needsUpdate = true;
   }
   update(0, 0);
 
@@ -168,7 +178,7 @@ export function createCowHerd({ T, parent, blocked = () => false, surfaceAt = ()
     count: cows.length,
     positions: () => cows.map((c) => [c.x, c.z]), // 길 막기 · 미니맵 점 찍기용
     dispose() {
-      disposed = true; parent.remove(group); bodyGeo.dispose(); legGeo.dispose(); mat.dispose(); body.dispose(); legs.dispose();
+      disposed = true; parent.remove(group); bodyGeo.dispose(); legGeo.dispose(); mat.dispose(); body.dispose(); legs.dispose(); shGeo.dispose(); shTex.dispose(); shadow.material.dispose(); shadow.dispose();
       for (const c of cows) if (c.m) c.m.mixer.stopAllAction();
       if (modelSrc) modelSrc.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); for (const k in o.material) if (o.material[k] && o.material[k].isTexture) o.material[k].dispose(); o.material.dispose(); } });
     },

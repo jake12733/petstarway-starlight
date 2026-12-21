@@ -11,7 +11,7 @@
 //   TICKS.push((t, dt) => JX.update(t, dt)); pickables.push(...JX.pickables);  // pick() 에서 hit 을 찾으면 p.onPick(h) 를 부르면 됨
 //   기존 서 있는 사슴(DEER 의 'st')과 그 circ 충돌은 빼고, 누운 사슴('lie')은 그대로 둬도 됨.
 // 자리는 기존 명소 좌표로 정한 제안값(spots). 추모관 7곳 문 자리가 정해지면 겹치지 않게 spots 로 바꿔 넣으면 됨.
-import { createHerd, createFloatLanterns, createWishRack, createBell, quadrupedGeo, woodGrain, pawPrint } from './exp-kit.js?v=20261221x1';
+import { createHerd, createFloatLanterns, createWishRack, createBell, quadrupedGeo, woodGrain, pawPrint } from './exp-kit.js?v=20261222x1';
 
 export const JAPAN_EXP_SPOTS = {
   deer: { x: 21, z: 6, r: 8.5 }, // 대불전(21, -19.5) 앞뜰 = 지금 사슴 공원 (x 12~31, z -3~15). 대불전 추모관 문(18.74, -8.8)에서 6m 넘게 떨어짐

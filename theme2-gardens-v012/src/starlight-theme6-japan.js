@@ -10,7 +10,7 @@
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261221mh2'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관 · 칸 10,080개
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261221mh2';
-import { createJapanExperiences, JAPAN_EXP_SPOTS, JAPAN_EXP_MAP } from './japan-exp.js?v=20261221x1';
+import { createJapanExperiences, JAPAN_EXP_SPOTS, JAPAN_EXP_MAP } from './japan-exp.js?v=20261222x1';
 import { createThemeMinimap } from './theme-minimap.js?v=20261221mh2'; // (2026-12-21) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험 // (2026-12-21) 추모관 사이사이 체험: 사슴 센베이 · 범종 · 도로 나가시 · 에마
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
@@ -4354,7 +4354,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     try { MH = createMemorialHalls({ T, scene, prefix: 'JP', halls: MEMORIAL_HALLS.JP, palette: 'japan', geo: cubbyGeo(NICHE.cw, NICHE.ch, NICHE.D, 0.05), mats: cubbyMaterials().mats, obs, notify, langIdx }); } catch (e) { console.warn('[theme6] halls', e); MH = null; }
     { // (2026-12-21) 체험 지점 충돌: 종루 기둥 4개 · 에마 걸이 (움직이는 사슴은 스스로 피함)
       const S = JXS, rot = (x0, z0, ry, u, w) => [x0 + u * Math.cos(ry) + w * Math.sin(ry), z0 - u * Math.sin(ry) + w * Math.cos(ry)];
-      for (const [u, w] of [[-1.07, -0.96], [1.07, -0.96], [-1.07, 0.96], [1.07, 0.96]]) { const [x, z] = rot(S.bell.x, S.bell.z, S.bell.ry, u, w); circ(x, z, 0.3); }
+      for (const u of [-1.25, -0.42, 0.42, 1.25]) for (const w of [-1.75, -0.95, -0.15, 0.65, 1.2]) { const [x, z] = rot(S.bell.x, S.bell.z, 0, u, w); circ(x, z, 0.48); } // 종루 기단 전체(모델 기준 x -1.69~1.70 · z -2.19~1.63, ry π 그대로)
       for (const u of [-1.2, -0.4, 0.4, 1.2]) { const [x, z] = rot(S.ema.x, S.ema.z, S.ema.ry, u, 0); circ(x, z, 0.35); }
       let jxT0 = null; // 입장 4초 뒤에 만듦(첫 화면을 늦추지 않게), 실사 모델은 그다음 받음
       TICKS.push((t, dt) => {

@@ -158,7 +158,7 @@ export function createPrayerSpace({ T, parent, blocked = () => false, surfaceAt 
       gl.scene.position.set(0, L.FL, 0);
       group.add(gm.scene, gl.scene); models = [gm.scene, gl.scene, gb.scene];
       let bm = null; gb.scene.traverse((o) => { if (o.isMesh && !bm) bm = o; });
-      if (bm) { group.remove(bells); bells.dispose(); bells = new T.InstancedMesh(bm.geometry, bm.material, 3); bells.name = 't8-puja-bells'; bells.castShadow = true; group.add(bells); pick[0].mesh = bells; }
+      if (bm) { group.remove(bells); bells.dispose(); bells = new T.InstancedMesh(bm.geometry, bm.material, 3); bells.name = 't8-puja-bells'; bells.castShadow = false; /* (12-21) 흔들리는 종: 멈춘 그림자 맵에 옛 그림자가 남지 않게 */ group.add(bells); pick[0].mesh = bells; }
       LAMP = lampSpots(); buildDecor(); placeCups(); update(0, 0);
     }).catch((err) => { console.warn('[t8-puja] 실사 모델 못 받음 → 코드 정자 유지', err); });
   }
