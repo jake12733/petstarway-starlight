@@ -12,13 +12,17 @@ import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { makeBedKit } from './flowerbed-kit.js'; // 2026-12-14 화단 실사화 공통 키트
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
-import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261216n1';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261215bf2';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261215p5';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261215bf2';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261215bh1506';
-import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261215bh1506'; // 테마7 싱가포르 명소 정원 (2026-12-13)
-import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261215bh1506'; // 테마8 인도 명소 정원 (2026-12-13)
+import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261222int13';
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261222int17';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261222mf2';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261222int17';
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261222int17';
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261222int17'; // 테마7 싱가포르 명소 정원 (2026-12-13)
+import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222int17'; // 테마8 인도 명소 정원 (2026-12-13)
+import { mountGardenHalls } from './garden-halls.js?v=20261222mf2';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mf2';
+import { createThemeMinimap } from './theme-minimap.js?v=20261222mf1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
+import { createLighthouseExperiences, LH_EXP_MAP, lhExpBlocked } from './lighthouse-exp.js?v=20261222s1'; // (2026-12-22) 등대 섬 체험 3곳: 등대 점등 · 바람 전화 · 모래에 이름 쓰기 (U8A1)
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
 // 자리 등록 항목만 보이게 (2026-12-13 태현님 요청, 1층 ~ 테마7 공통). 화면이 닫히면 그대로 돌아옴.
@@ -471,7 +475,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   const patchHole = (m) => {
     if (!m || m.userData.lhHole || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) return;
     m.userData.lhHole = true;
-    const prev = m.onBeforeCompile;
+    const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey !== T.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null; // 앞서 붙인 셰이더(나무 · 바위 결 등)는 프로그램 키를 따로 (2026-12-22)
     m.onBeforeCompile = (sh, r) => {
       prev?.call(m, sh, r);
       Object.assign(sh.uniforms, holeU);
@@ -494,7 +498,7 @@ if (uHoleOn > 0.5) {
   if (ign < cut * 0.86) discard;
 }`);
     };
-    m.customProgramCacheKey = () => 'lhHole3';
+    m.customProgramCacheKey = () => 'lhHole3' + (prevKey ? '|' + prevKey() : '');
     m.needsUpdate = true;
   };
   const holeTmp = new T.Vector3(), holeRes = new T.Vector2();
@@ -521,6 +525,30 @@ if (uHoleOn > 0.5) {
   let sg = null, sgOn = false; // 테마7 싱가포르 명소 정원 (엘리베이터 테마7, 2026-12-13)
   let ind = null, inOn = false; // 테마8 인도 명소 정원 (엘리베이터 테마8, 2026-12-13)
   let japan = null, japanOn = false; // 테마6 일본 명소 성곽 (엘리베이터 6F, 2026-12-11)
+  let GH = null; // 등대 섬 별빛 추모관 7곳 (build 때 만듦)
+  let LX = null, lxT0 = null; // 등대 섬 체험 3곳 (lighthouse-exp.js, 입장 4초 뒤 만듦)
+  const lhLang = () => { try { return Math.max(0, ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'].indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko')); } catch (e) { return 0; } };
+  function lxDone() { // 체험 하나를 마치면 가장 가까운 추모관 문 안내 (번호는 보여 주지 않음)
+    let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.LH) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
+    if (best && bd < 140) setTimeout(() => notify(lhLang() ? `✨ The ${best.en} Starlight Memorial Hall is nearby. Give your companion a place there.` : `🏮 가까운 곳에 ${best.ko} 기억의 정원이 있어요. 아이 자리를 마련해 보세요.`), 2600);
+  }
+  // 선착순 채널 (2026-12-21): 지금 테마의 자리 접두로 서버 채널에 들어감 (1,000명 단위). 서버 경로가 없으면 offline → 표시 안 함. 자리 번호·판매는 채널과 상관없음.
+  {
+    const PFX = { 1: 'T2', 2: 'LH', 3: 'T3', 4: 'PT', 5: 'CN', 6: 'JP', 7: 'SG', 8: 'IN' }, chans = {};
+    const badge = document.createElement('div'); badge.id = 'pswChannel'; badge.setAttribute('aria-live', 'polite');
+    badge.style.cssText = 'position:fixed;top:18px;right:232px;z-index:41;display:none;padding:6px 12px;border-radius:999px;background:rgba(20,24,48,.72);color:#ffe9b0;font:700 12px system-ui;border:1px solid rgba(232,200,120,.5);pointer-events:none';
+    if (innerWidth < 760) Object.assign(badge.style, { top: '58px', right: '12px' }); // 폰: 사업자 정보 · 마이페이지 버튼 아래
+    document.body.append(badge);
+    let curP = null;
+    const show = (s) => { if (s.prefix !== curP) return; badge.style.display = s.offline ? 'none' : 'block'; badge.textContent = `${['채널', 'Channel', 'チャンネル', '频道', '頻道', 'Canal', 'Canal', 'Kanal', 'Kênh'][lhLang()]} ${s.channel}` + (s.size != null ? ` · ${Number(s.size).toLocaleString()}/${Number(s.capacity).toLocaleString()}명` : ''); };
+    setInterval(() => {
+      const th = inOn ? 8 : sgOn ? 7 : japanOn ? 6 : chinaOn ? 5 : usaOn ? 4 : palaceOn ? 3 : active ? 2 : 1, p = PFX[th];
+      if (p === curP) return;
+      if (curP) chans[curP]?.stop();
+      curP = p; badge.style.display = 'none';
+      import('./theme-channel.js?v=20261221ch1').then(({ createThemeChannel }) => { if (curP !== p) return; (chans[p] ??= createThemeChannel({ prefix: p, onChange: show })).start(); }).catch((e) => console.warn('[channel]', e));
+    }, 1000);
+  }
    // 테마4 백악관 광장 (엘리베이터 4F, 2026-12-09) // 테마3 궁궐 마당 (엘리베이터 3F)
   const boardFaces = [];
   const buildingHits = [];
@@ -561,6 +589,7 @@ if (uHoleOn > 0.5) {
   // ---------- 걸을 수 있는 면 · 벽 충돌 ----------
   const angN = (x, z) => ((Math.atan2(x, z) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
   function surfaceAt(x, z, curY) {
+    if (GH?.inHall) return GH.MH.floorY;
     if (curY < -30) return ROOM_Y;
     const r = Math.hypot(x, z);
     let best = r < R_BOTTOM + 1.9 ? (r < radiusAt(BASE_Y) - 0.1 ? BASE_Y + 0.05 : 0.7) : 0.03;
@@ -645,6 +674,8 @@ if (uHoleOn > 0.5) {
     return false;
   }
   function blocked(x, z, y, forCam = false) {
+    if (GH?.inHall) return GH.MH.blocked(x, z, y, forCam);
+    if (!forCam && y > -30 && GH?.MH.outBlocked(x, z)) return true; // 기억의 정원 등불 묶음 · 표지 등
     if (y < -30) return roomBlocked(x, z);
     if (!forCam && (collHit(x, z, y) || npcHit(x, z, y))) return true;
     const r = Math.hypot(x, z);
@@ -669,6 +700,7 @@ if (uHoleOn > 0.5) {
       const lx = dx * c - dz * s, lz = dx * s + dz * c;
       if (Math.abs(lx) < 2.35 && Math.abs(lz) < 0.75) return true;
     }
+    if (!forCam && lhExpBlocked(x, z)) return true; // 체험: 일지 받침 · 종 기둥 · 바람 전화 부스
     return false;
   }
   function tryMove(nx, nz) {
@@ -777,6 +809,33 @@ if (uHoleOn > 0.5) {
     scene = new T.Scene();
     scene.background = new T.Color(0xf2a98e);
     scene.fog = new T.Fog(0xf0ae9c, 140, 560);
+    try {
+      if (!document.getElementById('lhHallCss')) { const cs = document.createElement('style'); cs.id = 'lhHallCss'; cs.textContent = 'body.lh-theme2-on #guideQuickHalls{display:none!important}body:not(.lh-t2-here) #guideQuickHallsLH{display:none!important}'; document.head.append(cs); }
+      GH = mountGardenHalls({ T, scene, canvas: cv, notify, prefix: 'LH', palette: 'lighthouse', place: '등대 별빛 서고', sub: '등대 둘레 언덕 · 바닷가 곳곳 기억의 정원 7곳의 등불 가운데 아이가 머물 자리를 골라 주세요.', extra: ' · 등대 서가 1,000칸은 기존 \'자리 등록\'에서 골라요.', deskId: 'lhHallDesk', quickId: 'guideQuickHallsLH', exitPush: 2.4, jump: (tp) => {
+        if (!tp) return; if (sitting) standUp();
+        player.x = tp.x; player.z = tp.z; player.y = tp.y ?? surfaceAt(tp.x, tp.z, 1); camInit = false;
+        setLook(tp.yaw || 0, tp.pitch || 0); visitor?.restoreState?.({ heading: (tp.yaw || 0) + Math.PI, phase: 0 }, player);
+      } });
+    } catch (e) { console.warn('[theme2] halls', e); GH = null; }
+    // 오른쪽 아래 미니맵 (다른 테마와 같은 theme-minimap.js): 추모관 7곳 · 등대 · 안내데스크 · 공방 · 대관람차, 누르면 그 앞으로 순간이동
+    try {
+      const go = (x, z, yaw) => { if (sitting) standUp(); player.x = x; player.z = z; player.y = surfaceAt(x, z, 1); camInit = false; setLook(yaw, 0); visitor?.restoreState?.({ heading: yaw + Math.PI, phase: 0 }, player); };
+      const free = (x, z) => !blocked(x, z, surfaceAt(x, z, 1) + 0.2) && Math.hypot(x, z) < 39;
+      const B = (id) => BUILDINGS.find((b) => b.id === id);
+      const spots = [
+        { id: 'tower', label: '등대 별빛 서고', x: 0, z: 0 }, { id: 'gate', label: '입구', x: SPAWN.x, z: SPAWN.z },
+        { id: 'desk', label: '안내데스크', x: B('desk').x, z: B('desk').z }, { id: 'shop', label: '추억 공방', x: B('shop').x, z: B('shop').z },
+        { id: 'ferris', label: '대관람차', x: FERRIS_C.x, z: FERRIS_C.z },
+      ];
+      createThemeMinimap({ title: '등대 별빛 서고', halls: MEMORIAL_HALLS.LH, spots, extras: LH_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[lhLang()] || e.label[1], x: e.x, z: e.z, ry: e.ry })), aerial: { T, renderer, scene: () => scene, hide: () => [beamPivot] }, isOn: () => active && !inside && !ride && !GH?.inHall && !GH?.deskOpen && !pick2.open, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }), onGo: (it) => {
+        if (it.type === 'hall') { const [bx, bz, ry] = it.door; for (const d of [4.5, 6, 3.5]) { const x = bx + Math.sin(ry) * d, z = bz + Math.cos(ry) * d; if (free(x, z) || d === 3.5) { go(x, z, ry); break; } } notify(`🏮 ${it.ko} 기억의 정원이에요. 등불을 누르면 아이 자리를 볼 수 있어요.`); return; }
+        if (it.id === 'gate') { go(SPAWN.x, SPAWN.z, 0); return; }
+        if (it.type === 'extra') { const ry = it.ry ?? 0; for (const d of [3, 5, 7, 9, 1.5]) { const x = it.x + Math.sin(ry) * d, z = it.z + Math.cos(ry) * d; if (free(x, z) || d === 1.5) { go(x, z, ry); break; } } notify(lhLang() ? `✨ ${it.label}: tap it to take part.` : `✨ ${it.label} 앞이에요. 눌러서 함께해 보세요.`); return; }
+        const b = B(it.id); if (b) { const o = b.d / 2 + 3; go(b.x + Math.sin(b.rotY) * o, b.z + Math.cos(b.rotY) * o, b.rotY); return; }
+        const r = Math.hypot(it.x, it.z) || 1, ux = -it.x / r, uz = -it.z / r; // 섬 가운데 쪽에서 그 명소를 바라봄
+        for (const d of it.id === 'tower' ? [-20, -22, -18] : [10, 12, 8, 14]) { const x = it.id === 'tower' ? 0 : it.x + ux * d, z = it.id === 'tower' ? -d : it.z + uz * d; if (free(x, z)) { go(x, z, Math.atan2(-(it.x - x), -(it.z - z))); return; } }
+      } });
+    } catch (e) { console.warn('[theme2] minimap', e); }
     camera = new T.PerspectiveCamera(61, 1, 0.2, 1400); // 2026-12-14 near 0.1→0.2: 중원거리 겹친 면 깜빡임 줄임 (0.75 안쪽은 가림 구멍이 어차피 지움)
     try { buildSkyBoards(); } catch (e) { console.warn('[theme2] sky boards', e); }
     const tex = (c, rx = 1, ry = 1) => {
@@ -980,8 +1039,21 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       const paverTex = tex(pavers(1), 2, 2);
       const floorTex = tex(radialFloor(), 1, 1);
       floorTex.wrapS = floorTex.wrapT = T.ClampToEdgeWrapping;
+      // 2026-12-22 그래픽 고급화: 다면체 나무 · 바위가 한 색이라 밋밋하던 것 → 월드 좌표 잡음으로 잎 덩어리 · 바위 결 색 + 요철(법선). UV 없는 메시도 되고 텍스처 0장
+      const natureShade = (m, rock) => {
+        if (m.userData.nat) return; m.userData.nat = true; m.flatShading = false; m.roughness = rock ? 0.92 : 0.82;
+        m.customProgramCacheKey = () => 'lh-nat-' + (rock ? 1 : 0);
+        m.onBeforeCompile = (s) => {
+          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNatP;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 np = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nnp = instanceMatrix * np;\n#endif\nvNatP = (modelMatrix * np).xyz; }');
+          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNatP;\nfloat nH(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\nfloat nN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(nH(i), nH(i + vec3(1.0, 0.0, 0.0)), f.x), mix(nH(i + vec3(0.0, 1.0, 0.0)), nH(i + vec3(1.0, 1.0, 0.0)), f.x), f.y), mix(mix(nH(i + vec3(0.0, 0.0, 1.0)), nH(i + vec3(1.0, 0.0, 1.0)), f.x), mix(nH(i + vec3(0.0, 1.0, 1.0)), nH(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }\nfloat nF(vec3 p){ return 0.5 * nN(p) + 0.25 * nN(p * 2.03) + 0.125 * nN(p * 4.11) + 0.0625 * nN(p * 8.17); }')
+            .replace('#include <color_fragment>', '#include <color_fragment>\nfloat natH = nF(vNatP * ' + (rock ? '1.7' : '2.6') + ');\n' + (rock ? 'diffuseColor.rgb *= mix(0.7, 1.15, natH) * mix(vec3(1.0), vec3(1.07, 1.0, 0.9), nN(vNatP * 0.35));' : 'diffuseColor.rgb *= mix(0.8, 1.12, natH) * mix(vec3(0.92, 1.0, 0.86), vec3(1.06, 1.03, 0.9), nN(vNatP * 0.4));'));
+          if (rock) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(natH), hy = dFdy(natH); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1); normal = normalize(abs(det) * normal - sign(det) * (hx * r1 + hy * r2) * 1.2); }');
+        };
+        m.needsUpdate = true;
+      };
       const fixMat = (m) => {
         if (!m) return m;
+        if (m.name === 'TreeGreen' || m.name === 'Rock') natureShade(m, m.name === 'Rock');
         if (m.name === 'Pavers') { m.map = paverTex; m.color.set(0xffffff); m.roughness = 0.9; m.needsUpdate = true; }
         if (m.name === 'AtriumFloor') { m.map = floorTex; m.color.set(0xffffff); m.needsUpdate = true; }
         if (m.name === 'NicheGlow') { m.color.set(0xffd2a0); m.emissive.set(0xffa860); m.emissiveIntensity = 0.62; m.needsUpdate = true; }
@@ -1016,6 +1088,67 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
           for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, lm); groups.get(key).push({ geometry: o.geometry, material: o.material, matrixWorld: new T.Matrix4().multiplyMatrices(o.matrixWorld, lm) }); }
         } else groups.get(key).push(o);
       });
+      // 2026-12-22 그래픽 고급화: 가로수 잎 = 다면체 공(80면) → 잎 무늬 판 56장 + 잎 무늬 속 공. 판 법선은 공 바깥 방향이라 둥글게 빛을 받고,
+      // 그림자도 잎 모양(알파 테스트). 나무 덩어리 1개 삼각형 80 → 292, 텍스처 512x256 한 장 공유(밉맵 포함 약 0.7MB)
+      const leafTex = (() => {
+        const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const x = cv.getContext('2d');
+        let sd = 5531; const rf = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+        const cols = ['#4b6e30', '#567b35', '#64893b', '#729842', '#82a74b', '#93b656', '#a6c463'];
+        const leaf = (px, py, ang, L, w, col) => {
+          x.save(); x.translate(px, py); x.rotate(ang); x.fillStyle = col;
+          x.beginPath(); x.moveTo(-L / 2, 0); x.quadraticCurveTo(0, -w, L / 2, 0); x.quadraticCurveTo(0, w, -L / 2, 0); x.fill();
+          x.strokeStyle = 'rgba(30,46,20,0.42)'; x.lineWidth = 1; x.stroke();
+          x.strokeStyle = 'rgba(228,242,190,0.3)'; x.beginPath(); x.moveTo(-L / 2 + 2, 0); x.lineTo(L / 2 - 2, 0); x.stroke(); x.restore();
+        };
+        // 왼쪽 절반(u 0~0.47): 잎 판 한 장 = 둥근 잎 뭉치, 바깥은 투명
+        const cx0 = 120, cy0 = 128, RR = 104;
+        for (let i = 0; i < 190; i++) {
+          const r = RR * Math.sqrt(rf()) * 0.95, a = rf() * Math.PI * 2;
+          leaf(cx0 + Math.cos(a) * r, cy0 + Math.sin(a) * r, a + (rf() - 0.5) * 1.3, 15 + rf() * 13, 5.5 + rf() * 4, cols[Math.min(cols.length - 1, ((r / RR) * 2.6 + rf() * 4) | 0)]);
+        }
+        // 오른쪽 절반(u 0.53~1): 속 공 = 빈틈 없는 잎 무늬(조금 어둡게)
+        x.fillStyle = '#3f5f2d'; x.fillRect(256, 0, 256, 256);
+        for (let i = 0; i < 420; i++) leaf(262 + rf() * 244, 6 + rf() * 244, rf() * Math.PI * 2, 14 + rf() * 12, 5 + rf() * 4, cols[(rf() * 5) | 0]);
+        const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+      })();
+      const leafCanopy = (src) => {
+        src.computeBoundingBox(); const bb = src.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2, cz = (bb.min.z + bb.max.z) / 2, R = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z) / 2;
+        let sd = 9127; const rf = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+        const P = [], N = [], U = [], I = [], core = new T.IcosahedronGeometry(R * 0.66, 2), cp = core.attributes.position;
+        for (let i = 0; i < cp.count; i += 3) { // 속 공: 둥근 법선 + 삼각형마다 평면 UV(잎 크기 고르게, 늘어짐 없음)
+          const q = [0, 1, 2].map((j) => [cp.getX(i + j), cp.getY(i + j), cp.getZ(i + j)]), fn = [0, 1, 2].map((d) => Math.abs(q[0][d] + q[1][d] + q[2][d]));
+          const ax0 = fn[0] >= fn[1] && fn[0] >= fn[2] ? [2, 1] : fn[1] >= fn[2] ? [0, 2] : [0, 1], su = Math.min(...q.map((p) => p[ax0[0]])), sv = Math.min(...q.map((p) => p[ax0[1]])), o = rf() * 0.12;
+          for (const p of q) { const l = Math.hypot(p[0], p[1], p[2]) || 1; P.push(cx + p[0], cy + p[1], cz + p[2]); N.push(p[0] / l, p[1] / l, p[2] / l); U.push(0.54 + o + (p[ax0[0]] - su) / R * 0.6, 0.02 + o + (p[ax0[1]] - sv) / R * 1.2); I.push(I.length); }
+        }
+        core.dispose();
+        const v = new T.Vector3(), nr = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), ax = new T.Vector3(), bx = new T.Vector3(), n = 56;
+        for (let k = 0; k < n; k++) {
+          const yy = 1 - 2 * (k + 0.5) / n, rr = Math.sqrt(1 - yy * yy), ph = k * 2.39996 + rf() * 0.5; // 고르게 퍼진 방향(황금각)
+          v.set(Math.cos(ph) * rr, yy, Math.sin(ph) * rr);
+          const c = v.clone().multiplyScalar(R * (0.66 + rf() * 0.1)), h = R * (0.36 + rf() * 0.1);
+          nr.set(rf() - 0.5, rf() - 0.5, rf() - 0.5).multiplyScalar(0.9).add(v).normalize(); // 바깥을 보되 제멋대로 기울인 판
+          a.set(0, 1, 0); if (Math.abs(nr.y) > 0.95) a.set(1, 0, 0); a.cross(nr).normalize(); b.copy(nr).cross(a).normalize();
+          const rot = rf() * Math.PI * 2, ca = Math.cos(rot), sa = Math.sin(rot); ax.copy(a).multiplyScalar(ca).addScaledVector(b, sa); bx.copy(b).multiplyScalar(ca).addScaledVector(a, -sa);
+          const base = P.length / 3;
+          for (const [du, dv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+            const px = c.x + (ax.x * du + bx.x * dv) * h, py = c.y + (ax.y * du + bx.y * dv) * h, pz = c.z + (ax.z * du + bx.z * dv) * h, l = Math.hypot(px, py, pz) || 1;
+            P.push(cx + px, cy + py, cz + pz); N.push(px / l, py / l, pz / l); U.push((du + 1) * 0.235, (dv + 1) * 0.5);
+          }
+          I.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeBoundingSphere(); return g;
+      };
+      let leafMatC = null;
+      const leafMat = () => {
+        if (leafMatC) return leafMatC;
+        const m = leafMatC = new T.MeshStandardMaterial({ name: 'TreeLeafCards', map: leafTex, emissive: 0x24331a, emissiveMap: leafTex, emissiveIntensity: 0.5, roughness: 0.86, metalness: 0, alphaTest: 0.42, side: T.DoubleSide });
+        m.onBeforeCompile = (sh) => { // 나무마다 살짝 다른 잎 색 + 판 뒷면도 바깥 법선(어두워지지 않게)
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLeafT;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nvLeafT = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);\n#else\nvLeafT = 0.5;\n#endif');
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLeafT;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(vec3(0.88, 0.96, 0.82), vec3(1.1, 1.05, 0.86), vLeafT);').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal *= faceDirection;\n#endif');
+        };
+        m.customProgramCacheKey = () => 'lh-leaf';
+        return m;
+      };
       const out = new T.Group();
       out.name = 'Theme2LighthouseModel';
       let inst = 0, draws = 0;
@@ -1028,7 +1161,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
           m.castShadow = m.receiveShadow = true;
           out.add(m);
         } else {
-          const im = new T.InstancedMesh(first.geometry, first.material, list.length);
+          const leafy = first.material?.name === 'TreeGreen' && list.length > 20; // 가로수 잎 덩어리 (2026-12-22)
+          const im = new T.InstancedMesh(leafy ? leafCanopy(first.geometry) : first.geometry, leafy ? leafMat() : first.material, list.length);
           list.forEach((o, i) => im.setMatrixAt(i, o.matrixWorld));
           im.instanceMatrix.needsUpdate = true;
           im.computeBoundingSphere();
@@ -1246,6 +1380,33 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       scene.add(hb);
       buildingHits.push(hb);
     }
+    // 2026-12-22 건물 고급화: 두 건물 뒷벽(바다 쪽 산책로에서 보임)이 창 없는 민벽이었음 → 덟문 달린 아치창 판 (데스크 2 · 공방 3, 한 메시). 벽 자리는 가운데서 잰 거리(Blender 모델)
+    {
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 290; const g = cv.getContext('2d');
+      g.setTransform(256 / 2.4, 0, 0, -290 / 2.72, 0, 290 * 2.6 / 2.72); // 미터 단위 · y 위로 · 창턱 아래 끝 = -0.12
+      const R = (x0, y0, x1, y1, c) => { g.fillStyle = c; g.fillRect(x0, y0, x1 - x0, y1 - y0); };
+      for (const x0 of [0, 1.9]) { R(x0, 0, x0 + 0.5, 2.2, '#8fa89a'); for (let y = 0.12; y < 2.1; y += 0.1) R(x0 + 0.05, y, x0 + 0.45, y + 0.035, 'rgba(40,60,50,.35)'); R(x0, 0, x0 + 0.5, 0.04, '#6f877a'); R(x0, 2.16, x0 + 0.5, 2.2, '#6f877a'); } // 덟문 (루버)
+      const arch = (x0, x1, y1, r) => { g.beginPath(); g.moveTo(x0, 0); g.lineTo(x1, 0); g.lineTo(x1, y1); g.arc((x0 + x1) / 2, y1, r, 0, Math.PI); g.closePath(); };
+      g.fillStyle = '#f4ece0'; arch(0.55, 1.85, 1.95, 0.65); g.fill(); // 창틀
+      const gr = g.createLinearGradient(0, 2.5, 0, 0.1); gr.addColorStop(0, '#f2c2b4'); gr.addColorStop(0.45, '#a98aa8'); gr.addColorStop(1, '#5b4a6a'); g.fillStyle = gr; arch(0.63, 1.77, 1.95, 0.57); g.fill(); // 노을이 비친 유리
+      g.fillStyle = 'rgba(255,214,160,.28)'; g.fillRect(0.63, 0.1, 1.14, 0.9);
+      g.fillStyle = '#f4ece0'; R(1.18, 0.1, 1.22, 2.5, '#f4ece0'); R(0.63, 0.72, 1.77, 0.76, '#f4ece0'); R(0.63, 1.38, 1.77, 1.42, '#f4ece0'); R(0.63, 1.93, 1.77, 1.97, '#f4ece0'); // 창살
+      R(0.45, -0.12, 1.95, 0.02, '#efe6d8'); R(0.45, -0.12, 1.95, -0.09, 'rgba(0,0,0,.18)'); // 창턱
+      g.beginPath(); g.moveTo(1.1, 2.52); g.lineTo(1.3, 2.52); g.lineTo(1.34, 2.68); g.lineTo(1.06, 2.68); g.closePath(); g.fill(); // 키스톤
+      const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+      const P = [], N = [], U = [];
+      for (const [id, half, xs] of [['desk', 2.98, [-1.9, 1.9]], ['shop', 4.01, [-3.4, 0, 3.4]]]) {
+        const b = BUILDINGS.find((q) => q.id === id), c = Math.cos(b.rotY), s = Math.sin(b.rotY), dz = -(half + 0.03);
+        const W = (lx, lz) => [b.x + lx * c + lz * s, b.z - lx * s + lz * c], nx = -s, nz = -c; // 뒷벽 바깥 방향
+        for (const lx of xs) {
+          const [ax, az] = W(lx + 1.2, dz), [bx, bz] = W(lx - 1.2, dz), y0 = 0.93, y1 = 3.65; // 밖에서 볼 때 왼쪽 = 지역 +x
+          P.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az); U.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1); for (let k = 0; k < 6; k++) N.push(nx, 0, nz);
+        }
+      }
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+      const wm = new T.Mesh(geo, new T.MeshStandardMaterial({ map: tex, alphaTest: 0.5, roughness: 0.6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.12 }));
+      wm.name = 'lh-back-windows'; wm.receiveShadow = true; scene.add(wm);
+    }
     // 바깥 안내데스크 건물에는 카운터·직원 없음 (안내는 실내 로비에서)
 
     // 방문객 NPC: 산책로 · 광장 · 아트리움 · 서가 발코니를 천천히 걸음
@@ -1325,6 +1486,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     }
   }
   function pick(cx, cy) {
+    if (GH && !inside) { const rh = cv.getBoundingClientRect(); ndc.set(((cx - rh.left) / rh.width) * 2 - 1, -((cy - rh.top) / rh.height) * 2 + 1); raycaster.setFromCamera(ndc, camera); if (GH.pick(raycaster)) return; }
     if (inside) {
       const rr = cv.getBoundingClientRect();
       ndc.set(((cx - rr.left) / rr.width) * 2 - 1, -((cy - rr.top) / rr.height) * 2 + 1);
@@ -1337,6 +1499,16 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         if (act === 'workshop') { shopStaff?.nod?.(); return openWorkshop(); }
       }
       return;
+    }
+    if (LX?.pickables.length) { // 등대 섬 체험 3곳
+      const rx = cv.getBoundingClientRect();
+      ndc.set(((cx - rx.left) / rx.width) * 2 - 1, -((cy - rx.top) / rx.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const xh = raycaster.intersectObjects(LX.pickables.map((p) => p.mesh), false)[0];
+      if (xh && xh.distance < 14) {
+        const d = (o) => (o ? o.distance : Infinity), oc = modelRoot ? raycaster.intersectObject(modelRoot, true)[0] : null;
+        if (xh.distance < Math.min(d(oc) + 0.35, d(raycaster.intersectObjects(buildingHits, false)[0]), d(raycaster.intersectObjects(boardFaces, false)[0]), d(raycaster.intersectObject(frames, false)[0]))) { clearSelection(); LX.pickables.find((p) => p.mesh === xh.object)?.onPick(xh); return; }
+      }
     }
     if (skyBoardHits.length) {
       const rs = cv.getBoundingClientRect();
@@ -1387,8 +1559,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     selectMesh.matrixWorldNeedsUpdate = true;
     selectMesh.visible = true;
     const label = `서가 ${String(s.level + 1).padStart(2, '0')} · ${s.n + 1}번 칸`;
+    const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); // 이름·번호·사진 주소를 HTML 로 넣기 전에 거름
     card.innerHTML = s.occupied
-      ? `<div class="lh-row">${s.photo ? `<img src="${s.photo}" alt="">` : ''}<div><strong>${s.mine ? '🐾 ' : ''}${s.name}</strong><small>${label} · ${s.id}</small><br><small>${s.mine ? '내 아이 자리예요' : '예시로 등록된 자리예요'}</small></div></div><div class="lh-actions"><button type="button" data-act="close">닫기</button></div>`
+      ? `<div class="lh-row">${s.photo ? `<img src="${esc(s.photo)}" alt="">` : ''}<div><strong>${s.mine ? '🐾 ' : ''}${esc(s.name)}</strong><small>${label} · ${esc(s.id)}</small><br><small>${s.mine ? '내 아이 자리예요' : '예시로 등록된 자리예요'}</small></div></div><div class="lh-actions"><button type="button" data-act="close">닫기</button></div>`
       : `<div class="lh-row"><div><strong>빈자리 · ${label}</strong><small>등대 별빛 서고 · ${s.id}</small><br><small>노을 바다가 보이는 서가 자리예요</small></div></div><div class="lh-actions"><button type="button" data-act="close">닫기</button><button type="button" class="lh-primary" data-act="reg">이 자리 등록하기</button></div>`;
     card.classList.add('is-on');
   }
@@ -1618,14 +1791,14 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   function openPalaceDesk(seat) {
     const go = () => (seat && palaceDesk.openSeat ? palaceDesk.openSeat(seat) : palaceDesk.open());
     if (palaceDesk) return go();
-    import('./theme3-desk.js?v=20261215bh1506').then((m) => { palaceDesk = palaceDesk || m.createPalaceDesk({ palace: getPalace(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme3] desk', e); guide(); });
+    import('./theme3-desk.js?v=20261222mf2').then((m) => { palaceDesk = palaceDesk || m.createPalaceDesk({ palace: getPalace(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme3] desk', e); guide(); });
   }
   if (/[?&]debug=1/.test(location.search)) window.__lhPalace =() => ({ palace, desk: openPalaceDesk, shop: () => openWorkshop() });
   // ---------- (2026-12-12 대표 제안 3-2) 테마3 '아이 보러 가기' · 공유 링크 · 로그인 후 이어서 결제 ----------
   // 내 별빛 궁궐 자리 목록: 서버(로그인) + 이 기기 테스트 결제 기록
   async function myPalaceSeats() {
     const out = new Map(), api = window.petstarwaySeats;
-    try { const m = await import('./theme4-desk.js?v=20261215bh1506'); for (const r of m.readUsaSeats()) if (/^T3-H/.test(r.seat)) out.set(r.seat, r.name || r.pet || ''); } catch (e) {}
+    try { const m = await import('./theme4-desk.js?v=20261222mf2'); for (const r of m.readUsaSeats()) if (/^T3-H/.test(r.seat)) out.set(r.seat, r.name || r.pet || ''); } catch (e) {}
     if (api?.signedIn?.() && api.mine) { try { for (const r of (await api.mine()) || []) { const id = r?.seatId || r?.id || ''; if (/^T3-H/.test(id)) out.set(id, r?.name || r?.petName || out.get(id) || ''); } } catch (e) {} }
     return [...out].map(([id, name]) => ({ id, name }));
   }
@@ -1697,19 +1870,19 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && usaDesk.openSeat ? usaDesk.openSeat(seat) : usaDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (usaDesk) return go();
-    import('./theme4-desk.js?v=20261215bh1506').then((m) => { usaDesk = usaDesk || m.createUsaDesk({ usa: usaProxy, notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme4] desk', e); guide(); });
+    import('./theme4-desk.js?v=20261222mf2').then((m) => { usaDesk = usaDesk || m.createUsaDesk({ usa: usaProxy, notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme4] desk', e); guide(); });
   }
   if (/[?&]t4pay=/.test(location.search)) {
     // 2026-12-15: 휴대폰 결제창에서 취소하고 돌아와도 테마1 입구가 아니라 그 자리 앞 + 안내데스크(그 자리 선택)로 돌려보냄
     let pendSeat = ''; try { pendSeat = JSON.parse(sessionStorage.getItem('petstarway.t4.testpay') || 'null')?.seat || ''; } catch {}
-    import('./theme8-desk.js?v=20261215bh1506').then((m8) => m8.finishIndiaPay(notify), () => undefined).then((s8) => {
+    import('./theme8-desk.js?v=20261222mf2').then((m8) => m8.finishIndiaPay(notify), () => undefined).then((s8) => {
       if (s8 !== undefined) { if (s8) backToSeatTheme(s8); else if (/^IN-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); return; } // 테마8 자리 (2026-12-13)
-      return import('./theme4-desk.js?v=20261215bh1506').then((m) => { const seat = m.finishUsaPay(notify); if (seat) backToSeatTheme(seat); else if (/^(T3|PT|CN|JP|SG|IN)-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); });
+      return import('./theme4-desk.js?v=20261222mf2').then((m) => { const seat = m.finishUsaPay(notify); if (seat) backToSeatTheme(seat); else if (/^(T3|PT|CN|JP|SG|IN)-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); });
     }).catch(() => {});
   }
   // 휴대폰 결제창에서 돌아오면 페이지가 새로 열려 테마1 입구에서 시작함 → 결제한 자리의 테마로 다시 데려가서 그 자리 앞에 세움
   function backToSeatTheme(seat, retry = false) {
-    const t = seat.startsWith('IN-') ? [rideIn, () => inOn, () => getIn(), openInDesk] : seat.startsWith('SG-') ? [rideSg, () => sgOn, () => getSg(), openSgDesk] : seat.startsWith('JP-') ? [rideJapan, () => japanOn, () => getJapan(), openJapanDesk] : seat.startsWith('CN-') ? [rideChina, () => chinaOn, () => getChina(), openChinaDesk] : seat.startsWith('PT-') ? [rideUsa, () => usaOn, () => getUsa(), openUsaDesk] : seat.startsWith('T3-') ? [ridePalace, () => palaceOn, () => getPalace(), openPalaceDesk] : null;
+    const t = seat.startsWith('IN-') ? [rideIn, () => inOn, () => getIn(), openInDesk] : seat.startsWith('SG-') ? [rideSg, () => sgOn, () => getSg(), openSgDesk] : seat.startsWith('JP-') ? [rideJapan, () => japanOn, () => getJapan(), openJapanDesk] : seat.startsWith('CN-') ? [rideChina, () => chinaOn, () => getChina(), openChinaDesk] : seat.startsWith('PT-') ? [rideUsa, () => usaOn, () => getUsa(), openUsaDesk] : seat.startsWith('T3-') ? [ridePalace, () => palaceOn, () => getPalace(), openPalaceDesk] : seat.startsWith('LH-M') ? [() => rideElevator(true), () => active && !(palaceOn || usaOn || chinaOn || japanOn || sgOn || inOn) && !!GH, () => ({ goSeat: (id) => GH?.goSeat(id) }), (id) => GH?.openSeat(id)] : null; // LH-M: 등대 섬 별빛 추모관 (2026-12-21)
     if (!t) return;
     tpWait(() => document.body.classList.contains('scene-ready') && !evBusy, () => {
       if (!t[1]() || inSunsetHill()) t[0](); // 이미 그 테마면 엘리베이터 없이 자리로만
@@ -1736,7 +1909,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && chinaDesk.openSeat ? chinaDesk.openSeat(seat) : chinaDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (chinaDesk) return go();
-    import('./theme5-desk.js?v=20261215bh1506').then((m) => { chinaDesk = chinaDesk || m.createChinaDesk({ china: getChina(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme5] desk', e); guide(); });
+    import('./theme5-desk.js?v=20261222mf2').then((m) => { chinaDesk = chinaDesk || m.createChinaDesk({ china: getChina(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme5] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마5 안내데스크 · 추억 공방 열기)
   if (/[?&]debug=1/.test(location.search)) window.__lhChina =() => ({ china, desk: openChinaDesk, shop: () => openWorkshop() });
@@ -1756,7 +1929,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && japanDesk.openSeat ? japanDesk.openSeat(seat) : japanDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (japanDesk) return go();
-    import('./theme6-desk.js?v=20261215bh1506').then((m) => { japanDesk = japanDesk || m.createJapanDesk({ japan: getJapan(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme6] desk', e); guide(); });
+    import('./theme6-desk.js?v=20261222mf2').then((m) => { japanDesk = japanDesk || m.createJapanDesk({ japan: getJapan(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme6] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마6 안내데스크 · 추억 공방 열기)
   if (/[?&]debug=1/.test(location.search)) window.__lhJapan =() => ({ japan, desk: openJapanDesk, shop: () => openWorkshop() });
@@ -1776,7 +1949,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && sgDesk.openSeat ? sgDesk.openSeat(seat) : sgDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (sgDesk) return go();
-    import('./theme7-desk.js?v=20261215bh1506').then((m) => { sgDesk = sgDesk || m.createSingaporeDesk({ garden: getSg(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme7] desk', e); guide(); });
+    import('./theme7-desk.js?v=20261222mf2').then((m) => { sgDesk = sgDesk || m.createSingaporeDesk({ garden: getSg(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme7] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마7 안내데스크 · 추억 공방 열기) · 본섭 배포 전 제거
   if (/[?&]debug=1/.test(location.search)) window.__lhSingapore =() => ({ sg, desk: openSgDesk, shop: () => openWorkshop() });
@@ -1796,7 +1969,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && inDesk.openSeat ? inDesk.openSeat(seat) : inDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (inDesk) return go();
-    import('./theme8-desk.js?v=20261215bh1506').then((m) => { inDesk = inDesk || m.createIndiaDesk({ garden: getIn(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme8] desk', e); guide(); });
+    import('./theme8-desk.js?v=20261222mf2').then((m) => { inDesk = inDesk || m.createIndiaDesk({ garden: getIn(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme8] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마8 안내데스크 · 추억 공방 열기) · 본섭 배포 전 제거
   if (/[?&]debug=1/.test(location.search)) window.__lhIndia =() => ({ ind, desk: openInDesk, shop: () => openWorkshop() });
@@ -2509,6 +2682,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       setLook(saved1F.yaw, saved1F.pitch);
     }
     if (!on && inside) { inside = null; roomBar.classList.remove('is-on'); }
+    if (GH && on !== active) { GH.close(); if (GH.inHall) GH.MH.leave(); } // 들어오고 나갈 때 추모관 · 데스크 정리
     if (on && !active) {
       prevShadow = { enabled: renderer.shadowMap.enabled, type: renderer.shadowMap.type };
       renderer.shadowMap.enabled = true;
@@ -2998,6 +3172,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, 0.65 / camera.aspect)) * 180 / Math.PI;
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     }
+    if (GH && !inside && !ride) { const tp = GH.update(player.x, player.z, dt, t); void tp; } // 문을 지나면 들어가고 나옴 (jump 로 순간이동)
+    GH?.camera(camera, dt);
     if (pick2.open) pickerCamera(dt);
     if (ride && ferris && ridePath) {
       const u = (((performance.now() - ride.t0) / 1000 / RIDE_TIME) % 1 + 1) % 1; // 계속 돌며 탑승 유지
@@ -3034,7 +3210,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     {
       const r = Math.hypot(player.x, player.z);
       const lvl = Math.max(0, Math.min(LEVELS - 1, Math.round((player.y - BASE_Y) / LEVEL_H)));
-      if (inside) { setWhere(ROOMS[inside].label); } else if (ride) { setWhere('2층 · 대관람차'); } else { // (2026-12-15 점검) 관람차 안에서 '2층 · 입구'로 뜨던 것
+      if (GH?.inHall) { setWhere('2층 · ' + GH.where()); } else if (inside) { setWhere(ROOMS[inside].label); } else if (ride) { setWhere('2층 · 대관람차'); } else { // (2026-12-15 점검) 관람차 안에서 '2층 · 입구'로 뜨던 것
       const nearB = BUILDINGS.find((b) => Math.hypot(player.x - b.x, player.z - b.z) < 9);
       if (nearB) { setWhere(nearB.id === 'desk' ? '2층 · 안내데스크' : '2층 · 추억 공방'); } else setWhere(r < radiusAt(player.y) ? (player.y > BASE_Y + 1 ? `2층 · 서가 ${String(lvl + 1).padStart(2, '0')}` : '2층 · 등대 1층') : r < 20 ? '2층 · 등대 광장' : '2층 · 입구');
       }
@@ -3060,6 +3236,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       if ((shadowFrame++ & 1) === 0) renderer.shadowMap.needsUpdate = true;
     }
     beamPivot.rotation.y = t * 0.45;
+    if (!LX && !GH?.inHall && t - (lxT0 ??= t) > 4) { try { LX = createLighthouseExperiences({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z, 1), notify, langIdx: lhLang, refreshShadow: () => { renderer.shadowMap.needsUpdate = true; }, onDone: lxDone }); } catch (e) { console.warn('[theme2] exp', e); LX = { lit: 0, update() {}, pickables: [], dispose() {} }; } }
+    if (LX && !GH?.inHall && !inside) { LX.update(t, dt); beamPivot.children[0].material.opacity = 0.08 * (1 - LX.lit); } // 점등 중에는 기존 흰 회전 불빛을 줄여 금빛 불빛과 안 겹치게
     lanternMat.opacity = 0.88 + Math.sin(t * 2.1) * 0.06;
     sunHalo.material.opacity = 0.5 + Math.sin(t * 0.7) * 0.06;
     if (seaU) seaU.uSeaT.value = t;

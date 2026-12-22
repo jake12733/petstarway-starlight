@@ -13,6 +13,7 @@
   #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);padding:10px 18px;border-radius:12px;background:rgba(42,30,18,.9);color:#ffe9bf;font:600 13px/1.3 inherit;opacity:0;transition:opacity .3s;pointer-events:none}
   #toast.on{opacity:1}
   #map{position:fixed;right:14px;top:14px;width:200px;height:200px;border-radius:12px;background:rgba(18,25,48,.78);border:1px solid rgba(255,230,190,.35)}
+body:has(.psw-mini) #map{display:none} /* 2026-12-22 둥근 금테 미니맵(theme-minimap.js)이 있으면 옛 사각 지도는 숨김: 미니맵 두 개가 겹쳐 보이던 것 */
   @media (max-width:700px){#map{width:110px;height:160px;top:auto;bottom:120px;right:10px}#badge{display:none}#help{font-size:11px;right:14px}}
   #badge{position:fixed;left:14px;top:14px;padding:6px 10px;border-radius:8px;background:#f3d9a4;color:#2a2d48;font:700 12px/1.2 inherit}
 </style>
@@ -26,7 +27,7 @@
 <div id="toast"></div>
 <script type="module">
 import * as T from './vendor/three.module.js';
-import { createPalaceCourtyard, PALACE } from './src/starlight-theme3-palace.js?v=20261215bf2';
+import { createPalaceCourtyard, PALACE } from './src/starlight-theme3-palace.js?v=20261222int17';
 const cv = document.getElementById('c');
 const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -38,9 +39,9 @@ const notify = (m) => { toast.textContent = m; toast.classList.add('on'); clearT
 const q = new URLSearchParams(location.search);
 const palace = createPalaceCourtyard({ T, renderer, canvas: cv, notify, getZoom: () => zoom, getLook: () => ({ yaw, pitch }), setLook: (y, p) => { yaw = y; pitch = p; }, setWhere: (t) => { const w = document.getElementById('where'); if (w.textContent !== t) w.textContent = t; }, onFacility: (id) => (id === 'desk' ? openDesk() : notify('🧸 추억 공방: 장난감 만들기는 본 사이트(테마 엘리베이터 3층)에서 열려요.')) });
 let desk = null, deskMod = null;
-const deskLoad = () => deskMod || (deskMod = import('./src/theme3-desk.js?v=20261215bh1506'));
+const deskLoad = () => deskMod || (deskMod = import('./src/theme3-desk.js?v=20261222mf2'));
 function openDesk() { deskLoad().then((m) => { desk = desk || m.createPalaceDesk({ palace, notify }); desk.open(); }).catch((e) => notify('안내데스크를 열지 못했어요: ' + (e?.message || e))); }
-if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20261215bh1506').then((m) => m.finishUsaPay(notify));
+if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20261222mf2').then((m) => m.finishUsaPay(notify));
 palace.setActive(true);
 if (q.has('x')) { palace.player.x = +q.get('x'); palace.player.z = +q.get('z'); yaw = +(q.get('yaw') || 0); pitch = +(q.get('pitch') || 0); }
 const keys = new Set();

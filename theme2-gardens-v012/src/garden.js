@@ -7,6 +7,7 @@ import * as T from '../vendor/three.module.js';
 import {Batch,roundedBox,arcBand} from './materials.js';
 import {toWorld} from './layout.js';import {profile,containImage} from './demo-data.js?v=20261215bh1506';
 import {toThumbAsset} from './starlight-floors.js?v=20261215bh1506';
+import {placeProps} from './real-props.js?v=20261222rail2';// (2026-12-22) 실사 소품
 // ONE slot -> ONE curved 5x4 wall -> ONE five-wall garden. Shared geometry/material cache for all ten.
 export function createGardenFactory(c,materials,plantGeometry){
  const frameMat=neutralInterior(new T.MeshStandardMaterial({color:0xd0c9bc,roughness:.7,emissive:0x766e61,emissiveIntensity:.24})),nameMat=neutralInterior(new T.MeshStandardMaterial({color:0xb7b3a9,roughness:.75,emissive:0x766e61,emissiveIntensity:.24}));neutralInterior(materials.inside);materials.inside.color.setHex(0xb4b2ae);const cache=new Map(),geo=(key,fn)=>{if(!cache.has(key))cache.set(key,fn());return cache.get(key);};
@@ -87,7 +88,7 @@ export function createGardenFactory(c,materials,plantGeometry){
   }
   if(structure){
   // A low bench off the axial circulation line.
-  const bench=box('benchSeat',1.60,.12,.47,.035),leg=box('benchLeg',.16,.40,.36,.02);batch.add(bench,materials.wood,matrix(base,-2.45,.46,-2.5));for(const x of[-3.05,-1.85])batch.add(leg,materials.stone,matrix(base,x,.20,-2.5));
+  /* (2026-12-22) 판자 + 돌 다리 벤치 → 실사 공원 벤치(instanceGardens 끝에서 정원마다 놓음) */
   }
  }
  batch.finish();const details=sampleDetail(root,garden,slots);return{root,pick:batch.pick,details,garden,slots};
@@ -104,5 +105,6 @@ export function instanceGardens(factory,layout,scene,{blockout=false,replaced=[]
  append(layout.gardens.map((_,i)=>i),false,true);append(layout.gardens.map((_,i)=>i).filter(i=>!replaced.includes(i)),true,false);
  const gardens=layout.gardens.map(g=>{const root=new T.Group();root.matrixAutoUpdate=false;root.matrix.copy(gardenMatrix(g,layout.config));scene.add(root);const slots=layout.slots.filter(s=>s.garden===g.index),localSlots=slots.map(s=>sourceSlot(s,layout.config)),localGarden={...g,x:0,z:0,angle:0},details=factory.makeDetails(root,localGarden,localSlots),inverse=root.matrix.clone().invert(),point=new T.Vector3();const raw=details.setView;details.setView=(camera,frustum,id,time)=>{point.copy(camera).applyMatrix4(inverse);raw(point,{containsPoint:p=>frustum.containsPoint(p.clone().applyMatrix4(root.matrix))},id,time);};return{root,garden:g,slots,details};});let last='';const sphere=new T.Sphere(new T.Vector3(),10.5);
  function update(frustum,force=false){const indices=[];for(let i=0;i<layout.gardens.length;i++){const g=layout.gardens[i];sphere.center.set(g.x,1.5,g.z);if(force||frustum.intersectsSphere(sphere))indices.push(i);}const key=indices.join(',');if(key!==last){for(const mesh of meshes){const list=mesh.userData.allowedGardens.filter(i=>indices.includes(i));list.forEach((g,i)=>mesh.setMatrixAt(i,matrices[g]));mesh.userData.gardenIndices=list;mesh.count=list.length;mesh.instanceMatrix.needsUpdate=true;}last=key;}return indices.length;}
+ {const p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),e=new T.Euler(),off=new T.Matrix4().makeTranslation(-2.45,0,-2.5);placeProps(T,scene,'bench-park',matrices.map(m=>{m.clone().multiply(off).decompose(p,q,s);return[p.x,p.y,p.z,e.setFromQuaternion(q,'YXZ').y,s.x*.8];}),{name:'garden-bench'});}
  return{root,meshes,picks,gardens,update,prototypeCount,materials:meshes.length};
 }

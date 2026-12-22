@@ -11,17 +11,19 @@
  */
 
 import { josaOnly } from './ko-josa.js?v=20261212k3';
-import { mountStarlightSocial } from './starlight-social.js?v=20261215bh1506';
+import { mountStarlightSocial } from './starlight-social.js?v=20261222enl1';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261215bh1506';
-import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261215bh1506';
-import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261215bh1506';
-import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261215bh1506';
+import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261222hd1';
+import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261222lp1';
+// 화면에 넣는 저장값·이름은 HTML로 해석되지 않게 바꿔 넣는다 (CodeQL js/xss).
+const escH = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261222gq2';
 import { shText } from './starlight-sunset-i18n.js?v=20261215bh1506';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261215bh1506';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { SOMANG_PROFILE } from './starlight-pet-albums.js';
-import { tx as trX } from './starlight-extra-i18n.js?v=20261216n1';
+import { tx as trX } from './starlight-extra-i18n.js?v=20261222int13';
 import { getThemeBgm, THEME_BGM_TRACKS, themeBgmTitle } from './theme-bgm.js?v=20261213bgm1';
 
 const STORAGE_KEY = 'petstarway_starlight_addons_v1';
@@ -1741,7 +1743,7 @@ export function mountStarlightAddons({
   document.body.appendChild(seatsPanel);
   const seatLabel = (id) => {
     const m = /G(\d+)-W(\d+)-R(\d+)-C(\d+)/.exec(String(id || ''));
-    return m ? `1층 · 정원 ${m[1]} · 벽 ${m[2]} · ${Number(m[3])}단 ${Number(m[4])}열` : String(id || '');
+    return m ? `1층 · 정원 ${m[1]} · 벽 ${m[2]} · ${Number(m[3])}단 ${Number(m[4])}열` : escH(id || '');
   };
   const closeSeats = () => seatsPanel.classList.remove('is-on');
   // 테마3~7 봉안당 자리 (안내데스크 결제로 등록한 자리 · 미리보기는 이 브라우저의 테스트 결제 기록) · 2026-12-15 싱가포르 점검에서 추가
@@ -1765,7 +1767,7 @@ export function mountStarlightAddons({
     let a8 = []; try { a8 = JSON.parse(localStorage.getItem('petstarway_t8_seats_v1') || '[]'); } catch {} // 테마8 (2026-12-13)
     a = [...(Array.isArray(a) ? a : []), ...(Array.isArray(a8) ? a8 : [])].filter((r, i, all) => /^(T3|PT|CN|JP|SG|IN)-[A-Z0-9-]+$/.test(r?.seat || '') && all.findIndex((q) => q?.seat === r.seat) === i);
     if (!a.length) return `<p class="ms-empty">${msTx('empty')}</p>`;
-    return a.slice().reverse().map((r) => `<button type="button" class="ms-seat" data-ts="${r.seat}"><span><strong>${String(r.name || '우리 아이').replace(/</g, '&lt;')}</strong><small>${msTx(r.seat.slice(0, 2))} · ${r.seat}${r.test ? ' ' + msTx('test') : ''}</small></span><span class="ms-go">${msTx('go')}</span></button>`).join('');
+    return a.slice().reverse().map((r) => `<button type="button" class="ms-seat" data-ts="${r.seat}"><span><strong>${escH(r.name || '우리 아이')}</strong><small>${msTx(r.seat.slice(0, 2))} · ${r.seat}${r.test ? ' ' + msTx('test') : ''}</small></span><span class="ms-go">${msTx('go')}</span></button>`).join('');
   };
   async function openMySeats() {
     const api = window.petstarwaySeats;
@@ -1777,12 +1779,12 @@ export function mountStarlightAddons({
     if (failed) h1 = '<p class="ms-empty">자리 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>';
     else if (rows === null) h1 = '<p class="ms-empty">로그인하면 내가 등록한 자리를 모두 볼 수 있어요.</p><button type="button" class="ms-act" data-ms="login">로그인</button>';
     else if (!rows.length) h1 = '<p class="ms-empty">아직 등록한 자리가 없어요.</p><button type="button" class="ms-act" data-ms="register">자리 등록하기</button>';
-    else h1 = rows.map((r) => `<button type="button" class="ms-seat" data-id="${String(r.id).replace(/"/g, '')}"><span><strong>${(r.name || '우리 아이').replace(/</g, '&lt;')}</strong><small>${seatLabel(r.id)}</small></span><span class="ms-go">순간이동</span></button>`).join('');
+    else h1 = rows.map((r) => `<button type="button" class="ms-seat" data-id="${String(r.id).replace(/"/g, '')}"><span><strong>${escH(r.name || '우리 아이')}</strong><small>${seatLabel(r.id)}</small></span><span class="ms-go">순간이동</span></button>`).join('');
     const n = Array.isArray(rows) ? rows.length : 0;
     seatsPanel.innerHTML = `<div class="ms-head"><h2>📍 등록 자리 확인</h2><button type="button" class="ms-close" data-ms="close">닫기</button></div>
       <p class="ms-sub">${n ? `내가 등록한 자리 ${n}개 · 누르면 그 자리로 순간이동해요.` : '내가 등록한 자리를 한눈에 보고 바로 찾아갈 수 있어요.'}</p>
       <h3>🌸 1층 벚꽃 정원</h3>${h1}
-      <h3>🗼 2층 등대 별빛 서고</h3>${(() => { const lh = window.petstarwayLhSeats?.mine?.() || []; return lh.length ? lh.map((r) => { const m = /LH-(\d{2})-(\d{3})/.exec(r.seat); return `<button type="button" class="ms-seat" data-lh="1"><span><strong>${String(r.name || '우리 아이').replace(/</g, '&lt;')}</strong><small>2층 · 서가 ${m ? m[1] : ''} · ${m ? Number(m[2]) : ''}번 칸 (테스트 결제)</small></span><span class="ms-go">테마2로 이동</span></button>`; }).join('') : '<p class="ms-empty">아직 등록한 자리가 없어요.</p>'; })()}
+      <h3>🗼 2층 등대 별빛 서고</h3>${(() => { const lh = window.petstarwayLhSeats?.mine?.() || []; return lh.length ? lh.map((r) => { const m = /LH-(\d{2})-(\d{3})/.exec(r.seat); return `<button type="button" class="ms-seat" data-lh="1"><span><strong>${escH(r.name || '우리 아이')}</strong><small>2층 · 서가 ${m ? m[1] : ''} · ${m ? Number(m[2]) : ''}번 칸 (테스트 결제)</small></span><span class="ms-go">테마2로 이동</span></button>`; }).join('') : '<p class="ms-empty">아직 등록한 자리가 없어요.</p>'; })()}
       <h3>${msTx('🏛️ 테마3~8 봉안당')}</h3>${themeSeatsHtml()}`;
   }
   seatsPanel.addEventListener('click', (e) => {
@@ -2744,8 +2746,8 @@ export function mountStarlightAddons({
       card.className = 'sl-card';
       card.innerHTML = `
         <div class="sl-card-top">
-          <span class="sl-card-title">${item.emoji} ${item.label}</span>
-          <span class="sl-pill-soft">${item.timeLabel || '방금 전'}</span>
+          <span class="sl-card-title">${escH(item.emoji)} ${escH(item.label)}</span>
+          <span class="sl-pill-soft">${escH(item.timeLabel || '방금 전')}</span>
         </div>
         <div class="sl-card-actions">
           <button type="button" class="sl-mini-btn" data-tribute-go>✨ 설치 위치로 순간이동</button>
@@ -2857,10 +2859,10 @@ export function mountStarlightAddons({
       card.className = 'sl-card';
       card.innerHTML = `
         <div class="sl-card-top">
-          <span class="sl-card-title">${pet.name} · <small>${pet.species}</small></span>
-          <span class="sl-pill-warm">🕯️ ${pet.candles} · 🤗 ${pet.hugs}</span>
+          <span class="sl-card-title">${escH(pet.name)} · <small>${escH(pet.species)}</small></span>
+          <span class="sl-pill-warm">🕯️ ${Number(pet.candles) || 0} · 🤗 ${Number(pet.hugs) || 0}</span>
         </div>
-        <p class="sl-card-desc">${pet.slotLabel} — "${pet.quote}"</p>
+        <p class="sl-card-desc">${escH(pet.slotLabel)} — "${escH(pet.quote)}"</p>
         <div class="sl-card-actions">
           <button type="button" class="sl-mini-btn accent" data-act="candle">🕯️ 묘지 사진·촛불 놓기</button>
           <button type="button" class="sl-mini-btn" data-act="hug">🤗 보호자께 포옹 보내기</button>
@@ -2883,6 +2885,7 @@ export function mountStarlightAddons({
         waitingDialog.close();
         social.teleportToGardenIndex(pet.gardenIndex, pet.name);
       });
+      if (!hasLocalDbBackend()) card.querySelector('[data-act="ceremony"]').style.display = 'none'; // 본섭: 공동 추모 서버 없음
       card.querySelector('[data-act="ceremony"]').addEventListener('click', async () => {
         waitingDialog.close();
         await social.startGroupCeremony(pet);
@@ -2910,12 +2913,12 @@ export function mountStarlightAddons({
       card.className = 'sl-card';
       card.innerHTML = `
         <div class="sl-card-top">
-          <span class="sl-card-title">${item.sender} 님</span>
-          <span class="sl-pill-soft">${item.visitedBack ? '답방 완료 ✓' : item.time}</span>
+          <span class="sl-card-title">${escH(item.sender)} 님</span>
+          <span class="sl-pill-soft">${item.visitedBack ? '답방 완료 ✓' : escH(item.time)}</span>
         </div>
-        <p class="sl-card-desc">${item.action}</p>
+        <p class="sl-card-desc">${escH(item.action)}</p>
         <div class="sl-card-actions">
-          <button type="button" class="sl-mini-btn accent" data-act="visitback">🚶 '${item.petName}' 자리로 답방 가기</button>
+          <button type="button" class="sl-mini-btn accent" data-act="visitback">🚶 '${escH(item.petName)}' 자리로 답방 가기</button>
           <button type="button" class="sl-mini-btn" data-act="hugback">🤗 답장 포옹 보내기</button>
           <button type="button" class="sl-mini-btn danger" data-act="delnoti">🗑️ 삭제</button>
         </div>
@@ -3139,6 +3142,10 @@ export function mountStarlightAddons({
   }
 
   function renderFamilyDialog() {
+// 가족 초대 링크 · 가족 계정 연결은 로컬 DB 모드에서만 동작(본섭 서버에 없음) · 가족 이메일 수집은 개인정보처리방침에도 없음 → 그 밖에서는 '가족 공동 관리' 탭과 소개 문장을 숨김
+if (!dbFamilyMode && activeFamilyTab === 'family') activeFamilyTab = 'dday';
+familyDialog.querySelector('[data-ftab="family"]').hidden = !dbFamilyMode;
+familyDialog.querySelector('#slFamilySub').hidden = !dbFamilyMode;
     familyDialog.querySelectorAll('[data-ftab]').forEach((b) => {
       b.classList.toggle('is-selected', b.dataset.ftab === activeFamilyTab);
     });
@@ -3146,9 +3153,11 @@ export function mountStarlightAddons({
     familyDialog.querySelector('#slFamilyTabBody').hidden = activeFamilyTab !== 'family';
 
     const syncNote = familyDialog.querySelector('#slFamilySyncNote');
+// 본섭에는 로컬 DB·가족 초대 링크가 없어서, 로컬 DB 모드가 아닐 때는 안내 줄을 숨김 (지킬 수 없는 약속 · 내부 기술 이름 노출 방지)
+syncNote.hidden = !dbFamilyMode;
     syncNote.textContent = dbFamilyMode
       ? `✅ ${dbUser?.displayName || '내 계정'} SQLite DB에 실시간 저장 중입니다. (초대 링크 수락 시 가족 계정이 자동 연결됩니다 · 자리 개별 공개 여부는 자리 등록/편지 설정에서 함께 관리됩니다.)`
-      : 'ℹ️ 현재 비로그인 상태(브라우저 임시 저장)입니다. 마이페이지에서 로그인하면 SQLite DB에 영구 저장되고 실제 보안 가족 초대 링크가 발급됩니다.';
+      : '';
 
     const annivList = familyDialog.querySelector('#slAnnivList');
     annivList.replaceChildren();
@@ -3897,9 +3906,9 @@ export function mountStarlightAddons({
   }
 
   shareBtn.addEventListener('click', () => {
-    const defaultPet = registeredPets[0]?.name || state.sharePetName || '우리 아이';
+    const defaultPet = registeredPets[0]?.name || (state.sharePetName === '우리 아이' ? '' : state.sharePetName) || ''; // 기본 이름이면 비움: 다른 언어에서 한국어가 칸에 남지 않게(카드에는 번역돼 그려짐)
     shareDialog.querySelector('#slSharePet').value = defaultPet;
-    shareDialog.querySelector('#slShareQuote').value = state.shareQuote;
+    shareDialog.querySelector('#slShareQuote').value = state.shareQuote === '별빛 숲에서 오늘도 너를 기억해' ? '' : state.shareQuote; // 기본 문구면 비움: 안내 글이 같은 문장을 번역해 보여 줌
     capturedGardenImg = captureCurrentSceneImage();
     drawShareCard();
     document.fonts?.ready?.then(() => { if (shareDialog.open) drawShareCard(); });
@@ -4090,6 +4099,8 @@ export function mountStarlightAddons({
     pushLiveToast,
     renderPresence,
     getCurrentUserName: () => dbUser?.displayName || '별빛 보호자',
+    tx: trX,
+    hasLocalDb: hasLocalDbBackend(),
   });
 
   // ===== 중앙 벚꽃나무 좌·우 3D 나무판자 게시판 & 이번 달 반려동물 기일 추모 보드 =====

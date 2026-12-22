@@ -8,9 +8,15 @@
 // 실제 상표 · 로고 · 글자 그림 없음. 좌표: x 동쪽, y 위, z 남쪽(+z = 입구 쪽). 단위 m.
 // 걷기 · 카메라 · 봉안당 실내 · 안내데스크 지도 보기 · 자리 이동은 테마5와 같은 방식.
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
+import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222mf2'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
+import { MEMORIAL_HALLS, HALL_KEEP } from './memorial-halls-data.js?v=20261222mf2';
+import { createJapanExperiences, JAPAN_EXP_SPOTS, JAPAN_EXP_MAP } from './japan-exp.js?v=20261222s1';
+import { createJapanShoreExperience, JP_SHORE_EXP_MAP, jpShoreBlocks } from './japan-shore-exp.js?v=20261222mh5'; // (2026-12-22) 바닷가 · 바다 위 도리이 명소 체험: 이름 조개 선반
+import { createThemeMinimap } from './theme-minimap.js?v=20261222mf1'; // (2026-12-21) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험 // (2026-12-21) 추모관 사이사이 체험: 사슴 센베이 · 범종 · 도로 나가시 · 에마
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
+import { placeProps, railing } from './real-props.js?v=20261222rail2'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
 
 export const JAPAN = {
   ver: 'v1',
@@ -128,6 +134,10 @@ export function createJapanCastle({ T, renderer, canvas: cv, notify = () => {}, 
   const texUrl3 = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme3/tex/${f}`;
   const jpUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme6/${f}?v=2`;
   const pickables = [];
+  let MH = null; // 별빛 추모관 7곳 (memorial-halls.js)
+  let JX = null, JSH = null, jxDraco = null, MINI = null; // JSH: 바닷가 조개 선반 (japan-shore-exp.js)
+  // 종루: 제안 자리(37, -1)는 사슴 공원 동쪽 성벽(x 33~35) 바깥이라 공원 안 동쪽 끝(29.6, -2.6)으로 옮김 (당목 쪽이 서쪽 공원을 봄)
+  const JXS = { ...JAPAN_EXP_SPOTS, bell: { x: 29.6, z: -2.6, ry: Math.PI } }, JX_MAP = JAPAN_EXP_MAP.map((e) => (e.id === 'bell' ? { ...e, x: JXS.bell.x, z: JXS.bell.z } : e)); // 체험 묶음 (japan-exp.js) · 실사 모델 Draco
   const rnd = (() => { let s = 20261211; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const LANG_REDRAW = [];
 
@@ -1067,6 +1077,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const ROOF_HIDE = [];
   const roofHid = (x, y, z) => { for (const r of ROOF_HIDE) if (x > r[0] && x < r[1] && z > r[2] && z < r[3] && y < r[4]) return true; return false; };
   const NOTREE = [], SAKURA = [], SAKURA_FAR = [], FIR_NEAR = [], DEER = [], BAMBOO = [];
+  // (2026-12-22) 추모관 금빛 대문 앞(문 가운데서 옆 5.5m, 뒤 4m ~ 앞 9m)은 나무를 두지 않는 자리: 천수각 · 오층탑 대문을 벚나무가 뚫던 것 고침
+  const MH_KEEP = (x, z) => HALL_KEEP.JP.some(([dx, dz, ry]) => { const ax = x - dx, az = z - dz, u = ax * Math.cos(ry) - az * Math.sin(ry), w = ax * Math.sin(ry) + az * Math.cos(ry); return Math.abs(u) < 5.5 && w > -4 && w < 9; });
   const XF = { on: false, signs: [] };
   const rockLumps = [], rockParts = { p: [], c: [] }, karstPeaks = [];
   const flowerPts = [];
@@ -2588,7 +2600,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     NOTREE.push([cx - w / 2 - 3, cx + w / 2 + 3, cz - d / 2 - 3, cz + d / 2 + 9]);
     ROOF_HIDE.push([cx - w / 2 - 2.5, cx + w / 2 + 2.5, cz - d / 2 - 2.5, cz + d / 2 + 2.5, b + ch + 0.4]);
     // 사슴 (서 있는 · 누운)
-    for (const [x, z, ry, t] of [[12.5, -3, 0.6, 'st'], [15, 2, -1.2, 'lie'], [18.2, 6.5, 2.2, 'st'], [24.5, 3.5, -2.6, 'lie'], [28.8, -2.5, 1.4, 'st'], [30.5, 8, -0.4, 'st'], [13.5, 12.5, 2.9, 'lie'], [21.5, 14.5, 0.3, 'st'], [27.5, 16.5, -1.9, 'lie'], [16.5, 19, 1.0, 'st'], [31, 20.5, 2.4, 'lie'], [11, 7.5, -2.2, 'st']]) DEER.push([x, z, ry, t]);
+    for (const [x, z, ry, t] of [[12.5, -3, 0.6, 'st'], [15, 2, -1.2, 'lie'], [18.2, 6.5, 2.2, 'st'], [24.5, 3.5, -2.6, 'lie'], [28.8, -2.5, 1.4, 'st'], [30.5, 8, -0.4, 'st'], [13.5, 12.5, 2.9, 'lie'], [21.5, 14.5, 0.3, 'st'], [27.5, 16.5, -1.9, 'lie'], [16.5, 19, 1.0, 'st'], [31, 20.5, 2.4, 'lie'], [11, 7.5, -2.2, 'st']]) if (t !== 'st') DEER.push([x, z, ry, t]); // (2026-12-21) 서 있는 사슴은 체험 '사슴 센베이' 무리(japan-exp.js)가 대신함, 누운 사슴은 그대로
     for (const [x, z] of [[11.2, -8.5], [31.5, -8.6], [11.5, 21.5], [31.8, 13]]) SAKURA.push([x, 0, z, 0.95, 'sakura']);
     for (const [x, z] of [[20.5, 9.5], [26, 11]]) treeLists.broad.push([x, 0, z, 1.0]);
     for (let z = -6; z <= 20; z += 6.5) for (const x of [9.6, 32.4]) stoneLantern(x, z, 0.85);
@@ -2632,6 +2644,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       if (BAMBOO.some((q) => (q[0] - x) ** 2 + (q[1] - z) ** 2 < 0.36)) continue;
       BAMBOO.push([x, z, 7 + rnd() * 5, 0.8 + rnd() * 0.5]); circ(x, z, 0.12, 12);
     }
+    // 망루 두 채(x ±31~37) · 뒷문채(x ±9.2) 처마 밑으로 들어간 대나무 빼기 (2026-12-22 겹침 점검)
+    // 목록에서 지우지 않고 굵기를 0으로: bambooMesh 뒤 난수 순서(먼 나무 종류 · 방향)가 그대로
+    { const cut = (x, z) => (Math.abs(x) > 29.6 && z < -95.6) || (Math.abs(x) < 10.6 && z < -96.4);
+      for (const b of BAMBOO) if (cut(b[0], b[1])) b[3] = 0;
+      for (let i = CIRC.length - 1; i >= 0; i--) if (CIRC[i][2] === 0.12 && CIRC[i][3] === 12 && cut(CIRC[i][0], CIRC[i][1])) CIRC.splice(i, 1); }
     NOTREE.push([-34, -7, -100, -84], [7, 34, -100, -84]);
     signPost(-12.2, -85.4, 0, 'onsen'); infoBox('onsen', ox, 2, oz, 13, 4, 9);
   }
@@ -2639,16 +2656,29 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (!BAMBOO.length) return;
     const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
     const sway = (m, amp) => { m.customProgramCacheKey = () => 'bamboo-' + amp; m.onBeforeCompile = (s) => { s.uniforms.tW = treeWind; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float tW;').replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3][0]*.21+instanceMatrix[3][2]*.13;\n#else\nfloat ph=0.;\n#endif\nfloat sw=${amp};transformed.x+=sin(tW*1.1+ph)*sw;transformed.z+=cos(tW*.9+ph)*sw*.6;`); }; return m; };
-    const cg = new T.CylinderGeometry(0.075, 0.095, 1, 6, 6, true); cg.translate(0, 0.5, 0);
-    const cm = sway(new T.MeshStandardMaterial({ color: 0x86a85a, roughness: 0.55, emissive: 0x0e1608, emissiveIntensity: 0.5 }), 'position.y*position.y*.5');
+    // 2026-12-22 그래픽 고급화: 줄기 = 마디 · 결 있는 대나무 그림(8면), 잎 = 둥글게 깎은 덩어리 → 가는 잎 다발 판 다섯 장(알파). 난수 순서 · 자리는 그대로
+    const cvTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
+    const culmTex = cvTex(64, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#56762e'); gr.addColorStop(0.45, '#a6c466'); gr.addColorStop(1, '#4a6626'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let k = 0; k < 40; k++) { g.fillStyle = k % 2 ? 'rgba(40,60,20,.09)' : 'rgba(225,238,175,.09)'; g.fillRect((k * 37) % w, 0, 1 + (k % 3), h); }
+      for (let y = 18; y < h; y += 37) { g.fillStyle = 'rgba(60,80,30,.28)'; g.fillRect(0, y - 7, w, 7); g.fillStyle = 'rgba(38,50,16,.8)'; g.fillRect(0, y, w, 3); g.fillStyle = 'rgba(232,242,192,.5)'; g.fillRect(0, y + 3, w, 2); } });
+    const leafTex = cvTex(256, 256, (g) => { let s = 5521; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+      for (let k = 0; k < 12; k++) { const bx = 30 + r() * 196, by = 30 + r() * 196, a0 = r() * Math.PI * 2;
+        for (let j = 0; j < 7; j++) { const a = a0 + (j - 3) * 0.42 + (r() - 0.5) * 0.3, L = 36 + r() * 30, wd = 5 + r() * 3, v = 70 + ((r() * 60) | 0);
+          g.save(); g.translate(bx + (Math.cos(a) * L) / 2, by + (Math.sin(a) * L) / 2); g.rotate(a); g.fillStyle = `rgb(${(v * 0.5) | 0},${v + 55},${(v * 0.3) | 0})`; g.beginPath(); g.moveTo(-L / 2, 0); g.quadraticCurveTo(0, -wd, L / 2, 0); g.quadraticCurveTo(0, wd, -L / 2, 0); g.fill(); g.restore(); } } });
+    const cg = new T.CylinderGeometry(0.075, 0.095, 1, 8, 6, true); cg.translate(0, 0.5, 0);
+    const cm = sway(new T.MeshStandardMaterial({ map: culmTex, roughness: 0.45, emissive: 0x0e1608, emissiveIntensity: 0.5 }), 'position.y*position.y*.5');
     const im = new T.InstancedMesh(cg, cm, BAMBOO.length);
     BAMBOO.forEach(([x, z, h, s], i) => { e.set((rnd() - 0.5) * 0.06, rnd() * 6, (rnd() - 0.5) * 0.06); q.setFromEuler(e); v.set(x, 0, z); sc.set(s, h, s); m4.compose(v, q, sc); im.setMatrixAt(i, m4); });
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; im.name = 't5-bamboo'; scene.add(im);
-    const parts = [], col = [];
-    for (const [ax, ay, az, r, c] of [[0, 0, 0, 0.9, [0.3, 0.46, 0.18]], [0.5, -0.6, 0.2, 0.7, [0.34, 0.5, 0.2]], [-0.45, -0.9, -0.25, 0.75, [0.27, 0.42, 0.16]], [0.1, -1.6, 0.3, 0.6, [0.32, 0.48, 0.19]]]) { const g = new T.IcosahedronGeometry(r, 0); g.scale(1.2, 0.45, 1.2); g.translate(ax, ay, az); const ng = g.index ? g.toNonIndexed() : g; /* Icosahedron은 원래 non-indexed → 'already non-indexed' 경고 4번 (2026-12-15) */ parts.push(ng); for (let i = 0; i < ng.attributes.position.count; i++) col.push(...c); }
-    const lg = mergeSimple(parts); lg.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-    const lm = sway(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true }), '.5');
-    const il = new T.InstancedMesh(lg, lm, BAMBOO.length);
+    const P = [], N = [], U = [];
+    const card = (cy, ry, tilt, w, h) => { const c = Math.cos(ry), s = Math.sin(ry), ax = [c, 0, -s], up = [s * Math.sin(tilt), Math.cos(tilt), c * Math.sin(tilt)];
+      const n0 = [ax[1] * up[2] - ax[2] * up[1], ax[2] * up[0] - ax[0] * up[2], ax[0] * up[1] - ax[1] * up[0]], nl = Math.hypot(n0[0] * 0.4, n0[1] * 0.4 + 1, n0[2] * 0.4), nrm = [(n0[0] * 0.4) / nl, (n0[1] * 0.4 + 1) / nl, (n0[2] * 0.4) / nl]; // 위를 보는 법선: 양면 판이 뒷면에서 검게 안 보이게
+      for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { P.push(ax[0] * (u - 0.5) * w + up[0] * (v - 0.5) * h, cy + up[1] * (v - 0.5) * h, ax[2] * (u - 0.5) * w + up[2] * (v - 0.5) * h); N.push(...nrm); U.push(u, v); } };
+    for (let k = 0; k < 3; k++) card(-0.7, (k * Math.PI) / 3, 0, 2.8, 3.0);
+    card(-0.4, 0.5, 0.9, 2.6, 2.4); card(-1.4, 2.1, 0.95, 2.4, 2.2);
+    const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); lg.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); lg.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+    const lm = sway(new T.MeshStandardMaterial({ map: leafTex, alphaTest: 0.45, side: T.DoubleSide, roughness: 0.8, emissive: 0x0e1608, emissiveIntensity: 0.4 }), '.5');
+    const il = new T.InstancedMesh(lg, lm, BAMBOO.length); il.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: leafTex, alphaTest: 0.45 });
     BAMBOO.forEach(([x, z, h, s], i) => { e.set(0, rnd() * 6, 0); q.setFromEuler(e); v.set(x, h * 0.98, z); sc.setScalar(s * 0.72); m4.compose(v, q, sc); il.setMatrixAt(i, m4); });
     il.instanceMatrix.needsUpdate = true; il.computeBoundingSphere(); il.castShadow = true; il.name = 't5-bamboo-leaf'; scene.add(il);
   }
@@ -2868,6 +2898,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
     const FAR_CH = [], FAR_FIR = [];
     for (const t of SAKURA_FAR) (t[1] >= 1 || rnd() < 0.5 ? FAR_FIR : FAR_CH).push(t);
+    for (const A of [SAKURA, FIR_NEAR, FAR_CH, FAR_FIR]) { const k = A.filter((t) => !MH_KEEP(t[0], t[2])); A.length = 0; A.push(...k); } // 대문 앞 나무 빼기
+    for (let i = CIRC.length - 1; i >= 0; i--) if (CIRC[i][2] === 0.35 && CIRC[i][3] === 3 && MH_KEEP(CIRC[i][0], CIRC[i][1])) CIRC.splice(i, 1); // 뺀 나무의 줄기 충돌(circ 0.35)도 지움
     {
       const TG = { sakura: sakuraTree(false), shidare: sakuraTree(true), fir: firTree() }; sakuraBuild.geos = TG;
       const radOf = (g) => { g.computeBoundingBox(); const b = g.boundingBox; return Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) * 0.82; };
@@ -2878,6 +2910,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       fix(sak, 'sakura', rS, 2.2, 6.8); fix(shi, 'shidare', rW, 1.0, 6.2); fix(FIR_NEAR, 'fir', rF, 0.7, 5.6, 1.05); fix(FAR_FIR, 'firFar', rF, 0.7, 5.6, 1.0); fix(FAR_CH, 'cherryFar', rS, 2.2, 6.8, 0.95);
       SAKURA.length = 0; SAKURA.push(...sak, ...shi); LAY.treeClear = st;
     }
+    // 센본 도리이 길(senbon() 의 px 와 같은 줄) 안에 선 나무 빼기: treeClear 가 담에서 밀어낸 뒤 자리로 봄 (2026-12-22 겹침 점검)
+    { const px = (z) => 26 + 1.6 * Math.sin((z + 36.5) / 6.5), inT = (t) => t[2] < -33 && t[2] > -79 && Math.abs(t[0] - px(t[2])) < 2.6;
+      for (const A of [SAKURA, FIR_NEAR]) for (let i = A.length - 1; i >= 0; i--) if (inT(A[i])) { const [x, , z] = A[i]; A.splice(i, 1); for (let j = CIRC.length - 1; j >= 0; j--) if (CIRC[j][2] < 0.9 && Math.abs(CIRC[j][0] - x) < 0.01 && Math.abs(CIRC[j][1] - z) < 0.01) CIRC.splice(j, 1); } }
     const M4 = (x, y, z, sx, sy, sz) => { e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(sx, sy, sz); return new T.Matrix4().compose(v, q, sc); };
     const firM = [], sakM = { sakura: [], shidare: [] };
     for (const [x, y, z, s] of FIR_NEAR) { const k = s * 1.05; firM.push(M4(x, y, z, k * (0.85 + rnd() * 0.3), k * (0.9 + rnd() * 0.35), k)); }
@@ -3133,10 +3168,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const z0 = C.bounds.z0, zq = RIV.z1, t0 = [1, 0];
     granB.quad([-PER_X, 0.024, -106], [PER_X, 0.024, -106], [PER_X, 0.024, zq], [-PER_X, 0.024, zq], [0, 1, 0]);
     stoneB.quad([HOLE_C.x0, -2.4, zq], [HOLE_C.x1, -2.4, zq], [HOLE_C.x1, 0.03, zq], [HOLE_C.x0, 0.03, zq], [0, 0, -1]);
-    for (let x = -PER_X + 1; x <= PER_X - 1; x += 2.4) woodB.box([x, 0, z0 - 0.4], t0, 0.14, 0.14, 1.05, 0);
-    woodB.box([0, 0, z0 - 0.4], t0, PER_X * 2 - 2, 0.14, 0.12, 0.98); woodB.box([0, 0, z0 - 0.4], t0, PER_X * 2 - 2, 0.08, 0.08, 0.5);
+    railing(T, scene, { x0: -PER_X + 1, x1: PER_X - 1, z: z0 - 0.4, step: 2.4, h: 1.05, style: 'wood', name: 't6-sea-rail' }); // 네모 나무 기둥 · 각진 난간대 → 둥근 나무 기둥 + 청동 꼭지
     for (let x = -96; x <= 96; x += 16) if (Math.abs(x) > 6) stoneLantern(x, z0 + 1.0, 0.95);
-    for (let x = -88; x <= 88; x += 16) { woodB.box([x, 0, z0 + 3.2], t0, 2.2, 0.55, 0.08, 0.45); woodB.box([x, 0, z0 + 3.45], t0, 2.2, 0.08, 0.5, 0.5); ironB.box([x - 0.9, 0, z0 + 3.2], t0, 0.08, 0.5, 0.45, 0); ironB.box([x + 0.9, 0, z0 + 3.2], t0, 0.08, 0.5, 0.45, 0); obs(x - 1.15, x + 1.15, z0 + 2.9, z0 + 3.5, 1.0); }
+    // 벤치: 상자 벤치 → 실사 공원 벤치(앉는 쪽이 강/바다 = -z)
+    { const RB = []; for (let x = -88; x <= 88; x += 16) { RB.push([x, 0, z0 + 3.2, Math.PI]); obs(x - 1.15, x + 1.15, z0 + 2.9, z0 + 3.5, 1.0); } placeProps(T, scene, 'bench-park', RB, { name: 't6-sea-bench' }); }
     for (const x of [-70, -59, -48]) kura(x, -110.5, 8.5, 6.2, 5.6);
     for (const x of [49, 60]) kura(x, -110.5, 8.5, 6.2, 5.6);
     for (let x = -100; x <= 100; x += 12) if (Math.abs(x) > 8 && !(x > -76 && x < -42) && !(x > 43 && x < 66)) bigPines.push([x, 0, -107.8, 0.95]);
@@ -4298,7 +4333,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       .replace('( sunColor * diffuseLight * 0.3 + scatter )', '( sunColor * diffuseLight * 0.06 + scatter * 0.6 )');
     w.rotation.x = -Math.PI / 2; w.position.y = y; w.name = 't5-lake';
     // 반사 장면에선 호수에 비치지 않는 무거운 것(병마용 · 계림 봉우리 · 바위 · 땅 · 산 · 만리장성)을 잠시 숨김
-    const skipRe = /^(t5-(rocks|ground|hills|mountains|earth|granite|concrete|city|neon|tower|river|bamboo|deer|sakura|fuji|sea|omoat|petals|snow)|t6-tree)/;
+    const skipRe = /^(t5-(rocks|ground|hills|mountains|earth|granite|concrete|city|neon|tower|river|bamboo|deer|sakura|fuji|sea|omoat|petals|snow)|t6-tree|jp-shell)/; // jp-shell: 110m 떨어진 바닷가 조개 선반(연못에 안 비침, 반사 그리기 +3~8 아낌)
     let skipList = [], skipN = 0;
     const ob0 = w.onBeforeRender;
     w.onBeforeRender = function (...a) {
@@ -4342,6 +4377,23 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     try { ambient(); } catch (e) { console.warn('[theme6] ambient', e); }
     try { lakeReflect(); } catch (e) { console.warn('[theme6] lake', e); }
     mist();
+    // (2026-12-21) 추모 칸 1만 개: 지도 곳곳 명소 건물 7곳 입구에 금빛 대문 → 고급 실내 홀 (사이사이 체험 지점)
+    try { MH = createMemorialField({ T, scene, prefix: 'JP', halls: MEMORIAL_HALLS.JP, palette: 'japan', obs, notify, langIdx }); } catch (e) { console.warn('[theme6] halls', e); MH = null; }
+    { // (2026-12-21) 체험 지점 충돌: 종루 기둥 4개 · 에마 걸이 (움직이는 사슴은 스스로 피함)
+      const S = JXS, rot = (x0, z0, ry, u, w) => [x0 + u * Math.cos(ry) + w * Math.sin(ry), z0 - u * Math.sin(ry) + w * Math.cos(ry)];
+      for (const u of [-1.25, -0.42, 0.42, 1.25]) for (const w of [-1.75, -0.95, -0.15, 0.65, 1.2]) { const [x, z] = rot(S.bell.x, S.bell.z, 0, u, w); circ(x, z, 0.48); } // 종루 기단 전체(모델 기준 x -1.69~1.70 · z -2.19~1.63, ry π 그대로)
+      for (const u of [-1.2, -0.4, 0.4, 1.2]) { const [x, z] = rot(S.ema.x, S.ema.z, S.ema.ry, u, 0); circ(x, z, 0.35); }
+      for (const [x, z, r] of jpShoreBlocks()) circ(x, z, r, 1.4); // (2026-12-22) 조개 선반 (높이 1.35m: 카메라는 위로 지나감)
+      let jxT0 = null; // 입장 4초 뒤에 만듦(첫 화면을 늦추지 않게), 실사 모델은 그다음 받음
+      TICKS.push((t, dt) => {
+        if (MH?.inHall) return; if (jxT0 === null) jxT0 = t;
+        if (!JX && t - jxT0 > 4) { const b0 = new Set(scene.children); try { JX = createJapanExperiences({ T, parent: scene, blocked: (x, z) => blocked(x, z, surfaceAt(x, z)), surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, loadGLTF: /[?&]glb6=0\b/.test(location.search) ? null : loadJx, assetBase: assetBase + 'theme6/models/', player: () => player, refreshShadow: () => { renderer.shadowMap.needsUpdate = true; }, onDone: jxDone, spots: { bell: JXS.bell } }); pickables.push(...JX.pickables); } catch (e) { console.warn('[theme6] exp', e); JX = { update() {}, pickables: [], dispose() {} }; } warmLate(b0); }
+        if (!JSH && t - jxT0 > 4) { const b0 = new Set(scene.children); try { JSH = createJapanShoreExperience({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, onDone: (e) => setTimeout(() => jxDone(e), 3400) }); pickables.push(...JSH.pickables); } catch (e) { console.warn('[theme6] shore exp', e); JSH = { update() {}, pickables: [], dispose() {} }; } warmLate(b0); } // (2026-12-22) 조개 선반. 추모관 안내는 조개 안내를 다 읽은 뒤(6초)
+        JX?.update(t, dt); JSH?.update(t, dt);
+      });
+    }
+    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '일본 명소 성곽', halls: MEMORIAL_HALLS.JP, spots: JAPAN_SPOTS.filter((q) => q.x != null && !q.fort), extras: [...JX_MAP, ...JP_SHORE_EXP_MAP].map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[0], x: e.x, z: e.z, ry: e.ry })), aerial: { T, renderer, scene: () => scene }, onGo: miniGo });
+      TICKS.push(() => { if (!MINI) return; const on = !MH?.inHall && !ov && !inRoom && !keepFl; MINI.show(on); if (on) MINI.update(player.x, player.z, input.yaw); }); } catch (e) { console.warn('[theme6] minimap', e); MINI = null; }
     gridBuild();
     for (const sp of JAPAN_SPOTS) if (sp.fort === 'in') { const [x, z] = fWorld(0, 7.6); const [lx, lz] = fWorld(0, ALTAR.z); sp.x = x; sp.z = z; sp.look = [lx, lz]; }
     // 불빛 (점광원은 적게: 광장 1 · 봉안당 문 1 · 실내 2 · 별 1)
@@ -4833,6 +4885,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const cell = (x, z) => CG.get(cgKey(Math.floor(x / CGS), Math.floor(z / CGS))) || EMPTY;
   const onPass = (x, z) => PASS.some((p) => x > p[0] && x < p[1] && z > p[2] && z < p[3]);
   function surfaceAt(x, z) {
+    if (MH?.inHall) return MH.floorY;
     if (inRoom) return ROOM_Y;
     if (!mapReady) return 0;
     const [lx, lz] = fLocal(x, z);
@@ -4842,6 +4895,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return y;
   }
   function blocked(x, z, y, forCam = false) {
+    if (MH?.inHall) return MH.blocked(x, z, y, forCam);
     if (inRoom) return roomBlocked(x, z, forCam);
     if (!mapReady) return false;
     const r = forCam ? 0.08 : R, F = FT, B = C.bounds;
@@ -4895,10 +4949,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const wpL = (i) => { const m = /^(\d+)층$/.exec(wherePrefix || ''); return m ? WP_FL(m[1], i) : wherePrefix; };
   const wSep = (i) => (i === 2 ? '・' : ' · ');
   const zoneL = (k, i) => (i ? (ZONE_L[k] && ZONE_L[k][i - 1]) || ZONE_KO[k] : ZONE_KO[k]);
-  function whereName() { const i = langIdx(); if (keepFl) return i ? `${wpL(i)}${wSep(i)}${kL(KEEP_FLOOR_NAMES[keepFl])}` : `${wherePrefix} · ${kL(KEEP_FLOOR_NAMES[keepFl])}`; const z = zoneAt(player.x, player.z); return i ? `${wpL(i)}${wSep(i)}${zoneL(z, i)}` : `${wherePrefix} · ${ZONE_KO[z]}`; }
+  function whereName() { const i = langIdx(); if (MH?.inHall) { const h = MH.halls.find((q) => q.k === MH.inHall); return (i ? `${wpL(i)}${wSep(i)}Starlight Memorial Hall · ${h.en}` : `${wherePrefix} · 기억의 정원 · ${h.ko}`); } if (keepFl) return i ? `${wpL(i)}${wSep(i)}${kL(KEEP_FLOOR_NAMES[keepFl])}` : `${wherePrefix} · ${kL(KEEP_FLOOR_NAMES[keepFl])}`; const z = zoneAt(player.x, player.z); return i ? `${wpL(i)}${wSep(i)}${zoneL(z, i)}` : `${wherePrefix} · ${ZONE_KO[z]}`; }
   // ---------- 누르기 ----------
   let selected = null;
-  function markSeat(n) { if (!selMarker || !n) return; glowSel = n; glassPaint(performance.now() / 1000); selMarker.position.set(n.lx + n.fx * (NICHE.D + 0.02), n.y, n.lz + n.fz * (NICHE.D + 0.02)); selMarker.rotation.y = n.ry; selMarker.visible = true; }
+  function markSeat(n) { MH?.mark(null); if (!selMarker || !n) return; glowSel = n; glassPaint(performance.now() / 1000); selMarker.position.set(n.lx + n.fx * (NICHE.D + 0.02), n.y, n.lz + n.fz * (NICHE.D + 0.02)); selMarker.rotation.y = n.ry; selMarker.visible = true; }
   function pick(clientX, clientY) {
     if (!active || !camera || !mapReady) return false;
     const rect = cv.getBoundingClientRect();
@@ -4907,10 +4961,22 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (ov) { if (ovLbl && ovLbl.visible) { const lh = raycaster.intersectObjects(ovLbl.children, false)[0]; if (lh) ovPick?.(lh.object.userData.key); } return true; }
     if (inRoom) { const h = raycaster.intersectObjects(roomHits, false)[0]; if (!h || h.distance > 25) return false; const a = h.object.userData.action; if (a === 'exit') exitRoom(); else if (a) onFacility(a); return true; }
     const hits = raycaster.intersectObjects(pickables.map((p) => p.mesh), true);
+    { // 별빛 추모관: 칸 → 등록 · 결제, 제단 → 촛불, 바깥 금빛 대문 → 들어가기
+      const fh = keepFl ? null : MH?.pick(raycaster);
+      if (fh && (MH.inHall || !hits.length || fh.d < hits[0].distance)) {
+        if (fh.portal) { hallJump(MH.enter(fh.portal)); return true; }
+        if (fh.altar) return true;
+        if (selMarker) selMarker.visible = false; MH.mark(fh.seat);
+        if (onSeat(fh.seat.id)) return true;
+        notify(MSG.niche[langIdx()]({ id: fh.seat.id, label: MH.label(fh.seat.id), labelEn: MH.label(fh.seat.id, 1) })); return true;
+      }
+    }
+    if (!keepFl) for (const h of hits) { if (h.distance > 14) break; let o = h.object, p = null; while (o && !(p = pickables.find((q) => q.mesh === o))) o = o.parent; if (p?.kind === 'shell' && p.onPick(h)) return true; } // (2026-12-22) 조개 선반은 추모관 문 다음, 다른 목록보다 먼저(8580b2c 방식, 14m 안). 기존 체험 4곳은 그대로
     for (const h of hits) {
       let o = h.object, p = null; while (o && !(p = pickables.find((q) => q.mesh === o))) o = o.parent;
       if (!p) continue;
       if ((p.fl || 0) !== keepFl) continue;
+      if (p.onPick) { if (h.distance > 30) return false; if (p.onPick(h)) return true; continue; } // 체험(사슴 · 종 · 등불 · 에마)
       if (p.kind === 'gal') { if (h.distance > 16) return false; keepZoom(p.item); return true; }
       if (p.kind === 'kstair') { if (h.distance > 18 || p.from !== keepFl) return false; keepGo(p.dir); return true; }
       if (p.kind === 'niche') {
@@ -4950,7 +5016,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     } else if (!on && active) {
       if (saved) setLook(saved.yaw, saved.pitch);
       if (prevR) { renderer.shadowMap.enabled = prevR.enabled; renderer.shadowMap.type = prevR.type; renderer.shadowMap.autoUpdate = true; renderer.toneMapping = prevR.tm; renderer.toneMappingExposure = prevR.exp; }
-      selMarker && (selMarker.visible = false); glowSel = null;
+      selMarker && (selMarker.visible = false); glowSel = null; MINI?.show(false);
       if (keepZoomEl) keepZoomEl.style.display = 'none';
       deskView(null); facBarSet('');
     }
@@ -5115,6 +5181,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { const [lx, lz] = fLocal(player.x, player.z); const ins = ov ? ov.mode !== 'gate' : inFortBox(lx, lz, -0.5); if (ins !== insideNow) { insideNow = ins; lights.in1 && (lights.in1.intensity = ins ? (keepFl ? 34 : 30) : 8); lights.in2 && (lights.in2.intensity = ins ? (keepFl ? 46 : 30) : 8); } }
     treeWind.value = t;
     lodTick();
+    { const tp = MH?.update(player.x, player.z, dt); if (tp) hallJump(tp); } // 추모관 문 통과 → 안/밖 순간이동
     ambientTick(t, dt);
     skyFollow(t);
     if (starMesh) { starMesh.rotation.y = t * 0.6; starMesh.position.y = 2.9 + Math.sin(t * 1.3) * 0.12; }
@@ -5537,6 +5604,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function goSpot(id) {
     const s = JAPAN_SPOTS.find((q) => q.id === id); if (!s || s.x == null || disposed) return false;
     if (!built) build();
+    if (MH?.inHall) MH.leave();
     deskView(null); keepSet(0);
     if ((id === 'desk' || id === 'shop') && visitor && enterRoom(id, true)) return true;
     if (inRoom) exitRoom(true);
@@ -5589,12 +5657,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function deskView(v, opt = {}) {
     if (!built || !mapReady || !FG) return false;
     if (opt.onPick) ovPick = opt.onPick; if (opt.inset) ovInset = opt.inset;
+    MH?.setFocus(0);
     if (!v) {
       if (ov) { ov = null; ovCut(false); camInit = false; if (camera.view) camera.clearViewOffset(); if (ovFog && scene.fog) { scene.fog.near = ovFog[0]; scene.fog.far = ovFog[1]; } ovFog = null; if (ovLbl) ovLbl.visible = false; }
       return true;
     }
     let to = null;
-    if (v.mode === 'all') to = { p: W3(0, 46, 25), l: W3(0, 0, -1.5), fov: 50, cut: true };
+    if (v.mode === 'mhall') to = MH?.hallView(v.k) || null; // 별빛 추모관 하나를 위에서 (천장 걷고)
+    else if (v.mode === 'seat' && HALL_RE.test(v.id)) to = MH?.viewFor(v.id) || null;
+    else if (v.mode === 'all') to = { p: W3(0, 46, 25), l: W3(0, 0, -1.5), fov: 50, cut: true };
     else if (v.mode === 'wall') {
       const list = NICHES.filter((n) => n.wall === v.wall && n.bay === (v.bay || 1) && n.row === 3); if (!list.length) return false;
       const cx = list.reduce((a, n) => a + n.lx, 0) / list.length, cz = list.reduce((a, n) => a + n.lz, 0) / list.length, n0 = list[0];
@@ -5614,8 +5685,41 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const sp of lb.children) { const on = sp.userData.key === v.wall; if (on !== sp.userData.on) { sp.userData.on = on; sp.userData.draw(); } }
     return true;
   }
-  function seatList() { return NICHES.map((n) => ({ id: n.id, wall: n.wall, col: n.col, row: n.row, bay: n.bay, c: n.c })); }
+  function seatList() { return NICHES.map((n) => ({ id: n.id, wall: n.wall, col: n.col, row: n.row, bay: n.bay, c: n.c })).concat(MH ? MH.seatList() : []); }
+  // 미니맵에서 고른 곳 앞으로: 명소 = goSpot · 추모관 = 금빛 문 4.5m 앞 · 체험 = 앞면(ry) 쪽 빈 땅
+  function miniGo(it) {
+    if (disposed || !it) return;
+    if (it.type === 'spot') { goSpot(it.id); return; }
+    const ry = it.type === 'hall' ? it.door[2] : (it.ry ?? 0), bx = it.type === 'hall' ? it.door[0] : it.x, bz = it.type === 'hall' ? it.door[1] : it.z;
+    let x = bx, z = bz;
+    for (const d of it.type === 'hall' ? [4.5, 6, 3.5] : [3, 5, 7, 9, 1.5]) { const tx = bx + Math.sin(ry) * d, tz = bz + Math.cos(ry) * d; if (!blocked(tx, tz, surfaceAt(tx, tz))) { x = tx; z = tz; break; } }
+    deskView(null); if (inRoom) exitRoom(true); if (keepFl && typeof keepSet === 'function') keepSet(0); if (MH?.inHall) MH.leave();
+    hallJump({ x, z, yaw: ry }); notify(it.type === 'hall' ? (langIdx() ? `✨ In front of ${it.en} Starlight Memorial Hall. Walk through the golden gate.` : `🏮 ${it.ko} 기억의 정원이에요. 등불을 누르면 아이 자리를 볼 수 있어요.`) : `✨ ${it.label}`);
+  }
+  // (2026-12-22 oNR2) 늦게 만드는 체험 물체: 셰이더(화면용 · 물 반사 · 미니맵용)를 병렬로 컴파일하는 동안(최대 20초) 숨겼다가 보임. 로딩 뒤 첫 그림 때 하나씩 동기 컴파일하던 멈춤을 없앰
+  function warmLate(b0) {
+    const fresh = scene.children.filter((c) => !b0.has(c) && c.visible); if (!fresh.length || !renderer.compileAsync?.perfSafe) return; // perf-assets 감싸기 있을 때만 (미리보기 · ?pa=0 은 예전처럼 바로 보임)
+    for (const c of fresh) c.visible = false;
+    const show = () => { if (disposed) return; for (const c of fresh) c.visible = true; renderer.shadowMap.needsUpdate = true; };
+    Promise.race([Promise.all(fresh.map((c) => renderer.compileAsync(c, camera, scene))), new Promise((r) => setTimeout(r, 20000))]).then(show, show);
+  }
+  // (2026-12-22 oNR2) 받은 모델도 셰이더를 먼저 병렬로 컴파일하고 넘김(최대 20초): 뼈대 동물 첫 그림 때 동기 컴파일 멈춤(폰 에뮬레이션 사슴 약 4.6초)을 없앰
+  const warmGLTF = (g) => { const s = g && g.scene; if (!s || disposed || !renderer.compileAsync?.perfSafe) return g; return Promise.race([renderer.compileAsync(s, camera, scene), new Promise((r) => setTimeout(r, 20000))]).then(() => g, () => g); };
+  function loadJx(url) {
+    return import('../vendor/jsm/loaders/DRACOLoader.js').then(({ DRACOLoader }) => {
+      if (!jxDraco) { jxDraco = new DRACOLoader(); jxDraco.setDecoderPath(new URL('../vendor/jsm/libs/draco/gltf/', import.meta.url).href); jxDraco.setDecoderConfig({ type: 'wasm' }); jxDraco.setWorkerLimit(1); }
+      const ld = new GLTFLoader(); ld.setDRACOLoader(jxDraco); return new Promise((res, rej) => ld.load(url + '?v=20261221x1', res, undefined, rej)).then(warmGLTF);
+    });
+  }
+  // 체험을 마치면 가장 가까운 별빛 추모관 문을 알려 줌 (방문 → 추모 자리로 잇기)
+  function jxDone() {
+    let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.JP) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
+    if (best && bd < 140) setTimeout(() => notify(langIdx() ? `✨ The ${best.en} Starlight Memorial Hall is nearby. Give your companion a place there.` : `🏮 가까운 곳에 ${best.ko} 기억의 정원이 있어요. 아이 자리를 마련해 보세요.`), 2600); // (2026-12-22) 거리 숫자 뺌: 일본 4 · 9 금기(미국과 같은 문구)
+  }
+  function hallJump(tp) { if (!tp) return; player.x = tp.x; player.z = tp.z; player.y = tp.y ?? surfaceAt(tp.x, tp.z); camInit = false; setLook(tp.yaw, tp.pitch || 0); }
   function goSeat(id) {
+    if (HALL_RE.test(id)) { const s = MH?.stand(id); if (!s) return false; deskView(null); if (inRoom) exitRoom(true); if (keepFl) keepSet(0); if (selMarker) selMarker.visible = false; hallJump(s); return true; } // 별빛 추모관 칸 앞으로
+    if (MH?.inHall) MH.leave();
     if (inRoom) exitRoom(true);
     if (keepFl) keepSet(0);
     const n = NICHES.find((q) => q.id === id); if (!n) return false;
@@ -5649,6 +5753,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     try { if (inRoom) exitRoom(true); } catch (e) { void e; }
     try { showClear(); } catch (e) { void e; }
     disposed = true; active = false;
+    try { MH?.dispose(); } catch (e) { void e; } MH = null;
+    try { JX?.dispose(); } catch (e) { void e; } JX = null; try { JSH?.dispose(); } catch (e) { void e; } JSH = null;
+    try { MINI?.dispose(); } catch (e) { void e; } MINI = null;
     window.removeEventListener('petstarway-account-ready', onAcctReady);
     window.removeEventListener('petstarway-account-clear', onAcctClear);
     for (const el of [facBar, roomBar, keepZoomEl, keepFade]) { try { el?.remove(); } catch (e) { void e; } }
@@ -5686,7 +5793,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function topView(on) { if (!built) return; if (on) { camera.position.set(0, 520, -8); camera.up.set(0, 0, -1); camera.lookAt(0, 0, -8); } else camera.up.set(0, 1, 0); }
 
   return {
-    get active() { return active; }, get disposed() { return disposed; }, dispose, get keepFloor() { return keepFl; }, keepGo: (d) => keepGo(d), keepSet: (f) => keepSet(f), setActive, whenReady, spots: JAPAN_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: LAY, surfaceAt, blocked, topView, deskView, seatList, goSeat,
+    get active() { return active; }, get disposed() { return disposed; }, dispose, get keepFloor() { return keepFl; }, keepGo: (d) => keepGo(d), keepSet: (f) => keepSet(f), setActive, whenReady, spots: JAPAN_SPOTS, goSpot, render, drive, pickAt: pick, NICHES, layout: LAY, surfaceAt, blocked, topView, deskView, seatList, goSeat, paintSeats: (t, m) => MH?.paint(t, m), memorialHalls: () => MH?.halls || [],
     refreshShowcase: () => refreshShowcase(true), get showSlots() { return showSlots; }, get deskMode() { return ov ? ov.mode : null; }, enterRoom, exitRoom, get inside() { return inRoom; }, ROOMS,
     renderOnly: () => { if (!built || disposed) return; skyFollow(performance.now() * 0.001); renderer.render(scene, camera); }, get scene() { return scene; }, get camera() { return camera; }, player, get ready() { return mapReady; }, get error() { return terrainErr; },
     zoneAt, floorAt: surfaceAt,

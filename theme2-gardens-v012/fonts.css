@@ -89,3 +89,9 @@ button,
 label {
   word-break: keep-all;
 }
+
+/* 일본어 · 중국어는 띄어쓰기가 없어 keep-all 이면 문장이 줄을 못 바꾸고 화면 밖으로 넘침 (폰 테마 엘리베이터 닫기 버튼, 2026-12-22) */
+:is(h1, h2, h3, p, li, dd, button, label):is(:lang(ja), :lang(zh)) {
+  word-break: normal;
+  line-break: strict;
+}
