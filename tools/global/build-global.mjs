@@ -85,8 +85,32 @@ const POST_PATCHES={
 };
 export function applyRules(text,rules){for(const[re,to]of rules)text=text.replace(re,to);return text;}
 
+// 번역 사전에 없어 영어 화면에도 한국어로 보이던 문장(전수 점검 12-22): 결제 전 사진·나이 창, 궁궐 데스크 (필수)/(선택), 노을 언덕 예시 이름, 빈자리 안내
+// 순서: [en, ja, zh-CN, zh-TW, es, fr, de, vi]. 국내판도 같은 문제라 담당 창에 넘김
+const EXTRA_TX={
+ '추모 자리 정보 입력':['Memorial spot details','メモリアル区画の情報入力','填写纪念位置信息','填寫紀念位置資訊','Datos del lugar conmemorativo',"Informations de l'emplacement commémoratif",'Angaben zum Gedenkplatz','Nhập thông tin vị trí tưởng niệm'],
+ '추모 자리 정보':['Memorial spot details','メモリアル区画の情報','纪念位置信息','紀念位置資訊','Datos del lugar conmemorativo',"Informations de l'emplacement commémoratif",'Angaben zum Gedenkplatz','Thông tin vị trí tưởng niệm'],
+ '결제 전에 사진과 나이를 넣어 주세요. 사진은 추모 자리 액자에 공개로 보여요.':['Please add a photo and age before payment. The photo is shown publicly in the memorial frame.','決済の前に写真と年齢を入力してください。写真は追悼区画のフレームに公開表示されます。','付款前请添加照片和年龄。照片将公开显示在纪念位置的相框中。','付款前請新增照片和年齡。照片將公開顯示在紀念位置的相框中。','Añade una foto y la edad antes de pagar. La foto se muestra públicamente en el marco conmemorativo.',"Ajoutez une photo et l'âge avant le paiement. La photo est affichée publiquement dans le cadre commémoratif.",'Bitte füge vor der Zahlung ein Foto und das Alter hinzu. Das Foto wird öffentlich im Gedenkrahmen angezeigt.','Vui lòng thêm ảnh và tuổi trước khi thanh toán. Ảnh được hiển thị công khai trong khung tưởng niệm.'],
+ '이름:':['Name:','名前:','名字：','名字：','Nombre:','Nom :','Name:','Tên:'],
+ '나이 (0~100)':['Age (0–100)','年齢（0〜100）','年龄（0~100）','年齡（0~100）','Edad (0–100)','Âge (0–100)','Alter (0–100)','Tuổi (0–100)'],
+ 'JPG · PNG · WEBP 사진 한 장. 액자에 맞춰 줄여서 올라가요.':['One JPG · PNG · WEBP photo. It is resized to fit the frame.','JPG・PNG・WEBPの写真1枚。フレームに合わせて縮小されます。','一张 JPG · PNG · WEBP 照片，会按相框尺寸缩小。','一張 JPG · PNG · WEBP 照片，會依相框尺寸縮小。','Una foto JPG · PNG · WEBP. Se ajusta al tamaño del marco.','Une photo JPG · PNG · WEBP, redimensionnée pour le cadre.','Ein Foto (JPG · PNG · WEBP). Es wird an den Rahmen angepasst.','Một ảnh JPG · PNG · WEBP, được thu nhỏ cho vừa khung.'],
+ '결제 계속하기':['Continue to payment','決済に進む','继续付款','繼續付款','Continuar al pago','Continuer vers le paiement','Weiter zur Zahlung','Tiếp tục thanh toán'],
+ '나이를 숫자로 적어 주세요. (0~100)':['Please enter the age as a number (0–100).','年齢を数字で入力してください（0〜100）。','请用数字填写年龄（0~100）。','請用數字填寫年齡（0~100）。','Introduce la edad en números (0–100).',"Saisissez l'âge en chiffres (0–100).",'Bitte gib das Alter als Zahl ein (0–100).','Vui lòng nhập tuổi bằng số (0–100).'],
+ '사진을 한 장 골라 주세요.':['Please choose a photo.','写真を1枚選んでください。','请选择一张照片。','請選擇一張照片。','Elige una foto.','Choisissez une photo.','Bitte wähle ein Foto aus.','Vui lòng chọn một ảnh.'],
+ '사진 용량이 너무 커요. 다른 사진을 골라 주세요.':['The photo is too large. Please choose another photo.','写真のサイズが大きすぎます。別の写真を選んでください。','照片太大，请选择其他照片。','照片太大，請選擇其他照片。','La foto es demasiado grande. Elige otra.','La photo est trop volumineuse. Choisissez-en une autre.','Das Foto ist zu groß. Bitte wähle ein anderes.','Ảnh quá lớn. Vui lòng chọn ảnh khác.'],
+ '(필수)':['(required)','（必須）','（必填）','（必填）','(obligatorio)','(obligatoire)','(Pflichtfeld)','(bắt buộc)'],
+ '(선택 · JPG/PNG/WEBP)':['(optional · JPG/PNG/WEBP)','（任意・JPG/PNG/WEBP）','（可选 · JPG/PNG/WEBP）','（選填 · JPG/PNG/WEBP）','(opcional · JPG/PNG/WEBP)','(facultatif · JPG/PNG/WEBP)','(optional · JPG/PNG/WEBP)','(tùy chọn · JPG/PNG/WEBP)'],
+ '(선택)':['(optional)','（任意）','（可选）','（選填）','(opcional)','(facultatif)','(optional)','(tùy chọn)'],
+ '예: 보리, 콩이, 코코':['e.g. Max, Bella, Coco','例：ポチ、モモ、ココ','例如：豆豆、球球、可可','例如：豆豆、球球、可可','p. ej.: Max, Luna, Coco','ex. : Max, Luna, Coco','z. B. Max, Bella, Coco','Ví dụ: Max, Bella, Coco'],
+ '아직 등록되지 않은 빈자리예요. ✨ 자리 등록을 누르면 로그인 후 사진·이름을 남기고 이용할 수 있어요.':['This spot is not registered yet. Tap ✨ Register a spot, sign in, and add a photo and name to use it.','まだ登録されていない空き区画です。✨ 区画登録を押すと、ログイン後に写真と名前を残して利用できます。','这是尚未登记的空位。点击 ✨ 登记位置，登录后即可留下照片和名字使用。','這是尚未登記的空位。點擊 ✨ 登記位置，登入後即可留下照片和名字使用。','Este lugar aún no está registrado. Toca ✨ Registrar un lugar, inicia sesión y añade una foto y un nombre para usarlo.',"Cet emplacement n'est pas encore enregistré. Touchez ✨ Enregistrer un emplacement, connectez-vous et ajoutez une photo et un nom pour l'utiliser.",'Dieser Platz ist noch nicht registriert. Tippe auf ✨ Platz registrieren, melde dich an und füge ein Foto und einen Namen hinzu.','Vị trí này chưa được đăng ký. Nhấn ✨ Đăng ký vị trí, đăng nhập rồi thêm ảnh và tên để sử dụng.'],
+};
+const TX_ANCHOR="  '테마 엘리베이터': ['Theme Elevator', 'テーマエレベーター', '主题电梯', '主題電梯', 'Ascensor de temas', 'Ascenseur des thèmes', 'Themenaufzug', 'Thang máy chủ đề'],";
+
 // ---------- 파일별 정확한 바꾸기 (찾는 글이 정확히 1번 있어야 함) ----------
 const PATCHES={
+ 'starlight-extra-i18n.js':[[TX_ANCHOR,TX_ANCHOR+'\n'+Object.entries(EXTRA_TX).map(([k,v])=>'  '+JSON.stringify(k)+': '+JSON.stringify(v)+',').join('\n')]],
+ // 주문 확인 창에서 '취소'를 누르면 오류([CAPABILITIES / CLIENT_FLOW_FAILED] 가 붙은 한국어 문장)가 아니라 취소로 보이게. 주문을 만들기 전이라 서버 쪽 일은 없음
+ 'seat-payment.js':[["if(caps.product==='SEAT_MONTH_SINGLE'&&!await confirmSeatCheckout())throw Error('\\uC785\\uB825\\uC740 \\uC720\\uC9C0\\uB418\\uBA70 \\uACB0\\uC81C\\uB97C \\uC2DC\\uC791\\uD558\\uC9C0 \\uC54A\\uC558\\uC2B5\\uB2C8\\uB2E4.');","if(caps.product==='SEAT_MONTH_SINGLE'&&!await confirmSeatCheckout())throw Object.assign(Error('\\uC785\\uB825\\uC740 \\uC720\\uC9C0\\uB418\\uBA70 \\uACB0\\uC81C\\uB97C \\uC2DC\\uC791\\uD558\\uC9C0 \\uC54A\\uC558\\uC2B5\\uB2C8\\uB2E4.'),{code:'PAY_PROCESS_CANCELED'});"]],
  'startup.js':[
   ["import './gh-pages-backend.js?v=20261215bh1506';","import './global-backend.js?v="+TAG+"';"],
   ["const labels={MODULES:'화면 코드를 불러옵니다…',ACCOUNT:'계정 연결을 확인합니다…',LAYOUT:'정원 배치를 준비합니다…',CHERRY:'중앙 벚꽃 모델을 준비합니다…',FOREST:'숲 모델을 준비합니다…',BUILD:'정원 화면을 구성합니다…'};","const labels={MODULES:'Loading the garden…',ACCOUNT:'Checking your account…',LAYOUT:'Preparing the garden layout…',CHERRY:'Preparing the cherry blossom tree…',FOREST:'Preparing the forest…',BUILD:'Building the garden view…'};"],
@@ -272,6 +296,9 @@ function build(){
  html=html.replace('<meta charset="utf-8">',`<meta charset="utf-8"><script src="gsrc/global-boot.js?v=${TAG}"></script>`);
  html=html.replace(/<html lang="ko"/,'<html lang="en"').replace(/(src|href)="src\//g,'$1="gsrc/').replace(/account-config\.json/g,'global-config.json').replace(/fonts\.css\?v=20261222i18n1/g,`global-fonts.css?v=${TAG}`);
  html=html.replace(/<title>[^<]*<\/title>/,'<title>PetStarway · Online memorial garden for pets</title>');
+ // 머리글 로고가 국내판(index.html, 한국어·실결제)으로 보내지 않게
+ if(!html.includes('<header><a href="index.html">'))throw Error('index.html: 머리글 링크를 못 찾음');
+ html=html.replace('<header><a href="index.html">','<header><a href="global.html">');
  html=applyRules(html,TEXT_RULES);
  write('global.html',html);
  // 4) 장난감 상세 페이지
@@ -279,6 +306,8 @@ function build(){
  td=td.replace('<html lang="ko"','<html lang="en"').replace('<meta charset="utf-8">',`<meta charset="utf-8"><script src="gsrc/global-boot.js?v=${TAG}"></script>`).replace('src="toy-detail.js"',`src="global-toy-detail.js?v=${TAG}"`);
  write('global-toy-detail.html',td);
  let tj=read(path.join(APP,'toy-detail.js')).replace(/(['"])\.\/src\//g,'$1./gsrc/');
+ if(!tj.includes("home.href='./index.html'"))throw Error('toy-detail.js: 돌아가기 링크를 못 찾음');
+ tj=tj.replace("home.href='./index.html'","home.href='./global.html'"); // 국내판 대신 글로벌 첫 화면으로
  write('global-toy-detail.js',`import './gsrc/global-backend.js?v=${TAG}';\n`+applyRules(applyRules(tj,TEXT_RULES),CODE_RULES));
  // 5) 글꼴 css (본섭보다 새 판), 설정
  write('global-fonts.css',read(path.join(APP,'fonts.css')));
