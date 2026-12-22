@@ -301,6 +301,7 @@ export function mountStarlightSocial({
   renderPresence,
   getCurrentUserName,
   tx = (s) => s, // 알림에 끼는 이름 · 꽃 이름 번역 (starlight-extra-i18n tx)
+  pickOccluders = null, // 칸을 가리는 벽(app.js doPick 과 같은 목록)
   hasLocalDb = false, // 공동 추모 · 실시간 연결 서버(/__localdb)가 있는 화면인지. 본섭에는 없음
 }) {
   const say = (ko, v = {}) => trMap(SOCIAL_MSG, ko).replace(/\{(\w+)\}/g, (_, k) => tx(String(v[k] ?? '')));
@@ -1394,6 +1395,9 @@ export function mountStarlightSocial({
       const id = hit.object.userData?.resolveSlot?.(hit);
       const slot = id ? layout.slotById.get(id) : null;
       if (!slot) return;
+      const cp = renderCamera.getWorldPosition(projectVec); // 벽 바깥(칸 뒤)이나 벽 너머 칸에는 말풍선 안 띄움: 누르기(app.js doPick)와 같은 앞쪽 · 가림 판정
+      const wall = pickOccluders ? hoverRaycaster.intersectObjects(pickOccluders(), false)[0] : null;
+      if ((cp.x - slot.x) * -Math.sin(slot.yaw) + (cp.z - slot.z) * -Math.cos(slot.yaw) < 0.05 || (wall && wall.distance < hit.distance - 0.018)) { if (!nichePillWrap.hidden) hideNicheNamePill(); return; }
       projectVec.set(slot.x, slot.y, slot.z).project(renderCamera);
       const sx = rect.left + (projectVec.x * 0.5 + 0.5) * rect.width;
       const sy = rect.top + (-projectVec.y * 0.5 + 0.5) * rect.height;
