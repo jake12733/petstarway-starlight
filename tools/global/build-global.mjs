@@ -114,6 +114,8 @@ const PATCHES={
  ],
  'my-page.js':[
   ["provider?provider+'로 로그인'","provider?'Signed in with '+provider"],
+  // 창 포커스·탭 복귀 재확인에서 바뀐 게 없으면 보던 화면 그대로(결제 내역 등이 첫 화면으로 튕기지 않게)
+  ["for(const name of ['petstarway-account-clear','petstarway-account-ready'])window.addEventListener(name,()=>{epoch++;if(name==='petstarway-account-clear'){photoRemovals.clear();profile=null;}if(panel.open)open('home');});","for(const name of ['petstarway-account-clear','petstarway-account-ready'])window.addEventListener(name,e=>{epoch++;if(name==='petstarway-account-clear'){photoRemovals.clear();profile=null;}if(panel.open)open(e?.detail?.revalidate&&e.detail.changed===false?view:'home');});"],
   ["body.append(node('small','다음 로그인에서 Google·카카오 계정 선택을 요청합니다. Apple 계정 전환은 Apple 인증 화면에서 확인해주세요.'));","body.append(node('small','You will be asked to sign in again with an email address and password.'));"],
   ["body.append(node('p','결제 내역 목록 조회는 연결 준비 중입니다. 기존 주문 기록이 삭제된 것은 아닙니다.','mp-empty'));","try{const h=await api('/api/global/orders');if(mark!==epoch)return;const box=node('div',undefined,'mp-group');box.append(node('strong','Purchase history'));for(const o of h.orders){const it=node('div',undefined,'mp-item');it.append(node('strong',o.orderName),node('small',o.currency+' '+Number(o.amount).toFixed(2)+' · '+o.status+' · '+new Date(o.paidAt||o.createdAt).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})+' · '+o.id));box.append(it);}if(!h.orders.length)box.append(node('p','No purchases yet.','mp-empty'));body.append(box);}catch{body.append(node('p','Purchase history is not available right now.','mp-empty'));}"],
  ],
@@ -125,8 +127,12 @@ const PATCHES={
   ["update('SDK_LOAD','토스 결제창을 불러오고 있어요…');","if(!(await (await import('./seat-checkout-consent.js')).confirmSeatCheckout({toy:true}))){stage='SDK_REQUEST';throw Object.assign(Error('USER_CANCEL'),{code:'USER_CANCEL'});}update('SDK_LOAD','토스 결제창을 불러오고 있어요…');"],
   ["code==='USER_CANCEL'?'결제창을 닫았어요.","(code==='USER_CANCEL'||code==='PAY_PROCESS_CANCELED')?'결제창을 닫았어요."],
   // 심사판은 실제 결제가 없으므로, 결제 전에 멈춘 옛 주문은 버리고 새 주문 (취소 뒤 사진을 바꿔도 막히지 않게)
-  ["catch(e){notify({stage:e.stage||stage,code:codeOf(e)||'CHECKOUT_FAILED',httpStatus:e.status||null,error:true,message:e.message+' 사진과 입력은 유지됩니다. 동일한 결제 버튼으로 다시 확인할 수 있어요.'});}","catch(e){if(/^(USER_CANCEL|PAY_PROCESS_CANCELED)$/.test(codeOf(e)||''))notify({stage:e.stage||stage,message:'결제를 취소했습니다. 사진과 입력은 유지됩니다.'});else notify({stage:e.stage||stage,code:codeOf(e)||'CHECKOUT_FAILED',httpStatus:e.status||null,error:true,message:e.message+' 사진과 입력은 유지됩니다. 동일한 결제 버튼으로 다시 확인할 수 있어요.'});}"],
+  ["catch(e){notify({stage:e.stage||stage,code:codeOf(e)||'CHECKOUT_FAILED',httpStatus:e.status||null,error:true,message:e.message+' 사진과 입력은 유지됩니다. 동일한 결제 버튼으로 다시 확인할 수 있어요.'});}","catch(e){if(/^(USER_CANCEL|PAY_PROCESS_CANCELED)$/.test(codeOf(e)||''))notify({stage:e.stage||stage,message:'결제를 취소했습니다. 사진과 입력은 유지됩니다.'});else notify({stage:e.stage||stage,code:codeOf(e)||'CHECKOUT_FAILED',httpStatus:e.status||null,error:true,message:e.message+' '+(window.__pswTx||String)('사진과 입력은 유지됩니다. 동일한 결제 버튼으로 다시 확인할 수 있어요.')});}"],
   ["if(pending&&pending.fingerprint!==fingerprint)throw Object.assign(Error('아직 진행 중인 주문이 있어요. 기존 주문의 결과를 먼저 확인해 주세요. 사진과 입력은 보존됩니다.'),{code:'EXISTING_ORDER_INPUT_CHANGED'});","if(pending&&pending.fingerprint!==fingerprint){clearToyPending();pending=null;checkout=null;}"],
+ ],
+ // 이름 넣기 전 3D 자리 명패: '아이 이름의 자리'는 번역 사전이 못 잡아 한국어로 보이므로 자리 번호만
+ 'niche-model.js':[
+  ["createLipLabelTexture(`${shortSlot} · ${petName}의 자리`)","createLipLabelTexture(petName==='아이 이름'?shortSlot:`${shortSlot} · ${petName}의 자리`)"],
  ],
  // 공방 상태 이름표: 다른 글과 이어 붙여 보여 번역 사전이 못 잡으므로 글로벌판에서는 영어로
  'generation-labels.js':[
