@@ -1,7 +1,7 @@
 import {registrationPreviewState} from './registration-preview-state.js';
 import {nicheViewport} from './niche-viewport.js';
 import {resolveNicheRecord,placedNicheToys,nicheToyMessage} from './niche-data.js';
-import {profile} from './demo-data.js?v=20261215bh1506';
+import {profile} from './demo-data.js?v=20261222tp1';
 import {initialRegistrationDecor} from './registration-decor.js';
 let opStepUntil=0; // 운영자 2단계 인증이 유효한 시각(서버가 준 until). 그 전에는 코드를 다시 묻지 않음
 import * as T from '../vendor/three.module.js';import {client,development,occupancy,refreshOccupancy} from './local-demo.js';import {spaces} from './space-client.js';import {loadToyModel} from './toy-model.js';import {makeNiche,disposeNiche,NICHE} from './niche-model.js';
