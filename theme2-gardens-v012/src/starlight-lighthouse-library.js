@@ -2251,6 +2251,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     { id: 't1-desk', label: '💁 안내데스크', fn: 'desk' },
     { id: 't1-shop', label: '🧸 추억 공방', fn: 'shop' },
     ...Array.from({ length: 10 }, (_, i) => ({ id: 't1-g' + (i + 1), label: '🌸 정원 ' + String(i + 1).padStart(2, '0'), fn: 'garden', i, chip: true })),
+    // 2026-12-22 1만 칸 넓히기(t1x.js): 새 정원 10곳(정원 11~21, 14 없음 · i 10~19) · 달빛 회랑
+    ...[11, 12, 13, 15, 16, 17, 18, 19, 20, 21].map((n, j) => ({ id: 't1-g' + n, label: '🌸 정원 ' + n, fn: 'garden', i: 10 + j, chip: true })),
+    { id: 't1-cloister', label: '🌙 달빛 회랑', fn: 'cloister' },
   ];
   const TP_T2 = [
     { id: 't2-entry', label: '🚪 등대 섬 입구 · 전광판', x: 0, z: SPAWN.z, look: [0, 0] },
