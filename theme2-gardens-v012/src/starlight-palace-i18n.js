@@ -588,7 +588,8 @@ const TABLE_RULES = parseRules(String.raw`
 const L8 = (arr, i) => arr[i] ?? arr[0];
 const CUSTOM_RULES = [
   // 펫 이름 라벨: 'G01-W01-R2-C04 · 해피의 자리' (이름은 그대로, 기본 예시 이름만 음역)
-  [/^([A-Z0-9][A-Z0-9-]{2,}) · (\S{1,20})의 자리$/, (m, i) => { const c = m[1], n = NT(m[2], i); return L8([`${c} · ${n}'s spot`, `${c} · ${n}の区画`, `${c} · ${n}的位置`, `${c} · ${n}的位置`, `${c} · Lugar de ${n}`, `${c} · Emplacement de ${n}`, `${c} · ${n}s Platz`, `${c} · Vị trí của ${n}`], i); }],
+  // 2026-12-22: 이름에 띄어쓰기가 있어도 번역 (전에는 '아이 이름'·'보리 공주'가 한국어로 남음), 이름 넣기 전 예시 '아이 이름'은 언어별 문구로
+  [/^([A-Z0-9][A-Z0-9-]{2,}) · (\S[^·]{0,19})의 자리$/, (m, i) => { const c = m[1]; if (m[2] === '아이 이름') return L8([`${c} · Your pet's spot`, `${c} · うちの子の区画`, `${c} · 毛孩子的位置`, `${c} · 毛孩的位置`, `${c} · Lugar de tu mascota`, `${c} · Emplacement de votre compagnon`, `${c} · Platz deines Lieblings`, `${c} · Vị trí của bé`], i); const n = NT(m[2], i); return L8([`${c} · ${n}'s spot`, `${c} · ${n}の区画`, `${c} · ${n}的位置`, `${c} · ${n}的位置`, `${c} · Lugar de ${n}`, `${c} · Emplacement de ${n}`, `${c} · ${n}s Platz`, `${c} · Vị trí của ${n}`], i); }],
   // 날짜
   [/^(\d{4})년 (\d{1,2})월 (\d{1,2})일$/, (m, i) => fmtDate(m[2], m[3], i, m[1])],
   [/^(\d{1,2})월 (\d{1,2})일$/, (m, i) => fmtDate(m[1], m[2], i)],
