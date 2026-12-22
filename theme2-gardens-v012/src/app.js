@@ -7,8 +7,8 @@ const startupStage=detail=>window.dispatchEvent(new CustomEvent('petstarway-star
 import {readLaunchAccess,launchPeriodText} from './launch-access.js';
 import {mountSurfaceProbe} from './surface-probe.js';
 import {seatArrivalMessage,seatBlockedMessage} from './owned-toy-controls.js';
-import {mountMyPage} from './my-page.js?v=20261222usd1';
-import {mountStarlightAddons} from './starlight-addons.js?v=20261222toy2';
+import {mountMyPage} from './my-page.js?v=20261222int32';
+import {mountStarlightAddons} from './starlight-addons.js?v=20261222int32';
 import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261222toy2';
 import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.js?v=20261215bh1506';
 import {PORTAL_POS} from './starlight-heaven-portal.js?v=20261222sec1';

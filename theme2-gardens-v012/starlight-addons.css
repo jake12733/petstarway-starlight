@@ -6783,3 +6783,5 @@ dialog#pickerDialog > p:last-of-type {
 
 /* (2026-12-22 mu1) 별빛 기능을 펼쳤을 때는 3D 자리에 붙어 떠다니는 단추(안내 직원에게 물어보기 · 들어가기, z 29~40)보다 위에: 폰에서 판 단추를 덮던 것 */
 #slStatusBar:has(#slDock:not(.is-collapsed)) { z-index: 41; }
+/* 2026-12-22 자리 고르기 칸: 영어 등 긴 글자(Row 4, Col 1)가 칸 밖으로 넘쳐 옆 칸과 겹치던 것 → 두 줄로 줄바꿈 */
+dialog#pickerDialog #slotGrid button { white-space: normal; line-height: 1.15; text-align: center; word-break: keep-all; }
