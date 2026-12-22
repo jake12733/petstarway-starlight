@@ -686,68 +686,222 @@ export function mountStarlightAddons({
   nightSkyGroup.name = 'StarlightNightSkyDome';
   scene.add(nightSkyGroup);
 
-  // 실사 밤하늘(2026-12-22 태현님): NASA 실제 별 지도(Deep Star Maps 2020, assets/theme5 와 같은 그림)를 서울(북위 37.5도) 하늘로 기울임 + NASA LRO 달 사진 지도.
-  // 지평선 색은 예전 돔과 같게 둬서 안개와 이어짐. 그림은 첫 화면 뒤에 받음(받기 전엔 그라데이션만)
-  const SKY_LAT = 37.5 * Math.PI / 180, SKY_PH0 = 1.2, MOON_POS = new T.Vector3(42, 66, -138), MOON_DIR = MOON_POS.clone().normalize();
-  const skyLowRes = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || Math.min(screen.width || 9999, screen.height || 9999) < 700;
-  const blankTex = new T.DataTexture(new Uint8Array(4), 1, 1); blankTex.needsUpdate = true;
-  const skyMat = new T.ShaderMaterial({
-    side: T.BackSide, depthWrite: false, fog: false,
-    uniforms: { stars: { value: blankTex }, pole: { value: blankTex }, capR: { value: 32 * Math.PI / 180 }, cA: { value: Math.sin(SKY_LAT) }, sA: { value: Math.cos(SKY_LAT) }, ph: { value: SKY_PH0 }, gain: { value: skyLowRes ? 2.1 : 1.8 }, moonDir: { value: MOON_DIR }, hor: { value: new T.Color('#222f52') }, mid: { value: new T.Color('#121b3a') }, zen: { value: new T.Color('#060a1b') }, below: { value: new T.Color('#283452') } },
-    vertexShader: 'varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform sampler2D stars,pole;uniform float capR,cA,sA,ph,gain;uniform vec3 moonDir,hor,mid,zen,below;varying vec3 vDir;
-      void main(){vec3 d=normalize(vDir);float h=d.y;
-        vec3 col=mix(hor,mid,smoothstep(0.,.5,h));col=mix(col,zen,smoothstep(.45,.98,h));
-        vec3 c=vec3(d.x,d.y*cA-d.z*sA,d.y*sA+d.z*cA);float cp=cos(ph),sp=sin(ph);c=vec3(c.x*cp-c.z*sp,c.y,c.x*sp+c.z*cp);
-        vec2 uv=vec2(atan(c.z,c.x)*.1591549+.5,asin(clamp(c.y,-1.,1.))*.3183099+.5);vec2 gx=dFdx(uv),gy=dFdy(uv);gx.x-=floor(gx.x+.5);gy.x-=floor(gy.x+.5);
-        vec3 st=max(textureGrad(stars,uv,gx,gy).rgb-vec3(.007),0.)*gain;
-        float pw=smoothstep(cos(capR*.94),cos(capR*.8),c.y);
-        if(pw>0.){float cl0=acos(clamp(c.y,-1.,1.));float az=atan(c.z,c.x);vec2 pu=.5+cl0/capR*.5*vec2(cos(az),sin(az));st=mix(st,max(texture2D(pole,pu).rgb-vec3(.007),0.)*gain,pw);}
-        float md=max(dot(d,moonDir),0.);
-        col+=st*smoothstep(.0,.3,h)*(1.-.6*pow(md,5.));
-        col+=vec3(.5,.58,.78)*(pow(md,40.)*.14+pow(md,8.)*.012);
-        if(h<0.)col=mix(hor,below,clamp(-h*8.,0.,1.));
-        gl_FragColor=vec4(col,1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  });
-  const skyDomeMesh = new T.Mesh(new T.SphereGeometry(195, 48, 24), skyMat);
-  skyDomeMesh.renderOrder = -12; skyDomeMesh.frustumCulled = false; skyDomeMesh.name = 't1-real-sky';
-  nightSkyGroup.add(skyDomeMesh);
-  // 달: 사진 지도를 공에 입혀 햇빛 방향으로 밝은 쪽 · 어두운 쪽이 생김(차오르는 달, 오른쪽이 밝음). 어두운 쪽은 지구빛으로 아주 희미하게
-  const sunDir = MOON_DIR.clone().multiplyScalar(-Math.cos(1.0)).addScaledVector(new T.Vector3(-MOON_DIR.z, 0, MOON_DIR.x).normalize(), Math.sin(1.0)).normalize();
-  const moonMat = new T.ShaderMaterial({
-    fog: false, transparent: true, depthWrite: false,
-    uniforms: { map: { value: blankTex }, sun: { value: sunDir } },
-    vertexShader: 'varying vec2 vUv;varying vec3 vN;void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform sampler2D map;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;
-      void main(){vec3 a=texture2D(map,vUv).rgb;float l=dot(normalize(vN),sun);
-        vec3 col=a*vec3(1.,.97,.92)*(smoothstep(-.04,.18,l)*(.45+2.6*max(l,0.))+.06);
-        gl_FragColor=vec4(col,mix(.25,1.,smoothstep(-.06,.2,l))); // 어두운 쪽은 하늘에 거의 묻힘
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  });
-  const moonMesh = new T.Mesh(new T.SphereGeometry(4.2, 48, 24), moonMat);
-  moonMesh.name = 't1-real-moon'; moonMesh.renderOrder = -9; moonMesh.frustumCulled = false;
-  moonMesh.position.copy(MOON_POS); moonMesh.lookAt(0, 2, 0); moonMesh.rotateY(-Math.PI / 2); // 달의 앞면(늘 지구를 보는 쪽)이 우리 쪽으로
-  nightSkyGroup.add(moonMesh);
-  {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const ctx = cv.getContext('2d');
-    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    g.addColorStop(0, 'rgba(220,228,255,0.55)'); g.addColorStop(0.25, 'rgba(190,205,250,0.16)'); g.addColorStop(1, 'rgba(170,190,240,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
-    const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
-    const halo = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending, opacity: 0.4 }));
-    halo.position.copy(MOON_POS).multiplyScalar(1.02); halo.scale.set(34, 34, 1); halo.renderOrder = -10; nightSkyGroup.add(halo);
+  function makeSkyGradientTexture() {
+    const cv = document.createElement('canvas');
+    cv.width = 16;
+    cv.height = 256;
+    const ctx = cv.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0.0, '#091028');
+    g.addColorStop(0.28, '#131d3f');
+    g.addColorStop(0.52, '#222f52');
+    g.addColorStop(0.68, '#283452');
+    g.addColorStop(1.0, '#283452');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 16, 256);
+    const tex = new T.CanvasTexture(cv);
+    tex.colorSpace = T.SRGBColorSpace;
+    return tex;
   }
-  setTimeout(() => {
-    const load = (f, fn) => new T.TextureLoader().load(`assets/theme5/${f}?v=1`, (tx) => { tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; fn(tx); });
-    load(skyLowRes ? 'night-sky-2k.jpg' : 'night-sky-4k.jpg', (tx) => { tx.wrapS = T.RepeatWrapping; skyMat.uniforms.stars.value = tx; });
-    load('night-sky-pole.jpg', (tx) => { skyMat.uniforms.pole.value = tx; });
-    load('moon-lroc-1k.jpg', (tx) => { moonMat.uniforms.map.value = tx; });
-  }, 1500);
+
+  function makeSoftStarTexture(cross = false) {
+    const cv = document.createElement('canvas');
+    cv.width = 64;
+    cv.height = 64;
+    const ctx = cv.getContext('2d');
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.28, 'rgba(255,248,232,0.88)');
+    g.addColorStop(0.6, 'rgba(220,232,255,0.22)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    if (cross) {
+      ctx.fillStyle = 'rgba(255,252,240,0.92)';
+      ctx.beginPath();
+      ctx.moveTo(32, 2); ctx.lineTo(35, 29); ctx.lineTo(62, 32); ctx.lineTo(35, 35);
+      ctx.lineTo(32, 62); ctx.lineTo(29, 35); ctx.lineTo(2, 32); ctx.lineTo(29, 29);
+      ctx.closePath();
+      ctx.fill();
+    }
+    const tex = new T.CanvasTexture(cv);
+    tex.colorSpace = T.SRGBColorSpace;
+    return tex;
+  }
+
+  function makeMoonSprite() {
+    const cv = document.createElement('canvas');
+    cv.width = 256;
+    cv.height = 256;
+    const ctx = cv.getContext('2d');
+    // 은은한 달무리 후광
+    const halo = ctx.createRadialGradient(128, 128, 30, 128, 128, 124);
+    halo.addColorStop(0, 'rgba(255, 246, 214, 0.85)');
+    halo.addColorStop(0.42, 'rgba(255, 236, 188, 0.32)');
+    halo.addColorStop(0.75, 'rgba(186, 204, 255, 0.1)');
+    halo.addColorStop(1, 'rgba(186, 204, 255, 0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // 둥근 보름달 본체
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(128, 128, 44, 0, Math.PI * 2);
+    ctx.clip();
+    const moonGrad = ctx.createRadialGradient(114, 114, 8, 128, 128, 46);
+    moonGrad.addColorStop(0, '#fffdf4');
+    moonGrad.addColorStop(0.68, '#ffefc8');
+    moonGrad.addColorStop(1, '#e7cfa0');
+    ctx.fillStyle = moonGrad;
+    ctx.fillRect(80, 80, 96, 96);
+    // 은은한 달 무늬
+    ctx.fillStyle = 'rgba(196, 174, 138, 0.22)';
+    ctx.beginPath(); ctx.arc(116, 120, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(142, 138, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(136, 108, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    const tex = new T.CanvasTexture(cv);
+    tex.colorSpace = T.SRGBColorSpace;
+    const mat = new T.SpriteMaterial({ map: tex, transparent: true, fog: false, depthWrite: false });
+    const sp = new T.Sprite(mat);
+    sp.position.set(42, 66, -138);
+    sp.scale.set(28, 28, 1);
+    sp.renderOrder = -5;
+    return sp;
+  }
+
+  // 깊은 밤하늘 그라데이션 돔 (하단 지평선은 기존 색과 자연스럽게 융합)
+  const skyDomeGeo = new T.SphereGeometry(195, 24, 16);
+  const skyDomeMat = new T.MeshBasicMaterial({
+    map: makeSkyGradientTexture(),
+    side: T.BackSide,
+    fog: false,
+    depthWrite: false,
+  });
+  const skyDomeMesh = new T.Mesh(skyDomeGeo, skyDomeMat);
+  skyDomeMesh.renderOrder = -12;
+  nightSkyGroup.add(skyDomeMesh);
+
+  const softStarTex = makeSoftStarTexture(false);
+  const crossStarTex = makeSoftStarTexture(true);
+
+  function buildStarLayer(count, size, palette, { radiusMin = 155, radiusMax = 180, milkyWay = false, tex = softStarTex } = {}) {
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const colorObj = new T.Color();
+    for (let i = 0; i < count; i++) {
+      let theta, phi;
+      if (milkyWay) {
+        // 중앙 벚꽃나무 위를 가로지르는 은하수 띠
+        const u = (Math.random() - 0.5) * Math.PI * 1.15;
+        const spread = (Math.random() - 0.5) * 0.28 + (Math.random() - 0.5) * 0.14;
+        const r = radiusMin + Math.random() * (radiusMax - radiusMin);
+        const x = Math.sin(u) * r;
+        const y = Math.max(18, Math.cos(u) * r * 0.78 + spread * 46);
+        const z = -Math.abs(Math.cos(u * 0.55)) * r * 0.65 + spread * 72;
+        const len = Math.hypot(x, y, z) || 1;
+        positions[i * 3] = (x / len) * r;
+        positions[i * 3 + 1] = Math.max(14, (y / len) * r);
+        positions[i * 3 + 2] = (z / len) * r;
+      } else {
+        theta = Math.random() * Math.PI * 2;
+        const elev = 0.08 + Math.pow(Math.random(), 0.72) * (Math.PI * 0.44);
+        phi = Math.PI / 2 - elev;
+        const r = radiusMin + Math.random() * (radiusMax - radiusMin);
+        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = r * Math.cos(phi);
+        positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      }
+      colorObj.set(palette[i % palette.length]);
+      colors[i * 3] = colorObj.r;
+      colors[i * 3 + 1] = colorObj.g;
+      colors[i * 3 + 2] = colorObj.b;
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new T.BufferAttribute(colors, 3));
+    const mat = new T.PointsMaterial({
+      size,
+      map: tex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.92,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      sizeAttenuation: true,
+    });
+    const pts = new T.Points(geo, mat);
+    pts.renderOrder = -8;
+    nightSkyGroup.add(pts);
+    return mat;
+  }
+
+  const starMatA = buildStarLayer(720, 2.2, ['#ffffff', '#fff0cf', '#d8e6ff', '#e4d4ff']);
+  const starMatB = buildStarLayer(680, 1.5, ['#ffe9b8', '#ffffff', '#c2d8ff', '#ffd6eb']);
+  const milkyWayMat = buildStarLayer(520, 1.85, ['#d5c4ff', '#ffe8be', '#ffd2ea', '#c8dcff'], { milkyWay: true });
+  const heroStarMat = buildStarLayer(32, 6.2, ['#fff8de', '#ffe5a8', '#e2ecff', '#ffd8ee'], { tex: crossStarTex });
+  nightSkyGroup.add(makeMoonSprite());
+
+  // 밤하늘 은은한 순백색 빛방울(보케) 점 레이어 (과하지 않게 30개 골고루 분포)
+  function makeSoftWhiteOrbTexture() {
+    const cv = document.createElement('canvas');
+    cv.width = 128;
+    cv.height = 128;
+    const ctx = cv.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 62);
+    g.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+    g.addColorStop(0.24, 'rgba(255, 255, 255, 0.62)');
+    g.addColorStop(0.56, 'rgba(255, 255, 255, 0.24)');
+    g.addColorStop(0.84, 'rgba(255, 255, 255, 0.05)');
+    g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    const tex = new T.CanvasTexture(cv);
+    tex.colorSpace = T.SRGBColorSpace;
+    return tex;
+  }
+
+  const whiteOrbTex = makeSoftWhiteOrbTexture();
+  const skyWhiteOrbs = [];
+  const WHITE_ORB_COUNT = 30;
+  for (let i = 0; i < WHITE_ORB_COUNT; i++) {
+    // 황금각 분포로 360도 밤하늘에 뭉침 없이 자연스럽고 적당하게 배치
+    const theta = i * 2.399963229728653;
+    const elev = 0.16 + ((i * 7 + 3) % WHITE_ORB_COUNT) / WHITE_ORB_COUNT * 0.68;
+    const phi = Math.PI / 2 - elev;
+    const r = 142 + (i % 5) * 6;
+    const size = 5.2 + (i % 4) * 2.1;
+    const baseOpacity = 0.44 + (i % 3) * 0.14;
+
+    const mat = new T.SpriteMaterial({
+      map: whiteOrbTex,
+      color: 0xffffff,
+      transparent: true,
+      opacity: baseOpacity,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    const sp = new T.Sprite(mat);
+    sp.position.set(
+      r * Math.sin(phi) * Math.cos(theta),
+      r * Math.cos(phi),
+      r * Math.sin(phi) * Math.sin(theta)
+    );
+    sp.scale.set(size, size, 1);
+    sp.renderOrder = -6;
+    nightSkyGroup.add(sp);
+    skyWhiteOrbs.push({
+      sp,
+      mat,
+      baseSize: size,
+      baseOpacity,
+      phase: i * 0.85,
+      speed: 0.55 + (i % 4) * 0.18,
+    });
+  }
 
   // ===== Light a Paw 스타일 확대·축소 컨트롤 (#slZoomControl) =====
   const zoomControl = document.createElement('div');
@@ -1590,7 +1744,7 @@ export function mountStarlightAddons({
   document.body.appendChild(seatsPanel);
   const seatLabel = (id) => {
     const m = /G(\d+)-W(\d+)-R(\d+)-C(\d+)/.exec(String(id || ''));
-    return m ? `1층 · 정원 ${m[1]} · 벽 ${m[2]} · ${Number(m[3])}단 ${Number(m[4])}열` : escH(id || '');
+    return m ? escH(trX(`1층 · 정원 ${m[1]} · 벽 ${m[2]} · ${Number(m[3])}단 ${Number(m[4])}열`)) : escH(id || ''); // 2026-12-22: 다른 번역 규칙이 '3단 7열'만 먼저 바꿔 '1층 · 정원 11 · 벽 03 · 3段7列'처럼 반만 번역되던 것 → 통째로 먼저 번역
   };
   const closeSeats = () => seatsPanel.classList.remove('is-on');
   // 테마3~7 봉안당 자리 (안내데스크 결제로 등록한 자리 · 미리보기는 이 브라우저의 테스트 결제 기록) · 2026-12-15 싱가포르 점검에서 추가
@@ -4038,7 +4192,16 @@ syncNote.hidden = !dbFamilyMode;
     // 0. 밤하늘 별빛 돔 추적(시차 0) + 은은한 별 반짝임 + 주기적 별똥별
     const camPos = getPosition();
     nightSkyGroup.position.set(camPos.x, 0, camPos.z);
-    skyMat.uniforms.ph.value = SKY_PH0 + t * 0.0002; // 별이 북극성 둘레로 아주 천천히 돎
+    starMatA.opacity = 0.78 + Math.sin(t * 1.45) * 0.18;
+    starMatB.opacity = 0.72 + Math.cos(t * 1.9 + 1.1) * 0.2;
+    milkyWayMat.opacity = 0.56 + Math.sin(t * 0.7) * 0.1;
+    heroStarMat.opacity = 0.82 + Math.sin(t * 2.6) * 0.18;
+    for (const orb of skyWhiteOrbs) {
+      const wave = Math.sin(t * orb.speed + orb.phase);
+      orb.mat.opacity = orb.baseOpacity + wave * 0.14;
+      const sc = orb.baseSize * (1 + wave * 0.06);
+      orb.sp.scale.set(sc, sc, 1);
+    }
     if (now >= nextAmbientStarAt && activeShootingStars.length < 2) {
       spawnShootingStar();
       nextAmbientStarAt = now + 13000 + Math.random() * 6000;
