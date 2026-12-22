@@ -4,7 +4,7 @@
 // 아래 import 태그는 starlight-extra-i18n.js 안의 태그와 같아야 같은 모듈 하나만 읽힙니다.
 // 순서: [en, ja, zh-CN, zh-TW, es, fr, de, vi]
 import {getLang} from './starlight-i18n.js?v=20261215bh1506';
-import {MORE_KO_MAP} from './starlight-more-i18n.js?v=20261222toy1';
+import {MORE_KO_MAP} from './starlight-more-i18n.js?v=20261222toy2';
 export {getLang};
 
 const LEGAL_KO_MAP={
@@ -61,6 +61,6 @@ for(const [k,v]of Object.entries(LEGAL_KO_MAP))if(!MORE_KO_MAP[k])MORE_KO_MAP[k]
 
 /** 언어 선택 모듈이 없는 화면(사전 운영 관문·결제 결과)에서 화면 번역기를 켜고 <html lang>을 맞춤 */
 export async function startI18n(doc=globalThis.document){
- const x=await import('./starlight-extra-i18n.js?v=20261222toy1');x.installExtraI18n();
+ const x=await import('./starlight-extra-i18n.js?v=20261222toy2');x.installExtraI18n();
  if(doc?.documentElement)doc.documentElement.lang=getLang();
 }

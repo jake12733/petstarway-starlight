@@ -116,3 +116,8 @@ Rendered by PetStarway from its own theme 5 3D scene (no text, no brand or logo)
 
 ## 글꼴 (2026-12-12)
 - Noto Serif KR / SC / TC / JP (Google Fonts, SIL Open Font License 1.1) - https://fonts.google.com/noto. 웹 글꼴 링크로 불러오며 파일은 저장소에 포함하지 않음.
+
+## Also used by theme 1 (별빛 숲, 2026-12-22)
+
+- night-sky-4k.jpg / night-sky-2k.jpg / night-sky-pole.jpg: theme 1 outdoor night sky, tilted to Seoul's latitude (37.5° N) in src/starlight-addons.js.
+- moon-lroc-1k.jpg: theme 1 moon (lit as a waxing gibbous moon). Same credits as above.
