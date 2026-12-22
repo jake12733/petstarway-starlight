@@ -1484,8 +1484,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     selectMesh.matrixWorldNeedsUpdate = true;
     selectMesh.visible = true;
     const label = `서가 ${String(s.level + 1).padStart(2, '0')} · ${s.n + 1}번 칸`;
+    const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); // 이름·번호·사진 주소를 HTML 로 넣기 전에 거름
     card.innerHTML = s.occupied
-      ? `<div class="lh-row">${s.photo ? `<img src="${s.photo}" alt="">` : ''}<div><strong>${s.mine ? '🐾 ' : ''}${s.name}</strong><small>${label} · ${s.id}</small><br><small>${s.mine ? '내 아이 자리예요' : '예시로 등록된 자리예요'}</small></div></div><div class="lh-actions"><button type="button" data-act="close">닫기</button></div>`
+      ? `<div class="lh-row">${s.photo ? `<img src="${esc(s.photo)}" alt="">` : ''}<div><strong>${s.mine ? '🐾 ' : ''}${esc(s.name)}</strong><small>${label} · ${esc(s.id)}</small><br><small>${s.mine ? '내 아이 자리예요' : '예시로 등록된 자리예요'}</small></div></div><div class="lh-actions"><button type="button" data-act="close">닫기</button></div>`
       : `<div class="lh-row"><div><strong>빈자리 · ${label}</strong><small>등대 별빛 서고 · ${s.id}</small><br><small>노을 바다가 보이는 서가 자리예요</small></div></div><div class="lh-actions"><button type="button" data-act="close">닫기</button><button type="button" class="lh-primary" data-act="reg">이 자리 등록하기</button></div>`;
     card.classList.add('is-on');
   }
