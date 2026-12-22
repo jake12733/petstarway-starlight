@@ -1,5 +1,5 @@
 // 테마 미니맵 (2026-12-21, 2026-12-22 고급판): 오른쪽 아래 둥근 지도(내가 가운데, 위 = 북쪽 -z)와 누르면 크게 펼치는 지도.
-// 금빛 메달 = 별빛 추모관 문(번호), 파란 점 = 명소, 아이콘 = 체험 지점, 흰 화살표 = 나(밝은 부채꼴 = 보는 쪽). 둥근 지도 밖 추모관은 테두리 안쪽에 방향만 표시.
+// 금빛 메달 = 기억의 정원 구역 표지(번호 없음), 파란 점 = 명소, 아이콘 = 체험 지점, 흰 화살표 = 나(밝은 부채꼴 = 보는 쪽). 둥근 지도 밖 구역은 테두리 안쪽에 방향만 표시.
 // aerial 을 주면 장면을 위에서 한 번 내려다 찍어 지도 바탕으로 씀(보이고 3.5초 · 20초 뒤, 펼칠 때 1분 지났으면 다시). 없거나 실패하면 짙은 남색 바탕.
 // createThemeMinimap({ bounds:{x0,x1,z0,z1}, title, halls:[{k,ko,door:[x,z,ry]}], spots:[{id,label,x,z}], extras:[{icon,label,x,z}], onGo(item),
 //   isOn, getMe, aerial:{ T, renderer, scene: () => scene, top, before(), after(), hide() } }) → { el, update(px, pz, yaw), show(on), dispose() }   (yaw 0 = -z 를 봄)
@@ -43,7 +43,7 @@ body:has(#slZoomControl) .psw-mini{bottom:134px}
 .psw-map-box{padding:12px 12px 10px;gap:8px}.psw-map-h h3{font-size:18px}.psw-map-f{font-size:10.5px}.psw-map-f em{margin-left:0}body:has(#slZoomControl) .psw-mini{bottom:234px}}`;
 
 function gold(g, x0, y0, x1, y1) { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, '#fff0bd'); gr.addColorStop(0.42, '#dcae52'); gr.addColorStop(0.58, '#a8782a'); gr.addColorStop(1, '#f1d48a'); return gr; }
-// 별빛 추모관 메달: 금 테 · 남색 속 · 금 별 (번호는 안 씀: 4 = 死 금기, hot = 손가락을 올린 것)
+// 기억의 정원 메달: 금 테 · 남색 속 · 금 별 (번호는 안 씀: 4 = 死 금기, hot = 손가락을 올린 것)
 function medal(g, x, y, r, hot = false) {
   g.save(); g.shadowColor = hot ? 'rgba(255,214,120,.95)' : 'rgba(0,0,0,.55)'; g.shadowBlur = hot ? r * 1.8 : r * 0.5;
   g.fillStyle = gold(g, x - r, y - r, x + r, y + r); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore();
@@ -146,8 +146,8 @@ export function createThemeMinimap({ bounds = null, title = '지도', halls = []
   const ov = document.createElement('div'); ov.className = 'psw-map'; ov.hidden = true; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `${title} 지도`);
   ov.innerHTML = `<div class="psw-map-box"><div class="psw-map-h"><div><p class="psw-map-k">STARLIGHT MAP</p><h3>${esc(title)}</h3></div><button type="button" class="psw-map-x" aria-label="지도 닫기">✕</button></div>
 <div class="psw-map-cw"><canvas aria-label="${esc(title)} 지도: 표시를 누르면 그 앞으로 순간이동"></canvas><div class="psw-map-tip" hidden></div></div>
-${halls.length ? `<div class="psw-map-l" aria-label="별빛 추모관 바로 가기">${halls.map((h) => `<button type="button" data-k="${h.k}"><b>✦</b>${esc(h.ko)}</button>`).join('')}</div>` : ''}
-<div class="psw-map-f"><span><i class="m-h"></i>별빛 추모관</span><span><i class="m-s"></i>명소</span>${extras.length ? '<span><i class="m-e">✦</i>체험</span>' : ''}<span><i class="m-me"></i>나</span><em>표시를 누르면 그 앞으로 순간이동해요</em></div></div>`;
+${halls.length ? `<div class="psw-map-l" aria-label="기억의 정원 바로 가기">${halls.map((h) => `<button type="button" data-k="${h.k}"><b>✦</b>${esc(h.ko)}</button>`).join('')}</div>` : ''}
+<div class="psw-map-f"><span><i class="m-h"></i>기억의 정원</span><span><i class="m-s"></i>명소</span>${extras.length ? '<span><i class="m-e">✦</i>체험</span>' : ''}<span><i class="m-me"></i>나</span><em>표시를 누르면 그 앞으로 순간이동해요</em></div></div>`;
   document.body.append(el, ov);
   const mcv = el.querySelector('canvas'), bcv = ov.querySelector('canvas'), tip = ov.querySelector('.psw-map-tip'), box = ov.querySelector('.psw-map-box');
   let me = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, yaw: 0 }, drawn = { x: 1e9, z: 0, yaw: 0, t: 0 }, bigT = 0, hot = [], hov = null, air = null, airAt = 0, airBusy = false, airTries = 0, pend = 0, again = true;
@@ -225,7 +225,7 @@ ${halls.length ? `<div class="psw-map-l" aria-label="별빛 추모관 바로 가
   const near = (x, y, touch) => { let best = null, bd = 1e9; for (const h of hot) { const d = Math.hypot(h.x - x, h.y - y); if (d < h.r * (touch ? 1.6 : 1.15) && d < bd) { bd = d; best = h; } } return best; };
   function tipAt(h) {
     if (!h) { tip.hidden = true; return; }
-    const it = h.item; tip.innerHTML = it.type === 'hall' ? `<b>${esc(it.ko)} 별빛 추모관</b><small>1,440칸 · 누르면 금빛 문 앞으로</small>` : it.type === 'extra' ? `<b>${esc(`${it.icon || ''} ${clean(it.label)}`.trim())}</b><small>체험 지점 · 누르면 그 앞으로</small>` : `<b>${esc(clean(it.label))}</b><small>누르면 그 앞으로</small>`;
+    const it = h.item; tip.innerHTML = it.type === 'hall' ? `<b>${esc(it.ko)} 기억의 정원</b><small>등불 정원 · 누르면 그 앞으로</small>` : it.type === 'extra' ? `<b>${esc(`${it.icon || ''} ${clean(it.label)}`.trim())}</b><small>체험 지점 · 누르면 그 앞으로</small>` : `<b>${esc(clean(it.label))}</b><small>누르면 그 앞으로</small>`;
     tip.style.left = `${h.x}px`; tip.style.top = `${h.y}px`; tip.hidden = false;
   }
   function ensureAir(maxAge) {

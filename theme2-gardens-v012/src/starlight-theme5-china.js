@@ -7,9 +7,9 @@
 // 모두 이 파일에서 코드로 만듦(Poly Haven CC0 질감 + 캔버스 그림). 실제 상표 · 로고 · 글자 그림 없음.
 // 좌표: x 동쪽, y 위, z 남쪽(+z = 남쪽, 천안문 광장 쪽). 단위 m.
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
-import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261222q1'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관 · 칸 10,080개
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh6';
-import { createThemeMinimap } from './theme-minimap.js?v=20261222mm1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험
+import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222mf1'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
+import { MEMORIAL_HALLS, HALL_KEEP } from './memorial-halls-data.js?v=20261222mf1';
+import { createThemeMinimap } from './theme-minimap.js?v=20261222mf1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험
 import { createChinaExperiences, CHINA_EXP_MAP, chinaExpBlocks } from './china-exp.js?v=20261222s1'; // (2026-12-22) 추모관 사이사이 체험: 노란 리본 추모나무 · 연꽃 등 · 물에 녹는 편지 (719S)
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { Water } from '../vendor/jsm/objects/Water.js';
@@ -3217,7 +3217,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (let k = 0; k < 500; k++) { const x = -700 + rnd() * 1400, z = RIV.z0 - 6 - rnd() * 44; if (Math.hypot(x - 40, z + 318) < 40) continue; L.outer.push([x, -0.1, z, 1.1 + rnd() * 0.7]); }
     for (const b of bigPines) L.pine.push([b[0], b[1], b[2], b[3] * 0.85]);
     // (2026-12-22) 추모관 문 앞(앞 10m · 좌우 6.5m) · 향로 둘레 6m 는 나무를 비움. 크기 0 으로만 숨겨 다른 나무 자리 · 난수 순서는 그대로
-    const keepClear = (x, z) => Math.hypot(x - C.burner.x, z - C.burner.z) < 6 || MEMORIAL_HALLS.CN.some(({ door: [hx, hz, r] }) => { const dx = x - hx, dz = z - hz, w = dx * Math.sin(r) + dz * Math.cos(r), u = dx * Math.cos(r) - dz * Math.sin(r); return Math.abs(u) < 6.5 && w > -1.5 && w < 10; });
+    const keepClear = (x, z) => Math.hypot(x - C.burner.x, z - C.burner.z) < 6 || HALL_KEEP.CN.some(([hx, hz, r]) => { const dx = x - hx, dz = z - hz, w = dx * Math.sin(r) + dz * Math.cos(r), u = dx * Math.cos(r) - dz * Math.sin(r); return Math.abs(u) < 6.5 && w > -1.5 && w < 10; });
     for (const l of [L.pine, L.broad, L.cypress, L.small]) for (const t of l) if (keepClear(t[0], t[2])) t[3] = 0;
     // 버드나무: 고급 모델 따로 (2026-12-12)
     const willowN = L.willow.length; willowMeshes(L.willow.splice(0));
@@ -3715,7 +3715,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     mist();
     try { roadCurbs(); } catch (e) { console.warn('[theme5] curbs', e); }
     // (2026-12-21) 추모 칸 1만 개: 지도 곳곳 명소 건물 7곳 입구에 금빛 대문 → 고급 실내 홀 (사이사이 체험 지점)
-    try { MH = createMemorialHalls({ T, scene, prefix: 'CN', halls: MEMORIAL_HALLS.CN, palette: 'china', geo: cubbyGeo(NICHE.cw, NICHE.ch, NICHE.D, 0.05), mats: cubbyMaterials().mats, obs, notify, langIdx }); } catch (e) { console.warn('[theme5] halls', e); MH = null; }
+    try { MH = createMemorialField({ T, scene, prefix: 'CN', halls: MEMORIAL_HALLS.CN, palette: 'china', obs, notify, langIdx }); } catch (e) { console.warn('[theme5] halls', e); MH = null; }
     try { MINI = createThemeMinimap({ bounds: C.bounds, title: '중국 명소 성곽', halls: MEMORIAL_HALLS.CN, spots: CHINA_SPOTS.filter((q) => q.x != null && !q.fort), extras: CHINA_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[0], x: e.x, z: e.z, ry: e.ry })), onGo: miniGo, aerial: { T, renderer, scene: () => scene }, isOn: () => active && !disposed && !MH?.inHall && !ov && !inside, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
     for (const [x, z, r] of chinaExpBlocks()) circ(x, z, r); // 체험 충돌: 리본 난간 · 등 받침 · 돌 탁자 · 우체통
     gridBuild();
@@ -3854,7 +3854,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const wSep = (i) => (i === 2 ? '・' : ' · ');
   const zoneL = (k, i) => (i ? (ZONE_L[k] && ZONE_L[k][i - 1]) || ZONE_KO[k] : ZONE_KO[k]);
   const PAV_FL = (n, i) => ['', 'Pavilion ' + n + 'F', '楼閣 ' + n + '階', '楼阁 ' + n + '层', '樓閣 ' + n + '樓', 'Pabellón, planta ' + n, 'Pavillon, niveau ' + n, 'Pavillon ' + n + '. Ebene', 'Lầu các tầng ' + n][i] || 'Pavilion ' + n + 'F';
-  function whereName() { const i = langIdx(); if (MH?.inHall) { const h = MH.halls.find((q) => q.k === MH.inHall); return (i ? `${wpL(i)}${wSep(i)}Starlight Memorial Hall · ${h.en}` : `${wherePrefix} · 별빛 추모관 · ${h.ko}`); } if (inside) return i ? `${wpL(i)}${wSep(i)}${TXT[inside][i] || TXT[inside][1]} (${ROOM_TX.indoor[i]})` : `${wherePrefix} · ${TXT[inside][0]} (실내)`; if (GAL.cur) { const nm = GAL_FLOORS[GAL.cur].name; return i ? `${wpL(i)}${wSep(i)}${PAV_FL(GAL.cur, i)}${wSep(i)}${nm[i] || nm[1]}` : `${wherePrefix} · ${ZONE_KO.hall} ${GAL.cur}층 ${nm[0]}`; } const z = zoneAt(player.x, player.z); return i ? `${wpL(i)}${wSep(i)}${zoneL(z, i)}` : `${wherePrefix} · ${ZONE_KO[z]}`; }
+  function whereName() { const i = langIdx(); if (MH?.inHall) { const h = MH.halls.find((q) => q.k === MH.inHall); return (i ? `${wpL(i)}${wSep(i)}Starlight Memorial Hall · ${h.en}` : `${wherePrefix} · 기억의 정원 · ${h.ko}`); } if (inside) return i ? `${wpL(i)}${wSep(i)}${TXT[inside][i] || TXT[inside][1]} (${ROOM_TX.indoor[i]})` : `${wherePrefix} · ${TXT[inside][0]} (실내)`; if (GAL.cur) { const nm = GAL_FLOORS[GAL.cur].name; return i ? `${wpL(i)}${wSep(i)}${PAV_FL(GAL.cur, i)}${wSep(i)}${nm[i] || nm[1]}` : `${wherePrefix} · ${ZONE_KO.hall} ${GAL.cur}층 ${nm[0]}`; } const z = zoneAt(player.x, player.z); return i ? `${wpL(i)}${wSep(i)}${zoneL(z, i)}` : `${wherePrefix} · ${ZONE_KO[z]}`; }
   // ================= 누각 2~7층 전시관 (2026-12-11 태현님 요청) =================
   //   1층(봉안당)은 그대로 · 2~7층은 걸어 다니는 전시실. 승강기: 1층 정면 양옆 금문(▲) · 위층 남쪽 벽 가운데(▼ 왼쪽 · ▲ 오른쪽)
   //   벽을 따라 칸(붉은 기둥 + 금 들보 + 옻칠 뒤판 + 등 띠)을 나누고 층마다 주제별 그림 · 유물 · 가운데엔 큰 대표 유물
@@ -5673,7 +5673,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const H = it.type === 'hall', [bx, bz, ry] = H ? it.door : [it.x, it.z, it.ry ?? 0]; let x = bx + Math.sin(ry) * 4.5, z = bz + Math.cos(ry) * 4.5;
     for (const d of H ? [4.5, 6, 3.5] : [3, 5, 7, 9, 1.5]) { const tx = bx + Math.sin(ry) * d, tz = bz + Math.cos(ry) * d; if (!blocked(tx, tz, surfaceAt(tx, tz))) { x = tx; z = tz; break; } }
     deskView(null); if (inside) exitRoom(true); if (MH?.inHall) MH.leave();
-    hallJump({ x, z, yaw: ry }); notify(H ? `✨ ${it.ko} 별빛 추모관 금빛 문 앞이에요. 문으로 걸어 들어가세요.` : langIdx() ? `✨ ${it.label}: tap it to take part.` : `✨ ${it.label} 앞이에요. 눌러서 함께해 보세요.`);
+    hallJump({ x, z, yaw: ry }); notify(H ? `🏮 ${it.ko} 기억의 정원이에요. 등불을 누르면 아이 자리를 볼 수 있어요.` : langIdx() ? `✨ ${it.label}: tap it to take part.` : `✨ ${it.label} 앞이에요. 눌러서 함께해 보세요.`);
   }
   function cxTick(t, dt) { // 체험 3곳: 입장 4초 뒤 만듦(첫 화면을 늦추지 않게), 추모관 안에서는 멈춤
     if (MH?.inHall) return; if (cxT0 === null) cxT0 = t;
@@ -5682,7 +5682,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   function cxDone() { // 체험 하나를 마치면 가장 가까운 추모관 문 안내
     let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.CN) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
-    if (best && bd < 140) setTimeout(() => notify(langIdx() ? `✨ The ${best.en} Starlight Memorial Hall is nearby. Give your companion a place there.` : `✨ 가까운 곳에 ${best.ko} 별빛 추모관 금빛 문이 있어요. 아이 자리를 마련해 보세요.`), 2600);
+    if (best && bd < 140) setTimeout(() => notify(langIdx() ? `✨ The ${best.en} Starlight Memorial Hall is nearby. Give your companion a place there.` : `🏮 가까운 곳에 ${best.ko} 기억의 정원이 있어요. 아이 자리를 마련해 보세요.`), 2600);
   }
   function hallJump(tp) { if (!tp) return; player.x = tp.x; player.z = tp.z; player.y = tp.y ?? surfaceAt(tp.x, tp.z); camInit = false; setLook(tp.yaw, tp.pitch || 0); }
   function goSeat(id) {

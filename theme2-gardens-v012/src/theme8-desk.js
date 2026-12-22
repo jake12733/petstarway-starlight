@@ -3,9 +3,9 @@
 // 오른쪽(모바일은 아래) 패널에서 벽 → 구역 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마3·4와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
 // 자리 번호: IN-벽-열-단 (예: IN-N-07-3). 키 = W 서쪽 정원 · N 북쪽 정원 · E 동쪽 정원 · S 입구 꽃잎길 · I 모퉁이 정원 4곳 (2026-12-14 배치 바꿈, 번호 체계는 그대로)
-import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222mh6';
-import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261222q1'; // (2026-12-21) 별빛 추모관 7곳
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh6';
+import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222mf1';
+import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261222mf1'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mf1';
 
 // 테마8 자리 (IN-벽-열-단). theme4-desk.js 의 SEAT_RE 에 IN- 가 없어서(수정 금지) 공용 목록에서 빠지므로, 테마8 전용 키에도 따로 적어 둠
 export const IN_SEAT_RE = /^IN-(?:[WNESI]-\d{2}-[1-5]|M0[1-7]-(?:0[1-9]|1[0-2])[AB]-(?:0[1-9]|10)-[1-6])$/; // 2026-12-21: 별빛 추모관 IN-M홀-벽면-칸-단
@@ -21,7 +21,7 @@ export function finishIndiaPay(notify = () => {}) {
   const ok = r === 'success' && Number(q.get('amount')) === AMOUNT && (!q.get('orderId') || q.get('orderId') === p.orderId);
   if (ok) addIndiaSeat({ seat: p.seat, name: p.name || '', at: Date.now(), orderId: p.orderId, test: true });
   try { sessionStorage.removeItem(PEND_KEY); } catch {}
-  const msg = q.get('message') || '', u = new URL(location.href);
+  const msg = /^[A-Z0-9_]{2,40}$/.test(q.get('code') || '') ? q.get('code') : '', u = new URL(location.href); // 주소의 message 글은 보이지 않음(가짜 안내 막기, 가디언 권고)
   for (const k of ['t4pay', 'paymentKey', 'orderId', 'amount', 'paymentType', 'code', 'message']) u.searchParams.delete(k);
   history.replaceState(null, '', u.toString());
   setTimeout(() => notify(ok ? `💳 ${p.seat} 자리 등록이 끝났어요. (테스트 결제 · 실제 청구 없음)` : r === 'success' ? '💳 결제 정보를 확인하지 못해 자리를 등록하지 않았어요.' : '💳 결제가 완료되지 않았어요' + (msg ? ' · ' + msg : '') + '.'), 2500);
@@ -66,7 +66,7 @@ export function createIndiaDesk({ garden: china, notify = () => {}, openLegacyGu
   function draw() {
     const all = seats(), cur = all.find((s) => s.id === st.seat);
     china.paintSeats?.(taken, mine); // 추모관 칸: 내 자리 푸른빛 · 판매됨 금빛
-    const head = `<div class="t4d-head"><div><p class="t4d-k">인도 명소 정원 · 안내데스크</p><h2>💁 인도 명소 정원 안내데스크</h2><p class="t4d-sub">타지마할 실내 봉안당 또는 명소 건물 안 별빛 추모관 7곳에서 아이가 머물 자리를 골라 주세요. 모두 ${all.length.toLocaleString()}칸</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
+    const head = `<div class="t4d-head"><div><p class="t4d-k">인도 명소 정원 · 안내데스크</p><h2>💁 인도 명소 정원 안내데스크</h2><p class="t4d-sub">타지마할 실내 봉안당 또는 지도 곳곳 기억의 정원 7곳의 등불 가운데 아이가 머물 자리를 골라 주세요. 모두 ${all.length.toLocaleString()}칸</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
     let body = '';
     if (st.step === 'pay' && cur && !st.busy && taken.has(cur.id) && !mine.has(cur.id)) { st.step = 'pick'; notify('이미 다른 분이 먼저 등록한 자리예요. 다른 자리를 골라 주세요.'); } // 결제 화면을 연 뒤 판매됨으로 확인되면 되돌림 (bh20261215-0232)
     if (st.step === 'pay' && cur) {
@@ -81,7 +81,7 @@ export function createIndiaDesk({ garden: china, notify = () => {}, openLegacyGu
         <p class="t4d-note">결제하기를 누르면 토스페이먼츠 결제창이 열려요.${st.live ? '' : ' 지금은 미리보기라 테스트 결제창이며 실제로 청구되지 않아요.'}</p></div></div>
         <div class="t4d-row"><button type="button" class="t4d-b" data-a="back">← 자리 다시 고르기</button></div>`;
     } else if (st.area === 'hall') {
-      body = hallAreaRow(st, '타지마할 실내 봉안당', all.filter((s) => s.wall !== 'M').length, MEMORIAL_HALLS.IN) + hallPickHtml(st, 'IN', MEMORIAL_HALLS.IN, mine, taken) + card(cur);
+      body = hallAreaRow(st, '타지마할 실내 봉안당', all.filter((s) => s.wall !== 'M').length, MEMORIAL_HALLS.IN, 'IN') + hallPickHtml(st, 'IN', MEMORIAL_HALLS.IN, mine, taken) + card(cur);
     } else {
       const W = WALLS.find((w) => w.k === st.wall) || WALLS[1]; if (st.bay > W.bays) st.bay = 1;
       const wallBtn = (w) => { const free = all.filter((s) => s.wall === w.k && !mine.has(s.id) && !taken.has(s.id)).length; return `<button type="button" class="t4d-b${st.wall === w.k ? ' on' : ''}" data-a="wall" data-v="${w.k}" style="flex:1 1 30%">${w.name}<small>빈자리 ${free}</small></button>`; };
@@ -92,7 +92,7 @@ export function createIndiaDesk({ garden: china, notify = () => {}, openLegacyGu
         const m = mine.has(s.id), tk = !m && taken.has(s.id), cls = [m ? 'mine' : tk ? 'taken' : '', st.seat === s.id ? 'sel' : ''].join(' ').trim();
         grid.push(`<button type="button" class="${cls}" data-a="seat" data-v="${s.id}" title="${s.id}${m ? ' · 내 자리' : tk ? ' · 판매됨' : ' · 빈자리'}"><b>${m ? '★' : tk ? '●' : '○'}</b>${r}단 ${c}</button>`);
       }
-      body = hallAreaRow(st, '타지마할 실내 봉안당', all.filter((s) => s.wall !== 'M').length, MEMORIAL_HALLS.IN) + `<div class="t4d-sec"><div class="t4d-row"><button type="button" class="t4d-b${st.view === 'all' ? ' on' : ''}" data-a="view" data-v="all">🗺️ 봉안당 전체 보기</button><button type="button" class="t4d-b${st.view === 'wall' ? ' on' : ''}" data-a="view" data-v="wall">🧱 고른 구역 앞에서 보기</button></div></div>
+      body = hallAreaRow(st, '타지마할 실내 봉안당', all.filter((s) => s.wall !== 'M').length, MEMORIAL_HALLS.IN, 'IN') + `<div class="t4d-sec"><div class="t4d-row"><button type="button" class="t4d-b${st.view === 'all' ? ' on' : ''}" data-a="view" data-v="all">🗺️ 봉안당 전체 보기</button><button type="button" class="t4d-b${st.view === 'wall' ? ' on' : ''}" data-a="view" data-v="wall">🧱 고른 구역 앞에서 보기</button></div></div>
         <div class="t4d-sec"><p class="t4d-l">① 정원 <span>연꽃 연못에서 정원 쪽을 볼 때 왼쪽 · 오른쪽 · 지도 이름표를 눌러도 돼요</span></p><div class="t4d-row">${WALLS.map(wallBtn).join('')}</div></div>
         <div class="t4d-sec"><p class="t4d-l">② 구역 <span>한 구역 = 6칸 × 5단</span></p><div class="t4d-row">${Array.from({ length: W.bays }, (_, i) => i + 1).map((b) => `<button type="button" class="t4d-b${st.bay === b ? ' on' : ''}" data-a="bay" data-v="${b}" style="flex:1 1 ${W.bays > 4 ? '22%' : '30%'}">${bayName(st.wall, b)}</button>`).join('')}</div></div>
         <div class="t4d-sec"><p class="t4d-l">③ 칸 선택 <span>○ 빈자리 · ★ 내 자리 · 위가 5단 · 숫자 = 왼쪽부터 번호</span></p><div class="t4d-grid" style="grid-template-columns:repeat(6,1fr)">${grid.join('') || '<p class="t4d-note">봉안당을 준비하고 있어요…</p>'}</div></div>

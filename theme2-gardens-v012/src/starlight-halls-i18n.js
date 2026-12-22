@@ -1,7 +1,7 @@
 /**
  * PetStarway · 2026-12-22 해외 출시 번역 보강 (영어 · 일본어 점검 고칠 목록 A1~A8 · B5 · B9)
  * - 별빛 추모관 7곳(모든 테마 공용) 문구 · 추모관 이름 · 데스크 머리 안내문 · 미니맵 · 궁궐 데스크 · 미국 장소 이름
- * 순서: [en, ja, zh-CN, zh-TW, es, fr, de, vi] · 칸은 4개만 적고 es · fr · de · vi 는 영어로 나옴 (원어민 감수 전)
+ * 순서: [en, ja, zh-CN, zh-TW, es, fr, de, vi] · 칸을 4개만 적으면 es · fr · de · vi 는 영어로 나옴 (2026-12-22 기억의 정원 줄은 8칸 모두, 원어민 감수 전)
  * 표: "한국어 => en|ja|zh-CN|zh-TW" · 규칙: {0} = 번역해서 넣음, {!0} = 번역 못 하면 이 규칙을 건너뜀, {@0} = 그대로, {#0} = 숫자
  * 앞 이모지는 번역기가 떼고 찾으므로 표에는 이모지 뺀 글만 적음
  * '별빛 추모관' 일본어 이름(星明かりの追悼館)은 대표 결정 전 제안이라 HJ 한 곳만 바꾸면 됨
@@ -114,6 +114,20 @@ JPG · PNG · WEBP 사진만 올릴 수 있어요. => Only JPG, PNG or WEBP phot
 백악관 => White House|ホワイトハウス|白宫|白宮
 명예의 전당 => Hall of Honor|栄誉の殿堂|荣誉殿堂|榮譽殿堂
 차르바그 소 무리 => Charbagh Cows|チャハルバーグの牛たち|四分花园牛群|四分花園牛群
+기억의 정원 => Memory Garden|記憶の庭|记忆花园|記憶花園|Jardín del recuerdo|Jardin du souvenir|Garten der Erinnerung|Vườn ký ức
+기억의 정원 바로 가기 => Go to a Memory Garden|記憶の庭へ移動|前往记忆花园|前往記憶花園|Ir a un Jardín del recuerdo|Aller à un Jardin du souvenir|Zu einem Garten der Erinnerung|Đi tới Vườn ký ức
+기억의 정원 안내데스크 => Memory Garden Info Desk|記憶の庭 案内デスク|记忆花园服务台|記憶花園服務台|Información del Jardín del recuerdo|Accueil du Jardin du souvenir|Info-Schalter Garten der Erinnerung|Quầy thông tin Vườn ký ức
+① 기억의 정원 => ① Memory Garden|① 記憶の庭|① 记忆花园|① 記憶花園|① Jardín del recuerdo|① Jardin du souvenir|① Garten der Erinnerung|① Vườn ký ức
+② 묶음 => ② Group|② 灯りの組|② 灯组|② 燈組|② Grupo|② Groupe|② Gruppe|② Nhóm
+③ 등불 => ③ Lantern|③ 灯り|③ 灯火|③ 燈火|③ Farol|③ Lanterne|③ Laterne|③ Đèn
+지도 곳곳 등불 정원 · 숫자 아래 = 빈자리 => Lantern gardens around the map · number below = free spots|地図のあちこちの灯りの庭・数字の下＝空き|散布地图各处的灯火花园 · 数字下方 = 空位|散布地圖各處的燈火花園 · 數字下方 = 空位|Jardines de faroles por todo el mapa · número de abajo = libres|Jardins de lanternes sur toute la carte · chiffre du bas = places libres|Laternengärten überall auf der Karte · Zahl unten = frei|Vườn đèn khắp bản đồ · số bên dưới = chỗ trống
+한 묶음 = 등불 60개 · 1번 = 앞줄 왼쪽 => One group = 60 lanterns · No. 1 = front row, left|1組＝灯り60個・1番＝前列の左|一组 = 60盏灯 · 1号 = 前排左侧|一組 = 60盞燈 · 1號 = 前排左側|Un grupo = 60 faroles · N.º 1 = fila delantera, izquierda|Un groupe = 60 lanternes · N° 1 = premier rang, à gauche|Eine Gruppe = 60 Laternen · Nr. 1 = vordere Reihe, links|Một nhóm = 60 đèn · Số 1 = hàng trước, bên trái
+정원 전체 보기 => View the whole garden|庭全体を見る|查看整个花园|查看整個花園|Ver todo el jardín|Voir tout le jardin|Ganzen Garten ansehen|Xem toàn bộ khu vườn
+고른 묶음 앞에서 보기 => View from the chosen group|選んだ組の前から見る|在所选灯组前查看|在所選燈組前查看|Ver desde el grupo elegido|Voir depuis le groupe choisi|Von der gewählten Gruppe aus ansehen|Xem từ trước nhóm đã chọn
+등불을 누르면 카메라가 그 자리 앞으로 가서 보여 드려요. => Tap a lantern and the camera will take you to that spot.|灯りを押すと、カメラがその場所の前へ移動してお見せします。|点击灯火，镜头会移到该位置前为你展示。|點擊燈火，鏡頭會移到該位置前為你展示。|Toca un farol y la cámara te llevará a ese lugar.|Touchez une lanterne et la caméra vous y emmène.|Tippe auf eine Laterne, dann fährt die Kamera dorthin.|Chạm vào một chiếc đèn, máy quay sẽ đưa bạn tới chỗ đó.
+고른 등불 앞으로 순간이동했어요. 금빛 고리가 그 자리예요. => Teleported to the lantern you chose. The golden ring marks the spot.|選んだ灯りの前へ瞬間移動しました。金色の輪がその場所です。|已瞬间移动到所选灯火前。金色光环就是那个位置。|已瞬間移動到所選燈火前。金色光環就是那個位置。|Te has teletransportado al farol elegido. El anillo dorado marca el lugar.|Vous voilà devant la lanterne choisie. L'anneau doré indique la place.|Du bist zur gewählten Laterne teleportiert. Der goldene Ring markiert den Platz.|Đã dịch chuyển tới chiếc đèn bạn chọn. Vòng vàng là vị trí đó.
+등불 정원 · 누르면 그 앞으로 => Lantern garden · tap to go there|灯りの庭・押すとその前へ|灯火花园 · 点击前往|燈火花園 · 點擊前往|Jardín de faroles · toca para ir|Jardin de lanternes · touchez pour y aller|Laternengarten · tippen zum Hingehen|Vườn đèn · chạm để tới đó
+빈 자리 => Available|空き|空位|空位|Libre|Libre|Frei|Còn trống
 기도 공간 => Prayer Space|祈りの場|祈祷空间|祈禱空間
 `;
 
@@ -141,6 +155,31 @@ Starlight Memorial Hall · {#0}칸 => Starlight Memorial Hall · {0} spots|Starl
 정원 사이사이 금빛 대문 7곳 안 실내 추모관에서 아이가 머물 자리를 골라 주세요. 모두 {#0}칸 · 정원 벽 칸은 기존 '자리 등록'에서 골라요. => Choose a place for your little one in the indoor memorial halls behind the 7 golden gates among the gardens. {0} spots in total · Garden wall niches are chosen in 'Reserve Spot' as before.|庭園のあいだにある金色の門7か所の中の屋内追悼館で、あの子の場所を選んでください。全{0}区画・庭園の壁のマスはこれまでどおり「場所を登録」から選びます。|请在花园之间7座金色大门内的室内追思馆中，为宝贝选择位置。共{0}个位 · 花园墙面格位请照旧在「登记位置」中选择。|請在花園之間7座金色大門內的室內追思館中，為寶貝選擇位置。共{0}個位 · 花園牆面格位請照舊在「登記位置」中選擇。
 등대 둘레 언덕 · 바닷가 사이사이 금빛 대문 7곳 안 실내 추모관에서 아이가 머물 자리를 골라 주세요. 모두 {#0}칸 · 등대 서가 1,000칸은 기존 '자리 등록'에서 골라요. => Choose a place for your little one in the indoor memorial halls behind the 7 golden gates on the hills and shore around the lighthouse. {0} spots in total · The 1,000 lighthouse shelf spots are chosen in 'Reserve Spot' as before.|灯台のまわりの丘と海辺にある金色の門7か所の中の屋内追悼館で、あの子の場所を選んでください。全{0}区画・灯台の書架1,000区画はこれまでどおり「場所を登録」から選びます。|请在灯塔周围山丘与海边7座金色大门内的室内追思馆中，为宝贝选择位置。共{0}个位 · 灯塔书架的1,000个位请照旧在「登记位置」中选择。|請在燈塔周圍山丘與海邊7座金色大門內的室內追思館中，為寶貝選擇位置。共{0}個位 · 燈塔書架的1,000個位請照舊在「登記位置」中選擇。
 {!0} (위에서 보기) => {0} (top view)|{0}(上から見る)|{0}（俯视）|{0}（俯視）
+{!0} 기억의 정원 => {0} Memory Garden|{0} 記憶の庭|{0}记忆花园|{0}記憶花園|Jardín del recuerdo {0}|Jardin du souvenir {0}|Garten der Erinnerung {0}|Vườn ký ức {0}
+{!0} 기억의 정원 · {#1}번 묶음 · {#2}번 등불 => {0} Memory Garden · Group {1} · Lantern {2}|{0} 記憶の庭・{1}番の組・{2}番の灯り|{0}记忆花园 · 第{1}组 · {2}号灯|{0}記憶花園 · 第{1}組 · {2}號燈|Jardín del recuerdo {0} · Grupo {1} · Farol {2}|Jardin du souvenir {0} · Groupe {1} · Lanterne {2}|Garten der Erinnerung {0} · Gruppe {1} · Laterne {2}|Vườn ký ức {0} · Nhóm {1} · Đèn {2}
+{!0} ({@1}) · 빈 자리 => {0} ({1}) · Available|{0}({1})・空き|{0}（{1}）· 空位|{0}（{1}）· 空位|{0} ({1}) · Libre|{0} ({1}) · Libre|{0} ({1}) · Frei|{0} ({1}) · Còn trống
+{!0} 기억의 정원이에요. 등불을 누르면 아이 자리를 볼 수 있어요. => This is {0} Memory Garden. Tap a lantern to see your little one's place.|{0} 記憶の庭です。灯りを押すと、あの子の場所を見られます。|这里是{0}记忆花园。点击灯火即可查看宝贝的位置。|這裡是{0}記憶花園。點擊燈火即可查看寶貝的位置。|Este es el Jardín del recuerdo {0}. Toca un farol para ver el lugar de tu pequeño.|Voici le Jardin du souvenir {0}. Touchez une lanterne pour voir la place de votre compagnon.|Das ist der Garten der Erinnerung {0}. Tippe auf eine Laterne, um den Platz deines Lieblings zu sehen.|Đây là Vườn ký ức {0}. Chạm vào đèn để xem chỗ của bé.
+가까운 곳에 {!0} 기억의 정원이 있어요. 아이 자리를 마련해 보세요. => {0} Memory Garden is nearby. Find a place for your little one.|近くに{0} 記憶の庭があります。あの子の場所を用意してみませんか。|附近有{0}记忆花园。为宝贝安排一个位置吧。|附近有{0}記憶花園。為寶貝安排一個位置吧。|El Jardín del recuerdo {0} está cerca. Busca un lugar para tu pequeño.|Le Jardin du souvenir {0} est tout près. Trouvez une place pour votre compagnon.|Der Garten der Erinnerung {0} ist in der Nähe. Finde einen Platz für deinen Liebling.|Vườn ký ức {0} ở gần đây. Hãy chọn một chỗ cho bé.
+가까운 {!0} 기억의 정원에도 들러 아이 자리를 마련해 보세요. => Stop by the nearby {0} Memory Garden and find a place for your little one.|近くの{0} 記憶の庭にも立ち寄って、あの子の場所を用意してみませんか。|也顺路去附近的{0}记忆花园，为宝贝安排一个位置吧。|也順路去附近的{0}記憶花園，為寶貝安排一個位置吧。|Pasa también por el Jardín del recuerdo {0} y busca un lugar para tu pequeño.|Passez aussi par le Jardin du souvenir {0} pour trouver une place à votre compagnon.|Schau auch beim Garten der Erinnerung {0} vorbei und finde einen Platz für deinen Liebling.|Hãy ghé Vườn ký ức {0} gần đó và chọn một chỗ cho bé.
+기억의 정원 {#0}곳 => {0} Memory Gardens|記憶の庭 {0}か所|记忆花园 {0}处|記憶花園 {0}處|{0} Jardines del recuerdo|{0} Jardins du souvenir|{0} Gärten der Erinnerung|{0} Vườn ký ức
+기억의 정원 {#0}곳 ({#1}칸) => {0} Memory Gardens ({1} spots)|記憶の庭 {0}か所({1}区画)|记忆花园 {0}处（{1}个位）|記憶花園 {0}處（{1}個位）|{0} Jardines del recuerdo ({1} lugares)|{0} Jardins du souvenir ({1} places)|{0} Gärten der Erinnerung ({1} Plätze)|{0} Vườn ký ức ({1} chỗ)
+{#0}칸 · 지도 곳곳 등불 => {0} spots · lanterns around the map|{0}区画・地図のあちこちの灯り|{0}个位 · 散布地图各处的灯火|{0}個位 · 散布地圖各處的燈火|{0} lugares · faroles por todo el mapa|{0} places · lanternes sur toute la carte|{0} Plätze · Laternen überall auf der Karte|{0} chỗ · đèn khắp bản đồ
+빈자리 {#0} => {0} free|空き {0}|空位 {0}|空位 {0}|{0} libres|{0} libres|{0} frei|{0} trống
+{!0} 기억의 정원 · 묶음 {#1}개 => {0} Memory Garden · {1} groups|{0} 記憶の庭・{1}組|{0}记忆花园 · {1}组|{0}記憶花園 · {1}組|Jardín del recuerdo {0} · {1} grupos|Jardin du souvenir {0} · {1} groupes|Garten der Erinnerung {0} · {1} Gruppen|Vườn ký ức {0} · {1} nhóm
+{#0}번 묶음 => Group {0}|{0}番の組|第{0}组|第{0}組|Grupo {0}|Groupe {0}|Gruppe {0}|Nhóm {0}
+{#0}번 등불 => Lantern {0}|{0}番の灯り|{0}号灯|{0}號燈|Farol {0}|Lanterne {0}|Laterne {0}|Đèn {0}
+{#0}단 {#1} => Row {0} · {1}|{0}段 {1}|第{0}层 {1}|第{0}層 {1}|Fila {0} · {1}|Rangée {0} · {1}|Reihe {0} · {1}|Hàng {0} · {1}
+{#0}열 {#1}단 => Col. {0} · Row {1}|{0}列 {1}段|第{0}列 第{1}层|第{0}列 第{1}層|Col. {0} · Fila {1}|Col. {0} · Rangée {1}|Sp. {0} · Reihe {1}|Cột {0} · Hàng {1}
+{#0}번 등불 · 내 자리 => Lantern {0} · My spot|{0}番の灯り・自分の場所|{0}号灯 · 我的位置|{0}號燈 · 我的位置|Farol {0} · Mi lugar|Lanterne {0} · Ma place|Laterne {0} · Mein Platz|Đèn {0} · Chỗ của tôi
+{#0}번 등불 · 판매됨 => Lantern {0} · Taken|{0}番の灯り・登録済み|{0}号灯 · 已登记|{0}號燈 · 已登記|Farol {0} · Ocupado|Lanterne {0} · Occupée|Laterne {0} · Vergeben|Đèn {0} · Đã có chủ
+{#0}번 등불 · 빈자리 => Lantern {0} · Available|{0}番の灯り・空き|{0}号灯 · 空位|{0}號燈 · 空位|Farol {0} · Libre|Lanterne {0} · Libre|Laterne {0} · Frei|Đèn {0} · Còn trống
+{@0} · 내 자리 => {0} · My spot|{0}・自分の場所|{0} · 我的位置|{0} · 我的位置|{0} · Mi lugar|{0} · Ma place|{0} · Mein Platz|{0} · Chỗ của tôi
+{@0} · 판매됨 => {0} · Taken|{0}・登録済み|{0} · 已登记|{0} · 已登記|{0} · Ocupado|{0} · Occupée|{0} · Vergeben|{0} · Đã có chủ
+{@0} · 빈자리 => {0} · Available|{0}・空き|{0} · 空位|{0} · 空位|{0} · Libre|{0} · Libre|{0} · Frei|{0} · Còn trống
+{!0} 또는 궁궐 곳곳 기억의 정원 7곳의 등불 가운데 아이가 머물 자리를 골라 주세요. 모두 {#1}칸 => Choose a place for your little one in the {0} or among the lanterns of the 7 Memory Gardens around the palace. {1} spots in total|{0}、または宮殿のあちこちにある記憶の庭7か所の灯りの中から、あの子の場所を選んでください。全{1}区画|请在{0}或宫殿各处7座记忆花园的灯火中，为宝贝选择位置。共{1}个位|請在{0}或宮殿各處7座記憶花園的燈火中，為寶貝選擇位置。共{1}個位|Elige un lugar para tu pequeño en {0} o entre los faroles de los 7 Jardines del recuerdo del palacio. {1} lugares en total|Choisissez une place pour votre compagnon dans {0} ou parmi les lanternes des 7 Jardins du souvenir du palais. {1} places au total|Wähle einen Platz für deinen Liebling in {0} oder zwischen den Laternen der 7 Gärten der Erinnerung im Palast. Insgesamt {1} Plätze|Hãy chọn chỗ cho bé ở {0} hoặc giữa những chiếc đèn của 7 Vườn ký ức quanh cung điện. Tổng cộng {1} chỗ
+{!0} 또는 지도 곳곳 기억의 정원 7곳의 등불 가운데 아이가 머물 자리를 골라 주세요. 모두 {#1}칸 => Choose a place for your little one in the {0} or among the lanterns of the 7 Memory Gardens around the map. {1} spots in total|{0}、または地図のあちこちにある記憶の庭7か所の灯りの中から、あの子の場所を選んでください。全{1}区画|请在{0}或地图各处7座记忆花园的灯火中，为宝贝选择位置。共{1}个位|請在{0}或地圖各處7座記憶花園的燈火中，為寶貝選擇位置。共{1}個位|Elige un lugar para tu pequeño en {0} o entre los faroles de los 7 Jardines del recuerdo del mapa. {1} lugares en total|Choisissez une place pour votre compagnon dans {0} ou parmi les lanternes des 7 Jardins du souvenir de la carte. {1} places au total|Wähle einen Platz für deinen Liebling in {0} oder zwischen den Laternen der 7 Gärten der Erinnerung auf der Karte. Insgesamt {1} Plätze|Hãy chọn chỗ cho bé ở {0} hoặc giữa những chiếc đèn của 7 Vườn ký ức khắp bản đồ. Tổng cộng {1} chỗ
+정원 곳곳 기억의 정원 7곳의 등불 가운데 아이가 머물 자리를 골라 주세요. 모두 {#0}칸 · 정원 벽 칸은 기존 '자리 등록'에서 골라요. => Choose a place for your little one among the lanterns of the 7 Memory Gardens around the garden. {0} spots in total · Garden wall niches are chosen in 'Reserve Spot' as before.|庭園のあちこちにある記憶の庭7か所の灯りの中から、あの子の場所を選んでください。全{0}区画・庭園の壁のマスはこれまでどおり「場所を登録」から選びます。|请在花园各处7座记忆花园的灯火中，为宝贝选择位置。共{0}个位 · 花园墙面格位请照旧在「登记位置」中选择。|請在花園各處7座記憶花園的燈火中，為寶貝選擇位置。共{0}個位 · 花園牆面格位請照舊在「登記位置」中選擇。|Elige un lugar para tu pequeño entre los faroles de los 7 Jardines del recuerdo del jardín. {0} lugares en total · Los nichos del muro del jardín se eligen en 'Reservar lugar' como antes.|Choisissez une place pour votre compagnon parmi les lanternes des 7 Jardins du souvenir du jardin. {0} places au total · Les niches du mur se choisissent comme avant dans « Réserver une place ».|Wähle einen Platz für deinen Liebling zwischen den Laternen der 7 Gärten der Erinnerung im Garten. Insgesamt {0} Plätze · Nischen in der Gartenmauer wählst du wie bisher unter „Platz reservieren“.|Hãy chọn chỗ cho bé giữa những chiếc đèn của 7 Vườn ký ức trong khu vườn. Tổng cộng {0} chỗ · Ô trên tường vườn vẫn chọn ở mục 'Đặt chỗ' như trước.
+등대 둘레 언덕 · 바닷가 곳곳 기억의 정원 7곳의 등불 가운데 아이가 머물 자리를 골라 주세요. 모두 {#0}칸 · 등대 서가 1,000칸은 기존 '자리 등록'에서 골라요. => Choose a place for your little one among the lanterns of the 7 Memory Gardens on the hills and shore around the lighthouse. {0} spots in total · The 1,000 lighthouse shelf spots are chosen in 'Reserve Spot' as before.|灯台のまわりの丘と海辺にある記憶の庭7か所の灯りの中から、あの子の場所を選んでください。全{0}区画・灯台の書架1,000区画はこれまでどおり「場所を登録」から選びます。|请在灯塔周围山丘与海边7座记忆花园的灯火中，为宝贝选择位置。共{0}个位 · 灯塔书架的1,000个位请照旧在「登记位置」中选择。|請在燈塔周圍山丘與海邊7座記憶花園的燈火中，為寶貝選擇位置。共{0}個位 · 燈塔書架的1,000個位請照舊在「登記位置」中選擇。|Elige un lugar para tu pequeño entre los faroles de los 7 Jardines del recuerdo en las colinas y la costa del faro. {0} lugares en total · Los 1.000 lugares de la estantería del faro se eligen en 'Reservar lugar' como antes.|Choisissez une place pour votre compagnon parmi les lanternes des 7 Jardins du souvenir sur les collines et le rivage du phare. {0} places au total · Les 1 000 places des étagères du phare se choisissent comme avant dans « Réserver une place ».|Wähle einen Platz für deinen Liebling zwischen den Laternen der 7 Gärten der Erinnerung auf den Hügeln und am Ufer rund um den Leuchtturm. Insgesamt {0} Plätze · Die 1.000 Regalplätze im Leuchtturm wählst du wie bisher unter „Platz reservieren“.|Hãy chọn chỗ cho bé giữa những chiếc đèn của 7 Vườn ký ức trên đồi và bờ biển quanh ngọn hải đăng. Tổng cộng {0} chỗ · 1.000 chỗ trên kệ hải đăng vẫn chọn ở mục 'Đặt chỗ' như trước.
 \u2728 {!0} 앞으로 왔어요. => \u2728 You're at {0}.|\u2728 {0}の前に来ました。|\u2728 已来到{0}前。|\u2728 已來到{0}前。
 `;
 
@@ -150,7 +189,7 @@ function parseTable(src) {
     const at = line.indexOf(' => '); if (at < 0) continue;
     const ko = line.slice(0, at).trim(); if (!ko) continue;
     const p = line.slice(at + 4).split('|').map((s) => s.trim());
-    out[ko] = [p[0], p[1] || p[0], p[2] || p[0], p[3] || p[2] || p[0], p[0], p[0], p[0], p[0]];
+    out[ko] = [p[0], p[1] || p[0], p[2] || p[0], p[3] || p[2] || p[0], p[4] || p[0], p[5] || p[0], p[6] || p[0], p[7] || p[0]];
   }
   return out;
 }
@@ -163,7 +202,7 @@ function rule(ko, outLine) {
     const m = part.match(/^\{([@#!]?)(\d)\}$/);
     if (m) { kinds.push([m[1], +m[2]]); src += m[1] === '#' ? '(\\d[\\d.,\\u00a0\\u202f]*)' : '([\\p{L}\\p{N}].*?)'; } else src += esc(part);
   }
-  const p = outLine.split('|').map((s) => s.trim()), outs = [p[0], p[1] || p[0], p[2] || p[0], p[3] || p[2] || p[0]];
+  const p = outLine.split('|').map((s) => s.trim()), outs = [p[0], p[1] || p[0], p[2] || p[0], p[3] || p[2] || p[0], p[4] || p[0], p[5] || p[0], p[6] || p[0], p[7] || p[0]];
   return [new RegExp('^' + src + '$', 'u'), (m, i, T) => {
     const g = {};
     for (let j = 0; j < kinds.length; j++) {
