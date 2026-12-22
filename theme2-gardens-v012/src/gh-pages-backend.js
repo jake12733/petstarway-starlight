@@ -1146,6 +1146,18 @@ window.fetch = async function patchedGhFetch(input, init = {}) {
   if (route === '/api/seats') {
     return jsonResp(200, { occupied: db.memorials.map((m) => m.seatId) });
   }
+  // 장난감 공방 미리보기: 사진은 이 브라우저 안에서만 받은 척 번호만 돌려줌(서버 저장 없음). 결제는 intl-checkout 시험창. (2026-12-22)
+  // shortcut: 사진은 이 탭 메모리에만 둠(새로고침하면 미리보기 그림이 사라짐), 미리보기 전용이라 충분
+  if (route === '/api/shop/photos' && method === 'POST') {
+    const b = await parseJson(), id = 'ph_preview_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    previewToyPhotos.set(id, { mime: b.mime || 'image/png', data: b.dataBase64 || '' });
+    return jsonResp(200, { photo: { id } });
+  }
+  if (route.startsWith('/api/shop/photos/') && method === 'GET') {
+    const p = previewToyPhotos.get(route.slice('/api/shop/photos/'.length));
+    if (!p) return jsonResp(404, {});
+    return new Response(Uint8Array.from(atob(p.data), (c) => c.charCodeAt(0)), { status: 200, headers: { 'Content-Type': p.mime } });
+  }
   if (route === '/api/shop/mine') {
     return jsonResp(200, { items: [], assets: [] });
   }
@@ -1324,6 +1336,8 @@ window.fetch = async function patchedGhFetch(input, init = {}) {
 
   return jsonResp(200, { ok: true });
 };
+
+const previewToyPhotos = new Map();
 
 // Quietly stub EventSource for /__localdb/social/events on static GitHub Pages
 const NativeEventSource = window.EventSource;
