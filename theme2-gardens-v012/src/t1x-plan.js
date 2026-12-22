@@ -128,7 +128,7 @@ if (typeof process !== 'undefined' && process.argv?.includes('--selftest')) {
   ok(!p.gardens.some((g) => /4/.test(String(g.num))), '정원 번호에 4');
   ok(p.layout.slots.every((s) => /^T2-G\d{2}-W\d{2}-R\d-C\d{2}$/.test(s.id)), '정원 자리 번호 모양');
   ok(p.cloister.slots.every((s) => /^T2-L[1-6][AB]-W\d{2}-R[1-6]-C(0[1-9]|10)$/.test(s.id) && !/^T2-G|^T2-M/.test(s.id)), '회랑 자리 번호 모양');
-  const env = p.config.gardenEnvelopeRadius, oldEnv = c.gardenDistance + c.gardenEnvelopeRadius;
+  const env = p.config.gardenEnvelopeRadius;
   for (let i = 0; i < p.gardens.length; i++) for (let j = i + 1; j < p.gardens.length; j++) { const a = p.gardens[i], b = p.gardens[j]; ok(Math.hypot(a.x - b.x, a.z - b.z) > 2 * env + 2, `정원 ${a.num}·${b.num} 너무 가까움`); }
   ok(c.gardenDistance + c.gardenEnvelopeRadius + 3 < p.config.gardenDistance - env, '지금 정원과 새 정원 사이 3m 안 됨');
   ok(p.config.gardenDistance + env + 2 < p.cloister.Rin - p.cloister.back, '새 정원 뒤와 회랑 안쪽 벽 사이 2m 안 됨');
