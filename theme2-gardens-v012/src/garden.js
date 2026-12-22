@@ -52,7 +52,7 @@ export function createGardenFactory(c,materials,plantGeometry){
   // Front-facing inset is the picking surface, with a real open cavity in front of it.
   if(!blockout)batch.add(aperture,materials.stone,matrix(pose,0,slot.y,c.gardenRadius-.095));
   batch.add(back,materials.inside,matrix(pose,0,slot.y,c.gardenRadius+.365),null,slot.id);
-  if(!blockout){batch.add(plaque,nameMat,matrix(pose,0,baseY+.0259,c.gardenRadius-.407),null,slot.id);if(!low)batch.add(strip,materials.led,matrix(pose,0,baseY+.585,c.gardenRadius+.12));}
+  if(!blockout){batch.add(plaque,nameMat,matrix(pose,0,baseY+.0259,c.gardenRadius-.126),null,slot.id);if(!low)batch.add(strip,materials.led,matrix(pose,0,baseY+.585,c.gardenRadius+.12));}
  }
  }
  if(!low&&!blockout){

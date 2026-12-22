@@ -1590,7 +1590,7 @@ export function mountStarlightAddons({
   document.body.appendChild(seatsPanel);
   const seatLabel = (id) => {
     const m = /G(\d+)-W(\d+)-R(\d+)-C(\d+)/.exec(String(id || ''));
-    return m ? `1층 · 정원 ${m[1]} · 벽 ${m[2]} · ${Number(m[3])}단 ${Number(m[4])}열` : escH(id || '');
+    return m ? escH(trX(`1층 · 정원 ${m[1]} · 벽 ${m[2]} · ${Number(m[3])}단 ${Number(m[4])}열`)) : escH(id || ''); // 2026-12-22: 다른 번역 규칙이 '3단 7열'만 먼저 바꿔 '1층 · 정원 11 · 벽 03 · 3段7列'처럼 반만 번역되던 것 → 통째로 먼저 번역
   };
   const closeSeats = () => seatsPanel.classList.remove('is-on');
   // 테마3~7 봉안당 자리 (안내데스크 결제로 등록한 자리 · 미리보기는 이 브라우저의 테스트 결제 기록) · 2026-12-15 싱가포르 점검에서 추가
