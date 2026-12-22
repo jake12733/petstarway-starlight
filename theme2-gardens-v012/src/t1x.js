@@ -109,6 +109,14 @@ function floorGeometry(P, y0 = 0.005, y1 = -0.165, PER = 8 * 0.68, S = 0.7) {
   }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeBoundingSphere(); return g;
 }
+// 곧은 맞배지붕(용마루가 x축, 바닥 y=0). 처마 밑 · 박공도 보이게 안팎 면을 따로 둠
+function gableBar(L, D, H) {
+  const P = [], UV = [], IX = [], s = Math.hypot(D / 2, H) / 0.42, x0 = -L / 2, x1 = L / 2;
+  const face = (pts, uvs, flip) => { const b = P.length / 3; pts.forEach((p) => P.push(...p)); UV.push(...uvs); const t = pts.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]; for (let i = 0; i < t.length; i += 3) IX.push(b + t[i], b + t[flip ? i + 2 : i + 1], b + t[flip ? i + 1 : i + 2]); };
+  for (const z of [-D / 2, D / 2]) { const q = [[x0, 0, z], [x1, 0, z], [x1, H, 0], [x0, H, 0]], uv = [x0 / 0.42, 0, x1 / 0.42, 0, x1 / 0.42, s, x0 / 0.42, s]; face(q, uv, z < 0); face(q.map((p) => [p[0], p[1] - 0.02, p[2]]), uv, z > 0); }
+  for (const x of [x0, x1]) { const t = [[x, 0, -D / 2], [x, 0, D / 2], [x, H, 0]], uv = [0, 0, D / 0.42, 0, D / 0.84, H / 0.42]; face(t, uv, x > 0); face(t, uv, x < 0); }
+  const g = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(P, 3)).setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setIndex(IX); const out = g.toNonIndexed(); g.dispose(); out.computeVertexNormals(); return out;
+}
 // 천장 나무판 무늬(비탈 방향 서까래)
 function plankTexture() {
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
@@ -196,18 +204,29 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
   for (const b of bays) if (b.side === 'B') { const x = Math.sin(b.theta) * CL.center, z = Math.cos(b.theta) * CL.center, y = roofTop - 1.1; deco.add(glassBox, materials.glass, place(x, y, z)); deco.add(capCone, materials.iron, place(x, y + 0.25, z, Math.PI / 4)); deco.add(rod, materials.iron, place(x, (y + 0.3 + ceilY) / 2, z, 0, [1, ceilY - y - 0.3, 1])); }
   // 쉼터 정자: 기둥 넷 · 네모 지붕 · 의자 · 등
   const post = new T.CylinderGeometry(0.13, 0.15, 1, 10), pyramid = new T.ConeGeometry(3.05, 1.5, 4, 1), knob = new T.SphereGeometry(0.16, 10, 8), seat = roundedBox(2.2, 0.1, 0.46, 0.02), leg = new T.BoxGeometry(0.12, 0.42, 0.36);
-  const postH = 4.4;
+  const postH = 4.4, pvFoot = roundedBox(0.44, 0.2, 0.44, 0.03), lintel = meterBox(1, 0.24, 0.18);
   for (const pv of CL.pavilions) {
     for (const u of [-1, 1]) for (const w of [-1, 1]) { const r = CL.center + u * 1.75, a = pv.a + w * 1.75 / CL.center; deco.add(post, materials.wood, place(Math.sin(a) * r, postH / 2 - 0.16, Math.cos(a) * r, 0, [1, postH, 1])); }
     deco.add(pyramid, tileMat, place(pv.x, postH - 0.16 + 0.75, pv.z, pv.a + Math.PI / 4));
     deco.add(knob, materials.brass, place(pv.x, postH - 0.16 + 1.55, pv.z));
     const bx = Math.sin(pv.a) * (CL.center + 1.15), bz = Math.cos(pv.a) * (CL.center + 1.15); deco.add(seat, materials.wood, place(bx, 0.29, bz, pv.a)); for (const s of [-0.85, 0.85]) deco.add(leg, materials.stone, place(bx + Math.cos(pv.a) * s, 0.05, bz - Math.sin(pv.a) * s, pv.a));
     deco.add(glassBox, materials.glass, place(pv.x, postH - 1.2, pv.z)); deco.add(capCone, materials.iron, place(pv.x, postH - 0.95, pv.z, Math.PI / 4));
+    // 기둥 밑 주춧돌 · 기둥 머리를 잇는 들보(지붕이 떠 보이지 않게)
+    const cn = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, w]) => { const r = CL.center + u * 1.75, a = pv.a + w * 1.75 / CL.center; return [Math.sin(a) * r, Math.cos(a) * r]; });
+    cn.forEach(([x, z], i) => { const [x2, z2] = cn[(i + 1) % 4]; deco.add(pvFoot, materials.stone, place(x, 0.02, z)); deco.add(lintel, materials.wood, place((x + x2) / 2, postH - 0.34, (z + z2) / 2, Math.atan2(-(z2 - z), x2 - x), [Math.hypot(x2 - x, z2 - z) + 0.3, 1, 1])); });
   }
   // 대문: 돌기둥 둘 + 들보 + '달빛 회랑' 현판(안뜰 쪽을 봄)
   const gatePosts = CL.posts.slice(-2), pillarH = roofTop + 0.76, pillar = meterBox(0.9, pillarH, 0.9), beamLen = Math.abs(gatePosts[1].x - gatePosts[0].x) + 1.6, beam = meterBox(beamLen, 0.55, 0.75);
   for (const gp of gatePosts) deco.add(pillar, materials.stone, place(gp.x, pillarH / 2 - 0.16, gp.z));
   const gz = (gatePosts[0].z + gatePosts[1].z) / 2; deco.add(beam, materials.stone, place(0, roofTop + 0.35, gz));
+  // 대문 꾸밈: 두 단 받침돌 · 기둥 머리 띠 · 기둥 사이 나무 들보 · 현판 뒤판 · 기와 맞배지붕(밋밋한 네모 기둥 두 개로만 보이던 것)
+  const gBase = meterBox(1.4, 0.5, 1.4), gStep = meterBox(1.16, 0.22, 1.16), gBand = meterBox(1.06, 0.1, 1.06), gCap = meterBox(1.22, 0.2, 1.22), gapX = Math.abs(gatePosts[1].x - gatePosts[0].x);
+  for (const gp of gatePosts) { deco.add(gBase, materials.stone, place(gp.x, 0.09, gp.z)); deco.add(gStep, materials.stone, place(gp.x, 0.45, gp.z)); deco.add(gBand, materials.stone, place(gp.x, roofTop - 0.55, gp.z)); deco.add(gCap, materials.stone, place(gp.x, roofTop - 0.18, gp.z)); }
+  deco.add(meterBox(gapX - 0.9, 0.3, 0.44), materials.wood, place(0, roofTop - 0.95, gz));
+  deco.add(meterBox(beamLen + 0.3, 0.12, 0.95), materials.stone, place(0, roofTop + 0.68, gz));
+  deco.add(meterBox(4.6, 1.3, 0.78), materials.wood, place(0, roofTop + 1.25, gz));
+  const gRoof = gableBar(beamLen + 1.2, 2.5, 0.95); deco.add(gRoof, tileMat, place(0, roofTop + 1.9, gz));
+  deco.add(meterBox(beamLen + 1.3, 0.16, 0.2), materials.iron, place(0, roofTop + 2.85, gz));
   const gateSign = signCanvas(1024, 256, (x, w, h) => { x.fillStyle = '#1f2438'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d9b36a'; x.lineWidth = 12; x.strokeRect(10, 10, w - 20, h - 20); drawFittedCanvasText(x, tr('signCloister'), w / 2, h / 2, w - 120, { baseSize: 132, minSize: 54, weight: '800', color: '#ffd88f', align: 'center' }); });
   redraws.push(gateSign.redraw);
   const board = new T.Mesh(new T.PlaneGeometry(4.2, 1.05), new T.MeshBasicMaterial({ map: gateSign.tex, toneMapped: false })); board.position.set(0, roofTop + 1.25, gz - 0.42); board.rotation.y = Math.PI; statics.add(board);
