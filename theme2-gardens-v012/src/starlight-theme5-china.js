@@ -2434,12 +2434,24 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // (움직이는 유람선은 ambient() 에서)
     // 동방명주: 기둥 3개 + 큰 구 · 작은 구 · 가는 탑
     { const x = 40, z = -318, base = -0.1;
-      for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2; meshAdd(new T.CylinderGeometry(3.2, 3.6, 92, 12), M.concrete, x + Math.cos(a) * 7, base + 46, z + Math.sin(a) * 7, scene, false); const leg = meshAdd(new T.CylinderGeometry(1.6, 2.2, 42, 8), M.concrete, x + Math.cos(a) * 16, base + 17, z + Math.sin(a) * 16, scene, false); leg.rotation.set(-Math.sin(a) * 0.42, 0, Math.cos(a) * 0.42); }
-      meshAdd(new T.SphereGeometry(16, 32, 20), M.pearl, x, base + 32, z, scene, false);
-      meshAdd(new T.SphereGeometry(11, 28, 18), M.pearl, x, base + 98, z, scene, false);
-      meshAdd(new T.CylinderGeometry(2.2, 3.4, 40, 12), M.concrete, x, base + 128, z, scene, false);
-      meshAdd(new T.SphereGeometry(4.5, 18, 12), M.pearl, x, base + 150, z, scene, false);
-      meshAdd(new T.CylinderGeometry(0.6, 1.4, 34, 8), M.concrete, x, base + 171, z, scene, false);
+      // (gq2) 민무늬 분홍 공 · 회색 막대 → 은빛 틀 유리 판 구(전망대 창 띠, 밤엔 판이 은은히 빛남) + 이음줄 · 세로 LED 줄 콘크리트 기둥. 무늬 난수는 따로(Math.random 순서 그대로), 폰은 캔버스 절반
+      const q = matchMedia('(pointer: coarse)').matches ? 1 : 2, rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+      const glass = (em) => canvasTex(256 * q, 128 * q, (g, w, h) => { const r = rng(97), cw = w / 48, rh = h / 24, fw = q * 0.7;
+        for (let j = 0; j < 24; j++) for (let i = 0; i < 48; i++) { const k = 0.88 + r() * 0.2; g.fillStyle = em ? `rgb(${112 * k | 0},${22 * k | 0},${62 * k | 0})` : `rgb(${178 * k | 0},${68 * k | 0},${118 * k | 0})`; g.fillRect(i * cw, j * rh, cw + 1, rh + 1); }
+        for (const [a, b] of [[0.455, 0.49], [0.51, 0.545]]) for (let i = 0; i < 48; i++) { const k = 0.7 + r() * 0.4; g.fillStyle = em ? `rgb(${190 * k | 0},${118 * k | 0},${66 * k | 0})` : `rgb(${222 * k | 0},${192 * k | 0},${166 * k | 0})`; g.fillRect(i * cw, a * h, cw + 1, (b - a) * h); } // 전망대 유리 띠 두 줄(칸마다 불빛 조금씩 다르게)
+        g.fillStyle = em ? 'rgba(30,4,16,.8)' : 'rgba(230,215,228,.55)'; for (let i = 0; i <= 48; i++) g.fillRect(i * cw - fw / 2, 0, fw, h); for (let j = 0; j <= 24; j++) g.fillRect(0, j * rh - fw / 2, w, fw); }); // 은빛 틀
+      const col = (em) => canvasTex(64 * q, 256 * q, (g, w, h) => { const r = rng(31); g.fillStyle = em ? '#000' : '#d8d5cf'; g.fillRect(0, 0, w, h);
+        if (!em) { for (let i = 0; i < 220; i++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.08)' : 'rgba(90,86,80,.07)'; g.fillRect(r() * w, r() * h, q * (1 + r() * 2), q * (6 + r() * 26)); } g.fillStyle = 'rgba(120,116,110,.8)'; for (const v of [0, 1 / 3, 2 / 3]) g.fillRect(0, v * h, w, q); } // 결 · 이음줄
+        for (const u of [1 / 6, 1 / 2, 5 / 6]) { const c = u * w, hw = w * 0.05, lc = em ? '255,255,255' : '244,239,255', gr = g.createLinearGradient(c - hw, 0, c + hw, 0); gr.addColorStop(0, `rgba(${lc},0)`); gr.addColorStop(0.5, `rgb(${lc})`); gr.addColorStop(1, `rgba(${lc},0)`); g.fillStyle = gr; g.fillRect(c - hw, 0, hw * 2, h); } }); // 세로 LED 줄 3개
+      const pM = new T.MeshStandardMaterial({ map: glass(false), emissiveMap: glass(true), emissive: 0xffffff, emissiveIntensity: 0.9, metalness: 0.55, roughness: 0.24 });
+      const cM = new T.MeshStandardMaterial({ map: col(false), emissiveMap: col(true), emissive: 0xcdb8ff, emissiveIntensity: 1.2, roughness: 0.55, metalness: 0.12 });
+      const cyl = (r0, r1, h, seg) => { const geo = new T.CylinderGeometry(r0, r1, h, seg), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * h / 12); return geo; }; // 무늬 12m 마다 한 번
+      for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2; meshAdd(cyl(3.2, 3.6, 92, 12), cM, x + Math.cos(a) * 7, base + 46, z + Math.sin(a) * 7, scene, false); const leg = meshAdd(cyl(1.6, 2.2, 42, 8), cM, x + Math.cos(a) * 16, base + 17, z + Math.sin(a) * 16, scene, false); leg.rotation.set(-Math.sin(a) * 0.42, 0, Math.cos(a) * 0.42); }
+      meshAdd(new T.SphereGeometry(16, 32, 20), pM, x, base + 32, z, scene, false);
+      meshAdd(new T.SphereGeometry(11, 28, 18), pM, x, base + 98, z, scene, false);
+      meshAdd(cyl(2.2, 3.4, 40, 12), cM, x, base + 128, z, scene, false);
+      meshAdd(new T.SphereGeometry(4.5, 18, 12), pM, x, base + 150, z, scene, false);
+      meshAdd(cyl(0.6, 1.4, 34, 8), cM, x, base + 171, z, scene, false);
       for (const y of [12, 22, 42, 62, 80, 112, 140]) glowPts.push(x + 4, base + y, z + 17);
       const pts = []; for (let k = 0; k < 40; k++) { const a = (k / 40) * Math.PI * 2; pts.push(x + Math.cos(a) * 16.4, base + 32, z + Math.sin(a) * 16.4, x + Math.cos(a) * 11.4, base + 98, z + Math.sin(a) * 11.4); }
       const p = glowPoints(pts, 6, scene, 't5-pearl-ring'); if (p) p.material.color.setHex(0xff7ab8);
@@ -2451,7 +2463,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const glassMat = (rx, ry) => { const t = wtx.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return new T.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.7, roughness: 0.4, metalness: 0.3 }); };
       const gbox = (x, z, w, d, h, y0) => meshAdd(new T.BoxGeometry(w, h, d), glassMat(Math.max(1, Math.round(w / 16)), Math.max(1, Math.round(h / 16))), x, y0 + h / 2, z, scene, false);
       const tall = (x, z, r0, r1, h, seg) => { const m = meshAdd(new T.CylinderGeometry(r1, r0, h, seg, 1, true), glassMat(seg, Math.round(h / 16)), x, h / 2 - 0.1, z, scene, false); m.rotation.y = 0.3; return m; };
-      tall(150, -330, 22, 12, 236, 9); meshAdd(new T.ConeGeometry(12, 18, 9), M.concrete, 150, 236 + 9, -330, scene, false);
+      tall(150, -330, 22, 12, 236, 9); meshAdd(new T.ConeGeometry(12, 18, 9), glassMat(9, 1), 150, 236 + 9, -330, scene, false).rotation.y = 0.3; // (gq2) 회색 원뿔 → 탑과 같은 유리 왕관, 면 방향도 탑에 맞춤
       for (let k = 0; k < 9; k++) { const s = 1 - k * 0.09; gbox(90, -372, 34 * s, 34 * s, 22, k * 22); } meshAdd(new T.ConeGeometry(5, 26, 8), M.gold, 90, 9 * 22 + 13, -372, scene, false);
       { const x = 128, z = -405, w = 40, d = 30, h = 210; gbox(x, z, w, d, h - 34, 0); for (const s of [-1, 1]) gbox(x + s * (w / 2 - 5), z, 10, d, 34, h - 34); gbox(x, z, w + 0.6, d + 0.6, 8.3, h - 8); } // 위 판을 기둥보다 30cm 크게 (같은 면 겹침 → 먼 거리 깜빡임 방지)
       const gl = []; for (const [x, z, h] of [[150, -330, 236], [90, -372, 198], [128, -405, 210]]) for (let y = 30; y < h; y += 30) gl.push(x, y, z + 24);

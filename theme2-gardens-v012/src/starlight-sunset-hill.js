@@ -598,17 +598,28 @@ export function createSunsetHillTheme({
   root.add(sunsetSunLight);
 
   // 푸른 언덕 마당 지형 (문 너머 넓은 마당·왼쪽 카페·오른쪽 전시관을 품도록 28m 반경으로 확장)
+  // (gq2) 민무늬 핑크 원기둥 두 개 → 같은 핑크에 잔디결 · 얼룩 · 작은 들꽃 점(무채색 무늬라 색은 태현님 요청 옅은 핑크 그대로, 위에서 내려다본 UV 6m 마다 한 번, 폰 256)
+  const hillTex = (() => {
+    const S = matchMedia('(pointer: coarse)').matches ? 256 : 512, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d'); let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 40; i++) { const x = r() * S, y = r() * S, rad = S * (0.06 + r() * 0.12), v = r() < 0.5 ? '255,255,255' : '214,214,214'; for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad); gr.addColorStop(0, `rgba(${v},.35)`); gr.addColorStop(1, `rgba(${v},0)`); g.fillStyle = gr; g.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2); } } // 큰 얼룩(이음매 없이)
+    g.lineWidth = S / 400; for (let i = 0; i < S * 5; i++) { const x = r() * S, y = r() * S, l = S * (0.008 + r() * 0.012), a = -1.2 + r() * 0.5; g.strokeStyle = r() < 0.5 ? 'rgba(255,255,255,.5)' : 'rgba(196,196,196,.45)'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } // 잔디결
+    for (let i = 0; i < S / 3; i++) { g.fillStyle = r() < 0.6 ? 'rgba(255,255,255,.9)' : 'rgba(255,236,170,.9)'; g.beginPath(); g.arc(r() * S, r() * S, S * (0.002 + r() * 0.002), 0, Math.PI * 2); g.fill(); } // 작은 들꽃 점
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t;
+  })();
+  const planarUV = (geo) => { const p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 6, p.getZ(i) / 6); return geo; };
   const hillPlateau = new T.Mesh(
-    new T.CylinderGeometry(28, 44, 3.2, 48),
-    new T.MeshStandardMaterial({ color: 0xf0b9c8, emissive: 0xe9a2b6, emissiveIntensity: 0.2, roughness: 0.92 }) // 2026-12-07 태현님 요청: 언덕 전체 옅은 핑크 (원래 0x3f8f66 초록)
+    planarUV(new T.CylinderGeometry(28, 44, 3.2, 48)),
+    new T.MeshStandardMaterial({ map: hillTex, color: 0xf0b9c8, emissive: 0xe9a2b6, emissiveIntensity: 0.2, roughness: 0.92 }) // 2026-12-07 태현님 요청: 언덕 전체 옅은 핑크 (원래 0x3f8f66 초록)
   );
   hillPlateau.position.set(HILL_CENTER.x, -1.62, HILL_CENTER.z);
   hillPlateau.receiveShadow = true;
   root.add(hillPlateau);
 
   const hillOuter = new T.Mesh(
-    new T.CylinderGeometry(42, 72, 7.5, 48),
-    new T.MeshStandardMaterial({ color: 0xe8adbe, emissive: 0xdf96ab, emissiveIntensity: 0.18, roughness: 0.95 }) // 옅은 핑크 (원래 0x2d6e54)
+    planarUV(new T.CylinderGeometry(42, 72, 7.5, 48)),
+    new T.MeshStandardMaterial({ map: hillTex, color: 0xe8adbe, emissive: 0xdf96ab, emissiveIntensity: 0.18, roughness: 0.95 }) // 옅은 핑크 (원래 0x2d6e54)
   );
   hillOuter.position.set(HILL_CENTER.x, -6.9, HILL_CENTER.z);
   root.add(hillOuter);
@@ -2278,6 +2289,7 @@ export function createSunsetHillTheme({
     active = true;
     root.visible = true;
     if (nightSkyGroup) nightSkyGroup.visible = false;
+    { const mz = scene.getObjectByName('Continuous visual-only masato terrain'); if (mz) mz.visible = false; } // (gq2) 정원 모래 바닥(반지름 240m)이 언덕 둘레에 갈색 띠로 보여서 있는 동안 숨김
     scene.background = new T.Color('#c86878');
     scene.fog = new T.FogExp2('#d88078', 0.0055);
     document.body.classList.add('is-sunset-hill');
@@ -2305,6 +2317,7 @@ export function createSunsetHillTheme({
     if (stopPianoSong) { stopPianoSong(); stopPianoSong = null; }
     root.visible = false;
     if (nightSkyGroup) nightSkyGroup.visible = true;
+    { const mz = scene.getObjectByName('Continuous visual-only masato terrain'); if (mz) mz.visible = true; }
     if (savedBackground !== null) scene.background = savedBackground;
     if (savedFog !== null) scene.fog = savedFog;
     document.body.classList.remove('is-sunset-hill');
