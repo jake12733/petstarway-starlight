@@ -26,7 +26,6 @@ registerI18n({
 });
 
 const FAR2 = 115 * 115, NEAR2 = 34 * 34; // 안개가 거의 덮는 거리 너머는 안 그림, 34m(정원은 약 38m) 넘으면 칸 틀 · 이름판 · 띠 없는 가벼운 판
-const PALETTE = [0xf2a7c3, 0xf3d36b, 0xf4efe6, 0xb79dcc, 0xd9536b, 0xf6b38f, 0x9ec3ea, 0xd27fc0, 0xf08a7a, 0xf1e3b0];
 
 // 미터 단위 무늬 좌표 상자(돌 무늬가 늘어나지 않게)
 function meterBox(w, h, d) {
@@ -230,20 +229,9 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
     const text = new T.Mesh(new T.PlaneGeometry(0.65, 0.28), new T.MeshBasicMaterial({ map: sc.tex, toneMapped: false })); text.position.set(s.x - Math.sin(s.angle) * 0.12, 0.38, s.z - Math.cos(s.angle) * 0.12); text.rotation.y = s.angle + Math.PI; statics.add(text);
     const g = P.gardens.find((q) => q.num === s.num), sp = new T.Sprite(new T.SpriteMaterial({ map: sc.tex, depthTest: false })); sp.position.set(g.x, 6.6, g.z); sp.scale.set(3.6, 1.8, 1); labelSprites.push(sp);
   }
-  // 꽃 무더기: 잎 덩이 + 꽃 덩이(정원마다 다른 색)
-  const puff = new T.IcosahedronGeometry(1, 0), leafMat = new T.MeshStandardMaterial({ color: 0x4f6b45, roughness: 0.9, flatShading: true }), petalMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, flatShading: true });
-  let seed = 9127; const rnd = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
-  const leaves = [], heads = [];
-  for (const f of P.flowers) {
-    const color = new T.Color(PALETTE[P.gardens.findIndex((g) => g.num === f.garden) % PALETTE.length]);
-    for (let i = 0; i < 3; i++) { const a = rnd() * 6.28, r = f.size * 0.35 * rnd(), s = f.size * (0.42 + rnd() * 0.15); leaves.push(place(f.x + Math.cos(a) * r, s * 0.45 - 0.12, f.z + Math.sin(a) * r, rnd() * 6, [s, s * 0.7, s])); }
-    for (let i = 0; i < 9; i++) { const a = rnd() * 6.28, r = f.size * 0.55 * Math.sqrt(rnd()), s = f.size * (0.12 + rnd() * 0.07); heads.push([place(f.x + Math.cos(a) * r, 0.22 + rnd() * 0.32 * f.size + 0.12, f.z + Math.sin(a) * r, rnd() * 6, [s, s, s]), color.clone().offsetHSL(0, 0, (rnd() - 0.5) * 0.08)]); }
-  }
-  const leafMesh = new T.InstancedMesh(puff, leafMat, leaves.length); leaves.forEach((mm, i) => leafMesh.setMatrixAt(i, mm));
-  const headMesh = new T.InstancedMesh(puff, petalMat, heads.length); heads.forEach(([mm, col], i) => { headMesh.setMatrixAt(i, mm); headMesh.setColorAt(i, col); });
-  for (const mm of [leafMesh, headMesh]) { mm.castShadow = false; mm.receiveShadow = true; mm.name = 'T1X 정원 꽃'; statics.add(mm); }
+  // 꽃 무더기는 따로 안 그림: 새 정원 화단(P.flowers 자리)도 기존 수국 화단(hydrangea.js)으로 app.js 가 그림(2026-12-22 화단 통일)
   deco.finish();
-  for (const o of statics.children) if (o.isInstancedMesh && o !== leafMesh && o !== headMesh) { o.castShadow = false; o.userData.slotIds = undefined; }
+  for (const o of statics.children) if (o.isInstancedMesh) { o.castShadow = false; o.userData.slotIds = undefined; }
   window.addEventListener('petstarway-lang-change', () => { for (const fn of redraws) fn(); });
 
   // ---------- 5) 누른 칸 표시(금빛 테두리, 5초) + '곧 열려요'
