@@ -502,6 +502,16 @@ export function createSingaporeGarden({ T, renderer, canvas: cv, notify = () => 
     }
     geo() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.u, 2)); g.computeBoundingSphere(); return g; }
     get empty() { return !this.p.length; }
+    // 둥근 기둥(부드러운 법선): 가운데 (x, z), 아래 반지름 r0 → 위 r1, 높이 h, 바닥 y0, 윗뚜껑 cap
+    cyl(x, z, r0, r1, h, y0, seg = 10, cap = true) {
+      const k = (r0 - r1) / h, nl = Math.hypot(1, k), y1 = y0 + h, P = this.p, N = this.n, U = this.u;
+      for (let i = 0; i < seg; i++) {
+        const a0 = (i / seg) * 6.2832, a1 = ((i + 1) / seg) * 6.2832, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const b0 = [x + c0 * r0, y0, z + s0 * r0, c0, s0, i / seg, y0], b1 = [x + c1 * r0, y0, z + s1 * r0, c1, s1, (i + 1) / seg, y0], t0 = [x + c0 * r1, y1, z + s0 * r1, c0, s0, i / seg, y1], t1 = [x + c1 * r1, y1, z + s1 * r1, c1, s1, (i + 1) / seg, y1];
+        for (const v of [b0, t0, b1, b1, t0, t1]) { P.push(v[0], v[1], v[2]); N.push(v[3] / nl, k / nl, v[4] / nl); U.push(v[5], v[6]); }
+        if (cap && r1 > 0) for (const v of [[x, y1, z], [t1[0], y1, t1[2]], [t0[0], y1, t0[2]]]) { P.push(v[0], v[1], v[2]); N.push(0, 1, 0); U.push(v[0], v[2]); }
+      }
+    }
   }
   const canvasTex = (w, h, draw, rx = 1, ry = 1) => {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g0 = c.getContext('2d');
@@ -4384,11 +4394,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
 
   // ---------- 가로등 (석등 대신: 검은 쇠 기둥 + 흰 유리구 2개) ----------
+  const SG_LAMP_SEG = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 8 : 12;
   function sgLamp(x, z, s = 1, y0 = 0, two = true) {
-    const t0 = [1, 0], H = 3.6 * s;
-    ironB.box([x, 0, z], t0, 0.42 * s, 0.42 * s, 0.55 * s, y0); ironB.box([x, 0, z], t0, 0.15 * s, 0.15 * s, H, y0 + 0.5 * s);
-    if (two) { ironB.box([x, 0, z], t0, 1.1 * s, 0.08 * s, 0.08 * s, y0 + H + 0.1 * s); for (const d of [-0.5, 0.5]) { LAMPS.push([x + d * s, y0 + H - 0.05 * s, z, 0.2 * s]); glowPts.push(x + d * s, y0 + H - 0.05 * s, z); } }
-    else { LAMPS.push([x, y0 + H + 0.35 * s, z, 0.24 * s]); glowPts.push(x, y0 + H + 0.35 * s, z); }
+    // 주철 공원 가로등: 둥근 받침(발 테·몸통·허리 테) + 가늘어지는 기둥 + 고리 장식 + 유리구 받침 컵
+    const t0 = [1, 0], H = 3.6 * s, C = (r0, r1, h, yb, n = SG_LAMP_SEG) => ironB.cyl(x, z, r0 * s, r1 * s, h * s, y0 + yb * s, n);
+    C(0.3, 0.3, 0.07, 0); C(0.25, 0.17, 0.38, 0.07); C(0.2, 0.2, 0.06, 0.45); C(0.12, 0.09, 0.12, 0.51);
+    C(0.085, 0.06, H / s - 0.63, 0.63); C(0.1, 0.1, 0.05, 1.6); C(0.1, 0.1, 0.05, H / s - 0.6);
+    if (two) { const ya = y0 + H + 0.1 * s; ironB.box([x, 0, z], t0, 1.1 * s, 0.07 * s, 0.07 * s, ya); C(0.11, 0.04, 0.22, H / s + 0.12, 8); ironB.box([x, 0, z], t0, 0.6 * s, 0.035 * s, 0.035 * s, ya - 0.28 * s);
+      for (const d of [-0.5, 0.5]) { ironB.cyl(x + d * s, z, 0.15 * s, 0.035 * s, 0.09 * s, y0 + H + 0.11 * s, 8); ironB.cyl(x + d * s, z, 0.03 * s, 0.1 * s, 0.07 * s, y0 + H - 0.28 * s, 8); LAMPS.push([x + d * s, y0 + H - 0.05 * s, z, 0.2 * s]); glowPts.push(x + d * s, y0 + H - 0.05 * s, z); } }
+    else { C(0.06, 0.13, 0.1, H / s + 0.02, 8); LAMPS.push([x, y0 + H + 0.35 * s, z, 0.24 * s]); glowPts.push(x, y0 + H + 0.35 * s, z); C(0.09, 0.02, 0.14, H / s + 0.56, 8); }
     circ(x, z, 0.32 * s, y0 + H + 0.6, y0 - 0.5);
   }
 
