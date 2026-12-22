@@ -1004,9 +1004,9 @@ const SIGNS = {
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#24365f'); gr.addColorStop(1, '#131d3a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       g.strokeStyle = '#d9b45a'; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20); g.lineWidth = 2; g.strokeRect(26, 26, w - 52, h - 52);
       star(g, 78, h / 2, 26, '#d9b45a'); star(g, w - 78, h / 2, 26, '#d9b45a');
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f6dc98';
-      let fs = 86; do { g.font = `700 ${fs}px "Pretendard", system-ui, serif`; fs -= 4; } while (g.measureText(title).width > w - 230 && fs > 30);
-      g.fillText(title, w / 2, sub ? 90 : h / 2 + 4);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; // (2026-12-22) 금박 세리프 글자 + 새김 그림자 (표지판 고급화)
+      let fs = 86; do { g.font = `700 ${fs}px Georgia, "Noto Serif KR", "Nanum Myeongjo", serif`; fs -= 4; } while (g.measureText(title).width > w - 230 && fs > 30);
+      { const ty = sub ? 90 : h / 2 + 4, tg = g.createLinearGradient(0, ty - fs / 2, 0, ty + fs / 2); tg.addColorStop(0, '#fff1c4'); tg.addColorStop(1, '#d4a045'); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillText(title, w / 2 + 2, ty + 3); g.fillStyle = tg; g.fillText(title, w / 2, ty); }
       if (sub) { g.font = '600 32px Georgia, "Times New Roman", serif'; g.fillStyle = '#d6bd84'; g.fillText(sub.split('').join('\u200a'), w / 2, 164); }
     });
     const sealTex = canvasTex(512, 512, (g, w) => {
@@ -2035,13 +2035,22 @@ const SIGNS = {
     flagGeo.attributes.position.needsUpdate = true; flagGeo.computeVertexNormals();
   }
   // ---------- 안내 표지 ----------
+  // (2026-12-22 태현님 요청 '테마마다 표지판을 그 테마만의 분위기로 고급스럽게') 미국 기념관 명패처럼: 금 테 · 남색 법랑 바탕 · 가는 금 안쪽 줄 · 양끝 금 별 · 금박 세리프 글자 (앞 그림 글자는 뗌)
   function signSprite(text, w = 3.4) {
     const c = document.createElement('canvas'); c.width = 640; c.height = 96; const g = c.getContext('2d');
+    const rr = (x, y, w2, h2, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w2, h2, r); else g.rect(x, y, w2, h2); };
     const draw = () => {
       g.clearRect(0, 0, 640, 96);
-      g.fillStyle = 'rgba(18, 25, 48, 0.84)'; g.beginPath(); g.roundRect ? g.roundRect(8, 8, 624, 80, 40) : g.rect(8, 8, 624, 80); g.fill();
-      g.strokeStyle = 'rgba(255, 232, 194, 0.7)'; g.lineWidth = 3; g.stroke();
-      g.fillStyle = '#fff6e6'; g.font = '600 34px "Pretendard", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(typeof text === 'function' ? text() : text, 320, 50, 600);
+      const t = String(typeof text === 'function' ? text() : text).replace(/^[^\p{L}\p{N}]+/u, '');
+      const gold = g.createLinearGradient(0, 6, 0, 90); gold.addColorStop(0, '#f8e3a0'); gold.addColorStop(0.5, '#c9973e'); gold.addColorStop(1, '#f0cf78');
+      rr(6, 6, 628, 84, 10); g.fillStyle = gold; g.fill();
+      const bg = g.createLinearGradient(0, 12, 0, 84); bg.addColorStop(0, '#27396b'); bg.addColorStop(1, '#0f1838'); rr(12, 12, 616, 72, 7); g.fillStyle = bg; g.fill();
+      g.strokeStyle = 'rgba(240,207,120,.85)'; g.lineWidth = 1.6; rr(19, 19, 602, 58, 5); g.stroke();
+      star(g, 46, 48, 14, gold); star(g, 594, 48, 14, gold);
+      const fam = 'Georgia, "Noto Serif KR", "Nanum Myeongjo", serif'; let fs = 33; g.font = `700 ${fs}px ${fam}`;
+      while (g.measureText(t).width > 490 && fs > 14) { fs -= 1; g.font = `700 ${fs}px ${fam}`; }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillText(t, 321.5, 51, 490);
+      const tg = g.createLinearGradient(0, 32, 0, 66); tg.addColorStop(0, '#fff1c4'); tg.addColorStop(1, '#d8a648'); g.fillStyle = tg; g.fillText(t, 320, 49, 490);
     };
     draw();
     const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
