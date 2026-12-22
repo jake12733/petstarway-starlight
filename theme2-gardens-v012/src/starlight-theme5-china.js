@@ -14,6 +14,7 @@ import { createChinaExperiences, CHINA_EXP_MAP, chinaExpBlocks } from './china-e
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { GAL_I18N } from './starlight-theme5-gallery-i18n.js?v=20261212i1';
+import { placeProps } from './real-props.js?v=20261222rp1'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
 
 export const CHINA = {
   ver: 'v2',
@@ -2414,9 +2415,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     stoneB.quad([HOLE_C.x0, -2.4, zq], [HOLE_C.x1, -2.4, zq], [HOLE_C.x1, 0.03, zq], [HOLE_C.x0, 0.03, zq], [0, 0, -1]);
     for (let x = -PER_X + 1; x <= PER_X - 1; x += 2.2) ironB.box([x, 0, z0 - 0.4], t0, 0.07, 0.07, 1.1, 0);
     ironB.box([0, 0, z0 - 0.4], t0, PER_X * 2 - 2, 0.08, 0.08, 1.06); ironB.box([0, 0, z0 - 0.4], t0, PER_X * 2 - 2, 0.05, 0.05, 0.55);
-    for (let x = -96; x <= 96; x += 16) { ironB.box([x, 0, z0 + 0.6], t0, 0.16, 0.16, 4.2, 0); ironB.box([x, 0, z0 + 0.6], [0, 1], 0.9, 0.08, 0.08, 4.1); glowPts.push(x, 4.0, z0 + 0.2, x, 4.0, z0 + 1.0); circ(x, z0 + 0.6, 0.2, 4.4); }
+    { const RL = []; for (let x = -96; x <= 96; x += 16) { RL.push([x, 0, z0 + 0.6, 0]); glowPts.push(x, 3.95, z0 + 0.6); circ(x, z0 + 0.6, 0.2, 4.4); } placeProps(T, scene, 'lamp-park', RL, { name: 't5-bund-lamp' }); } // 네모 쇠기둥 → 실사 공원 가로등
     // 벤치
-    for (let x = -88; x <= 88; x += 16) { woodB.box([x, 0, z0 + 3.2], t0, 2.2, 0.55, 0.08, 0.45); woodB.box([x, 0, z0 + 3.45], t0, 2.2, 0.08, 0.5, 0.5); ironB.box([x - 0.9, 0, z0 + 3.2], t0, 0.08, 0.5, 0.45, 0); ironB.box([x + 0.9, 0, z0 + 3.2], t0, 0.08, 0.5, 0.45, 0); obs(x - 1.15, x + 1.15, z0 + 2.9, z0 + 3.5, 1.0); }
+    // 벤치: 상자 벤치 → 실사 공원 벤치(앉는 쪽이 강/바다 = -z)
+    { const RB = []; for (let x = -88; x <= 88; x += 16) { RB.push([x, 0, z0 + 3.2, Math.PI]); obs(x - 1.15, x + 1.15, z0 + 2.9, z0 + 3.5, 1.0); } placeProps(T, scene, 'bench-park', RB, { name: 't5-bund-bench' }); }
     // 와이탄 옛 건물 느낌 (산책로 남쪽, 자금성 · 정원 사이 빈 곳에 낮은 석조 건물)
     for (const [x, w] of [[-58, 30], [52, 14]]) {
       const z = -110.5, d = 7; if (Math.abs(x) < 40) continue;
