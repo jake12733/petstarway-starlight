@@ -5593,15 +5593,17 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     void gb; void segR;
     { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); lmMesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, emissive: 0x121410, emissiveIntensity: 0.6 }), 0, 0, 0, 't7-sentosa-land', G); }
     const yAt = (x, z) => hAt(((x - S.x) / (S.rx * 1.08)) * 1.08, ((z - S.z) / (S.rz * 1.08)) * 1.08);
+    // 리조트 빌라 자리: 야자를 심기 전에 정해서 빌라 벽 · 지붕을 뚫는 야자는 심지 않음 (2026-12-22 겹침 점검)
+    const VIL = [[0.15, 0.2, 9, 6], [0.38, -0.05, 7, 5], [0.05, 0.45, 8, 5]];
     // 야자 · 파라솔 · 해변 불빛
     const R1 = sgRng(6620), um = [0xff6b6b, 0xffd166, 0x4ecdc4, 0xf78fb3, 0x6c8cff];
-    for (let k = 0; k < 26; k++) { const a = R1() * Math.PI * 2, d = 0.25 + R1() * 0.5, x = S.x + Math.cos(a) * d * S.rx, z = S.z + Math.sin(a) * d * S.rz; if ((x - (S.x - 0.55 * S.rx)) ** 2 / (S.rx ** 2) + (z - (S.z - 0.45 * S.rz)) ** 2 / (S.rz ** 2) < 0.07) continue; PALMS.push([x, yAt(x, z) - 0.05, z, 0.85 + R1() * 0.35]); }
+    for (let k = 0; k < 26; k++) { const a = R1() * Math.PI * 2, d = 0.25 + R1() * 0.5, x = S.x + Math.cos(a) * d * S.rx, z = S.z + Math.sin(a) * d * S.rz; if ((x - (S.x - 0.55 * S.rx)) ** 2 / (S.rx ** 2) + (z - (S.z - 0.45 * S.rz)) ** 2 / (S.rz ** 2) < 0.07) continue; if (VIL.some(([vx, vz, vw, vd]) => Math.abs(x - S.x - vx * S.rx) < vw / 2 + 1.5 && Math.abs(z - S.z - vz * S.rz) < vd / 2 + 1.5)) { R1(); continue; } PALMS.push([x, yAt(x, z) - 0.05, z, 0.85 + R1() * 0.35]); }
     const pole = new T.CylinderGeometry(0.05, 0.05, 2.2, 6), cone = new T.ConeGeometry(1.1, 0.55, 10);
     for (let k = 0; k < 12; k++) { const a = Math.PI * 0.15 + (k / 12) * Math.PI * 0.95, x = S.x + Math.cos(a) * S.rx * 0.88, z = S.z + Math.sin(a) * S.rz * 0.88, y = yAt(x, z);
       lmMesh(pole, lmStd(0xeeeeee), x, y + 1.1, z, 't7-sentosa-umbrella', G, false); lmMesh(cone, lmStd(um[k % um.length], { emissive: um[k % um.length], emissiveIntensity: 0.25 }), x, y + 2.3, z, 't7-sentosa-umbrella', G, false); }
     { const L = []; for (let k = 0; k < 60; k++) { const a = (k / 60) * Math.PI * 2; L.push(S.x + Math.cos(a) * S.rx * 0.8, 1.4, S.z + Math.sin(a) * S.rz * 0.8); } const p = glowPoints(L, 1.3, G, 't7-sentosa-lights'); if (p) p.material.color.setHex(0xffe0a8); }
     // 리조트 지붕 몇 채 (언덕 위, 흰 벽 + 붉은 지붕)
-    for (const [dx, dz, w, d] of [[0.15, 0.2, 9, 6], [0.38, -0.05, 7, 5], [0.05, 0.45, 8, 5]]) { const x = S.x + dx * S.rx, z = S.z + dz * S.rz, y = yAt(x, z) - 0.3;
+    for (const [dx, dz, w, d] of VIL) { const x = S.x + dx * S.rx, z = S.z + dz * S.rz, y = yAt(x, z) - 0.3;
       const b = lmMesh(new T.BoxGeometry(w, 4.2, d), new T.MeshStandardMaterial({ color: 0xf2efe8, roughness: 0.7, emissive: 0x2a2620, emissiveIntensity: 0.5 }), x, y + 2.1, z, 't7-sentosa-villa', G);
       const rf = lmMesh(new T.ConeGeometry(Math.hypot(w, d) * 0.6, 2.2, 4), M.roofK, x, y + 5.3, z, 't7-sentosa-roof', G); rf.rotation.y = Math.PI / 4; rf.scale.set(w / Math.hypot(w, d) * 1.25, 1, d / Math.hypot(w, d) * 1.25); void b;
       const wl = []; for (let k = 0; k < 6; k++) wl.push(x - w / 2 + 1 + k * (w - 2) / 5, y + 2.4, z - d / 2 - 0.05); const p = glowPoints(wl, 0.8, G, 't7-sentosa-win'); if (p) p.material.color.setHex(0xffd9a0); }

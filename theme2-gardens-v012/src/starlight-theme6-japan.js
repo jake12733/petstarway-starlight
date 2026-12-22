@@ -2643,6 +2643,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       if (BAMBOO.some((q) => (q[0] - x) ** 2 + (q[1] - z) ** 2 < 0.36)) continue;
       BAMBOO.push([x, z, 7 + rnd() * 5, 0.8 + rnd() * 0.5]); circ(x, z, 0.12, 12);
     }
+    // 망루 두 채(x ±31~37) · 뒷문채(x ±9.2) 처마 밑으로 들어간 대나무 빼기 (2026-12-22 겹침 점검)
+    // 목록에서 지우지 않고 굵기를 0으로: bambooMesh 뒤 난수 순서(먼 나무 종류 · 방향)가 그대로
+    { const cut = (x, z) => (Math.abs(x) > 29.6 && z < -95.6) || (Math.abs(x) < 10.6 && z < -96.4);
+      for (const b of BAMBOO) if (cut(b[0], b[1])) b[3] = 0;
+      for (let i = CIRC.length - 1; i >= 0; i--) if (CIRC[i][2] === 0.12 && CIRC[i][3] === 12 && cut(CIRC[i][0], CIRC[i][1])) CIRC.splice(i, 1); }
     NOTREE.push([-34, -7, -100, -84], [7, 34, -100, -84]);
     signPost(-12.2, -85.4, 0, 'onsen'); infoBox('onsen', ox, 2, oz, 13, 4, 9);
   }
@@ -2891,6 +2896,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       fix(sak, 'sakura', rS, 2.2, 6.8); fix(shi, 'shidare', rW, 1.0, 6.2); fix(FIR_NEAR, 'fir', rF, 0.7, 5.6, 1.05); fix(FAR_FIR, 'firFar', rF, 0.7, 5.6, 1.0); fix(FAR_CH, 'cherryFar', rS, 2.2, 6.8, 0.95);
       SAKURA.length = 0; SAKURA.push(...sak, ...shi); LAY.treeClear = st;
     }
+    // 센본 도리이 길(senbon() 의 px 와 같은 줄) 안에 선 나무 빼기: treeClear 가 담에서 밀어낸 뒤 자리로 봄 (2026-12-22 겹침 점검)
+    { const px = (z) => 26 + 1.6 * Math.sin((z + 36.5) / 6.5), inT = (t) => t[2] < -33 && t[2] > -79 && Math.abs(t[0] - px(t[2])) < 2.6;
+      for (const A of [SAKURA, FIR_NEAR]) for (let i = A.length - 1; i >= 0; i--) if (inT(A[i])) { const [x, , z] = A[i]; A.splice(i, 1); for (let j = CIRC.length - 1; j >= 0; j--) if (CIRC[j][2] < 0.9 && Math.abs(CIRC[j][0] - x) < 0.01 && Math.abs(CIRC[j][1] - z) < 0.01) CIRC.splice(j, 1); } }
     const M4 = (x, y, z, sx, sy, sz) => { e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(sx, sy, sz); return new T.Matrix4().compose(v, q, sc); };
     const firM = [], sakM = { sakura: [], shidare: [] };
     for (const [x, y, z, s] of FIR_NEAR) { const k = s * 1.05; firM.push(M4(x, y, z, k * (0.85 + rnd() * 0.3), k * (0.9 + rnd() * 0.35), k)); }
