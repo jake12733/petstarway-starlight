@@ -2995,8 +2995,10 @@ export function createSunsetHillTheme({
         hud.querySelector('#slSunsetMonologueBar').hidden = true;
         completeDialog.querySelector('#slCompleteTitle').textContent = `🌈 ${petName}을(를) 친구들 곁으로 편안히 배웅했어요`;
         completeDialog.querySelector('#slCompleteQuote').textContent = `"${farewellText}"`;
-        completeDialog.querySelector('#slCompleteLyrics').innerHTML =
-          `<strong>${activeSongData.songTitle}</strong><br>${activeSongData.lyrics.map((l) => `♪ ${l}`).join('<br>')}`;
+        // 가사는 아이 이름 · 문구로 만든 노래라 HTML 로 읽지 않고 글자로만 넣음 (12-22 보안 점검)
+        completeDialog.querySelector('#slCompleteLyrics').replaceChildren(
+          Object.assign(document.createElement('strong'), { textContent: activeSongData.songTitle }),
+          ...activeSongData.lyrics.flatMap((l) => [document.createElement('br'), `♪ ${l}`]));
         completeDialog.showModal();
       }
     } else if (!gateEntered) {
