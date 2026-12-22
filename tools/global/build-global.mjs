@@ -4,7 +4,8 @@
 //   theme2-gardens-v012/gsrc/                   src/ 복사본 (USD 2.90 · 국내 결제수단 문구 제거 · 브라우저 모의 서버)
 //   theme2-gardens-v012/global/{terms,refund,privacy}/(en/)index.html   영문 정책 (USD)
 //   theme2-gardens-v012/global-login.html, global-config.json, global-fonts.css, global-toy-detail.*, global-sample/
-// 쓰는 법: node tools/global/build-global.mjs [--out=폴더] [--account=시험계정.json]  (기본 ../global-pg-dist, tools/global/review-account.json)
+// 쓰는 법: node tools/global/build-global.mjs [--out=폴더] [--account=시험계정.json] [--jp-in-links]  (기본 ../global-pg-dist, tools/global/review-account.json)
+//   --jp-in-links: 일본 특상법·인도 고충 처리 링크 켜기. 대표가 빈칸([대표 확인])을 채우고 두 쪽을 본섭에 올린 뒤에만
 //          node tools/global/build-global.mjs --selftest  (바꾸기 규칙 시험)
 // 결제는 global-pay-window.js 의 '결제 직전' 창에서 멈춥니다. 실제 결제·서버·계정 연결 없음.
 import fs from 'node:fs';
@@ -273,7 +274,7 @@ function checkImports(){
 function build(){
  const account=path.resolve(String(args.account||path.join(HERE,'review-account.json'))); // --account= 은 로컬 시험용 임시 계정
  if(!fs.existsSync(account))throw Error('tools/global/review-account.json 이 없습니다 (심사용 계정 해시).');
- const extra=fs.existsSync(path.join(APP,'tokushoho','index.html'))&&fs.existsSync(path.join(APP,'grievance','index.html'));
+ const extra=!!args['jp-in-links']&&fs.existsSync(path.join(APP,'tokushoho','index.html'))&&fs.existsSync(path.join(APP,'grievance','index.html'));
  fs.mkdirSync(OUT_ROOT,{recursive:true});for(const n of fs.readdirSync(OUT_ROOT))fs.rmSync(path.join(OUT_ROOT,n),{recursive:true,force:true}); // 폴더 자체는 두고 안만 비움(열려 있어도 됨)
  // 1) src → gsrc (바꾸기 규칙 + 패치)
  for(const f of walk(path.join(APP,'src'))){
@@ -352,7 +353,7 @@ if(args.selftest)selftest();
 else{
  selftest();
  const r=build();
- console.log(`만듦: ${OUT_ROOT}  파일 ${r.files}개 ${(r.bytes/1048576).toFixed(2)}MB (새 모델 7개 포함) · 일본/인도 링크 ${r.extra?'있음':'없음(페이지 아직 없음)'}`);
+ console.log(`만듦: ${OUT_ROOT}  파일 ${r.files}개 ${(r.bytes/1048576).toFixed(2)}MB (새 모델 7개 포함) · 일본/인도 링크 ${r.extra?'있음':'없음(--jp-in-links 없거나 페이지 없음)'}`);
  console.log(`import 경로 문제: ${r.imports.length}건`);for(const b of r.imports.slice(0,40))console.log('  - '+b);
  console.log(`금지 글자 남음: ${r.leftovers.length}건`);for(const l of r.leftovers)console.log(`  - ${l.file} [${l.name}] ${l.count}회: ${l.sample.join(' | ')}`);
  if(r.imports.length)process.exitCode=1;
