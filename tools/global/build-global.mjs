@@ -147,8 +147,9 @@ const PATCHES={
 // ---------- 도움 함수 ----------
 const read=p=>fs.readFileSync(p,'utf8');
 // 본섭 /favicon.ico 는 403(국내 fix/favicon 승인 대기)이라 심사판 HTML 에는 아이콘을 직접 넣음(개발자 도구에 403 안 뜨게)
+// 심사판 HTML 은 검색에 안 나오게 noindex (결제 연결 전 화면)
 const ICON='<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%90%BE%3C/text%3E%3C/svg%3E">';
-function write(rel,data){if(rel.endsWith('.html')&&typeof data==='string'&&!/rel="?(shortcut )?icon/i.test(data)){if(!data.includes('</head>'))throw Error(rel+': </head> 없음');data=data.replace('</head>',ICON+'</head>');}if(rel.endsWith('.html')&&typeof data==='string'&&!/name="robots"/i.test(data))data=data.replace('</head>','<meta name="robots" content="noindex"></head>'); // 심사판은 검색에 안 나오게(결제 연결 전 화면)const p=path.join(OUT,rel);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data);}
+function write(rel,data){if(rel.endsWith('.html')&&typeof data==='string'&&!/rel="?(shortcut )?icon/i.test(data)){if(!data.includes('</head>'))throw Error(rel+': </head> 없음');data=data.replace('</head>',ICON+'</head>');}if(rel.endsWith('.html')&&typeof data==='string'&&!/name="robots"/i.test(data))data=data.replace('</head>','<meta name="robots" content="noindex"></head>');const p=path.join(OUT,rel);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data);}
 function patch(name,text,list=PATCHES){for(const[find,to]of list[name]||[]){const n=text.split(find).length-1;if(n!==1)throw Error(`패치 실패: ${name} 에서 찾는 글이 ${n}번 (1번이어야 함): ${find.slice(0,80)}`);text=text.replace(find,()=>to);}return text;}
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(d=>d.isDirectory()?walk(path.join(dir,d.name)):[path.join(dir,d.name)]);}
 
