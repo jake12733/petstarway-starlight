@@ -11,7 +11,7 @@ import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
 import { SOCIAL_KO_MAP } from './starlight-social-i18n.js?v=20261130bd';
 import { THEME_KO_MAP } from './starlight-themes-i18n.js?v=20261130bd';
 import { MORE_KO_MAP, NAME_TOKENS } from './starlight-more-i18n.js?v=20261216n1';
-import { PALACE_KO_MAP, PALACE_RULES, nameTokens } from './starlight-palace-i18n.js?v=20261216n1';
+import { PALACE_KO_MAP, PALACE_RULES, nameTokens } from './starlight-palace-i18n.js?v=20261222np1';
 import { CHINA_KO_MAP, CHINA_RULES } from './starlight-china-i18n.js?v=20261222i18n1';
 import { JAPAN_KO_MAP, JAPAN_RULES } from './starlight-japan-i18n.js?v=20261211jp3';
 import { SINGAPORE_KO_MAP, SINGAPORE_RULES } from './starlight-singapore-i18n.js?v=20261213s15'; // 테마7 싱가포르 (2026-12-13)
@@ -248,6 +248,8 @@ const RULES = [
   [/^1층 · 정원 (\d+) · 벽 (\d+) · (\d+)단 (\d+)열$/, (m, i) => [`1F · Garden ${m[1]} · Wall ${m[2]} · Row ${m[3]} Col ${m[4]}`, `1階・庭園${m[1]}・壁${m[2]}・${m[3]}段${m[4]}列`, `一层 · 庭院${m[1]} · 墙${m[2]} · 第${m[3]}层第${m[4]}列`, `一樓 · 庭院${m[1]} · 牆${m[2]} · 第${m[3]}層第${m[4]}列`, `P1 · Jardín ${m[1]} · Pared ${m[2]} · Fila ${m[3]} Col ${m[4]}`, `1er · Jardin ${m[1]} · Mur ${m[2]} · Rang ${m[3]} Col ${m[4]}`, `1. OG · Garten ${m[1]} · Wand ${m[2]} · Reihe ${m[3]} Sp ${m[4]}`, `Tầng 1 · Vườn ${m[1]} · Tường ${m[2]} · Hàng ${m[3]} Cột ${m[4]}`][i]],
   [/^2층 · 서가 (\d+) · (\d+)번 칸 \(테스트 결제\)$/, (m, i) => [`2F · Shelf ${m[1]} · Spot ${m[2]} (test payment)`, `2階・書架${m[1]}・${m[2]}番(テスト決済)`, `二层 · 书架${m[1]} · ${m[2]}号位(测试支付)`, `二樓 · 書架${m[1]} · ${m[2]}號位(測試付款)`, `P2 · Estante ${m[1]} · Lugar ${m[2]} (pago de prueba)`, `2e · Étagère ${m[1]} · Place ${m[2]} (paiement test)`, `2. OG · Regal ${m[1]} · Platz ${m[2]} (Testzahlung)`, `Tầng 2 · Kệ ${m[1]} · Chỗ ${m[2]} (thanh toán thử)`][i]],
   [/^결제는 됐지만 자리 저장에 실패했어요: (.*)$/, (m, i) => [`Payment went through, but saving the spot failed: ${m[1]}`, `決済は完了しましたが、区画の保存に失敗しました: ${m[1]}`, `已付款，但保存位置失败：${m[1]}`, `已付款，但儲存位置失敗：${m[1]}`, `El pago se realizó, pero no se pudo guardar: ${m[1]}`, `Paiement effectué, mais enregistrement échoué : ${m[1]}`, `Bezahlt, aber Speichern fehlgeschlagen: ${m[1]}`, `Đã thanh toán nhưng lưu chỗ thất bại: ${m[1]}`][i]],
+  // 2026-12-22: 장난감 결제 오류는 오류 글 뒤에 안내 문장이 붙어 한 문장으로 안 찾아짐 → 나눠서 번역 (오류 글은 아는 문장일 때만)
+  [/^([\s\S]*?) (사진과 입력은 유지됩니다\. 동일한 결제 버튼으로 다시 확인할 수 있어요\.)$/, (m, i, T) => { const t = T(m[2]); if (t == null) return null; return `${HANGUL.test(m[1]) ? (T(m[1]) ?? m[1]) : m[1]} ${t}`; }],
 ];
 // 2026-12-09: 테마3·텔레포트·노을 언덕·알림 문장 규칙을 먼저 찾음
 const ALL_RULES = [...HALLS_RULES, ...INDIA_RULES, ...SINGAPORE_RULES, ...JAPAN_RULES, ...CHINA_RULES, ...PALACE_RULES, ...RULES];
