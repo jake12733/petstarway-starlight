@@ -1,0 +1,303 @@
+// 테마1 1만 칸 넓히기 그림 (2026-12-22 태현님 결정: 벚꽃 정원 마을 한 겹 + 달빛 회랑 테두리). 숫자는 t1x-plan.js.
+// 새 정원 10곳 = 지금 정원 공장 그대로(벽 5면 × 12칸 × 6줄), 달빛 회랑 = 벽 한 묶음(10칸 × 6줄)을 한 번 구워 90번 찍음 + 기와지붕 · 쉼터 정자 5곳 · 대문.
+// 새 칸은 서버 자리 목록에 아직 없어서 누르면 '곧 열려요'만 보여 줌(등록 · 결제 흐름에 안 들어감). 그림자 안 드리움, 화면 밖 · 아주 먼 묶음은 안 그림.
+import * as T from '../vendor/three.module.js';
+import {createGardenFactory,instanceGardens} from './garden.js?v=20261222tx1';
+import {gardenMatrix} from './world-scale.js';
+import {bakedMaterial,lanternField} from './lantern-bake.js';
+import {neutralInterior} from './bouquet.js';
+import {Batch,roundedBox} from './materials.js';
+import {t as tr,registerI18n,drawFittedCanvasText} from './starlight-i18n.js?v=20261215bh1506';
+import {planT1x,T1X} from './t1x-plan.js?v=20261222tx1';
+import {stonePavers} from './pavers.js';
+
+registerI18n({
+  ko: { signCloister: '달빛 회랑', t1xSoon: (l) => `${l} 자리는 곧 열려요. 지금은 정원 01~10 자리를 등록할 수 있어요.` },
+  en: { signCloister: 'Moonlight Cloister', t1xSoon: (l) => `${l} opens soon. For now you can register seats in Gardens 01–10.` },
+  ja: { signCloister: '月明かりの回廊', t1xSoon: (l) => `${l} はまもなく公開します。今は庭園 01〜10 の席を登録できます。` },
+  'zh-CN': { signCloister: '月光回廊', t1xSoon: (l) => `${l} 即将开放。目前可登记花园 01~10 的位置。` },
+  'zh-TW': { signCloister: '月光迴廊', t1xSoon: (l) => `${l} 即將開放。目前可登記花園 01~10 的位置。` },
+  es: { signCloister: 'Claustro de la Luna', t1xSoon: (l) => `${l} abrirá pronto. Por ahora puedes registrar lugares en los Jardines 01–10.` },
+  fr: { signCloister: 'Cloître du clair de lune', t1xSoon: (l) => `${l} ouvrira bientôt. Pour l'instant, vous pouvez réserver une place dans les Jardins 01 à 10.` },
+  de: { signCloister: 'Mondlicht-Kreuzgang', t1xSoon: (l) => `${l} öffnet bald. Derzeit können Sie Plätze in den Gärten 01–10 registrieren.` },
+  vi: { signCloister: 'Hành lang Ánh Trăng', t1xSoon: (l) => `${l} sắp mở. Hiện bạn có thể đăng ký chỗ ở Vườn 01–10.` },
+});
+
+const FAR2 = 115 * 115, NEAR2 = 34 * 34; // 안개가 거의 덮는 거리 너머는 안 그림, 34m(정원은 약 38m) 넘으면 칸 틀 · 이름판 · 띠 없는 가벼운 판
+const PALETTE = [0xf2a7c3, 0xf3d36b, 0xf4efe6, 0xb79dcc, 0xd9536b, 0xf6b38f, 0x9ec3ea, 0xd27fc0, 0xf08a7a, 0xf1e3b0];
+
+// 미터 단위 무늬 좌표 상자(돌 무늬가 늘어나지 않게)
+function meterBox(w, h, d) {
+  const g = new T.BoxGeometry(w, h, d), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)); if (ax > 0.5) uv.setXY(i, p.getZ(i), p.getY(i)); else if (ay > 0.5) uv.setXY(i, p.getX(i), p.getZ(i)); else uv.setXY(i, p.getX(i), p.getY(i)); }
+  return g;
+}
+// 기와 무늬(골이 비탈 따라 내려감)
+function tileTexture() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+  x.fillStyle = '#4a5160'; x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 4; i++) { const gr = x.createLinearGradient(i * 32, 0, i * 32 + 32, 0); gr.addColorStop(0, '#2c313c'); gr.addColorStop(0.35, '#5d6576'); gr.addColorStop(0.65, '#525a6a'); gr.addColorStop(1, '#2a2f39'); x.fillStyle = gr; x.fillRect(i * 32, 0, 32, 128); }
+  x.fillStyle = 'rgba(20,22,28,.55)'; for (let j = 0; j < 4; j++) x.fillRect(0, j * 32 + 29, 128, 3);
+  const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
+}
+// 통로를 덮는 기와지붕 한 구간(가운데 용마루, 양쪽 비탈). 처마 밑도 보이게 양면
+function gableRing(r0, r1, yEave, yRidge, a0, a1) {
+  const rm = (r0 + r1) / 2, steps = Math.max(8, Math.ceil((a1 - a0) * rm / 1.6)), P = [], UV = [], IX = [], slope = Math.hypot(rm - r0, yRidge - yEave);
+  const v = (r, a, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
+  for (const [ra, ya, rb, yb] of [[r0, yEave, rm, yRidge], [rm, yRidge, r1, yEave]]) {
+    const base = P.length / 3;
+    for (let i = 0; i <= steps; i++) { const a = a0 + (a1 - a0) * i / steps, u = a * rm / 0.42; P.push(...v(ra, a, ya), ...v(rb, a, yb)); UV.push(u, 0, u, slope / 0.42); }
+    for (let i = 0; i < steps; i++) { const q = base + i * 2; IX.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setIndex(IX); g.computeVertexNormals(); return g;
+}
+// 돌판 무늬 그림: pavers.js 8×8칸(지금 길과 같은 모양)의 윗면을 그대로 그림. 돌마다 무늬를 제자리에 고정해 반복 경계에 이음매가 없고,
+// 밝기·색을 조금씩 다르게, 가장자리는 깎인 어깨처럼 밝게. 줄눈은 어두운 모래색.
+function paverTexture(materials, pv) {
+  const N = 8, PER = N * pv.spacing, W = 1024, k = W / PER, cv = document.createElement('canvas'); cv.width = cv.height = W; const x = cv.getContext('2d');
+  x.fillStyle = '#857b6e'; x.fillRect(0, 0, W, W);
+  const img = materials.stoneTex?.image, pat = img ? x.createPattern(img, 'repeat') : null;
+  for (let row = 0; row < N; row++) for (let col = 0; col < N; col++) {
+    const s = pv.site(col, row), pos = pv.meshes[pv.index(col, row)].attributes.position, top = []; let ymax = -Infinity;
+    for (let i = 0; i < pos.count; i++) ymax = Math.max(ymax, pos.getY(i));
+    for (let i = 0; i < pos.count; i++) if (pos.getY(i) > ymax - 1e-4 && !top.some((q) => Math.abs(q[0] - pos.getX(i)) + Math.abs(q[1] - pos.getZ(i)) < 1e-5)) top.push([pos.getX(i) / 0.985, pos.getZ(i) / 0.985]); // 어깨까지(지금 길도 어깨가 돌 윗면처럼 보임)
+    top.sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]));
+    const shade = 0.95 + Math.sin(s.x * 13 + s.z * 17) * 0.035, hue = Math.sin(s.x * 7.1 + s.z * 3.3);
+    for (const ox of [-PER, 0, PER]) for (const oz of [-PER, 0, PER]) {
+      const cx = (s.x + ox) * k, cz = (s.z + oz) * k;
+      x.beginPath(); top.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](cx + a * k, cz + b * k)); x.closePath();
+      if (pat) pat.setTransform(new DOMMatrix().translate(cx, cz).scale(k / img.width));
+      x.fillStyle = pat || '#d9cfc0'; x.fill();
+      x.fillStyle = hue > 0 ? `rgba(150,110,70,${(0.06 * hue).toFixed(3)})` : `rgba(70,80,110,${(-0.05 * hue).toFixed(3)})`; x.fill();
+      x.fillStyle = `rgba(0,0,0,${(1 - shade).toFixed(3)})`; x.fill();
+      x.save(); x.clip(); x.strokeStyle = 'rgba(255,250,240,.22)'; x.lineWidth = 3; x.stroke(); x.restore();
+    }
+  }
+  pv.meshes.forEach((g) => g.dispose());
+  const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.flipY = false; t.anisotropy = 8; return t;
+}
+// 바닥 판: P.floorAt 과 같은 자리(정원 원 · 정원 앞 길 · 입구 길 · 정자 길 · 회랑 고리). 윗면 .005, 옆면은 모래(-.165)까지. 무늬 좌표는 세계 좌표라 판끼리 이어짐
+function floorGeometry(P, y0 = 0.005, y1 = -0.165, PER = 8 * 0.68) {
+  const pos = [], nor = [], uv = [], ix = [], up = [0, 1, 0], TAU2 = Math.PI * 2;
+  const vert = (x, y, z, n, u, v) => { pos.push(x, y, z); nor.push(n[0], n[1], n[2]); uv.push(u, v); return pos.length / 3 - 1; };
+  const tri = (a, b, c, n) => { const A = pos.slice(a * 3, a * 3 + 3), B = pos.slice(b * 3, b * 3 + 3), C = pos.slice(c * 3, c * 3 + 3), u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], d = (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2]; if (d < 0) ix.push(a, c, b); else ix.push(a, b, c); };
+  const topV = (x, z) => vert(x, y0, z, up, x / PER, z / PER);
+  const side = (a, b, o) => { const n = [o[0], 0, o[1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) / PER, H = (y0 - y1) / PER, i0 = vert(a[0], y0, a[1], n, 0, 0), i1 = vert(b[0], y0, b[1], n, L, 0), i2 = vert(b[0], y1, b[1], n, L, H), i3 = vert(a[0], y1, a[1], n, 0, H); tri(i0, i1, i2, n); tri(i0, i2, i3, n); };
+  const slab = (pts) => {
+    const cx = pts.reduce((t, p) => t + p[0], 0) / pts.length, cz = pts.reduce((t, p) => t + p[1], 0) / pts.length, c = topV(cx, cz), ids = pts.map(([x, z]) => topV(x, z));
+    pts.forEach((a, i) => { const j = (i + 1) % pts.length, b = pts[j]; tri(c, ids[i], ids[j], up); let ox = b[1] - a[1], oz = a[0] - b[0]; const L = Math.hypot(ox, oz) || 1; ox /= L; oz /= L; if (ox * ((a[0] + b[0]) / 2 - cx) + oz * ((a[1] + b[1]) / 2 - cz) < 0) { ox = -ox; oz = -oz; } side(a, b, [ox, oz]); });
+  };
+  const rect = (u0, v0, u1, v1, frame) => slab([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => frame(u, v)));
+  const Rg = P.config.gardenRadius, R = Rg - 0.15, CLp = P.cloister;
+  for (const g of P.gardens) {
+    slab(Array.from({ length: 64 }, (_, i) => [g.x + Math.sin(i / 64 * TAU2) * R, g.z + Math.cos(i / 64 * TAU2) * R]));
+    rect(-1.5, -(Rg + 6.5), 1.5, -(Rg - 1.5), (u, v) => { const w = P.toW(g, u, v); return [w.x, w.z]; });
+  }
+  rect(-1.8, 43, 1.8, CLp.Rin + 0.5, (u, v) => [u, v]);
+  for (const p of CLp.pavilions) rect(-1.2, 50, 1.2, CLp.Rin + 0.5, (u, v) => [Math.sin(p.a) * v + Math.cos(p.a) * u, Math.cos(p.a) * v - Math.sin(p.a) * u]);
+  const Ri = CLp.Rin + 0.1, Ro = CLp.Rout - 0.1, n = 360, at = (r, a) => [Math.sin(a) * r, Math.cos(a) * r];
+  for (let i = 0; i < n; i++) {
+    const b0 = i / n * TAU2, b1 = (i + 1) / n * TAU2, bm = (b0 + b1) / 2, A = at(Ri, b0), B = at(Ro, b0), C = at(Ro, b1), D = at(Ri, b1), ia = topV(...A), ib = topV(...B), ic = topV(...C), id = topV(...D);
+    tri(ia, ib, ic, up); tri(ia, ic, id, up); side(B, C, [Math.sin(bm), Math.cos(bm)]); side(D, A, [-Math.sin(bm), -Math.cos(bm)]);
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeBoundingSphere(); return g;
+}
+// 천장 나무판 무늬(비탈 방향 서까래)
+function plankTexture() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+  x.fillStyle = '#b08a66'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#6e4f37'; x.fillRect(0, 0, 12, 64); x.fillStyle = 'rgba(60,40,26,.35)'; for (let i = 0; i < 64; i += 8) x.fillRect(0, i, 64, 1);
+  const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
+}
+function signCanvas(w, h, draw) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; const redraw = () => { draw(cv.getContext('2d'), w, h); tex.needsUpdate = true; }; redraw(); return { tex, redraw }; }
+
+export function mountT1x({ scene, c, materials, plants, blockout = false, notify = () => {} }) {
+  const P = planT1x(c), k = c.nicheScale || 1, s0 = c.sourceGeometry || c, src = P.sourceConfig, CL = P.cloister;
+  const root = new T.Group(); root.name = 'T1X 1만 칸 넓히기 (새 정원 10곳 + 달빛 회랑)'; scene.add(root);
+  const redraws = [], disposeLater = [];
+
+  // ---------- 1) 새 정원 10곳: 지금 정원 공장 그대로(원본 크기 → 1.25배), 등불 빛은 벽 앞 등불 자리로 굽기
+  const factory = createGardenFactory(src, materials, plants);
+  const all = P.gardens.map((_, i) => i), gm = instanceGardens(factory, P.layout, root, { blockout, replaced: all, lights: P.lampLocal });
+  const gmFar = instanceGardens(factory, P.layout, root, { blockout: true, replaced: all, lights: P.lampLocal }); // 먼 정원: 칸 틀 · 이름판 · 띠 빼고(삼각형 약 1/5)
+  for (const m of [...gm.meshes, ...gmFar.meshes]) m.castShadow = false;
+  const gMat = P.gardens.map((g) => gardenMatrix(g, P.config));
+
+  // ---------- 2) 달빛 회랑: 벽 한 묶음(10칸 × 6줄)을 원본 크기로 만들고 재질별로 구워 묶음 수만큼 찍음
+  const cols = T1X.cloister.cols, tiers = T1X.tiers, pitch = s0.columnPitch, rp = s0.rowPitch, bh = s0.baseHeight, wh = src.wallHeight, W = cols * pitch;
+  const cache = factory.cache, aperture = cache.get('roundedAperture'), nicheBack = cache.get('nicheBack'), strip = cache.get('hiddenStrip'), rib = cache.get('rib');
+  const plaque = new T.BoxGeometry(0.192, 0.028, 0.010), plaqueMat = neutralInterior(new T.MeshStandardMaterial({ color: 0xb7b3a9, roughness: 0.75, emissive: 0x766e61, emissiveIntensity: 0.24 }));
+  const slab = meterBox(W + 0.02, tiers * rp + 0.10, 0.25), shelf = meterBox(W, 0.095, 0.56), plinthGeo = meterBox(W + 0.02, bh + 0.17, 0.90), capGeo = meterBox(W + 0.04, 0.23, 0.88);
+  disposeLater.push(plaque, slab, shelf, plinthGeo, capGeo);
+  const proto = new T.Group(), batch = new Batch(proto), at = (x, y, z) => new T.Matrix4().makeTranslation(x, y, z);
+  batch.add(slab, materials.backStone, at(0, bh + tiers * rp / 2, 0.395 + 0.125));
+  for (let l = 0; l <= tiers; l++) batch.add(shelf, materials.stone, at(0, bh + l * rp, -0.12 + 0.28));
+  batch.add(plinthGeo, materials.stone, at(0, (bh - 0.19) / 2, -0.20 + 0.45));
+  batch.add(capGeo, materials.stone, at(0, wh - 0.115, -0.18 + 0.44));
+  for (let col = 0; col <= cols; col++) batch.add(rib, materials.stone, at(W / 2 - col * pitch, bh + tiers * rp / 2, 0.165));
+  const protoFar = new T.Group(), batchFar = new Batch(protoFar);
+  for (const { geo, mat, items } of batch.groups.values()) for (const it of items) batchFar.add(geo, mat, it.matrix); // 먼 판: 벽 틀(뒤판 · 선반 · 받침 · 갓돌 · 기둥)은 같게
+  for (let r = 1; r <= tiers; r++) for (let col = 1; col <= cols; col++) {
+    const x = W / 2 - (col - 0.5) * pitch, y = bh + (r - 0.5) * rp, by = bh + (r - 1) * rp, id = `R${r}-C${String(col).padStart(2, '0')}`;
+    if (!blockout) batch.add(aperture, materials.stone, at(x, y, -0.095));
+    batch.add(nicheBack, materials.inside, at(x, y, 0.365), null, id); batchFar.add(nicheBack, materials.inside, at(x, y, 0.365), null, id);
+    if (!blockout) { batch.add(plaque, plaqueMat, at(x, by + 0.0259, -0.407), null, id); batch.add(strip, materials.led, at(x, by + 0.585, 0.12)); }
+  }
+  batch.finish(); batchFar.finish();
+  const bakeLights = [{ x: -1.65, y: 0.9, z: -1.35 }, { x: 1.65, y: 0.9, z: -1.35 }]; // 회랑 등불이 벽을 데우는 느낌(원본 좌표)
+  const m4 = new T.Matrix4(), nm = new T.Matrix3(), v = new T.Vector3(), nv = new T.Vector3();
+  const bays = CL.bays, bayMatrix = bays.map((b) => new T.Matrix4().makeRotationY(b.yaw).scale(new T.Vector3(k, k, k)).setPosition(b.x, b.y, b.z));
+  const bake = (protoRoot, tag) => { const groups = new Map(), meshes = [], picks = [];
+  for (const mesh of protoRoot.children) {
+    if (!mesh.isInstancedMesh) continue;
+    const material = mesh.material; if (!groups.has(material.uuid)) groups.set(material.uuid, { material, p: [], n: [], uv: [], warm: [], refs: [] });
+    const g = groups.get(material.uuid), geo = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry, pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, m4); nm.getNormalMatrix(m4); const ref = mesh.userData.slotIds?.[i] || null;
+      for (let j = 0; j < pos.count; j++) { v.fromBufferAttribute(pos, j).applyMatrix4(m4); nv.fromBufferAttribute(nor, j).applyNormalMatrix(nm); g.p.push(v.x, v.y, v.z); g.n.push(nv.x, nv.y, nv.z); g.uv.push(uv ? uv.getX(j) : 0, uv ? uv.getY(j) : 0); g.warm.push(lanternField(v.x, v.y, v.z, bakeLights, nv.x, nv.y, nv.z)); if (j % 3 === 0) g.refs.push(ref); }
+    }
+    if (geo !== mesh.geometry) geo.dispose(); mesh.dispose();
+  }
+  for (const g of groups.values()) {
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(g.p, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(g.n, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(g.uv, 2)); geo.setAttribute('bakedWarm', new T.Float32BufferAttribute(g.warm, 1));
+    bakedMaterial(g.material);
+    const mesh = new T.InstancedMesh(geo, g.material, bays.length); mesh.name = 'T1X 달빛 회랑 벽 묶음 ' + tag; bays.forEach((b, i) => mesh.setMatrixAt(i, bayMatrix[i]));
+    mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.userData.bayIndices = bays.map((b) => b.index); mesh.userData.slotRefs = g.refs;
+    mesh.userData.resolveSlot = (hit) => { const ref = g.refs[hit.faceIndex], b = bays[mesh.userData.bayIndices[hit.instanceId]]; return ref && b ? `T2-${b.code}-${ref}` : null; };
+    root.add(mesh); meshes.push(mesh); if (g.refs.some(Boolean)) picks.push(mesh);
+  }
+  return { meshes, picks }; };
+  const near = bake(proto, '가까이'), far = bake(protoFar, '멀리'), bayMeshes = near.meshes, bayPicks = [...near.picks, ...far.picks];
+  for (const g of disposeLater) g.dispose();
+
+  // ---------- 3) 기와지붕(구간마다) · 처마 등 · 쉼터 정자 · 대문
+  const tileMat = new T.MeshStandardMaterial({ color: 0x9aa3b5, map: tileTexture(), roughness: 0.72 }), ceilMat = new T.MeshStandardMaterial({ color: 0x8a6a50, map: plankTexture(), roughness: 0.85, emissive: 0x3a2618, emissiveIntensity: 0.35, side: T.DoubleSide });
+  const roofTop = bays[0].y + k * wh, eave = roofTop + 0.12, ridge = roofTop + 1.55;
+  const statics = new T.Group(); statics.name = 'T1X 지붕 · 정자 · 대문 · 등불 · 꽃'; root.add(statics);
+  const deco = new Batch(statics), ob = new T.Object3D(), place = (x, y, z, yaw = 0, s = [1, 1, 1]) => { ob.position.set(x, y, z); ob.rotation.set(0, yaw, 0); ob.scale.set(...s); ob.updateMatrix(); return ob.matrix.clone(); };
+  const r0 = CL.Rin - CL.back - 0.6, r1 = CL.Rout + CL.back + 0.6, roofSegs = [], ceilSegs = [], ceilY = roofTop + 0.06;
+  for (let s = 0; s < CL.spans.A.length; s++) {
+    const a0 = Math.min(CL.spans.A[s][0], CL.spans.B[s][0]) - 0.35 / CL.center, a1 = Math.max(CL.spans.A[s][1], CL.spans.B[s][1]) + 0.35 / CL.center;
+    roofSegs.push(gableRing(r0, r1, eave, ridge, a0, a1)); ceilSegs.push(gableRing(CL.Rin - 0.2, CL.Rout + 0.2, ceilY, ceilY, a0, a1)); // 통로 위 평천장(서까래 무늬)
+  }
+  const roofGeo = roofSegs.length ? mergeSimple(roofSegs) : null; roofSegs.forEach((g) => g.dispose());
+  if (roofGeo) { const roof = new T.Mesh(roofGeo, tileMat); roof.name = 'T1X 회랑 기와지붕'; roof.receiveShadow = true; statics.add(roof); }
+  const ceilGeo = ceilSegs.length ? mergeSimple(ceilSegs) : null; ceilSegs.forEach((g) => g.dispose());
+  if (ceilGeo) { const ceil = new T.Mesh(ceilGeo, ceilMat); ceil.name = 'T1X 회랑 천장'; statics.add(ceil); }
+  // 처마 등: 바깥 벽 묶음마다 통로 가운데에 하나
+  const glassBox = roundedBox(0.26, 0.34, 0.26, 0.01), capCone = new T.ConeGeometry(0.24, 0.16, 4), rod = new T.BoxGeometry(0.03, 1, 0.03);
+  for (const b of bays) if (b.side === 'B') { const x = Math.sin(b.theta) * CL.center, z = Math.cos(b.theta) * CL.center, y = roofTop - 1.1; deco.add(glassBox, materials.glass, place(x, y, z)); deco.add(capCone, materials.iron, place(x, y + 0.25, z, Math.PI / 4)); deco.add(rod, materials.iron, place(x, (y + 0.3 + ceilY) / 2, z, 0, [1, ceilY - y - 0.3, 1])); }
+  // 쉼터 정자: 기둥 넷 · 네모 지붕 · 의자 · 등
+  const post = new T.CylinderGeometry(0.13, 0.15, 1, 10), pyramid = new T.ConeGeometry(3.05, 1.5, 4, 1), knob = new T.SphereGeometry(0.16, 10, 8), seat = roundedBox(2.2, 0.1, 0.46, 0.02), leg = new T.BoxGeometry(0.12, 0.42, 0.36);
+  const postH = 4.4;
+  for (const pv of CL.pavilions) {
+    for (const u of [-1, 1]) for (const w of [-1, 1]) { const r = CL.center + u * 1.75, a = pv.a + w * 1.75 / CL.center; deco.add(post, materials.wood, place(Math.sin(a) * r, postH / 2 - 0.16, Math.cos(a) * r, 0, [1, postH, 1])); }
+    deco.add(pyramid, tileMat, place(pv.x, postH - 0.16 + 0.75, pv.z, pv.a + Math.PI / 4));
+    deco.add(knob, materials.brass, place(pv.x, postH - 0.16 + 1.55, pv.z));
+    const bx = Math.sin(pv.a) * (CL.center + 1.15), bz = Math.cos(pv.a) * (CL.center + 1.15); deco.add(seat, materials.wood, place(bx, 0.29, bz, pv.a)); for (const s of [-0.85, 0.85]) deco.add(leg, materials.stone, place(bx + Math.cos(pv.a) * s, 0.05, bz - Math.sin(pv.a) * s, pv.a));
+    deco.add(glassBox, materials.glass, place(pv.x, postH - 1.2, pv.z)); deco.add(capCone, materials.iron, place(pv.x, postH - 0.95, pv.z, Math.PI / 4));
+  }
+  // 대문: 돌기둥 둘 + 들보 + '달빛 회랑' 현판(안뜰 쪽을 봄)
+  const gatePosts = CL.posts.slice(-2), pillarH = roofTop + 0.76, pillar = meterBox(0.9, pillarH, 0.9), beamLen = Math.abs(gatePosts[1].x - gatePosts[0].x) + 1.6, beam = meterBox(beamLen, 0.55, 0.75);
+  for (const gp of gatePosts) deco.add(pillar, materials.stone, place(gp.x, pillarH / 2 - 0.16, gp.z));
+  const gz = (gatePosts[0].z + gatePosts[1].z) / 2; deco.add(beam, materials.stone, place(0, roofTop + 0.35, gz));
+  const gateSign = signCanvas(1024, 256, (x, w, h) => { x.fillStyle = '#1f2438'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d9b36a'; x.lineWidth = 12; x.strokeRect(10, 10, w - 20, h - 20); drawFittedCanvasText(x, tr('signCloister'), w / 2, h / 2, w - 120, { baseSize: 132, minSize: 54, weight: '800', color: '#ffd88f', align: 'center' }); });
+  redraws.push(gateSign.redraw);
+  const board = new T.Mesh(new T.PlaneGeometry(4.2, 1.05), new T.MeshBasicMaterial({ map: gateSign.tex, toneMapped: false })); board.position.set(0, roofTop + 1.25, gz - 0.42); board.rotation.y = Math.PI; statics.add(board);
+  const board2 = board.clone(); board2.position.z = gz + 0.42; board2.rotation.y = 0; statics.add(board2);
+  for (const gp of gatePosts) { const lx = gp.x * 0.86, lz = gp.z - 1.4; deco.add(roundedBox(0.42, 0.20, 0.42, 0.025), materials.stone, place(lx, -0.06, lz)); deco.add(glassBox, materials.glass, place(lx, 0.25, lz)); deco.add(capCone, materials.iron, place(lx, 0.5, lz, Math.PI / 4)); }
+
+  // ---------- 4) 새 정원: 바닥 돌판 · 벽 앞 등불 · 표지석 · 꽃(정원마다 다른 색)
+  // 바닥: 지금 길과 같은 돌판 무늬(8칸 = 5.44 m 반복)를 그림 한 장으로 구워 평평한 판에 입힘. 진짜 돌판으로 6천 m²를 깔면
+  // 꼭짓점 약 110만 개 · 53 MB(지금 길 전체가 33만 개 · 15.7 MB)라 폰에 무거움. 높이는 지금 길 윗면과 같은 .005, 옆면은 모래까지.
+  const floorMap = paverTexture(materials, stonePavers(0.68, c.paver?.jointWidth ?? 0.028, c.paver?.depth ?? 0.17));
+  const floorMat = new T.MeshStandardMaterial({ color: 0xc5b9a8, map: floorMap, bumpMap: floorMap, bumpScale: 0.008, roughness: 0.95 });
+  const floor = new T.Mesh(floorGeometry(P), floorMat); floor.name = 'T1X 돌판 바닥(정원 · 회랑 · 길)'; floor.receiveShadow = true; statics.add(floor);
+  const foot = roundedBox(0.42, 0.20, 0.42, 0.025);
+  for (const l of P.lamps) { deco.add(foot, materials.stone, place(l.x, -0.06 + 0.1, l.z)); deco.add(glassBox, materials.glass, place(l.x, 0.33, l.z)); deco.add(capCone, materials.iron, place(l.x, 0.58, l.z, Math.PI / 4)); }
+  const signPost = roundedBox(0.74, 0.74, 0.22), labelSprites = []; // 하늘 이름표는 app 의 labels 묶음에 넣음(위에서 보기 · 자리 찾기 때만 보임)
+  for (const s of P.signs) {
+    const sc = signCanvas(512, 256, (x, w, h) => { x.fillStyle = '#ede5d4'; x.fillRect(0, 0, w, h); x.strokeStyle = '#a8926a'; x.lineWidth = 10; x.strokeRect(8, 8, w - 16, h - 16); drawFittedCanvasText(x, tr('signGarden', String(s.num)), w / 2, h / 2, w - 64, { baseSize: 106, minSize: 46, weight: '800', color: '#1f1912', align: 'center' }); });
+    redraws.push(sc.redraw);
+    deco.add(signPost, materials.stone, place(s.x, 0.20, s.z, s.angle));
+    const text = new T.Mesh(new T.PlaneGeometry(0.65, 0.28), new T.MeshBasicMaterial({ map: sc.tex, toneMapped: false })); text.position.set(s.x - Math.sin(s.angle) * 0.12, 0.38, s.z - Math.cos(s.angle) * 0.12); text.rotation.y = s.angle + Math.PI; statics.add(text);
+    const g = P.gardens.find((q) => q.num === s.num), sp = new T.Sprite(new T.SpriteMaterial({ map: sc.tex, depthTest: false })); sp.position.set(g.x, 6.6, g.z); sp.scale.set(3.6, 1.8, 1); labelSprites.push(sp);
+  }
+  // 꽃 무더기: 잎 덩이 + 꽃 덩이(정원마다 다른 색)
+  const puff = new T.IcosahedronGeometry(1, 0), leafMat = new T.MeshStandardMaterial({ color: 0x4f6b45, roughness: 0.9, flatShading: true }), petalMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, flatShading: true });
+  let seed = 9127; const rnd = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+  const leaves = [], heads = [];
+  for (const f of P.flowers) {
+    const color = new T.Color(PALETTE[P.gardens.findIndex((g) => g.num === f.garden) % PALETTE.length]);
+    for (let i = 0; i < 3; i++) { const a = rnd() * 6.28, r = f.size * 0.35 * rnd(), s = f.size * (0.42 + rnd() * 0.15); leaves.push(place(f.x + Math.cos(a) * r, s * 0.45 - 0.12, f.z + Math.sin(a) * r, rnd() * 6, [s, s * 0.7, s])); }
+    for (let i = 0; i < 9; i++) { const a = rnd() * 6.28, r = f.size * 0.55 * Math.sqrt(rnd()), s = f.size * (0.12 + rnd() * 0.07); heads.push([place(f.x + Math.cos(a) * r, 0.22 + rnd() * 0.32 * f.size + 0.12, f.z + Math.sin(a) * r, rnd() * 6, [s, s, s]), color.clone().offsetHSL(0, 0, (rnd() - 0.5) * 0.08)]); }
+  }
+  const leafMesh = new T.InstancedMesh(puff, leafMat, leaves.length); leaves.forEach((mm, i) => leafMesh.setMatrixAt(i, mm));
+  const headMesh = new T.InstancedMesh(puff, petalMat, heads.length); heads.forEach(([mm, col], i) => { headMesh.setMatrixAt(i, mm); headMesh.setColorAt(i, col); });
+  for (const mm of [leafMesh, headMesh]) { mm.castShadow = false; mm.receiveShadow = true; mm.name = 'T1X 정원 꽃'; statics.add(mm); }
+  deco.finish();
+  for (const o of statics.children) if (o.isInstancedMesh && o !== leafMesh && o !== headMesh) { o.castShadow = false; o.userData.slotIds = undefined; }
+  window.addEventListener('petstarway-lang-change', () => { for (const fn of redraws) fn(); });
+
+  // ---------- 5) 누른 칸 표시(금빛 테두리, 5초) + '곧 열려요'
+  const hl = new T.Group(); hl.visible = false; hl.name = 'T1X 고른 칸'; root.add(hl);
+  { const gold = new T.MeshBasicMaterial({ color: 0xffcf7a, toneMapped: false }), bar = new T.PlaneGeometry(1, 1), Wf = 0.6, Hf = 0.54, b = 0.018, fz = -0.432;
+    for (const [w, h, x, y] of [[Wf + b, b, 0, Hf / 2], [Wf + b, b, 0, -Hf / 2], [b, Hf, -Wf / 2, 0], [b, Hf, Wf / 2, 0]]) { const m = new T.Mesh(bar, gold); m.scale.set(w, h, 1); m.rotation.y = Math.PI; m.position.set(x, y, fz); hl.add(m); }
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'), gr = x.createRadialGradient(64, 64, 20, 64, 64, 64); gr.addColorStop(0, 'rgba(255,214,140,0)'); gr.addColorStop(0.62, 'rgba(255,206,120,.32)'); gr.addColorStop(1, 'rgba(255,190,100,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+    const halo = new T.Mesh(new T.PlaneGeometry(0.92, 0.84), new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv), transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); halo.rotation.y = Math.PI; halo.position.set(0, 0, fz - 0.004); hl.add(halo); }
+  let hlTimer = 0;
+  const slotById = new Map();
+  for (const s of P.layout.slots) { s.t1x = true; slotById.set(s.id, s); }
+  for (const s of CL.slots) { s.t1x = true; slotById.set(s.id, s); }
+  const label = (s) => s.cloister ? `${tr('signCloister')} · ${s.seg}${s.side}-${bays[s.bay].n}-${s.row}-${s.col}` : `${tr('signGarden', String(s.num))} · ${s.wall}-${s.row}-${s.col}`;
+  function open(slot) {
+    hl.position.set(slot.x, slot.y, slot.z); hl.rotation.set(0, slot.yaw, 0); hl.scale.setScalar(k); hl.visible = true; clearTimeout(hlTimer); hlTimer = setTimeout(() => { hl.visible = false; }, 5000);
+    notify(tr('t1xSoon', label(slot)));
+    window.dispatchEvent(new CustomEvent('petstarway-t1x-seat', { detail: { id: slot.id } }));
+  }
+
+  // ---------- 6) 화면 밖 · 아주 먼 회랑 묶음 빼기(지금 정원과 같은 방식: 보이는 것만 앞에 모아 count 줄임)
+  const sphere = new T.Sphere(new T.Vector3(), 5.8), gSphere = new T.Sphere(new T.Vector3(), P.config.gardenEnvelopeRadius + 1); let lastKey = '';
+  const setList = (meshes, list, mats, key) => { for (const mesh of meshes) { list.forEach((i, n) => mesh.setMatrixAt(n, mats[i])); mesh.userData[key] = list; mesh.count = list.length; mesh.instanceMatrix.needsUpdate = true; mesh.boundingSphere = null; } }; // 경계구는 광선 검사 때 다시 계산(옛 경계구면 옮겨 간 칸이 안 눌림)
+  function update(frustum, force = false, cam = null) {
+    const bn = [], bf = [], gn = [], gf = [], d2 = (x, z) => cam ? (x - cam.x) ** 2 + (z - cam.z) ** 2 : 0;
+    for (const b of bays) { const d = d2(b.x, b.z); if (!force) { if (d > FAR2) continue; sphere.center.set(b.x, 2.4, b.z); if (!frustum.intersectsSphere(sphere)) continue; } (d < NEAR2 ? bn : bf).push(b.index); }
+    P.gardens.forEach((g, i) => { const d = d2(g.x, g.z); if (!force) { if (d > FAR2) return; gSphere.center.set(g.x, 2, g.z); if (!frustum.intersectsSphere(gSphere)) return; } (d < NEAR2 + 300 ? gn : gf).push(i); });
+    const key = bn + '|' + bf + '|' + gn + '|' + gf;
+    if (key !== lastKey) { setList(near.meshes, bn, bayMatrix, 'bayIndices'); setList(far.meshes, bf, bayMatrix, 'bayIndices'); setList(gm.meshes, gn, gMat, 'gardenIndices'); setList(gmFar.meshes, gf, gMat, 'gardenIndices'); lastKey = key; }
+    return gn.length + gf.length + bn.length + bf.length;
+  }
+
+  const isSolid = (o) => [materials.stone, materials.backStone].includes(o.material);
+  const fullCopy = (mesh) => { const out = new T.InstancedMesh(mesh.geometry, mesh.material, mesh.count), mm = new T.Matrix4(); for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, mm); out.setMatrixAt(i, mm); } out.name = mesh.name + ' (카메라 충돌용)'; return out; };
+  const solids = [...gm.meshes.filter((o) => isSolid(o) || o.material === materials.wood), ...bayMeshes.filter(isSolid)].map(fullCopy); // 만든 직후 = 전부 든 상태
+  // 회랑 칸 고르기: 광선이 처음 닿은 벽 묶음 조각(틀 · 선반 · 칸 속 무엇이든)의 묶음 안 위치로 칸을 정함.
+  // 통로(5 m)에서는 벽을 늘 비스듬히 보게 되어, 칸 안쪽 면만 보던 원래 방식은 옆 기둥에 가려 거의 안 눌림.
+  const bayAll = [...near.meshes, ...far.meshes], inv = new T.Matrix4(), lp = new T.Vector3();
+  const pickAt = (raycaster, blockers = []) => {
+    const hit = raycaster.intersectObjects(bayAll, false)[0]; if (!hit) return null;
+    if (blockers.some((o) => o && !bayAll.includes(o.object) && o.distance < hit.distance - 0.05)) return null; // 다른 것이 앞에 있음
+    const b = bays[hit.object.userData.bayIndices?.[hit.instanceId]]; if (!b) return null;
+    lp.copy(hit.point).applyMatrix4(inv.copy(bayMatrix[b.index]).invert());
+    if (lp.z > 0.5 || lp.y < bh - 0.05 || lp.y > bh + tiers * rp + 0.05) return null; // 벽 뒤쪽 · 받침 · 갓돌
+    const col = Math.min(cols, Math.max(1, Math.floor((W / 2 - lp.x) / pitch) + 1)), row = Math.min(tiers, Math.max(1, Math.floor((lp.y - bh) / rp) + 1));
+    return CL.slotById.get(`T2-${b.code}-R${row}-C${String(col).padStart(2, '0')}`) || null;
+  };
+  const where = (x, z) => { const w = P.where(x, z); return !w ? null : w.kind === 'garden' ? tr('signGarden', String(w.num)) : tr('signCloister'); };
+  const spot = (j) => { const g = P.gardens[j] || P.gardens[0], to = (lx, lz) => P.toW(g, lx, lz), p = to(0, -6.0), t = to(0, 6.0); return { x: p.x, z: p.z, look: { x: t.x, y: 2.2, z: t.z }, message: `✨ 정원 ${g.num}${[0, 3, 6].includes(g.num % 10) ? '으로' : '로'} 순간이동했어요!` }; }; // 지금 정원 순간이동 글과 같게 한국어(받침 따라 로/으로)
+  const cloisterSpot = () => { const a = (T1X.cloister.gate + 2.5) / CL.center, b = a + 10 / CL.center; return { x: Math.sin(a) * CL.center, z: Math.cos(a) * CL.center, look: { x: Math.sin(b) * CL.center, y: 1.6, z: Math.cos(b) * CL.center }, message: `✨ ${tr('signCloister')}으로 순간이동했어요!` }; };
+  window.__t1x = { P, counts: P.counts, bays: () => bayMeshes[0]?.count ?? 0, force: () => update(null, true) };
+  return {
+    root, labelSprites, plan: P, counts: P.counts, gardens: P.gardens, slotById, open, label, update, where, spot, cloisterSpot, pickAt,
+    picks: [...gm.picks, ...gmFar.picks, ...bayPicks],
+    occluders: [...gm.meshes, ...gmFar.meshes, ...near.meshes, ...far.meshes].filter(isSolid),
+    solids, // 카메라가 벽을 뚫지 않게: 화면 밖 빼기와 상관없이 늘 전부 든 복사본(장면에 안 넣음)
+    blocked: P.blocked, groundAt: P.groundAt,
+  };
+}
+
+// 여러 BufferGeometry(같은 속성: position · normal · uv, index 있음)를 하나로
+function mergeSimple(list) {
+  const P = [], N = [], U = [], I = []; let base = 0;
+  for (const g of list) { const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); U.push(u.getX(i), u.getY(i)); } for (const ix of g.index.array) I.push(ix + base); base += p.count; }
+  const out = new T.BufferGeometry(); out.setAttribute('position', new T.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); out.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); out.setIndex(I); return out;
+}
