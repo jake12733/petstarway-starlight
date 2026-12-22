@@ -1804,27 +1804,36 @@ export function mountStarlightAddons({
   // ===== '🌀 텔레포트': 테마별 주요 장소로 바로 이동 (2026-12-08 태현님 요청) =====
   // 실제 이동은 starlight-lighthouse-library.js 의 window.__slTeleport (다른 테마면 그 테마로 옮긴 뒤 이동)
   // (2026-12-12 대표 제안 3-2) '텔레포트' → '장소 이동'
+  // (2026-12-22 태현님 요청) 테마마다 있는 건물을 모두 바로 갈 수 있게: 지금 테마를 맨 위에 펼치고, 다른 테마는 제목 줄만(누르면 그 테마만 펼침)
   const teleportBtn = makeDockBtn('slTeleportBtn', '🌀 장소 이동');
   dockGrid.insertBefore(teleportBtn, mySeatsBtn.nextSibling);
   {
     const st = document.createElement('style');
     st.textContent = `
-    #slTeleport{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,94vw);max-height:82vh;overflow:auto;z-index:80;display:none;
-      background:linear-gradient(180deg,rgba(38,32,64,.97),rgba(26,24,48,.97));color:#f6ecff;border:1px solid rgba(255,214,170,.22);border-radius:20px;padding:18px;box-shadow:0 18px 50px rgba(20,10,40,.5);font-family:inherit}
+    #slTeleport{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,94vw);max-height:84vh;overflow:auto;overscroll-behavior:contain;z-index:80;display:none;
+      background:linear-gradient(180deg,rgba(38,32,64,.97),rgba(26,24,48,.97));color:#f6ecff;border:1px solid rgba(255,214,170,.22);border-radius:20px;padding:0 16px 8px;box-shadow:0 18px 50px rgba(20,10,40,.5);font-family:inherit}
     #slTeleport.is-on{display:block}
-    #slTeleport .tp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+    #slTeleport .tp-head{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;margin:0 -16px;padding:16px 16px 6px;background:rgb(38,32,64)}
     #slTeleport h2{margin:0;font-size:19px}
-    #slTeleport .tp-sub{margin:0 0 6px;font-size:12.5px;color:#d9c9ee}
-    #slTeleport h3{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font-size:13.5px;color:#ffd9a8}
-    #slTeleport .tp-here{font-size:11px;font-weight:700;color:#2b1a10;background:#f2bf72;border-radius:999px;padding:2px 8px}
+    #slTeleport .tp-sub{margin:0 0 8px;font-size:12.5px;color:#d9c9ee}
+    #slTeleport .tp-sec{border-top:1px solid rgba(255,255,255,.08)}
+    #slTeleport .tp-h{display:flex;align-items:center;gap:8px;width:100%;padding:11px 6px;background:none;color:#ffd9a8;font-size:14px;font-weight:700;text-align:left}
+    #slTeleport .tp-h::after{content:'';flex:none;width:7px;height:7px;margin:0 4px 3px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}
+    #slTeleport .tp-sec.is-open .tp-h::after{transform:rotate(-135deg);margin:3px 4px 0}
+    #slTeleport .tp-h:hover,#slTeleport .tp-h:focus-visible{background:rgba(255,255,255,.06);outline:none}
+    #slTeleport .tp-t{flex:1;min-width:0}
+    #slTeleport .tp-here{flex:none;font-size:11px;font-weight:700;color:#2b1a10;background:#f2bf72;border-radius:999px;padding:2px 8px}
+    #slTeleport .tp-n{flex:none;font-size:11.5px;font-weight:600;color:#d9c9ee;background:rgba(255,255,255,.1);border-radius:999px;padding:2px 8px}
+    #slTeleport .tp-list{display:none;padding:2px 0 12px}
+    #slTeleport .tp-sec.is-open .tp-list{display:block}
     #slTeleport button{font:inherit;cursor:pointer;border:0;border-radius:12px}
     #slTeleport .tp-close{background:rgba(255,255,255,.12);color:#fff;padding:6px 12px;font-size:12.5px}
-    #slTeleport .tp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-    #slTeleport .tp-grid.is-chips{grid-template-columns:repeat(5,minmax(0,1fr))}
-    #slTeleport .tp-spot{text-align:left;padding:10px 11px;font-size:13px;background:rgba(255,255,255,.07);color:#f6ecff;border:1px solid rgba(255,255,255,.1)}
-    #slTeleport .tp-spot.is-chip{text-align:center;padding:8px 4px;font-size:12px}
+    #slTeleport .tp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:7px}
+    #slTeleport .tp-grid.is-chips{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:7px}
+    #slTeleport .tp-spot{display:flex;align-items:center;min-height:44px;text-align:left;padding:9px 11px;font-size:13px;line-height:1.3;background:rgba(255,255,255,.07);color:#f6ecff;border:1px solid rgba(255,255,255,.1)}
+    #slTeleport .tp-spot.is-chip{justify-content:center;min-height:38px;text-align:center;padding:8px 4px;font-size:12px}
     #slTeleport .tp-spot:hover,#slTeleport .tp-spot:focus-visible{background:rgba(242,191,114,.2);border-color:rgba(242,191,114,.55);outline:none}
-    @media (max-width:420px){#slTeleport .tp-grid.is-chips{grid-template-columns:repeat(4,minmax(0,1fr))}}`;
+    @media (max-width:420px){#slTeleport{padding:0 12px 6px}#slTeleport .tp-head{margin:0 -12px;padding:14px 12px 6px}#slTeleport .tp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}`;
     document.head.appendChild(st);
   }
   const teleportPanel = document.createElement('div');
@@ -1834,23 +1843,30 @@ export function mountStarlightAddons({
   document.body.appendChild(teleportPanel);
   const tpEsc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const closeTeleport = () => teleportPanel.classList.remove('is-on');
+  let tpOpen = ''; // 펼친 테마 (창을 열 때마다 지금 테마)
+  const tpSync = () => { for (const sec of teleportPanel.querySelectorAll('.tp-sec')) { const on = sec.dataset.key === tpOpen; sec.classList.toggle('is-open', on); sec.querySelector('.tp-h').setAttribute('aria-expanded', String(on)); } };
   function openTeleport() {
-    const groups = window.__slTeleport?.groups?.() || [];
+    const all = window.__slTeleport?.groups?.() || [], here = all.find((g) => g.here) || all[0];
+    const groups = here ? [here, ...all.filter((g) => g !== here)] : all; // 지금 테마를 맨 위로
+    tpOpen = here ? here.key : '';
+    const btn = (s) => `<button type="button" class="tp-spot${s.chip ? ' is-chip' : ''}" data-tp="${tpEsc(s.id)}">${tpEsc(s.chip ? s.label.replace(/^\S+\s/, '') : s.label)}</button>`;
     const body = groups.length ? groups.map((g) => {
       const big = g.spots.filter((s) => !s.chip), chips = g.spots.filter((s) => s.chip);
-      const btn = (s) => `<button type="button" class="tp-spot${s.chip ? ' is-chip' : ''}" data-tp="${tpEsc(s.id)}">${tpEsc(s.chip ? s.label.replace(/^\S+\s/, '') : s.label)}</button>`;
-      return `<h3>${tpEsc(g.title)}${g.here ? '<span class="tp-here">지금 여기</span>' : ''}</h3>`
+      return `<section class="tp-sec" data-key="${tpEsc(g.key)}"><button type="button" class="tp-h" data-tp-open="${tpEsc(g.key)}"><span class="tp-t">${tpEsc(g.title)}</span>${g.here ? '<span class="tp-here">지금 여기</span>' : ''}<span class="tp-n">${g.spots.length}</span></button><div class="tp-list">`
         + (big.length ? `<div class="tp-grid">${big.map(btn).join('')}</div>` : '')
-        + (chips.length ? `<div class="tp-grid is-chips" style="margin-top:7px">${chips.map(btn).join('')}</div>` : '');
+        + (chips.length ? `<div class="tp-grid is-chips">${chips.map(btn).join('')}</div>` : '') + '</div></section>';
     }).join('') : '<p class="tp-sub">장소 이동을 준비하고 있어요. 잠시 후 다시 눌러 주세요.</p>';
     teleportPanel.innerHTML = `<div class="tp-head"><h2>🌀 장소 이동</h2><button type="button" class="tp-close" data-tp-close="1">닫기</button></div>
       <p class="tp-sub">가고 싶은 곳을 누르면 바로 순간이동해요. 다른 층이면 그 층으로 먼저 옮겨 드려요.</p>${body}`;
+    tpSync();
     closeSeats();
     teleportPanel.classList.add('is-on');
+    teleportPanel.scrollTop = 0;
   }
   teleportPanel.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tpClose) return closeTeleport();
+    if (b.dataset.tpOpen) { tpOpen = tpOpen === b.dataset.tpOpen ? '' : b.dataset.tpOpen; tpSync(); if (tpOpen) teleportPanel.scrollTop = b.parentElement.offsetTop - teleportPanel.querySelector('.tp-head').offsetHeight; return; } // 펼친 테마 제목을 맨 위(제목 줄 아래)로
     if (b.dataset.tp) { closeTeleport(); window.__slTeleport?.go?.(b.dataset.tp); }
   });
   teleportBtn.addEventListener('click', (e) => { e.stopPropagation(); if (teleportPanel.classList.contains('is-on')) closeTeleport(); else openTeleport(); });
