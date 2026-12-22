@@ -11,7 +11,8 @@
 // - 하늘 파노라마를 배경 큐브로 바꿀 때(scene.background) 면마다 만들던 깊이 버퍼 6장을 만들지 않음 (상자 하나만 그려서 쓰지 않음). ?pa=0 이면 끔
 // - 휴대폰: 하늘 사진에서 만드는 환경맵(PMREM) 큐브를 256 으로 (fromScene 기본과 같은 크기). ?pm=0 · ?pa=0 이면 끔
 // - 테마 whenReady 의 compileAsync 가 렌더 타깃용 셰이더(물 반사·미니맵·후처리·큐브 카메라)도 같이 병렬로 컴파일 (PC·폰, 2026-12-22). ?pa=0 이면 끔
-import { ImageLoader, ImageBitmapLoader, TextureLoader, Texture, DefaultLoadingManager, WebGLCubeRenderTarget, PMREMGenerator, WebGLRenderer, WebGLRenderTarget } from '../vendor/three.module.js';
+// - 그림자 지도용 공유 깊이 재질에 앞 물체 그림이 남아, 테마를 나가며 지운 그림이 다음 테마에서 다시 올라가 GPU 에 남던 것을 막음 (PC·폰, 2026-12-22). ?pa=0 이면 끔
+import { ImageLoader, ImageBitmapLoader, TextureLoader, Texture, DataTexture, Object3D, DefaultLoadingManager, WebGLCubeRenderTarget, PMREMGenerator, WebGLRenderer, WebGLRenderTarget } from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/jsm/loaders/DRACOLoader.js';
 
@@ -145,5 +146,17 @@ if (!OFF && !Object.getOwnPropertyDescriptor(WebGLRenderer.prototype, 'compileAs
       Object.defineProperty(this, 'compileAsync', { configurable: true, writable: true, value: warm });
     },
   });
+}
+// 그림자 지도(2026-12-22): three 는 렌더러가 끝까지 쓰는 깊이 재질 하나를 물체마다 돌려 쓰는데, 물체 재질에 그림(map·alphaMap)이 없으면 uniform 을 그대로 둬 앞 물체 그림이 남음.
+// 테마를 나가며 지운 그림이 다음 테마의 그림 없는 물체 그림자를 그릴 때 다시 올라가 GPU 에 남았음(중국→인도 1024 그림 5.3MB). 그림 없는 물체면 흰 1×1 로 바꿈(알파 1 이라 그림자 모양 그대로)
+if (!OFF && typeof Object3D.prototype.onBeforeShadow === 'function' && !Object3D.prototype.onBeforeShadow.__perfScrub) {
+  const orig = Object3D.prototype.onBeforeShadow, KEYS = ['map', 'alphaMap'], WHITE = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  WHITE.needsUpdate = true;
+  const f = function (renderer, object, camera, shadowCamera, geometry, depthMaterial) {
+    const u = depthMaterial && renderer.properties.get(depthMaterial).uniforms;
+    if (u) for (const k of KEYS) if (!depthMaterial[k] && u[k]?.value && u[k].value !== WHITE) u[k].value = WHITE;
+    return orig.apply(this, arguments);
+  };
+  f.__perfScrub = true; Object3D.prototype.onBeforeShadow = f;
 }
 globalThis.__perfAssets = { perfUrl, dr: DR_GLB.size, webp: Object.keys(WEBP).length, pm: Object.keys(PM).length, phone: PHONE, off: OFF, maxTex: PHONE && !OFF ? PHONE_MAX_TEX : 0, share: !OFF && typeof WeakRef === 'function' };
