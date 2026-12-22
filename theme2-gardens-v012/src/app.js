@@ -3,7 +3,7 @@ import {createPerfTuner} from './perf-tuner.js?v=20261211pf2';
 import {t as trText,drawFittedCanvasText,getLang,SUPPORTED_LANGUAGES} from './starlight-i18n.js?v=20261215bh1506';
 import {startupAsset} from './startup-assets.js';
 import {mountGardenHalls} from './garden-halls.js?v=20261222mh6'; // 2026-12-21 별빛 추모관 7곳 (정원 사이 금빛 대문 → 실내 1,440칸씩)
-import {createGardenExperiences,GARDEN_EXP_BLOCK,GARDEN_EXP_MAP} from './garden-exp.js?v=20261222s1';import {createThemeMinimap} from './theme-minimap.js?v=20261222i18n1';import {MEMORIAL_HALLS} from './memorial-halls-data.js?v=20261222mh6'; // 2026-12-22 정원 체험 3곳(반딧불 병 · 풍경 · 비눗방울) + 정원 미니맵
+import {createGardenExperiences,GARDEN_EXP_BLOCK,GARDEN_EXP_MAP} from './garden-exp.js?v=20261222s1';import {createThemeMinimap} from './theme-minimap.js?v=20261222mm1';import {MEMORIAL_HALLS} from './memorial-halls-data.js?v=20261222mh6'; // 2026-12-22 정원 체험 3곳(반딧불 병 · 풍경 · 비눗방울) + 정원 미니맵
 /* 2026-12-12 대표 제안 1-4: 미리보기(github.io) 주소는 검색엔진에 노출되지 않게 (본섭 petstarway.com 은 그대로) */if(/\.github\.io$/.test(location.hostname)&&!document.querySelector('meta[name="robots"]')){const rb=document.createElement('meta');rb.name='robots';rb.content='noindex,nofollow';document.head.append(rb);}
 const startupStage=detail=>window.dispatchEvent(new CustomEvent('petstarway-startup-stage',{detail}));
 import {readLaunchAccess,launchPeriodText} from './launch-access.js';
@@ -11,7 +11,7 @@ import {mountSurfaceProbe} from './surface-probe.js';
 import {seatArrivalMessage,seatBlockedMessage} from './owned-toy-controls.js';
 import {mountMyPage} from './my-page.js?v=20261222w1';
 import {mountStarlightAddons} from './starlight-addons.js?v=20261222cp1';
-import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261222ov1';
+import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261222int2';
 import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.js?v=20261215bh1506';
 import {PORTAL_POS} from './starlight-heaven-portal.js?v=20261215bh1506';
 import {WORLD_CHARACTER_SCALE} from './world-character-units.js';
