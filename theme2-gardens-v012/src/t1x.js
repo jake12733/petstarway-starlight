@@ -235,6 +235,12 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
   deco.add(meterBox(beamLen + 0.6, 0.16, 0.7), materials.wood, place(0, gEave - 0.08, gz));
   for (const s of [-1, 1]) deco.add(meterBox(beamLen + 1.2, 0.14, 0.08), materials.wood, place(0, gEave - 0.03, gz + s * 1.29));
   for (const s of [-1, 1]) deco.add(knob, materials.brass, place(s * (beamLen + 1.3) / 2, roofTop + 2.98, gz, 0, [1.3, 1.3, 1.3]));
+  // 돌 들보 위 ~ 지붕 밑 하늘이 뚫려 지붕이 떠 보이던 것(태현님 12-22 '붕 떠있는 느낌 없게'): 전체 길이 판벽으로 막고, 밑보 · 샛기둥 · 처마 밑 받침(공포)으로 면을 나눔
+  const wallH = gEave - 0.16 - gTop, wallY = gTop + wallH / 2;
+  deco.add(meterBox(beamLen - 0.3, wallH, 0.5), materials.stone, place(0, wallY, gz));
+  deco.add(meterBox(beamLen - 0.2, 0.14, 0.62), materials.wood, place(0, gTop + 0.07, gz));
+  for (let i = -2; i <= 2; i++) if (i) deco.add(meterBox(0.2, wallH, 0.58), materials.wood, place(i * gIn / 6, wallY, gz));
+  const nBr = Math.round((beamLen - 0.8) / 0.9); for (let i = 0; i <= nBr; i++) deco.add(meterBox(0.22, 0.2, 0.68), materials.wood, place(-(beamLen - 0.8) / 2 + i * (beamLen - 0.8) / nBr, gEave - 0.26, gz));
   const gateSign = signCanvas(1024, 256, (x, w, h) => { x.fillStyle = '#1f2438'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d9b36a'; x.lineWidth = 12; x.strokeRect(10, 10, w - 20, h - 20); drawFittedCanvasText(x, tr('signCloister'), w / 2, h / 2, w - 120, { baseSize: 132, minSize: 54, weight: '800', color: '#ffd88f', align: 'center' }); });
   redraws.push(gateSign.redraw);
   const board = new T.Mesh(new T.PlaneGeometry(4.2, 1.05), new T.MeshBasicMaterial({ map: gateSign.tex, toneMapped: false })); board.position.set(0, roofTop + 1.25, gz - 0.42); board.rotation.y = Math.PI; statics.add(board);
