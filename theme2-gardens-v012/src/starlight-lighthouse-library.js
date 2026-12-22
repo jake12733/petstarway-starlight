@@ -2342,18 +2342,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       if (!inOn || inSunsetHill()) { rideIn(); tpWait(() => inOn && !evBusy, () => setTimeout(run, 200), 70000); } else run();
     }
   }
-  // 텔레포트 목록은 테마당 4곳만 보여줌 (2026-12-09 태현님 요청)
-  const TP_PICK = {
-    t1: ['t1-entry', 't1-desk', 't1-shop', 't1-g1'],
-    t2: ['t2-entry', 't2-library', 't2-desk', 't2-shop'],
-    // (2026-12-12 대표 제안 3-2) 테마3은 별빛전 2층 · 3층도 바로 갈 수 있게
-    t3: ['t3-gate', 't3-desk', 't3-shop', 't3-ossuary', 't3-ossuary2', 't3-ossuary3'],
-    u4: ['u4-entry', 'u4-hall', 'u4-bay', 'u4-phall'],
-    c5: ['c5-entry', 'c5-desk', 'c5-shop', 'c5-ossuary'],
-    j6: ['j6-entry', 'j6-desk', 'j6-shop', 'j6-ossuary'],
-    s7: ['s7-entry', 's7-desk', 's7-shop', 's7-ossuary'],
-    i8: ['i8-entry', 'i8-desk', 'i8-shop', 'i8-ossuary'],
-  };
+  // 장소 이동 목록: 테마마다 있는 건물 · 장소를 모두 넘김 (2026-12-22 태현님 요청, 예전 '테마당 4곳만'(12-09) 대신). 창은 지금 테마만 펼쳐 보여 줌(starlight-addons.js)
+  // 이름에 숫자 4가 든 곳(정원 04 · 펜타곤 봉안당 4관)은 목록에서만 뺌: 보이는 글에 4 금기(12-22 대표 승인), 옆 장소에서 걸어서 감
   window.__slTeleport = {
     groups: () => {
       const hill = inSunsetHill(), pal = palaceOn && !hill, us = usaOn && !hill, cn = chinaOn && !hill, jp = japanOn && !hill, sgp = sgOn && !hill, inp = inOn && !hill;
@@ -2367,7 +2357,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         ...(T7_ON ? [{ key: 's7', title: '🌴 테마7 · 싱가포르 명소 정원', here: sgp, spots: SINGAPORE_SPOTS.map((s) => ({ id: 's7-' + s.id, label: s.label })) }] : []),
         ...(T8_ON ? [{ key: 'i8', title: '🪔 테마8 · 인도 명소 정원', here: inp, spots: INDIA_SPOTS.map((s) => ({ id: 'i8-' + s.id, label: s.label })) }] : []),
         { key: 't4', title: '🌅 노을 언덕', here: hill, spots: [{ id: 't4-hill', label: '🌅 노을 언덕 열기' }] },
-      ].map((g) => ({ ...g, spots: (TP_PICK[g.key] ? TP_PICK[g.key].map((id) => g.spots.find((s) => s.id === id)).filter(Boolean) : g.spots).map(({ id, label }) => ({ id, label, chip: false })) }));
+      ].map((g) => ({ ...g, spots: g.spots.filter((s) => !/4/.test(s.label)).map(({ id, label, chip }) => ({ id, label, chip: !!chip })) }));
     },
     go: tpGo,
   };
