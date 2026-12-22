@@ -10,6 +10,7 @@ const REG_KEY = 'petstarway_t4_seats_v1', PEND_KEY = 'petstarway.t4.testpay';
 // 테마4 펜타곤 봉안당(PT-관-열-단) · 테마3 별빛전(T3-H층벽구역-단-번) · 테마5 별빛 망루 봉안당(CN-벽-열-단) · 테마6 천수각 별빛 봉안당(JP-벽-열-단) · 테마7 유리 온실 별빛 봉안당(SG-벽-열-단, 2026-12-13) · 테마8 타지마할 별빛 봉안당(IN-벽-열-단, 2026-12-14 대표 승인)
 export const SEAT_RE = /^(PT-[1-4]-\d{2}-[1-5]|T3-H[1-3](?:N|W|E|IN|IS)[12]-\d-\d{1,2}|CN-[WNESI]-\d{2}-[1-5]|JP-[WNESI]-\d{2}-[1-5]|SG-[WNESI]-\d{2}-[1-5]|IN-[WNESI]-\d{2}-[1-5]|(?:T2|LH|T3|PT|CN|JP|SG|IN)-M0[1-7]-(?:0[1-9]|1[0-2])[AB]-(?:0[1-9]|10)-[1-6])$/; // 2026-12-21 별빛 추모관
 import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261222usd1'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
+import { openIntlCheckout } from './intl-checkout.js?v=20261222ic2';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 
 export function readUsaSeats() {
@@ -20,53 +21,18 @@ function addSeat(r) {
   try { localStorage.setItem(REG_KEY, JSON.stringify(a.slice(-200))); } catch {}
 }
 const seatLabel = (s) => (HALL_RE.test(s.id) ? hallSeatLabel(MEMORIAL_HALLS.PT, s.id) : `펜타곤 봉안당 ${s.hall}관 · ${s.wall === 'L' ? '왼쪽' : '오른쪽'} 벽 · ${s.col}열 ${s.row}단`);
-const isMobile = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 const rand = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
-function customerKey() {
-  const k = 'petstarway.t4.customerKey'; let v = '';
-  try { v = localStorage.getItem(k) || ''; } catch {}
-  if (!/^[A-Za-z0-9\-_=.@]{22,}$/.test(v)) { v = 'psw-' + crypto.randomUUID(); try { localStorage.setItem(k, v); } catch {} }
-  return v;
-}
-let sdkP = null;
-function sdk() {
-  if (window.TossPayments) return Promise.resolve(window.TossPayments);
-  return sdkP ||= new Promise((ok, no) => {
-    const s = document.createElement('script'); s.src = 'https://js.tosspayments.com/v2/standard';
-    s.onload = () => (window.TossPayments ? ok(window.TossPayments) : no(Error('결제 모듈을 불러오지 못했어요.')));
-    s.onerror = () => { sdkP = null; no(Error('결제 모듈을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')); };
-    document.head.append(s);
-  });
-}
 export async function liveMode() {
   if (!window.petstarwaySeats) return false;
   try { return (await import('./account-auth.js')).deployment?.mode === 'cognito'; } catch { return false; }
 }
 const cleanUrl = () => { const u = new URL(location.href); for (const k of ['t4pay', 'paymentKey', 'orderId', 'amount', 'paymentType', 'code', 'message']) u.searchParams.delete(k); return u; };
 
-// 프리뷰: 토스 테스트 키로 카드 결제창 (PC = 결제창 결과를 바로 받음, 모바일 = 결제 후 이 페이지로 돌아옴)
+// 프리뷰: 해외 PG 풍 시험 결제창(intl-checkout.js, USD 2.90, 실제 청구 없음). 2026-12-22 대표 지시로 토스 테스트 창 대신
 export async function payTest(seat, pet) {
-  const cfg = await fetch('preview-pay-config.json?r=' + Date.now()).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-  const ck = /^test_ck_[A-Za-z0-9]+$/.test(cfg?.clientKey || '') ? cfg.clientKey : null;
-  if (!ck) throw Error('결제 키가 아직 설정되지 않았어요. (preview-pay-config.json 의 토스 클라이언트 키)');
-  const Toss = await sdk();
-  const orderId = 'psw_t4_' + Date.now().toString(36) + '_' + rand(8), mobile = isMobile();
-  try { sessionStorage.setItem(PEND_KEY, JSON.stringify({ orderId, seat, name: pet, at: Date.now() })); } catch {}
-  // 패널 · 다른 화면 요소보다 토스 결제창이 위에 오도록
-  if (!document.getElementById('t4TossTop')) { const st = document.createElement('style'); st.id = 't4TossTop'; st.textContent = 'body > [id^="__tosspayments"]{z-index:2147483000!important;visibility:visible!important}'; document.head.append(st); }
-  let res;
-  try {
-    const req = { method: 'CARD', amount: { currency: 'KRW', value: AMOUNT }, orderId, orderName: ORDER_NAME };
-    if (mobile) { const ok = cleanUrl(), no = cleanUrl(); ok.searchParams.set('t4pay', 'success'); no.searchParams.set('t4pay', 'fail'); Object.assign(req, { windowTarget: 'self', successUrl: ok.href, failUrl: no.href }); }
-    res = await Toss(ck).payment({ customerKey: customerKey() }).requestPayment(req);
-  } catch (e) {
-    try { sessionStorage.removeItem(PEND_KEY); } catch {}
-    const code = e?.code || '';
-    throw Object.assign(Error(code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요.' : (e?.message || '결제를 완료하지 못했어요.')), { code });
-  }
-  if (mobile) return new Promise(() => {});
-  try { sessionStorage.removeItem(PEND_KEY); } catch {}
-  if (Number(res?.amount?.value ?? res?.amount) !== AMOUNT) throw Error('결제 금액이 맞지 않아 등록하지 않았어요.');
+  const orderId = 'psw_t4_' + Date.now().toString(36) + '_' + rand(8);
+  const res = await openIntlCheckout({ orderId });
+  if (res?.status !== 'DONE') throw Error('결제를 완료하지 못했어요.');
   addSeat({ seat, name: pet, at: Date.now(), orderId, test: true });
   return true;
 }

@@ -55,9 +55,9 @@ const notify = (m) => { const nar = innerWidth <= 760; let base = 0; for (const 
 const q = new URLSearchParams(location.search);
 const cn = createJapanCastle({ T, renderer, canvas: cv, notify, getZoom: () => zoom, getLook: () => ({ yaw, pitch }), setLook: (y, p) => { yaw = y; pitch = p; }, setWhere: (t) => { const w = document.getElementById('where'); if (w.textContent !== t) w.textContent = t; }, onFacility: (id) => (id === 'shop' ? notify(PV_SHOP[PV_LI] || PV_SHOP[0]) : openDesk()) });
 let desk = null, deskMod = null;
-const deskLoad = () => deskMod || (deskMod = import('./src/theme6-desk.js?v=20261222usd1'));
+const deskLoad = () => deskMod || (deskMod = import('./src/theme6-desk.js?v=20261222ic2'));
 function openDesk() { deskLoad().then((m) => { desk = desk || m.createJapanDesk({ japan: cn, notify }); desk.open(); }).catch((e) => notify((PV_DESK_ERR[PV_LI] || PV_DESK_ERR[0]) + (e?.message || e))); }
-if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20261222usd1').then((m) => m.finishUsaPay(notify));
+if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20261222ic2').then((m) => m.finishUsaPay(notify));
 cn.setActive(true);
 let ready = false;
 cn.whenReady((f) => { document.getElementById('where').textContent = PV_LOAD[PV_LI] + ' ' + Math.round(f * 100) + '%'; }).then(() => { ready = true; cn.setActive(false); cn.setActive(true); if (q.has('spot')) cn.goSpot(q.get('spot')); if (q.get('desk') === '1') openDesk(); if (q.has('x')) { cn.player.x = +q.get('x'); cn.player.z = +q.get('z'); cn.player.y = cn.surfaceAt(cn.player.x, cn.player.z); yaw = +(q.get('yaw') || 0); pitch = +(q.get('pitch') || 0); } });
