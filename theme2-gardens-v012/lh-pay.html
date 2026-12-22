@@ -64,6 +64,7 @@
   let tried = false;
   let liveP = null;
   const liveSite = () => liveP ||= (async () => { if (/(^|\.)petstarway\.com$/i.test(location.hostname)) return true; try { const c = await (await fetch('account-config.json', { cache: 'no-store' })).json(); return c?.mode === 'cognito'; } catch { return !/github\.io$|^localhost$|^127\./.test(location.hostname); } })();
+  liveSite().then((l) => { if (l) location.replace(base); });   // 본섭에서는 이 미리보기용 테스트 결제 화면을 보여 주지 않고 바로 숲으로 (126단계 점검 C절)
   async function open() {
     if (tried) { location.reload(); return; }            // 결제창을 닫은 뒤 다시 열 때는 새로 불러와 깨끗한 상태로
     // 본섭에서는 이 테스트 결제 페이지를 쓰지 않음: 서버 주문(토스 상점 키) 결제는 자리 등록 화면에서만 진행
