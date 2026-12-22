@@ -8068,7 +8068,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const env = cap(0, 1.0, -22), envs = new Map();
       for (const m of PONDS) { const at = m.userData.envAt; if (!at) continue; const k = at.join(','); if (!envs.has(k)) envs.set(k, cap(at[0], at[1], at[2])); }
       renderer.shadowMap.autoUpdate = au; for (const o of hid) o.visible = true;
-      pondMat.env = env; for (const m of PONDS) { const at = m.userData.envAt; m.envMap = at ? envs.get(at.join(',')) : env; m.needsUpdate = true; }
+      pondMat.env = env; const put = (on) => { for (const m of PONDS) { const at = m.userData.envAt; m.envMap = on ? (at ? envs.get(at.join(',')) : env) : null; m.needsUpdate = true; } };
+      put(true);
+      { // (2026-12-22 oNR2) 환경맵을 달면 물 셰이더가 새로 필요함: 화면용 · 렌더 타깃용을 병렬로 먼저 컴파일하고, 다 될 때까지(최대 20초) 예전 셰이더로 그리다가 바꿈(바꾼 첫 그림 때 멈춤 없게)
+        const pset = new Set(PONDS), pond = []; scene.traverse((o) => { if (o.isMesh && pset.has(o.material)) pond.push(o); });
+        if (pond.length && renderer.compileAsync?.perfSafe) { const ready = Promise.all(pond.map((o) => renderer.compileAsync(o, camera, scene))), on = () => { if (!disposed) put(true); }; put(false); Promise.race([ready, new Promise((r) => setTimeout(r, 20000))]).then(on, on); }
+      }
     } catch (e) { console.warn('[theme8] water env', e); }
   }
   // 수면 (y 높이의 평면) · 이름 = 가림 구멍 제외용
@@ -10805,7 +10810,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       }
       if (disposed) return;
       onProgress(0.93, { stage: 'compile' });
-      try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera), wait(8000)]); else renderer.compile(scene, camera); } catch (e) { console.warn('[theme8] compile', e); }
+      try { holePatchAll(); if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera), wait(8000)]); else renderer.compile(scene, camera); } catch (e) { console.warn('[theme8] compile', e); } // (2026-12-22 oNR2) 가림 구멍 패치를 컴파일 전에: 예전엔 첫 그림 때 표준 재질 셰이더를 다시 만들어 하나씩 동기 컴파일(폰 에뮬레이션 약 10초)
       renderer.shadowMap.needsUpdate = true;
       holdRender = false;
       for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
@@ -11494,8 +11499,9 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
   let holeZones = null, holeAmt = 0;
   const holeZoneList = () => { const a = []; for (const f of FLOORS) { if (!/^(ramp|arch)/.test(f.k)) continue; const dy = f.k[0] === 'r' ? Math.abs(f.y1 - f.y0) : (f.h || 0); if (dy < 0.8) continue; const m = 4.5; a.push([Math.min(f.x0, f.x1) - m, Math.max(f.x0, f.x1) + m, Math.min(f.z0, f.z1) - m, Math.max(f.z0, f.z1) + m]); } for (const b of LAY.holeExtra || []) a.push(b); return a; };
   const inHoleZone = (x, z) => { if (!holeZones) holeZones = holeZoneList(); for (const b of holeZones) if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) return true; return false; };
+  const holePatchAll = (root = scene) => root.traverse((o) => { if ((o.isMesh || o.isInstancedMesh) && o.material && o !== skyMesh && !/sky|water|sea|lagoon/i.test(o.name || '')) for (const m of [].concat(o.material)) patchHole(m); }); // whenReady 컴파일 전에도 부름
   function holeTick(hdt = 0.016) {
-    if ((holeScan++ % 120) === 0) scene.traverse((o) => { if ((o.isMesh || o.isInstancedMesh) && o.material && o !== skyMesh && !/sky|water|sea|lagoon/i.test(o.name || '')) for (const m of [].concat(o.material)) patchHole(m); });
+    if ((holeScan++ % 120) === 0) holePatchAll();
     const want = !ov && !SGT.ride && !seatCam && camInit && !keepBusy && !roomIn && camera.position.distanceTo(player) < 7 && camera.up.y > 0.5 && inHoleZone(player.x, player.z);
     holeAmt = want ? Math.min(1, holeAmt + hdt * 4) : (camInit && !ov && !roomIn ? Math.max(0, holeAmt - hdt * 4) : 0);
     holeU.uHoleOn.value = holeAmt;
@@ -11689,10 +11695,20 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
   }
   function seatList() { return NICHES.map((n) => ({ id: n.id, wall: n.wall, col: n.col, row: n.row, bay: n.bay, c: n.c })).concat(MH ? MH.seatList() : []); }
   // ---- (2026-12-21) 추모관 사이사이 체험 지점 (india-cows.js · india-puja.js). 첫 입장엔 만들지 않고 80m 안에 오면 만들고 실사 모델을 받음 ----
+  // (2026-12-22 oNR2) 늦게 만드는 체험 물체: 셰이더(화면용 · 물 반사 · 미니맵용)를 병렬로 컴파일하는 동안(최대 20초) 숨겼다가 보임. 로딩 뒤 첫 그림 때 하나씩 동기 컴파일하던 멈춤을 없앰
+  function warmLate(b0) {
+    const fresh = scene.children.filter((c) => !b0.has(c) && c.visible); if (!fresh.length || !renderer.compileAsync?.perfSafe) return; // perf-assets 감싸기 있을 때만 (미리보기 · ?pa=0 은 예전처럼 바로 보임)
+    holePatchAll(); // 가림 구멍 패치가 붙은 셰이더로 컴파일 (나중에 holeTick 이 붙이면 다시 컴파일됨)
+    for (const c of fresh) c.visible = false;
+    const show = () => { if (disposed) return; for (const c of fresh) c.visible = true; renderer.shadowMap.needsUpdate = true; };
+    Promise.race([Promise.all(fresh.map((c) => renderer.compileAsync(c, camera, scene))), new Promise((r) => setTimeout(r, 20000))]).then(show, show);
+  }
+  // (2026-12-22 oNR2) 받은 모델도 셰이더를 먼저 병렬로 컴파일하고 넘김(최대 20초): 뼈대 동물 첫 그림 때 동기 컴파일 멈춤(폰 에뮬레이션 사슴 약 4.6초)을 없앰
+  const warmGLTF = (g) => { const s = g && g.scene; if (!s || disposed || !renderer.compileAsync?.perfSafe) return g; holePatchAll(s); return Promise.race([renderer.compileAsync(s, camera, scene), new Promise((r) => setTimeout(r, 20000))]).then(() => g, () => g); };
   function load8(url) {
     return import('../vendor/jsm/loaders/DRACOLoader.js').then(({ DRACOLoader }) => {
       if (!EXPX.draco) { EXPX.draco = new DRACOLoader(); EXPX.draco.setDecoderPath(new URL('../vendor/jsm/libs/draco/gltf/', import.meta.url).href); EXPX.draco.setDecoderConfig({ type: 'wasm' }); EXPX.draco.setWorkerLimit(1); }
-      const ld = new GLTFLoader(); ld.setDRACOLoader(EXPX.draco); return new Promise((res, rej) => ld.load(url + '?v=20261221ex1', res, undefined, rej));
+      const ld = new GLTFLoader(); ld.setDRACOLoader(EXPX.draco); return new Promise((res, rej) => ld.load(url + '?v=20261221ex1', res, undefined, rej)).then(warmGLTF);
     });
   }
   function expxBuild() {
@@ -11704,10 +11720,10 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     TICKS.push((t, dt) => {
       if (MH?.inHall || roomIn) return;
       const near = (x, z, r) => (player.x - x) ** 2 + (player.z - z) ** 2 < r * r;
-      if (!EXPX.cows && near(EXPX.COWS.x, EXPX.COWS.z, 80)) { EXPX.cows = createCowHerd({ T, parent: scene, blocked: wb, surfaceAt: sf, notify, langIdx, center: { x: EXPX.COWS.x, z: EXPX.COWS.z }, radius: EXPX.COWS.r, count: 7, loadGLTF: glb, assetBase: assetBase + 'theme8/models/' }); pickables.push(...EXPX.cows.pickables); }
-      if (!EXPX.puja && near(P.x, P.z, 80)) { EXPX.puja = createPrayerSpace({ T, parent: scene, blocked: wb, surfaceAt: (x, z) => 0, notify, langIdx, x: P.x, z: P.z, ry: P.ry, loadGLTF: glb, assetBase: assetBase + 'theme8/models/' }); pickables.push(...EXPX.puja.pickables); }
+      if (!EXPX.cows && near(EXPX.COWS.x, EXPX.COWS.z, 80)) { const b0 = new Set(scene.children); EXPX.cows = createCowHerd({ T, parent: scene, blocked: wb, surfaceAt: sf, notify, langIdx, center: { x: EXPX.COWS.x, z: EXPX.COWS.z }, radius: EXPX.COWS.r, count: 7, loadGLTF: glb, assetBase: assetBase + 'theme8/models/' }); pickables.push(...EXPX.cows.pickables); warmLate(b0); }
+      if (!EXPX.puja && near(P.x, P.z, 80)) { const b0 = new Set(scene.children); EXPX.puja = createPrayerSpace({ T, parent: scene, blocked: wb, surfaceAt: (x, z) => 0, notify, langIdx, x: P.x, z: P.z, ry: P.ry, loadGLTF: glb, assetBase: assetBase + 'theme8/models/' }); pickables.push(...EXPX.puja.pickables); warmLate(b0); }
       if (lmT0 === null) lmT0 = t;
-      if (!EXPX.lm && t - lmT0 > 4 && IN_LM_MAP.some((m) => near(m.x, m.z, 80))) { try { EXPX.lm = createIndiaLandmarkExperiences({ T, parent: scene, surfaceAt: sf, notify, langIdx, player, onDone: lmExpDone }); pickables.push(...EXPX.lm.pickables); } catch (e) { console.warn('[theme8] landmarks', e); EXPX.lm = { update() {}, pickables: [], dispose() {} }; } } // (2026-12-22) 명소 체험: 들어온 지 4초 뒤, 80m 안에 오면 만듦
+      if (!EXPX.lm && t - lmT0 > 4 && IN_LM_MAP.some((m) => near(m.x, m.z, 80))) { const b0 = new Set(scene.children); try { EXPX.lm = createIndiaLandmarkExperiences({ T, parent: scene, surfaceAt: sf, notify, langIdx, player, onDone: lmExpDone }); pickables.push(...EXPX.lm.pickables); } catch (e) { console.warn('[theme8] landmarks', e); EXPX.lm = { update() {}, pickables: [], dispose() {} }; } warmLate(b0); } // (2026-12-22) 명소 체험: 들어온 지 4초 뒤, 80m 안에 오면 만듦
       EXPX.cows?.update(t, dt); EXPX.puja?.update(t, dt); EXPX.lm?.update(t, dt);
     });
   }

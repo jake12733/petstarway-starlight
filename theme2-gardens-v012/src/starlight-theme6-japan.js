@@ -4388,8 +4388,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       let jxT0 = null; // 입장 4초 뒤에 만듦(첫 화면을 늦추지 않게), 실사 모델은 그다음 받음
       TICKS.push((t, dt) => {
         if (MH?.inHall) return; if (jxT0 === null) jxT0 = t;
-        if (!JX && t - jxT0 > 4) { try { JX = createJapanExperiences({ T, parent: scene, blocked: (x, z) => blocked(x, z, surfaceAt(x, z)), surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, loadGLTF: /[?&]glb6=0\b/.test(location.search) ? null : loadJx, assetBase: assetBase + 'theme6/models/', player: () => player, refreshShadow: () => { renderer.shadowMap.needsUpdate = true; }, onDone: jxDone, spots: { bell: JXS.bell } }); pickables.push(...JX.pickables); } catch (e) { console.warn('[theme6] exp', e); JX = { update() {}, pickables: [], dispose() {} }; } }
-        if (!JSH && t - jxT0 > 4) { try { JSH = createJapanShoreExperience({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, onDone: (e) => setTimeout(() => jxDone(e), 3400) }); pickables.push(...JSH.pickables); } catch (e) { console.warn('[theme6] shore exp', e); JSH = { update() {}, pickables: [], dispose() {} }; } } // (2026-12-22) 조개 선반. 추모관 안내는 조개 안내를 다 읽은 뒤(6초)
+        if (!JX && t - jxT0 > 4) { const b0 = new Set(scene.children); try { JX = createJapanExperiences({ T, parent: scene, blocked: (x, z) => blocked(x, z, surfaceAt(x, z)), surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, loadGLTF: /[?&]glb6=0\b/.test(location.search) ? null : loadJx, assetBase: assetBase + 'theme6/models/', player: () => player, refreshShadow: () => { renderer.shadowMap.needsUpdate = true; }, onDone: jxDone, spots: { bell: JXS.bell } }); pickables.push(...JX.pickables); } catch (e) { console.warn('[theme6] exp', e); JX = { update() {}, pickables: [], dispose() {} }; } warmLate(b0); }
+        if (!JSH && t - jxT0 > 4) { const b0 = new Set(scene.children); try { JSH = createJapanShoreExperience({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, onDone: (e) => setTimeout(() => jxDone(e), 3400) }); pickables.push(...JSH.pickables); } catch (e) { console.warn('[theme6] shore exp', e); JSH = { update() {}, pickables: [], dispose() {} }; } warmLate(b0); } // (2026-12-22) 조개 선반. 추모관 안내는 조개 안내를 다 읽은 뒤(6초)
         JX?.update(t, dt); JSH?.update(t, dt);
       });
     }
@@ -5697,10 +5697,19 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     deskView(null); if (inRoom) exitRoom(true); if (keepFl && typeof keepSet === 'function') keepSet(0); if (MH?.inHall) MH.leave();
     hallJump({ x, z, yaw: ry }); notify(it.type === 'hall' ? (langIdx() ? `✨ In front of ${it.en} Starlight Memorial Hall. Walk through the golden gate.` : `🏮 ${it.ko} 기억의 정원이에요. 등불을 누르면 아이 자리를 볼 수 있어요.`) : `✨ ${it.label}`);
   }
+  // (2026-12-22 oNR2) 늦게 만드는 체험 물체: 셰이더(화면용 · 물 반사 · 미니맵용)를 병렬로 컴파일하는 동안(최대 20초) 숨겼다가 보임. 로딩 뒤 첫 그림 때 하나씩 동기 컴파일하던 멈춤을 없앰
+  function warmLate(b0) {
+    const fresh = scene.children.filter((c) => !b0.has(c) && c.visible); if (!fresh.length || !renderer.compileAsync?.perfSafe) return; // perf-assets 감싸기 있을 때만 (미리보기 · ?pa=0 은 예전처럼 바로 보임)
+    for (const c of fresh) c.visible = false;
+    const show = () => { if (disposed) return; for (const c of fresh) c.visible = true; renderer.shadowMap.needsUpdate = true; };
+    Promise.race([Promise.all(fresh.map((c) => renderer.compileAsync(c, camera, scene))), new Promise((r) => setTimeout(r, 20000))]).then(show, show);
+  }
+  // (2026-12-22 oNR2) 받은 모델도 셰이더를 먼저 병렬로 컴파일하고 넘김(최대 20초): 뼈대 동물 첫 그림 때 동기 컴파일 멈춤(폰 에뮬레이션 사슴 약 4.6초)을 없앰
+  const warmGLTF = (g) => { const s = g && g.scene; if (!s || disposed || !renderer.compileAsync?.perfSafe) return g; return Promise.race([renderer.compileAsync(s, camera, scene), new Promise((r) => setTimeout(r, 20000))]).then(() => g, () => g); };
   function loadJx(url) {
     return import('../vendor/jsm/loaders/DRACOLoader.js').then(({ DRACOLoader }) => {
       if (!jxDraco) { jxDraco = new DRACOLoader(); jxDraco.setDecoderPath(new URL('../vendor/jsm/libs/draco/gltf/', import.meta.url).href); jxDraco.setDecoderConfig({ type: 'wasm' }); jxDraco.setWorkerLimit(1); }
-      const ld = new GLTFLoader(); ld.setDRACOLoader(jxDraco); return new Promise((res, rej) => ld.load(url + '?v=20261221x1', res, undefined, rej));
+      const ld = new GLTFLoader(); ld.setDRACOLoader(jxDraco); return new Promise((res, rej) => ld.load(url + '?v=20261221x1', res, undefined, rej)).then(warmGLTF);
     });
   }
   // 체험을 마치면 가장 가까운 별빛 추모관 문을 알려 줌 (방문 → 추모 자리로 잇기)

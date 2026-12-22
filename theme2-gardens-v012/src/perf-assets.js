@@ -10,7 +10,8 @@
 // - 같은 테마(같은 LoadingManager)에서 같은 그림 주소를 TextureLoader 로 또 부르면 그림 데이터를 같이 써서, 설정이 같으면 GPU 텍스처를 하나만 올림 (화질 그대로, PC·폰 모두). ?pa=0 이면 끔
 // - 하늘 파노라마를 배경 큐브로 바꿀 때(scene.background) 면마다 만들던 깊이 버퍼 6장을 만들지 않음 (상자 하나만 그려서 쓰지 않음). ?pa=0 이면 끔
 // - 휴대폰: 하늘 사진에서 만드는 환경맵(PMREM) 큐브를 256 으로 (fromScene 기본과 같은 크기). ?pm=0 · ?pa=0 이면 끔
-import { ImageLoader, ImageBitmapLoader, TextureLoader, Texture, DefaultLoadingManager, WebGLCubeRenderTarget, PMREMGenerator } from '../vendor/three.module.js';
+// - 테마 whenReady 의 compileAsync 가 렌더 타깃용 셰이더(물 반사·미니맵·후처리·큐브 카메라)도 같이 병렬로 컴파일 (PC·폰, 2026-12-22). ?pa=0 이면 끔
+import { ImageLoader, ImageBitmapLoader, TextureLoader, Texture, DefaultLoadingManager, WebGLCubeRenderTarget, PMREMGenerator, WebGLRenderer, WebGLRenderTarget } from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/jsm/loaders/DRACOLoader.js';
 
@@ -124,5 +125,25 @@ const pmSize = PMREMGenerator.prototype._setSize;
 if (PHONE && !OFF && typeof pmSize === 'function' && !pmSize.__perfCap) {
   const f = function (s) { return pmSize.call(this, Math.min(s, 256)); };
   f.__perfCap = true; PMREMGenerator.prototype._setSize = f;
+}
+// 테마 들어갈 때 셰이더 멈춤(2026-12-22): 물 반사(Water.js)·미니맵 항공사진·후처리(궁궐 warmPost)·큐브 카메라는 렌더 타깃에 그려서 같은 재질도 셰이더가 따로 필요함(선형 출력·톤매핑 없음).
+// 테마 whenReady 의 compileAsync 는 화면용만 만들어서, 렌더 타깃용을 처음 그릴 때 하나씩 동기로 컴파일함(폰 에뮬레이션에서 테마마다 7~20초 멈춤).
+// compileAsync 를 부르면 렌더 타깃용도 같이 링크해 병렬로 컴파일하고 둘 다 끝나면 풀림. three 는 compileAsync 를 생성자에서 인스턴스에 다는 함수라 프로토타입 setter 로 그때 감쌈
+// 기다림은 재질 대신 셰이더 프로그램으로 셈: three 원래 것은 기다리는 사이 재질이 dispose 되면 'isReady' TypeError 로 멈추고 끝나지 않음(중국 체험 물체에서 봄). 지워진 프로그램은 빼고 셈
+if (!OFF && !Object.getOwnPropertyDescriptor(WebGLRenderer.prototype, 'compileAsync')) {
+  Object.defineProperty(WebGLRenderer.prototype, 'compileAsync', {
+    configurable: true,
+    set(orig) { // three 원래 compileAsync(orig)는 쓰지 않음
+      const r = this, warm = function (scene, camera, targetScene = null) {
+        const rt = new WebGLRenderTarget(4, 4), prev = r.getRenderTarget();
+        try { r.setRenderTarget(rt); r.compile(scene, camera, targetScene); } catch (e) { void e; } finally { r.setRenderTarget(prev); rt.dispose(); }
+        r.compile(scene, camera, targetScene);
+        let left = r.info.programs.filter((p) => p.isReady && !p.isReady());
+        return new Promise((ok) => { const chk = () => { const live = new Set(r.info.programs); left = left.filter((p) => live.has(p) && !p.isReady()); if (left.length) setTimeout(chk, 10); else ok(scene); }; chk(); });
+      };
+      warm.perfSafe = true; // 테마 쪽 warmLate · warmGLTF 는 이 표시가 있을 때만 미리 컴파일 (three 원래 것은 재질 dispose 때 TypeError)
+      Object.defineProperty(this, 'compileAsync', { configurable: true, writable: true, value: warm });
+    },
+  });
 }
 globalThis.__perfAssets = { perfUrl, dr: DR_GLB.size, webp: Object.keys(WEBP).length, pm: Object.keys(PM).length, phone: PHONE, off: OFF, maxTex: PHONE && !OFF ? PHONE_MAX_TEX : 0, share: !OFF && typeof WeakRef === 'function' };
