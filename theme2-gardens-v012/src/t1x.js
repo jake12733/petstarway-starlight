@@ -199,8 +199,10 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
   const ceilGeo = ceilSegs.length ? mergeSimple(ceilSegs) : null; ceilSegs.forEach((g) => g.dispose());
   if (ceilGeo) { const ceil = new T.Mesh(ceilGeo, ceilMat); ceil.name = 'T1X 회랑 천장'; statics.add(ceil); }
   // 처마 등: 바깥 벽 묶음마다 통로 가운데에 하나
-  const glassBox = roundedBox(0.26, 0.34, 0.26, 0.01), capCone = new T.ConeGeometry(0.24, 0.16, 4), rod = new T.BoxGeometry(0.03, 1, 0.03);
-  for (const b of bays) if (b.side === 'B') { const x = Math.sin(b.theta) * CL.center, z = Math.cos(b.theta) * CL.center, y = roofTop - 1.1; deco.add(glassBox, materials.glass, place(x, y, z)); deco.add(capCone, materials.iron, place(x, y + 0.25, z, Math.PI / 4)); deco.add(rod, materials.iron, place(x, (y + 0.3 + ceilY) / 2, z, 0, [1, ceilY - y - 0.3, 1])); }
+  const glassBox = roundedBox(0.235, 0.32, 0.235, 0.008), capCone = new T.ConeGeometry(0.23, 0.15, 4), rod = new T.BoxGeometry(0.03, 1, 0.03), ironBox = new T.BoxGeometry(1, 1, 1), lampFoot = roundedBox(0.42, 0.20, 0.42, 0.025);
+  // 등불 한 개: 기존 길 등불(landscape.js)과 같은 모양(유리 · 쇠기둥 넷 · 쇠 받침 · 네모 지붕). y = 쇠 받침 밑, ground 면 모래 높이(-0.16)부터 돌 받침
+  const lantern = (x, y, z, ground = false) => { if (ground) deco.add(lampFoot, materials.stone, place(x, (y - 0.16) / 2, z, 0, [1, (y + 0.16) / 0.2, 1])); deco.add(glassBox, materials.glass, place(x, y + 0.25, z)); deco.add(capCone, materials.iron, place(x, y + 0.49, z, Math.PI / 4)); for (const dx of [-0.14, 0.14]) for (const dz of [-0.14, 0.14]) deco.add(ironBox, materials.iron, place(x + dx, y + 0.25, z + dz, 0, [0.022, 0.38, 0.022])); deco.add(ironBox, materials.iron, place(x, y + 0.065, z, 0, [0.34, 0.07, 0.34])); };
+  for (const b of bays) if (b.side === 'B') { const x = Math.sin(b.theta) * CL.center, z = Math.cos(b.theta) * CL.center, y = roofTop - 1.1; lantern(x, y - 0.25, z); deco.add(rod, materials.iron, place(x, (y + 0.3 + ceilY) / 2, z, 0, [1, ceilY - y - 0.3, 1])); }
   // 쉼터 정자: 기둥 넷 · 네모 지붕 · 의자 · 등
   const post = new T.CylinderGeometry(0.13, 0.15, 1, 10), pyramid = new T.ConeGeometry(3.05, 1.5, 4, 1), knob = new T.SphereGeometry(0.16, 10, 8), seat = roundedBox(2.2, 0.1, 0.46, 0.02), leg = new T.BoxGeometry(0.12, 0.42, 0.36);
   const postH = 4.4, pvFoot = roundedBox(0.44, 0.2, 0.44, 0.03), lintel = meterBox(1, 0.24, 0.18);
@@ -209,7 +211,7 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
     deco.add(pyramid, tileMat, place(pv.x, postH - 0.16 + 0.75, pv.z, pv.a + Math.PI / 4));
     deco.add(knob, materials.brass, place(pv.x, postH - 0.16 + 1.55, pv.z));
     const bx = Math.sin(pv.a) * (CL.center + 1.15), bz = Math.cos(pv.a) * (CL.center + 1.15); deco.add(seat, materials.wood, place(bx, 0.29, bz, pv.a)); for (const s of [-0.85, 0.85]) deco.add(leg, materials.stone, place(bx + Math.cos(pv.a) * s, 0.05, bz - Math.sin(pv.a) * s, pv.a));
-    deco.add(glassBox, materials.glass, place(pv.x, postH - 1.2, pv.z)); deco.add(capCone, materials.iron, place(pv.x, postH - 0.95, pv.z, Math.PI / 4));
+    lantern(pv.x, postH - 1.45, pv.z);
     // 기둥 밑 주춧돌 · 기둥 머리를 잇는 들보(지붕이 떠 보이지 않게)
     const cn = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, w]) => { const r = CL.center + u * 1.75, a = pv.a + w * 1.75 / CL.center; return [Math.sin(a) * r, Math.cos(a) * r]; });
     cn.forEach(([x, z], i) => { const [x2, z2] = cn[(i + 1) % 4]; deco.add(pvFoot, materials.stone, place(x, 0.02, z)); deco.add(lintel, materials.wood, place((x + x2) / 2, postH - 0.34, (z + z2) / 2, Math.atan2(-(z2 - z), x2 - x), [Math.hypot(x2 - x, z2 - z) + 0.3, 1, 1])); });
@@ -230,7 +232,7 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
   redraws.push(gateSign.redraw);
   const board = new T.Mesh(new T.PlaneGeometry(4.2, 1.05), new T.MeshBasicMaterial({ map: gateSign.tex, toneMapped: false })); board.position.set(0, roofTop + 1.25, gz - 0.42); board.rotation.y = Math.PI; statics.add(board);
   const board2 = board.clone(); board2.position.z = gz + 0.42; board2.rotation.y = 0; statics.add(board2);
-  for (const gp of gatePosts) { const lx = gp.x * 0.86, lz = gp.z - 1.4; deco.add(roundedBox(0.42, 0.20, 0.42, 0.025), materials.stone, place(lx, -0.06, lz)); deco.add(glassBox, materials.glass, place(lx, 0.25, lz)); deco.add(capCone, materials.iron, place(lx, 0.5, lz, Math.PI / 4)); }
+  for (const gp of gatePosts) { const lx = gp.x * 0.86, lz = gp.z - 1.4; lantern(lx, 0.20, lz, true); }
 
   // ---------- 4) 새 정원: 바닥 돌판 · 벽 앞 등불 · 표지석 · 꽃(정원마다 다른 색)
   // 바닥: 지금 길과 같은 돌판 무늬(8칸 = 5.44 m 반복)를 그림 한 장으로 구워 평평한 판에 입힘. 진짜 돌판으로 6천 m²를 깔면
@@ -238,8 +240,7 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
   const floorMap = paverTexture(materials, stonePavers(0.68, c.paver?.jointWidth ?? 0.028, c.paver?.depth ?? 0.17));
   const floorMat = new T.MeshStandardMaterial({ color: 0xc5b9a8, map: floorMap, bumpMap: floorMap, bumpScale: 0.008, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); // 지금 입구 길 돌판과 겹치는 곳은 지금 길이 보이게
   const floor = new T.Mesh(floorGeometry(P), floorMat); floor.name = 'T1X 돌판 바닥(정원 · 회랑 · 길)'; floor.receiveShadow = true; statics.add(floor);
-  const foot = roundedBox(0.42, 0.20, 0.42, 0.025);
-  for (const l of P.lamps) { deco.add(foot, materials.stone, place(l.x, -0.06 + 0.1, l.z)); deco.add(glassBox, materials.glass, place(l.x, 0.33, l.z)); deco.add(capCone, materials.iron, place(l.x, 0.58, l.z, Math.PI / 4)); }
+  for (const l of P.lamps) lantern(l.x, 0.20, l.z, true);
   const signPost = roundedBox(0.74, 0.74, 0.22), labelSprites = []; // 하늘 이름표는 app 의 labels 묶음에 넣음(위에서 보기 · 자리 찾기 때만 보임)
   for (const s of P.signs) {
     const sc = signCanvas(512, 256, (x, w, h) => { x.fillStyle = '#ede5d4'; x.fillRect(0, 0, w, h); x.strokeStyle = '#a8926a'; x.lineWidth = 10; x.strokeRect(8, 8, w - 16, h - 16); drawFittedCanvasText(x, tr('signGarden', String(s.num)), w / 2, h / 2, w - 64, { baseSize: 106, minSize: 46, weight: '800', color: '#1f1912', align: 'center' }); });
