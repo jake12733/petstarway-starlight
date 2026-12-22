@@ -4,7 +4,7 @@
 import { HALL_RE, hallSeatLabel } from './memorial-halls.js?v=20261222mf1';
 import { createMemorialField } from './memorial-field.js?v=20261222nomf';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
-import { readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222ic1';
+import { readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222ic2';
 import { hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard } from './memorial-hall-desk.js?v=20261222usd1';
 
 // 등대(테마2 섬)도 같은 다리를 씀: prefix 'LH' · palette 'lighthouse' · deskId · quickId · 문구만 바꿔 부름 (2026-12-21)

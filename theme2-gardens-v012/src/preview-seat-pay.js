@@ -1,7 +1,7 @@
 // GitHub 프리뷰 전용: 테마1 자리 등록 전 시험 결제창을 띄우고, 결제가 끝나면 자리를 저장합니다. 본섭(cognito 모드)에서는 쓰이지 않습니다.
 // 2026-12-22 대표 지시: 국내(토스) 테스트 결제창 대신 해외 PG 풍 시험 결제창(intl-checkout.js, USD 2.90, 실제 청구 없음).
 // 예전 토스 모바일 결제에서 돌아오는 주소(?previewPay=)는 finishPreviewPay 가 그대로 처리.
-import { openIntlCheckout } from './intl-checkout.js?v=20261222ic1';
+import { openIntlCheckout } from './intl-checkout.js?v=20261222ic2';
 const AMOUNT = 2900; // 예전 토스 결제에서 돌아올 때 금액 확인용
 const DB_NAME = 'petstarway-preview-pay', STORE = 'drafts';
 
