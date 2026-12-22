@@ -121,6 +121,21 @@ export function planT1x(c) {
     const r = Math.hypot(x, z); if (r > Rin - 0.5 && r < Rout + 1) return { kind: 'cloister' };
     return null;
   }
+  // 모래 빈터 수국 화단(2026-12-22 태현님 '이런 부분도 허전해서 화단을 적당히'): 둘레 길 · 대문 길 · 정자 길 · 정원 앞 길 옆 1.3~2.6 m 모래에 7.5 m 간격.
+  // 정원 벽 뒤 모래(12-22 '벽 뒤 꽃은 빼고') · 입구 나무 둘레 · 정원 화단 4 m 안은 뺌. 1 m 격자, 한 번만 계산(memo).
+  { const gR = cfg.gardenRadius + 1.8, trees = [[-14.8, 45.8], [13, 41], [-17, 35], [13, 35]], gA = gl.gardens.map((g) => Math.atan2(g.x, g.z)), bed = [];
+    const adiff = (p, q) => Math.abs(wrap(p - q + Math.PI) - Math.PI);
+    for (let x = -Math.ceil(Rin); x <= Rin; x++) for (let z = -Math.ceil(Rin); z <= Rin; z++) {
+      const r = Math.hypot(x, z), th = Math.atan2(x, z); if (r < 40 || r > Rin - back - 1.4) continue;
+      const d = floorSdf(x, z), island = d > 5.5 && r < Rin - back - 4; if (!island && (d < 1.3 || d > 2.6)) continue; // 길 옆 · 넓은 모래 가운데(섬)
+      if (gl.gardens.some((g) => Math.hypot(x - g.x, z - g.z) < gR) || (r > 57 && gA.some((ga) => adiff(th, ga) < 0.24))) continue;
+      if (trees.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 3) || blocked(x, z)) continue;
+      bed.push([x, z, th, r, island]);
+    }
+    bed.sort((p, q) => (p[2] - q[2]) || (p[3] - q[3]));
+    const picked = []; for (const p of [...bed.filter((b) => !b[4]), ...bed.filter((b) => b[4])]) if (picked.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > (p[4] && q[4] ? 10 : p[4] ? 6.5 : 7.5)) && flowers.every((f) => Math.hypot(p[0] - f.x, p[1] - f.z) > 4)) picked.push(p);
+    picked.forEach(([x, z, , , island], i) => flowers.push({ garden: 0, sand: true, x, z, size: island ? 0.95 : i % 3 === 1 ? 0.8 : 0.65, yaw: i * 2.4 }));
+  }
   const out = { config: cfg, sourceConfig: src, layout: gl, gardens: gl.gardens, cloister, flowers, lampLocal, lamps, signs, toW, boundary, blocked, groundAt, floorAt, floorSdf, ringR, where, counts: { gardens: gl.slots.length, cloister: slots.length, total: gl.slots.length + slots.length } }; memo.set(c, out); return out;
 }
 
@@ -155,6 +170,8 @@ if (typeof process !== 'undefined' && process.argv?.includes('--selftest')) {
   let corridor = 0; for (let a = 0; a < 360; a += 0.5) { const t = rad(a); if (!p.blocked(Math.sin(t) * p.cloister.center, Math.cos(t) * p.cloister.center)) corridor++; } ok(corridor > 700, '회랑 통로가 끊김: ' + corridor);
   for (const pv of p.cloister.pavilions) { let pass = true; for (let r = 53; r < p.cloister.center; r += 0.25) if (p.blocked(Math.sin(pv.a) * r, Math.cos(pv.a) * r)) pass = false; ok(pass, '정자로 들어가는 길 막힘 ' + (pv.a * 180 / Math.PI).toFixed(1)); }
   const bySide = { A: 0, B: 0 }; for (const b of p.cloister.bays) bySide[b.side]++;
+  ok(p.flowers.filter((f) => f.sand).every((f) => !p.floorAt(f.x, f.z)), '모래 화단이 돌길 위');
+  console.log('모래 화단', p.flowers.filter((f) => f.sand).length);
   console.log(JSON.stringify({ old: old.slots.length, gardens: p.counts.gardens, cloister: p.counts.cloister, total: all.length, bays: bySide, Rin: +p.cloister.Rin.toFixed(2), Rout: +p.cloister.Rout.toFixed(2), boundary: +p.boundary.toFixed(2), pavilions: p.cloister.pavilions.map((v) => +(v.a * 180 / Math.PI).toFixed(1)), wallHeight: +p.config.wallHeight.toFixed(2), gardenRadius: p.config.gardenRadius }));
   if (fail.length) { console.log('실패:', fail.join(' / ')); process.exitCode = 1; } else console.log('시험 통과');
 }
