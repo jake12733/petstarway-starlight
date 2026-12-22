@@ -98,15 +98,24 @@ export function planT1x(c) {
     for (const p of signs) if ((x - p.x) ** 2 + (z - p.z) ** 2 < (0.52 + ar) ** 2) return true;
     return false;
   }
-  // 돌판 바닥: 새 정원 안 · 정원 앞 짧은 길 · 회랑 통로 · 입구 길(대문까지) · 정자로 가는 길. 높이 .005(지금 길과 같음), 그 밖은 null(원래 땅)
-  function floorAt(x, z) {
-    const r = Math.hypot(x, z); if (r < 35 || r > Rout) return false;
-    if (r > Rin + 0.1 && r < Rout - 0.1) return true;
-    if (Math.abs(x) < 1.8 && z > 43 && z < Rin + 0.5) return true;
-    for (const g of gl.gardens) { const dx = x - g.x, dz = z - g.z; if (dx * dx + dz * dz < (cfg.gardenRadius - 0.15) ** 2) return true; const cs = Math.cos(g.angle), sn = Math.sin(g.angle), lx = cs * dx - sn * dz, lz = sn * dx + cs * dz; if (Math.abs(lx) < 1.5 && lz < 0 && lz > -(cfg.gardenRadius + 6.5)) return true; }
-    if (r > 50) { const th = Math.atan2(x, z); for (const p of cloister.pavilions) { let d = th - p.a; d -= Math.round(d / TAU) * TAU; if (Math.abs(d) * r < 1.2) return true; } }
-    return false;
+  // 돌길(돌판 바닥) 모양 = 부드럽게 합친 거리장(안쪽이 음수). 지금 정원 뒤와 새 정원 앞 사이에 둘레 길(반지름 38.9, 폭 3m)을 두르고
+  // 입구 쪽(±20°)은 추억 공방과 입구 나무(landscape.js 의 (±13, 41))를 피해 바깥(45.8)으로 휘게 함. 둘레 길에서 새 정원 앞 길 · 정자 길 · 대문 길이 갈라지고, 지금 입구 길(z 36~44)과도 이어짐.
+  // 길끼리 만나는 곳은 smin 으로 둥글게(모래를 안 밟고 이어짐: 자체 시험에서 0.5m 격자로 확인).
+  const ringR = (th) => { const a = Math.abs(wrap(th + Math.PI) - Math.PI), t = Math.min(1, Math.max(0, (a - rad(20)) / rad(10))); return 38.9 + 6.9 * (1 - t * t * (3 - 2 * t)); };
+  const segD = (x, z, s) => { const vx = s[2] - s[0], vz = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * vx + (z - s[1]) * vz) / (vx * vx + vz * vz))); return Math.hypot(x - s[0] - vx * t, z - s[1] - vz * t) - s[4]; };
+  const smin = (a, b, k = 2.4) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
+  const polar = (a, r) => [Math.sin(a) * r, Math.cos(a) * r];
+  const spokes = [[0, 36, 0, 44, (c.mainPathWidth || 3.6) / 2], [0, ringR(0), 0, Rin + 0.4, 1.8]]; // 지금 입구 길(이어지는 모양만) · 대문 길
+  for (const p of cloister.pavilions) spokes.push([...polar(p.a, ringR(p.a)), ...polar(p.a, Rin + 0.4), 1.3]); // 정자 길
+  for (const g of gl.gardens) { const a = Math.atan2(g.x, g.z); spokes.push([...polar(a, ringR(a)), ...polar(a, Math.hypot(g.x, g.z) - cfg.gardenRadius + 2), 1.9]); } // 새 정원 앞 길
+  function floorSdf(x, z) {
+    const r = Math.hypot(x, z);
+    let d = smin(Math.abs(r - ringR(Math.atan2(x, z))) - 1.5, Math.abs(r - (Rin + Rout) / 2) - ((Rout - Rin) / 2 - 0.1)); // 둘레 길 · 회랑 통로
+    for (const sp of spokes) d = smin(d, segD(x, z, sp));
+    for (const g of gl.gardens) d = smin(d, Math.hypot(x - g.x, z - g.z) - (cfg.gardenRadius - 0.15));
+    return d;
   }
+  const floorAt = (x, z) => Math.hypot(x, z) > 35 && floorSdf(x, z) < 0;
   function groundAt(x, z) { return floorAt(x, z) ? 0.005 : null; }
   // 지금 있는 곳: 새 정원 번호 또는 회랑
   function where(x, z) {
@@ -114,7 +123,7 @@ export function planT1x(c) {
     const r = Math.hypot(x, z); if (r > Rin - 0.5 && r < Rout + 1) return { kind: 'cloister' };
     return null;
   }
-  const out = { config: cfg, sourceConfig: src, layout: gl, gardens: gl.gardens, cloister, flowers, lampLocal, lamps, signs, toW, boundary, blocked, groundAt, floorAt, where, counts: { gardens: gl.slots.length, cloister: slots.length, total: gl.slots.length + slots.length } }; memo.set(c, out); return out;
+  const out = { config: cfg, sourceConfig: src, layout: gl, gardens: gl.gardens, cloister, flowers, lampLocal, lamps, signs, toW, boundary, blocked, groundAt, floorAt, floorSdf, ringR, where, counts: { gardens: gl.slots.length, cloister: slots.length, total: gl.slots.length + slots.length } }; memo.set(c, out); return out;
 }
 
 // ---------- node 시험: 칸 수 · 번호 겹침 · 자리 겹침 · 입구 길
@@ -134,6 +143,15 @@ if (typeof process !== 'undefined' && process.argv?.includes('--selftest')) {
   ok(p.config.gardenDistance + env + 2 < p.cloister.Rin - p.cloister.back, '새 정원 뒤와 회랑 안쪽 벽 사이 2m 안 됨');
   for (const pv of p.cloister.pavilions) ok(p.gardens.every((g) => Math.hypot(g.x - Math.sin(pv.a) * 52, g.z - Math.cos(pv.a) * 52) > env + 1), '정자 길이 정원에 막힘');
   for (const b of [c.shop, c.desk]) ok(p.gardens.every((g) => Math.hypot(Math.max(0, Math.abs(g.x - b.x) - b.width / 2), Math.max(0, Math.abs(g.z - b.z) - b.depth / 2)) > env + 2), '공방 · 안내데스크와 겹침');
+  { // 돌길 이어짐: (0, 40)에서 0.5m 격자로 돌길만 밟아 새 정원 · 정자 · 대문 · 회랑 곳곳에 닿는지
+    const S = 0.5, B = Math.ceil(p.boundary) + 1, N = Math.round(2 * B / S) + 1, cell = (x, z) => Math.round((z + B) / S) * N + Math.round((x + B) / S), seen = new Uint8Array(N * N), q = [cell(0, 40)];
+    const walk = (i) => { const x = (i % N) * S - B, z = Math.floor(i / N) * S - B; return p.floorAt(x, z); };
+    seen[q[0]] = 1; while (q.length) { const i = q.pop(); for (const j of [i - 1, i + 1, i - N, i + N]) if (j >= 0 && j < N * N && !seen[j] && walk(j)) { seen[j] = 1; q.push(j); } }
+    const goals = [...p.gardens.map((g) => [g.x, g.z, '정원 ' + g.num]), ...p.cloister.pavilions.map((v) => [v.x, v.z, '정자']), [0, (p.cloister.Rin + p.cloister.Rout) / 2, '대문'], ...Array.from({ length: 12 }, (_, i) => [Math.sin(i * Math.PI / 6) * 70, Math.cos(i * Math.PI / 6) * 70, '회랑 ' + i * 30 + '°'])];
+    for (const [x, z, n] of goals) ok(seen[cell(x, z)], '돌길로 못 감: ' + n);
+    ok(!p.floorAt(-8, 36) && !p.floorAt(-12, 38) && !p.floorAt(-4, 39), '둘레 길이 추억 공방에 걸침');
+    for (const [x, z] of [[-13, 41], [13, 41], [-15.2, 35], [13, 35]]) ok(p.floorSdf(x, z) > 0.8, `둘레 길이 입구 나무(${x}, ${z})에 걸침`); // landscape.js makeForest 입구 나무
+  }
   ok(c.worldBoundary >= p.boundary - 0.1 && c.forestRadius > p.boundary + 3, '설정 경계/숲 반지름이 회랑과 안 맞음: ' + c.worldBoundary + ' / ' + c.forestRadius);
   let entry = true; for (let z = 37; z < p.cloister.Rin + 2; z += 0.25) if (p.blocked(0, z)) entry = false; ok(entry, '입구에서 회랑 대문까지 길 막힘');
   let corridor = 0; for (let a = 0; a < 360; a += 0.5) { const t = rad(a); if (!p.blocked(Math.sin(t) * p.cloister.center, Math.cos(t) * p.cloister.center)) corridor++; } ok(corridor > 700, '회랑 통로가 끊김: ' + corridor);

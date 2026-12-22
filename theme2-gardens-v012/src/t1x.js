@@ -2,13 +2,13 @@
 // 새 정원 10곳 = 지금 정원 공장 그대로(벽 5면 × 12칸 × 6줄), 달빛 회랑 = 벽 한 묶음(10칸 × 6줄)을 한 번 구워 90번 찍음 + 기와지붕 · 쉼터 정자 5곳 · 대문.
 // 새 칸은 서버 자리 목록에 아직 없어서 누르면 '곧 열려요'만 보여 줌(등록 · 결제 흐름에 안 들어감). 그림자 안 드리움, 화면 밖 · 아주 먼 묶음은 안 그림.
 import * as T from '../vendor/three.module.js';
-import {createGardenFactory,instanceGardens} from './garden.js?v=20261222tx1';
+import {createGardenFactory,instanceGardens} from './garden.js?v=20261222tx2';
 import {gardenMatrix} from './world-scale.js';
 import {bakedMaterial,lanternField} from './lantern-bake.js';
 import {neutralInterior} from './bouquet.js';
 import {Batch,roundedBox} from './materials.js';
 import {t as tr,registerI18n,drawFittedCanvasText} from './starlight-i18n.js?v=20261215bh1506';
-import {planT1x,T1X} from './t1x-plan.js?v=20261222tx1';
+import {planT1x,T1X} from './t1x-plan.js?v=20261222tx2';
 import {stonePavers} from './pavers.js';
 
 // 한국어 '로/으로': 끝 글자 받침(ㄹ은 '로'), 숫자는 읽는 소리(0·3·6 은 '으로')
@@ -78,29 +78,34 @@ function paverTexture(materials, pv) {
   pv.meshes.forEach((g) => g.dispose());
   const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.flipY = false; t.anisotropy = 8; return t;
 }
-// 바닥 판: P.floorAt 과 같은 자리(정원 원 · 정원 앞 길 · 입구 길 · 정자 길 · 회랑 고리). 윗면 .005, 옆면은 모래(-.165)까지. 무늬 좌표는 세계 좌표라 판끼리 이어짐
-function floorGeometry(P, y0 = 0.005, y1 = -0.165, PER = 8 * 0.68) {
-  const pos = [], nor = [], uv = [], ix = [], up = [0, 1, 0], TAU2 = Math.PI * 2;
-  const vert = (x, y, z, n, u, v) => { pos.push(x, y, z); nor.push(n[0], n[1], n[2]); uv.push(u, v); return pos.length / 3 - 1; };
-  const tri = (a, b, c, n) => { const A = pos.slice(a * 3, a * 3 + 3), B = pos.slice(b * 3, b * 3 + 3), C = pos.slice(c * 3, c * 3 + 3), u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], d = (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2]; if (d < 0) ix.push(a, c, b); else ix.push(a, b, c); };
-  const topV = (x, z) => vert(x, y0, z, up, x / PER, z / PER);
-  const side = (a, b, o) => { const n = [o[0], 0, o[1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) / PER, H = (y0 - y1) / PER, i0 = vert(a[0], y0, a[1], n, 0, 0), i1 = vert(b[0], y0, b[1], n, L, 0), i2 = vert(b[0], y1, b[1], n, L, H), i3 = vert(a[0], y1, a[1], n, 0, H); tri(i0, i1, i2, n); tri(i0, i2, i3, n); };
-  const slab = (pts) => {
-    const cx = pts.reduce((t, p) => t + p[0], 0) / pts.length, cz = pts.reduce((t, p) => t + p[1], 0) / pts.length, c = topV(cx, cz), ids = pts.map(([x, z]) => topV(x, z));
-    pts.forEach((a, i) => { const j = (i + 1) % pts.length, b = pts[j]; tri(c, ids[i], ids[j], up); let ox = b[1] - a[1], oz = a[0] - b[0]; const L = Math.hypot(ox, oz) || 1; ox /= L; oz /= L; if (ox * ((a[0] + b[0]) / 2 - cx) + oz * ((a[1] + b[1]) / 2 - cz) < 0) { ox = -ox; oz = -oz; } side(a, b, [ox, oz]); });
-  };
-  const rect = (u0, v0, u1, v1, frame) => slab([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => frame(u, v)));
-  const Rg = P.config.gardenRadius, R = Rg - 0.15, CLp = P.cloister;
-  for (const g of P.gardens) {
-    slab(Array.from({ length: 64 }, (_, i) => [g.x + Math.sin(i / 64 * TAU2) * R, g.z + Math.cos(i / 64 * TAU2) * R]));
-    rect(-1.5, -(Rg + 6.5), 1.5, -(Rg - 1.5), (u, v) => { const w = P.toW(g, u, v); return [w.x, w.z]; });
-  }
-  rect(-1.8, 43, 1.8, CLp.Rin + 0.5, (u, v) => [u, v]);
-  for (const p of CLp.pavilions) rect(-1.2, 50, 1.2, CLp.Rin + 0.5, (u, v) => [Math.sin(p.a) * v + Math.cos(p.a) * u, Math.cos(p.a) * v - Math.sin(p.a) * u]);
-  const Ri = CLp.Rin + 0.1, Ro = CLp.Rout - 0.1, n = 360, at = (r, a) => [Math.sin(a) * r, Math.cos(a) * r];
-  for (let i = 0; i < n; i++) {
-    const b0 = i / n * TAU2, b1 = (i + 1) / n * TAU2, bm = (b0 + b1) / 2, A = at(Ri, b0), B = at(Ro, b0), C = at(Ro, b1), D = at(Ri, b1), ia = topV(...A), ib = topV(...B), ic = topV(...C), id = topV(...D);
-    tri(ia, ib, ic, up); tri(ia, ic, id, up); side(B, C, [Math.sin(bm), Math.cos(bm)]); side(D, A, [-Math.sin(bm), -Math.cos(bm)]);
+// 바닥 판: P.floorSdf(돌길 모양) 를 0.7m 격자에서 잘라 만든 판(등고선 자르기). 윗면 .005, 가장자리 옆면은 모래(-.165)까지.
+// 무늬 좌표는 세계 좌표라 길 · 정원 · 회랑이 한 판으로 이어짐. 격자 꼭짓점은 이웃 칸과 함께 씀.
+function floorGeometry(P, y0 = 0.005, y1 = -0.165, PER = 8 * 0.68, S = 0.7) {
+  const pos = [], nor = [], uv = [], ix = [];
+  const vert = (x, y, z, nx, nz, u, v) => { pos.push(x, y, z); nor.push(nx, nx || nz ? 0 : 1, nz); uv.push(u, v); return pos.length / 3 - 1; };
+  const B = Math.ceil(P.boundary) + 1, N = Math.ceil(2 * B / S), W = N + 1, at = (i) => -B + i * S, val = new Float32Array(W * W), shared = new Int32Array(W * W).fill(-1);
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const x = at(i), z = at(j), r = Math.hypot(x, z); val[j * W + i] = r < 35 || r > P.boundary + 1 ? 1 : P.floorSdf(x, z); }
+  const corner = (k) => shared[k] >= 0 ? shared[k] : (shared[k] = vert(at(k % W), y0, at(Math.floor(k / W)), 0, 0, at(k % W) / PER, at(Math.floor(k / W)) / PER));
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const ks = [j * W + i, j * W + i + 1, (j + 1) * W + i + 1, (j + 1) * W + i], vs = ks.map((k) => val[k]);
+    if (vs.every((v) => v >= 0)) continue;
+    const poly = []; // [x, z, 정점, 자른 점인지]
+    for (let n = 0; n < 4; n++) {
+      const k = ks[n], k2 = ks[(n + 1) % 4], v = vs[n], v2 = vs[(n + 1) % 4], x = at(k % W), z = at(Math.floor(k / W));
+      if (v < 0) poly.push([x, z, corner(k), false]);
+      if ((v < 0) !== (v2 < 0)) { const t = v / (v - v2), px = x + (at(k2 % W) - x) * t, pz = z + (at(Math.floor(k2 / W)) - z) * t; poly.push([px, pz, vert(px, y0, pz, 0, 0, px / PER, pz / PER), true]); }
+    }
+    // 윗면: 칸 안 볼록 다각형을 부채꼴로(위에서 보아 시계 반대 방향이 되게 감는 방향 맞춤)
+    const cx = poly.reduce((t, p) => t + p[0], 0) / poly.length, cz = poly.reduce((t, p) => t + p[1], 0) / poly.length;
+    for (let n = 1; n + 1 < poly.length; n++) { const a = poly[0], b = poly[n], c = poly[n + 1], up = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (up < 0) ix.push(a[2], b[2], c[2]); else ix.push(a[2], c[2], b[2]); }
+    // 옆면: 연속한 두 자른 점 사이(길 가장자리)
+    for (let n = 0; n < poly.length; n++) {
+      const a = poly[n], b = poly[(n + 1) % poly.length]; if (!a[3] || !b[3]) continue;
+      let ox = b[1] - a[1], oz = a[0] - b[0]; const L = Math.hypot(ox, oz) || 1; ox /= L; oz /= L; if (ox * ((a[0] + b[0]) / 2 - cx) + oz * ((a[1] + b[1]) / 2 - cz) < 0) { ox = -ox; oz = -oz; }
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]) / PER, H = (y0 - y1) / PER, i0 = vert(a[0], y0, a[1], ox, oz, 0, 0), i1 = vert(b[0], y0, b[1], ox, oz, len, 0), i2 = vert(b[0], y1, b[1], ox, oz, len, H), i3 = vert(a[0], y1, a[1], ox, oz, 0, H);
+      const cr = (b[0] - a[0]) * oz - (b[1] - a[1]) * ox; // 바깥 보는 면이 앞면이 되게(cr<0 이면 i0→i1→i2 가 바깥)
+      if (cr < 0) ix.push(i0, i1, i2, i0, i2, i3); else ix.push(i0, i2, i1, i0, i3, i2);
+    }
   }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeBoundingSphere(); return g;
 }
@@ -161,6 +166,7 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
   }
   for (const g of groups.values()) {
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(g.p, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(g.n, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(g.uv, 2)); geo.setAttribute('bakedWarm', new T.Float32BufferAttribute(g.warm, 1));
+    g.p = g.n = g.uv = g.warm = null; // 다 구웠으니 큰 배열은 놓아 줌(resolveSlot 이 g 를 붙잡고 있어 JS 힙이 커졌음)
     bakedMaterial(g.material);
     const mesh = new T.InstancedMesh(geo, g.material, bays.length); mesh.name = 'T1X 달빛 회랑 벽 묶음 ' + tag; bays.forEach((b, i) => mesh.setMatrixAt(i, bayMatrix[i]));
     mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.userData.bayIndices = bays.map((b) => b.index); mesh.userData.slotRefs = g.refs;
@@ -212,7 +218,7 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
   // 바닥: 지금 길과 같은 돌판 무늬(8칸 = 5.44 m 반복)를 그림 한 장으로 구워 평평한 판에 입힘. 진짜 돌판으로 6천 m²를 깔면
   // 꼭짓점 약 110만 개 · 53 MB(지금 길 전체가 33만 개 · 15.7 MB)라 폰에 무거움. 높이는 지금 길 윗면과 같은 .005, 옆면은 모래까지.
   const floorMap = paverTexture(materials, stonePavers(0.68, c.paver?.jointWidth ?? 0.028, c.paver?.depth ?? 0.17));
-  const floorMat = new T.MeshStandardMaterial({ color: 0xc5b9a8, map: floorMap, bumpMap: floorMap, bumpScale: 0.008, roughness: 0.95 });
+  const floorMat = new T.MeshStandardMaterial({ color: 0xc5b9a8, map: floorMap, bumpMap: floorMap, bumpScale: 0.008, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); // 지금 입구 길 돌판과 겹치는 곳은 지금 길이 보이게
   const floor = new T.Mesh(floorGeometry(P), floorMat); floor.name = 'T1X 돌판 바닥(정원 · 회랑 · 길)'; floor.receiveShadow = true; statics.add(floor);
   const foot = roundedBox(0.42, 0.20, 0.42, 0.025);
   for (const l of P.lamps) { deco.add(foot, materials.stone, place(l.x, -0.06 + 0.1, l.z)); deco.add(glassBox, materials.glass, place(l.x, 0.33, l.z)); deco.add(capCone, materials.iron, place(l.x, 0.58, l.z, Math.PI / 4)); }
