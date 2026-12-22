@@ -9,6 +9,7 @@ import { createThemeMinimap } from './theme-minimap.js?v=20261222mm1'; // (2026-
 import { createPalaceExperiences, PALACE_EXP_MAP, palaceExpBoxes } from './palace-exp.js?v=20261222s1'; // (2026-12-22) 추모관 사이사이 체험: 연꽃등 띄우기 · 까치밥 · 33번 종
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
+import { placeProps } from './real-props.js?v=20261222rp1'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
 
 // Tripo AI로 만든 3D 모델 (assets/theme3/models/<이름>-v1.glb). fit = 자리에 맞출 크기(m), rot = 모델 앞면 보정(라디안)
 export const PALACE_MODELS = {
@@ -1538,7 +1539,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     // (2026-12-12 대표 제안 4-5) 흰 얼룩 = 밝은 회색 길에 생기던 반사광 → 반사 없는(거친) 붉은 추모 카펫 + 금색 테로 바꿈
     { const runT = canvasTex(128, 512, (g, w, h) => { g.fillStyle = '#7d2b22'; g.fillRect(0, 0, w, h); g.fillStyle = '#c9a04a'; g.fillRect(8, 0, 6, h); g.fillRect(w - 14, 0, 6, h); g.fillStyle = 'rgba(201,160,74,.35)'; for (let y = 32; y < h; y += 64) { g.beginPath(); g.arc(w / 2, y, 10, 0, Math.PI * 2); g.fill(); } }); runT.wrapT = T.RepeatWrapping; runT.repeat.set(1, Math.max(1, Math.round((lB - 1.35 - ys[0]) / 1.6)));
       hP(-0.8, 0.8, ys[0] + 0.05, lB - 1.35, F1 + 0.006, new T.MeshStandardMaterial({ map: runT, roughness: 1, metalness: 0 })); }
-    for (const l of [1.2, -0.8]) for (const sx of [-1, 1]) { const x0 = sx < 0 ? -3.6 : 1.0, x1 = sx < 0 ? -1.0 : 3.6; B(x0, x1, l - 0.22, l + 0.22, F1 + 0.38, F1 + 0.46, oak); for (const x of [x0 + 0.2, x1 - 0.3]) B(x, x + 0.1, l - 0.2, l + 0.2, F1, F1 + 0.38, walnut); CB(x0, x1, l - 0.24, l + 0.24, -Infinity, F1 + 0.6); }
+    { const RB = []; for (const l of [1.2, -0.8]) for (const sx of [-1, 1]) { const x0 = sx < 0 ? -3.6 : 1.0, x1 = sx < 0 ? -1.0 : 3.6; RB.push([(x0 + x1) / 2, F1, Z(l), 0, [2.05, 0.62, 0.36]]); CB(x0, x1, l - 0.24, l + 0.24, -Infinity, F1 + 0.6); } placeProps(T, P0, 'tea-table-cn', RB, { name: 'pal-hall-bench' }); } // 상자 벤치 → 실사 나무 긴 의자
     const shade = new T.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffd9a0, emissiveIntensity: 1.1, roughness: 0.6 });
     const pendant = (x, ly, yTop, len) => { const c = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, len), walnut); c.position.set(x, yTop - len / 2, Z(ly)); P0.add(c); const s = new T.Mesh(new T.CylinderGeometry(0.16, 0.22, 0.32, 16, 1, true), shade); s.material.side = T.DoubleSide; s.position.set(x, yTop - len, Z(ly)); P0.add(s); const sp = new T.Sprite(M.glow); sp.position.set(x, yTop - len - 0.1, Z(ly)); sp.scale.setScalar(0.9); P0.add(sp); };
     for (const x of [-2.3, 2.3]) for (const l of [1.2, -0.8]) pendant(x, l, C1, 1.3);
