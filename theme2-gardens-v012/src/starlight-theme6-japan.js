@@ -2655,16 +2655,29 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (!BAMBOO.length) return;
     const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
     const sway = (m, amp) => { m.customProgramCacheKey = () => 'bamboo-' + amp; m.onBeforeCompile = (s) => { s.uniforms.tW = treeWind; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float tW;').replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3][0]*.21+instanceMatrix[3][2]*.13;\n#else\nfloat ph=0.;\n#endif\nfloat sw=${amp};transformed.x+=sin(tW*1.1+ph)*sw;transformed.z+=cos(tW*.9+ph)*sw*.6;`); }; return m; };
-    const cg = new T.CylinderGeometry(0.075, 0.095, 1, 6, 6, true); cg.translate(0, 0.5, 0);
-    const cm = sway(new T.MeshStandardMaterial({ color: 0x86a85a, roughness: 0.55, emissive: 0x0e1608, emissiveIntensity: 0.5 }), 'position.y*position.y*.5');
+    // 2026-12-22 그래픽 고급화: 줄기 = 마디 · 결 있는 대나무 그림(8면), 잎 = 둥글게 깎은 덩어리 → 가는 잎 다발 판 다섯 장(알파). 난수 순서 · 자리는 그대로
+    const cvTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
+    const culmTex = cvTex(64, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#56762e'); gr.addColorStop(0.45, '#a6c466'); gr.addColorStop(1, '#4a6626'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let k = 0; k < 40; k++) { g.fillStyle = k % 2 ? 'rgba(40,60,20,.09)' : 'rgba(225,238,175,.09)'; g.fillRect((k * 37) % w, 0, 1 + (k % 3), h); }
+      for (let y = 18; y < h; y += 37) { g.fillStyle = 'rgba(60,80,30,.28)'; g.fillRect(0, y - 7, w, 7); g.fillStyle = 'rgba(38,50,16,.8)'; g.fillRect(0, y, w, 3); g.fillStyle = 'rgba(232,242,192,.5)'; g.fillRect(0, y + 3, w, 2); } });
+    const leafTex = cvTex(256, 256, (g) => { let s = 5521; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+      for (let k = 0; k < 12; k++) { const bx = 30 + r() * 196, by = 30 + r() * 196, a0 = r() * Math.PI * 2;
+        for (let j = 0; j < 7; j++) { const a = a0 + (j - 3) * 0.42 + (r() - 0.5) * 0.3, L = 36 + r() * 30, wd = 5 + r() * 3, v = 70 + ((r() * 60) | 0);
+          g.save(); g.translate(bx + (Math.cos(a) * L) / 2, by + (Math.sin(a) * L) / 2); g.rotate(a); g.fillStyle = `rgb(${(v * 0.5) | 0},${v + 55},${(v * 0.3) | 0})`; g.beginPath(); g.moveTo(-L / 2, 0); g.quadraticCurveTo(0, -wd, L / 2, 0); g.quadraticCurveTo(0, wd, -L / 2, 0); g.fill(); g.restore(); } } });
+    const cg = new T.CylinderGeometry(0.075, 0.095, 1, 8, 6, true); cg.translate(0, 0.5, 0);
+    const cm = sway(new T.MeshStandardMaterial({ map: culmTex, roughness: 0.45, emissive: 0x0e1608, emissiveIntensity: 0.5 }), 'position.y*position.y*.5');
     const im = new T.InstancedMesh(cg, cm, BAMBOO.length);
     BAMBOO.forEach(([x, z, h, s], i) => { e.set((rnd() - 0.5) * 0.06, rnd() * 6, (rnd() - 0.5) * 0.06); q.setFromEuler(e); v.set(x, 0, z); sc.set(s, h, s); m4.compose(v, q, sc); im.setMatrixAt(i, m4); });
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; im.name = 't5-bamboo'; scene.add(im);
-    const parts = [], col = [];
-    for (const [ax, ay, az, r, c] of [[0, 0, 0, 0.9, [0.3, 0.46, 0.18]], [0.5, -0.6, 0.2, 0.7, [0.34, 0.5, 0.2]], [-0.45, -0.9, -0.25, 0.75, [0.27, 0.42, 0.16]], [0.1, -1.6, 0.3, 0.6, [0.32, 0.48, 0.19]]]) { const g = new T.IcosahedronGeometry(r, 0); g.scale(1.2, 0.45, 1.2); g.translate(ax, ay, az); const ng = g.index ? g.toNonIndexed() : g; /* Icosahedron은 원래 non-indexed → 'already non-indexed' 경고 4번 (2026-12-15) */ parts.push(ng); for (let i = 0; i < ng.attributes.position.count; i++) col.push(...c); }
-    const lg = mergeSimple(parts); lg.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-    const lm = sway(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true }), '.5');
-    const il = new T.InstancedMesh(lg, lm, BAMBOO.length);
+    const P = [], N = [], U = [];
+    const card = (cy, ry, tilt, w, h) => { const c = Math.cos(ry), s = Math.sin(ry), ax = [c, 0, -s], up = [s * Math.sin(tilt), Math.cos(tilt), c * Math.sin(tilt)];
+      const n0 = [ax[1] * up[2] - ax[2] * up[1], ax[2] * up[0] - ax[0] * up[2], ax[0] * up[1] - ax[1] * up[0]], nl = Math.hypot(n0[0] * 0.4, n0[1] * 0.4 + 1, n0[2] * 0.4), nrm = [(n0[0] * 0.4) / nl, (n0[1] * 0.4 + 1) / nl, (n0[2] * 0.4) / nl]; // 위를 보는 법선: 양면 판이 뒷면에서 검게 안 보이게
+      for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { P.push(ax[0] * (u - 0.5) * w + up[0] * (v - 0.5) * h, cy + up[1] * (v - 0.5) * h, ax[2] * (u - 0.5) * w + up[2] * (v - 0.5) * h); N.push(...nrm); U.push(u, v); } };
+    for (let k = 0; k < 3; k++) card(-0.7, (k * Math.PI) / 3, 0, 2.8, 3.0);
+    card(-0.4, 0.5, 0.9, 2.6, 2.4); card(-1.4, 2.1, 0.95, 2.4, 2.2);
+    const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); lg.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); lg.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+    const lm = sway(new T.MeshStandardMaterial({ map: leafTex, alphaTest: 0.45, side: T.DoubleSide, roughness: 0.8, emissive: 0x0e1608, emissiveIntensity: 0.4 }), '.5');
+    const il = new T.InstancedMesh(lg, lm, BAMBOO.length); il.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: leafTex, alphaTest: 0.45 });
     BAMBOO.forEach(([x, z, h, s], i) => { e.set(0, rnd() * 6, 0); q.setFromEuler(e); v.set(x, h * 0.98, z); sc.setScalar(s * 0.72); m4.compose(v, q, sc); il.setMatrixAt(i, m4); });
     il.instanceMatrix.needsUpdate = true; il.computeBoundingSphere(); il.castShadow = true; il.name = 't5-bamboo-leaf'; scene.add(il);
   }

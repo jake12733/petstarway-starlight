@@ -13,12 +13,12 @@ import { makeBedKit } from './flowerbed-kit.js'; // 2026-12-14 화단 실사화 
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261222np1';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261222ps2';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261222ps2';
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261222gq1';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261222gq1';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261222mm1';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261222int2';
-import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261222ps3'; // 테마7 싱가포르 명소 정원 (2026-12-13)
-import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222int4'; // 테마8 인도 명소 정원 (2026-12-13)
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261222gq1';
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261222gq1'; // 테마7 싱가포르 명소 정원 (2026-12-13)
+import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222gq1'; // 테마8 인도 명소 정원 (2026-12-13)
 import { mountGardenHalls } from './garden-halls.js?v=20261222mh6';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh6';
 import { createThemeMinimap } from './theme-minimap.js?v=20261222mm1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
@@ -475,7 +475,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   const patchHole = (m) => {
     if (!m || m.userData.lhHole || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) return;
     m.userData.lhHole = true;
-    const prev = m.onBeforeCompile;
+    const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey !== T.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null; // 앞서 붙인 셰이더(나무 · 바위 결 등)는 프로그램 키를 따로 (2026-12-22)
     m.onBeforeCompile = (sh, r) => {
       prev?.call(m, sh, r);
       Object.assign(sh.uniforms, holeU);
@@ -498,7 +498,7 @@ if (uHoleOn > 0.5) {
   if (ign < cut * 0.86) discard;
 }`);
     };
-    m.customProgramCacheKey = () => 'lhHole3';
+    m.customProgramCacheKey = () => 'lhHole3' + (prevKey ? '|' + prevKey() : '');
     m.needsUpdate = true;
   };
   const holeTmp = new T.Vector3(), holeRes = new T.Vector2();
@@ -1039,8 +1039,21 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       const paverTex = tex(pavers(1), 2, 2);
       const floorTex = tex(radialFloor(), 1, 1);
       floorTex.wrapS = floorTex.wrapT = T.ClampToEdgeWrapping;
+      // 2026-12-22 그래픽 고급화: 다면체 나무 · 바위가 한 색이라 밋밋하던 것 → 월드 좌표 잡음으로 잎 덩어리 · 바위 결 색 + 요철(법선). UV 없는 메시도 되고 텍스처 0장
+      const natureShade = (m, rock) => {
+        if (m.userData.nat) return; m.userData.nat = true; m.flatShading = false; m.roughness = rock ? 0.92 : 0.82;
+        m.customProgramCacheKey = () => 'lh-nat-' + (rock ? 1 : 0);
+        m.onBeforeCompile = (s) => {
+          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNatP;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 np = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nnp = instanceMatrix * np;\n#endif\nvNatP = (modelMatrix * np).xyz; }');
+          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNatP;\nfloat nH(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\nfloat nN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(nH(i), nH(i + vec3(1.0, 0.0, 0.0)), f.x), mix(nH(i + vec3(0.0, 1.0, 0.0)), nH(i + vec3(1.0, 1.0, 0.0)), f.x), f.y), mix(mix(nH(i + vec3(0.0, 0.0, 1.0)), nH(i + vec3(1.0, 0.0, 1.0)), f.x), mix(nH(i + vec3(0.0, 1.0, 1.0)), nH(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }\nfloat nF(vec3 p){ return 0.5 * nN(p) + 0.25 * nN(p * 2.03) + 0.125 * nN(p * 4.11) + 0.0625 * nN(p * 8.17); }')
+            .replace('#include <color_fragment>', '#include <color_fragment>\nfloat natH = nF(vNatP * ' + (rock ? '1.7' : '2.6') + ');\n' + (rock ? 'diffuseColor.rgb *= mix(0.7, 1.15, natH) * mix(vec3(1.0), vec3(1.07, 1.0, 0.9), nN(vNatP * 0.35));' : 'diffuseColor.rgb *= mix(0.8, 1.12, natH) * mix(vec3(0.92, 1.0, 0.86), vec3(1.06, 1.03, 0.9), nN(vNatP * 0.4));'));
+          if (rock) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(natH), hy = dFdy(natH); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1); normal = normalize(abs(det) * normal - sign(det) * (hx * r1 + hy * r2) * 1.2); }');
+        };
+        m.needsUpdate = true;
+      };
       const fixMat = (m) => {
         if (!m) return m;
+        if (m.name === 'TreeGreen' || m.name === 'Rock') natureShade(m, m.name === 'Rock');
         if (m.name === 'Pavers') { m.map = paverTex; m.color.set(0xffffff); m.roughness = 0.9; m.needsUpdate = true; }
         if (m.name === 'AtriumFloor') { m.map = floorTex; m.color.set(0xffffff); m.needsUpdate = true; }
         if (m.name === 'NicheGlow') { m.color.set(0xffd2a0); m.emissive.set(0xffa860); m.emissiveIntensity = 0.62; m.needsUpdate = true; }
@@ -1075,6 +1088,67 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
           for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, lm); groups.get(key).push({ geometry: o.geometry, material: o.material, matrixWorld: new T.Matrix4().multiplyMatrices(o.matrixWorld, lm) }); }
         } else groups.get(key).push(o);
       });
+      // 2026-12-22 그래픽 고급화: 가로수 잎 = 다면체 공(80면) → 잎 무늬 판 56장 + 잎 무늬 속 공. 판 법선은 공 바깥 방향이라 둥글게 빛을 받고,
+      // 그림자도 잎 모양(알파 테스트). 나무 덩어리 1개 삼각형 80 → 292, 텍스처 512x256 한 장 공유(밉맵 포함 약 0.7MB)
+      const leafTex = (() => {
+        const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const x = cv.getContext('2d');
+        let sd = 5531; const rf = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+        const cols = ['#4b6e30', '#567b35', '#64893b', '#729842', '#82a74b', '#93b656', '#a6c463'];
+        const leaf = (px, py, ang, L, w, col) => {
+          x.save(); x.translate(px, py); x.rotate(ang); x.fillStyle = col;
+          x.beginPath(); x.moveTo(-L / 2, 0); x.quadraticCurveTo(0, -w, L / 2, 0); x.quadraticCurveTo(0, w, -L / 2, 0); x.fill();
+          x.strokeStyle = 'rgba(30,46,20,0.42)'; x.lineWidth = 1; x.stroke();
+          x.strokeStyle = 'rgba(228,242,190,0.3)'; x.beginPath(); x.moveTo(-L / 2 + 2, 0); x.lineTo(L / 2 - 2, 0); x.stroke(); x.restore();
+        };
+        // 왼쪽 절반(u 0~0.47): 잎 판 한 장 = 둥근 잎 뭉치, 바깥은 투명
+        const cx0 = 120, cy0 = 128, RR = 104;
+        for (let i = 0; i < 190; i++) {
+          const r = RR * Math.sqrt(rf()) * 0.95, a = rf() * Math.PI * 2;
+          leaf(cx0 + Math.cos(a) * r, cy0 + Math.sin(a) * r, a + (rf() - 0.5) * 1.3, 15 + rf() * 13, 5.5 + rf() * 4, cols[Math.min(cols.length - 1, ((r / RR) * 2.6 + rf() * 4) | 0)]);
+        }
+        // 오른쪽 절반(u 0.53~1): 속 공 = 빈틈 없는 잎 무늬(조금 어둡게)
+        x.fillStyle = '#3f5f2d'; x.fillRect(256, 0, 256, 256);
+        for (let i = 0; i < 420; i++) leaf(262 + rf() * 244, 6 + rf() * 244, rf() * Math.PI * 2, 14 + rf() * 12, 5 + rf() * 4, cols[(rf() * 5) | 0]);
+        const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+      })();
+      const leafCanopy = (src) => {
+        src.computeBoundingBox(); const bb = src.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2, cz = (bb.min.z + bb.max.z) / 2, R = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z) / 2;
+        let sd = 9127; const rf = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+        const P = [], N = [], U = [], I = [], core = new T.IcosahedronGeometry(R * 0.66, 2), cp = core.attributes.position;
+        for (let i = 0; i < cp.count; i += 3) { // 속 공: 둥근 법선 + 삼각형마다 평면 UV(잎 크기 고르게, 늘어짐 없음)
+          const q = [0, 1, 2].map((j) => [cp.getX(i + j), cp.getY(i + j), cp.getZ(i + j)]), fn = [0, 1, 2].map((d) => Math.abs(q[0][d] + q[1][d] + q[2][d]));
+          const ax0 = fn[0] >= fn[1] && fn[0] >= fn[2] ? [2, 1] : fn[1] >= fn[2] ? [0, 2] : [0, 1], su = Math.min(...q.map((p) => p[ax0[0]])), sv = Math.min(...q.map((p) => p[ax0[1]])), o = rf() * 0.12;
+          for (const p of q) { const l = Math.hypot(p[0], p[1], p[2]) || 1; P.push(cx + p[0], cy + p[1], cz + p[2]); N.push(p[0] / l, p[1] / l, p[2] / l); U.push(0.54 + o + (p[ax0[0]] - su) / R * 0.6, 0.02 + o + (p[ax0[1]] - sv) / R * 1.2); I.push(I.length); }
+        }
+        core.dispose();
+        const v = new T.Vector3(), nr = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), ax = new T.Vector3(), bx = new T.Vector3(), n = 56;
+        for (let k = 0; k < n; k++) {
+          const yy = 1 - 2 * (k + 0.5) / n, rr = Math.sqrt(1 - yy * yy), ph = k * 2.39996 + rf() * 0.5; // 고르게 퍼진 방향(황금각)
+          v.set(Math.cos(ph) * rr, yy, Math.sin(ph) * rr);
+          const c = v.clone().multiplyScalar(R * (0.66 + rf() * 0.1)), h = R * (0.36 + rf() * 0.1);
+          nr.set(rf() - 0.5, rf() - 0.5, rf() - 0.5).multiplyScalar(0.9).add(v).normalize(); // 바깥을 보되 제멋대로 기울인 판
+          a.set(0, 1, 0); if (Math.abs(nr.y) > 0.95) a.set(1, 0, 0); a.cross(nr).normalize(); b.copy(nr).cross(a).normalize();
+          const rot = rf() * Math.PI * 2, ca = Math.cos(rot), sa = Math.sin(rot); ax.copy(a).multiplyScalar(ca).addScaledVector(b, sa); bx.copy(b).multiplyScalar(ca).addScaledVector(a, -sa);
+          const base = P.length / 3;
+          for (const [du, dv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+            const px = c.x + (ax.x * du + bx.x * dv) * h, py = c.y + (ax.y * du + bx.y * dv) * h, pz = c.z + (ax.z * du + bx.z * dv) * h, l = Math.hypot(px, py, pz) || 1;
+            P.push(cx + px, cy + py, cz + pz); N.push(px / l, py / l, pz / l); U.push((du + 1) * 0.235, (dv + 1) * 0.5);
+          }
+          I.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeBoundingSphere(); return g;
+      };
+      let leafMatC = null;
+      const leafMat = () => {
+        if (leafMatC) return leafMatC;
+        const m = leafMatC = new T.MeshStandardMaterial({ name: 'TreeLeafCards', map: leafTex, emissive: 0x24331a, emissiveMap: leafTex, emissiveIntensity: 0.5, roughness: 0.86, metalness: 0, alphaTest: 0.42, side: T.DoubleSide });
+        m.onBeforeCompile = (sh) => { // 나무마다 살짝 다른 잎 색 + 판 뒷면도 바깥 법선(어두워지지 않게)
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLeafT;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nvLeafT = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);\n#else\nvLeafT = 0.5;\n#endif');
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLeafT;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(vec3(0.88, 0.96, 0.82), vec3(1.1, 1.05, 0.86), vLeafT);').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal *= faceDirection;\n#endif');
+        };
+        m.customProgramCacheKey = () => 'lh-leaf';
+        return m;
+      };
       const out = new T.Group();
       out.name = 'Theme2LighthouseModel';
       let inst = 0, draws = 0;
@@ -1087,7 +1161,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
           m.castShadow = m.receiveShadow = true;
           out.add(m);
         } else {
-          const im = new T.InstancedMesh(first.geometry, first.material, list.length);
+          const leafy = first.material?.name === 'TreeGreen' && list.length > 20; // 가로수 잎 덩어리 (2026-12-22)
+          const im = new T.InstancedMesh(leafy ? leafCanopy(first.geometry) : first.geometry, leafy ? leafMat() : first.material, list.length);
           list.forEach((o, i) => im.setMatrixAt(i, o.matrixWorld));
           im.instanceMatrix.needsUpdate = true;
           im.computeBoundingSphere();

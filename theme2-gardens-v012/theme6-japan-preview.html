@@ -29,7 +29,7 @@ body:has(.psw-mini) #map{display:none} /* 2026-12-22 둥근 금테 미니맵(the
 <div id="toast"></div>
 <script type="module">
 import * as T from './vendor/three.module.js';
-import { createJapanCastle, JAPAN_SPOTS } from './src/starlight-theme6-japan.js?v=20261222int2';
+import { createJapanCastle, JAPAN_SPOTS } from './src/starlight-theme6-japan.js?v=20261222gq1';
 // 미리보기 화면 글자 번역 (2026-12-12 번역 점검) · 언어는 본 사이트와 같은 저장값(petstarway_lang_v1)을 따름
 const pvReadLi = () => { try { return Math.max(0, ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'].indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko')); } catch (e) { return 0; } };
 let PV_LI = pvReadLi(); // 언어가 바뀌면(다른 탭 · 본 사이트) 배지 · 도움말 · 지도 이름표 · 알림 문구도 따라감 (2026-12-15)

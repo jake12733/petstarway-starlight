@@ -5486,6 +5486,16 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         g.strokeStyle = emit ? '#000' : '#5a1208'; g.lineWidth = 3; for (let q = 1; q < 4; q++) { const xx = x0 + ((x1 - x0) * q) / 4; g.beginPath(); g.moveTo(xx, y0); g.lineTo(xx, y1); g.stroke(); } for (let q = 1; q < 6; q++) { const yy = y0 + ((y1 - y0) * q) / 6; g.beginPath(); g.moveTo(x0, yy); g.lineTo(x1, yy); g.stroke(); }
         if (!emit) { g.strokeStyle = '#d9a640'; g.lineWidth = 5; g.strokeRect(x0, y0, x1 - x0, y1 - y0); } } };
     const a = canvasTex(512, 128, draw(false)), e = canvasTex(512, 128, draw(true)); return new T.MeshStandardMaterial({ map: a, emissiveMap: e, emissive: 0xffffff, emissiveIntensity: 0.85, roughness: 0.7 }); };
+  // 리조트 빌라 큰 유리창 (티크 창틀 · 얇은 커튼 · 따뜻한 실내 불빛), 2026-12-22 그래픽 고급화
+  const villaWinMat = () => { const r = sgRng(7731), L = []; for (let k = 0; k < 8; k++) L.push(r() < 0.8);
+    const draw = (emit) => (g, w, h) => { g.fillStyle = emit ? '#000' : '#3e2a1c'; g.fillRect(0, 0, w, h); const cw = w / 8;
+      for (let k = 0; k < 8; k++) { const x0 = k * cw + cw * 0.08, x1 = (k + 1) * cw - cw * 0.08, y0 = h * 0.05, y1 = h * 0.95;
+        if (emit) { g.fillStyle = L[k] ? '#ffc98c' : '#000'; g.fillRect(x0, y0, x1 - x0, y1 - y0); continue; }
+        const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, L[k] ? '#ffe9c4' : '#33475c'); gr.addColorStop(1, L[k] ? '#f2bf80' : '#1b2735'); g.fillStyle = gr; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+        g.fillStyle = 'rgba(255,250,240,.22)'; for (let q = 0; q < 6; q++) g.fillRect(x0 + (x1 - x0) * (q / 6), y0, (x1 - x0) / 14, y1 - y0);
+        g.fillStyle = '#4a3222'; g.fillRect((x0 + x1) / 2 - 2, y0, 4, y1 - y0); g.fillRect(x0, y0 + (y1 - y0) * 0.22, x1 - x0, 4);
+        g.strokeStyle = '#24170f'; g.lineWidth = 4; g.strokeRect(x0, y0, x1 - x0, y1 - y0); } };
+    return new T.MeshStandardMaterial({ map: canvasTex(512, 128, draw(false)), emissiveMap: canvasTex(512, 128, draw(true)), emissive: 0xffffff, emissiveIntensity: 0.8, roughness: 0.22, metalness: 0.1 }); };
   // 띠 모양 창 벽: F 좌표에서 (lx0..lx1, lz) 면, 창 칸 수 n (8칸 그림을 n칸으로 늘임)
   const winWall = (F, B, lx0, lx1, lz, nOut, y0, y1, n) => { const u = n / 8; lmQuad(F, B, [[lx0, y0, lz], [lx1, y0, lz], [lx1, y1, lz], [lx0, y1, lz]], nOut, nOut[2] > 0 || nOut[0] < 0 ? [[0, 0], [u, 0], [u, 1], [0, 1]] : [[u, 0], [0, 0], [0, 1], [u, 1]]); };
   const winWallZ = (F, B, lz0, lz1, lx, nOut, y0, y1, n) => { const u = n / 8; lmQuad(F, B, [[lx, y0, lz0], [lx, y0, lz1], [lx, y1, lz1], [lx, y1, lz0]], nOut, nOut[0] > 0 ? [[u, 0], [0, 0], [0, 1], [u, 1]] : [[0, 0], [u, 0], [u, 1], [0, 1]]); };
@@ -5616,11 +5626,18 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (let k = 0; k < 12; k++) { const a = Math.PI * 0.15 + (k / 12) * Math.PI * 0.95, x = S.x + Math.cos(a) * S.rx * 0.88, z = S.z + Math.sin(a) * S.rz * 0.88, y = yAt(x, z);
       lmMesh(pole, lmStd(0xeeeeee), x, y + 1.1, z, 't7-sentosa-umbrella', G, false); lmMesh(cone, lmStd(um[k % um.length], { emissive: um[k % um.length], emissiveIntensity: 0.25 }), x, y + 2.3, z, 't7-sentosa-umbrella', G, false); }
     { const L = []; for (let k = 0; k < 60; k++) { const a = (k / 60) * Math.PI * 2; L.push(S.x + Math.cos(a) * S.rx * 0.8, 1.4, S.z + Math.sin(a) * S.rz * 0.8); } const p = glowPoints(L, 1.3, G, 't7-sentosa-lights'); if (p) p.material.color.setHex(0xffe0a8); }
-    // 리조트 지붕 몇 채 (언덕 위, 흰 벽 + 붉은 지붕)
-    for (const [dx, dz, w, d] of VIL) { const x = S.x + dx * S.rx, z = S.z + dz * S.rz, y = yAt(x, z) - 0.3;
-      const b = lmMesh(new T.BoxGeometry(w, 4.2, d), new T.MeshStandardMaterial({ color: 0xf2efe8, roughness: 0.7, emissive: 0x2a2620, emissiveIntensity: 0.5 }), x, y + 2.1, z, 't7-sentosa-villa', G);
-      const rf = lmMesh(new T.ConeGeometry(Math.hypot(w, d) * 0.6, 2.2, 4), M.roofK, x, y + 5.3, z, 't7-sentosa-roof', G); rf.rotation.y = Math.PI / 4; rf.scale.set(w / Math.hypot(w, d) * 1.25, 1, d / Math.hypot(w, d) * 1.25); void b;
-      const wl = []; for (let k = 0; k < 6; k++) wl.push(x - w / 2 + 1 + k * (w - 2) / 5, y + 2.4, z - d / 2 - 0.05); const p = glowPoints(wl, 0.8, G, 't7-sentosa-win'); if (p) p.material.color.setHex(0xffd9a0); }
+    // 리조트 빌라 (언덕 위) · 2026-12-22 그래픽 고급화: 흰 상자 + 뾰족 지붕 → 돌 기단 · 회벽 · 티크 기둥과 처마 띠 · 네 면 큰 유리창(밤 불빛) · 용마루 있는 테라코타 모임지붕 · 앞 티크 테라스
+    const vStone = lmGB(1.4), vWall = lmGB(2.4), vWinB = lmGB(1), vTeak = lmGB(1.2), vRoofB = lmGB(1.6), vRoof = M.roof.clone(); vRoof.color.setHex(0xf0a27a); vRoof.emissive = new T.Color(0x3a1a0e); vRoof.emissiveIntensity = 0.55;
+    const hip = (B, x, z, W, D, y0, h) => { const r = Math.max(0, (W - D) / 2), a = [x - W / 2, y0, z - D / 2], b = [x + W / 2, y0, z - D / 2], c = [x + W / 2, y0, z + D / 2], d = [x - W / 2, y0, z + D / 2], rl = [x - r, y0 + h, z], rr = [x + r, y0 + h, z];
+      B.quad(a, b, rr, rl, [0, 0.6, -0.8]); B.quad(c, d, rl, rr, [0, 0.6, 0.8]); B.tri3(d, a, rl, [-0.8, 0.6, 0]); B.tri3(b, c, rr, [0.8, 0.6, 0]); B.quad(a, d, c, b, [0, -1, 0]); };
+    for (const [dx, dz, w, d] of VIL) { const x = S.x + dx * S.rx, z = S.z + dz * S.rz, y = yAt(x, z) - 0.3, F = lmFrame(x, z, 0), nw = Math.max(2, Math.round((w - 0.9) / 1.5)), nd = Math.max(2, Math.round((d - 0.9) / 1.5));
+      lmBox(F, vStone, 0, 0, w + 0.5, d + 0.5, 0.8, y - 0.3); lmBox(F, vWall, 0, 0, w, d, 3.5, y + 0.5);
+      for (const lz of [-d / 2 - 0.02, d / 2 + 0.02]) winWall(F, vWinB, -w / 2 + 0.45, w / 2 - 0.45, lz, [0, 0, lz < 0 ? -1 : 1], y + 1.0, y + 3.3, nw);
+      for (const lx of [-w / 2 - 0.02, w / 2 + 0.02]) winWallZ(F, vWinB, -d / 2 + 0.45, d / 2 - 0.45, lx, [lx < 0 ? -1 : 1, 0, 0], y + 1.0, y + 3.3, nd);
+      for (const [px, pz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) lmBox(F, vTeak, px * w / 2, pz * d / 2, 0.34, 0.34, 3.55, y + 0.5);
+      lmBox(F, vTeak, 0, 0, w + 0.36, d + 0.36, 0.24, y + 4.0); lmBox(F, vStone, 0, 0, w + 0.7, d + 0.7, 0.1, y + 4.24); lmBox(F, vTeak, 0, -d / 2 - 0.7, w - 1.2, 1.1, 0.12, y + 0.42);
+      hip(vRoofB, x, z, w + 1.7, d + 1.7, y + 4.34, Math.min(w, d) * 0.36 + 0.6); }
+    lmAdd(vStone, M.stoneDark, 't7-sentosa-villa-base', G); lmAdd(vWall, M.plaster, 't7-sentosa-villa', G); lmAdd(vWinB, villaWinMat(), 't7-sentosa-villa-win', G, false); lmAdd(vTeak, M.sgTeakD, 't7-sentosa-villa-teak', G); lmAdd(vRoofB, vRoof, 't7-sentosa-roof', G);
     // 지구본 조형물 (글자 · 로고 없음): 물 둥근 못 + 받침 + 도는 지구본 + 금 고리
     { const gx = S.x - 0.55 * S.rx, gz = S.z - 0.45 * S.rz, gy = yAt(gx, gz);
       lmMesh(new T.CylinderGeometry(4.2, 4.4, 0.5, 40), lmStd(0xd9d4ca), gx, gy + 0.25, gz, 't7-globe-base', G);
@@ -6283,7 +6300,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const pz = -D / 2 - 2.9, PW = 17.6;
     for (const lx of [-7.5, -4.7, -1.9, 1.9, 4.7, 7.5]) { const [cx, cz] = F.L(lx, pz); const sh = lmMesh(new T.CylinderGeometry(0.33, 0.37, H - 0.25, 20), lmStd(0xf6f2ea, { roughness: 0.45, emissive: 0x2a2620, emissiveIntensity: 0.3 }), lx, y0 + 0.3 + (H - 0.25) / 2, pz, 't7-mus-col', MG); void sh; lmBox(F, marbleB, lx, pz, 0.92, 0.92, 0.3, y0); lmBox(F, marbleB, lx, pz, 0.9, 0.9, 0.32, y0 + H + 0.05); circ(cx, cz, 0.42, y0 + H + 1); }
     lmBox(F, plasterB, 0, -D / 2 - 1.8, PW + 0.8, 3.6, 1.0, y0 + H + 0.37);
-    { const yb = y0 + H + 1.37, ya = yb + 2.4, zf = -D / 2 - 3.6; lmQuad(F, plasterB, [[-PW / 2 - 0.4, yb, zf], [PW / 2 + 0.4, yb, zf], [0, ya, zf], [0, ya, zf]], [0, 0, -1]); lmQuad(F, concB, [[-PW / 2 - 0.7, yb - 0.05, zf - 0.25], [0, ya + 0.18, zf - 0.25], [0, ya + 0.18, -D / 2 + 0.2], [-PW / 2 - 0.7, yb - 0.05, -D / 2 + 0.2]], [-0.3, 1, 0]); lmQuad(F, concB, [[0, ya + 0.18, zf - 0.25], [PW / 2 + 0.7, yb - 0.05, zf - 0.25], [PW / 2 + 0.7, yb - 0.05, -D / 2 + 0.2], [0, ya + 0.18, -D / 2 + 0.2]], [0.3, 1, 0]);
+    { const yb = y0 + H + 1.37, ya = yb + 2.4, zf = -D / 2 - 3.6; lmQuad(F, plasterB, [[-PW / 2 - 0.4, yb, zf], [PW / 2 + 0.4, yb, zf], [0, ya, zf], [0, ya, zf]], [0, 0, -1]); // 2026-12-22 그래픽 고급화: 박공 지붕 경사면 = 민무늬 콘크리트 → 납빛 회색 기와(M.roof 복제), 기와 줄이 처마와 나란하게 UV 직접 줌
+      const prB = lmGB(1.6), Ls = Math.hypot(PW / 2 + 0.7, ya - yb + 0.23) / 1.6, Lz = (zf - 0.25 - (-D / 2 + 0.2)) / -1.6;
+      lmQuad(F, prB, [[-PW / 2 - 0.7, yb - 0.05, zf - 0.25], [0, ya + 0.18, zf - 0.25], [0, ya + 0.18, -D / 2 + 0.2], [-PW / 2 - 0.7, yb - 0.05, -D / 2 + 0.2]], [-0.3, 1, 0], [[0, 0], [0, Ls], [Lz, Ls], [Lz, 0]]); lmQuad(F, prB, [[0, ya + 0.18, zf - 0.25], [PW / 2 + 0.7, yb - 0.05, zf - 0.25], [PW / 2 + 0.7, yb - 0.05, -D / 2 + 0.2], [0, ya + 0.18, -D / 2 + 0.2]], [0.3, 1, 0], [[0, Ls], [0, 0], [Lz, 0], [Lz, Ls]]);
+      { const pm = M.roof.clone(); pm.color.setHex(0xc4ccd6); pm.emissive = new T.Color(0x20242a); pm.emissiveIntensity = 0.55; lmAdd(prB, pm, 't7-mus-proof'); } // 돔과 어울리는 납빛 회색 기와(밤에도 결이 보이게)
       const st = new T.Shape(); for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8 - Math.PI / 2, r = k % 2 ? 0.26 : 0.62; k ? st.lineTo(Math.cos(a) * r, -Math.sin(a) * r) : st.moveTo(Math.cos(a) * r, -Math.sin(a) * r); } const sm = lmMesh(new T.ShapeGeometry(st), musMat.gold, 0, yb + 1.0, zf - 0.03, 't7-mus-star', MG); sm.rotation.y = Math.PI; }
     // 문틀 + 반원 채광창 (불빛)
     lmBox(F, marbleB, -door / 2 - 0.2, -D / 2 - 0.05, 0.4, 0.2, doorH, y0); lmBox(F, marbleB, door / 2 + 0.2, -D / 2 - 0.05, 0.4, 0.2, doorH, y0); lmBox(F, marbleB, 0, -D / 2 - 0.05, door + 0.8, 0.22, 0.3, y0 + doorH);
