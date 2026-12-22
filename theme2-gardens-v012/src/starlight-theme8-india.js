@@ -9351,6 +9351,27 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.computeBoundingSphere(); return g;
   }
+  // 2026-12-22 둥근 나무 속 공: 덩어리마다 둥근 법선 · 삼각형마다 평면 UV(잎 크기 고르게, 늘어짐 없음) · 반지름 0.74배(잎 카드가 겉을 덮음)
+  function r8leafCore(blobs) {
+    const P = [], Nn = [], U = [], R = rng(63);
+    for (const [cx, cy, cz, r] of blobs) {
+      const ig = new T.IcosahedronGeometry(r * 0.74, 2), p = ig.attributes.position;
+      for (let i = 0; i < p.count; i += 3) {
+        const q = [0, 1, 2].map((j) => [p.getX(i + j), p.getY(i + j), p.getZ(i + j)]), fn = [0, 1, 2].map((d) => Math.abs(q[0][d] + q[1][d] + q[2][d]));
+        const ax = fn[0] >= fn[1] && fn[0] >= fn[2] ? [2, 1] : fn[1] >= fn[2] ? [0, 2] : [0, 1], su = Math.min(...q.map((v) => v[ax[0]])), sv = Math.min(...q.map((v) => v[ax[1]])), ou = R() * 0.6, ov = R() * 0.6;
+        for (const v of q) { const l = Math.hypot(v[0], v[1], v[2]) || 1; P.push(cx + v[0], cy + v[1], cz + v[2]); Nn.push(v[0] / l, v[1] / l, v[2] / l); U.push(ou + (v[ax[0]] - su) * 0.66, ov + (v[ax[1]] - sv) * 0.66); }
+      }
+      ig.dispose();
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.computeBoundingSphere(); return g;
+  }
+  function r8leafCoreTex() { // 빈틈 없는 잎 무늬(속 공용) · PC 256 / 휴대폰 128
+    const N = R8LOW ? 128 : 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), R = rng(5152), s = N / 256;
+    g.fillStyle = 'rgb(46,70,30)'; g.fillRect(0, 0, N, N);
+    for (let k = 0; k < 420; k++) { const x = R() * N, y = R() * N, l = (9 + R() * 9) * s, v = R(); const col = v < 0.35 ? [56, 84, 36] : v < 0.7 ? [74, 106, 46] : v < 0.92 ? [92, 126, 56] : [118, 146, 70]; const sh = 0.8 + R() * 0.35;
+      g.fillStyle = `rgb(${col[0] * sh | 0},${col[1] * sh | 0},${col[2] * sh | 0})`; g.save(); g.translate(x, y); g.rotate(R() * Math.PI * 2); g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, -l * 0.42, l, 0); g.quadraticCurveTo(0, l * 0.42, -l, 0); g.fill(); g.restore(); }
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+  }
 
   // ---------- 타지마할 바깥 (v2 · 봉안당 FG 지역 좌표 · y = 기단 위 0) ----------
   // 모서리 깎인 팔각 본체 · 네 면 깊은 이완(큰 뾰족 아치) + 양옆 2단 작은 아치 · 깎인 면에도 2단 아치 · 꼭지 기둥(굴다스타) 8개
@@ -9498,8 +9519,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       ROUND.forEach(([x, z, k, kind], i) => { e.set(0, rnd() * 6.3, 0); q.setFromEuler(e); v.set(x, 0, z); s.setScalar(k); m4.compose(v, q, s); a.setMatrixAt(i, m4); b.setMatrixAt(i, m4); a.setColorAt(i, new T.Color().setHSL(kind === 'mango' ? 0.25 : 0.22, 0.4, 0.24 + rnd() * 0.06)); circ(x, z, 0.4 * k, 5); });
       for (let k = 0; k < FAR_SINK.length * 2; k++) rnd();
       a.name = 't8-round-trees'; a.castShadow = a.receiveShadow = true; b.castShadow = true; scene.add(a, b);
-      if (M.leafCard) { a.material.flatShading = false; a.material.needsUpdate = true; for (let i = 0; i < ROUND.length; i++) a.setColorAt(i, new T.Color().setHSL(0.26, 0.35, 0.14 + rnd() * 0.04)); for (let k = 0; k < FAR_SINK.length; k++) rnd();
-        const cgr = r8cards([[0, 4.2, 0, 1.75], [1.1, 3.7, 0.4, 1.4], [-1.0, 3.8, -0.5, 1.35], [0.2, 3.5, 1.1, 1.25], [-0.3, 3.4, -1.2, 1.2]], 18, 1.5, 62), cr = new T.InstancedMesh(cgr, M.leafCard, ROUND.length); for (let i = 0; i < ROUND.length; i++) { a.getMatrixAt(i, m4); cr.setMatrixAt(i, m4); const kd = ROUND[i][3]; cr.setColorAt(i, new T.Color().setHSL(kd === 'mango' ? 0.27 : kd === 'neem' ? 0.22 : 0.24, 0.3, 0.62 + rnd() * 0.12)); } for (let k = 0; k < FAR_SINK.length; k++) rnd(); cr.name = 't8-round-leaves'; cr.castShadow = cr.receiveShadow = true; scene.add(cr); }
+      if (M.leafCard) { // 2026-12-22 그래픽 고급화: 각진 짙은 공 5개 → 잎 무늬 속 공(0.74배 · 둥근 법선) + 잎 카드 18 → 26장(덩어리당). 난수 rnd() 쓰는 수는 그대로
+        const og = a.geometry; a.geometry = r8leafCore([[0, 4.2, 0, 1.7], [1.1, 3.7, 0.4, 1.35], [-1.0, 3.8, -0.5, 1.3], [0.2, 3.5, 1.1, 1.2], [-0.3, 3.4, -1.2, 1.15]]); og.dispose();
+        a.material.dispose(); a.material = M.leafCore || (M.leafCore = new T.MeshStandardMaterial({ map: r8leafCoreTex(), roughness: 0.88 }));
+        for (let i = 0; i < ROUND.length; i++) a.setColorAt(i, new T.Color().setHSL(0.25, 0.3, 0.5 + rnd() * 0.08)); for (let k = 0; k < FAR_SINK.length; k++) rnd();
+        const cgr = r8cards([[0, 4.2, 0, 1.75], [1.1, 3.7, 0.4, 1.4], [-1.0, 3.8, -0.5, 1.35], [0.2, 3.5, 1.1, 1.25], [-0.3, 3.4, -1.2, 1.2]], 26, 1.6, 62), cr = new T.InstancedMesh(cgr, M.leafCard, ROUND.length); for (let i = 0; i < ROUND.length; i++) { a.getMatrixAt(i, m4); cr.setMatrixAt(i, m4); const kd = ROUND[i][3]; cr.setColorAt(i, new T.Color().setHSL(kd === 'mango' ? 0.27 : kd === 'neem' ? 0.22 : 0.24, 0.3, 0.62 + rnd() * 0.12)); } for (let k = 0; k < FAR_SINK.length; k++) rnd(); cr.name = 't8-round-leaves'; cr.castShadow = cr.receiveShadow = true; scene.add(cr); }
     }
     for (const [x, z, k] of PALMS8) PALMS.push([x, 0, z, k]);
     void fol;

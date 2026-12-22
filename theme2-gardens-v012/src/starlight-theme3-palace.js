@@ -1341,10 +1341,14 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     CB(xhB - 0.05, xhB + 0.05, STB.ly0, STB.ly1, F2 - 0.3, F2 + 0.3); CB(-6.95, -6.5, -2.4, -0.92, F3 - 0.3);
     // ---------- 봉안함 ----------
     // 봉안 칸 = 안으로 파인 벽감 (테마2 등대 칸처럼: 크림색 테 · 안쪽 벽 · 선반 · 따뜻한 불빛 뒷판 · 놋쇠 이름패)
+    // 2026-12-22 그래픽 고급화: 앞 테 = 옷칠 광 + 금박 두 줄(테 조각마다), 뒷판 = 가운데가 밝은 둥근 불빛(한 색으로 하얗게 뜨던 것)
+    const nicheTex = (fill, line) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = fill; g.fillRect(0, 0, 128, 128);
+      g.strokeStyle = line; g.lineWidth = 7; g.strokeRect(6, 6, 116, 116); g.strokeStyle = 'rgba(70,40,15,.45)'; g.lineWidth = 3; g.strokeRect(17, 17, 94, 94); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
+    const nicheGlowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 58, 6, 64, 64, 92); gr.addColorStop(0, '#fff6e6'); gr.addColorStop(0.55, '#f6cf98'); gr.addColorStop(1, '#a8703c'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
     const nicheMat = (prem) => [
-      new T.MeshStandardMaterial({ color: prem ? 0x6b4630 : 0xf1dcc0, roughness: 0.8, metalness: 0 }),                        // 0 앞 테
-      new T.MeshStandardMaterial({ color: prem ? 0x9a7452 : 0xc9a47a, roughness: 0.9, metalness: 0, emissive: 0x7a4a22, emissiveIntensity: 0.45 }), // 1 안쪽 벽
-      new T.MeshStandardMaterial({ color: 0xffd6a8, emissive: 0xffb070, emissiveIntensity: 0.95, roughness: 0.7, metalness: 0 }), // 2 불빛 뒷판
+      new T.MeshStandardMaterial({ map: nicheTex(prem ? '#4a2e1e' : '#7b3a26', '#d9b25a'), roughness: 0.32, metalness: 0.1 }), // 0 앞 테
+      new T.MeshStandardMaterial({ color: prem ? 0x8a6448 : 0xb08a62, roughness: 0.9, metalness: 0, emissive: 0x6a3e1c, emissiveIntensity: 0.35 }), // 1 안쪽 벽
+      new T.MeshStandardMaterial({ map: nicheGlowTex, emissiveMap: nicheGlowTex, color: 0xffffff, emissive: 0xffc890, emissiveIntensity: 0.8, roughness: 0.7, metalness: 0 }), // 2 불빛 뒷판
       brass, // 3 이름패
       new T.MeshStandardMaterial({ color: prem ? 0x8a6040 : 0xd2b48c, roughness: 0.7, metalness: 0 }),                         // 4 선반
     ];
@@ -1379,7 +1383,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const m4 = new T.Matrix4(), q = new T.Quaternion(), UP = new T.Vector3(0, 1, 0), one = new T.Vector3(1, 1, 1), pv = new T.Vector3();
     function cabinet(o) { // o: cx, cly, len, nx, nly(벽에서 나오는 방향, 평면 y), rows, cw, ch, fy, y0, dep, floorNo, floorName, wall, tag, bay, bot, top, prem
       const cz = Z(o.cly), nz = -o.nly, nx = o.nx, tx = -nz, tz = nx, alongX = Math.abs(nz) > 0, dep = o.dep, d = Math.min(0.3, dep - 0.08);
-      const shelfH = o.rows * o.ch + 0.16, yb = o.fy + o.y0 - 0.08, body = o.prem ? walnut : oak;
+      const shelfH = o.rows * o.ch + 0.16, yb = o.fy + o.y0 - 0.08, body = walnut; // 2026-12-22 고급화: 몸체도 호두나무(옻칠 칸과 어울리게)
       const bx = (w, h, dd, mat, off, y, t = 0) => box(alongX ? w : dd, h, alongX ? dd : w, mat, o.cx + nx * off + tx * t, y, cz + nz * off + tz * t, P0, false);
       bx(o.len, shelfH, dep - d - 0.02, body, (dep - d - 0.02) / 2, yb + shelfH / 2);                          // 몸체 (칸 뒤)
       bx(o.len, 0.08, d, body, dep - d / 2, yb + 0.04); bx(o.len, 0.08, d, body, dep - d / 2, yb + shelfH - 0.04); // 위 · 아래 테

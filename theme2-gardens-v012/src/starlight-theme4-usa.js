@@ -381,6 +381,11 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
       const draw = (g, w, h, emis) => { g.fillStyle = emis ? '#3a3732' : '#e6e1d5'; g.fillRect(0, 0, w, h); for (const x of [36, 156]) { if (emis) { if (rnd() < 0.18) { g.fillStyle = '#ffd9a0'; g.fillRect(x, 50, 64, 120); } continue; } const gr = g.createLinearGradient(0, 50, 0, 170); gr.addColorStop(0, '#5d6a7a'); gr.addColorStop(1, '#9aaabd'); g.fillStyle = gr; g.fillRect(x, 50, 64, 120); g.fillStyle = '#efeae0'; g.fillRect(x - 4, 172, 72, 8); } g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(0, 0, w, 6); };
       return { map: canvasTex(256, 256, (g, w, h) => draw(g, w, h, false), 1 / 4, 1 / 2.6), em: canvasTex(1024, 768, (g) => { g.fillStyle = '#1e1c19'; g.fillRect(0, 0, 1024, 768); const cols = ['#ffd9a0', '#ffe8c0', '#fff2dc', '#ffc880']; for (let cy = 0; cy < 3; cy++) for (let cx = 0; cx < 4; cx++) for (const x of [36, 156]) { if (rnd() < 0.55) { g.fillStyle = cols[(rnd() * 4) | 0]; g.globalAlpha = 0.55 + rnd() * 0.45; g.fillRect(cx * 256 + x, cy * 256 + 50, 64, 120); g.globalAlpha = 1; } } }, 1 / 16, 1 / 7.8) };
     })();
+    // 펜타곤 지붕: 6m 한 장에 금속 판 8줄(이음매 빛 · 그늘) + 빗물 얼룩. 전용 난수라 다른 무늬 · 배치는 그대로 (2026-12-22)
+    const pentRoofTex = () => { let s = 7741; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); return canvasTex(256, 256, (g, w, h) => {
+      for (let x = 0; x < w; x += 32) { const v = 84 + ((r() * 24) | 0); g.fillStyle = `rgb(${v},${v + 5},${v + 13})`; g.fillRect(x, 0, 32, h); g.fillStyle = 'rgba(255,255,255,.24)'; g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(x + 29, 0, 3, h); }
+      for (let k = 0; k < 900; k++) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.05)'; g.fillRect(r() * w, r() * h, 1 + r() * 3, 2 + r() * 8); }
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(0, 0, w, 3); }, 1 / 6, 1 / 6); };
     const fa = facadeTex({ wall: '#4b5260', pier: '#79818d', band: '#59606c', frame: '#a9b0b8', glass: ['#1e2c40', '#6d86a5'], lit: 0.28 }), // 유리 · 금속 (현대)
       fb = facadeTex({ wall: '#6a4a3a', pier: '#74503e', band: '#b8ab92', frame: '#d9d0bd', glass: ['#232a33', '#56657a'], lit: 0.36 }), // 벽돌 + 석회암 띠 (전쟁 전)
       fc = facadeTex({ wall: '#8a8a8e', pier: '#a3a19c', band: '#7c7b7d', frame: '#3a3d42', glass: ['#2b3846', '#8aa0b6'], lit: 0.22 }), // 석회암
@@ -415,11 +420,12 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
       M_wood: std({ color: 0x5a3a20, roughness: 0.6 }),
       M_marble: std({ map: marbleTex(), color: 0xffffff, roughness: 0.3 }),
       M_bench: std({ color: 0x7a5232, roughness: 0.8 }),
-      M_pent_k: std({ color: 0xd8d2c4, roughness: 0.85, emissive: 0xd8d2c4, emissiveIntensity: 0.08 }),
+      // 2026-12-22 그래픽 고급화: 안뜰 쪽 벽도 바깥벽과 같은 석회암 + 창 무늬(같은 그림 공유, UV 는 1m 단위), 지붕은 금속 이음매 슬레이트 판
+      M_pent_k: std({ map: pentTex.map, emissiveMap: pentTex.em, emissive: 0xffffff, emissiveIntensity: 0.7, roughness: 0.8, color: 0xf2ede2 }),
       M_pentw1: std({ color: 0x2a2218, roughness: 0.4, emissive: 0xffd49a, emissiveIntensity: 1.15 }),
       M_pentw0: std({ color: 0x1b2130, roughness: 0.2, metalness: 0.4, emissive: 0x3a4a66, emissiveIntensity: 0.2 }),
       M_pent: std({ map: pentTex.map, emissiveMap: pentTex.em, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.75, color: 0xffffff }),
-      M_pent_roof: std({ color: 0x5c6068, roughness: 0.85 }),
+      M_pent_roof: std({ map: pentRoofTex(), roughness: 0.55, metalness: 0.35, emissive: 0x14161a, emissiveIntensity: 0.6 }),
       M_pent_trim: std({ color: 0xe9e5dc, roughness: 0.7 }),
     });
   }
