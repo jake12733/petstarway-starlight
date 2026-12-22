@@ -1,0 +1,7 @@
+{
+ "email": "pg-review@petstarway.com",
+ "salt": "psQYkjXuyMNQ9yCbjw2Gow==",
+ "iterations": 310000,
+ "hash": "xPUgwqk98OcWCPdkPhsgFw5XEhwbB07qXp8SZqAlc0c=",
+ "note": "PBKDF2-SHA256 hash only. The password itself is kept in Aside Vault (item: PetStarway 글로벌 심사용 계정 (해외 PG 심사)), never in this repository."
+}
