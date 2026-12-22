@@ -6,7 +6,7 @@ import {expandedGround} from './world-scale.js';
 import {lanternField,bakedMaterial,lanternBakeStrength} from './lantern-bake.js';
 import {stonePavers,floorChunks} from './pavers.js';
 import {spatialInstances} from './cull.js';
-import {placeProps} from './real-props.js?v=20261222rp1';// (2026-12-22) 실사 소품
+import {placeProps} from './real-props.js?v=20261222rail2';// (2026-12-22) 실사 소품
 import * as T from '../vendor/three.module.js';import {Batch,roundedBox} from './materials.js';import {toWorld,ringPoint} from './layout.js';
 export function insideFacilityBed(c,p){return [c.shop,c.desk].some(b=>Math.abs(p.x-b.x)<(b.width/2+1.3*p.size+.32)&&Math.abs(p.z-b.z)<(b.depth/2+1.3*p.size+.32));}
 export function plantingPlan(layout){const c=layout.config,centers=[];let n=0;const add=(x,z,size)=>centers.push({x,z,size,yaw:n++*2.39996});

@@ -14,7 +14,7 @@ import { createChinaExperiences, CHINA_EXP_MAP, chinaExpBlocks } from './china-e
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { GAL_I18N } from './starlight-theme5-gallery-i18n.js?v=20261212i1';
-import { placeProps } from './real-props.js?v=20261222rp1'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
+import { placeProps, railing } from './real-props.js?v=20261222rail2'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
 
 export const CHINA = {
   ver: 'v2',
@@ -2413,8 +2413,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     granB.quad([-PER_X, 0.024, -106], [PER_X, 0.024, -106], [PER_X, 0.024, zq], [-PER_X, 0.024, zq], [0, 1, 0]);
     // 둑 (강 쪽 돌벽) + 철 난간 + 가로등
     stoneB.quad([HOLE_C.x0, -2.4, zq], [HOLE_C.x1, -2.4, zq], [HOLE_C.x1, 0.03, zq], [HOLE_C.x0, 0.03, zq], [0, 0, -1]);
-    for (let x = -PER_X + 1; x <= PER_X - 1; x += 2.2) ironB.box([x, 0, z0 - 0.4], t0, 0.07, 0.07, 1.1, 0);
-    ironB.box([0, 0, z0 - 0.4], t0, PER_X * 2 - 2, 0.08, 0.08, 1.06); ironB.box([0, 0, z0 - 0.4], t0, PER_X * 2 - 2, 0.05, 0.05, 0.55);
+    railing(T, scene, { x0: -PER_X + 1, x1: PER_X - 1, z: z0 - 0.4, step: 2.2, h: 1.1, style: 'iron', name: 't5-bund-rail' }); // 네모 쇠 기둥 · 각진 난간대 → 둥근 주철 기둥 + 공 꼭지
     { const RL = []; for (let x = -96; x <= 96; x += 16) { RL.push([x, 0, z0 + 0.6, 0]); glowPts.push(x, 3.95, z0 + 0.6); circ(x, z0 + 0.6, 0.2, 4.4); } placeProps(T, scene, 'lamp-park', RL, { name: 't5-bund-lamp' }); } // 네모 쇠기둥 → 실사 공원 가로등
     // 벤치
     // 벤치: 상자 벤치 → 실사 공원 벤치(앉는 쪽이 강/바다 = -z)
