@@ -5,7 +5,7 @@ const query=new URLSearchParams(location.search),callback={result:query.get('res
 try{const p=JSON.parse(sessionStorage.getItem('petstarway.seat-test-payment'));if(p?.orderId===callback.orderId&&(!callback.returnedOrderId||callback.returnedOrderId===p.orderId)&&callback.result==='success'&&callback.paymentKey){p.returnPayment={amount:callback.amount,paymentKey:callback.paymentKey};sessionStorage.setItem('petstarway.seat-test-payment',JSON.stringify(p));}}catch{}
 history.replaceState(null,'',location.pathname);
 // 2026-12-22 PG 심사 대비: 결제 결과 화면도 고객 언어로 (번역 파일은 결제 확인과 따로, 기다리지 않고 읽음)
-import('./legal-i18n.js?v=20261222usd1').then(m=>m.startI18n(document)).catch(()=>{});
+import('./legal-i18n.js?v=20261222toy1').then(m=>m.startI18n(document)).catch(()=>{});
 const message=document.getElementById('paymentMessage'),retry=document.getElementById('paymentRetry'),back=document.getElementById('paymentBack');
 message.style.whiteSpace='pre-line';
 const {deployment,readSession}=await import('./account-auth.js'),{ENTRY}=await import('./deployment.js'),{pendingSeatPayment,saveSeatPayment,clearSeatPayment,seatPaymentReceipt,saveSeatPaymentReceipt}=await import('./seat-payment.js');
