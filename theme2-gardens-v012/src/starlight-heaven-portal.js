@@ -422,10 +422,11 @@ export function createHeavenPortal({
         ...f.residents.slice(0, 4).map((r) => ({ name: `${r.name}(${r.species})`, photo: r.photo })),
       ].slice(0, 4);
 
+      const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); // 내 아이 이름·사진 주소를 HTML 로 넣기 전에 거름
       const chipsHtml = previewPets
         .map(
           (p) =>
-            `<span class="sl-hp-pet-chip"><img src="${toThumbAsset(p.photo)}" loading="lazy" decoding="async" alt="">${p.name}</span>`
+            `<span class="sl-hp-pet-chip"><img src="${esc(toThumbAsset(p.photo))}" loading="lazy" decoding="async" alt="">${esc(p.name)}</span>`
         )
         .join('');
 
