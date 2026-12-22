@@ -1404,6 +1404,27 @@ export function mountStarlightSocial({
       showNicheNamePill(slot, null, { locked: false, screenX: sx, screenY: sy });
     }, { passive: true });
   }
+  // 말풍선이 뜬 뒤 걷거나 돌아서 칸이 벽 뒤 · 칸 뒤 · 화면 밖으로 가면 숨김(마우스를 안 움직여도). 호버 말풍선은 칸을 따라감 (2026-12-22)
+  const pillRay = new T.Raycaster(), pillCam = new T.Vector3(), pillDir = new T.Vector3();
+  setInterval(() => {
+    const slot = activePillSlot;
+    if (!slot || nichePillWrap.hidden || nichePillWrap.classList.contains('is-anchored-center') || !renderCamera || !canvas) return;
+    renderCamera.getWorldPosition(pillCam);
+    const behind = (pillCam.x - slot.x) * -Math.sin(slot.yaw) + (pillCam.z - slot.z) * -Math.cos(slot.yaw) < 0.05;
+    projectVec.set(slot.x, slot.y, slot.z).project(renderCamera);
+    let hide = behind || projectVec.z > 1 || Math.abs(projectVec.x) > 1.05 || Math.abs(projectVec.y) > 1.05;
+    if (!hide && pickOccluders) { // 칸 둘레 0.6m 안(그 칸 틀)은 빼고 카메라 → 칸 사이에 벽이 있나
+      pillDir.set(slot.x, slot.y, slot.z).sub(pillCam); const d = pillDir.length();
+      pillRay.set(pillCam, pillDir.normalize()); pillRay.far = Math.max(0, d - 0.6);
+      hide = pillRay.far > 0 && pillRay.intersectObjects(pickOccluders(), false).length > 0;
+    }
+    if (hide) { hideNicheNamePill(); return; }
+    if (!activePillLocked) {
+      const rect = canvas.getBoundingClientRect(), halfW = Math.min(window.innerWidth * 0.45, Math.max(126, Math.ceil((nichePillWrap.offsetWidth || 220) * 0.5) + 14));
+      nichePillWrap.style.left = `${Math.max(halfW, Math.min(window.innerWidth - halfW, rect.left + (projectVec.x * 0.5 + 0.5) * rect.width))}px`;
+      nichePillWrap.style.top = `${Math.max(122, Math.min(window.innerHeight - 122, rect.top + (-projectVec.y * 0.5 + 0.5) * rect.height))}px`;
+    }
+  }, 150);
 
   // 3D 정원 묘지(니치) 상세 진입 시에도 #spaceActions 연동 유지
   window.addEventListener('petstarway-slot-picked', (e) => {

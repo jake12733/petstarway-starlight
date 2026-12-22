@@ -11,10 +11,10 @@
  */
 
 import { josaOnly } from './ko-josa.js?v=20261212k3';
-import { mountStarlightSocial } from './starlight-social.js?v=20261222bk1';
+import { mountStarlightSocial } from './starlight-social.js?v=20261222lo1';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261215bh1506';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261222usd1';
-import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261222lp1';
+import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261222lo1';
 // 화면에 넣는 저장값·이름은 HTML로 해석되지 않게 바꿔 넣는다 (CodeQL js/xss).
 const escH = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261222gq2';
@@ -4133,6 +4133,7 @@ syncNote.hidden = !dbFamilyMode;
     openMemorialGallery: social.openMemorialGallery,
     teleportToGardenIndex: social.teleportToGardenIndex,
     getCurrentUserName: () => dbUser?.displayName || '별빛 보호자',
+    occluders: pickOccluders,
   });
 
   // 별빛 기능 독의 '🌅 노을 언덕' 버튼은 없앰 → 테마 엘리베이터 3F에서만 들어감 (2026-12-08 태현님 요청)
