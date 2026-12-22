@@ -17,7 +17,7 @@ import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261222h
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261222lp1';
 // 화면에 넣는 저장값·이름은 HTML로 해석되지 않게 바꿔 넣는다 (CodeQL js/xss).
 const escH = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261215bh1506';
+import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261222lyr1';
 import { shText } from './starlight-sunset-i18n.js?v=20261215bh1506';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261215bh1506';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
