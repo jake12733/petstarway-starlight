@@ -11,7 +11,7 @@
  */
 
 import { josaOnly } from './ko-josa.js?v=20261212k3';
-import { mountStarlightSocial } from './starlight-social.js?v=20261222enl1';
+import { mountStarlightSocial } from './starlight-social.js?v=20261222bk1';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261215bh1506';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261222hd1';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261222lp1';
@@ -654,6 +654,7 @@ export function mountStarlightAddons({
   canvas,
   layout,
   picks = [],
+  pickOccluders = null,
   guideGarden,
   teleportGarden,
   teleportTo,
@@ -4101,6 +4102,7 @@ syncNote.hidden = !dbFamilyMode;
     canvas,
     layout,
     picks,
+    pickOccluders,
     profile,
     getSelectedSlot,
     teleportGarden,

@@ -58,13 +58,12 @@ export function planT1x(c) {
   for (const s of [-1, 1]) { const a = s * C.gate / Rin; cloister.posts.push({ x: Math.sin(a) * (Rin - 0.3), z: Math.cos(a) * (Rin - 0.3), r: 0.3 }); }
   const boundary = Rout + back + 0.3;
 
-  // 정원마다 다른 꽃: 벽 이음 4곳 · 입구 양옆(돌판 위만. 모래 위 벽 뒤 꽃은 2026-12-22 태현님 말씀으로 뺌)
+  // 정원마다 수국 화단: 벽 이음 4곳만(2026-12-22 태현님: 모래 위 벽 뒤 꽃은 빼고, 화단 수를 줄여 정원마다 같은 자리에 고르게. 입구 양옆은 뺌)
   const flowers = [];
   for (const g of gl.gardens) {
     const add = (lx, lz, size) => flowers.push({ garden: g.num, x: g.x + Math.cos(g.angle) * lx + Math.sin(g.angle) * lz, z: g.z - Math.sin(g.angle) * lx + Math.cos(g.angle) * lz, size });
     const R = cfg.gardenRadius;
     for (let w = 0; w < 4; w++) { const a = (g.walls[w].end + g.walls[w + 1].start) / 2; add(Math.sin(a) * (R - 1.25), Math.cos(a) * (R - 1.25), 0.55); }
-    for (const sd of [-1, 1]) { const a = sd * (gl.totalArc / 2 + 0.12); add(Math.sin(a) * (R - 0.4), Math.cos(a) * (R - 0.4), 0.7); }
   }
 
   // 새 정원 등불(벽 한가운데 앞, 원본 좌표 = 빛 굽기용) · 표지석(입구 왼쪽)
