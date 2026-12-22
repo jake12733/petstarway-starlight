@@ -8,11 +8,11 @@
 // 실제 상표 · 로고 · 글자 그림 없음. 좌표: x 동쪽, y 위, z 남쪽(+z = 입구 쪽). 단위 m.
 // 걷기 · 카메라 · 봉안당 실내 · 안내데스크 지도 보기 · 자리 이동은 테마5와 같은 방식.
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
-import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222mf2'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
-import { MEMORIAL_HALLS, HALL_KEEP } from './memorial-halls-data.js?v=20261222mf2';
+import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
+import { MEMORIAL_HALLS, HALL_KEEP } from './memorial-halls-data.js?v=20261222nomf';
 import { createJapanExperiences, JAPAN_EXP_SPOTS, JAPAN_EXP_MAP } from './japan-exp.js?v=20261222s1';
 import { createJapanShoreExperience, JP_SHORE_EXP_MAP, jpShoreBlocks } from './japan-shore-exp.js?v=20261222mh5'; // (2026-12-22) 바닷가 · 바다 위 도리이 명소 체험: 이름 조개 선반
-import { createThemeMinimap } from './theme-minimap.js?v=20261222mf1'; // (2026-12-21) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험 // (2026-12-21) 추모관 사이사이 체험: 사슴 센베이 · 범종 · 도로 나가시 · 에마
+import { createThemeMinimap } from './theme-minimap.js?v=20261222nomf'; // (2026-12-21) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험 // (2026-12-21) 추모관 사이사이 체험: 사슴 센베이 · 범종 · 도로 나가시 · 에마
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';

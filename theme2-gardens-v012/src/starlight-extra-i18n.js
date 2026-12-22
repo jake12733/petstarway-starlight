@@ -16,7 +16,7 @@ import { CHINA_KO_MAP, CHINA_RULES } from './starlight-china-i18n.js?v=20261222i
 import { JAPAN_KO_MAP, JAPAN_RULES } from './starlight-japan-i18n.js?v=20261211jp3';
 import { SINGAPORE_KO_MAP, SINGAPORE_RULES } from './starlight-singapore-i18n.js?v=20261213s15'; // 테마7 싱가포르 (2026-12-13)
 import { INDIA_KO_MAP, INDIA_RULES } from './starlight-india-i18n.js?v=20261215x1'; // 테마8 인도 (2026-12-13)
-import { HALLS_KO_MAP, HALLS_RULES } from './starlight-halls-i18n.js?v=20261222mf1'; // 별빛 추모관 7곳 · 데스크 · 미니맵 · 궁궐 데스크 (2026-12-22 해외 출시 점검)
+import { HALLS_KO_MAP, HALLS_RULES } from './starlight-halls-i18n.js?v=20261222nomf'; // 별빛 추모관 7곳 · 데스크 · 미니맵 · 궁궐 데스크 (2026-12-22 해외 출시 점검)
 
 export const EXTRA_KO_MAP = {
   // ── 장소 · 간판 ──

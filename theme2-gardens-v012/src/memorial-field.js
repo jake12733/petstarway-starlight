@@ -20,6 +20,8 @@ const TXT = { zone: (h) => `🏮 ${h.ko} 기억의 정원이에요. 등불을 �
 export function slotLocal(cols, s, p, b) { const col = s % cols, row = Math.floor(s / cols); return [-(cols * p) / 2 + (col + 0.5) * p, -b - (row + 0.5) * p]; }
 
 export function createMemorialField({ T, scene, prefix, halls, palette = 'india', notify = () => {}, langIdx = () => 0, obs = null }) {
+  // (2026-12-22 밤) 기억의 정원을 지움: 구역이 없으면 아무것도 그리지 않고 같은 기능 목록만 돌려줌
+  if (!halls?.length) return { halls: [], count: 0, floorY: 0, inHall: 0, field: true, units: 0, has: () => false, get: () => undefined, enter: () => null, leave: () => null, update: () => null, blocked: () => false, outBlocked: () => false, pick: () => null, mark: () => {}, paint: () => {}, stand: () => null, viewFor: () => null, hallView: () => null, seatList: () => [], setFocus: () => {}, label: (id, l = 0) => hallSeatLabel([], id, l), dispose: () => {} };
   const D = FIELD[prefix]; if (!D) throw new Error(`no memorial field ${prefix}`);
   const P = D.p, B = D.b, sc = P / 0.5, ps = Math.max(0.55, sc);
   const kit = { ...decoKit(T, palette), ...lanternKit(T, palette) }, OFF = kit.off;

@@ -7,9 +7,9 @@
 // 모두 이 파일에서 코드로 만듦(Poly Haven CC0 질감 + 캔버스 그림). 실제 상표 · 로고 · 글자 그림 없음.
 // 좌표: x 동쪽, y 위, z 남쪽(+z = 남쪽, 천안문 광장 쪽). 단위 m.
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
-import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222mf2'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
-import { MEMORIAL_HALLS, HALL_KEEP } from './memorial-halls-data.js?v=20261222mf2';
-import { createThemeMinimap } from './theme-minimap.js?v=20261222mf1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험
+import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
+import { MEMORIAL_HALLS, HALL_KEEP } from './memorial-halls-data.js?v=20261222nomf';
+import { createThemeMinimap } from './theme-minimap.js?v=20261222nomf'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험
 import { createChinaExperiences, CHINA_EXP_MAP, chinaExpBlocks } from './china-exp.js?v=20261222s1'; // (2026-12-22) 추모관 사이사이 체험: 노란 리본 추모나무 · 연꽃 등 · 물에 녹는 편지 (719S)
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { Water } from '../vendor/jsm/objects/Water.js';
