@@ -267,6 +267,18 @@ function makeAvatarNameSprite(T, text) {
   return sprite;
 }
 
+// 이름 · 꽃 이름이 끼는 알림의 9개 언어 틀 (en, ja, zh-CN, zh-TW, es, fr, de, vi). 고정 문장은 번역표가 이미 바꿈
+// shortcut: 번역 규칙(starlight-extra-i18n ALL_RULES) 대신 이 파일 안 표, 그 파일 태그 사슬(로그인 · 데스크)을 안 건드리려고. 번역표를 크게 고칠 때 옮김
+const SOCIAL_MSG = {
+  "'{pet}' 공동 추모 알림 예약을 해제했어요.": ["Reminder for the group tribute for '{pet}' turned off.", "「{pet}」の合同追悼の通知予約を解除しました。", "已取消“{pet}”共同追悼的提醒。", "已取消「{pet}」共同追悼的提醒。", "Se canceló el aviso del homenaje conjunto para '{pet}'.", "Rappel de l'hommage commun pour '{pet}' annulé.", "Erinnerung an die gemeinsame Gedenkfeier für '{pet}' aufgehoben.", "Đã hủy nhắc buổi tưởng niệm chung cho '{pet}'."],
+  "🔔 '{pet}' 공동 추모 시작 알림을 예약했어요!": ["🔔 We'll let you know when the group tribute for '{pet}' starts!", "🔔 「{pet}」の合同追悼の開始通知を予約しました！", "🔔 已预约“{pet}”共同追悼的开始提醒！", "🔔 已預約「{pet}」共同追悼的開始提醒！", "🔔 ¡Te avisaremos cuando empiece el homenaje conjunto para '{pet}'!", "🔔 Nous vous préviendrons au début de l'hommage commun pour '{pet}' !", "🔔 Wir sagen dir Bescheid, wenn die gemeinsame Gedenkfeier für '{pet}' beginnt!", "🔔 Đã đặt nhắc khi buổi tưởng niệm chung cho '{pet}' bắt đầu!"],
+  "🕯️ '{pet}' 묘지 제단에 {emoji} {flower}과 촛불을 놓았어요": ["🕯️ You placed {emoji} {flower} and a candle on the memorial altar for '{pet}'", "🕯️ 「{pet}」の追悼の祭壇に{emoji} {flower}とろうそくを供えました", "🕯️ 已在“{pet}”的纪念祭台献上{emoji} {flower}和蜡烛", "🕯️ 已在「{pet}」的紀念祭台獻上{emoji} {flower}和蠟燭", "🕯️ Dejaste {emoji} {flower} y una vela en el altar de '{pet}'", "🕯️ Vous avez déposé {emoji} {flower} et une bougie sur l'autel de '{pet}'", "🕯️ Du hast {emoji} {flower} und eine Kerze auf den Gedenkaltar für '{pet}' gestellt", "🕯️ Bạn đã đặt {emoji} {flower} và nến lên bàn thờ tưởng niệm '{pet}'"],
+  "'{pet}'의 추모 사진 앞에 따뜻한 촛불을 밝혔어요 🕯️": ["You lit a warm candle before the memorial photo of '{pet}' 🕯️", "「{pet}」の追悼写真の前に温かいろうそくを灯しました 🕯️", "已在“{pet}”的纪念照片前点亮温暖的烛光 🕯️", "已在「{pet}」的紀念照片前點亮溫暖的燭光 🕯️", "Encendiste una vela cálida ante la foto de '{pet}' 🕯️", "Vous avez allumé une bougie devant la photo de '{pet}' 🕯️", "Du hast vor dem Gedenkfoto von '{pet}' eine warme Kerze angezündet 🕯️", "Bạn đã thắp ngọn nến ấm áp trước ảnh tưởng niệm '{pet}' 🕯️"],
+  "🤗 {from}님이 '{to}'님께 따뜻한 포옹을 전했어요": ["🤗 {from} sent a warm hug to the guardian of '{pet}'", "🤗 {from}さんが「{pet}」の保護者さんに温かいハグを届けました", "🤗 {from} 向“{pet}”的主人送上了温暖的拥抱", "🤗 {from} 向「{pet}」的主人送上了溫暖的擁抱", "🤗 {from} envió un cálido abrazo a la familia de '{pet}'", "🤗 {from} a envoyé un câlin chaleureux à la famille de '{pet}'", "🤗 {from} hat der Familie von '{pet}' eine warme Umarmung geschickt", "🤗 {from} đã gửi cái ôm ấm áp đến gia đình của '{pet}'"],
+  "🕯️ {host}님이 '{pet}' 공동 추모를 시작했어요 · 함께해 주세요!": ["🕯️ {host} started a group tribute for '{pet}' · Please join!", "🕯️ {host}さんが「{pet}」の合同追悼を始めました・ご一緒にどうぞ！", "🕯️ {host} 发起了“{pet}”的共同追悼 · 欢迎一起参加！", "🕯️ {host} 發起了「{pet}」的共同追悼 · 歡迎一起參加！", "🕯️ {host} inició un homenaje conjunto para '{pet}' · ¡Únete!", "🕯️ {host} a lancé un hommage commun pour '{pet}' · Rejoignez-nous !", "🕯️ {host} hat eine gemeinsame Gedenkfeier für '{pet}' begonnen · Mach mit!", "🕯️ {host} đã bắt đầu buổi tưởng niệm chung cho '{pet}' · Hãy cùng tham gia!"],
+  "🕯️ '{pet}' 공동 추모를 시작했어요": ["🕯️ Group tribute for '{pet}' started", "🕯️ 「{pet}」の合同追悼を始めました", "🕯️ 已发起“{pet}”的共同追悼", "🕯️ 已發起「{pet}」的共同追悼", "🕯️ Comenzó el homenaje conjunto para '{pet}'", "🕯️ Hommage commun pour '{pet}' lancé", "🕯️ Gemeinsame Gedenkfeier für '{pet}' gestartet", "🕯️ Đã bắt đầu buổi tưởng niệm chung cho '{pet}'"],
+};
+
 export function mountStarlightSocial({
   T,
   scene,
@@ -288,7 +300,10 @@ export function mountStarlightSocial({
   pushLiveToast,
   renderPresence,
   getCurrentUserName,
+  tx = (s) => s, // 알림에 끼는 이름 · 꽃 이름 번역 (starlight-extra-i18n tx)
+  hasLocalDb = false, // 공동 추모 · 실시간 연결 서버(/__localdb)가 있는 화면인지. 본섭에는 없음
 }) {
+  const say = (ko, v = {}) => trMap(SOCIAL_MSG, ko).replace(/\{(\w+)\}/g, (_, k) => tx(String(v[k] ?? '')));
   const clientId = `tab-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const socialGroup = new T.Group();
   socialGroup.name = 'StarlightSocialGuardians';
@@ -490,10 +505,10 @@ export function mountStarlightSocial({
     if (!top) return;
     if (alertedCeremonies.has(top.id)) {
       alertedCeremonies.delete(top.id);
-      notify(`'${top.petName}' 공동 추모 알림 예약을 해제했어요.`);
+      notify(say("'{pet}' 공동 추모 알림 예약을 해제했어요.", { pet: top.petName }));
     } else {
       alertedCeremonies.add(top.id);
-      notify(`🔔 '${top.petName}' 공동 추모 시작 알림을 예약했어요!`);
+      notify(say("🔔 '{pet}' 공동 추모 시작 알림을 예약했어요!", { pet: top.petName }));
     }
     renderCeremonyBanner();
   });
@@ -1181,8 +1196,8 @@ export function mountStarlightSocial({
     saveState(state);
     renderPresence();
     renderGalleryAltar();
-    pushLiveToast(`🕯️ '${currentGalleryPet.name}' 묘지 제단에 ${f.emoji} ${f.name}과 촛불을 놓았어요`);
-    notify(`'${currentGalleryPet.name}'의 추모 사진 앞에 따뜻한 촛불을 밝혔어요 🕯️`);
+    pushLiveToast(say("🕯️ '{pet}' 묘지 제단에 {emoji} {flower}과 촛불을 놓았어요", { pet: currentGalleryPet.name, emoji: f.emoji, flower: f.name }));
+    notify(say("'{pet}'의 추모 사진 앞에 따뜻한 촛불을 밝혔어요 🕯️", { pet: currentGalleryPet.name }));
   });
 
   galleryDialog.querySelector('#slGalTeleportBtn').addEventListener('click', () => {
@@ -1198,6 +1213,7 @@ export function mountStarlightSocial({
     void sendSocialHug({ toName: targetName, petName: currentGalleryPet.name });
   });
 
+  if (!hasLocalDb) galleryDialog.querySelector('#slGalStartCeremonyBtn').style.display = 'none'; // 본섭: 공동 추모 서버가 없어 시작해도 아무것도 안 생김
   galleryDialog.querySelector('#slGalStartCeremonyBtn').addEventListener('click', async () => {
     if (!currentGalleryPet) return;
     await startGroupCeremony(currentGalleryPet);
@@ -1679,7 +1695,7 @@ export function mountStarlightSocial({
       });
     } catch {}
 
-    pushLiveToast(`🤗 ${fromName}님이 '${toName}'님께 따뜻한 포옹을 전했어요`);
+    pushLiveToast(say("🤗 {from}님이 '{to}'님께 따뜻한 포옹을 전했어요", { from: fromName, to: toName, pet: petName || toName }));
     showHugNotification({ fromName, toName, petName, isIncoming: false });
   }
 
@@ -1707,14 +1723,14 @@ export function mountStarlightSocial({
         renderCeremonyBanner();
       }
     } catch {}
-    pushLiveToast(`🕯️ ${hostName}님이 '${pet.name}' 공동 추모를 시작했어요 · 함께해 주세요!`);
-    notify(`🕯️ '${pet.name}' 공동 추모를 시작했어요`);
+    pushLiveToast(say("🕯️ {host}님이 '{pet}' 공동 추모를 시작했어요 · 함께해 주세요!", { host: hostName, pet: pet.name }));
+    notify(say("🕯️ '{pet}' 공동 추모를 시작했어요", { pet: pet.name }));
   }
 
   // ===== 6. 실시간 SSE 연결 (다중 탭 / 다른 보호자 실시간 동기화) =====
   let evtSource = null;
   function connectSocialSSE() {
-    if (typeof EventSource === 'undefined') return;
+    if (typeof EventSource === 'undefined' || !hasLocalDb) return; // 본섭에는 /__localdb 가 없어 방문마다 403 만 남김
     try {
       evtSource = new EventSource('/__localdb/social/events');
       evtSource.addEventListener('snapshot', (e) => {

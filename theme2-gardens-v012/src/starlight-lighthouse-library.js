@@ -540,7 +540,7 @@ if (uHoleOn > 0.5) {
     if (innerWidth < 760) Object.assign(badge.style, { top: '58px', right: '12px' }); // 폰: 사업자 정보 · 마이페이지 버튼 아래
     document.body.append(badge);
     let curP = null;
-    const show = (s) => { if (s.prefix !== curP) return; badge.style.display = s.offline ? 'none' : 'block'; badge.textContent = `채널 ${s.channel}` + (s.size != null ? ` · ${Number(s.size).toLocaleString()}/${Number(s.capacity).toLocaleString()}명` : ''); };
+    const show = (s) => { if (s.prefix !== curP) return; badge.style.display = s.offline ? 'none' : 'block'; badge.textContent = `${['채널', 'Channel', 'チャンネル', '频道', '頻道', 'Canal', 'Canal', 'Kanal', 'Kênh'][lhLang()]} ${s.channel}` + (s.size != null ? ` · ${Number(s.size).toLocaleString()}/${Number(s.capacity).toLocaleString()}명` : ''); };
     setInterval(() => {
       const th = inOn ? 8 : sgOn ? 7 : japanOn ? 6 : chinaOn ? 5 : usaOn ? 4 : palaceOn ? 3 : active ? 2 : 1, p = PFX[th];
       if (p === curP) return;

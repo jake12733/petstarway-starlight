@@ -11,7 +11,7 @@
  */
 
 import { josaOnly } from './ko-josa.js?v=20261212k3';
-import { mountStarlightSocial } from './starlight-social.js?v=20261215bh1506';
+import { mountStarlightSocial } from './starlight-social.js?v=20261222enl1';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261215bh1506';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261222hd1';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261222lp1';
@@ -2885,6 +2885,7 @@ export function mountStarlightAddons({
         waitingDialog.close();
         social.teleportToGardenIndex(pet.gardenIndex, pet.name);
       });
+      if (!hasLocalDbBackend()) card.querySelector('[data-act="ceremony"]').style.display = 'none'; // 본섭: 공동 추모 서버 없음
       card.querySelector('[data-act="ceremony"]').addEventListener('click', async () => {
         waitingDialog.close();
         await social.startGroupCeremony(pet);
@@ -3905,9 +3906,9 @@ syncNote.hidden = !dbFamilyMode;
   }
 
   shareBtn.addEventListener('click', () => {
-    const defaultPet = registeredPets[0]?.name || state.sharePetName || '우리 아이';
+    const defaultPet = registeredPets[0]?.name || (state.sharePetName === '우리 아이' ? '' : state.sharePetName) || ''; // 기본 이름이면 비움: 다른 언어에서 한국어가 칸에 남지 않게(카드에는 번역돼 그려짐)
     shareDialog.querySelector('#slSharePet').value = defaultPet;
-    shareDialog.querySelector('#slShareQuote').value = state.shareQuote;
+    shareDialog.querySelector('#slShareQuote').value = state.shareQuote === '별빛 숲에서 오늘도 너를 기억해' ? '' : state.shareQuote; // 기본 문구면 비움: 안내 글이 같은 문장을 번역해 보여 줌
     capturedGardenImg = captureCurrentSceneImage();
     drawShareCard();
     document.fonts?.ready?.then(() => { if (shareDialog.open) drawShareCard(); });
@@ -4098,6 +4099,8 @@ syncNote.hidden = !dbFamilyMode;
     pushLiveToast,
     renderPresence,
     getCurrentUserName: () => dbUser?.displayName || '별빛 보호자',
+    tx: trX,
+    hasLocalDb: hasLocalDbBackend(),
   });
 
   // ===== 중앙 벚꽃나무 좌·우 3D 나무판자 게시판 & 이번 달 반려동물 기일 추모 보드 =====
