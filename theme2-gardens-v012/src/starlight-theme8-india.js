@@ -540,7 +540,8 @@ export function createIndiaGarden({ T, renderer, canvas: cv, notify = () => {}, 
       t.needsUpdate = true; };
     return t;
   };
-  const loadTex = (url, rep = 1, srgb = true) => { const t = new T.TextureLoader(LM).load(url); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const LTX = []; // (2026-12-22 oNR2) loadTex 로 만든 그림 전부: 셰이더(onBeforeCompile)에만 묶인 것도 dispose() 에서 지움
+  const loadTex = (url, rep = 1, srgb = true) => { const t = new T.TextureLoader(LM).load(url); LTX.push(t); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
   const pbr = (name, rep = 1, opt = {}) => new T.MeshStandardMaterial({ map: loadTex(texUrl5(name + '-color.jpg'), rep), normalMap: loadTex(texUrl5(name + '-normal.jpg'), rep, false), roughnessMap: loadTex(texUrl5(name + '-rough.jpg'), rep, false), roughness: 1, metalness: 0, ...opt });
 
   const M = {};
@@ -2994,6 +2995,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return m;
   }
   // 임포스터: 나무를 정면에서 직교 카메라로 찍어 투명 배경 텍스처로 (아침 조명 = 장면 조명과 같은 값)
+  // (2026-12-22 oNR2) MSAA 로 찍은 임포스터 그림을 MSAA 없는 텍스처로 그대로 옮기고 MSAA 렌더 타깃은 지움: 그림은 같고, MSAA 색·깊이 버퍼(일본 폰 약 36MB)를 계속 들고 있지 않음
+  function dropMsaa(rt) {
+    const out = new T.WebGLRenderTarget(rt.width, rt.height, { depthBuffer: false }), s = rt.texture, d = out.texture;
+    d.colorSpace = s.colorSpace; d.generateMipmaps = s.generateMipmaps; d.minFilter = s.minFilter; d.magFilter = s.magFilter; d.anisotropy = s.anisotropy;
+    const q = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { m: { value: s } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D m; varying vec2 u; void main() { gl_FragColor = texture2D(m, u); }', depthTest: false, depthWrite: false, blending: T.NoBlending, toneMapped: false }));
+    q.frustumCulled = false; const p = renderer.getRenderTarget();
+    renderer.setRenderTarget(out); renderer.render(q, new T.Camera()); renderer.setRenderTarget(p);
+    q.geometry.dispose(); q.material.dispose(); rt.dispose(); return out;
+  }
   function bakeImpostor(parts, bg, size = 512) {
     const sc = new T.Scene(), bb = new T.Box3();
     for (const [g, m] of parts) { sc.add(new T.Mesh(g, m)); g.computeBoundingBox(); bb.union(g.boundingBox); }
@@ -3008,7 +3018,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const P = [], U = [], N = [], I = [];
     for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3, ax = Math.cos(a) * hw, az = Math.sin(a) * hw, b = P.length / 3, y0 = Math.max(0, bb.min.y); P.push(-ax, y0, -az, ax, y0, az, ax, y0 + h, az, -ax, y0 + h, -az); U.push(0, 0, 1, 0, 1, 1, 0, 1); for (let j = 0; j < 4; j++) N.push(0, 1, 0); I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); geo.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); geo.setIndex(I); geo.computeBoundingSphere();
-    return { geo, mat: new T.MeshBasicMaterial({ map: rt.texture, alphaTest: 0.5, side: T.DoubleSide }), rt };
+    const out = dropMsaa(rt); RTS.push(out); return { geo, mat: new T.MeshBasicMaterial({ map: out.texture, alphaTest: 0.5, side: T.DoubleSide }), rt: out };
   }
   // 거리별 바꿔 그리기: 가까운 cap 그루 = 3D (hi 여러 메시가 같은 순번), 나머지 = 임포스터 카드
   function treeLod(name, mats, cols, his, card, nearR, cap) {
@@ -4527,7 +4537,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     };
     if (mob) { const ob = w.onBeforeRender; let f = 0; w.onBeforeRender = function (...a) { if ((f++ & 1) === 0) ob.apply(this, a); }; }
     best.parent.remove(best); scene.add(w);
-    (AMB.water ||= []).push(w); LAY.lake = true;
+    (AMB.water ||= []).push(w); LAY.lake = true; LTX.push(wn, w.material.uniforms.mirrorSampler.value); // (2026-12-22 oNR2) 호수 물결 그림 · 반사 타깃도 나갈 때 지움(물결 그림 5MB 가 남았음)
   }
   // =====================================================================================
   // 테마7 싱가포르 명소 정원 (2026-12-13) · 싱가포르 전용 건물 · 재질 (모두 코드로 만듦, 실제 상표 · 로고 · 글자 없음)
@@ -7800,7 +7810,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const addW = (w) => { if (w.r) { const P = []; for (let k = 0; k < 28; k++) { const a = (k / 28) * Math.PI * 2; P.push([w.x + Math.cos(a) * w.r, w.z + Math.sin(a) * w.r]); } return addWater({ pts: P }); } return addWater(w); };
   // ---------- 텍스처 · 재질 도우미 ----------
   function canvasTex(w, h, draw, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); if (srgb) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; }
-  function loadTex(url, rep = 1, srgb = true) { const t = new T.TextureLoader(LM).load(url); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; return t; }
+  function loadTex(url, rep = 1, srgb = true) { const t = new T.TextureLoader(LM).load(url); LTX.push(t); /* (2026-12-22 oNR2) 정원 연못 물결 그림 등도 나갈 때 지움 */ t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; return t; }
   function noiseFill(g, w, h, base, spots, n, R2, a0 = 0.05, a1 = 0.16) {
     g.fillStyle = base; g.fillRect(0, 0, w, h);
     for (let i = 0; i < n; i++) { const c = spots[Math.floor(R2() * spots.length)]; g.globalAlpha = a0 + R2() * (a1 - a0); g.fillStyle = c; const r = 1 + R2() * 3.5; g.beginPath(); g.ellipse(R2() * w, R2() * h, r * (1 + R2()), r, R2() * 3, 0, 7); g.fill(); }
@@ -10124,7 +10134,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     sun = new T.DirectionalLight(0xffb36b, 2.3); sun.castShadow = true; { const mobSh = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches; sun.shadow.mapSize.set(mobSh ? 1024 : 2048, mobSh ? 1024 : 2048); }
     const sc = sun.shadow.camera; sc.left = -48; sc.right = 48; sc.top = 48; sc.bottom = -48; sc.near = 10; sc.far = 400; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
     scene.add(sun, sun.target); placeSun(0, 0);
-    try { const es = new T.Scene(); const ek = sk.clone(); ek.material = sk.material.clone(); ek.material.uniforms.boost.value = 1.0; es.add(ek); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme8] env', e); }
+    try { const es = new T.Scene(); const ek = sk.clone(); ek.material = sk.material.clone(); ek.material.uniforms.boost.value = 1.0; es.add(ek); const pm = new T.PMREMGenerator(renderer); const pmRt = pm.fromScene(es, 0.02); RTS.push(pmRt); scene.environment = pmRt.texture; /* (2026-12-22 oNR2) 테마 나갈 때 렌더 타깃째 지움 */ scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme8] env', e); }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     if (nickname) { playerTag = nameSprite(() => nickname()); visitor.g.add(playerTag); }
@@ -11826,7 +11836,8 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
       safe(() => [glowTex, glowTexC, waterNrm, signAtlas, smokeTexC].forEach(addTex));
       for (const g of geos) try { g.dispose(); } catch (e) { void e; }
       for (const m of mats) try { m.dispose(); } catch (e) { void e; }
-      for (const t of texs) try { t.dispose(); } catch (e) { void e; }
+      for (const t of LTX) addTex(t); // (2026-12-22 oNR2) 물 노멀 · 잔디 · 바위 그림(셰이더에만 묶임)
+      for (const t of texs) try { (t.isRenderTargetTexture && t.renderTarget ? t.renderTarget : t).dispose(); } catch (e) { void e; } // (2026-12-22 oNR2) 물 반사 같은 렌더 타깃 그림은 텍스처만 지우면 GPU 에 남아서 타깃째 지움
       for (const rt of RTS) try { rt.dispose(); } catch (e) { void e; }
       RTS.length = 0;
       if (scene) { scene.environment = null; scene.background = null; scene.clear(); }

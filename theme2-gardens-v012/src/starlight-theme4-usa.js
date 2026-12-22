@@ -3322,7 +3322,7 @@ const SIGNS = {
       });
       tex(scene.background); tex(scene.environment);
       if (visitor?.g) visitor.g.removeFromParent();
-      scene.clear(); scene.background = null; scene.environment = null;
+      scene.environment?.renderTarget?.dispose(); scene.clear(); scene.background = null; scene.environment = null; // (2026-12-22 oNR2) 환경맵(PMREM) 렌더 타깃째 지움(테마 나갈 때마다 약 6MB 쌓였음)
     }
     try { pgRT.dispose(); } catch (e) {}
     for (const g of geos) { try { g.dispose(); } catch (e) {} }

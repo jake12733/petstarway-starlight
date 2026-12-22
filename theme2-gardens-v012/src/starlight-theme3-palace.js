@@ -2535,7 +2535,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     L.load(texUrl('sky-pano.jpg'), (tx) => {
       tx.mapping = T.EquirectangularReflectionMapping; tx.colorSpace = T.SRGBColorSpace;
       scene.background = tx; scene.backgroundIntensity = 1.0;
-      try { const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(tx).texture; scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme3] env', e); }
+      try { const pm = new T.PMREMGenerator(renderer), old = scene.environment; scene.environment = pm.fromEquirectangular(tx).texture; old?.renderTarget?.dispose(); /* (2026-12-22 oNR2) 먼저 만든 하늘 환경맵(1692줄)을 렌더 타깃째 지움: 바꿔 끼운 뒤 아무도 안 쓰는데 테마 안에서도 6MB 남아 있었음 */ scene.environmentIntensity = 0.9; pm.dispose(); } catch (e) { console.warn('[theme3] env', e); }
       scene.children.filter((o) => o.renderOrder === -10).forEach((o) => { o.visible = false; });   // 그림 하늘 숨김
       scene.fog.color.set(0xd6d3cc); scene.fog.near = 60; scene.fog.far = 1150; // 멀수록 옅어지게 (공기 원근)
       if (hemi) hemi.intensity = 0.35;
@@ -3271,7 +3271,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const addMat = (m) => { if (!m || mats.has(m)) return; mats.add(m); for (const k in m) { const v = m[k]; if (v && v.isTexture) texs.add(v); } if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k]?.value; if (v && v.isTexture) texs.add(v); } };
     if (scene) {
       scene.traverse((o) => { if (o.isLight && o.shadow?.dispose) try { o.shadow.dispose(); } catch (e) {} if (o.geometry) geos.add(o.geometry); if (o.material) [].concat(o.material).forEach(addMat); if (o.isInstancedMesh) try { o.dispose(); } catch (e) {} });
-      for (const k of ['background', 'environment']) { const v = scene[k]; if (v && v.isTexture) texs.add(v); scene[k] = null; }
+      for (const k of ['background', 'environment']) { const v = scene[k]; if (v && v.isTexture) { texs.add(v); v.renderTarget?.dispose(); } scene[k] = null; } // (2026-12-22 oNR2) 환경맵(PMREM)은 렌더 타깃째 지움: 텍스처만 지우면 틀·깊이 버퍼가 남아 테마를 나갈 때마다 약 6MB 쌓였음
       for (const c of [...scene.children]) scene.remove(c);
     }
     for (const g of geos) try { g.dispose(); } catch (e) {}
