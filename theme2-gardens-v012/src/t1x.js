@@ -2,13 +2,13 @@
 // 새 정원 10곳 = 지금 정원 공장 그대로(벽 5면 × 12칸 × 6줄), 달빛 회랑 = 벽 한 묶음(10칸 × 6줄)을 한 번 구워 90번 찍음 + 기와지붕 · 쉼터 정자 5곳 · 대문.
 // 새 칸은 서버 자리 목록에 아직 없어서 누르면 '곧 열려요'만 보여 줌(등록 · 결제 흐름에 안 들어감). 그림자 안 드리움, 화면 밖 · 아주 먼 묶음은 안 그림.
 import * as T from '../vendor/three.module.js';
-import {createGardenFactory,instanceGardens} from './garden.js?v=20261222tx2';
+import {createGardenFactory,instanceGardens} from './garden.js?v=20261222tx3';
 import {gardenMatrix} from './world-scale.js';
 import {bakedMaterial,lanternField} from './lantern-bake.js';
 import {neutralInterior} from './bouquet.js';
 import {Batch,roundedBox} from './materials.js';
 import {t as tr,registerI18n,drawFittedCanvasText} from './starlight-i18n.js?v=20261215bh1506';
-import {planT1x,T1X} from './t1x-plan.js?v=20261222tx2';
+import {planT1x,T1X} from './t1x-plan.js?v=20261222tx3';
 import {stonePavers} from './pavers.js';
 
 // 한국어 '로/으로': 끝 글자 받침(ㄹ은 '로'), 숫자는 읽는 소리(0·3·6 은 '으로')
