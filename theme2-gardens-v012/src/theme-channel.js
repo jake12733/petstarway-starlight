@@ -3,7 +3,7 @@
 // 신호가 끊기면 서버가 그 사람 자리를 비움(마지막 신호 뒤 약 30~60초, 90초 안) → 다시 오면 이전 채널을 먼저 시도(prefer), 꽉 찼으면 가장 앞 빈 채널.
 //
 // 붙이는 법 (테마·데스크 쪽):
-//   import { createThemeChannel } from './theme-channel.js?v=20261221ch1';
+//   import { createThemeChannel } from './theme-channel.js?v=20261223sw1';
 //   const channel = createThemeChannel({ prefix: 'IN', onChange: (s) => { label.textContent = s.offline ? '' : `채널 ${s.channel}`; } });
 //   channel.start(); // 테마에 들어올 때: 바로 서버에 들어오고, 그 뒤 30초 칸마다 신호 1번
 //   channel.stop();  // 테마에서 나갈 때: 신호를 멈춤(서버가 곧 자리 비움)
@@ -30,7 +30,9 @@ export function createThemeChannel({ prefix, request = null, onChange = () => {}
   const emit = () => { try { onChange({ ...state }); } catch (e) { console.warn('[theme-channel]', e); } };
   async function api() {
     if (call) return call;
-    const base = await import('./account-auth.js').then((m) => m.deployment?.apiBase).catch(() => null); // 주소는 account-config.json 한 곳
+    const d = await import('./account-auth.js').then((m) => m.deployment).catch(() => null); // 주소는 account-config.json 한 곳
+    if (d?.mode === 'cognito' && d.features?.themeChannel !== true) return null; // 2026-12-23: 본섭은 서버에 /api/channel 경로를 만든 뒤 features.themeChannel 을 켤 때까지 부르지 않음(없는 경로라 콘솔 오류 · 1분마다 재시도가 남)
+    const base = d?.apiBase;
     if (typeof base !== 'string' || !base) return null;
     return (call = (p) => fetch(base + p, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(10000) }).then((r) => { if (!r.ok) throw Object.assign(Error('channel ' + r.status), { status: r.status }); return r.json(); }));
   }
