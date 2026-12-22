@@ -369,6 +369,7 @@ export function createPlazaWoodenBoards({
   openMemorialGallery,
   teleportToGardenIndex,
   getCurrentUserName = () => '별빛 보호자',
+  occluders = null, // 게시판을 가리는 벽(칸 누르기와 같은 목록)
 }) {
   const rootGroup = new T.Group();
   rootGroup.name = 'StarlightPlazaWoodenBoards';
@@ -1346,6 +1347,8 @@ export function createPlazaWoodenBoards({
 
   let hoveredBoard = null;
   let pillHovered = false;
+  let lastWallCheck = 0;
+  const wallRay = new T.Raycaster(), camPos = new T.Vector3(), toBoard = new T.Vector3();
   let downPos = null;
 
   pillWrap.addEventListener('pointerenter', () => { pillHovered = true; });
@@ -1365,6 +1368,7 @@ export function createPlazaWoodenBoards({
     raycaster.setFromCamera(pointerNdc, renderCamera);
     const hits = raycaster.intersectObjects(hitTargets, false);
     if (!hits.length) return null;
+    if (occluders && raycaster.intersectObjects(occluders(), false).some((w) => w.distance < hits[0].distance - 0.05)) return null; // 벽 너머 게시판
     const bid = hits[0].object?.userData?.plazaBoardId;
     return boards.find((b) => b.id === bid) || null;
   }
@@ -1426,6 +1430,12 @@ export function createPlazaWoodenBoards({
     if (pillSub.__raw !== target.subText) { pillSub.__raw = target.subText; pillSub.textContent = target.subText; }
 
     projVec.set(target.group.position.x, target.group.position.y + target.anchorY, target.group.position.z);
+    const now = performance.now();
+    if (occluders && now - lastWallCheck > 150) { // 말풍선이 뜬 뒤 걷거나 돌아서 게시판이 벽 뒤로 가면 숨김 (2026-12-22)
+      lastWallCheck = now; renderCamera.getWorldPosition(camPos); toBoard.copy(projVec).sub(camPos);
+      wallRay.set(camPos, toBoard.clone().normalize()); wallRay.far = Math.max(0, toBoard.length() - 0.8);
+      if (wallRay.far > 0 && wallRay.intersectObjects(occluders(), false).length) { hoveredBoard = null; pillWrap.hidden = true; return; }
+    }
     projVec.project(renderCamera);
 
     if (projVec.z > 1) {
