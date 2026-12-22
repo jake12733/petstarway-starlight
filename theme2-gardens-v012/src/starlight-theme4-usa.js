@@ -722,7 +722,7 @@ const SIGNS = {
       if (!o.isMesh || !/^LED_/.test(o.name)) return;
       o.geometry.computeBoundingBox(); const sz = o.geometry.boundingBox.getSize(new T.Vector3());
       const a = Math.min(2.6, Math.max(0.42, Math.max(sz.x, sz.z) / Math.max(0.01, sz.y)));
-      const W = a >= 1 ? 512 : Math.round(512 * a), H = a >= 1 ? Math.round(512 / a) : 512;
+      const S = mob4() ? 256 : 512, W = a >= 1 ? S : Math.round(S * a), H = a >= 1 ? Math.round(S / a) : S; // 폰은 LED 캔버스 256 (2026-12-22 폰 GPU 메모리 · 영상 칸 올리기 1/4)
       const c = document.createElement('canvas'); c.width = W; c.height = H; const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 4;
       const wideP = a > 1.25 ? [PA, PB] : a < 0.75 ? [PC, PB, PA] : [PB, PA];
       let prog, video = k % 5 === 2;

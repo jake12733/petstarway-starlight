@@ -1155,7 +1155,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       for (const o of [mat, pic, pl]) { o.userData.art = info; artHits.push(o); }
       const nm = 'art-k' + String(a[0]).padStart(2, '0') + '.jpg';
       new T.TextureLoader(LM).load((globalThis.__glbMap || {})[nm] || assetBase + 'theme3/tex/' + nm + '?v=1', (tx) => {
-        tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; const asp = tx.image.width / tx.image.height; capTex(tx, 768); // (2026-12-15) 회랑 명화는 가로 세로 1m 안팎 → 긴 변 768
+        tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; const asp = tx.image.width / tx.image.height; capTex(tx, CDX.low ? 512 : 768); // (2026-12-15) 회랑 명화는 가로 세로 1m 안팎 → 긴 변 768 · 폰 512 (2026-12-22 폰 GPU 메모리)
         let w = MW, h = w / asp; if (h > MH) { h = MH; w = h * asp; }
         pic.scale.set(w, h, 1); silk.scale.set(w + 0.16, h + 0.16, 1);
         pm.map = tx; pm.emissive.set(0xffffff); pm.emissiveMap = tx; pm.emissiveIntensity = 0.2; pm.needsUpdate = true; pic.visible = silk.visible = true;
@@ -2941,7 +2941,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   let post = null, postFail = false; const postSize = new T.Vector2();
   function warmPost() {
     if (post) return post;
-    const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: Math.min(renderer.getPixelRatio() > 1.5 ? 2 : 4, renderer.capabilities.maxSamples || 0), depthBuffer: true });
+    const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: Math.min(CDX.low || renderer.getPixelRatio() > 1.5 ? 2 : 4, renderer.capabilities.maxSamples || 0), depthBuffer: true });
     const mat = new T.ShaderMaterial({
       uniforms: { tDiffuse: { value: rt.texture }, uRes: { value: new T.Vector2(4, 4) }, uTime: { value: 0 }, uStr: { value: 1 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',

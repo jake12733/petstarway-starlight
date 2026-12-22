@@ -5,7 +5,12 @@
 // - 압축본을 못 받거나 못 풀면 원본으로 다시 시도. ?pa=0 이면 끔(비교용)
 // - three 기본 로더(GLTFLoader·ImageLoader·ImageBitmapLoader)에 걸어서, 테마 코드는 손대지 않음
 // - WEBP 값은 원본 jpg/png의 md5 앞 8자리. 원본을 바꾸면 webp도 다시 만들어야 함 (버그 검사에서 대조)
-import { ImageLoader, ImageBitmapLoader } from '../vendor/three.module.js';
+// - 휴대폰(2026-12-22): three 에 최대 텍스처 크기를 1024 로 알려, 그보다 큰 그림(사진·모델 안 그림·캔버스)과 그림자 지도를 올릴 때 1024 로 줄이게 함 (폰 GPU 메모리 ↓, 렌더 타깃은 그대로). ?pm=0 · ?pa=0 이면 끔
+//   하늘 파노라마(주소에 sky·pano)는 화면에 크게 늘어나 보여서 줄이지 않음 (별이 흐려지지 않게)
+// - 같은 테마(같은 LoadingManager)에서 같은 그림 주소를 TextureLoader 로 또 부르면 그림 데이터를 같이 써서, 설정이 같으면 GPU 텍스처를 하나만 올림 (화질 그대로, PC·폰 모두). ?pa=0 이면 끔
+// - 하늘 파노라마를 배경 큐브로 바꿀 때(scene.background) 면마다 만들던 깊이 버퍼 6장을 만들지 않음 (상자 하나만 그려서 쓰지 않음). ?pa=0 이면 끔
+// - 휴대폰: 하늘 사진에서 만드는 환경맵(PMREM) 큐브를 256 으로 (fromScene 기본과 같은 크기). ?pm=0 · ?pa=0 이면 끔
+import { ImageLoader, ImageBitmapLoader, TextureLoader, Texture, DefaultLoadingManager, WebGLCubeRenderTarget, PMREMGenerator } from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/jsm/loaders/DRACOLoader.js';
 
@@ -15,6 +20,29 @@ export const PM = {"assets/theme3/tex/sky-pano":"23b8b6d0","assets/theme3/tex/ce
 const PHONE = (() => { try { const q = new URLSearchParams(location.search).get('pm'); if (q === '1') return true; if (q === '0') return false; return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 900; } catch { return false; } })();
 const OFF = (() => { try { return new URLSearchParams(location.search).get('pa') === '0'; } catch { return false; } })();
 const RX = /^(.*?)(assets\/[^?#]+?)\.(glb|jpe?g|png)([?#].*)?$/i;
+export const PHONE_MAX_TEX = 1024;
+if (PHONE && !OFF) {
+  for (const P of [globalThis.WebGL2RenderingContext?.prototype, globalThis.WebGLRenderingContext?.prototype]) {
+    if (!P || P.getParameter.__perfCap) continue;
+    const get = P.getParameter;
+    P.getParameter = function (p) { const v = get.call(this, p); return p === 0x0d33 && v > PHONE_MAX_TEX ? PHONE_MAX_TEX : v; }; // 0x0d33 = MAX_TEXTURE_SIZE (three 에만 작게 알림, 실제 GPU 한도는 그대로)
+    P.getParameter.__perfCap = true;
+  }
+  // 일부러 줄인 것이라 three 의 '줄였음 · 데이터 텍스처가 큼' 경고는 남기지 않음 (데이터 텍스처는 줄지 않고 그대로 올라감)
+  const warn = console.warn, quiet = /^THREE\.WebGLRenderer: (Texture has been resized|Image in DataTexture is too big)/;
+  console.warn = function (m, ...a) { if (typeof m === 'string' && quiet.test(m)) return; return warn.call(this, m, ...a); };
+}
+// 하늘 파노라마는 폰에서도 원래 크기로 둠. three 는 이미지·캔버스·ImageBitmap 만 줄이므로 OffscreenCanvas(CPU 쪽)로 옮겨 그대로 올리게 함. 못 하면 줄어든 채 올라감
+const SKY = /(sky|pano)[^/?#]*\.(jpe?g|png|webp)([?#]|$)/i;
+function keepFull(img) {
+  try {
+    const w = img?.naturalWidth || img?.width || 0, h = img?.naturalHeight || img?.height || 0;
+    if (Math.max(w, h) <= PHONE_MAX_TEX || typeof OffscreenCanvas !== 'function') return img;
+    const c = new OffscreenCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true });
+    if (!g) return img;
+    g.drawImage(img, 0, 0); return c;
+  } catch { return img; }
+}
 
 export function perfUrl(url) {
   if (OFF || typeof url !== 'string' || /^(blob|data):/.test(url)) return url;
@@ -37,6 +65,7 @@ function swapLoad(proto, prep) {
   if (orig.__perfSwap) return;
   const load = function (url, onLoad, onProgress, onError) {
     if (OFF || typeof url !== 'string') return orig.call(this, url, onLoad, onProgress, onError);
+    if (PHONE && typeof onLoad === 'function' && SKY.test(url)) { const f = onLoad; onLoad = (img) => f(keepFull(img)); }
     const base = typeof this.path === 'string' ? this.path : '';
     const full = /^([a-z]+:|\/)/i.test(url) ? url : base + url;
     const alt = perfUrl(full);
@@ -51,4 +80,49 @@ function swapLoad(proto, prep) {
 swapLoad(GLTFLoader.prototype, (ld) => { if (!ld.dracoLoader) ld.setDRACOLoader(dracoLoader()); });
 swapLoad(ImageLoader.prototype);
 swapLoad(ImageBitmapLoader.prototype);
-globalThis.__perfAssets = { perfUrl, dr: DR_GLB.size, webp: Object.keys(WEBP).length, pm: Object.keys(PM).length, phone: PHONE, off: OFF };
+
+// 같은 테마 안 중복 그림 하나로: 바닥·벽·물결 그림을 테마마다 2~3번 따로 불러 GPU 에 같은 그림이 여러 장 올라가던 것(폰 측정 테마당 약 30~40MB)
+// three 는 Source(그림 데이터)와 설정(감기·거르기·색공간 등)이 같으면 GPU 텍스처를 하나만 씀. 설정이 다르면 예전처럼 따로 올라감
+// LoadingManager 별로만 나눠 쓰고 기본 LoadingManager(여러 곳이 같이 씀)는 빼서, 한 테마의 '텍스처 줄이기'가 다른 테마로 옮지 않게 함
+const SHARE = new WeakMap(); // LoadingManager → Map(주소 → { ref: WeakRef<처음 Texture>, wait: 받는 중이면 기다리는 것들 · 끝나면 null })
+function shareLoad(proto) {
+  const orig = proto.load;
+  if (orig.__perfShare || typeof WeakRef !== 'function') return;
+  const load = function (url, onLoad, onProgress, onError) {
+    const mgr = this.manager;
+    if (OFF || typeof url !== 'string' || /^(blob|data):/.test(url) || !mgr || mgr === DefaultLoadingManager) return orig.call(this, url, onLoad, onProgress, onError);
+    let byUrl = SHARE.get(mgr); if (!byUrl) SHARE.set(mgr, (byUrl = new Map()));
+    const key = (typeof this.path === 'string' ? this.path : '') + url, hit = byUrl.get(key), first = hit?.ref.deref();
+    if (!first) {
+      const ent = { ref: null, wait: [] };
+      const fin = (ok, e) => { const w = ent.wait || []; ent.wait = null; if (!ok && byUrl.get(key) === ent) byUrl.delete(key); for (const f of w) f(ok, e); };
+      const tx = orig.call(this, url, (t) => { try { onLoad?.(t); } finally { fin(true); } }, onProgress, (e) => { try { onError?.(e); } finally { fin(false, e); } });
+      ent.ref = new WeakRef(tx); byUrl.set(key, ent);
+      return tx;
+    }
+    const tx = new Texture(); tx.source = first.source; // 처음 것과 같은 그림 데이터
+    mgr.itemStart(key); // 테마 로딩 세기(다 받았는지)는 예전과 같게
+    const done = (ok, e) => { try { if (ok) { tx.version++; onLoad?.(tx); } else onError?.(e); } finally { if (!ok) mgr.itemError(key); mgr.itemEnd(key); } }; // version 만 올려 같은 그림을 다시 올리지 않음
+    if (hit.wait) hit.wait.push(done); else setTimeout(() => done(true), 0);
+    return tx;
+  };
+  load.__perfShare = true; proto.load = load;
+}
+shareLoad(TextureLoader.prototype);
+
+// 하늘 파노라마 → 배경 큐브 바꾸기(three 안 WebGLCubeMaps)는 상자 하나만 그려 깊이가 필요 없는데 면마다 깊이 버퍼를 만듦
+// (등대 서고·궁궐 배경: 큐브 1024 면 약 24MB, 궁궐 PC 큐브 2048 면 약 96MB). 반사용 CubeCamera(싱가포르·인도)는 이 함수를 안 써서 그대로
+const fromEq = WebGLCubeRenderTarget.prototype.fromEquirectangularTexture;
+if (!OFF && typeof fromEq === 'function' && !fromEq.__perfNoDepth) {
+  const f = function (renderer, texture) { this.depthBuffer = false; return fromEq.call(this, renderer, texture); };
+  f.__perfNoDepth = true; WebGLCubeRenderTarget.prototype.fromEquirectangularTexture = f;
+}
+
+// 휴대폰: 하늘 파노라마로 만드는 환경맵(PMREM)은 그림 폭/4 크기 큐브라 2048 폭이면 512 → 1536×2048 반정밀 약 25MB(+만드는 동안 같은 크기 하나 더)
+// 256 이면 약 6MB. fromScene 기본도 256 이라 환경맵 크기가 하나로 모여 재질 셰이더 변형도 줄어듦 (등대 서고·궁궐)
+const pmSize = PMREMGenerator.prototype._setSize;
+if (PHONE && !OFF && typeof pmSize === 'function' && !pmSize.__perfCap) {
+  const f = function (s) { return pmSize.call(this, Math.min(s, 256)); };
+  f.__perfCap = true; PMREMGenerator.prototype._setSize = f;
+}
+globalThis.__perfAssets = { perfUrl, dr: DR_GLB.size, webp: Object.keys(WEBP).length, pm: Object.keys(PM).length, phone: PHONE, off: OFF, maxTex: PHONE && !OFF ? PHONE_MAX_TEX : 0, share: !OFF && typeof WeakRef === 'function' };
