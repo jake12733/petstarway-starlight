@@ -11,11 +11,12 @@ import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
 import { SOCIAL_KO_MAP } from './starlight-social-i18n.js?v=20261130bd';
 import { THEME_KO_MAP } from './starlight-themes-i18n.js?v=20261130bd';
 import { MORE_KO_MAP, NAME_TOKENS } from './starlight-more-i18n.js?v=20261216n1';
-import { PALACE_KO_MAP, PALACE_RULES, nameTokens } from './starlight-palace-i18n.js?v=20261216n1';
-import { CHINA_KO_MAP, CHINA_RULES } from './starlight-china-i18n.js?v=20261215p3';
+import { PALACE_KO_MAP, PALACE_RULES, nameTokens } from './starlight-palace-i18n.js?v=20261222np1';
+import { CHINA_KO_MAP, CHINA_RULES } from './starlight-china-i18n.js?v=20261222i18n1';
 import { JAPAN_KO_MAP, JAPAN_RULES } from './starlight-japan-i18n.js?v=20261211jp3';
 import { SINGAPORE_KO_MAP, SINGAPORE_RULES } from './starlight-singapore-i18n.js?v=20261213s15'; // 테마7 싱가포르 (2026-12-13)
 import { INDIA_KO_MAP, INDIA_RULES } from './starlight-india-i18n.js?v=20261215x1'; // 테마8 인도 (2026-12-13)
+import { HALLS_KO_MAP, HALLS_RULES } from './starlight-halls-i18n.js?v=20261222mf1'; // 별빛 추모관 7곳 · 데스크 · 미니맵 · 궁궐 데스크 (2026-12-22 해외 출시 점검)
 
 export const EXTRA_KO_MAP = {
   // ── 장소 · 간판 ──
@@ -106,6 +107,22 @@ export const EXTRA_KO_MAP = {
   // ── 테마 엘리베이터 ──
   '🛗 테마 엘리베이터': ['🛗 Theme Elevator', '🛗 テーマエレベーター', '🛗 主题电梯', '🛗 主題電梯', '🛗 Ascensor de temas', '🛗 Ascenseur des thèmes', '🛗 Themenaufzug', '🛗 Thang máy chủ đề'],
   '테마 엘리베이터': ['Theme Elevator', 'テーマエレベーター', '主题电梯', '主題電梯', 'Ascensor de temas', 'Ascenseur des thèmes', 'Themenaufzug', 'Thang máy chủ đề'],
+  // 2026-12-22 영어 · 일본어 화면에 남던 한국어(결제 전 자리 정보 창 · 데스크 필수/선택 · 노을 언덕 예시 이름 · 빈자리 안내). 글로벌판 EXTRA_TX(U8A1)와 같은 번역
+  "추모 자리 정보 입력": ["Memorial spot details","メモリアル区画の情報入力","填写纪念位置信息","填寫紀念位置資訊","Datos del lugar conmemorativo","Informations de l'emplacement commémoratif","Angaben zum Gedenkplatz","Nhập thông tin vị trí tưởng niệm"],
+  "추모 자리 정보": ["Memorial spot details","メモリアル区画の情報","纪念位置信息","紀念位置資訊","Datos del lugar conmemorativo","Informations de l'emplacement commémoratif","Angaben zum Gedenkplatz","Thông tin vị trí tưởng niệm"],
+  "결제 전에 사진과 나이를 넣어 주세요. 사진은 추모 자리 액자에 공개로 보여요.": ["Please add a photo and age before payment. The photo is shown publicly in the memorial frame.","決済の前に写真と年齢を入力してください。写真は追悼区画のフレームに公開表示されます。","付款前请添加照片和年龄。照片将公开显示在纪念位置的相框中。","付款前請新增照片和年齡。照片將公開顯示在紀念位置的相框中。","Añade una foto y la edad antes de pagar. La foto se muestra públicamente en el marco conmemorativo.","Ajoutez une photo et l'âge avant le paiement. La photo est affichée publiquement dans le cadre commémoratif.","Bitte füge vor der Zahlung ein Foto und das Alter hinzu. Das Foto wird öffentlich im Gedenkrahmen angezeigt.","Vui lòng thêm ảnh và tuổi trước khi thanh toán. Ảnh được hiển thị công khai trong khung tưởng niệm."],
+  "이름:": ["Name:","名前:","名字：","名字：","Nombre:","Nom :","Name:","Tên:"],
+  "나이 (0~100)": ["Age (0–100)","年齢（0〜100）","年龄（0~100）","年齡（0~100）","Edad (0–100)","Âge (0–100)","Alter (0–100)","Tuổi (0–100)"],
+  "JPG · PNG · WEBP 사진 한 장. 액자에 맞춰 줄여서 올라가요.": ["One JPG · PNG · WEBP photo. It is resized to fit the frame.","JPG・PNG・WEBPの写真1枚。フレームに合わせて縮小されます。","一张 JPG · PNG · WEBP 照片，会按相框尺寸缩小。","一張 JPG · PNG · WEBP 照片，會依相框尺寸縮小。","Una foto JPG · PNG · WEBP. Se ajusta al tamaño del marco.","Une photo JPG · PNG · WEBP, redimensionnée pour le cadre.","Ein Foto (JPG · PNG · WEBP). Es wird an den Rahmen angepasst.","Một ảnh JPG · PNG · WEBP, được thu nhỏ cho vừa khung."],
+  "결제 계속하기": ["Continue to payment","決済に進む","继续付款","繼續付款","Continuar al pago","Continuer vers le paiement","Weiter zur Zahlung","Tiếp tục thanh toán"],
+  "나이를 숫자로 적어 주세요. (0~100)": ["Please enter the age as a number (0–100).","年齢を数字で入力してください（0〜100）。","请用数字填写年龄（0~100）。","請用數字填寫年齡（0~100）。","Introduce la edad en números (0–100).","Saisissez l'âge en chiffres (0–100).","Bitte gib das Alter als Zahl ein (0–100).","Vui lòng nhập tuổi bằng số (0–100)."],
+  "사진을 한 장 골라 주세요.": ["Please choose a photo.","写真を1枚選んでください。","请选择一张照片。","請選擇一張照片。","Elige una foto.","Choisissez une photo.","Bitte wähle ein Foto aus.","Vui lòng chọn một ảnh."],
+  "사진 용량이 너무 커요. 다른 사진을 골라 주세요.": ["The photo is too large. Please choose another photo.","写真のサイズが大きすぎます。別の写真を選んでください。","照片太大，请选择其他照片。","照片太大，請選擇其他照片。","La foto es demasiado grande. Elige otra.","La photo est trop volumineuse. Choisissez-en une autre.","Das Foto ist zu groß. Bitte wähle ein anderes.","Ảnh quá lớn. Vui lòng chọn ảnh khác."],
+  "(필수)": ["(required)","（必須）","（必填）","（必填）","(obligatorio)","(obligatoire)","(Pflichtfeld)","(bắt buộc)"],
+  "(선택 · JPG/PNG/WEBP)": ["(optional · JPG/PNG/WEBP)","（任意・JPG/PNG/WEBP）","（可选 · JPG/PNG/WEBP）","（選填 · JPG/PNG/WEBP）","(opcional · JPG/PNG/WEBP)","(facultatif · JPG/PNG/WEBP)","(optional · JPG/PNG/WEBP)","(tùy chọn · JPG/PNG/WEBP)"],
+  "(선택)": ["(optional)","（任意）","（可选）","（選填）","(opcional)","(facultatif)","(optional)","(tùy chọn)"],
+  "예: 보리, 콩이, 코코": ["e.g. Max, Bella, Coco","例：ポチ、モモ、ココ","例如：豆豆、球球、可可","例如：豆豆、球球、可可","p. ej.: Max, Luna, Coco","ex. : Max, Luna, Coco","z. B. Max, Bella, Coco","Ví dụ: Max, Bella, Coco"],
+  "아직 등록되지 않은 빈자리예요. ✨ 자리 등록을 누르면 로그인 후 사진·이름을 남기고 이용할 수 있어요.": ["This spot is not registered yet. Tap ✨ Register a spot, sign in, and add a photo and name to use it.","まだ登録されていない空き区画です。✨ 区画登録を押すと、ログイン後に写真と名前を残して利用できます。","这是尚未登记的空位。点击 ✨ 登记位置，登录后即可留下照片和名字使用。","這是尚未登記的空位。點擊 ✨ 登記位置，登入後即可留下照片和名字使用。","Este lugar aún no está registrado. Toca ✨ Registrar un lugar, inicia sesión y añade una foto y un nombre para usarlo.","Cet emplacement n'est pas encore enregistré. Touchez ✨ Enregistrer un emplacement, connectez-vous et ajoutez une photo et un nom pour l'utiliser.","Dieser Platz ist noch nicht registriert. Tippe auf ✨ Platz registrieren, melde dich an und füge ein Foto und einen Namen hinzu.","Vị trí này chưa được đăng ký. Nhấn ✨ Đăng ký vị trí, đăng nhập rồi thêm ảnh và tên để sử dụng."],
   '가고 싶은 테마를 누르면 엘리베이터로 바로 이동해요.': ['Tap a theme to go there by elevator.', '行きたいテーマを押すとエレベーターですぐ移動します。', '点击想去的主题，即可乘电梯前往。', '點擊想去的主題，即可搭電梯前往。', 'Toca un tema para ir en ascensor.', "Touchez un thème pour y aller en ascenseur.", 'Tippe auf ein Thema, um mit dem Aufzug hinzufahren.', 'Nhấn chủ đề để đi thang máy đến đó.'],
   '지금 여기': ['You are here', '現在地', '当前位置', '目前位置', 'Estás aquí', 'Vous êtes ici', 'Du bist hier', 'Bạn đang ở đây'],
   '1F · 테마1': ['1F · Theme 1', '1F · テーマ1', '1F · 主题1', '1F · 主題1', '1F · Tema 1', '1F · Thème 1', '1F · Thema 1', '1F · Chủ đề 1'],
@@ -247,14 +264,16 @@ const RULES = [
   [/^1층 · 정원 (\d+) · 벽 (\d+) · (\d+)단 (\d+)열$/, (m, i) => [`1F · Garden ${m[1]} · Wall ${m[2]} · Row ${m[3]} Col ${m[4]}`, `1階・庭園${m[1]}・壁${m[2]}・${m[3]}段${m[4]}列`, `一层 · 庭院${m[1]} · 墙${m[2]} · 第${m[3]}层第${m[4]}列`, `一樓 · 庭院${m[1]} · 牆${m[2]} · 第${m[3]}層第${m[4]}列`, `P1 · Jardín ${m[1]} · Pared ${m[2]} · Fila ${m[3]} Col ${m[4]}`, `1er · Jardin ${m[1]} · Mur ${m[2]} · Rang ${m[3]} Col ${m[4]}`, `1. OG · Garten ${m[1]} · Wand ${m[2]} · Reihe ${m[3]} Sp ${m[4]}`, `Tầng 1 · Vườn ${m[1]} · Tường ${m[2]} · Hàng ${m[3]} Cột ${m[4]}`][i]],
   [/^2층 · 서가 (\d+) · (\d+)번 칸 \(테스트 결제\)$/, (m, i) => [`2F · Shelf ${m[1]} · Spot ${m[2]} (test payment)`, `2階・書架${m[1]}・${m[2]}番(テスト決済)`, `二层 · 书架${m[1]} · ${m[2]}号位(测试支付)`, `二樓 · 書架${m[1]} · ${m[2]}號位(測試付款)`, `P2 · Estante ${m[1]} · Lugar ${m[2]} (pago de prueba)`, `2e · Étagère ${m[1]} · Place ${m[2]} (paiement test)`, `2. OG · Regal ${m[1]} · Platz ${m[2]} (Testzahlung)`, `Tầng 2 · Kệ ${m[1]} · Chỗ ${m[2]} (thanh toán thử)`][i]],
   [/^결제는 됐지만 자리 저장에 실패했어요: (.*)$/, (m, i) => [`Payment went through, but saving the spot failed: ${m[1]}`, `決済は完了しましたが、区画の保存に失敗しました: ${m[1]}`, `已付款，但保存位置失败：${m[1]}`, `已付款，但儲存位置失敗：${m[1]}`, `El pago se realizó, pero no se pudo guardar: ${m[1]}`, `Paiement effectué, mais enregistrement échoué : ${m[1]}`, `Bezahlt, aber Speichern fehlgeschlagen: ${m[1]}`, `Đã thanh toán nhưng lưu chỗ thất bại: ${m[1]}`][i]],
+  // 2026-12-22: 장난감 결제 오류는 오류 글 뒤에 안내 문장이 붙어 한 문장으로 안 찾아짐 → 나눠서 번역 (오류 글은 아는 문장일 때만)
+  [/^([\s\S]*?) (사진과 입력은 유지됩니다\. 동일한 결제 버튼으로 다시 확인할 수 있어요\.)$/, (m, i, T) => { const t = T(m[2]); if (t == null) return null; return `${HANGUL.test(m[1]) ? (T(m[1]) ?? m[1]) : m[1]} ${t}`; }],
 ];
 // 2026-12-09: 테마3·텔레포트·노을 언덕·알림 문장 규칙을 먼저 찾음
-const ALL_RULES = [...INDIA_RULES, ...SINGAPORE_RULES, ...JAPAN_RULES, ...CHINA_RULES, ...PALACE_RULES, ...RULES];
+const ALL_RULES = [...HALLS_RULES, ...INDIA_RULES, ...SINGAPORE_RULES, ...JAPAN_RULES, ...CHINA_RULES, ...PALACE_RULES, ...RULES];
 const LANG_IDX = { en: 0, ja: 1, 'zh-CN': 2, 'zh-TW': 3, es: 4, fr: 5, de: 6, vi: 7 };
 
 const HANGUL = /[가-힣]/;
 // 모든 번역표를 한 번에 찾음 (2026-12-06: 사이트 전체 어디서든 같은 문장이면 같은 번역)
-const MAPS = [PALACE_KO_MAP, INDIA_KO_MAP, SINGAPORE_KO_MAP, JAPAN_KO_MAP, CHINA_KO_MAP, EXTRA_KO_MAP, MORE_KO_MAP, CORE_KO_MAP, MODALS_KO_MAP, SOCIAL_KO_MAP, THEME_KO_MAP];
+const MAPS = [PALACE_KO_MAP, INDIA_KO_MAP, SINGAPORE_KO_MAP, JAPAN_KO_MAP, CHINA_KO_MAP, EXTRA_KO_MAP, MORE_KO_MAP, CORE_KO_MAP, MODALS_KO_MAP, SOCIAL_KO_MAP, THEME_KO_MAP, HALLS_KO_MAP];
 const lookup = (s) => { for (const m of MAPS) { const e = m[s]; if (e) return e; } return null; };
 const SEP = /( · | ｜ | \| | — | – |\n|: )/;
 // 같은 조각을 여러 번 찾지 않도록 기억 (깊이 제한으로 실패한 값은 기억하지 않음)

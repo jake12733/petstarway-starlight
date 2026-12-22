@@ -6780,3 +6780,6 @@ dialog#pickerDialog > p:last-of-type {
     right: calc(max(14px, env(safe-area-inset-right, 0px)) + var(--sl-mypage-w, 110px) + 8px) !important;
   }
 }
+
+/* (2026-12-22 mu1) 별빛 기능을 펼쳤을 때는 3D 자리에 붙어 떠다니는 단추(안내 직원에게 물어보기 · 들어가기, z 29~40)보다 위에: 폰에서 판 단추를 덮던 것 */
+#slStatusBar:has(#slDock:not(.is-collapsed)) { z-index: 41; }

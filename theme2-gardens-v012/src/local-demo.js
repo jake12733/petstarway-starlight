@@ -1,7 +1,7 @@
 import {sweepPrivateBrowser,allowPrivateDraftWrites} from './privacy-browser.js';
 void sweepPrivateBrowser();
 import {OccupancyState,OccupancyPoller} from './occupancy-state.js';
-import {AccountClient} from './account-client.js?v=20261215bh1506';
+import {AccountClient} from './account-client.js?v=20261222dp2';
 import {deployment,readSession,clearSession,createLogin} from './account-auth.js';
 import {startSeatPayment} from './seat-payment.js';
 import {authenticationProvider} from './login-sheet.js';
