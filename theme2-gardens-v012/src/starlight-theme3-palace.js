@@ -9,7 +9,7 @@ import { createThemeMinimap } from './theme-minimap.js?v=20261222mf1'; // (2026-
 import { createPalaceExperiences, PALACE_EXP_MAP, palaceExpBoxes } from './palace-exp.js?v=20261222s1'; // (2026-12-22) 추모관 사이사이 체험: 연꽃등 띄우기 · 까치밥 · 33번 종
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
-import { placeProps } from './real-props.js?v=20261222rp1'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
+import { placeProps } from './real-props.js?v=20261222rail2'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
 
 // Tripo AI로 만든 3D 모델 (assets/theme3/models/<이름>-v1.glb). fit = 자리에 맞출 크기(m), rot = 모델 앞면 보정(라디안)
 export const PALACE_MODELS = {

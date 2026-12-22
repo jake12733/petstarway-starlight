@@ -7,7 +7,7 @@ import * as T from '../vendor/three.module.js';
 import {Batch,roundedBox,arcBand} from './materials.js';
 import {toWorld} from './layout.js';import {profile,containImage} from './demo-data.js?v=20261215bh1506';
 import {toThumbAsset} from './starlight-floors.js?v=20261215bh1506';
-import {placeProps} from './real-props.js?v=20261222rp1';// (2026-12-22) 실사 소품
+import {placeProps} from './real-props.js?v=20261222rail2';// (2026-12-22) 실사 소품
 // ONE slot -> ONE curved 5x4 wall -> ONE five-wall garden. Shared geometry/material cache for all ten.
 export function createGardenFactory(c,materials,plantGeometry){
  const frameMat=neutralInterior(new T.MeshStandardMaterial({color:0xd0c9bc,roughness:.7,emissive:0x766e61,emissiveIntensity:.24})),nameMat=neutralInterior(new T.MeshStandardMaterial({color:0xb7b3a9,roughness:.75,emissive:0x766e61,emissiveIntensity:.24}));neutralInterior(materials.inside);materials.inside.color.setHex(0xb4b2ae);const cache=new Map(),geo=(key,fn)=>{if(!cache.has(key))cache.set(key,fn());return cache.get(key);};
