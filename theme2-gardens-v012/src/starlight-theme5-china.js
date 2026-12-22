@@ -1046,16 +1046,58 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     }
     return addWater({ pts, isl: o.isl, y: lvl });
   }
-  // 이름판 기둥 + 누르면 설명
+  // 이름판: 작은 패루(牌樓) (2026-12-22 태현님 요청 '테마마다 표지판을 그 테마만의 분위기로 고급스럽게')
+  //  흰 대리석 받침 · 붉은 칠 둥근 기둥(금 띠) · 채색 들보 · 두공 받침 · 황금 유리기와 지붕(자동 용마루), 판은 자금성 편액처럼 남색 바탕 + 금 회문(回紋) 테 + 금 글자
+  //  기둥 · 들보 · 받침 · 금 띠는 테마 공용 묶음(redB · marbleB · dancB · goldB), 지붕은 roofParts 라 그리기 수가 늘지 않음. 판은 앞뒤 한 덩어리 · 글자 그림 1장(예전 2장)
+  function signBoardTex(textArr) {
+    return canvasTex(1024, 300, (g, w, h) => {
+      const txt = textArr[langIdx()] || textArr[0], B = 12, F = 30, S = F - 6;
+      g.fillStyle = '#7e1a12'; g.fillRect(0, 0, w, h); // 붉은 칠 바깥 테
+      const gold = g.createLinearGradient(0, 0, 0, h); gold.addColorStop(0, '#f6dc8c'); gold.addColorStop(0.5, '#d4a347'); gold.addColorStop(1, '#a87a2c');
+      g.fillStyle = gold; g.fillRect(B, B, w - B * 2, h - B * 2);
+      // 금 띠에 회문(回紋)
+      g.strokeStyle = 'rgba(105,62,18,.85)'; g.lineWidth = 2.4;
+      const fret = (x0, y0) => { g.beginPath(); g.moveTo(x0 + S * 0.15, y0 + S * 0.85); g.lineTo(x0 + S * 0.15, y0 + S * 0.15); g.lineTo(x0 + S * 0.85, y0 + S * 0.15); g.lineTo(x0 + S * 0.85, y0 + S * 0.85); g.lineTo(x0 + S * 0.4, y0 + S * 0.85); g.lineTo(x0 + S * 0.4, y0 + S * 0.4); g.lineTo(x0 + S * 0.62, y0 + S * 0.4); g.lineTo(x0 + S * 0.62, y0 + S * 0.62); g.stroke(); };
+      for (let xx = B + 3; xx + S <= w - B - 3; xx += S) { fret(xx, B + 3); fret(xx, h - B - 3 - S); }
+      for (let yy = B + 3 + S; yy + S <= h - B - 3 - S; yy += S) { fret(B + 3, yy); fret(w - B - 3 - S, yy); }
+      // 남색 편액 바탕 + 안쪽 금 줄 + 네 귀 금 꽃
+      const X1 = B + F, bg = g.createLinearGradient(0, X1, 0, h - X1); bg.addColorStop(0, '#1e3c7c'); bg.addColorStop(1, '#0f214c'); g.fillStyle = bg; g.fillRect(X1, X1, w - X1 * 2, h - X1 * 2);
+      g.strokeStyle = '#f0cf7a'; g.lineWidth = 3; g.strokeRect(X1 + 7, X1 + 7, w - (X1 + 7) * 2, h - (X1 + 7) * 2);
+      g.fillStyle = '#f0cf7a'; for (const [cx, cy] of [[X1 + 24, X1 + 24], [w - X1 - 24, X1 + 24], [X1 + 24, h - X1 - 24], [w - X1 - 24, h - X1 - 24]]) for (let p = 0; p < 4; p++) { const a = (p * Math.PI) / 2; g.beginPath(); g.ellipse(cx + Math.cos(a) * 6, cy + Math.sin(a) * 6, 6, 3, a, 0, 7); g.fill(); }
+      // 금 글자 (아래 그림자 · 위 밝은 금)
+      const fam = '"Noto Serif SC", "Noto Serif KR", "Nanum Myeongjo", "Noto Serif JP", "SimSun", serif', maxW = w - (X1 + 50) * 2;
+      let fs = h * 0.42; g.font = '800 ' + fs + 'px ' + fam; while (g.measureText(txt).width > maxW && fs > 18) { fs -= 2; g.font = '800 ' + fs + 'px ' + fam; }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.5)'; g.fillText(txt, w / 2 + 3, h / 2 + 6);
+      const tg = g.createLinearGradient(0, h / 2 - fs / 2, 0, h / 2 + fs / 2); tg.addColorStop(0, '#fff2c4'); tg.addColorStop(0.5, '#efc867'); tg.addColorStop(1, '#c08c34'); g.fillStyle = tg; g.fillText(txt, w / 2, h / 2 + 3);
+    });
+  }
   function signPost(x, z, ry, key) {
     if (XF.on) { XF.signs.push([x, z, ry, key]); return; }
-    const t = [Math.cos(ry), -Math.sin(ry)];
-    woodB.box([x - t[0] * 1.2, 0, z - t[1] * 1.2], t, 0.18, 0.18, 2.9, 0); woodB.box([x + t[0] * 1.2, 0, z + t[1] * 1.2], t, 0.18, 0.18, 2.9, 0);
-    redB.box([x, 0, z], t, 2.9, 0.12, 0.9, 1.75); darkB.box([x, 0, z], t, 3.2, 0.5, 0.14, 2.75);
-    const pl = plaque({ add: (m) => scene.add(m) }, TXT2[key], x + Math.sin(ry) * 0.07, 2.2, z + Math.cos(ry) * 0.07, ry, 2.6, { w: 1024, h: 300, bg: '#3a1712' });
-    const pl2 = plaque({ add: (m) => scene.add(m) }, TXT2[key], x - Math.sin(ry) * 0.07, 2.2, z - Math.cos(ry) * 0.07, ry + Math.PI, 2.6, { w: 1024, h: 300, bg: '#3a1712' });
-    pickables.push({ mesh: pl, kind: 'info', key }, { mesh: pl2, kind: 'info', key });
-    circ(x - t[0] * 1.2, z - t[1] * 1.2, 0.2, 3); circ(x + t[0] * 1.2, z + t[1] * 1.2, 0.2, 3);
+    const t = [Math.cos(ry), -Math.sin(ry)], BW = 2.6, BH = BW * 300 / 1024, BY = 2.2, PX = 1.42, y0 = BY - BH / 2, y1 = BY + BH / 2;
+    const at = (a) => [x + t[0] * a, 0, z + t[1] * a];
+    const col = (B, cx, cz, r, h, yb, n = 16) => { for (let i = 0; i < n; i++) { const a0 = (2 * Math.PI * i) / n, a1 = (2 * Math.PI * (i + 1)) / n, am = (a0 + a1) / 2, p0 = [Math.cos(a0) * r, Math.sin(a0) * r], p1 = [Math.cos(a1) * r, Math.sin(a1) * r]; B.quad([cx + p0[0], yb, cz + p0[1]], [cx + p1[0], yb, cz + p1[1]], [cx + p1[0], yb + h, cz + p1[1]], [cx + p0[0], yb + h, cz + p0[1]], [Math.cos(am), 0, Math.sin(am)]); B.tri3([cx, yb + h, cz], [cx + p0[0], yb + h, cz + p0[1]], [cx + p1[0], yb + h, cz + p1[1]], [0, 1, 0]); } };
+    // 흰 대리석 받침 · 붉은 칠 둥근 기둥 · 금 띠 3줄
+    for (const s of [-1, 1]) {
+      const c = at(s * PX);
+      marbleB.box(c, t, 0.44, 0.44, 0.3, 0); col(marbleB, c[0], c[2], 0.16, 0.08, 0.3);
+      col(redB, c[0], c[2], 0.105, 2.86, 0.38);
+      for (const yy of [0.38, 1.3, y1 + 0.02]) col(goldB, c[0], c[2], 0.122, 0.06, yy);
+    }
+    // 판 뒤 붉은 칠 판 · 아래 들보(금 줄) · 위 채색 들보(금 줄) · 두공 받침 5개
+    redB.box(at(0), t, BW + 0.16, 0.1, BH + 0.16, y0 - 0.08);
+    redB.box(at(0), t, PX * 2, 0.16, 0.14, y0 - 0.3); goldB.box(at(0), t, PX * 2, 0.17, 0.03, y0 - 0.2);
+    dancB.box(at(0), t, PX * 2 + 0.5, 0.22, 0.24, y1 + 0.08); goldB.box(at(0), t, PX * 2 + 0.5, 0.23, 0.03, y1 + 0.32);
+    for (const a of [-1.1, -0.55, 0, 0.55, 1.1]) { redB.box(at(a), t, 0.16, 0.26, 0.1, y1 + 0.35); goldB.box(at(a), t, 0.24, 0.32, 0.05, y1 + 0.45); }
+    // 황금 유리기와 지붕 (자동 용마루)
+    roofParts.push({ geo: roofGeo(PX * 2 + 1.3, 1.25, 0.5, { lift: 0.2, seg: 3 }), x, y: y1 + 0.5, z, ry, mat: 'roofY' });
+    // 판: 앞뒤 한 덩어리 (뒤에서도 글자가 바로 읽힘)
+    const tx = signBoardTex(TXT2[key]); LANG_REDRAW.push(tx.userData.redraw);
+    const fr = new T.PlaneGeometry(BW, BH).toNonIndexed(), bk = new T.PlaneGeometry(BW, BH).toNonIndexed(); fr.translate(0, 0, 0.056); bk.rotateY(Math.PI); bk.translate(0, 0, -0.056);
+    const bg = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const A = fr.attributes[k].array, B = bk.attributes[k].array, C = new Float32Array(A.length + B.length); C.set(A); C.set(B, A.length); bg.setAttribute(k, new T.BufferAttribute(C, fr.attributes[k].itemSize)); }
+    const bd = new T.Mesh(bg, new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.42, roughness: 0.45, metalness: 0.1 }));
+    bd.position.set(x, BY, z); bd.rotation.y = ry; bd.name = 't5-sign'; scene.add(bd);
+    pickables.push({ mesh: bd, kind: 'info', key });
+    circ(x - t[0] * PX, z - t[1] * PX, 0.24, 3); circ(x + t[0] * PX, z + t[1] * PX, 0.24, 3);
   }
   function infoBox(key, x, y, z, w, h, d) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), M.hit); m.position.set(x, y, z); scene.add(m); pickables.push({ mesh: m, kind: 'info', key }); }
   // ================= 천안문 광장 =================

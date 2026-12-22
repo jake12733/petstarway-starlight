@@ -8179,19 +8179,40 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const SIGNS = []; // { key, x, z, ry, w, h, y }
   let signAtlas = null;
   const SA = { W: 1024, H: 2048, cw: 512, ch: 128 }; // 2열 × 16행 = 32칸 (v2: 명소 12곳 + 길 안내)
+  // (2026-12-22 태현님 요청 '테마마다 표지판을 그 테마만의 분위기로 고급스럽게') 무굴식: 흰 대리석 판 · 붉은 사암 테 · 금 줄 · 피에트라 두라(꽃 상감) 띠 · 검은 상감 글자
   function signDraw() {
     const c = signAtlas.image, g = c.getContext('2d');
     g.setTransform(c.width / SA.W, 0, 0, c.height / SA.H, 0, 0); // (2026-12-15) 휴대폰 r8diet 로 아틀라스가 줄어든 뒤 다시 그려도 칸이 맞게
     g.clearRect(0, 0, SA.W, SA.H);
     SIGNS.forEach((s, i) => {
-      const x0 = (i % 2) * SA.cw, y0 = Math.floor(i / 2) * SA.ch;
-      g.fillStyle = '#5a1f17'; g.fillRect(x0, y0, SA.cw, SA.ch);
-      g.strokeStyle = '#d8a24a'; g.lineWidth = 7; g.strokeRect(x0 + 6, y0 + 6, SA.cw - 12, SA.ch - 12);
-      g.strokeStyle = 'rgba(216,162,74,.5)'; g.lineWidth = 2; g.strokeRect(x0 + 16, y0 + 16, SA.cw - 32, SA.ch - 32);
-      for (const [cx, cy] of [[x0 + 30, y0 + 64], [x0 + SA.cw - 30, y0 + 64]]) { g.fillStyle = '#d8a24a'; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.ellipse(cx + Math.cos(a) * 6, cy + Math.sin(a) * 6, 6, 3, a, 0, 7); } g.fill(); }
-      const t = s.text ? s.text() : nm(s.key); let fs = 50; g.font = `700 ${fs}px "Pretendard", system-ui, sans-serif`;
-      while (g.measureText(t).width > SA.cw - 96 && fs > 20) { fs -= 2; g.font = `700 ${fs}px "Pretendard", system-ui, sans-serif`; }
-      g.fillStyle = '#fff1d6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x0 + SA.cw / 2, y0 + SA.ch / 2 + 2);
+      const x0 = (i % 2) * SA.cw, y0 = Math.floor(i / 2) * SA.ch, W = SA.cw, H = SA.ch;
+      g.save(); g.beginPath(); g.rect(x0, y0, W, H); g.clip();
+      // 대리석 바탕 + 엷은 결 (칸마다 같은 무늬)
+      const bg = g.createLinearGradient(x0, y0, x0, y0 + H); bg.addColorStop(0, '#fbf8f1'); bg.addColorStop(1, '#ebe3d5'); g.fillStyle = bg; g.fillRect(x0, y0, W, H);
+      let sd = 7 + i * 13; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+      g.strokeStyle = 'rgba(120,110,100,.16)'; for (let k = 0; k < 6; k++) { g.lineWidth = 0.6 + r() * 1.2; g.beginPath(); let px = x0 + r() * W, py = y0 + r() * H; g.moveTo(px, py); for (let q = 0; q < 5; q++) { px += (r() - 0.3) * 60; py += (r() - 0.5) * 24; g.lineTo(px, py); } g.stroke(); }
+      // 붉은 사암 테 + 금 줄
+      g.fillStyle = '#8e3b26'; g.fillRect(x0, y0, W, 7); g.fillRect(x0, y0 + H - 7, W, 7); g.fillRect(x0, y0, 7, H); g.fillRect(x0 + W - 7, y0, 7, H);
+      g.strokeStyle = '#d6a64c'; g.lineWidth = 2.5; g.strokeRect(x0 + 9, y0 + 9, W - 18, H - 18);
+      // 피에트라 두라 띠 (위 · 아래): 홍옥 · 청금석 꽃 + 잎, 검은 상감 줄
+      const band = (yy) => {
+        g.strokeStyle = 'rgba(30,24,20,.75)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x0 + 16, yy - 7); g.lineTo(x0 + W - 16, yy - 7); g.moveTo(x0 + 16, yy + 7); g.lineTo(x0 + W - 16, yy + 7); g.stroke();
+        for (let k = 0, n = 14; k < n; k++) {
+          const fx = x0 + 28 + (k * (W - 56)) / (n - 1);
+          g.fillStyle = '#3f7d4e'; g.beginPath(); g.ellipse(fx - 6, yy, 4.2, 1.8, 0, 0, 7); g.ellipse(fx + 6, yy, 4.2, 1.8, 0, 0, 7); g.fill();
+          g.fillStyle = k % 2 ? '#2f5a9a' : '#b3322a'; for (let p = 0; p < 5; p++) { const a = (p / 5) * Math.PI * 2 - Math.PI / 2; g.beginPath(); g.ellipse(fx + Math.cos(a) * 2.6, yy + Math.sin(a) * 2.6, 2.6, 1.5, a, 0, 7); g.fill(); }
+          g.fillStyle = '#e0b84a'; g.beginPath(); g.arc(fx, yy, 1.3, 0, 7); g.fill();
+        }
+      };
+      band(y0 + 22); band(y0 + H - 22);
+      // 검은 상감 글자 (아래 밝은 줄로 새긴 느낌)
+      const t = s.text ? s.text() : nm(s.key), fam = '"Noto Serif KR", "Nanum Myeongjo", "Noto Serif JP", "Noto Serif SC", Georgia, serif';
+      let fs = 52; g.font = `700 ${fs}px ${fam}`;
+      while (g.measureText(t).width > W - 80 && fs > 18) { fs -= 2; g.font = `700 ${fs}px ${fam}`; }
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText(t, x0 + W / 2, y0 + H / 2 + 3);
+      g.fillStyle = '#211812'; g.fillText(t, x0 + W / 2, y0 + H / 2 + 1.5);
+      g.restore();
     });
     g.setTransform(1, 0, 0, 1, 0, 0);
     signAtlas.needsUpdate = true;
@@ -8199,9 +8220,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function signsBuild() {
     if (!SIGNS.length) return;
     const c = document.createElement('canvas'); c.width = SA.W; c.height = SA.H; signAtlas = new T.CanvasTexture(c); signAtlas.colorSpace = T.SRGBColorSpace; signAtlas.anisotropy = 8;
-    const geos = [], post = batch('signPost', M.woodD, { uvS: 1 }), cap = batch('gold', M.gold);
+    // 작은 무굴 문 모양: 붉은 사암 기둥(금 띠 · 금 기둥머리) 위 흰 대리석 양파 돔 + 금 꼭지, 판 뒤 사암 틀, 위 대리석 들보 · 사암 처마, 가운데 대리석 아치(금 테 · 사암 속 아치 · 금 꼭지)
+    // 모두 테마 공용 묶음(sand · marbleW · gold)에 넣어 그리기 수가 늘지 않음 (예전 나무 기둥 묶음 1개는 없어짐)
+    const geos = [], sand = batch('sand', M.sand), mw = batch('marbleW', M.marbleW), gold = batch('gold', M.gold);
+    const sk = (g) => { g.userData.r8skip = 1; return g; };
     SIGNS.forEach((s, i) => {
-      const u0 = (i % 2) * 0.5, u1 = u0 + 0.5, v1 = 1 - Math.floor(i / 2) / 16, v0 = v1 - 1 / 16, w = s.w || 2.6, h = w / 4, y = s.y ?? 2.1;
+      const u0 = (i % 2) * 0.5, v1 = 1 - Math.floor(i / 2) / 16, v0 = v1 - 1 / 16, w = s.w || 2.6, h = w / 4, y = s.y ?? 2.1;
       const c = Math.cos(s.ry), sn = Math.sin(s.ry);
       for (const side of [1, -1]) { // 앞뒤 두 장 (뒤에서도 글씨가 바로 읽힘)
         const g = new T.PlaneGeometry(w, h); const uv = g.attributes.uv;
@@ -8209,11 +8233,24 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         if (side < 0) g.rotateY(Math.PI);
         g.translate(0, 0, side * 0.045); g.rotateY(s.ry); g.translate(s.x, y, s.z); geos.push(g.toNonIndexed());
       }
-      if (!s.wall) { for (const sd of [-1, 1]) cyl(post, s.x + c * sd * (w / 2 - 0.1), 0, s.z - sn * sd * (w / 2 - 0.1), 0.06, 0.06, y + h / 2 + 0.1, 8);
-        box(post, s.x, y - h / 2 - 0.08, s.z, w + 0.1, h + 0.16, 0.08, s.ry); put(cap, new T.BoxGeometry(w + 0.24, 0.07, 0.16), s.x, y + h / 2 + 0.12, s.z, s.ry);
-        circ(s.x + c * (w / 2), s.z - sn * (w / 2), 0.22, 3); circ(s.x - c * (w / 2), s.z + sn * (w / 2), 0.22, 3); }
+      if (!s.wall) {
+        const PX = w / 2 + 0.16, top = y + h / 2 + 0.2, yc = y + h / 2 + 0.23;
+        for (const sd of [-1, 1]) {
+          const px = s.x + c * sd * PX, pz = s.z - sn * sd * PX;
+          lampPillar(sand, px, pz, 0.09, 0.075, top);
+          put(mw, sk(onionGeo(0.12, 0.2, 12)), px, top, pz);
+          put(gold, sk(new T.SphereGeometry(0.03, 8, 6)), px, top + 0.22, pz); put(gold, sk(new T.ConeGeometry(0.022, 0.14, 6)), px, top + 0.31, pz);
+          circ(px, pz, 0.22, 3);
+        }
+        box(sand, s.x, y - h / 2 - 0.09, s.z, w + 0.22, h + 0.18, 0.08, s.ry);
+        box(mw, s.x, y + h / 2 + 0.09, s.z, w + 0.5, 0.09, 0.16, s.ry); box(sand, s.x, y + h / 2 + 0.18, s.z, w + 0.62, 0.05, 0.26, s.ry);
+        put(gold, sk(archSolid(0.98, 0.14, 0.5, 0.05)), s.x, yc, s.z, s.ry);
+        put(mw, sk(archSolid(0.9, 0.12, 0.45, 0.09)), s.x, yc, s.z, s.ry);
+        put(sand, sk(archSolid(0.56, 0.08, 0.3, 0.1)), s.x, yc + 0.05, s.z, s.ry);
+        put(gold, sk(new T.SphereGeometry(0.035, 8, 6)), s.x, yc + 0.53, s.z); put(gold, sk(new T.ConeGeometry(0.025, 0.16, 6)), s.x, yc + 0.64, s.z);
+      }
     });
-    const m = new T.Mesh(mergeSimple(geos), new T.MeshStandardMaterial({ map: signAtlas, emissiveMap: signAtlas, emissive: 0xffffff, emissiveIntensity: 0.28, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+    const m = new T.Mesh(mergeSimple(geos), new T.MeshStandardMaterial({ map: signAtlas, emissiveMap: signAtlas, emissive: 0xffffff, emissiveIntensity: 0.22, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
     m.name = 't8-signs'; scene.add(m);
     signDraw(); LANG_REDRAW.push(signDraw);
   }
