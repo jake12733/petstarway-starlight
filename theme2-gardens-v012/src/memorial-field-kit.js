@@ -1,5 +1,6 @@
 // 별빛 등불 모델 (테마별 동네 모습). 정점 색만 · 텍스처 없음 · 원점 = 등불 밑 가운데, +y 위, 앞 = +z.
-// lanternKit(T, theme) → { body, light, glowY, glowR, bed, curb }: body 삼각형 80개 이하, light 12개 이하, 폭 0.36m · 높이 0.6m 이하.
+// lanternKit(T, theme) → { body, light, glowY, glowR, bed, curb, near }: body 삼각형 80개 이하, light 12개 이하, 폭 0.36m · 높이 0.6m 이하.
+// near = { dist: 12, max: 48, load() } : 가까이 보는 실사 모델(1개 3천 삼각형 이하, 몸 부품 2개 이하 + 빛), load() 는 처음 한 번만 받음(테마당 26~98KB).
 // 종교 상징(연꽃 대좌 · 신사 문양 · 십자가 등)과 글씨는 넣지 않음.
 
 function builder() {
@@ -47,14 +48,13 @@ function geo(T, b) {
 const WHITE = 0xffffff, WARM = 0xfff4e2;
 
 const KITS = {
-  // 인도: 사암 받침 + 기둥 + 놋쇠 디야(작은 기름 등잔)
+  // 인도: 3단 놋쇠 등잔대(가까이 실사 모델과 같은 윤곽) · 맨 윗단에 불꽃
   india(B, L) {
-    B.ring(4, 0.16, 0.16, 0, 0.07, 0xc9805a, 1, Math.PI / 4);
-    B.ring(6, 0.075, 0.065, 0.07, 0.32, 0xd89870);
-    B.ring(4, 0.13, 0.13, 0.32, 0.36, 0xc9805a, 3, Math.PI / 4);
-    B.ring(6, 0.045, 0.12, 0.36, 0.42, 0xc8962e, 0);
-    B.ring(6, 0.12, 0.11, 0.42, 0.435, 0xe0b04a, 0);
-    L.ring(4, 0, 0.03, 0.42, 0.47, WARM); L.ring(4, 0.03, 0, 0.47, 0.56, WARM); // 불꽃: 거꾸로 원뿔 + 원뿔
+    B.ring(6, 0.075, 0.06, 0, 0.03, 0xb07a2a, 1);
+    B.ring(4, 0.016, 0.013, 0.03, 0.5, 0xc08a34, 0, Math.PI / 4);
+    for (const [y, r] of [[0.27, 0.07], [0.36, 0.066], [0.455, 0.075]]) B.ring(6, 0.02, r, y, y + 0.015, 0xc8962e, 1);
+    B.ring(4, 0.016, 0, 0.5, 0.56, 0xd4a640, 0, Math.PI / 4);
+    L.ring(5, 0.062, 0.045, 0.47, 0.5, WARM, 0);
     return { glowY: 0.48, glowR: 0.34, bed: 0xb5714d, curb: 0xe2cfb0 };
   },
   // 중국: 검은 나무 기둥 + 팔 + 붉은 비단 등(위아래 붉은 뚜껑 · 술)
@@ -69,35 +69,35 @@ const KITS = {
     L.ring(6, 0.1, 0.1, 0.25, 0.37, 0xffe0d4, 0);
     return { glowY: 0.31, glowR: 0.4, bed: 0x6b5a4a, curb: 0x9a8f84 };
   },
-  // 일본: 작은 유키미형 석등(다리 3개 · 넓은 육각 지붕 · 꼭지)
+  // 일본: 가스가형 석등(네모 받침 · 기둥 · 불집 · 육각 지붕 · 꼭지), 가까이 실사 석등과 같은 윤곽
   japan(B, L) {
-    for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + Math.PI / 2; B.ring(3, 0.022, 0.018, 0, 0.17, 0x8d8a82, 0, 0, Math.cos(a) * 0.11, Math.sin(a) * 0.11); }
-    B.ring(6, 0.13, 0.13, 0.17, 0.2, 0x9a978e, 3);
-    B.ring(6, 0.17, 0.17, 0.3, 0.32, 0x8a877e, 2);
-    B.ring(6, 0.17, 0.05, 0.32, 0.4, 0x7f7c74, 1);
-    B.ring(4, 0.035, 0, 0.4, 0.47, 0x8a877e, 0);
-    L.ring(6, 0.075, 0.075, 0.2, 0.3, WARM, 0);
-    return { glowY: 0.25, glowR: 0.36, bed: 0x6f6a60, curb: 0xb9b4a8 };
+    B.ring(4, 0.085, 0.08, 0, 0.05, 0x8d8a82, 1, Math.PI / 4);
+    B.ring(6, 0.034, 0.032, 0.05, 0.24, 0x9a978e);
+    B.ring(6, 0.075, 0.07, 0.24, 0.27, 0x8a877e, 3);
+    B.ring(6, 0.11, 0.035, 0.35, 0.41, 0x7f7c74, 2);
+    B.ring(4, 0.026, 0, 0.41, 0.47, 0x8a877e, 0, Math.PI / 4);
+    L.ring(4, 0.05, 0.05, 0.27, 0.35, WARM, 0, Math.PI / 4);
+    return { glowY: 0.31, glowR: 0.36, bed: 0x6f6a60, curb: 0xb9b4a8 };
   },
-  // 미국: 화강암 표석 + 청동 등
+  // 미국: 화강암 받침 + 검은 주철 공원 가로등(가까이 실사 모델 = 미국 공원 가로등과 같은 모양)
   usa(B, L) {
-    B.box(0.3, 0.16, 0.18, 0, 0, 0, 0x8b8f95);
-    B.box(0.2, 0.08, 0.012, 0, 0.05, 0.09, 0x6e5a32);
-    B.ring(6, 0.05, 0.05, 0.16, 0.18, 0x5c4a2a, 1);
-    B.ring(6, 0.025, 0.022, 0.18, 0.44, 0x5c4a2a);
-    B.ring(6, 0.04, 0.065, 0.44, 0.47, 0x6e5a32, 0);
-    B.ring(6, 0.075, 0.02, 0.53, 0.58, 0x5c4a2a, 2);
-    L.ring(6, 0.06, 0.06, 0.47, 0.53, WARM, 0);
-    return { glowY: 0.5, glowR: 0.36, bed: 0x3f4a3c, curb: 0xb7b9bc };
+    B.box(0.2, 0.06, 0.2, 0, 0, 0, 0x8b8f95);
+    B.ring(6, 0.03, 0.022, 0.06, 0.1, 0x1c1d21, 1);
+    B.ring(4, 0.011, 0.009, 0.1, 0.48, 0x1c1d21, 0, Math.PI / 4);
+    B.box(0.08, 0.008, 0.008, 0, 0.42, 0, 0x1c1d21, true);
+    B.ring(4, 0.045, 0.006, 0.53, 0.58, 0x1c1d21, 2, Math.PI / 4);
+    L.ring(4, 0.026, 0.036, 0.48, 0.53, WARM, 0, Math.PI / 4);
+    return { glowY: 0.505, glowR: 0.36, bed: 0x3f4a3c, curb: 0xb7b9bc };
   },
-  // 싱가포르: 하얀 기둥 + 금 띠 + 유리 구슬 등
+  // 싱가포르: 하얀 기둥 + 놋쇠 육각 등(유리창 · 둥근 지붕)
   singapore(B, L) {
-    B.ring(6, 0.13, 0.12, 0, 0.06, 0xf2f0ea, 1);
-    B.ring(6, 0.05, 0.045, 0.06, 0.4, 0xf7f5ef);
-    B.ring(6, 0.05, 0.085, 0.4, 0.44, 0xf2f0ea, 1);
-    B.ring(6, 0.055, 0.055, 0.44, 0.46, 0xc9a24a);
-    L.gem(0.075, 0, 0.515, 0, WHITE, 1.05);
-    return { glowY: 0.515, glowR: 0.4, bed: 0x2f5a46, curb: 0xe8e4da };
+    B.ring(6, 0.125, 0.105, 0, 0.06, 0xf2efe6, 1);
+    B.ring(6, 0.062, 0.058, 0.06, 0.3, 0xf2efe6);
+    B.ring(6, 0.064, 0.1, 0.3, 0.37, 0xf2efe6, 1);
+    B.ring(6, 0.1, 0.1, 0.37, 0.39, 0xb8913c, 0);
+    B.ring(6, 0.1, 0.02, 0.53, 0.57, 0xb8913c, 2);
+    L.ring(6, 0.092, 0.092, 0.39, 0.53, WARM, 0);
+    return { glowY: 0.46, glowR: 0.4, bed: 0x2f5a46, curb: 0xe8e4da };
   },
   // 궁궐: 팔각 석등(받침 · 기둥 · 받침돌 · 불집 · 팔각 지붕), 띠 색은 청사초롱 느낌(청 · 홍)
   palace(B, L) {
@@ -109,33 +109,59 @@ const KITS = {
     L.ring(6, 0.075, 0.075, 0.28, 0.4, WARM, 0);
     return { glowY: 0.34, glowR: 0.36, bed: 0x6d6658, curb: 0xc2bcae };
   },
-  // 정원: 꽃 모양 등(잎 받침 · 줄기 · 꽃받침 · 분홍 꽃잎 컵 · 안쪽 빛 봉오리)
+  // 정원: 나무 상자 등(아래 · 위 나무 틀 + 낮은 지붕 + 손잡이), 네 면 유리창이 빛남
   garden(B, L) {
-    B.ring(6, 0.14, 0.06, 0, 0.07, 0x4f7a3e, 1);
-    B.ring(4, 0.018, 0.016, 0.07, 0.32, 0x5e8a46);
-    B.leaf([0, 0.16, 0], [0.13, 0.24, 0.03], [0.05, 0.28, -0.01], 0x6fa052);
-    B.leaf([0, 0.2, 0], [-0.12, 0.27, -0.03], [-0.04, 0.31, 0.01], 0x6fa052);
-    B.ring(5, 0.02, 0.07, 0.32, 0.36, 0x6fa052, 0);
-    B.ring(5, 0.07, 0.13, 0.36, 0.47, 0xf4b6c8, 0);
-    B.ring(5, 0.13, 0.07, 0.47, 0.36, 0xf9d3de, 0);
-    L.gem(0.055, 0, 0.45, 0, WHITE, 1.2);
-    return { glowY: 0.45, glowR: 0.36, bed: 0x3d6b3a, curb: 0xe9dccb };
+    B.box(0.22, 0.03, 0.22, 0, 0, 0, 0x6b4a2c);
+    B.box(0.22, 0.03, 0.22, 0, 0.32, 0, 0x6b4a2c, true);
+    B.ring(4, 0.135, 0.07, 0.35, 0.39, 0x5a3c22, 1, Math.PI / 4);
+    B.box(0.12, 0.012, 0.012, 0, 0.48, 0, 0x2a2a2a, true);
+    for (const s of [-1, 1]) B.box(0.012, 0.09, 0.012, s * 0.055, 0.39, 0, 0x2a2a2a);
+    L.box(0.19, 0.29, 0.19, 0, 0.03, 0, WARM);
+    return { glowY: 0.18, glowR: 0.36, bed: 0x3d6b3a, curb: 0xe9dccb };
   },
-  // 등대: 남색 받침 + 놋쇠 기둥 · 바다 등(받침판 · 기둥 2개 · 지붕 · 꼭지)
+  // 등대: 놋쇠 선박 등(둥근 받침 · 볼록 유리 · 굴뚝 지붕 · 양옆 손잡이 관 · 위 고리)
   lighthouse(B, L) {
-    B.ring(6, 0.12, 0.1, 0, 0.08, 0x1f3556, 1);
-    B.ring(6, 0.035, 0.03, 0.08, 0.32, 0xb8913c);
-    B.ring(6, 0.085, 0.085, 0.32, 0.34, 0xc9a24a, 3);
-    for (const s of [-1, 1]) B.ring(3, 0.008, 0.008, 0.34, 0.48, 0xc9a24a, 0, 0, s * 0.075, 0);
-    B.ring(6, 0.095, 0.02, 0.48, 0.53, 0xb8913c, 2);
-    B.ring(3, 0.018, 0, 0.53, 0.57, 0xc9a24a, 0);
-    L.ring(6, 0.065, 0.065, 0.34, 0.48, WARM, 0);
-    return { glowY: 0.41, glowR: 0.38, bed: 0x2b3f5c, curb: 0xe6e1d6 };
+    B.ring(6, 0.1, 0.095, 0, 0.09, 0x3a2a1c, 1);
+    B.ring(6, 0.06, 0.06, 0.09, 0.11, 0x5c4026, 0);
+    for (const s of [-1, 1]) B.ring(3, 0.01, 0.01, 0.06, 0.5, 0x3a2a1c, 0, 0, s * 0.105, 0);
+    B.ring(6, 0.075, 0.03, 0.25, 0.33, 0x5c4026, 1);
+    B.ring(4, 0.02, 0.012, 0.33, 0.4, 0x3a2a1c, 0);
+    B.box(0.22, 0.012, 0.012, 0, 0.49, 0, 0x2a2a2a, true);
+    L.ring(6, 0.072, 0.072, 0.11, 0.25, WARM, 0);
+    return { glowY: 0.18, glowR: 0.38, bed: 0x2b3f5c, curb: 0xe6e1d6 };
   },
 };
 
+// 가까이(12m 안) 보는 실사 등불: assets/lantern-kit/near-<테마>-v1.glb (실사 모델의 텍스처 색을 정점 색으로 구움, 텍스처 0)
+// 원점 · 방향 · 크기는 body 와 같음. parts = 몸(부품 1~2개, MeshStandardMaterial + 정점 색), light = 흰 정점 색(중국만 붉은 비단 색)
+// 출처: 인도 india-lamp(Tripo) · 일본 torou(Tripo) · 궁궐 lantern-v1(Tripo) · 미국 lamp-park-v1(Poly Haven street_lamp_01, CC0)
+//       싱가포르 brass_diya_lantern · 정원 wooden_lantern_01 · 등대 Lantern_01 (Poly Haven, CC0) · 중국 = 코드로 만든 비단 등
+const NEAR = {
+  india: '../assets/lantern-kit/near-india-v1.glb', china: '../assets/lantern-kit/near-china-v1.glb', japan: '../assets/lantern-kit/near-japan-v1.glb', usa: '../assets/lantern-kit/near-usa-v1.glb',
+  singapore: '../assets/lantern-kit/near-singapore-v1.glb', palace: '../assets/lantern-kit/near-palace-v1.glb', garden: '../assets/lantern-kit/near-garden-v1.glb', lighthouse: '../assets/lantern-kit/near-lighthouse-v1.glb',
+};
+const nearCache = {};
+function nearLoad(T, theme) {
+  return nearCache[theme] || (nearCache[theme] = (async () => {
+    const { GLTFLoader } = await import('./gltf-loader.js?v=20261211pf2');
+    const g = await new GLTFLoader().loadAsync(new URL(NEAR[theme], import.meta.url).href);
+    g.scene.updateMatrixWorld(true);
+    const parts = []; let light = null;
+    g.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const geometry = o.geometry.clone().applyMatrix4(o.matrixWorld), m = o.material;
+      if (o.name === 'light') { light = geometry; return; }
+      // 환경광이 없는 테마에서도 금속이 까맣게 죽지 않게 금속 0.75 · 거칠기 0.3 까지만
+      parts.push({ geometry, material: new T.MeshStandardMaterial({ vertexColors: true, metalness: Math.min(0.75, m.metalness ?? 0), roughness: Math.max(0.3, m.roughness ?? 1) }) });
+    });
+    if (!parts.length || !light) throw new Error('near model empty: ' + theme);
+    return { parts, light, glowY: g.scene.userData.glowY ?? 0.4 };
+  })());
+}
+
 export function lanternKit(T, theme) {
-  const make = KITS[theme] || KITS.garden, B = builder(), L = builder(), o = make(B, L);
-  return { body: geo(T, B), light: geo(T, L), ...o };
+  const key = KITS[theme] ? theme : 'garden', make = KITS[key], B = builder(), L = builder(), o = make(B, L);
+  const near = NEAR[key] ? { dist: 12, max: 48, load: () => nearLoad(T, key) } : undefined;
+  return { body: geo(T, B), light: geo(T, L), ...o, near };
 }
 export const LANTERN_THEMES = Object.keys(KITS);
