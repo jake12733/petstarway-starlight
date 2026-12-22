@@ -3,9 +3,9 @@
 // 오른쪽(모바일은 아래) 패널에서 벽 → 구역 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마3·4와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
 // 자리 번호: CN-벽-열-단 (예: CN-N-07-3). 벽 = W 서 · N 북 · E 동 · S 남(문 양옆) · I 가운데 봉안장
-import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222mf2';
-import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261222mf2'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mf2';
+import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222nomf';
+import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 
 const WALLS = [
   { k: 'W', name: '서쪽 벽', bays: 3 },
@@ -43,7 +43,7 @@ export function createChinaDesk({ china, notify = () => {}, openLegacyGuide = nu
   function draw() {
     const all = seats(), cur = all.find((s) => s.id === st.seat);
     china?.paintSeats?.(taken, mine); // 추모관 칸: 내 자리 푸른빛 · 판매됨 금빛
-    const head = `<div class="t4d-head"><div><p class="t4d-k">중국 명소 성곽 · 안내데스크</p><h2>💁 중국 명소 성곽 안내데스크</h2><p class="t4d-sub">자금성 실내 봉안당 또는 지도 곳곳 기억의 정원 7곳의 등불 가운데 아이가 머물 자리를 골라 주세요. 모두 ${all.length.toLocaleString()}칸</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
+    const head = `<div class="t4d-head"><div><p class="t4d-k">중국 명소 성곽 · 안내데스크</p><h2>💁 중국 명소 성곽 안내데스크</h2><p class="t4d-sub">자금성 실내 봉안당에서 아이가 머물 자리를 골라 주세요. 모두 ${all.length.toLocaleString()}칸</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
     let body = '';
     if (st.step === 'pay' && cur && !st.busy && taken.has(cur.id) && !mine.has(cur.id)) { st.step = 'pick'; notify('이미 다른 분이 먼저 등록한 자리예요. 다른 자리를 골라 주세요.'); } // 결제 화면을 연 뒤 판매됨으로 확인되면 되돌림 (bh20261215-0232)
     if (st.step === 'pay' && cur) {

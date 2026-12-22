@@ -147,7 +147,7 @@ export function createThemeMinimap({ bounds = null, title = '지도', halls = []
   ov.innerHTML = `<div class="psw-map-box"><div class="psw-map-h"><div><p class="psw-map-k">STARLIGHT MAP</p><h3>${esc(title)}</h3></div><button type="button" class="psw-map-x" aria-label="지도 닫기">✕</button></div>
 <div class="psw-map-cw"><canvas aria-label="${esc(title)} 지도: 표시를 누르면 그 앞으로 순간이동"></canvas><div class="psw-map-tip" hidden></div></div>
 ${halls.length ? `<div class="psw-map-l" aria-label="기억의 정원 바로 가기">${halls.map((h) => `<button type="button" data-k="${h.k}"><b>✦</b>${esc(h.ko)}</button>`).join('')}</div>` : ''}
-<div class="psw-map-f"><span><i class="m-h"></i>기억의 정원</span><span><i class="m-s"></i>명소</span>${extras.length ? '<span><i class="m-e">✦</i>체험</span>' : ''}<span><i class="m-me"></i>나</span><em>표시를 누르면 그 앞으로 순간이동해요</em></div></div>`;
+<div class="psw-map-f">${halls.length ? '<span><i class="m-h"></i>기억의 정원</span>' : ''}<span><i class="m-s"></i>명소</span>${extras.length ? '<span><i class="m-e">✦</i>체험</span>' : ''}<span><i class="m-me"></i>나</span><em>표시를 누르면 그 앞으로 순간이동해요</em></div></div>`;
   document.body.append(el, ov);
   const mcv = el.querySelector('canvas'), bcv = ov.querySelector('canvas'), tip = ov.querySelector('.psw-map-tip'), box = ov.querySelector('.psw-map-box');
   let me = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, yaw: 0 }, drawn = { x: 1e9, z: 0, yaw: 0, t: 0 }, bigT = 0, hot = [], hov = null, air = null, airAt = 0, airBusy = false, airTries = 0, pend = 0, again = true;

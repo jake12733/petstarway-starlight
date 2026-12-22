@@ -2,10 +2,10 @@
 // 정원 곳곳 등불 묶음(memorial-field-data.js). 자리 번호는 예전 그대로 T2-M구역-ww면-칸-단 (예: T2-M01-05A-04-3).
 // app.js 는 이 파일이 주는 hooks 만 부름: ground · blocked · update · pick · camera · where · openDesk.
 import { HALL_RE, hallSeatLabel } from './memorial-halls.js?v=20261222mf1';
-import { createMemorialField } from './memorial-field.js?v=20261222mf2';
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mf2';
-import { readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222mf2';
-import { hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard } from './memorial-hall-desk.js?v=20261222mf2';
+import { createMemorialField } from './memorial-field.js?v=20261222nomf';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
+import { readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222nomf';
+import { hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard } from './memorial-hall-desk.js?v=20261222nomf';
 
 // 등대(테마2 섬)도 같은 다리를 씀: prefix 'LH' · palette 'lighthouse' · deskId · quickId · 문구만 바꿔 부름 (2026-12-21)
 export function mountGardenHalls({ T, scene, canvas, notify = () => {}, jump, langIdx = () => 0, prefix = 'T2', palette = 'garden', place = '별빛 숲', sub = '정원 곳곳 기억의 정원 7곳의 등불 가운데 아이가 머물 자리를 골라 주세요.', extra = " · 정원 벽 칸은 기존 '자리 등록'에서 골라요.", deskId = 't2HallDesk', quickId = 'guideQuickHalls', exitPush = 0 }) {
@@ -13,6 +13,7 @@ export function mountGardenHalls({ T, scene, canvas, notify = () => {}, jump, la
   const readMine = () => { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.filter((r) => HALL_RE.test(r?.seat || '')) : []; } catch { return []; } };
   const addMine = (r) => { const a = readMine().filter((x) => x.seat !== r.seat); a.push(r); try { localStorage.setItem(KEY, JSON.stringify(a.slice(-200))); } catch {} };
   let MH = null;
+  if (!MEMORIAL_HALLS[prefix]?.length) return null; // (2026-12-22 밤) 기억의 정원을 지움: 데스크 · 바로 가기 단추도 안 만듦
   try { MH = createMemorialField({ T, scene, prefix, halls: MEMORIAL_HALLS[prefix], palette, notify, langIdx }); } catch (e) { console.warn(`[${prefix}] halls`, e); return null; }
   const halls = MEMORIAL_HALLS[prefix];
   const P = deskId; // 패널 안 입력칸 id 앞머리 (두 데스크가 함께 있어도 겹치지 않게)

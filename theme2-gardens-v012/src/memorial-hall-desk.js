@@ -13,6 +13,7 @@ const groupsOf = (prefix, k) => (FIELD[prefix]?.u || []).filter((u) => u[0] === 
 // 기존 자리 ↔ 기억의 정원 고르기 줄
 export function hallAreaRow(st, oldName, oldCount, halls, prefix) {
   const n = (FIELD[prefix]?.u.length || 0) * 60, z = halls.filter((h) => groupsOf(prefix, h.k).length).length;
+  if (!z) return ''; // (2026-12-22 밤) 기억의 정원을 지움: 고르기 줄을 안 보임
   return `<div class="t4d-sec"><div class="t4d-row"><button type="button" class="t4d-b${st.area !== 'hall' ? ' on' : ''}" data-a="marea" data-v="old" style="flex:1 1 45%">🕌 ${oldName}<small>${oldCount.toLocaleString()}석</small></button><button type="button" class="t4d-b${st.area === 'hall' ? ' on' : ''}" data-a="marea" data-v="hall" style="flex:1 1 45%">🏮 기억의 정원 ${z}곳<small>${n.toLocaleString()}칸 · 지도 곳곳 등불</small></button></div></div>`;
 }
 // 구역 → 묶음 → 등불 (○ 빈자리 · ★ 내 자리 · ● 판매됨)
