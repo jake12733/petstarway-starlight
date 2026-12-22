@@ -8,7 +8,7 @@ import {bakedMaterial,lanternField} from './lantern-bake.js';
 import {neutralInterior} from './bouquet.js';
 import {Batch,roundedBox} from './materials.js';
 import {t as tr,registerI18n,drawFittedCanvasText} from './starlight-i18n.js?v=20261215bh1506';
-import {planT1x,T1X} from './t1x-plan.js?v=20261222tx3';
+import {planT1x,T1X} from './t1x-plan.js?v=20261222sf1';
 import {stonePavers} from './pavers.js';
 
 // 한국어 '로/으로': 끝 글자 받침(ㄹ은 '로'), 숫자는 읽는 소리(0·3·6 은 '으로')
