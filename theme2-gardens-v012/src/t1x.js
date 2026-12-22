@@ -11,6 +11,7 @@ import {t as tr,registerI18n,drawFittedCanvasText} from './starlight-i18n.js?v=2
 import {EXTRA_KO_MAP} from './starlight-extra-i18n.js?v=20261222toy2';
 import {planT1x,T1X} from './t1x-plan.js?v=20261222ov1';
 import {stonePavers} from './pavers.js';
+import {addCloisterTrim} from './t1x-cloister-trim.js?v=20261222ct1';
 import {addPavilions} from './t1x-pavilion.js?v=20261222pu1';
 
 // 한국어 '로/으로': 끝 글자 받침(ㄹ은 '로'), 숫자는 읽는 소리(0·3·6 은 '으로')
@@ -218,6 +219,7 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
     const edges = [same(next) ? b.theta + (halfW + T1X.cloister.gap / 2) / b.R : b.theta + (halfW + 0.05) / b.R]; if (!same(prev)) edges.push(b.theta - (halfW + 0.05) / b.R);
     for (const a of edges) deco.add(joint, materials.stone, place(Math.sin(a) * rr, (roofTop + 0.02 - 0.19) / 2, Math.cos(a) * rr, a));
   }
+  addCloisterTrim(deco, { bays, k, bayW: W * k, gap: T1X.cloister.gap, roofTop, ceilY, eave, CL, r0, r1 }); // 회랑 안쪽 · 처마 나무 마감(도리 · 보 · 서까래 · 처마 끝 띠)
   // 처마 등: 바깥 벽 묶음마다 통로 가운데에 하나
   const glassBox = roundedBox(0.235, 0.32, 0.235, 0.008), capCone = new T.ConeGeometry(0.23, 0.15, 4), rod = new T.BoxGeometry(0.03, 1, 0.03), ironBox = new T.BoxGeometry(1, 1, 1), lampFoot = roundedBox(0.42, 0.20, 0.42, 0.025);
   // 등불 한 개: 기존 길 등불(landscape.js)과 같은 모양(유리 · 쇠기둥 넷 · 쇠 받침 · 네모 지붕). y = 쇠 받침 밑, ground 면 모래 높이(-0.16)부터 돌 받침
