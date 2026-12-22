@@ -11,16 +11,18 @@ import {t as tr,registerI18n,drawFittedCanvasText} from './starlight-i18n.js?v=2
 import {planT1x,T1X} from './t1x-plan.js?v=20261222tx1';
 import {stonePavers} from './pavers.js';
 
+// 한국어 '로/으로': 끝 글자 받침(ㄹ은 '로'), 숫자는 읽는 소리(0·3·6 은 '으로')
+const ro = (w) => { const ch = String(w).trim().slice(-1), c = ch.charCodeAt(0) - 0xac00; if (/\d/.test(ch)) return '036'.includes(ch) ? '으로' : '로'; return c >= 0 && c < 11172 && c % 28 && c % 28 !== 8 ? '으로' : '로'; };
 registerI18n({
-  ko: { signCloister: '달빛 회랑', t1xSoon: (l) => `${l} 자리는 곧 열려요. 지금은 정원 01~10 자리를 등록할 수 있어요.` },
-  en: { signCloister: 'Moonlight Cloister', t1xSoon: (l) => `${l} opens soon. For now you can register seats in Gardens 01–10.` },
-  ja: { signCloister: '月明かりの回廊', t1xSoon: (l) => `${l} はまもなく公開します。今は庭園 01〜10 の席を登録できます。` },
-  'zh-CN': { signCloister: '月光回廊', t1xSoon: (l) => `${l} 即将开放。目前可登记花园 01~10 的位置。` },
-  'zh-TW': { signCloister: '月光迴廊', t1xSoon: (l) => `${l} 即將開放。目前可登記花園 01~10 的位置。` },
-  es: { signCloister: 'Claustro de la Luna', t1xSoon: (l) => `${l} abrirá pronto. Por ahora puedes registrar lugares en los Jardines 01–10.` },
-  fr: { signCloister: 'Cloître du clair de lune', t1xSoon: (l) => `${l} ouvrira bientôt. Pour l'instant, vous pouvez réserver une place dans les Jardins 01 à 10.` },
-  de: { signCloister: 'Mondlicht-Kreuzgang', t1xSoon: (l) => `${l} öffnet bald. Derzeit können Sie Plätze in den Gärten 01–10 registrieren.` },
-  vi: { signCloister: 'Hành lang Ánh Trăng', t1xSoon: (l) => `${l} sắp mở. Hiện bạn có thể đăng ký chỗ ở Vườn 01–10.` },
+  ko: { signCloister: '달빛 회랑', t1xSoon: (l) => `${l} 자리는 곧 열려요. 지금은 정원 01~10 자리를 등록할 수 있어요.`, t1xTeleport: (l) => `${l}${ro(l)} 순간이동했어요!` },
+  en: { signCloister: 'Moonlight Cloister', t1xSoon: (l) => `Seat ${l} opens soon. For now, you can register seats in Gardens 01–10.`, t1xTeleport: (l) => `Teleported to ${l}!` },
+  ja: { signCloister: '月明かりの回廊', t1xSoon: (l) => `${l} の席はまもなく公開されます。現在は庭園 01〜10 の席を登録できます。`, t1xTeleport: (l) => `${l}へ瞬間移動しました!` },
+  'zh-CN': { signCloister: '月光回廊', t1xSoon: (l) => `${l} 即将开放。目前仅可登记花园 01~10 的席位。`, t1xTeleport: (l) => `已瞬间移动到${l}!` },
+  'zh-TW': { signCloister: '月光迴廊', t1xSoon: (l) => `${l} 即將開放。目前僅可登記花園 01~10 的席位。`, t1xTeleport: (l) => `已瞬間移動到${l}!` },
+  es: { signCloister: 'Claustro de la Luna', t1xSoon: (l) => `${l} abrirá pronto. Por ahora puedes registrar lugares en los Jardines 01–10.`, t1xTeleport: (l) => `¡Te teletransportaste a ${l}!` },
+  fr: { signCloister: 'Cloître du clair de lune', t1xSoon: (l) => `${l} ouvrira bientôt. Pour l'instant, vous pouvez réserver une place dans les Jardins 01 à 10.`, t1xTeleport: (l) => `Téléportation vers ${l} !` },
+  de: { signCloister: 'Mondlicht-Kreuzgang', t1xSoon: (l) => `${l} öffnet bald. Derzeit können Sie Plätze in den Gärten 01–10 registrieren.`, t1xTeleport: (l) => `Zu ${l} teleportiert!` },
+  vi: { signCloister: 'Hành lang Ánh Trăng', t1xSoon: (l) => `${l} sắp mở. Hiện bạn có thể đăng ký chỗ ở Vườn 01–10.`, t1xTeleport: (l) => `Đã dịch chuyển đến ${l}!` },
 });
 
 const FAR2 = 115 * 115, NEAR2 = 34 * 34; // 안개가 거의 덮는 거리 너머는 안 그림, 34m(정원은 약 38m) 넘으면 칸 틀 · 이름판 · 띠 없는 가벼운 판
@@ -283,8 +285,8 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
     return CL.slotById.get(`T2-${b.code}-R${row}-C${String(col).padStart(2, '0')}`) || null;
   };
   const where = (x, z) => { const w = P.where(x, z); return !w ? null : w.kind === 'garden' ? tr('signGarden', String(w.num)) : tr('signCloister'); };
-  const spot = (j) => { const g = P.gardens[j] || P.gardens[0], to = (lx, lz) => P.toW(g, lx, lz), p = to(0, -6.0), t = to(0, 6.0); return { x: p.x, z: p.z, look: { x: t.x, y: 2.2, z: t.z }, message: `✨ 정원 ${g.num}${[0, 3, 6].includes(g.num % 10) ? '으로' : '로'} 순간이동했어요!` }; }; // 지금 정원 순간이동 글과 같게 한국어(받침 따라 로/으로)
-  const cloisterSpot = () => { const a = (T1X.cloister.gate + 2.5) / CL.center, b = a + 10 / CL.center; return { x: Math.sin(a) * CL.center, z: Math.cos(a) * CL.center, look: { x: Math.sin(b) * CL.center, y: 1.6, z: Math.cos(b) * CL.center }, message: `✨ ${tr('signCloister')}으로 순간이동했어요!` }; };
+  const spot = (j) => { const g = P.gardens[j] || P.gardens[0], to = (lx, lz) => P.toW(g, lx, lz), p = to(0, -6.0), t = to(0, 6.0); return { x: p.x, z: p.z, look: { x: t.x, y: 2.2, z: t.z }, message: `✨ ${tr('t1xTeleport', tr('signGarden', String(g.num)))}` }; }; // 화면 언어로(한국어는 받침 따라 로/으로)
+  const cloisterSpot = () => { const a = (T1X.cloister.gate + 2.5) / CL.center, b = a + 10 / CL.center; return { x: Math.sin(a) * CL.center, z: Math.cos(a) * CL.center, look: { x: Math.sin(b) * CL.center, y: 1.6, z: Math.cos(b) * CL.center }, message: `✨ ${tr('t1xTeleport', tr('signCloister'))}` }; };
   window.__t1x = { P, counts: P.counts, bays: () => bayMeshes[0]?.count ?? 0, force: () => update(null, true) };
   return {
     root, labelSprites, plan: P, counts: P.counts, gardens: P.gardens, slotById, open, label, update, where, spot, cloisterSpot, pickAt,
