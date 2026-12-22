@@ -547,7 +547,7 @@ if (uHoleOn > 0.5) {
       if (p === curP) return;
       if (curP) chans[curP]?.stop();
       curP = p; badge.style.display = 'none';
-      import('./theme-channel.js?v=20261221ch1').then(({ createThemeChannel }) => { if (curP !== p) return; (chans[p] ??= createThemeChannel({ prefix: p, onChange: show })).start(); }).catch((e) => console.warn('[channel]', e));
+      import('./theme-channel.js?v=20261223sw1').then(({ createThemeChannel }) => { if (curP !== p) return; (chans[p] ??= createThemeChannel({ prefix: p, onChange: show })).start(); }).catch((e) => console.warn('[channel]', e));
     }, 1000);
   }
    // 테마4 백악관 광장 (엘리베이터 4F, 2026-12-09) // 테마3 궁궐 마당 (엘리베이터 3F)

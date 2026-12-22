@@ -299,9 +299,13 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
   for (const s of P.layout.slots) { s.t1x = true; slotById.set(s.id, s); }
   for (const s of CL.slots) { s.t1x = true; slotById.set(s.id, s); }
   const label = (s) => s.cloister ? `${tr('signCloister')} · ${s.seg}${s.side}-${bays[s.bay].n}-${s.row}-${s.col}` : `${tr('signGarden', String(s.num))} · ${s.wall}-${s.row}-${s.col}`;
+  // 2026-12-23 대표 결정: 본섭(계정 연결 cognito)에서는 서버 자리 목록에 새 9,000칸을 넣고 account-config.json features.t1xSeatSales 를 true 로 켤 때까지 '곧 열려요'. 미리보기 · 로컬은 그대로 등록 · 결제
+  let salesP = null;
+  const sales = () => (salesP ??= import('./account-auth.js').then((m) => m.deployment?.mode !== 'cognito' || m.deployment?.features?.t1xSeatSales === true).catch(() => false));
   function open(slot) {
     hl.position.set(slot.x, slot.y, slot.z); hl.rotation.set(0, slot.yaw, 0); hl.scale.setScalar(k); hl.visible = true; clearTimeout(hlTimer); hlTimer = setTimeout(() => { hl.visible = false; }, 5000);
    
+    sales().then((ok) => { if (!ok) notify(tr('t1xSoon', label(slot))); });
     window.dispatchEvent(new CustomEvent('petstarway-t1x-seat', { detail: { id: slot.id } }));
   }
 
@@ -337,7 +341,7 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
   const cloisterSpot = () => { const a = (T1X.cloister.gate + 2.5) / CL.center, b = a + 10 / CL.center; return { x: Math.sin(a) * CL.center, z: Math.cos(a) * CL.center, look: { x: Math.sin(b) * CL.center, y: 1.6, z: Math.cos(b) * CL.center }, message: `✨ ${tr('t1xTeleport', tr('signCloister'))}` }; };
   window.__t1x = { P, counts: P.counts, bays: () => bayMeshes[0]?.count ?? 0, force: () => update(null, true) };
   return {
-    root, labelSprites, plan: P, counts: P.counts, gardens: P.gardens, slotById, open, label, update, where, spot, cloisterSpot, pickAt,
+    root, labelSprites, plan: P, counts: P.counts, gardens: P.gardens, slotById, open, sales, label, update, where, spot, cloisterSpot, pickAt,
     picks: [...gm.picks, ...gmFar.picks, ...bayPicks],
     occluders: [...gm.meshes, ...gmFar.meshes, ...near.meshes, ...far.meshes].filter(isSolid),
     solids, // 카메라가 벽을 뚫지 않게: 화면 밖 빼기와 상관없이 늘 전부 든 복사본(장면에 안 넣음)
