@@ -2,7 +2,7 @@
 // 새 정원 10곳 = 지금 정원 공장 그대로(벽 5면 × 12칸 × 6줄), 달빛 회랑 = 벽 한 묶음(10칸 × 6줄)을 한 번 구워 90번 찍음 + 기와지붕 · 쉼터 정자 5곳 · 대문.
 // 새 칸은 서버 자리 목록에 아직 없어서 누르면 '곧 열려요'만 보여 줌(등록 · 결제 흐름에 안 들어감). 그림자 안 드리움, 화면 밖 · 아주 먼 묶음은 안 그림.
 import * as T from '../vendor/three.module.js';
-import {createGardenFactory,instanceGardens} from './garden.js?v=20261222tp1';
+import {createGardenFactory,instanceGardens} from './garden.js?v=20261222we1';
 import {gardenMatrix} from './world-scale.js';
 import {bakedMaterial,lanternField} from './lantern-bake.js';
 import {neutralInterior} from './bouquet.js';
@@ -222,10 +222,29 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
   deco.add(meterBox(4.6, 1.3, 0.78), materials.wood, place(0, roofTop + 1.25, gz));
   const gRoof = gableBar(beamLen + 1.2, 2.5, 0.95); deco.add(gRoof, tileMat, place(0, roofTop + 1.9, gz));
   deco.add(meterBox(beamLen + 1.3, 0.16, 0.2), materials.iron, place(0, roofTop + 2.85, gz));
+  // 마감(12-22 태현님 '마감 퀄리티 좋게'): 지붕이 현판 하나에 떠 보이던 것 → 기둥 위 동자기둥 + 처마 밑 도리 · 처마 끝 나무 띠 · 용마루 끝 장식,
+  // 돌 들보와 나무 들보 사이 빈 하늘 → 받침돌 5개, 기둥과 들보 이음 → 두 단 까치발
+  const gTop = roofTop + 0.74, gEave = roofTop + 1.9, gIn = gapX - 0.9, knob = new T.SphereGeometry(0.16, 10, 8); // knob: 예전 정자 블록(#79 로 빠짐)에 있던 것과 같은 구슬
+  for (const gp of gatePosts) {
+    const inX = -Math.sign(gp.x);
+    deco.add(meterBox(0.5, gEave - gTop, 0.6), materials.wood, place(gp.x, (gTop + gEave) / 2, gz));
+    deco.add(meterBox(0.46, 0.3, 0.7), materials.stone, place(gp.x + inX * 0.68, roofTop - 0.075, gz));
+    deco.add(meterBox(0.24, 0.26, 0.56), materials.stone, place(gp.x + inX * 0.57, roofTop - 0.355, gz));
+  }
+  for (let i = -2; i <= 2; i++) deco.add(meterBox(0.26, 0.875, 0.32), materials.stone, place(i * gIn / 6, roofTop - 0.3625, gz));
+  deco.add(meterBox(beamLen + 0.6, 0.16, 0.7), materials.wood, place(0, gEave - 0.08, gz));
+  for (const s of [-1, 1]) deco.add(meterBox(beamLen + 1.2, 0.14, 0.08), materials.wood, place(0, gEave - 0.03, gz + s * 1.29));
+  for (const s of [-1, 1]) deco.add(knob, materials.brass, place(s * (beamLen + 1.3) / 2, roofTop + 2.98, gz, 0, [1.3, 1.3, 1.3]));
+  // 돌 들보 위 ~ 지붕 밑 하늘이 뚫려 지붕이 떠 보이던 것(태현님 12-22 '붕 떠있는 느낌 없게'): 전체 길이 판벽으로 막고, 밑보 · 샛기둥 · 처마 밑 받침(공포)으로 면을 나눔
+  const wallH = gEave - 0.16 - gTop, wallY = gTop + wallH / 2;
+  deco.add(meterBox(beamLen - 0.3, wallH, 0.5), materials.stone, place(0, wallY, gz));
+  deco.add(meterBox(beamLen - 0.2, 0.14, 0.62), materials.wood, place(0, gTop + 0.07, gz));
+  for (let i = -2; i <= 2; i++) if (i) deco.add(meterBox(0.2, wallH, 0.58), materials.wood, place(i * gIn / 6, wallY, gz));
+  const nBr = Math.round((beamLen - 0.8) / 0.9); for (let i = 0; i <= nBr; i++) deco.add(meterBox(0.22, 0.2, 0.68), materials.wood, place(-(beamLen - 0.8) / 2 + i * (beamLen - 0.8) / nBr, gEave - 0.26, gz));
   const gateSign = signCanvas(1024, 256, (x, w, h) => { x.fillStyle = '#1f2438'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d9b36a'; x.lineWidth = 12; x.strokeRect(10, 10, w - 20, h - 20); drawFittedCanvasText(x, tr('signCloister'), w / 2, h / 2, w - 120, { baseSize: 132, minSize: 54, weight: '800', color: '#ffd88f', align: 'center' }); });
   redraws.push(gateSign.redraw);
   const board = new T.Mesh(new T.PlaneGeometry(4.2, 1.05), new T.MeshBasicMaterial({ map: gateSign.tex, toneMapped: false })); board.position.set(0, roofTop + 1.25, gz - 0.42); board.rotation.y = Math.PI; statics.add(board);
-  const board2 = board.clone(); board2.position.z = gz + 0.42; board2.rotation.y = 0; statics.add(board2);
+  const board2 = new T.Mesh(board.geometry, board.material); board2.position.set(0, roofTop + 1.25, gz + 0.42); statics.add(board2); // clone() 뒤 rotation.y 를 바꿔도 앞쪽을 보고 판자 안에 묻혀, 회랑 쪽에서 글씨가 안 보이던 것
   for (const gp of gatePosts) { const lx = gp.x * 0.86, lz = gp.z - 1.4; lantern(lx, 0.20, lz, true); }
 
   // ---------- 4) 새 정원: 바닥 돌판 · 벽 앞 등불 · 표지석 · 꽃(정원마다 다른 색)
