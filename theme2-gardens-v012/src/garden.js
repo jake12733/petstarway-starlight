@@ -5,7 +5,7 @@ import {bakedMaterial,lanternField} from './lantern-bake.js';
 import {hydratePhoto} from './local-demo.js';
 import * as T from '../vendor/three.module.js';
 import {Batch,roundedBox,arcBand} from './materials.js';
-import {toWorld} from './layout.js';import {profile,containImage} from './demo-data.js?v=20261215bh1506';
+import {toWorld} from './layout.js';import {profile,containImage} from './demo-data.js?v=20261222tp1';
 import {toThumbAsset} from './starlight-floors.js?v=20261215bh1506';
 // ONE slot -> ONE curved 5x4 wall -> ONE five-wall garden. Shared geometry/material cache for all ten.
 export function createGardenFactory(c,materials,plantGeometry){
