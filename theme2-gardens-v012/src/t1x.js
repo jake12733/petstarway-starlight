@@ -10,7 +10,7 @@ import {Batch,roundedBox} from './materials.js';
 import {t as tr,registerI18n,drawFittedCanvasText} from './starlight-i18n.js?v=20261215bh1506';
 import {planT1x,T1X} from './t1x-plan.js?v=20261222bt1';
 import {stonePavers} from './pavers.js';
-import {addPavilions} from './t1x-pavilion.js?v=20261222pv1';
+import {addPavilions} from './t1x-pavilion.js?v=20261222pu1';
 
 // 한국어 '로/으로': 끝 글자 받침(ㄹ은 '로'), 숫자는 읽는 소리(0·3·6 은 '으로')
 const ro = (w) => { const ch = String(w).trim().slice(-1), c = ch.charCodeAt(0) - 0xac00; if (/\d/.test(ch)) return '036'.includes(ch) ? '으로' : '로'; return c >= 0 && c < 11172 && c % 28 && c % 28 !== 8 ? '으로' : '로'; };
@@ -205,7 +205,7 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
   const lantern = (x, y, z, ground = false) => { if (ground) deco.add(lampFoot, materials.stone, place(x, (y - 0.16) / 2, z, 0, [1, (y + 0.16) / 0.2, 1])); deco.add(glassBox, materials.glass, place(x, y + 0.25, z)); deco.add(capCone, materials.iron, place(x, y + 0.49, z, Math.PI / 4)); for (const dx of [-0.14, 0.14]) for (const dz of [-0.14, 0.14]) deco.add(ironBox, materials.iron, place(x + dx, y + 0.25, z + dz, 0, [0.022, 0.38, 0.022])); deco.add(ironBox, materials.iron, place(x, y + 0.065, z, 0, [0.34, 0.07, 0.34])); };
   for (const b of bays) if (b.side === 'B') { const x = Math.sin(b.theta) * CL.center, z = Math.cos(b.theta) * CL.center, y = roofTop - 1.1; lantern(x, y - 0.25, z); deco.add(rod, materials.iron, place(x, (y + 0.3 + ceilY) / 2, z, 0, [1, ceilY - y - 0.3, 1])); }
   // 쉼터 정자: 실사 한옥 정자(t1x-pavilion.js: 초석 · 배흘림 기둥 · 단청 들보 · 곡선 기와지붕 · 의자, 기둥 · 의자 자리 그대로) + 매단 등
-  addPavilions(deco, place, CL.pavilions, materials);
+  addPavilions(deco, place, CL.pavilions, { ...materials, tile: tileMat, ceil: ceilMat });
   const postH = 4.4;
   for (const pv of CL.pavilions) {
     lantern(pv.x, postH - 1.45, pv.z);
