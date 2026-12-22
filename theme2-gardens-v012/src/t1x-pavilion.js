@@ -173,7 +173,7 @@ function buildParts() {
 
 let shared = null;
 // deco: t1x.js 의 Batch, place(x, y, z, yaw): 행렬, pavilions: [{ x, z, a }], materials: 정원 재질(stone · iron)
-export function addPavilions(deco, place, pavilions, materials, lanternTopY = 3.53) {
+export function addPavilions(deco, place, pavilions, materials, lanternTopY = 3.5) {
   if (!shared) {
     const parts = buildParts(), wt = woodTex(), tt = tileTex();
     const mats = {
