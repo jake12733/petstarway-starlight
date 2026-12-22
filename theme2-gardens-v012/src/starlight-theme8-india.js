@@ -7887,6 +7887,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 상자: (x, y0 바닥, z) · 가로 w · 높이 h · 깊이 d
   const box = (b, x, y0, z, w, h, d, ry = 0) => put(b, new T.BoxGeometry(w, h, d), x, y0 + h / 2, z, ry);
   const cyl = (b, x, y0, z, r0, r1, h, seg = 16, ry = 0, open = false) => put(b, new T.CylinderGeometry(r1, r0, h, seg, 1, open), x, y0 + h / 2, z, ry);
+  // 등불 기둥(밋밋한 원기둥 대신): 놋 발 테 · 받침 몸통 · 허리 띠 · 기둥 · 가운데 띠 · 놋 기둥머리 · 판 — 모두 같은 묶음에 합쳐 그리기 수 그대로
+  const lampPillar = (b, x, z, r0, r1, h) => { const g = batch('gold', M.gold), bh = Math.min(0.55, h * 0.2), sh = h - bh - 0.3;
+    cyl(g, x, 0, z, r0 * 1.6, r0 * 1.5, 0.08, 12); cyl(b, x, 0.08, z, r0 * 1.38, r0 * 1.2, bh, 12); cyl(g, x, 0.08 + bh, z, r0 * 1.28, r0 * 1.28, 0.05, 12);
+    cyl(b, x, 0.13 + bh, z, r0, r1, sh, 12); cyl(g, x, 0.13 + bh + sh * 0.5, z, (r0 + r1) * 0.56, (r0 + r1) * 0.56, 0.05, 12);
+    cyl(g, x, h - 0.17, z, r1 * 1.05, r1 * 1.55, 0.1, 12); cyl(b, x, h - 0.07, z, r1 * 1.7, r1 * 1.7, 0.07, 12); };
   function mergeSimple(geos) {
     let n = 0; for (const g of geos) n += g.attributes.position.count;
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), B8 = new Float32Array(n).fill(-1000); let o = 0;
@@ -8359,7 +8364,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const rail = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax); put(bs, new T.BoxGeometry(L, 0.75, 0.45), (ax + bx) / 2, 0.375, (az + bz) / 2, ry); put(bm, new T.BoxGeometry(L, 0.1, 0.55), (ax + bx) / 2, 0.8, (az + bz) / 2, ry); };
     rail(-18.4, 100.5, -18.4, 119.4); rail(18.4, 100.5, 18.4, 119.4); rail(-18.4, 119.4, 18.4, 119.4);
     const lamps = [];
-    for (const [x, z] of [[-14, 104], [14, 104], [-14, 114], [14, 114]]) { cyl(bs, x, 0, z, 0.32, 0.26, 2.4, 8); put(bm, new T.CylinderGeometry(0.42, 0.42, 0.14, 8), x, 2.45, z); lamps.push([x, 2.55, z, 1.1]); circ(x, z, 0.45, 3); }
+    for (const [x, z] of [[-14, 104], [14, 104], [-14, 114], [14, 114]]) { lampPillar(bs, x, z, 0.32, 0.26, 2.4); put(bm, new T.CylinderGeometry(0.42, 0.42, 0.14, 8), x, 2.45, z); lamps.push([x, 2.55, z, 1.1]); circ(x, z, 0.45, 3); }
     lanternSet(lamps, null, 't8-fore-lamps', 2.2);
     // 앞뜰 화분 (금잔화)
     for (const [x, z] of [[-9, 116], [9, 116], [-9, 106], [9, 106]]) { cyl(batch('clay', M.clay), x, 0, z, 0.55, 0.7, 0.75, 12); FLOWERS.push([x, z, 0.6, 20, 0.8, 'pot', 0.75]); circ(x, z, 0.8, 1); }
@@ -8487,7 +8492,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 네 귀퉁이 작은 돔 정자 (차트리)
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * (H + RW / 2), z = sz * (H + RW / 2); put(bs, new T.BoxGeometry(4.2, 0.4, 4.2), x, 0.2, z); chhatri(bm, bg, x, 0.4, z, 1.7, { n: 6, ph: 2.6 }); circ(x, z, 1.9, 6); }
     // 둘레길 등불 기둥
-    const lamps = []; for (const s of [-30, -10, 10, 30]) for (const [x, z] of [[s, H + RW + 0.6], [s, -H - RW - 0.6], [H + RW + 0.6, s], [-H - RW - 0.6, s]]) { if (Math.abs(x) < 8 && z < 0) continue; cyl(bs, x, 0, z, 0.2, 0.15, 2.2, 8); lamps.push([x, 2.25, z, 0.85]); circ(x, z, 0.3, 3); }
+    const lamps = []; for (const s of [-30, -10, 10, 30]) for (const [x, z] of [[s, H + RW + 0.6], [s, -H - RW - 0.6], [H + RW + 0.6, s], [-H - RW - 0.6, s]]) { if (Math.abs(x) < 8 && z < 0) continue; lampPillar(bs, x, z, 0.2, 0.15, 2.2); lamps.push([x, 2.25, z, 0.85]); circ(x, z, 0.3, 3); }
     lanternSet(lamps, null, 't8-ring-lamps', 1.8);
   }
 
@@ -8890,7 +8895,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const x = 80, z = -40, bs = batch('sandW', M.sandW), bd = batch('sand', M.sand), bg = batch('gold', M.gold), bm = batch('marble', M.marble);
     pave(G.half + G.ring, x - 3.6, z - 2.2, z + 2.2); pave(x - 3.6, 100, z - 5, z + 5);
     for (const sz of [-1, 1]) { const cz = z + sz * 8.5; pool(50, 62, cz - 0.8, cz + 0.8, 0.1, { deep: 0x1c2e2a, bot: 0x6a5a44, depth: 0.4, abs: 1.4, lum: 0.12, amp: 0.05 }, 't8-water-canal'); rimRect(bm, 50, 62, cz - 0.8, cz + 0.8, 0.22, 0.3); }
-    for (let xx = 50; xx <= 72; xx += 5.5) for (const sz of [-1, 1]) { cyl(bd, xx, 0, z + sz * 3.2, 0.16, 0.12, 3.2, 8); LAMP_PTS.push([xx, 3.35, z + sz * 3.2]); circ(xx, z + sz * 3.2, 0.25, 3); }
+    for (let xx = 50; xx <= 72; xx += 5.5) for (const sz of [-1, 1]) { lampPillar(bd, xx, z + sz * 3.2, 0.16, 0.12, 3.2); LAMP_PTS.push([xx, 3.35, z + sz * 3.2]); circ(xx, z + sz * 3.2, 0.25, 3); }
     const W = 15, H = 21, Dp = 7.4, AW = 6.6, AS = 9.8, AH = AS + AW / 2;
     put(bd, new T.BoxGeometry(Dp + 2.2, 0.8, W + 2.2), x, 0.4, z);
     put(bs, archWall(W, H, Dp, [{ cx: 0, w: AW, s: AS, h: AH, round: true }]), x, 0.8, z, Math.PI / 2);
@@ -8983,7 +8988,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     glowPoints(BUL, 0.55, MG, 't8-mysore-bulbs', 0xffd07a);
     obs(fx - 0.5, fx + D, cz - Wl / 2 - 0.5, cz + Wl / 2 + 0.5, 40); obs(tx - 5.6, fx, cz - tw / 2, cz + tw / 2, 40);
     for (const zz of [cz - 16, cz + 16]) FLOWERS.push([70, zz, 2.0, 70, 0.5]);
-    for (const zz of [cz - 10, cz + 10]) { cyl(bmarO, 66, 0, zz, 0.3, 0.24, 3.0, 8); LAMP_PTS.push([66, 3.15, zz]); circ(66, zz, 0.4, 3); }
+    for (const zz of [cz - 10, cz + 10]) { lampPillar(bmarO, 66, zz, 0.3, 0.24, 3.0); LAMP_PTS.push([66, 3.15, zz]); circ(66, zz, 0.4, 3); }
     obs(fx + D, fx + 36, cz - Wl / 2 - 1, cz + Wl / 2 + 1, 40); // 궁전 뒤 빈 땅 (실사 모델 뒤채가 여기까지 옴)
     real8('mysore', MG, fx + 9, cz, 0, -Math.PI / 2, 110, { pbr: true, v: '20261215x8', w: Wl + 2, frontMinX: fx - 6, onLoad: () => { obs(fx - 6, fx - 0.5, cz - Wl / 2 - 1, cz + Wl / 2 + 1, 40); gridBuild(); } }); // 실사 모델 앞 기단
     sign('mysore', 63.4, cz + 3.6, Math.PI / 2, { y: 1.9 });
@@ -9019,7 +9024,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const sx of [-1, 1]) { for (let k = 0; k < 3; k++) put(bd, new T.BoxGeometry(0.6, 0.23 * (k + 1), AW), x + sx * (Dp / 2 + 0.7 + 1.5 - k * 0.6), 0.115 * (k + 1), z); FLOORS.push({ k: 'rampX', x0: x + sx * (Dp / 2 + 2.5), x1: x + sx * (Dp / 2 + 0.7), z0: z - AW / 2 + 0.05, z1: z + AW / 2 - 0.05, y0: 0, y1: 0.7, st: 3 }); }
     HOLE_EXTRA.push([x - 8, x + 8, z - 4.5, z + 4.5]);
     real8('gateway', GG, x, z, 0, Math.PI / 2, 70, { pbr: true, v: '20261215x9', w: W, y: 0.7, onLoad: () => { for (const sz of [-1, 1]) obs(x - Dp / 2 - 0.8, x + Dp / 2 + 0.8, z + sz * 2.75, z + sz * AW / 2, 30); gridBuild(); } }); // 실사 모델 아치는 5.6m 폭 → 통로를 그만큼 좁힘
-    for (let zz = 66; zz <= 96; zz += 6) { cyl(bm, 92, 0, zz, 0.18, 0.14, 3.0, 8); LAMP_PTS.push([92, 3.15, zz]); circ(92, zz, 0.25, 3); }
+    for (let zz = 66; zz <= 96; zz += 6) { lampPillar(bm, 92, zz, 0.18, 0.14, 3.0); LAMP_PTS.push([92, 3.15, zz]); circ(92, zz, 0.25, 3); }
     sign('gateway', 95.6, 69.4, Math.PI / 2, { y: 1.9 });
     infoBox('gateway', x, 9, z, Dp, 20, W);
   }

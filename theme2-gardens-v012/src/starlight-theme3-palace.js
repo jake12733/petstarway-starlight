@@ -1640,12 +1640,32 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     hipRoof(a.w, a.d, 1.9, 1.5, 0.6, a.x, 3.9, a.z);
     addBox(a.x - a.w / 2 - 0.4, a.x + a.w / 2 + 0.4, a.z - a.d / 2 - 0.4, a.z + a.d / 2 + 0.4);
   }
+  // 추모 화단 액자: 빈 크림색 판 대신 놋 테 + 매트 + 잔잔한 풍경 그림(글씨·숫자 없음). 앞면만 그림, 옆·뒤는 테 색
+  const BEDF = [];
+  function bedFrameMat(k) {
+    if (BEDF[k]) return BEDF[k];
+    const low = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, W = low ? 128 : 256, H = low ? 160 : 320, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.scale(W / 256, H / 320);
+    const fr = g.createLinearGradient(0, 0, 256, 320); fr.addColorStop(0, '#8a6326'); fr.addColorStop(0.5, '#d9b25a'); fr.addColorStop(1, '#7a5520'); g.fillStyle = fr; g.fillRect(0, 0, 256, 320);
+    g.strokeStyle = '#f2d98c'; g.lineWidth = 3; g.strokeRect(9, 9, 238, 302); g.strokeStyle = '#5a3e14'; g.lineWidth = 2; g.strokeRect(20, 20, 216, 280);
+    g.fillStyle = '#f1e7d0'; g.fillRect(24, 24, 208, 272);
+    const P = [['#ffd9b8', '#f7b0a8', '#c9a6d8'], ['#bfe3f5', '#e6f1f7', '#f9e0c2'], ['#2a2f5e', '#55507e', '#c98aa0']][k % 3], X0 = 40, Y0 = 40, PW = 176, PH = 240;
+    const sk = g.createLinearGradient(0, Y0, 0, Y0 + PH); sk.addColorStop(0, P[2]); sk.addColorStop(0.55, P[1]); sk.addColorStop(1, P[0]); g.fillStyle = sk; g.fillRect(X0, Y0, PW, PH);
+    g.save(); g.beginPath(); g.rect(X0, Y0, PW, PH); g.clip();
+    g.fillStyle = k % 3 === 2 ? '#fff6d8' : '#fffaf0'; for (let i = 0; i < 18; i++) { const sx = X0 + ((i * 53) % PW), sy = Y0 + ((i * 37) % 110); g.globalAlpha = k % 3 === 2 ? 0.9 : 0.35; g.beginPath(); g.arc(sx, sy, k % 3 === 2 ? 1.4 : 5 + (i % 3) * 3, 0, 6.283); g.fill(); }
+    g.globalAlpha = 1; g.fillStyle = k % 3 === 2 ? '#fff3c4' : '#fff2d6'; g.beginPath(); g.arc(X0 + PW * 0.7, Y0 + 72, 18, 0, 6.283); g.fill();
+    for (const [yy, col] of [[170, k % 3 === 2 ? '#3a3e6a' : '#9cc49a'], [200, k % 3 === 2 ? '#2e3458' : '#7fae7f'], [232, k % 3 === 2 ? '#262b4c' : '#6a9a6e']]) { g.fillStyle = col; g.beginPath(); g.moveTo(X0, Y0 + PH); g.lineTo(X0, yy); for (let xx = 0; xx <= PW; xx += 8) g.lineTo(X0 + xx, yy - 14 * Math.sin(xx / PW * 3.1 + yy) - 6); g.lineTo(X0 + PW, Y0 + PH); g.fill(); }
+    for (let i = 0; i < 26; i++) { const px = X0 + ((i * 71) % PW), py = Y0 + 190 + ((i * 29) % 46); g.fillStyle = ['#f6c3d0', '#ffe39a', '#ffffff', '#d9b8f0'][i % 4]; g.beginPath(); g.arc(px, py, 2.4, 0, 6.283); g.fill(); }
+    g.restore(); g.strokeStyle = 'rgba(90,62,20,.55)'; g.lineWidth = 2; g.strokeRect(X0, Y0, PW, PH);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+    return (BEDF[k] = new T.MeshStandardMaterial({ map: t, roughness: 0.6, metalness: 0 }));
+  }
+  function bedFrameUV(geo) { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) if (i < 16 || i >= 20) uv.setXY(i, 0.02, 0.5); uv.needsUpdate = true; } // 상자 면 순서 +x -x +y -y +z(앞) -z: 앞면(16~19)만 그림
   function memorialBeds() { // 마당 양쪽 추모 화단 (사진 액자 세우는 자리)
     for (const sx of [-1, 1]) for (const z of [16, -6]) {
       /* (2026-12-14 화단 실사화) 화단마다 다른 조합: 뒷줄 키 큰 꽃 · 가운데(액자 사이) · 앞줄 철쭉 */
       const FBP = { '-1,16': [['mo', FBC.moPink], ['jak', FBC.jakPink], ['az', FBC.azMagenta]], '1,16': [['lily', FBC.lilyOrange], ['jak', FBC.jakCoral], ['az', FBC.azWhite]], '-1,-6': [['jak', FBC.jakDeep], ['lily', FBC.lilyYellow], ['az', FBC.azPink]], '1,-6': [['mo', FBC.moWhite], ['lily', FBC.lilyOrange], ['az', FBC.azMagenta]] };
       const x = sx * 13.5; bed(x, z, 6, 2.6, 0.42, 220, 'bed', FBP[sx + ',' + z], 4100 + sx * 10 + z, [-1.6, 0, 1.6]);
-      for (const dx of [-1.6, 0, 1.6]) { const f = box(0.7, 0.85, 0.06, M.frame, x + dx, 0.42 + 0.5, z + 0.2, P_(), true); f.rotation.x = -0.12; f.userData.frameSlot = true; }
+      [-1.6, 0, 1.6].forEach((dx, k) => { const f = box(0.7, 0.85, 0.06, bedFrameMat(k), x + dx, 0.42 + 0.5, z + 0.2, P_(), true); bedFrameUV(f.geometry); f.rotation.x = -0.12; f.userData.frameSlot = true; });
       lantern(x + 3.6, z, 0, 0.9); lantern(x - 3.6, z, 0, 0.9);
     }
   }
