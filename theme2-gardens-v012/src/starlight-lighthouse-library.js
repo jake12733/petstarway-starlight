@@ -17,7 +17,7 @@ import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.j
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261222ps2';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261222mm1';
 import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261222int2';
-import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261222int4'; // 테마7 싱가포르 명소 정원 (2026-12-13)
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261222ps3'; // 테마7 싱가포르 명소 정원 (2026-12-13)
 import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222int4'; // 테마8 인도 명소 정원 (2026-12-13)
 import { mountGardenHalls } from './garden-halls.js?v=20261222mh6';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh6';

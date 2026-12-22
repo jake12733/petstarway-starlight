@@ -6549,6 +6549,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       renderer.shadowMap.autoUpdate = au; for (const o of hid) o.visible = true; scene.remove(cam);
       const pm = new T.PMREMGenerator(renderer), env = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose();
       sgPondMat.env = env; for (const m of sgPondMat.all || []) { m.envMap = env; m.needsUpdate = true; }
+      { // (2026-12-22 oNR2) 환경맵을 달면 연못 셰이더가 새로 필요함: 화면용·렌더 타깃용을 병렬로 먼저 컴파일하고, 다 될 때까지 예전 셰이더(장면 환경맵)로 그리다가 바꿈(바꾼 첫 그림 때 멈춤 없게)
+        const pms = sgPondMat.all || [], pset = new Set(pms), pond = [], put = (e) => { for (const m of pms) { m.envMap = e; m.needsUpdate = true; } };
+        scene.traverse((o) => { if (o.isMesh && pset.has(o.material)) pond.push(o); }); const progs = pond.length ? warmPrograms(pond) : [];
+        if (progs.length) { put(null); const t1 = performance.now(), chk = () => { if (disposed) return; if (progs.every(progReady) || performance.now() - t1 > 20000) put(env); else setTimeout(chk, 50); }; chk(); }
+      }
     } catch (e) { console.warn('[theme7] water env', e); }
   }
   function sgWaterUp() {
@@ -8408,7 +8413,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         await wait(150);
       }
       onProgress(0.93, { stage: 'compile' });
-      try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera), wait(8000)]); else renderer.compile(scene, camera); } catch (e) { console.warn('[theme7] compile', e); }
+      // (2026-12-22 oNR2) 첫 입장 멈춤 고침: 예전엔 첫 그림 때 셰이더 약 150개를 하나씩 동기로 컴파일함(폰 에뮬레이션 26초 멈춤, warmPrograms 설명 참고).
+      // 이제 화면용·렌더 타깃용을 한꺼번에 병렬 컴파일하고, 다 될 때까지(최대 30초) 로딩 막대를 움직이며 기다림.
+      try { const progs = warmPrograms([scene]), t1 = performance.now(); for (;;) { const n = progs.filter(progReady).length; if (n === progs.length || performance.now() - t1 > 30000) break; onProgress(0.93 + 0.06 * n / progs.length, { stage: 'compile' }); await wait(100); } } catch (e) { console.warn('[theme7] compile', e); }
       renderer.shadowMap.needsUpdate = true;
       holdRender = false;
       for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
@@ -8961,8 +8968,27 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
   let holeZones = null, holeAmt = 0;
   const holeZoneList = () => { const a = []; for (const f of FLOORS) { if (!/^(ramp|arch)/.test(f.k)) continue; const dy = f.k[0] === 'r' ? Math.abs(f.y1 - f.y0) : (f.h || 0); if (dy < 0.8) continue; const m = 4.5; a.push([Math.min(f.x0, f.x1) - m, Math.max(f.x0, f.x1) + m, Math.min(f.z0, f.z1) - m, Math.max(f.z0, f.z1) + m]); } return a; };
   const inHoleZone = (x, z) => { if (!holeZones) holeZones = holeZoneList(); for (const b of holeZones) if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) return true; return false; };
+  const holePatchAll = () => scene.traverse((o) => { if ((o.isMesh || o.isInstancedMesh) && o.material && o !== skyMesh && !/sky|water|sea|lagoon/i.test(o.name || '')) for (const m of [].concat(o.material)) patchHole(m); });
+  // (2026-12-22 oNR2) 셰이더를 처음 그리기 전에 병렬로 컴파일(첫 그림 때 하나씩 동기로 하면 폰에서 몇 초~십몇 초 멈춤).
+  // 가림 구멍 패치를 먼저 하고(나중에 하면 표준 재질 셰이더를 다시 만듦), 화면용과 렌더 타깃용(물 반사·미니맵 항공사진·큐브 카메라는 선형 출력·톤매핑 없는 셰이더가 따로 필요)을 같이 링크. 아직 안 끝난 프로그램 목록을 돌려줌.
+  const progReady = (p) => !p.isReady || p.isReady();
+  function warmPrograms(roots) {
+    holePatchAll();
+    const crt = new T.WebGLRenderTarget(4, 4), pRT = renderer.getRenderTarget();
+    try { renderer.setRenderTarget(crt); for (const r of roots) renderer.compile(r, camera, scene); } finally { renderer.setRenderTarget(pRT); crt.dispose(); }
+    for (const r of roots) renderer.compile(r, camera, scene);
+    return renderer.info.programs.filter((p) => !progReady(p));
+  }
+  // 늦게 더하는 물체(체험 · 명소 체험): 셰이더가 다 될 때까지 안 보이게 뒀다가 보임(최대 20초)
+  function warmLate(b0) {
+    const fresh = scene.children.filter((c) => !b0.has(c) && c.visible); if (!fresh.length) return;
+    for (const c of fresh) c.visible = false;
+    const progs = warmPrograms(fresh), t1 = performance.now();
+    const chk = () => { if (disposed) return; if (progs.every(progReady) || performance.now() - t1 > 20000) { for (const c of fresh) c.visible = true; renderer.shadowMap.needsUpdate = true; } else setTimeout(chk, 50); };
+    chk();
+  }
   function holeTick(hdt = 0.016) {
-    if ((holeScan++ % 120) === 0) scene.traverse((o) => { if ((o.isMesh || o.isInstancedMesh) && o.material && o !== skyMesh && !/sky|water|sea|lagoon/i.test(o.name || '')) for (const m of [].concat(o.material)) patchHole(m); });
+    if ((holeScan++ % 120) === 0) holePatchAll();
     const want = !ov && !SGT.ride && !seatCam && camInit && !keepBusy && !roomIn && camera.position.distanceTo(player) < 7 && camera.up.y > 0.5 && inHoleZone(player.x, player.z);
     holeAmt = want ? Math.min(1, holeAmt + hdt * 4) : (camInit && !ov && !roomIn ? Math.max(0, holeAmt - hdt * 4) : 0);
     holeU.uHoleOn.value = holeAmt;
@@ -9170,8 +9196,8 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
   }
   function sxTick(t, dt) { // 체험 3곳: 입장 4초 뒤 만듦(첫 화면을 늦추지 않게), 추모관 안에서는 멈춤
     if (MH?.inHall) return; if (sxT0 === null) sxT0 = t;
-    if (!SX && t - sxT0 > 4) { try { SX = createSingaporeExperiences({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, refreshShadow: () => { renderer.shadowMap.needsUpdate = true; }, onDone: sxDone }); pickables.push(...SX.pickables); } catch (e) { console.warn('[theme7] exp', e); SX = { update() {}, pickables: [], dispose() {} }; } }
-    else if (SX && !LMX && !roomIn) { try { LMX = createSingaporeLandmarkExperiences({ T, parent: scene, blocked: (x, z) => blocked(x, z, surfaceAt(x, z)), surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, player, bridge: SGL.bridge, onDone: sxDone }); pickables.push(...LMX.pickables); } catch (e) { console.warn('[theme7] lm-exp', e); LMX = { blocked: () => false, update() {}, pickables: [], dispose() {} }; } } // 명소 4곳은 다음 프레임에 (한 프레임에 몰리지 않게)
+    if (!SX && t - sxT0 > 4) { const b0 = new Set(scene.children); try { SX = createSingaporeExperiences({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, refreshShadow: () => { renderer.shadowMap.needsUpdate = true; }, onDone: sxDone }); pickables.push(...SX.pickables); } catch (e) { console.warn('[theme7] exp', e); SX = { update() {}, pickables: [], dispose() {} }; } warmLate(b0); }
+    else if (SX && !LMX && !roomIn) { const b0 = new Set(scene.children); try { LMX = createSingaporeLandmarkExperiences({ T, parent: scene, blocked: (x, z) => blocked(x, z, surfaceAt(x, z)), surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, player, bridge: SGL.bridge, onDone: sxDone }); pickables.push(...LMX.pickables); } catch (e) { console.warn('[theme7] lm-exp', e); LMX = { blocked: () => false, update() {}, pickables: [], dispose() {} }; } warmLate(b0); } // 명소 4곳은 다음 프레임에 (한 프레임에 몰리지 않게)
     SX?.update(t, dt); LMX?.update(t, dt);
   }
   function sxDone() { // 체험 하나를 마치면 가장 가까운 추모관 문 안내 (번호 없이 이름만)
