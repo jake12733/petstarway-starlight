@@ -1,7 +1,7 @@
 // Provider symbols use the original four-color Google G and Kakao speech bubble.
 // Branding references: developers.google.com/identity/branding-guidelines
 // developers.kakao.com/docs/ko/kakaologin/design-guide
-import {getLang} from './legal-i18n.js?v=20261222int12';
+import {getLang} from './legal-i18n.js?v=20261222int13';
 export const loginSheetMarkup=`
  <span class="login-sheet-handle" aria-hidden="true"></span>
  <button type="button" class="login-sheet-close" data-auth-cancel aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
