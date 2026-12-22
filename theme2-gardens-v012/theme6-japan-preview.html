@@ -29,7 +29,7 @@ body:has(.psw-mini) #map{display:none} /* 2026-12-22 둥근 금테 미니맵(the
 <div id="toast"></div>
 <script type="module">
 import * as T from './vendor/three.module.js';
-import { createJapanCastle, JAPAN_SPOTS } from './src/starlight-theme6-japan.js?v=20261222ps4';
+import { createJapanCastle, JAPAN_SPOTS } from './src/starlight-theme6-japan.js?v=20261222mf2';
 // 미리보기 화면 글자 번역 (2026-12-12 번역 점검) · 언어는 본 사이트와 같은 저장값(petstarway_lang_v1)을 따름
 const pvReadLi = () => { try { return Math.max(0, ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'].indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko')); } catch (e) { return 0; } };
 let PV_LI = pvReadLi(); // 언어가 바뀌면(다른 탭 · 본 사이트) 배지 · 도움말 · 지도 이름표 · 알림 문구도 따라감 (2026-12-15)
@@ -55,9 +55,9 @@ const notify = (m) => { const nar = innerWidth <= 760; let base = 0; for (const 
 const q = new URLSearchParams(location.search);
 const cn = createJapanCastle({ T, renderer, canvas: cv, notify, getZoom: () => zoom, getLook: () => ({ yaw, pitch }), setLook: (y, p) => { yaw = y; pitch = p; }, setWhere: (t) => { const w = document.getElementById('where'); if (w.textContent !== t) w.textContent = t; }, onFacility: (id) => (id === 'shop' ? notify(PV_SHOP[PV_LI] || PV_SHOP[0]) : openDesk()) });
 let desk = null, deskMod = null;
-const deskLoad = () => deskMod || (deskMod = import('./src/theme6-desk.js?v=20261222mf1'));
+const deskLoad = () => deskMod || (deskMod = import('./src/theme6-desk.js?v=20261222mf2'));
 function openDesk() { deskLoad().then((m) => { desk = desk || m.createJapanDesk({ japan: cn, notify }); desk.open(); }).catch((e) => notify((PV_DESK_ERR[PV_LI] || PV_DESK_ERR[0]) + (e?.message || e))); }
-if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20261222mf1').then((m) => m.finishUsaPay(notify));
+if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20261222mf2').then((m) => m.finishUsaPay(notify));
 cn.setActive(true);
 let ready = false;
 cn.whenReady((f) => { document.getElementById('where').textContent = PV_LOAD[PV_LI] + ' ' + Math.round(f * 100) + '%'; }).then(() => { ready = true; cn.setActive(false); cn.setActive(true); if (q.has('spot')) cn.goSpot(q.get('spot')); if (q.get('desk') === '1') openDesk(); if (q.has('x')) { cn.player.x = +q.get('x'); cn.player.z = +q.get('z'); cn.player.y = cn.surfaceAt(cn.player.x, cn.player.z); yaw = +(q.get('yaw') || 0); pitch = +(q.get('pitch') || 0); } });

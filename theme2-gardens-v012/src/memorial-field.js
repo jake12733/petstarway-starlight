@@ -6,9 +6,9 @@
 // 성능(oNR2 기준: 폰 그리기 2000 · 삼각형 800만 · 텍스처 300MB): 텍스처 0, 재질 3개(몸통 · 빛 · 번짐), 구역마다 몸통 · 빛 · 번짐 3번 + 꾸밈 7번 ≈ 그리기 28번,
 //   가까이(kit.near: 12m 안 가장 가까운 48개)는 실사 등불(1개 3천 삼각형 이하 · 텍스처 0)로 바꿔 그림(+그리기 3~4번 · +삼각형 13만 이하).
 //   삼각형 ≈ 등불 (몸통 ≤56 + 빛 ≤24) × 10,080 + 꾸밈 약 5만. 번짐 판은 등록된 등불만, 카메라를 보게 하는 건 버텍스 셰이더(화면 크기 상한 46px).
-import { lanternKit } from './memorial-field-kit.js?v=20261222mf1'; // 등불 모양(benkAh0, 테마별 동네 모습)
+import { lanternKit } from './memorial-field-kit.js?v=20261222mf2'; // 등불 모양(benkAh0, 테마별 동네 모습)
 import { decoKit } from './memorial-field-deco.js?v=20261222mf1'; // 묶음 꾸밈(모서리 기둥 · 꽃 · 안쪽 단 색 · 빈자리 빛 색)
-import { FIELD } from './memorial-field-data.js?v=20261222mf1';
+import { FIELD } from './memorial-field-data.js?v=20261222mf2';
 import { HALL, hallSeatLabel } from './memorial-halls.js?v=20261222mf1';
 
 const p2 = (n) => String(n).padStart(2, '0');
@@ -109,6 +109,11 @@ export function createMemorialField({ T, scene, prefix, halls, palette = 'india'
     }
     for (const [mx, mz, mr] of marks) obs(mx - mr, mx + mr, mz - mr, mz + mr, 3, -2);
   }
+  // 물 거울(three Water 반사 그림)에는 등불 · 꾸밈을 안 그림: 물 있는 테마에서 등불 삼각형이 두 배로 들던 것 막음(oNR2 폰 측정 2026-12-22)
+  const mirrorRT = new WeakMap(); // 그림판 → 물 거울 그림판인지 (그림판마다 처음 한 번만 장면을 훑음)
+  const inMirror = (r, s) => { const rt = r.getRenderTarget(); if (!rt) return false; let v = mirrorRT.get(rt); if (v === undefined) { v = false; s.traverse((o) => { if (o.material?.uniforms?.mirrorSampler?.value === rt.texture) v = true; }); mirrorRT.set(rt, v); } return v; };
+  const noMirror = (o) => { const ob = o.onBeforeRender; o.onBeforeRender = function (r, s, c, g, m, gr) { if (inMirror(r, s)) { g.__mfN = g.drawRange.count; g.drawRange.count = -1; } else ob.call(this, r, s, c, g, m, gr); }; o.onAfterRender = (r, s, c, g) => { if (g.__mfN !== undefined) { g.drawRange.count = g.__mfN; g.__mfN = undefined; } }; }; // drawRange.count -1 이면 three 가 그리기를 건너뜀
+  root.traverse((o) => { if (o.isMesh) noMirror(o); });
   // ---- 가까이 실사 등불 (benkAh0 near 키트): 서 있는 곳에서 near.dist 안 가장 가까운 near.max 개만 실사 모델, 그 칸의 먼 모양은 숨김 ----
   const NR = kit.near, nearSt = [], zero = new T.Matrix4().makeScale(0, 0, 0); let nearM = null, nearL = null, nearT = -1, nearBusy = false, nearFail = false, disposed = false;
   const mtx = (st) => { q4.setFromAxisAngle(up, st.ry); return m4.compose(v3.set(st.x, st.y, st.z), q4, s4.set(sc, sc, sc)); };
@@ -131,8 +136,8 @@ export function createMemorialField({ T, scene, prefix, halls, palette = 'india'
     if (nearBusy || !nearPick(px, pz).length) return; nearBusy = true; // 처음 가까이 갈 때 한 번만 받음
     NR.load().then((r) => {
       if (disposed) return;
-      nearM = r.parts.map((p, i) => { const im = new T.InstancedMesh(p.geometry, p.material, NR.max); im.name = 'mf-near-' + i; im.count = 0; root.add(im); return im; });
-      nearL = new T.InstancedMesh(r.light, mLight, NR.max); nearL.name = 'mf-near-light'; nearL.setColorAt(0, white); nearL.count = 0; root.add(nearL);
+      nearM = r.parts.map((p, i) => { const im = new T.InstancedMesh(p.geometry, p.material, NR.max); im.name = 'mf-near-' + i; im.count = 0; root.add(im); noMirror(im); return im; });
+      nearL = new T.InstancedMesh(r.light, mLight, NR.max); nearL.name = 'mf-near-light'; nearL.setColorAt(0, white); nearL.count = 0; root.add(nearL); noMirror(nearL);
     }).catch((e) => { nearFail = true; console.warn('[memorial-field] 가까이 실사 등불을 못 받아 먼 모양으로 둠', e); });
   }
   // ---- 기능 ----

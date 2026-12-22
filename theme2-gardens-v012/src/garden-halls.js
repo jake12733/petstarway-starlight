@@ -2,10 +2,10 @@
 // 정원 곳곳 등불 묶음(memorial-field-data.js). 자리 번호는 예전 그대로 T2-M구역-ww면-칸-단 (예: T2-M01-05A-04-3).
 // app.js 는 이 파일이 주는 hooks 만 부름: ground · blocked · update · pick · camera · where · openDesk.
 import { HALL_RE, hallSeatLabel } from './memorial-halls.js?v=20261222mf1';
-import { createMemorialField } from './memorial-field.js?v=20261222mf1';
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mf1';
-import { readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222mf1';
-import { hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard } from './memorial-hall-desk.js?v=20261222mf1';
+import { createMemorialField } from './memorial-field.js?v=20261222mf2';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mf2';
+import { readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222mf2';
+import { hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard } from './memorial-hall-desk.js?v=20261222mf2';
 
 // 등대(테마2 섬)도 같은 다리를 씀: prefix 'LH' · palette 'lighthouse' · deskId · quickId · 문구만 바꿔 부름 (2026-12-21)
 export function mountGardenHalls({ T, scene, canvas, notify = () => {}, jump, langIdx = () => 0, prefix = 'T2', palette = 'garden', place = '별빛 숲', sub = '정원 곳곳 기억의 정원 7곳의 등불 가운데 아이가 머물 자리를 골라 주세요.', extra = " · 정원 벽 칸은 기존 '자리 등록'에서 골라요.", deskId = 't2HallDesk', quickId = 'guideQuickHalls', exitPush = 0 }) {

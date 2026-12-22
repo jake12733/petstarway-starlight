@@ -5,7 +5,8 @@
 
 function builder() {
   const P = [], C = [];
-  const col = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
+  const lin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  const col = (h) => [lin(((h >> 16) & 255) / 255), lin(((h >> 8) & 255) / 255), lin((h & 255) / 255)]; // 정점 색은 선형
   const tri = (a, b, c, k) => { P.push(...a, ...b, ...c); C.push(...k, ...k, ...k); };
   // 세로 고리(각기둥 · 원뿔대): seg 각, 아래 반지름 r0 → 위 r1, cap: 1 윗면 · 2 밑면 · 3 둘 다
   const ring = (seg, r0, r1, y0, y1, hex, cap = 0, rot = 0, x = 0, z = 0) => {
@@ -74,7 +75,7 @@ const KITS = {
     B.ring(4, 0.085, 0.08, 0, 0.05, 0x8d8a82, 1, Math.PI / 4);
     B.ring(6, 0.034, 0.032, 0.05, 0.24, 0x9a978e);
     B.ring(6, 0.075, 0.07, 0.24, 0.27, 0x8a877e, 3);
-    B.ring(6, 0.11, 0.035, 0.35, 0.41, 0x7f7c74, 2);
+    B.ring(6, 0.095, 0.035, 0.35, 0.41, 0x7f7c74, 2);
     B.ring(4, 0.026, 0, 0.41, 0.47, 0x8a877e, 0, Math.PI / 4);
     L.ring(4, 0.05, 0.05, 0.27, 0.35, WARM, 0, Math.PI / 4);
     return { glowY: 0.31, glowR: 0.36, bed: 0x6f6a60, curb: 0xb9b4a8 };
@@ -104,7 +105,7 @@ const KITS = {
     B.ring(8, 0.15, 0.15, 0, 0.06, 0x9c9a94, 1, Math.PI / 8);
     B.ring(4, 0.045, 0.045, 0.06, 0.24, 0xa8a59e, 0, Math.PI / 4);
     B.ring(8, 0.05, 0.11, 0.24, 0.28, 0x2f4f8a, 1, Math.PI / 8);
-    B.ring(8, 0.17, 0.04, 0.4, 0.46, 0x8f8c86, 2, Math.PI / 8);
+    B.ring(8, 0.125, 0.04, 0.4, 0.46, 0x8f8c86, 2, Math.PI / 8);
     B.ring(4, 0.03, 0, 0.46, 0.53, 0xb03a2e, 0);
     L.ring(6, 0.075, 0.075, 0.28, 0.4, WARM, 0);
     return { glowY: 0.34, glowR: 0.36, bed: 0x6d6658, curb: 0xc2bcae };
@@ -159,9 +160,24 @@ function nearLoad(T, theme) {
   })());
 }
 
+// 실사 모델(near) 몸의 높이별 평균 정점 색(선형 0~255, 12칸) = [실사 높이, 칸 색]. 몸이 한 재질처럼 보이는 테마만
+const NEAR_TINT = {
+  india: [0.56, [[120, 64, 22], [130, 70, 24], [132, 71, 24], [140, 76, 26], [137, 75, 26], [123, 66, 23], [136, 74, 26], [118, 63, 21], [133, 72, 24], [120, 65, 23], [139, 74, 24], [157, 86, 29]]],
+  japan: [0.468, [[44, 48, 39], [42, 48, 39], [52, 57, 49], [65, 70, 67], [64, 69, 66], [52, 58, 51], [47, 51, 43], [41, 46, 37], [32, 37, 26], [55, 60, 56], [48, 54, 48], [56, 62, 57]]],
+  palace: [0.53, [[128, 98, 91], [106, 79, 70], [129, 100, 92], [116, 88, 81], [118, 88, 81], [112, 84, 76], [105, 73, 66], [75, 23, 9], [50, 21, 9], [31, 22, 11], [16, 11, 11], [22, 14, 14]]],
+  garden: [0.5, [[45, 24, 11], [36, 22, 12], [55, 36, 20], [52, 33, 19], [44, 26, 14], [37, 21, 10], [30, 18, 11], [39, 21, 10], [47, 29, 17], [44, 35, 27], [35, 26, 21], [36, 27, 21]]],
+  lighthouse: [0.556, [[31, 20, 10], [28, 18, 10], [32, 21, 10], [30, 19, 11], [41, 27, 13], [30, 19, 10], [30, 20, 11], [28, 19, 10], [34, 23, 12], [35, 21, 10], [32, 19, 9], [33, 19, 9]]],
+};
+function tintBody(g, [H, bands]) {
+  const p = g.attributes.position, c = g.attributes.color, n = bands.length;
+  for (let i = 0; i < p.count; i++) { const b = bands[Math.min(n - 1, Math.max(0, Math.floor((p.getY(i) / H) * n)))]; c.setXYZ(i, b[0] / 255, b[1] / 255, b[2] / 255); }
+  c.needsUpdate = true; return g;
+}
+
 export function lanternKit(T, theme) {
   const key = KITS[theme] ? theme : 'garden', make = KITS[key], B = builder(), L = builder(), o = make(B, L);
   const near = NEAR[key] ? { dist: 12, max: 48, load: () => nearLoad(T, key) } : undefined;
-  return { body: geo(T, B), light: geo(T, L), ...o, near };
+  const body = geo(T, B); if (NEAR_TINT[key]) tintBody(body, NEAR_TINT[key]);
+  return { body, light: geo(T, L), ...o, near };
 }
 export const LANTERN_THEMES = Object.keys(KITS);

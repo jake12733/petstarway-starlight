@@ -2,7 +2,7 @@
 // 상태: st.area ('old' = 기존 자리, 'hall' = 기억의 정원), st.mk(구역 1~7), st.hg(묶음 1~24). 버튼 data-a: marea · mhall · mhg · seat. 화면 'wall' = 고른 묶음 앞에서 보기(이름은 예전 그대로).
 // 단추 속은 숫자 · 기호만 두고, 설명(title)은 '{n}번 등불 · 빈자리' 꼴로 써서 starlight-halls-i18n.js 가 9개 언어로 바꿈.
 import { HALL_RE, hallName, hallSeatLabel, parseHallSeat, hallUnit } from './memorial-halls.js?v=20261222mf1';
-import { FIELD } from './memorial-field-data.js?v=20261222mf1';
+import { FIELD } from './memorial-field-data.js?v=20261222mf2';
 const p2 = (n) => String(n).padStart(2, '0');
 export { HALL_RE, hallSeatLabel };
 export const hallSeatId = (prefix, k, w, f, c, r) => `${prefix}-M${p2(k)}-${p2(w)}${f}-${p2(c)}-${r}`;
