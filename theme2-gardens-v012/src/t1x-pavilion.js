@@ -176,14 +176,16 @@ let shared = null;
 export function addPavilions(deco, place, pavilions, materials, lanternTopY = 3.5) {
   if (!shared) {
     const parts = buildParts(), wt = woodTex(), tt = tileTex();
+    // 2026-12-22 태현님 '디자인 마감 깔끔하게 통일': 기둥 · 단청 · 나무를 회랑 천장과 같은 갈색 나무 하나로, 기와 · 천장은 회랑 것(materials.tile · ceil)을 받아 씀
+    const brown = new T.MeshStandardMaterial({ color: 0x8a6a50, map: wt, bumpMap: wt, bumpScale: 1.2, roughness: 0.82, emissive: 0x3a2618, emissiveIntensity: 0.35 });
     const mats = {
       stone: materials.stone,
-      post: new T.MeshStandardMaterial({ color: 0xf09272, map: wt, bumpMap: wt, bumpScale: 1.2, roughness: 0.74 }), // 석간주 칠한 기둥
-      paint: new T.MeshStandardMaterial({ color: 0xd4d4d4, map: dancheongTex(), roughness: 0.78 }),
-      wood: new T.MeshStandardMaterial({ color: 0xc9b29a, map: wt, bumpMap: wt, bumpScale: 1.2, roughness: 0.82 }),
-      tile: new T.MeshStandardMaterial({ color: 0xffffff, map: tt, bumpMap: tt, bumpScale: 3, roughness: 0.56 }),
+      post: brown,
+      paint: brown,
+      wood: brown,
+      tile: materials.tile ?? new T.MeshStandardMaterial({ color: 0xffffff, map: tt, bumpMap: tt, bumpScale: 3, roughness: 0.56 }),
       ridge: new T.MeshStandardMaterial({ color: 0x3b4049, roughness: 0.6 }),
-      ceil: new T.MeshStandardMaterial({ color: 0xc4c4c4, map: ceilingTex(), roughness: 0.85 }),
+      ceil: materials.ceil ?? new T.MeshStandardMaterial({ color: 0xc4c4c4, map: ceilingTex(), roughness: 0.85 }),
     };
     const cord = rod(new T.Vector3(0, lanternTopY, 0), new T.Vector3(0, parts.lanternTop, 0)), cordGeo = new T.CylinderGeometry(0.012, 0.012, 1, 6);
     shared = Object.keys(mats).map((k) => [merge(parts[k]), mats[k]]);
