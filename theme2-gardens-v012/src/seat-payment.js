@@ -34,7 +34,7 @@ export async function startSeatPayment(client,item){
   if(draft?.owner!==who||draft.slotId!==item.id||(draft.photo||null)!==(item.photo||null))throw Error('입력과 사진을 이 브라우저에 보관하지 못했습니다. 사진 크기와 브라우저 저장 공간을 확인해주세요. 결제는 시작하지 않았습니다.');
   stage='CAPABILITIES';const caps=await api('/capabilities');if(!caps.enabled)throw Error('자리 등록 자리 결제 설정을 준비 중입니다. 입력과 사진은 유지됩니다.');
   pending={owner:who,requestId:crypto.randomUUID(),fingerprint,seatId:item.id};saveSeatPayment(pending);
-  if(caps.product==='SEAT_MONTH_SINGLE'&&!await confirmSeatCheckout())throw Error('\uC785\uB825\uC740 \uC720\uC9C0\uB418\uBA70 \uACB0\uC81C\uB97C \uC2DC\uC791\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.');
+  if(caps.product==='SEAT_MONTH_SINGLE'&&!await confirmSeatCheckout())throw Object.assign(Error('\uC785\uB825\uC740 \uC720\uC9C0\uB418\uBA70 \uACB0\uC81C\uB97C \uC2DC\uC791\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.'),{code:'PAY_PROCESS_CANCELED'});
   const buildForm=()=>{const f=new FormData();if(caps.product==='SEAT_MONTH_SINGLE')f.set('publicPhotoAcknowledged','true');f.set('requestId',pending.requestId);for(const[k,v]of Object.entries(input))f.set(k,v);if(photoBlob)f.set('photo',photoBlob,'photo.png');return f;};
   let photoBlob=null;
   if(item.photo){if(!item.photo.startsWith('data:image/png;base64,'))throw Error('PNG 미리보기를 준비해주세요.');photoBlob=new Blob([Uint8Array.from(atob(item.photo.slice(22)),c=>c.charCodeAt(0))],{type:'image/png'});if(photoBlob.size>2*1024*1024)throw Error('PNG 미리보기는 2MB 이하로 준비해주세요.');}
