@@ -2837,6 +2837,15 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return m;
   }
   // 임포스터: 나무를 정면에서 직교 카메라로 찍어 투명 배경 텍스처로 (아침 조명 = 장면 조명과 같은 값)
+  // (2026-12-22 oNR2) MSAA 로 찍은 임포스터 그림을 MSAA 없는 텍스처로 그대로 옮기고 MSAA 렌더 타깃은 지움: 그림은 같고, MSAA 색·깊이 버퍼(일본 폰 약 36MB)를 계속 들고 있지 않음
+  function dropMsaa(rt) {
+    const out = new T.WebGLRenderTarget(rt.width, rt.height, { depthBuffer: false }), s = rt.texture, d = out.texture;
+    d.colorSpace = s.colorSpace; d.generateMipmaps = s.generateMipmaps; d.minFilter = s.minFilter; d.magFilter = s.magFilter; d.anisotropy = s.anisotropy;
+    const q = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { m: { value: s } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D m; varying vec2 u; void main() { gl_FragColor = texture2D(m, u); }', depthTest: false, depthWrite: false, blending: T.NoBlending, toneMapped: false }));
+    q.frustumCulled = false; const p = renderer.getRenderTarget();
+    renderer.setRenderTarget(out); renderer.render(q, new T.Camera()); renderer.setRenderTarget(p);
+    q.geometry.dispose(); q.material.dispose(); rt.dispose(); return out;
+  }
   function bakeImpostor(parts, bg, size = 512) {
     const sc = new T.Scene(), bb = new T.Box3();
     for (const [g, m] of parts) { sc.add(new T.Mesh(g, m)); g.computeBoundingBox(); bb.union(g.boundingBox); }
@@ -2851,7 +2860,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const P = [], U = [], N = [], I = [];
     for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3, ax = Math.cos(a) * hw, az = Math.sin(a) * hw, b = P.length / 3, y0 = Math.max(0, bb.min.y); P.push(-ax, y0, -az, ax, y0, az, ax, y0 + h, az, -ax, y0 + h, -az); U.push(0, 0, 1, 0, 1, 1, 0, 1); for (let j = 0; j < 4; j++) N.push(0, 1, 0); I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); geo.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); geo.setIndex(I); geo.computeBoundingSphere();
-    return { geo, mat: new T.MeshBasicMaterial({ map: rt.texture, alphaTest: 0.5, side: T.DoubleSide }), rt };
+    const out = dropMsaa(rt); return { geo, mat: new T.MeshBasicMaterial({ map: out.texture, alphaTest: 0.5, side: T.DoubleSide }), rt: out };
   }
   // 거리별 바꿔 그리기: 가까운 cap 그루 = 3D (hi 여러 메시가 같은 순번), 나머지 = 임포스터 카드
   function treeLod(name, mats, cols, his, card, nearR, cap) {

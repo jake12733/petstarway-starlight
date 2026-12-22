@@ -271,7 +271,8 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     t.userData.redraw = () => { g0.setTransform(1, 0, 0, 1, 0, 0); g0.globalAlpha = 1; g0.clearRect(0, 0, w, h); draw(g0, w, h); t.needsUpdate = true; };
     return t;
   };
-  const loadTex = (url, rep = 1, srgb = true) => { const t = new T.TextureLoader(LM).load(url); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const LTX = []; // (2026-12-22 oNR2) loadTex 로 만든 그림 전부: 셰이더(onBeforeCompile)에만 묶인 것도 dispose() 에서 지움
+  const loadTex = (url, rep = 1, srgb = true) => { const t = new T.TextureLoader(LM).load(url); LTX.push(t); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
   const pbr = (name, rep = 1, opt = {}) => new T.MeshStandardMaterial({ map: loadTex(texUrl5(name + '-color.jpg'), rep), normalMap: loadTex(texUrl5(name + '-normal.jpg'), rep, false), roughnessMap: loadTex(texUrl5(name + '-rough.jpg'), rep, false), roughness: 1, metalness: 0, ...opt });
 
   const M = {};
@@ -5778,7 +5779,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const id of ['t5FacBarCss', 't5RoomBarCss']) document.getElementById(id)?.remove();
     try { if (RIDE.au && RIDE.au.close) RIDE.au.close(); } catch (e) { void e; }
     const seen = new Set();
-    const freeTex = (t) => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); try { t.dispose(); } catch (e) { void e; } } };
+    const freeTex = (t) => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); try { (t.isRenderTargetTexture && t.renderTarget ? t.renderTarget : t).dispose(); } catch (e) { void e; } } }; // (2026-12-22 oNR2) 물 반사 같은 렌더 타깃 그림은 텍스처만 지우면 GPU 에 남아서 타깃째 지움
     const freeMat = (m) => {
       if (!m || !m.isMaterial || seen.has(m)) return; seen.add(m);
       for (const k in m) { const v = m[k]; if (v && v.isTexture) freeTex(v); }
@@ -5796,6 +5797,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       });
     };
     for (const s of [scene, ZOOM.scene, RIDE.scene]) { if (!s) continue; freeTex(s.background); freeTex(s.environment); freeObj(s); s.clear(); }
+    for (const t of LTX) freeTex(t); // (2026-12-22 oNR2) 물 노멀 · 잔디 · 흙 그림(셰이더에만 묶임)
     for (const m of Object.values(M)) freeMat(m);
     for (const m of Object.values(danCache)) freeMat(m);
     if (envRT) { envRT.dispose(); envRT = null; }

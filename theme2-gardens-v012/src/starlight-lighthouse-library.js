@@ -13,12 +13,12 @@ import { makeBedKit } from './flowerbed-kit.js'; // 2026-12-14 화단 실사화 
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261222int13';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261222sl1';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261222sl1';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261222sl1';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261222sl1';
-import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261222sl1'; // 테마7 싱가포르 명소 정원 (2026-12-13)
-import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222sl1'; // 테마8 인도 명소 정원 (2026-12-13)
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261222int19';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261222int19';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261222int19';
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261222int19';
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261222int19'; // 테마7 싱가포르 명소 정원 (2026-12-13)
+import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222int19'; // 테마8 인도 명소 정원 (2026-12-13)
 import { mountGardenHalls } from './garden-halls.js?v=20261222mf2';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mf2';
 import { createThemeMinimap } from './theme-minimap.js?v=20261222mf1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
