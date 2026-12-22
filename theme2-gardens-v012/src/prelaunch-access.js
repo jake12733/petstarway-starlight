@@ -6,7 +6,7 @@ export async function requirePrelaunchLogin(options={}){
  try{const r=await request(deployment.apiBase+'/api/site-access',{cache:'no-store',headers:session?.accessToken?{Authorization:'Bearer '+session.accessToken}:{},signal:AbortSignal.timeout(15000)});if(r.ok){const data=await r.json();allowed=data.privateMode===true&&data.authenticated===true&&data.approved===true;}else{unapproved=r.status===403;unavailable=r.status!==401&&!unapproved;}}
  catch{unavailable=true;}if(allowed)return true;
  // 2026-12-22 PG 심사 대비: 새 문구 번역(legal-i18n)은 화면 번역기보다 먼저 읽혀야 함. 번역기가 이미 켜져 있으면 지금 더해 둠
- const legal=()=>import('./legal-i18n.js?v=20261222nomf');if(globalThis.__pswTx)try{await legal();}catch{}
+ const legal=()=>import('./legal-i18n.js?v=20261222usd1');if(globalThis.__pswTx)try{await legal();}catch{}
  const add=(tag,text,css)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(css)n.style.cssText=css;return n;};
  const main=add('main',null,'max-width:560px;margin:8vh auto;padding:24px;color:#24303d;background:white;line-height:1.8;font:16px system-ui');
  const title=add('h1','PetStarway · 사전 운영');const text=add('p',unavailable?'접근 상태를 확인하지 못했습니다. 잠시 후 다시 확인해주세요.':unapproved?'이 계정은 아직 이용 승인이 되지 않았습니다. 승인 요청은 아래 이메일로 보내주세요.':'지금은 사전 운영 중이라 승인된 계정으로 로그인해야 이용할 수 있습니다. 이용 문의는 아래 이메일로 보내주세요.');
@@ -16,7 +16,7 @@ export async function requirePrelaunchLogin(options={}){
  const retry=document.createElement('button');retry.textContent='접근 상태 다시 확인';retry.style.cssText='display:block;min-height:44px;width:100%;margin:10px 0';retry.onclick=()=>location.reload();main.append(retry);
  // 2026-12-22 PG 심사 대비: 로그인 전에도 판매 상품·가격·결제 방식·환불 기준·로그인 동의·사업자 정보를 보여줌 (전자상거래법 제10조·제13조 표시 사항)
  const product=add('section',null,'margin:18px 0 8px;padding:12px 16px;border:1px solid #e3e7ec;border-radius:12px');product.setAttribute('aria-label','판매 상품');
- product.append(add('h2','판매 상품','margin:0;font-size:14px;color:#5b6573'),add('p','추모 자리 1개월 이용권','margin:0;font-weight:700'),add('p','2,900원 (부가세 포함) · 1회 결제 · 자동결제 없음','margin:0'),add('p','결제하면 바로 1개월 동안 추모 자리를 이용할 수 있고, 기간이 끝나도 자동결제되지 않습니다. 청약철회·환불은 환불정책을 따릅니다.','margin:6px 0 0;font-size:14px;line-height:1.6;color:#5b6573'));
+ product.append(add('h2','판매 상품','margin:0;font-size:14px;color:#5b6573'),add('p','추모 자리 1개월 이용권','margin:0;font-weight:700'),add('p','USD 2.90 (부가세 포함) · 1회 결제 · 자동결제 없음','margin:0'),add('p','결제하면 바로 1개월 동안 추모 자리를 이용할 수 있고, 기간이 끝나도 자동결제되지 않습니다. 청약철회·환불은 환불정책을 따릅니다.','margin:6px 0 0;font-size:14px;line-height:1.6;color:#5b6573'));
  main.append(product,add('p','로그인하면 이용약관에 동의하게 되며, 개인정보는 개인정보처리방침에 따라 처리됩니다. 가입은 만 14세 이상, 결제는 만 19세 이상만 할 수 있습니다.','margin:8px 0 0;font-size:13px;line-height:1.6;color:#5b6573'));
  const links=document.createElement('nav');links.setAttribute('aria-label','정책');links.style.cssText='position:static;display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:18px;padding-top:12px;border-top:1px solid #e3e7ec;font-size:14px';
  // 2026-12-13 PG 심사 대비: 본섭 CloudFront는 /terms 같은 짧은 주소를 403으로 막으므로 실제 파일 주소로 연결 (외국어 화면이면 영어판)

@@ -13,7 +13,7 @@
 import { josaOnly } from './ko-josa.js?v=20261212k3';
 import { mountStarlightSocial } from './starlight-social.js?v=20261222bk1';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261215bh1506';
-import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261222hd1';
+import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261222usd1';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261222lp1';
 // 화면에 넣는 저장값·이름은 HTML로 해석되지 않게 바꿔 넣는다 (CodeQL js/xss).
 const escH = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -23,7 +23,7 @@ import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, app
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { SOMANG_PROFILE } from './starlight-pet-albums.js';
-import { tx as trX } from './starlight-extra-i18n.js?v=20261222nomf';
+import { tx as trX } from './starlight-extra-i18n.js?v=20261222usd1';
 import { getThemeBgm, THEME_BGM_TRACKS, themeBgmTitle } from './theme-bgm.js?v=20261213bgm1';
 
 const STORAGE_KEY = 'petstarway_starlight_addons_v1';

@@ -1,10 +1,10 @@
 /**
- * PetStarWay · 별빛 숲 UI 컨셉 테마 (10종) · 방향키 (8종) + 나만의 직접 커스텀 스튜디오 (2,900원 이용권 구조)
+ * PetStarWay · 별빛 숲 UI 컨셉 테마 (10종) · 방향키 (8종) + 나만의 직접 커스텀 스튜디오 (USD 2.90 이용권 구조)
  * - 무료 프리셋: 10종 UI 테마 × 8종 방향키(총 80가지 조합)
- * - 직접 커스텀 스튜디오 (2,900원 단건 이용권 · 자동결제 없음):
+ * - 직접 커스텀 스튜디오 (USD 2.90 단건 이용권 · 자동결제 없음):
  *   · UI 배경색·글자색·테두리색·버튼 포인트색·유리 투명도·모서리 둥글기 자유 설정
  *   · 방향키 모양(강아지/고양이/토끼 귀·원형·스퀘어)·배경/테두리/노브/귀 색상·크기·반짝이·아이콘(발바닥/6종 동물/내 아이 사진 업로드!)
- *   · 실시간 0ms 미리보기 + 2,900원 커스텀 이용권 결제(테스트/확장 슬롯) 후 영구 저장
+ *   · 실시간 0ms 미리보기 + USD 2.90 커스텀 이용권 결제(테스트/확장 슬롯) 후 영구 저장
  * - Strict CSP 준수 (인라인 <style> 0건, CSSOM setProperty + data 속성 전환)
  */
 
@@ -12,7 +12,7 @@ import * as T from '../vendor/three.module.js';
 import { createCharacter } from './ongi/character.js';
 import { appearanceFromCustom } from './actors.js?v=20261211ap1';
 import { applyKoMapToTree } from './starlight-i18n.js?v=20261215bh1506';
-import { THEME_KO_MAP } from './starlight-themes-i18n.js?v=20261130bd';
+import { THEME_KO_MAP } from './starlight-themes-i18n.js?v=20261222usd1';
 
 const THEME_STORAGE_KEY = 'petstarway_ui_preferences_v1';
 const GEMINI_KEY_STORAGE = 'petstarway_gemini_api_key_v1';
@@ -456,7 +456,7 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
 
   applyPrefs();
 
-  // ===== 테마 · 방향키 · 2,900원 직접 커스텀 스튜디오 모달 (#slThemeDialog) =====
+  // ===== 테마 · 방향키 · USD 2.90 직접 커스텀 스튜디오 모달 (#slThemeDialog) =====
   const dialog = document.createElement('dialog');
   dialog.id = 'slThemeDialog';
   dialog.className = 'sl-dialog sl-theme-dialog';
@@ -499,7 +499,7 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
       </div>
     </div>
 
-    <!-- Tab 2: 나만의 직접 커스텀 스튜디오 (2,900원) -->
+    <!-- Tab 2: 나만의 직접 커스텀 스튜디오 (USD 2.90) -->
     <div id="slThemeCustomPane" hidden>
       <div class="sl-custom-preview-stage" id="slCustomPreviewStage">
         <div class="sl-cp-hud-demo" id="slCpHudDemo">
@@ -1420,7 +1420,7 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
     previewChar3d?.actor?.applyAppearance?.(buildAppearancePayload(c));
     previewChar3d?.renderOnce?.();
 
-    // 2,900원 커스텀 이용권 상태 반영
+    // USD 2.90 커스텀 이용권 상태 반영
     if (prefs.customPassUnlocked) {
       passPrice.textContent = '';
       passPrice.classList.add('is-owned');
