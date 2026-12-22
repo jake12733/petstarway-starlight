@@ -222,10 +222,23 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
   deco.add(meterBox(4.6, 1.3, 0.78), materials.wood, place(0, roofTop + 1.25, gz));
   const gRoof = gableBar(beamLen + 1.2, 2.5, 0.95); deco.add(gRoof, tileMat, place(0, roofTop + 1.9, gz));
   deco.add(meterBox(beamLen + 1.3, 0.16, 0.2), materials.iron, place(0, roofTop + 2.85, gz));
+  // 마감(12-22 태현님 '마감 퀄리티 좋게'): 지붕이 현판 하나에 떠 보이던 것 → 기둥 위 동자기둥 + 처마 밑 도리 · 처마 끝 나무 띠 · 용마루 끝 장식,
+  // 돌 들보와 나무 들보 사이 빈 하늘 → 받침돌 5개, 기둥과 들보 이음 → 두 단 까치발
+  const gTop = roofTop + 0.74, gEave = roofTop + 1.9, gIn = gapX - 0.9, knob = new T.SphereGeometry(0.16, 10, 8); // knob: 예전 정자 블록(#79 로 빠짐)에 있던 것과 같은 구슬
+  for (const gp of gatePosts) {
+    const inX = -Math.sign(gp.x);
+    deco.add(meterBox(0.5, gEave - gTop, 0.6), materials.wood, place(gp.x, (gTop + gEave) / 2, gz));
+    deco.add(meterBox(0.46, 0.3, 0.7), materials.stone, place(gp.x + inX * 0.68, roofTop - 0.075, gz));
+    deco.add(meterBox(0.24, 0.26, 0.56), materials.stone, place(gp.x + inX * 0.57, roofTop - 0.355, gz));
+  }
+  for (let i = -2; i <= 2; i++) deco.add(meterBox(0.26, 0.875, 0.32), materials.stone, place(i * gIn / 6, roofTop - 0.3625, gz));
+  deco.add(meterBox(beamLen + 0.6, 0.16, 0.7), materials.wood, place(0, gEave - 0.08, gz));
+  for (const s of [-1, 1]) deco.add(meterBox(beamLen + 1.2, 0.14, 0.08), materials.wood, place(0, gEave - 0.03, gz + s * 1.29));
+  for (const s of [-1, 1]) deco.add(knob, materials.brass, place(s * (beamLen + 1.3) / 2, roofTop + 2.98, gz, 0, [1.3, 1.3, 1.3]));
   const gateSign = signCanvas(1024, 256, (x, w, h) => { x.fillStyle = '#1f2438'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d9b36a'; x.lineWidth = 12; x.strokeRect(10, 10, w - 20, h - 20); drawFittedCanvasText(x, tr('signCloister'), w / 2, h / 2, w - 120, { baseSize: 132, minSize: 54, weight: '800', color: '#ffd88f', align: 'center' }); });
   redraws.push(gateSign.redraw);
   const board = new T.Mesh(new T.PlaneGeometry(4.2, 1.05), new T.MeshBasicMaterial({ map: gateSign.tex, toneMapped: false })); board.position.set(0, roofTop + 1.25, gz - 0.42); board.rotation.y = Math.PI; statics.add(board);
-  const board2 = board.clone(); board2.position.z = gz + 0.42; board2.rotation.y = 0; statics.add(board2);
+  const board2 = new T.Mesh(board.geometry, board.material); board2.position.set(0, roofTop + 1.25, gz + 0.42); statics.add(board2); // clone() 뒤 rotation.y 를 바꿔도 앞쪽을 보고 판자 안에 묻혀, 회랑 쪽에서 글씨가 안 보이던 것
   for (const gp of gatePosts) { const lx = gp.x * 0.86, lz = gp.z - 1.4; lantern(lx, 0.20, lz, true); }
 
   // ---------- 4) 새 정원: 바닥 돌판 · 벽 앞 등불 · 표지석 · 꽃(정원마다 다른 색)
