@@ -1804,7 +1804,7 @@ export function mountStarlightAddons({
   // ===== '🌀 텔레포트': 테마별 주요 장소로 바로 이동 (2026-12-08 태현님 요청) =====
   // 실제 이동은 starlight-lighthouse-library.js 의 window.__slTeleport (다른 테마면 그 테마로 옮긴 뒤 이동)
   // (2026-12-12 대표 제안 3-2) '텔레포트' → '장소 이동'
-  // (2026-12-22 태현님 요청) 테마마다 있는 건물을 모두 바로 갈 수 있게: 지금 테마를 맨 위에 펼치고, 다른 테마는 제목 줄만(누르면 그 테마만 펼침)
+  // (2026-12-22 태현님 요청) 테마마다 있는 건물을 모두 바로 갈 수 있게: 지금 테마를 맨 위에 펼치고, 다른 테마는 제목 줄만(누르면 그 테마만 펼침). 장소 수가 숫자 4를 품으면 수는 숨김(4 금기)
   const teleportBtn = makeDockBtn('slTeleportBtn', '🌀 장소 이동');
   dockGrid.insertBefore(teleportBtn, mySeatsBtn.nextSibling);
   {
@@ -1852,7 +1852,7 @@ export function mountStarlightAddons({
     const btn = (s) => `<button type="button" class="tp-spot${s.chip ? ' is-chip' : ''}" data-tp="${tpEsc(s.id)}">${tpEsc(s.chip ? s.label.replace(/^\S+\s/, '') : s.label)}</button>`;
     const body = groups.length ? groups.map((g) => {
       const big = g.spots.filter((s) => !s.chip), chips = g.spots.filter((s) => s.chip);
-      return `<section class="tp-sec" data-key="${tpEsc(g.key)}"><button type="button" class="tp-h" data-tp-open="${tpEsc(g.key)}"><span class="tp-t">${tpEsc(g.title)}</span>${g.here ? '<span class="tp-here">지금 여기</span>' : ''}<span class="tp-n">${g.spots.length}</span></button><div class="tp-list">`
+      return `<section class="tp-sec" data-key="${tpEsc(g.key)}"><button type="button" class="tp-h" data-tp-open="${tpEsc(g.key)}"><span class="tp-t">${tpEsc(g.title)}</span>${g.here ? '<span class="tp-here">지금 여기</span>' : ''}${/4/.test(g.spots.length) ? '' : '<span class="tp-n">' + g.spots.length + '</span>'}</button><div class="tp-list">`
         + (big.length ? `<div class="tp-grid">${big.map(btn).join('')}</div>` : '')
         + (chips.length ? `<div class="tp-grid is-chips">${chips.map(btn).join('')}</div>` : '') + '</div></section>';
     }).join('') : '<p class="tp-sub">장소 이동을 준비하고 있어요. 잠시 후 다시 눌러 주세요.</p>';
