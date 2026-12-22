@@ -5871,6 +5871,16 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
 
   // ---------- 7. 캄퐁 글램: 황금 돔 모스크 (모래빛 벽 · 검은 띠 · 네 모퉁이 첨탑) + 하지 레인 벽화 골목 ----------
+  // 2026-12-22 빌딩 고급화: 모스크 벽이 무늬 없는 단색이었음 → 회반죽 미장 얼룩 · 고운 입자 · 돌 줄눈(0.7m) + 같은 그림에서 만든 요철. 품질만 (상징 · 글씨 없음)
+  function mosqueWallMat() {
+    const r = sgRng(1222), t = canvasTex(256, 256, (g, w, h) => {
+      g.fillStyle = '#ecdcb2'; g.fillRect(0, 0, w, h);
+      for (let k = 0; k < 60; k++) { const x = r() * w, y = r() * h, s = 14 + r() * 40, gr = g.createRadialGradient(x, y, 0, x, y, s); gr.addColorStop(0, r() < 0.5 ? 'rgba(120,95,55,.07)' : 'rgba(255,248,230,.09)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - s, y - s, s * 2, s * 2); }
+      for (let k = 0; k < 2200; k++) { const v = r() < 0.5 ? 'rgba(90,70,40,.1)' : 'rgba(255,250,235,.12)'; g.fillStyle = v; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
+      g.fillStyle = 'rgba(110,90,60,.22)'; for (const y of [0, h / 2]) { g.fillRect(0, y, w, 2); for (let x = (y ? 64 : 0); x < w; x += 128) g.fillRect(x, y, 2, h / 2); }
+    });
+    return new T.MeshStandardMaterial({ map: t, normalMap: lxNrmCanvas(t.image, 1.6), normalScale: new T.Vector2(0.7, 0.7), roughness: 0.82, emissive: 0x2a2416, emissiveIntensity: 0.55 });
+  }
   function sgMosque() {
     const P = LMK.mosque, F = lmFrame(P.x, P.z, -Math.PI / 2), W = 15, D = 14, H = 6.2;
     const sandM = archWinTex('#e6d3a6', '#b98d3e', true, 0.7, 63), wb = lmGB(1), sb = lmGB(1.4);
@@ -5898,7 +5908,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { const fz = -D / 2 - 1.4; for (const lx of [-3.3, -1.1, 1.1, 3.3]) { lmBox(F, sb, lx, fz, 0.5, 0.5, 4.2, 0.45); const [x, z] = F.L(lx, fz); circ(x, z, 0.32, 5); } lmBox(F, sb, 0, fz + 0.6, 7.6, 2.2, 0.6, 4.65); lmBox(F, sb, 0, fz, 7.4, 0.4, 1.0, 3.6); lmBox(F, goldB, 0, fz - 0.21, 7.4, 0.02, 0.08, 4.62);
       lmBox(F, stoneB, 0, -D / 2 - 1.3, 8.6, 1.4, 0.45, 0); { const a = F.L(-4.3, -D / 2 - 0.6), b = F.L(4.3, -D / 2 - 2.0); FLOORS.push({ k: 'rect', x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[1], b[1]), z1: Math.max(a[1], b[1]), y: 0.45 }); } // (2026-12-17 마감) 현관 기둥이 기단 밖 45cm 떠 있던 것 → 현관 기단
       const dm = lmGB(1); lmBox(F, dm, 0, -D / 2 - 0.04, 2.4, 0.08, 3.4, 0.45); lmAdd(dm, new T.MeshStandardMaterial({ color: 0x1f5a3a, roughness: 0.5, emissive: 0x0a2416, emissiveIntensity: 0.6 }), 't7-mosque-door'); }
-    lmAdd(wb, sandM, 't7-mosque-win'); lmAdd(sb, new T.MeshStandardMaterial({ color: 0xe8d6ab, roughness: 0.75, emissive: 0x2a2416, emissiveIntensity: 0.55 }), 't7-mosque-wall');
+    lmAdd(wb, sandM, 't7-mosque-win'); lmAdd(sb, mosqueWallMat(), 't7-mosque-wall');
     const up = []; for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; up.push(cx + Math.cos(a) * 4.5, dy + 3.6, cz + Math.sin(a) * 4.5); } const pu = glowPoints(up, 2.2, scene, 't7-mosque-uplight'); if (pu) pu.material.color.setHex(0xffe0a0);
     { const a = F.L(-W / 2 - 0.6, -D / 2 - 0.6), b = F.L(W / 2 + 0.6, D / 2 + 0.6); obs(Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1]), 30); lmKeep(Math.min(a[0], b[0]) - 2, Math.max(a[0], b[0]) + 5, Math.min(a[1], b[1]) - 2, Math.max(a[1], b[1]) + 2); }
     pathSeg(-41, -52, P.x + D / 2 + 1.6, P.z, 4.0);

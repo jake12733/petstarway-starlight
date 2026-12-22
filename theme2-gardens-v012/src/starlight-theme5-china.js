@@ -387,6 +387,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
     M.cityGround = new T.MeshStandardMaterial({ color: 0x4c4744, roughness: 1 });
     M.pearl = new T.MeshStandardMaterial({ color: 0xc8508a, metalness: 0.55, roughness: 0.22, emissive: 0x8a1c4a, emissiveIntensity: 0.75 });
     M.concrete = new T.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.6, metalness: 0.1 });
+    M.bund = (() => { const t = bundTex(); return new T.MeshStandardMaterial({ map: t.map, emissiveMap: t.em, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.85 }); })();
     M.iron = new T.MeshStandardMaterial({ color: 0x22262a, roughness: 0.5, metalness: 0.6 });
     M.rock = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
   }
@@ -816,7 +817,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       g.strokeStyle = '#5a3a22'; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14);
     });
   }
-  const woodB = new GB(1.4), marbleB = new GB(1.6), plasterB = new GB(2.2), granB = new GB(4.8), earthB = new GB(2.4), tileYB = new GB(1.1), tileBB = new GB(1.1), dancB = new GB(4), latB = new GB(2.2), ironB = new GB(1), concB = new GB(3);
+  const woodB = new GB(1.4), marbleB = new GB(1.6), plasterB = new GB(2.2), granB = new GB(4.8), earthB = new GB(2.4), tileYB = new GB(1.1), tileBB = new GB(1.1), dancB = new GB(4), latB = new GB(2.2), ironB = new GB(1), concB = new GB(3), bundB = new GB(1);
   const showSlots = [];
   let burnerMesh = null;
   const pavInfo = {};
@@ -2376,6 +2377,35 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(new Array(pos.length).fill(0).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
     const m = new T.Mesh(g, terrainMat || (terrainMat = terrainMaterial(true))); m.receiveShadow = true; m.name = 't5-ground'; scene.add(m);
   }
+  // 2026-12-22 빌딩 고급화: 와이탄 석조 건물이 흰 상자였음 → 화강암 벽 그림 (1층 홈 돌 · 아치창 · 키스톤, 띠 돌림, 2층 박공 창, 프리즈 · 치아 장식 · 코니스) + 밤 창 불빛
+  // 한 장 = 기둥 칸 4개 (2.6m × 4) × 높이 9m. 미터 단위로 그림 (y 위로)
+  function bundTex() {
+    const BW = 2.6, PX = 768, PY = 672, lit = [[1, 0], [1, 1], [0, 1], [1, 1]];
+    const draw = (g, emis) => {
+      g.setTransform(PX / (BW * 4), 0, 0, -PY / 9, 0, PY);
+      const R = (x0, y0, x1, y1, c) => { g.fillStyle = c; g.fillRect(x0, y0, x1 - x0, y1 - y0); }, W4 = BW * 4, lite = '#ece4d4';
+      R(0, 0, W4, 9, emis ? '#000' : '#d2c8b4');
+      if (!emis) {
+        for (let i = 0; i < 1600; i++) { const x = (i * 0.6180339 % 1) * W4, y = (i * 0.7548776 % 1) * 9; R(x, y, x + 0.06, y + 0.025, i % 2 ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.07)'); }
+        for (let y = 0.45; y < 3.4; y += 0.45) R(0, y - 0.035, W4, y + 0.01, 'rgba(60,50,40,.45)'); // 1층 홈 돌 줄눈
+        for (let r = 0, y = 0; y < 3.4; r++, y += 0.45) for (let x = (r % 2) * 0.65; x < W4; x += 1.3) R(x, y, x + 0.03, y + 0.45, 'rgba(60,50,40,.3)');
+        for (let y = 4.25; y < 7.7; y += 0.6) R(0, y, W4, y + 0.015, 'rgba(60,50,40,.18)');
+        R(0, 3.4, W4, 3.65, '#e6dece'); R(0, 3.36, W4, 3.4, 'rgba(0,0,0,.35)'); // 띠 돌림
+        R(0, 7.7, W4, 8.1, '#e2d9c6'); R(0, 7.66, W4, 7.7, 'rgba(0,0,0,.3)'); for (let x = 0.04; x < W4; x += 0.16) R(x, 8.1, x + 0.08, 8.28, lite); R(0, 8.28, W4, 9, '#e8e0cf'); R(0, 8.28, W4, 8.32, 'rgba(0,0,0,.3)');
+      }
+      for (let b = 0; b < 4; b++) {
+        const cx = b * BW + BW / 2, glass = (on) => (emis ? (on ? '#ffc27a' : '#000') : on ? '#e9c48c' : '#2b323b'), line = emis ? '#000' : lite;
+        g.fillStyle = glass(lit[b][0]); g.beginPath(); g.moveTo(cx - 0.6, 0.7); g.lineTo(cx + 0.6, 0.7); g.lineTo(cx + 0.6, 2.6); g.arc(cx, 2.6, 0.6, 0, Math.PI); g.closePath(); g.fill(); // 1층 아치창
+        g.strokeStyle = line; g.lineWidth = 0.06; g.stroke(); R(cx - 0.02, 0.7, cx + 0.02, 3.2, line); R(cx - 0.6, 2.58, cx + 0.6, 2.62, line);
+        R(cx - 0.5, 4.2, cx + 0.5, 6.8, glass(lit[b][1])); R(cx - 0.02, 4.2, cx + 0.02, 6.8, line); R(cx - 0.5, 6.13, cx + 0.5, 6.17, line); // 2층 창
+        if (emis) continue;
+        g.fillStyle = lite; g.beginPath(); g.moveTo(cx - 0.12, 3.12); g.lineTo(cx + 0.12, 3.12); g.lineTo(cx + 0.16, 3.38); g.lineTo(cx - 0.16, 3.38); g.fill(); // 키스톤
+        g.lineWidth = 0.08; g.strokeRect(cx - 0.54, 4.16, 1.08, 2.68); R(cx - 0.62, 4.02, cx + 0.62, 4.18, lite); R(cx - 0.62, 4.0, cx + 0.62, 4.02, 'rgba(0,0,0,.3)');
+        g.beginPath(); g.moveTo(cx - 0.68, 6.95); g.lineTo(cx + 0.68, 6.95); g.lineTo(cx, 7.42); g.closePath(); g.fill(); R(cx - 0.68, 6.91, cx + 0.68, 6.95, 'rgba(0,0,0,.3)'); // 박공
+      }
+    };
+    return { map: canvasTex(PX, PY, (g) => draw(g, false)), em: canvasTex(PX, PY, (g) => draw(g, true)) };
+  }
   // ---- 와이탄 강변 산책로 (북쪽) + 강 건너 동방명주 · 푸둥 ----
   function bund() {
     const z0 = C.bounds.z0, zq = RIV.z1, t0 = [1, 0];
@@ -2390,9 +2420,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 와이탄 옛 건물 느낌 (산책로 남쪽, 자금성 · 정원 사이 빈 곳에 낮은 석조 건물)
     for (const [x, w] of [[-58, 30], [52, 14]]) {
       const z = -110.5, d = 7; if (Math.abs(x) < 40) continue;
-      concB.box([x, 0, z + 1.5], t0, w, d, 9, 0); concB.box([x, 0, z + 1.5], t0, w + 0.6, d + 0.6, 0.6, 9); concB.box([x, 0, z + 1.5], t0, w * 0.4, d * 0.7, 3.2, 9.6);
-      for (let k = 0; k < Math.floor(w / 2.6); k++) { const cx = x - w / 2 + 1.3 + k * 2.6; concB.box([cx, 0, z + 1.5 - d / 2 - 0.25], t0, 0.5, 0.5, 6, 1.5); glowPts.push(cx + 1.3, 4.5, z + 1.5 - d / 2 - 0.1); }
-      obs(x - w / 2 - 0.5, x + w / 2 + 0.5, z + 1.5 - d / 2 - 0.6, z + 1.5 + d / 2, 13);
+      const xa = x - w / 2, xb = x + w / 2, za = z + 1.5 - d / 2, zb = z + 1.5 + d / 2, U = (s) => (s - 1.3) / 10.4; // 기둥(왼쪽 끝에서 1.3 + 2.6k) 사이에 창이 오게
+      const wall = (p, q, l, nh) => bundB.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], 9, q[1]], [p[0], 9, p[1]], nh, [[U(0), 0], [U(l), 0], [U(l), 1], [U(0), 1]]);
+      wall([xa, za], [xb, za], w, [0, 0, -1]); wall([xa, zb], [xb, zb], w, [0, 0, 1]); wall([xa, za], [xa, zb], d, [-1, 0, 0]); wall([xb, za], [xb, zb], d, [1, 0, 0]);
+      concB.box([x, 0, z + 1.5], t0, w + 0.6, d + 0.6, 0.6, 9); concB.box([x, 0, z + 1.5], t0, w * 0.4, d * 0.7, 3.2, 9.6);
+      for (let k = 0; k < Math.floor(w / 2.6); k++) { const cx = x - w / 2 + 1.3 + k * 2.6; concB.box([cx, 0, z + 1.5 - d / 2 - 0.25], t0, 0.5, 0.5, 6, 1.5); glowPts.push(cx + 1.3, 4.5, z + 1.5 - d / 2 - 0.1);
+        concB.box([cx, 0, z + 1.5 + d / 2 + 0.25], t0, 0.5, 0.5, 6, 1.5); for (const s of [-1, 1]) concB.box([cx, 0, z + 1.5 + s * (d / 2 + 0.3)], t0, 0.7, 0.6, 0.22, 7.5); } // 걸는 쪽(남)에도 기둥 + 기둥 머리
+      obs(x - w / 2 - 0.5, x + w / 2 + 0.5, z + 1.5 - d / 2 - 0.6, z + 1.5 + d / 2 + 0.6, 13);
     }
     // 강 위 배 몇 척 (불 켠 유람선)
     // (움직이는 유람선은 ambient() 에서)
@@ -3280,7 +3314,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     add(heroRedB, M.heroRed, scene, false, 't5-gwh-red'); add(heroGoldB, M.heroGold, scene, false, 't5-gwh-gold'); add(heroWallB, M.heroWall, scene, false, 't5-gwh-wall');
     add(stoneB, M.stone, scene, true, 't5-wall-stone'); add(floorB, M.floor, scene, false, 't5-wall-deck'); add(redB, M.red); add(goldB, M.gold, scene, false); add(darkB, M.stoneDark); add(pavB, M.plazaFloor, scene, false, 't5-plaza-floor'); add(woodB, M.wood);
     add(marbleB, M.marble, scene, true, 't5-marble'); add(plasterB, M.plaster, scene, true, 't5-plaster'); add(granB, M.granite, scene, false, 't5-granite'); add(earthB, M.earth, scene, true, 't5-earth');
-    add(tileYB, M.tileY); add(tileBB, M.tileB); add(dancB, M.dancheong, scene, false); add(latB, M.lattice2, scene, false); add(ironB, M.iron); add(concB, M.concrete, scene, false, 't5-concrete');
+    add(tileYB, M.tileY); add(tileBB, M.tileB); add(dancB, M.dancheong, scene, false); add(latB, M.lattice2, scene, false); add(ironB, M.iron); add(concB, M.concrete, scene, false, 't5-concrete'); add(bundB, M.bund, scene, true, 't5-bund');
     add(fStone, M.stone, FG, true, 't5-fort-stone'); add(fFloor, M.floor, FG, false); add(fRed, M.red, FG); add(fGold, M.gold, FG, false); add(fWood, M.wood, FG); add(fDark, M.stoneDark, FG);
     add(fPlaster, M.plaster, FG, true, 't5-hall-wall'); add(fMarble, M.marble, FG); add(fDanc, M.dancheong, FG, false); add(fLat, M.lattice2, FG, false);
     const roofOf = (list0, parent) => {

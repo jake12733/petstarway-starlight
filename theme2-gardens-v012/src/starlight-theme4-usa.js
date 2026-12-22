@@ -256,21 +256,93 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     return t;
   };
   const loadTex = (f, rep, srgb = true) => { const t = new T.TextureLoader(LM).load(texUrl(f)); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
-  function facadeTex(base, glass, lit) { // 6m × 7m 한 칸: 창 3열 × 2층
+  // 2026-12-22 빌딩 고급화 (태현님 요청 '퀄리티 낮은 건물'): 6m × 7m 한 칸을 되풀이해 같은 창이 줄줄이 켜지고 기둥 · 창틀이 없어 상자로 보였음
+  // → 24m × 28m 한 장(창 12열 × 8층): 기둥 · 층 띠 · 창턱 · 창틀 · 창살 · 블라인드 · 커튼, 층마다 켜짐 정도가 다름. 요철은 facadeNormal (6m × 7m, 세 재질 공용)
+  const rndF = (() => { let s = 20261222; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })(); // 빌딩 무늬 전용 (공용 rnd 순서는 예전 그대로)
+  function facadeTex(st) {
+    for (let i = 0; i < 6; i++) rnd(); for (let i = 0; i < 6; i++) if (rnd() < st.lit) { rnd(); rnd(); } // 옛 무늬가 쓰던 만큼 공용 rnd를 넘겨 뒤에 오는 배치가 안 바뀌게
+    const S = mob4() ? 512 : 1024, k = S / 1024, cw = S / 12, fh = S / 8, pw = cw * 0.18, sb = fh * 0.17, sl = fh * 0.05;
+    const cells = [];
+    for (let f = 0; f < 8; f++) { const pf = rndF() < 0.5 ? st.lit * 1.7 : st.lit * 0.45; for (let c = 0; c < 12; c++) cells.push({ f, c, on: rndF() < pf, tone: rndF(), blind: rndF() < 0.45 ? 0.12 + rndF() * 0.55 : 0, curt: rndF() < 0.22, refl: rndF() }); }
+    const litCol = (t, a) => (t < 0.55 ? `rgba(255,${196 + (t * 40 | 0)},${120 + (t * 60 | 0)},${a})` : t < 0.85 ? `rgba(255,236,${196 + (t * 20 | 0)},${a})` : `rgba(206,226,255,${a})`);
     const draw = (g, w, h, emis) => {
-      g.fillStyle = emis ? '#000' : base; g.fillRect(0, 0, w, h);
-      for (let fl = 0; fl < 2; fl++) for (let c = 0; c < 3; c++) {
-        const x = 10 + c * 82, y = 14 + fl * 120, ww = 66, hh = 92;
-        const on = rnd() < lit;
-        if (emis) { if (on) { g.fillStyle = `rgba(255,${190 + rnd() * 40 | 0},${110 + rnd() * 50 | 0},1)`; g.fillRect(x, y, ww, hh); } continue; }
-        const gr = g.createLinearGradient(x, y, x + ww, y + hh); gr.addColorStop(0, glass[0]); gr.addColorStop(1, glass[1]); g.fillStyle = gr; g.fillRect(x, y, ww, hh);
-        if (on) { g.fillStyle = 'rgba(255,214,150,.55)'; g.fillRect(x, y, ww, hh); }
-        g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x, y, ww, 6);
+      g.fillStyle = emis ? '#000' : st.wall; g.fillRect(0, 0, w, h);
+      if (!emis) {
+        for (let i = 0; i < 9000 * k; i++) { g.fillStyle = rndF() < 0.5 ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.05)'; g.fillRect(rndF() * w, rndF() * h, (2 + rndF() * 7) * k, (1 + rndF() * 2) * k); } // 돌 · 벽돌 결
+        for (let f = 0; f < 8; f++) { const y = f * fh; g.fillStyle = st.band; g.fillRect(0, y, w, sb); g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(0, y, w, 2 * k); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, y + sb - 3 * k, w, 3 * k); g.fillStyle = st.pier; g.fillRect(0, y + fh - sl, w, sl); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, y + fh - sl, w, 2 * k); }
+        for (let c = 0; c < 12; c++) { const x = c * cw; g.fillStyle = st.pier; g.fillRect(x, 0, pw, h); g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(x, 0, 2 * k, h); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + pw - 2 * k, 0, 2 * k, h); }
+      }
+      for (const q of cells) {
+        const x = q.c * cw + pw, y = q.f * fh + sb, ww = cw - pw, hh = fh - sb - sl;
+        g.save(); g.beginPath(); g.rect(x, y, ww, hh); g.clip();
+        if (!emis) { const gr = g.createLinearGradient(x, y, x + ww * 0.6, y + hh); gr.addColorStop(0, st.glass[0]); gr.addColorStop(1, st.glass[1]); g.fillStyle = gr; g.fillRect(x, y, ww, hh); g.fillStyle = `rgba(255,255,255,${0.05 + q.refl * 0.08})`; g.beginPath(); g.moveTo(x + ww * q.refl, y); g.lineTo(x + ww * (q.refl + 0.25), y); g.lineTo(x + ww * (q.refl - 0.15), y + hh); g.lineTo(x + ww * (q.refl - 0.4), y + hh); g.fill(); }
+        if (q.on) { const gr = g.createLinearGradient(0, y, 0, y + hh); gr.addColorStop(0, litCol(q.tone, emis ? 1 : 0.85)); gr.addColorStop(1, litCol(q.tone, emis ? 0.45 : 0.5)); g.fillStyle = gr; g.fillRect(x, y, ww, hh); }
+        if (q.blind) { const bh = hh * q.blind; g.fillStyle = q.on ? (emis ? 'rgb(150,120,80)' : 'rgba(235,220,190,.95)') : (emis ? '#000' : 'rgba(150,150,140,.85)'); g.fillRect(x, y, ww, bh); g.fillStyle = 'rgba(0,0,0,.25)'; for (let yy = y + 3 * k; yy < y + bh; yy += 4 * k) g.fillRect(x, yy, ww, k); }
+        if (q.curt) { g.fillStyle = emis ? (q.on ? 'rgb(90,50,30)' : '#000') : 'rgba(110,60,50,.75)'; g.fillRect(x, y, ww * 0.2, hh); g.fillRect(x + ww * 0.8, y, ww * 0.2, hh); }
+        g.restore();
+        g.fillStyle = emis ? '#000' : st.frame; // 창틀 · 가운데 창살 · 가로 창살
+        g.fillRect(x, y, ww, 3 * k); g.fillRect(x, y + hh - 3 * k, ww, 3 * k); g.fillRect(x, y, 3 * k, hh); g.fillRect(x + ww - 3 * k, y, 3 * k, hh); g.fillRect(x + ww / 2 - 1.5 * k, y, 3 * k, hh); g.fillRect(x, y + hh * 0.28, ww, 2.5 * k);
       }
     };
-    const map = canvasTex(256, 256, (g, w, h) => draw(g, w, h, false), 1 / 6, 1 / 7);
-    const em = canvasTex(256, 256, (g, w, h) => draw(g, w, h, true), 1 / 6, 1 / 7);
+    const map = canvasTex(S, S, (g, w, h) => draw(g, w, h, false), 1 / 24, 1 / 28);
+    const em = canvasTex(S, S, (g, w, h) => draw(g, w, h, true), 1 / 24, 1 / 28);
     return { map, em };
+  }
+  function facadeNormal() { // 6m × 7m (창 3열 × 2층, facadeTex 칸과 같은 비율): 창은 안으로 들어가고 기둥은 밖으로
+    const S = 256, cw = S / 3, fh = S / 2, pw = cw * 0.18, sb = fh * 0.17, sl = fh * 0.05, r = 5;
+    const t = canvasTex(S, S, (g) => {
+      g.fillStyle = 'rgb(128,128,255)'; g.fillRect(0, 0, S, S);
+      const b = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+      for (let f = 0; f < 2; f++) for (let c = 0; c < 3; c++) {
+        const x = c * cw + pw, y = f * fh + sb, ww = cw - pw, hh = fh - sb - sl;
+        b(x, y, r, hh, 'rgb(210,128,200)'); b(x + ww - r, y, r, hh, 'rgb(46,128,200)'); b(x, y, ww, r, 'rgb(128,46,200)'); b(x, y + hh - r, ww, r, 'rgb(128,210,200)');
+        b(c * cw, f * fh, 2, fh, 'rgb(46,128,200)'); b(c * cw + pw - 2, f * fh, 2, fh, 'rgb(210,128,200)');
+      }
+    }, 1 / 6, 1 / 7);
+    t.colorSpace = T.NoColorSpace; return t;
+  }
+  // 1층 가게 16m × 3.7m (가게 4칸): 간판 띠는 색만 (글자 · 상표 없음), 문 · 선반 · 닫힌 가게 셔터
+  function shopTex() {
+    const W = mob4() ? 512 : 1024, H = W / 4, k = W / 1024, sw = W / 4;
+    const shops = [0, 1, 2, 3].map(() => ({ open: rndF() < 0.82, sign: ['#1f4d3a', '#6b1f2a', '#1d2b55', '#141414', '#5a3a1a', '#2f4f5f'][rndF() * 6 | 0], door: rndF() < 0.5 ? 0.1 : 0.68, warm: rndF() < 0.6, items: [0.35, 0.62].map(() => Array.from({ length: 9 }, () => [8 + rndF() * 12, rndF() * 360 | 0])) }));
+    const draw = (g, w, h, emis) => {
+      g.fillStyle = emis ? '#000' : '#26221e'; g.fillRect(0, 0, w, h);
+      shops.forEach((s, i) => {
+        const x0 = i * sw, gx = x0 + 10 * k, gy = 52 * k, gw = sw - 20 * k, gh = h - gy - 22 * k;
+        if (!emis) { g.fillStyle = s.sign; g.fillRect(x0 + 6 * k, 8 * k, sw - 12 * k, 34 * k); g.fillStyle = '#c9a45a'; g.fillRect(x0 + 6 * k, 8 * k, sw - 12 * k, 2 * k); g.fillRect(x0 + 6 * k, 40 * k, sw - 12 * k, 2 * k); g.fillStyle = '#4a4642'; g.fillRect(x0, h - 22 * k, sw, 22 * k); }
+        else { const gr = g.createLinearGradient(0, 8 * k, 0, 42 * k); gr.addColorStop(0, 'rgba(255,220,160,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x0 + 6 * k, 8 * k, sw - 12 * k, 34 * k); }
+        if (s.open) {
+          const gr = g.createLinearGradient(0, gy, 0, gy + gh); gr.addColorStop(0, s.warm ? '#ffe2b0' : '#f4f1ea'); gr.addColorStop(1, s.warm ? '#c98a4a' : '#a9a49a'); g.fillStyle = gr; g.fillRect(gx, gy, gw, gh);
+          s.items.forEach((row, ri) => { const fy = gy + gh * [0.35, 0.62][ri]; g.fillStyle = emis ? 'rgba(0,0,0,.55)' : 'rgba(60,40,25,.7)'; g.fillRect(gx + 8 * k, fy, gw - 16 * k, 3 * k); row.forEach(([ih, hue], j) => { g.fillStyle = `hsla(${hue},45%,${emis ? 30 : 55}%,.9)`; g.fillRect(gx + 12 * k + j * (gw - 24 * k) / 9, fy - ih * k, (gw - 40 * k) / 12, ih * k); }); });
+        } else if (!emis) { g.fillStyle = '#6e6c68'; g.fillRect(gx, gy, gw, gh); g.fillStyle = 'rgba(0,0,0,.3)'; for (let y = gy + 4 * k; y < gy + gh; y += 6 * k) g.fillRect(gx, y, gw, 1.5 * k); }
+        const dx = gx + gw * s.door; // 문 (어두운 유리 + 손잡이)
+        g.fillStyle = emis ? 'rgba(0,0,0,.6)' : 'rgba(30,28,26,.75)'; g.fillRect(dx, gy + 6 * k, gw * 0.2, gh - 6 * k); if (!emis) { g.fillStyle = '#c9a45a'; g.fillRect(dx + gw * 0.16, gy + gh * 0.45, 2 * k, gh * 0.2); }
+        g.fillStyle = emis ? '#000' : '#1b1815'; for (const f of [0, 1 / 3, 2 / 3, 1]) g.fillRect(gx + gw * f - 2 * k, gy, 4 * k, gh); g.fillRect(gx, gy, gw, 4 * k);
+      });
+    };
+    return { map: canvasTex(W, H, (g, w, h) => draw(g, w, h, false)), em: canvasTex(W, H, (g, w, h) => draw(g, w, h, true)) };
+  }
+  // 2026-12-22: 빌딩 맨 아래가 어두운 4.2m 띠뿐이라 걸을 때 상자로 보였음 → 땅에 닿은 벽마다 0.16m 앞에 가게 판 (한 메시 · 그리기 1)
+  function storefronts(root) {
+    const P = [], N = [], UV = [];
+    root.traverse((o) => {
+      if (!(o.isMesh && /T4_towers_[134]/.test(o.name))) return;
+      const p = o.geometry.attributes.position, nr = o.geometry.attributes.normal, ix = o.geometry.index.array;
+      for (let t = 0; t + 5 < ix.length; t += 6) { // 벽 한 면 = 삼각형 2개 (Blender 내보내기 순서)
+        const a = [...new Set(ix.slice(t, t + 6))]; if (a.length !== 4) continue;
+        const nx = nr.getX(a[0]), nz = nr.getZ(a[0]); if (Math.abs(nr.getY(a[0])) > 0.1 || Math.min(...a.map((i) => p.getY(i))) > 0.05) continue;
+        const ex = [nz, -nx], s = a.map((i) => p.getX(i) * ex[0] + p.getZ(i) * ex[1]), s0 = Math.min(...s) + 0.3, s1 = Math.max(...s) - 0.3; if (s1 - s0 < 3) continue;
+        const d = p.getX(a[0]) * nx + p.getZ(a[0]) * nz + 0.16, u0 = (rndF() * 4 | 0) / 4, u1 = u0 + (s1 - s0) / 16;
+        const v = (q, y) => P.push(ex[0] * q + nx * d, y, ex[1] * q + nz * d);
+        v(s0, 0.25); v(s1, 0.25); v(s1, 3.95); v(s0, 0.25); v(s1, 3.95); v(s0, 3.95);
+        for (let i = 0; i < 6; i++) N.push(nx, 0, nz);
+        UV.push(u0, 0, u1, 0, u1, 1, u0, 0, u1, 1, u0, 1);
+      }
+    });
+    if (!P.length) return;
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2));
+    const st = shopTex(), m = new T.Mesh(g, new T.MeshStandardMaterial({ map: st.map, emissiveMap: st.em, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.35, metalness: 0.2 }));
+    m.name = 't4-storefronts'; m.receiveShadow = true; root.add(m);
   }
   function marbleTex() {
     return canvasTex(512, 512, (g, w, h) => {
@@ -309,7 +381,10 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
       const draw = (g, w, h, emis) => { g.fillStyle = emis ? '#3a3732' : '#e6e1d5'; g.fillRect(0, 0, w, h); for (const x of [36, 156]) { if (emis) { if (rnd() < 0.18) { g.fillStyle = '#ffd9a0'; g.fillRect(x, 50, 64, 120); } continue; } const gr = g.createLinearGradient(0, 50, 0, 170); gr.addColorStop(0, '#5d6a7a'); gr.addColorStop(1, '#9aaabd'); g.fillStyle = gr; g.fillRect(x, 50, 64, 120); g.fillStyle = '#efeae0'; g.fillRect(x - 4, 172, 72, 8); } g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(0, 0, w, 6); };
       return { map: canvasTex(256, 256, (g, w, h) => draw(g, w, h, false), 1 / 4, 1 / 2.6), em: canvasTex(1024, 768, (g) => { g.fillStyle = '#1e1c19'; g.fillRect(0, 0, 1024, 768); const cols = ['#ffd9a0', '#ffe8c0', '#fff2dc', '#ffc880']; for (let cy = 0; cy < 3; cy++) for (let cx = 0; cx < 4; cx++) for (const x of [36, 156]) { if (rnd() < 0.55) { g.fillStyle = cols[(rnd() * 4) | 0]; g.globalAlpha = 0.55 + rnd() * 0.45; g.fillRect(cx * 256 + x, cy * 256 + 50, 64, 120); g.globalAlpha = 1; } } }, 1 / 16, 1 / 7.8) };
     })();
-    const fa = facadeTex('#4b5260', ['#2c3a4e', '#7d93ad'], 0.28), fb = facadeTex('#6a4a3a', ['#2a2f38', '#5d6b7d'], 0.36), fc = facadeTex('#8a8a8e', ['#33404f', '#8fa3b8'], 0.22);
+    const fa = facadeTex({ wall: '#4b5260', pier: '#79818d', band: '#59606c', frame: '#a9b0b8', glass: ['#1e2c40', '#6d86a5'], lit: 0.28 }), // 유리 · 금속 (현대)
+      fb = facadeTex({ wall: '#6a4a3a', pier: '#74503e', band: '#b8ab92', frame: '#d9d0bd', glass: ['#232a33', '#56657a'], lit: 0.36 }), // 벽돌 + 석회암 띠 (전쟁 전)
+      fc = facadeTex({ wall: '#8a8a8e', pier: '#a3a19c', band: '#7c7b7d', frame: '#3a3d42', glass: ['#2b3846', '#8aa0b6'], lit: 0.22 }), // 석회암
+      fN = facadeNormal(), fNs = new T.Vector2(0.9, 0.9);
     Object.assign(M, {
       M_paving: std({ map: stoneTex(), roughness: 0.85 }),
       M_grass: std({ map: gr, normalMap: grN, color: 0xb8d48a, roughness: 1, emissive: 0xffffff, emissiveMap: gr, emissiveIntensity: 0.2 }),
@@ -325,9 +400,9 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
       M_carpet: (() => { const t = artTex('wh-carpet-d.jpg', true, 0.45), n = artTex('wh-velvet-n.jpg', false, 3); return std({ map: t, normalMap: n, normalScale: new T.Vector2(0.6, 0.6), color: 0xffffff, roughness: 0.95, emissive: 0x3a0610, emissiveMap: t, emissiveIntensity: 0.25 }); })(),
       M_gold: std({ color: 0xd4ab52, roughness: 0.32, metalness: 0.85 }),
       M_ceiling: std({ map: coffer(), roughness: 0.9, side: T.DoubleSide }),
-      M_tower_a: std({ map: fa.map, emissiveMap: fa.em, emissive: 0xffffff, emissiveIntensity: 1.25, roughness: 0.45, metalness: 0.25 }),
-      M_tower_b: std({ map: fb.map, emissiveMap: fb.em, emissive: 0xffffff, emissiveIntensity: 1.25, roughness: 0.7 }),
-      M_tower_c: std({ map: fc.map, emissiveMap: fc.em, emissive: 0xffffff, emissiveIntensity: 1.15, roughness: 0.5, metalness: 0.2 }),
+      M_tower_a: std({ map: fa.map, emissiveMap: fa.em, normalMap: fN, normalScale: fNs, emissive: 0xffffff, emissiveIntensity: 1.25, roughness: 0.45, metalness: 0.25 }),
+      M_tower_b: std({ map: fb.map, emissiveMap: fb.em, normalMap: fN, normalScale: fNs, emissive: 0xffffff, emissiveIntensity: 1.25, roughness: 0.7 }),
+      M_tower_c: std({ map: fc.map, emissiveMap: fc.em, normalMap: fN, normalScale: fNs, emissive: 0xffffff, emissiveIntensity: 1.15, roughness: 0.5, metalness: 0.2 }),
       M_tower_roof: std({ color: 0x2b2c31, roughness: 0.8 }),
       M_bridge: std({ color: 0xc4462b, roughness: 0.6, metalness: 0.2, emissive: 0xc4462b, emissiveIntensity: 0.28 }),
       M_conc: std({ color: 0x9c968c, roughness: 0.9 }),
@@ -1786,7 +1861,7 @@ const SIGNS = {
         if (/T4_whitehouse/.test(o.name)) { cutOldFurniture(o); pickables.push({ mesh: o, kind: 'wh' }); }
         if (/T4_pentagon/.test(o.name)) { pickables.push({ mesh: o, kind: 'pentagon' }); pentMeshes.push(o); }
       });
-      leds(root);
+      leds(root); storefronts(root);
       scene.add(root); modelState.map = 'ok'; mapReady = true;
     }, undefined, (e) => { console.warn('[theme4] map', e); modelState.map = 'fail'; });
     // Tripo 모델
