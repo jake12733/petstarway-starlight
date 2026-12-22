@@ -1,6 +1,6 @@
 // 2026-12-22 해외 PG 심사: 브라우저가 그리는 '파일 선택 · 선택된 파일 없음' 글자는 사이트 언어를 따르지 않아(한국어 크롬이면 영어 화면에서도 한국어)
 // 화면에 보이는 파일 칸만 사이트 언어로 된 버튼 + 파일 이름으로 바꿔 보여 줌. hidden·display:none 파일 칸(다른 버튼이 여는 것)은 그대로.
-import { L } from './starlight-i18n.js?v=20261222usd1';
+import { L } from './starlight-i18n.js?v=20261215bh1506';
 const PICK = { en: 'Choose file', ja: 'ファイルを選択', 'zh-CN': '选择文件', 'zh-TW': '選擇檔案', es: 'Elegir archivo', fr: 'Choisir un fichier', de: 'Datei auswählen', vi: 'Chọn tệp' };
 const NONE = { en: 'No file chosen', ja: '選択されていません', 'zh-CN': '未选择文件', 'zh-TW': '未選擇檔案', es: 'Ningún archivo seleccionado', fr: 'Aucun fichier choisi', de: 'Keine Datei ausgewählt', vi: 'Chưa chọn tệp' };
 const picks = new Set();
