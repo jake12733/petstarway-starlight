@@ -15,10 +15,10 @@ export const MEMORIAL_HALLS = {
   CN: [
     { k: 1, id: 'gate', ko: '자금성', en: 'Forbidden City', door: [14.6, -24.25, -1.5708] },
     { k: 2, id: 'greatwall', ko: '만리장성 망루', en: 'Great Wall Watchtower', door: [97.25, -23.75, -0.7854] }, // (2026-12-22) 천안문 광장에서 옮김: 광장 · 천안문에는 추모 시설을 두지 않음(정치 민감, 719S 문화 점검)
-    { k: 3, id: 'temple', ko: '천단 기년전', en: 'Temple of Heaven', door: [-40.75, -71.75, 2.3562] },
-    { k: 4, id: 'terracotta', ko: '병마용', en: 'Terracotta Army', door: [-37.9, -4.75, -1.5708] },
-    { k: 5, id: 'summer', ko: '이화원', en: 'Summer Palace', door: [71.25, -7.75, 2.3562] },
-    { k: 6, id: 'karst', ko: '계림 · 장가계', en: 'Guilin · Zhangjiajie', door: [59.25, -75.75, -2.3562] },
+    { k: 3, id: 'temple', ko: '천단 기년전', en: 'Temple of Heaven', door: [-37.4, -63.25, -1.5708] },
+    { k: 4, id: 'terracotta', ko: '병마용', en: 'Terracotta Army', door: [-38.4, 6.75, -1.5708] },
+    { k: 5, id: 'summer', ko: '이화원', en: 'Summer Palace', door: [56.1, 36.25, -1.5708] },
+    { k: 6, id: 'karst', ko: '계림 · 장가계', en: 'Guilin · Zhangjiajie', door: [45.25, -59.75, -2.3562] },
     { k: 7, id: 'bund', ko: '와이탄', en: 'The Bund', door: [9.25, -118.6, 0] },
   ],
   // 일본: 1번 = 천수각(메인). 신사(도리이)에는 두지 않고 성 · 불교 사찰 쪽에 둠 (일본 반려동물 추모는 주로 절에서 함)
