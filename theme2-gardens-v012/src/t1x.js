@@ -56,6 +56,15 @@ function gableRing(r0, r1, yEave, yRidge, a0, a1) {
   }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setIndex(IX); g.computeVertexNormals(); return g;
 }
+// 지붕 양 끝 박공(오각형: 처마 밑 높이 → 처마 → 용마루 → 처마 → 처마 밑), 앞뒤 두 면 따로(빛 계산 깨지지 않게)
+function gableEnds(r0, r1, yLow, yEave, yRidge, a0, a1) {
+  const rm = (r0 + r1) / 2, P = [], UV = [], IX = [];
+  for (const a of [a0, a1]) for (const flip of [false, true]) {
+    const b = P.length / 3; for (const [r, y] of [[r0, yLow], [r0, yEave], [rm, yRidge], [r1, yEave], [r1, yLow]]) { P.push(Math.sin(a) * r, y, Math.cos(a) * r); UV.push(r / 0.42, y / 0.42); }
+    for (const [i, j, l] of [[0, 1, 2], [0, 2, 4], [2, 3, 4]]) IX.push(b + i, b + (flip ? l : j), b + (flip ? j : l));
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setIndex(IX); g.computeVertexNormals(); return g;
+}
 // 돌판 무늬 그림: pavers.js 8×8칸(지금 길과 같은 모양)의 윗면을 그대로 그림. 돌마다 무늬를 제자리에 고정해 반복 경계에 이음매가 없고,
 // 밝기·색을 조금씩 다르게, 가장자리는 깎인 어깨처럼 밝게. 줄눈은 어두운 모래색.
 function paverTexture(materials, pv) {
@@ -196,12 +205,19 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
   const r0 = CL.Rin - CL.back - 0.6, r1 = CL.Rout + CL.back + 0.6, roofSegs = [], ceilSegs = [], ceilY = roofTop + 0.06;
   for (let s = 0; s < CL.spans.A.length; s++) {
     const a0 = Math.min(CL.spans.A[s][0], CL.spans.B[s][0]) - 0.35 / CL.center, a1 = Math.max(CL.spans.A[s][1], CL.spans.B[s][1]) + 0.35 / CL.center;
-    roofSegs.push(gableRing(r0, r1, eave, ridge, a0, a1)); ceilSegs.push(gableRing(CL.Rin - 0.2, CL.Rout + 0.2, ceilY, ceilY, a0, a1)); // 통로 위 평천장(서까래 무늬)
+    roofSegs.push(gableRing(r0, r1, eave, ridge, a0, a1)); ceilSegs.push(gableRing(r0, r1, ceilY, ceilY, a0, a1), gableEnds(r0, r1, ceilY, eave, ridge, a0, a1)); // 통로 위 평천장(서까래 무늬)을 처마 끝까지 늘려 처마 밑을 막고, 지붕 양 끝은 박공으로 막음(2026-12-22 태현님 '마감 깔끔하게')
   }
   const roofGeo = roofSegs.length ? mergeSimple(roofSegs) : null; roofSegs.forEach((g) => g.dispose());
   if (roofGeo) { const roof = new T.Mesh(roofGeo, tileMat); roof.name = 'T1X 회랑 기와지붕'; roof.receiveShadow = true; statics.add(roof); }
   const ceilGeo = ceilSegs.length ? mergeSimple(ceilSegs) : null; ceilSegs.forEach((g) => g.dispose());
   if (ceilGeo) { const ceil = new T.Mesh(ceilGeo, ceilMat); ceil.name = 'T1X 회랑 천장'; statics.add(ceil); }
+  // 벽 묶음 사이 틈(0.1m, 빛이 새는 실금) · 줄 끝을 돌기둥으로 막음: 바닥부터 갓돌 위까지, 벽 두께 전체(정원 벽 끝 돌기둥과 같은 모양)
+  const joint = roundedBox(T1X.cloister.gap + 0.1, roofTop + 0.21, 0.94 * k, 0.02), halfW = W * k / 2;
+  for (let i = 0; i < bays.length; i++) {
+    const b = bays[i], prev = bays[i - 1], next = bays[i + 1], same = (o) => o && o.side === b.side && o.seg === b.seg, rr = b.R + (b.side === 'A' ? -1 : 1) * 0.25 * k;
+    const edges = [same(next) ? b.theta + (halfW + T1X.cloister.gap / 2) / b.R : b.theta + (halfW + 0.05) / b.R]; if (!same(prev)) edges.push(b.theta - (halfW + 0.05) / b.R);
+    for (const a of edges) deco.add(joint, materials.stone, place(Math.sin(a) * rr, (roofTop + 0.02 - 0.19) / 2, Math.cos(a) * rr, a));
+  }
   // 처마 등: 바깥 벽 묶음마다 통로 가운데에 하나
   const glassBox = roundedBox(0.235, 0.32, 0.235, 0.008), capCone = new T.ConeGeometry(0.23, 0.15, 4), rod = new T.BoxGeometry(0.03, 1, 0.03), ironBox = new T.BoxGeometry(1, 1, 1), lampFoot = roundedBox(0.42, 0.20, 0.42, 0.025);
   // 등불 한 개: 기존 길 등불(landscape.js)과 같은 모양(유리 · 쇠기둥 넷 · 쇠 받침 · 네모 지붕). y = 쇠 받침 밑, ground 면 모래 높이(-0.16)부터 돌 받침
