@@ -12,7 +12,7 @@ export const generationLabels={
  states:{REFUNDED:'환불 완료 · 사용 종료',UPLOADED:'사진 저장 완료 · 접수 대기',SUBMITTING:'접수 확인 중',PROCESSING:'제작 중',SAVING_RESULT:'제작 완료 · 결과 저장 중',COMPLETED:'새 모델 완성 · 보관함 저장됨',FAILED:'제작 실패',RESULT_SAVE_FAILED:'결과 저장 실패',RESULT_UNSUPPORTED:'모델 표시 검수 필요',SUBMISSION_UNKNOWN:'접수 여부 확인 필요',UPLOAD_FAILED:'Tripo 사진 전달 실패'}
 };
 export function generationNotice(capabilities){
- if(capabilities?.paidOnly)return capabilities.checkoutReady?'사진 검사 결과를 확인한 뒤 2,900원 단건 결제로 제작을 시작할 수 있어요.':'지금은 구매를 진행할 수 없어요. 사진과 입력은 보존됩니다. 잠시 후 다시 확인해 주세요.';
+ if(capabilities?.paidOnly)return capabilities.checkoutReady?'사진 검사 결과를 확인한 뒤 USD 2.90 단건 결제로 제작을 시작할 수 있어요.':'지금은 구매를 진행할 수 없어요. 사진과 입력은 보존됩니다. 잠시 후 다시 확인해 주세요.';
  const generation=capabilities?.generation;
  if(!generation?.enabled)return '현재 제작 접수를 준비하고 있어요. 사진과 입력은 저장할 수 있어요.';
  if(generation.remaining===0)return '검수 제작 요청 가능 횟수를 모두 사용했어요. 제작 내역에서 진행 상태와 결과를 확인해주세요.';

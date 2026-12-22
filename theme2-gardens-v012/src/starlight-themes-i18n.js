@@ -17,7 +17,7 @@ export const THEME_KO_MAP = {
   ],
   '🎨 무료 프리셋 (80조합)': ['🎨 Free Presets (80 combos)', '🎨 無料プリセット (80種)', '🎨 免费预设 (80种组合)', '🎨 免費預設 (80種組合)', '🎨 Presets gratis (80)', '🎨 Préréglages gratuits (80)', '🎨 Gratis-Presets (80)', '🎨 Mẫu miễn phí (80)'],
   '✨ 직접 커스텀': ['✨ Custom Studio', '✨ カスタムスタジオ', '✨ 自定义工作室', '✨ 自訂工作室', '✨ Estudio propio', '✨ Studio perso', '✨ Eigenes Studio', '✨ Tự thiết kế'],
-  '2,900원': ['₩2,900', '2,900ウォン', '2,900韩元', '2,900韓元', '₩2,900', '₩2,900', '₩2,900', '2,900 KRW'],
+  'USD 2.90': ['USD 2.90', 'USD 2.90', 'USD 2.90', 'USD 2.90', 'USD 2.90', 'USD 2.90', 'USD 2.90', 'USD 2.90'],
   '전체 UI 컨셉 테마 (10종)': ['UI Concept Themes (10)', 'UIコンセプトテーマ (10種)', '全套界面主题 (10种)', '全套介面主題 (10種)', 'Temas de interfaz (10)', 'Thèmes d’interface (10)', 'UI-Konzeptthemen (10)', 'Chủ đề giao diện (10)'],
   'UI 테마 선택 시 어울리는 추천 방향키도 함께 변경': [
     'Auto-switch matching pad when selecting a theme',
@@ -110,9 +110,9 @@ export const THEME_KO_MAP = {
   '액세서리 색': ['Accessory Color', 'アクセ色', '配饰色', '配飾色', 'Color accesorio', 'Couleur accessoire', 'Accessoirefarbe', 'Màu phụ kiện'],
   '↺ 기본 캐릭터 외형으로 복원': ['↺ Reset Default Character', '↺ デフォルトキャラに戻す', '↺ 恢复默认角色外观', '↺ 恢復預設角色外觀', '↺ Restablecer personaje', '↺ Réinit. personnage', '↺ Figur zurücksetzen', '↺ Khôi phục nhân vật'],
   '✨ 나만의 UI 테마 · 방향키 · 캐릭터 커스텀 영구 이용권': ['✨ Permanent Custom Theme · Pad · Character Pass', '✨ カスタムテーマ・パッド・キャラ永久利用パス', '✨ 专属主题·方向键·角色自定义永久通行证', '✨ 專屬主題·方向鍵·角色自訂永久通行證', '✨ Pase permanente de personalización', '✨ Pass personnalisation permanent', '✨ Dauerhafter Custom-Pass', '✨ Gói tùy chỉnh vĩnh viễn'],
-  '단건 결제 2,900원 · 자동결제 없음 · 결제 후 언제든 무제한 수정 가능': ['One-time ₩2,900 · No auto-renewal · Unlimited edits anytime', '一回払い 2,900ウォン・自動更新なし・購入後いつでも変更可能', '单次支付 2,900韩元·无自动续费·购买后随时无限修改', '單次支付 2,900韓元·無自動續費·購買後隨時無限修改', 'Pago único ₩2,900 · Sin renovación · Edición ilimitada', 'Paiement unique ₩2,900 · Sans abonnement · Édition illimitée', 'Einmalig ₩2,900 · Kein Abo · Jederzeit unbegrenzt änderbar', 'Thanh toán 1 lần 2,900 KRW · Không tự gia hạn · Sửa không giới hạn'],
+  '단건 결제 USD 2.90 · 자동결제 없음 · 결제 후 언제든 무제한 수정 가능': ['One-time USD 2.90 · No auto-renewal · Unlimited edits anytime', '一回払い USD 2.90・自動更新なし・購入後いつでも変更可能', '单次支付 USD 2.90·无自动续费·购买后随时无限修改', '單次支付 USD 2.90·無自動續費·購買後隨時無限修改', 'Pago único USD 2.90 · Sin renovación · Edición ilimitada', 'Paiement unique USD 2.90 · Sans abonnement · Édition illimitée', 'Einmalig USD 2.90 · Kein Abo · Jederzeit unbegrenzt änderbar', 'Thanh toán 1 lần USD 2.90 · Không tự gia hạn · Sửa không giới hạn'],
   '👀 무료 미리보기 적용': ['👀 Apply Free Preview', '👀 無料プレビュー適用', '👀 免费预览效果', '👀 免費預覽效果', '👀 Vista previa gratis', '👀 Aperçu gratuit', '👀 Kostenlose Vorschau', '👀 Xem trước miễn phí'],
-  '💳 2,900원 결제하고 영구 저장': ['💳 Unlock & Save (₩2,900)', '💳 2,900ウォンで永久保存', '💳 支付2,900韩元并永久保存', '💳 支付2,900韓元並永久保存', '💳 Desbloquear (₩2,900)', '💳 Débloquer (₩2,900)', '💳 Freischalten (₩2,900)', '💳 Mở khóa vĩnh viễn'],
+  '💳 USD 2.90 결제하고 영구 저장': ['💳 Unlock & Save (USD 2.90)', '💳 USD 2.90で永久保存', '💳 支付USD 2.90并永久保存', '💳 支付USD 2.90並永久保存', '💳 Desbloquear (USD 2.90)', '💳 Débloquer (USD 2.90)', '💳 Freischalten (USD 2.90)', '💳 Mở khóa vĩnh viễn'],
 
   // UI_THEMES
   '별빛 숲': ['Starlight Forest', '星明かりの森', '星光森林', '星光森林', 'Bosque Estelar', 'Forêt Étoilée', 'Sternenlichtwald', 'Rừng Ánh Sao'],
