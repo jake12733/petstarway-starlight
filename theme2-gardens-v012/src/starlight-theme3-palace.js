@@ -1592,7 +1592,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     // 3층 등: 천장에 붙은 낮은 등 (카메라 · 머리를 가리지 않게 짧게)
     pendant(-1.2, 0, C3, 0.3); pendant(2.8, 0, C3, 0.3);
     // ---------- 바깥 2층 현판 ----------
-    { const sg = canvasTex(320, 128, (g, w, h) => { g.fillStyle = '#1f2f4a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c56a'; g.lineWidth = 9; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#f5e2a8'; g.font = 'bold 64px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('별빛전', w / 2, h / 2 + 3); });
+    { const sg = plaque('별빛전', 320, 128, 64); // (2026-12-22) 부속 전각 현판 · 이름표와 같은 궁궐 현판 모양 (단청 띠 · 금 테 · 옻칠 바탕 · 금 글자)
       const s = new T.Mesh(new T.PlaneGeometry(2.7, 1.1), new T.MeshStandardMaterial({ map: sg, roughness: 0.6, emissive: 0xffffff, emissiveMap: sg, emissiveIntensity: 0.15 })); s.position.set(0, y0 + H.zc2 + 0.5, zC + 2.92 + 0.07); s.material.polygonOffset = true; s.material.polygonOffsetFactor = -1; s.material.polygonOffsetUnits = -2; P0.add(s); } // (2026-12-14 깜빡임 2차) 별빛전 현판이 공포(hk_bracket)와 3cm → 7cm
     // ---------- 조명: 내가 있는 층으로 따라감 (그림자 없음) ----------
     const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -2109,20 +2109,41 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   const boardFaces = [], facilityHits = [];
   // 뒤쪽 양옆 부속 전각을 안내데스크(서) · 추억 공방(동)으로 씀
   const FACILITIES = [{ id: 'desk', name: '안내데스크', label: '💁 안내데스크 · 눌러서 들어가기', ...PALACE.annex[0] }, { id: 'shop', name: '추억 공방', label: '🧸 추억 공방 · 눌러서 들어가기', ...PALACE.annex[1] }];
+  // (2026-12-22 태현님 요청 '테마마다 표지판을 그 테마만의 분위기로 고급스럽게') 이름표 · 현판 = 궁궐 현판처럼: 단청 띠(초록 · 파랑 · 빨강 칸, 흰 줄) · 금 테 · 검은 옻칠 바탕 · 금 글자
+  //  떠 있는 이름표는 앞 그림 글자(이모지)를 떼고 그림 (번역은 그릴 때 그대로 됨)
   function signSprite(text, w = 3.4) {
-    const c = document.createElement('canvas'); c.width = 640; c.height = 96; const g = c.getContext('2d');
+    const c = document.createElement('canvas'); c.width = 640; c.height = 96; const g = c.getContext('2d'), DANC = ['#2e7d64', '#2b4f8f', '#b0342a', '#2b4f8f'];
+    const rr = (x, y, w2, h2, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w2, h2, r); else g.rect(x, y, w2, h2); };
     const draw = () => {
       g.clearRect(0, 0, 640, 96);
-      g.fillStyle = 'rgba(18, 25, 48, 0.84)'; g.beginPath(); g.roundRect ? g.roundRect(8, 8, 624, 80, 40) : g.rect(8, 8, 624, 80); g.fill();
-      g.strokeStyle = 'rgba(255, 232, 194, 0.7)'; g.lineWidth = 3; g.stroke();
-      g.fillStyle = '#fff6e6'; g.font = '600 34px "Pretendard", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(typeof text === 'function' ? text() : text, 320, 50, 600);
+      const t = String(typeof text === 'function' ? text() : text).replace(/^[^\p{L}\p{N}]+/u, '');
+      rr(6, 6, 628, 84, 12); g.fillStyle = '#d6a64c'; g.fill();
+      g.save(); rr(10, 10, 620, 76, 9); g.clip(); for (let i = 0; i < 45; i++) { g.fillStyle = DANC[i % 4]; g.fillRect(10 + i * 14, 10, 14, 76); g.fillStyle = 'rgba(255,248,230,.8)'; g.fillRect(10 + i * 14, 10, 1.6, 76); } g.restore();
+      const bg = g.createLinearGradient(0, 19, 0, 77); bg.addColorStop(0, '#2a1a12'); bg.addColorStop(1, '#120a06'); rr(20, 19, 600, 58, 6); g.fillStyle = bg; g.fill();
+      g.strokeStyle = '#e9c46a'; g.lineWidth = 2; rr(25, 24, 590, 48, 5); g.stroke();
+      const fam = '"Nanum Myeongjo", "Noto Serif KR", "Noto Serif JP", serif'; let fs = 32; g.font = `700 ${fs}px ${fam}`;
+      while (g.measureText(t).width > 556 && fs > 14) { fs -= 1; g.font = `700 ${fs}px ${fam}`; }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(t, 321.5, 51, 556);
+      const tg = g.createLinearGradient(0, 32, 0, 66); tg.addColorStop(0, '#fff0c0'); tg.addColorStop(1, '#d9a441'); g.fillStyle = tg; g.fillText(t, 320, 49, 556);
     };
     draw();
     const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
     LANG_REDRAW.push(() => { draw(); tx.needsUpdate = true; });
     const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })); sp.scale.set(w, w * 0.15, 1); sp.renderOrder = 14; return sp;
   }
-  function plaque(text, wPx = 320) { return canvasTex(wPx, 112, (g, w, h) => { g.fillStyle = '#1f2f4a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c56a'; g.lineWidth = 7; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#f5e2a8'; g.font = 'bold 50px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); }); }
+  function plaque(text, wPx = 320, hPx = 112, fs0 = 48) {
+    return canvasTex(wPx, hPx, (g, w, h) => {
+      const DANC = ['#2e7d64', '#2b4f8f', '#b0342a', '#2b4f8f'];
+      for (let i = 0; i * 16 < w; i++) { g.fillStyle = DANC[i % 4]; g.fillRect(i * 16, 0, 16, h); g.fillStyle = 'rgba(255,248,230,.85)'; g.fillRect(i * 16, 0, 2, h); }
+      g.fillStyle = '#d6a64c'; g.fillRect(12, 12, w - 24, h - 24);
+      const bg = g.createLinearGradient(0, 16, 0, h - 16); bg.addColorStop(0, '#24170f'); bg.addColorStop(1, '#0f0905'); g.fillStyle = bg; g.fillRect(16, 16, w - 32, h - 32);
+      g.strokeStyle = 'rgba(233,196,106,.7)'; g.lineWidth = 1.5; g.strokeRect(21, 21, w - 42, h - 42);
+      const fam = '"Nanum Myeongjo", "Noto Serif KR", "Noto Serif JP", serif'; let fs = fs0; g.font = `800 ${fs}px ${fam}`;
+      while (g.measureText(text).width > w - 58 && fs > 16) { fs -= 2; g.font = `800 ${fs}px ${fam}`; }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(text, w / 2 + 2, h / 2 + 4, w - 58);
+      const tg = g.createLinearGradient(0, h / 2 - fs / 2, 0, h / 2 + fs / 2); tg.addColorStop(0, '#fff0c0'); tg.addColorStop(1, '#d4a043'); g.fillStyle = tg; g.fillText(text, w / 2, h / 2 + 2, w - 58);
+    });
+  }
   // (2026-12-12 대표 제안 4-8) 안내데스크 · 추억 공방이 간판만 다르고 같은 건물로 보였음 → 앞모습을 다르게
   //  · 안내데스크: 가운데 문을 열어 불 켠 안쪽이 보이고, 그 앞에 '안내 창구' 카운터 + 안내 직원
   //  · 추억 공방: 앞마당에 흰 차일(천막)을 치고 장난감 진열대 · 작업대를 내놓은 열린 공방

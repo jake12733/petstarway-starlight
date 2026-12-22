@@ -13,12 +13,12 @@ import { makeBedKit } from './flowerbed-kit.js'; // 2026-12-14 화단 실사화 
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261222int13';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261222ps5';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261222ps5';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261222ps5';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261222ps5';
-import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261222ps5'; // 테마7 싱가포르 명소 정원 (2026-12-13)
-import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222ps5'; // 테마8 인도 명소 정원 (2026-12-13)
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261222int19';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261222int19';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261222int19';
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261222int19';
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261222int19'; // 테마7 싱가포르 명소 정원 (2026-12-13)
+import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222int19'; // 테마8 인도 명소 정원 (2026-12-13)
 import { mountGardenHalls } from './garden-halls.js?v=20261222mf2';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mf2';
 import { createThemeMinimap } from './theme-minimap.js?v=20261222mf1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
@@ -571,13 +571,18 @@ if (uHoleOn > 0.5) {
     mesh.matrix.copy(o.matrixWorld).multiply(new T.Matrix4().makeTranslation(c.x, bb.max.y + 0.008, c.z));
     mesh.renderOrder = 4; mesh.name = 'TextSign:' + ko;
     const draw = () => {
-      const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
-      const text = trX(ko); let fs = Math.round(cv.height * 0.72);
-      do { g.font = '800 ' + fs + 'px ' + SIGN_FONT; fs -= 4; } while (g.measureText(text).width > cv.width * 0.94 && fs > 18);
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.lineWidth = Math.max(4, fs * 0.09); g.strokeStyle = 'rgba(40,24,12,.85)'; g.strokeText(text, cv.width / 2, cv.height / 2 + fs * 0.04);
-      const gr = g.createLinearGradient(0, 0, 0, cv.height); gr.addColorStop(0, '#fff1c8'); gr.addColorStop(0.55, color); gr.addColorStop(1, '#b8873f');
-      g.fillStyle = gr; g.fillText(text, cv.width / 2, cv.height / 2 + fs * 0.04);
+      // (2026-12-22 태현님 요청 '테마마다 표지판을 그 테마만의 분위기로 고급스럽게') 등대 서고 = 신고전 건물: 마호가니 판 + 금 테 2줄 + 네 귀 금 마름모 + 금박 세리프 글자(새김 그림자)
+      const g = cv.getContext('2d'), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H);
+      const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#3d2619'); bg.addColorStop(0.5, '#26160e'); bg.addColorStop(1, '#170d08'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      const gold = g.createLinearGradient(0, 0, 0, H); gold.addColorStop(0, '#f8e3a0'); gold.addColorStop(0.5, '#c9973e'); gold.addColorStop(1, '#f0cf78');
+      const b = Math.max(6, H * 0.05), i2 = b * 2.6; g.strokeStyle = gold; g.lineWidth = b; g.strokeRect(b / 2 + 2, b / 2 + 2, W - b - 4, H - b - 4); g.lineWidth = Math.max(2, b * 0.3); g.strokeRect(i2, i2, W - i2 * 2, H - i2 * 2);
+      g.fillStyle = gold; for (const [x, y] of [[i2, i2], [W - i2, i2], [i2, H - i2], [W - i2, H - i2]]) { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-b * 0.9, -b * 0.9, b * 1.8, b * 1.8); g.restore(); }
+      const text = trX(ko), fam = 'Georgia,"Noto Serif KR","Nanum Myeongjo","Noto Serif JP","Noto Serif SC",' + SIGN_FONT; let fs = Math.round(H * 0.6);
+      do { g.font = '700 ' + fs + 'px ' + fam; fs -= 4; } while (g.measureText(text).width > W * 0.8 && fs > 18);
+      fs += 4; g.textAlign = 'center'; g.textBaseline = 'middle'; const ty = H / 2 + fs * 0.04;
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(text, W / 2 + 3, ty + 4);
+      const gr = g.createLinearGradient(0, ty - fs / 2, 0, ty + fs / 2); gr.addColorStop(0, '#fff1c8'); gr.addColorStop(0.55, color); gr.addColorStop(1, '#b8873f');
+      g.fillStyle = gr; g.fillText(text, W / 2, ty);
       tex.needsUpdate = true;
     };
     onLangRedraw(draw);

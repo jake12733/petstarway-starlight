@@ -1014,59 +1014,78 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return addWater({ pts, isl: o.isl, y: lvl });
   }
   // 이름판 기둥 + 누르면 설명
-  // 안내 표지판: 일본식 고찰(高札) 모양 (2026-12-11 태현님 요청: 중국 테마 붉은 · 금 간판과 다르게)
-  // 비바람에 바랜 삼나무 기둥 2개 + 돌 받침, 맨나무 판(나뭇결 · 판 이음매)에 먹색 붓글씨체 글자, 검은 나무 테, 위에 작은 기와 지붕
+  // 안내 표지판: 일본 고찰(高札) 모양 (2026-12-11 태현님 요청: 중국 테마 붉은 · 금 간판과 다르게)
+  // (2026-12-22 태현님 요청 '테마마다 그 테마 분위기로 고급스럽게') 검은 옻칠 기둥 · 테 + 금 장식 쇠(기둥 머리 · 이음 띠 · 가사기 끝 · 용마루 끝), 옹이 없는 히노키 판에 금 모서리 쇠 · 먹 글씨 · 붉은 낙관, 위에 작은 기와 지붕
+  //  금 장식은 테마 공용 금 묶음(goldB), 판 테 · 용마루는 기둥 덩어리에 합쳐 표지판마다 그리기 2번(예전 8번)
   let signMats = null;
   // 나무 수관이 들어오면 안 되는 곳 [x0, x1, z0, z1, 높이] (표지판 등)
   const TREE_BLOCK = [];
   function signMatsGet() {
     if (signMats) return signMats;
-    const grain = (g, w, h, base, dark, n) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { const y = Math.random() * h, a = 0.05 + Math.random() * 0.12; g.strokeStyle = 'rgba(' + dark + ',' + a + ')'; g.lineWidth = 1 + Math.random() * 2.5; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x * 0.012 + i) * 3 + (Math.random() - 0.5) * 2); g.stroke(); } };
-    const postTex = canvasTex(256, 256, (g, w, h) => grain(g, w, h, '#5b4535', '30,20,12', 70));
-    signMats = { post: new T.MeshStandardMaterial({ map: postTex, roughness: 0.85, metalness: 0 }) };
+    signMats = { post: new T.MeshStandardMaterial({ color: 0x17110d, roughness: 0.3, metalness: 0.05 }) }; // 검은 옻칠
     return signMats;
   }
   function signBoardTex(textArr) {
     return canvasTex(1024, 300, (g, w, h) => {
       const txt = textArr[langIdx()] || textArr[0];
       let sd = 5; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-      const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#d7bc93'); bg.addColorStop(0.5, '#c9aa7c'); bg.addColorStop(1, '#bb9a6c'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
-      // 나뭇결 (가로) + 옹이 2개
-      for (let i = 0; i < 90; i++) { const y = r() * h, a = 0.04 + r() * 0.1; g.strokeStyle = 'rgba(90,60,30,' + a + ')'; g.lineWidth = 1 + r() * 2; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 24) g.lineTo(x, y + Math.sin(x * 0.01 + i * 1.7) * 4 * r() + Math.sin(x * 0.003 + i) * 3); g.stroke(); }
-      for (const [kx, ky] of [[w * 0.12, h * 0.7], [w * 0.86, h * 0.28]]) { for (let k = 0; k < 6; k++) { g.strokeStyle = 'rgba(100,62,30,' + (0.22 - k * 0.03) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(kx, ky, 8 + k * 7, 4 + k * 3, 0, 0, Math.PI * 2); g.stroke(); } }
-      // 판 이음매 2줄
-      for (const y of [h / 3, (2 * h) / 3]) { g.fillStyle = 'rgba(60,38,20,.35)'; g.fillRect(0, y - 1.5, w, 3); g.fillStyle = 'rgba(255,240,210,.18)'; g.fillRect(0, y + 1.5, w, 2); }
-      // 비바람에 바랜 가장자리
-      const vg = g.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, w * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(50,30,15,.38)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
-      // 먹 글씨 (붓글씨 느낌 명조체)
+      // 옹이 없는 히노키 판 (곧은 결)
+      const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#ecd8b2'); bg.addColorStop(0.5, '#dfc59a'); bg.addColorStop(1, '#d1b386'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 120; i++) { const y = r() * h; g.strokeStyle = 'rgba(120,80,40,' + (0.03 + r() * 0.06) + ')'; g.lineWidth = 0.8 + r() * 1.6; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x * 0.004 + i) * 2.5); g.stroke(); }
+      const vg = g.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, w * 0.6); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(70,40,15,.28)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
+      // 안쪽 금 줄 + 네 귀 금 모서리 쇠(못 2개)
+      const gold = g.createLinearGradient(0, 0, w, h); gold.addColorStop(0, '#f7dd94'); gold.addColorStop(0.5, '#c9973e'); gold.addColorStop(1, '#f0cf78');
+      g.strokeStyle = gold; g.lineWidth = 2.5; g.strokeRect(16, 16, w - 32, h - 32);
+      for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+        g.save(); g.translate(sx > 0 ? 0 : w, sy > 0 ? 0 : h); g.scale(sx, sy);
+        g.fillStyle = gold; g.beginPath(); g.moveTo(0, 0); g.lineTo(86, 0); g.lineTo(86, 12); g.quadraticCurveTo(46, 14, 30, 30); g.quadraticCurveTo(14, 46, 12, 86); g.lineTo(0, 86); g.closePath(); g.fill(); g.strokeStyle = 'rgba(85,50,12,.9)'; g.lineWidth = 2; g.stroke();
+        g.strokeStyle = 'rgba(90,55,15,.7)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(80, 6); g.quadraticCurveTo(40, 8, 24, 24); g.quadraticCurveTo(8, 40, 6, 80); g.stroke();
+        g.fillStyle = 'rgba(70,40,10,.85)'; for (const [px, py] of [[50, 6], [6, 50]]) { g.beginPath(); g.arc(px, py, 3.2, 0, 7); g.fill(); }
+        g.restore();
+      }
+      // 먹 글씨 (붓글씨 느낌 명조체) + 붉은 낙관
       const fam = '"Nanum Myeongjo", "Noto Serif KR", "Noto Serif JP", "Batang", "Yu Mincho", serif';
-      let fs = h * 0.46; g.font = '800 ' + fs + 'px ' + fam; while (g.measureText(txt).width > w * 0.86 && fs > 18) { fs -= 2; g.font = '800 ' + fs + 'px ' + fam; }
+      let fs = h * 0.44; g.font = '800 ' + fs + 'px ' + fam; while (g.measureText(txt).width > w * 0.8 && fs > 18) { fs -= 2; g.font = '800 ' + fs + 'px ' + fam; }
+      const tw = g.measureText(txt).width;
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(20,14,10,.18)'; g.fillText(txt, w / 2 + 2, h / 2 + 4);
-      g.fillStyle = '#1c140e'; g.fillText(txt, w / 2, h / 2 + 2);
+      g.fillStyle = '#18100a'; g.fillText(txt, w / 2, h / 2 + 2);
+      const ss = Math.min(52, fs * 0.4), sx0 = w / 2 + tw / 2 + 22;
+      if (sx0 + ss < w - 96) { g.fillStyle = '#b8261b'; g.fillRect(sx0, h / 2 + fs * 0.3 - ss, ss, ss); g.strokeStyle = '#f4e2cc'; g.lineWidth = 2; g.strokeRect(sx0 + 4, h / 2 + fs * 0.3 - ss + 4, ss - 8, ss - 8); g.beginPath(); g.moveTo(sx0 + ss / 2, h / 2 + fs * 0.3 - ss + 8); g.lineTo(sx0 + ss / 2, h / 2 + fs * 0.3 - 8); g.moveTo(sx0 + 9, h / 2 + fs * 0.3 - ss * 0.62); g.lineTo(sx0 + ss - 9, h / 2 + fs * 0.3 - ss * 0.62); g.stroke(); }
     });
   }
   function signPost(x, z, ry, key) {
     if (XF.on) { XF.signs.push([x, z, ry, key]); return; }
-    const SM = signMatsGet(), t = [Math.cos(ry), -Math.sin(ry)], BW = 2.6, BH = BW * 300 / 1024, BY = 2.05;
+    const SM = signMatsGet(), t = [Math.cos(ry), -Math.sin(ry)], BW = 2.6, BH = BW * 300 / 1024, BY = 2.05, PX = BW / 2 + 0.16;
+    const at = (a) => [x + t[0] * a, 0, z + t[1] * a];
     const G = new T.Group(); G.position.set(x, 0, z); G.rotation.y = ry; G.name = 't6-sign'; scene.add(G);
-    // 기둥 · 테 · 가로대 (지역 좌표, 한 덩어리)
+    // 기둥 · 판 테 · 가로대 · 가사기 · 용마루 (지역 좌표, 검은 옻칠 한 덩어리)
     const parts = [], bx = (w, h, d, px, py, pz) => { const b = new T.BoxGeometry(w, h, d); b.translate(px, py, pz); parts.push(b.index ? b.toNonIndexed() : b); };
-    for (const s of [-1, 1]) { bx(0.17, 2.95, 0.17, s * (BW / 2 + 0.16), 1.475, 0); bx(0.2, 0.05, 0.2, s * (BW / 2 + 0.16), 2.97, 0); }
+    for (const s of [-1, 1]) bx(0.17, 2.95, 0.17, s * PX, 1.475, 0);
     bx(BW + 0.12, 0.08, 0.16, 0, BY + BH / 2 + 0.04, 0); bx(BW + 0.12, 0.08, 0.16, 0, BY - BH / 2 - 0.04, 0);
     bx(BW + 0.7, 0.1, 0.2, 0, 2.78, 0); bx(BW + 0.32, 0.09, 0.12, 0, 1.25, 0);
+    bx(BW, BH, 0.05, 0, BY, 0); bx(BW + 0.1, 0.09, 0.12, 0, 3.2, 0);
     const wm = new T.Mesh(mergeSimple(parts), SM.post); wm.castShadow = true; wm.receiveShadow = true; G.add(wm);
-    // 판 (앞뒤로 글자)
+    // 금 장식 쇠: 기둥 머리 · 이음 띠 3곳 · 가사기 끝 · 용마루 끝
+    for (const s of [-1, 1]) {
+      const c = at(s * PX);
+      goldB.box(c, t, 0.21, 0.21, 0.06, 2.95);
+      for (const yy of [BY + BH / 2 + 0.04, BY - BH / 2 - 0.04, 1.25]) goldB.box(c, t, 0.19, 0.19, 0.04, yy - 0.02);
+      goldB.box(at(s * (BW / 2 + 0.36)), t, 0.03, 0.22, 0.12, 2.72);
+      goldB.box(at(s * (BW / 2 + 0.06)), t, 0.05, 0.14, 0.13, 3.15);
+    }
+    // 판 (앞뒤 한 덩어리, 뒤에서도 글자가 바로 읽힘)
     const tx = signBoardTex(TXT2[key]); LANG_REDRAW.push(tx.userData.redraw); tx.anisotropy = 8;
-    const bm = new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.32, roughness: 0.85 });
-    const bd = new T.Mesh(new T.BoxGeometry(BW, BH, 0.06), [SM.post, SM.post, SM.post, SM.post, bm, bm]); bd.position.y = BY; G.add(bd);
-    // 작은 기와 지붕 + 용마루
+    const bm = new T.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.32, roughness: 0.7 });
+    const fr = new T.PlaneGeometry(BW - 0.02, BH - 0.02).toNonIndexed(), bk = new T.PlaneGeometry(BW - 0.02, BH - 0.02).toNonIndexed(); fr.translate(0, 0, 0.029); bk.rotateY(Math.PI); bk.translate(0, 0, -0.029);
+    const bg = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const A = fr.attributes[k].array, B = bk.attributes[k].array, C = new Float32Array(A.length + B.length); C.set(A); C.set(B, A.length); bg.setAttribute(k, new T.BufferAttribute(C, fr.attributes[k].itemSize)); }
+    const bd = new T.Mesh(bg, bm); bd.position.y = BY; G.add(bd);
+    // 작은 기와 지붕
     roofParts.push({ geo: roofGeo(BW + 1.0, 0.95, 0.34, { lift: 0.1, seg: 3 }), x, y: 2.84, z, ry, mat: 'roofK' });
-    { const rd = new T.Mesh(new T.BoxGeometry(BW + 0.1, 0.09, 0.12), M.black); rd.position.y = 3.2; G.add(rd); }
     // 돌 받침
-    for (const s of [-1, 1]) stoneB.box([x + t[0] * s * (BW / 2 + 0.16), 0, z + t[1] * s * (BW / 2 + 0.16)], t, 0.36, 0.36, 0.22, 0);
+    for (const s of [-1, 1]) stoneB.box(at(s * PX), t, 0.36, 0.36, 0.22, 0);
     pickables.push({ mesh: bd, kind: 'info', key });
     { const hx = BW / 2 + 0.35, hz = 0.45, c = Math.abs(Math.cos(ry)), sN = Math.abs(Math.sin(ry)), ex = hx * c + hz * sN, ez = hx * sN + hz * c; TREE_BLOCK.push([x - ex, x + ex, z - ez, z + ez, 3.4]); }
-    circ(x - t[0] * (BW / 2 + 0.16), z - t[1] * (BW / 2 + 0.16), 0.22, 3); circ(x + t[0] * (BW / 2 + 0.16), z + t[1] * (BW / 2 + 0.16), 0.22, 3);
+    circ(x - t[0] * PX, z - t[1] * PX, 0.22, 3); circ(x + t[0] * PX, z + t[1] * PX, 0.22, 3);
   }
   function infoBox(key, x, y, z, w, h, d) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), M.hit); m.position.set(x, y, z); scene.add(m); pickables.push({ mesh: m, kind: 'info', key }); }
   // ================= 일본: 재질 · 도우미 =================
