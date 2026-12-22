@@ -2,7 +2,7 @@
 // 새 정원 10곳 = 지금 정원 공장 그대로(벽 5면 × 12칸 × 6줄), 달빛 회랑 = 벽 한 묶음(10칸 × 6줄)을 한 번 구워 90번 찍음 + 기와지붕 · 쉼터 정자 5곳 · 대문.
 // 새 칸은 서버 자리 목록에 아직 없어서 누르면 '곧 열려요'만 보여 줌(등록 · 결제 흐름에 안 들어감). 그림자 안 드리움, 화면 밖 · 아주 먼 묶음은 안 그림.
 import * as T from '../vendor/three.module.js';
-import {createGardenFactory,instanceGardens} from './garden.js?v=20261222we1';
+import {createGardenFactory,instanceGardens} from './garden.js?v=20261222fl1';
 import {gardenMatrix} from './world-scale.js';
 import {bakedMaterial,lanternField} from './lantern-bake.js';
 import {neutralInterior} from './bouquet.js';
@@ -167,7 +167,7 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
     const x = W / 2 - (col - 0.5) * pitch, y = bh + (r - 0.5) * rp, by = bh + (r - 1) * rp, id = `R${r}-C${String(col).padStart(2, '0')}`;
     if (!blockout) batch.add(aperture, materials.stone, at(x, y, -0.095));
     batch.add(nicheBack, materials.inside, at(x, y, 0.365), null, id); batchFar.add(nicheBack, materials.inside, at(x, y, 0.365), null, id);
-    if (!blockout) { batch.add(plaque, plaqueMat, at(x, by + 0.0259, -0.407), null, id); batch.add(strip, materials.led, at(x, by + 0.585, 0.12)); }
+    if (!blockout) { batch.add(plaque, plaqueMat, at(x, by + 0.0259, -0.126), null, id); batch.add(strip, materials.led, at(x, by + 0.585, 0.12)); }
   }
   batch.finish(); batchFar.finish();
   const bakeLights = [{ x: -1.65, y: 0.9, z: -1.35 }, { x: 1.65, y: 0.9, z: -1.35 }]; // 회랑 등불이 벽을 데우는 느낌(원본 좌표)
@@ -199,10 +199,10 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
 
   // ---------- 3) 기와지붕(구간마다) · 처마 등 · 쉼터 정자 · 대문
   const tileMat = new T.MeshStandardMaterial({ color: 0x9aa3b5, map: tileTexture(), roughness: 0.72 }), ceilMat = new T.MeshStandardMaterial({ color: 0x8a6a50, map: plankTexture(), roughness: 0.85, emissive: 0x3a2618, emissiveIntensity: 0.35, side: T.DoubleSide });
-  const roofTop = bays[0].y + k * wh, eave = roofTop + 0.12, ridge = roofTop + 1.55;
+  const roofTop = bays[0].y + k * wh, eave = roofTop + 0.01, ridge = roofTop + 1.55; // 2026-12-22 태현님 '떠 있는 느낌 없게': 처마 끝을 처마 밑판(천장)에 붙임(용마루 높이는 그대로)
   const statics = new T.Group(); statics.name = 'T1X 지붕 · 정자 · 대문 · 등불 · 꽃'; root.add(statics);
   const deco = new Batch(statics), ob = new T.Object3D(), place = (x, y, z, yaw = 0, s = [1, 1, 1]) => { ob.position.set(x, y, z); ob.rotation.set(0, yaw, 0); ob.scale.set(...s); ob.updateMatrix(); return ob.matrix.clone(); };
-  const r0 = CL.Rin - CL.back - 0.6, r1 = CL.Rout + CL.back + 0.6, roofSegs = [], ceilSegs = [], ceilY = roofTop + 0.06;
+  const r0 = CL.Rin - CL.back - 0.6, r1 = CL.Rout + CL.back + 0.6, roofSegs = [], ceilSegs = [], ceilY = eave; // 천장은 벽 갓돌 위에 바로 앉음
   for (let s = 0; s < CL.spans.A.length; s++) {
     const a0 = Math.min(CL.spans.A[s][0], CL.spans.B[s][0]) - 0.35 / CL.center, a1 = Math.max(CL.spans.A[s][1], CL.spans.B[s][1]) + 0.35 / CL.center;
     roofSegs.push(gableRing(r0, r1, eave, ridge, a0, a1)); ceilSegs.push(gableRing(r0, r1, ceilY, ceilY, a0, a1), gableEnds(r0, r1, ceilY, eave, ridge, a0, a1)); // 통로 위 평천장(서까래 무늬)을 처마 끝까지 늘려 처마 밑을 막고, 지붕 양 끝은 박공으로 막음(2026-12-22 태현님 '마감 깔끔하게')
