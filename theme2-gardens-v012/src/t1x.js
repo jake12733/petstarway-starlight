@@ -10,6 +10,7 @@ import {Batch,roundedBox} from './materials.js';
 import {t as tr,registerI18n,drawFittedCanvasText} from './starlight-i18n.js?v=20261215bh1506';
 import {planT1x,T1X} from './t1x-plan.js?v=20261222bt1';
 import {stonePavers} from './pavers.js';
+import {addPavilions} from './t1x-pavilion.js?v=20261222pv1';
 
 // 한국어 '로/으로': 끝 글자 받침(ㄹ은 '로'), 숫자는 읽는 소리(0·3·6 은 '으로')
 const ro = (w) => { const ch = String(w).trim().slice(-1), c = ch.charCodeAt(0) - 0xac00; if (/\d/.test(ch)) return '036'.includes(ch) ? '으로' : '로'; return c >= 0 && c < 11172 && c % 28 && c % 28 !== 8 ? '으로' : '로'; };
@@ -203,18 +204,11 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
   // 등불 한 개: 기존 길 등불(landscape.js)과 같은 모양(유리 · 쇠기둥 넷 · 쇠 받침 · 네모 지붕). y = 쇠 받침 밑, ground 면 모래 높이(-0.16)부터 돌 받침
   const lantern = (x, y, z, ground = false) => { if (ground) deco.add(lampFoot, materials.stone, place(x, (y - 0.16) / 2, z, 0, [1, (y + 0.16) / 0.2, 1])); deco.add(glassBox, materials.glass, place(x, y + 0.25, z)); deco.add(capCone, materials.iron, place(x, y + 0.49, z, Math.PI / 4)); for (const dx of [-0.14, 0.14]) for (const dz of [-0.14, 0.14]) deco.add(ironBox, materials.iron, place(x + dx, y + 0.25, z + dz, 0, [0.022, 0.38, 0.022])); deco.add(ironBox, materials.iron, place(x, y + 0.065, z, 0, [0.34, 0.07, 0.34])); };
   for (const b of bays) if (b.side === 'B') { const x = Math.sin(b.theta) * CL.center, z = Math.cos(b.theta) * CL.center, y = roofTop - 1.1; lantern(x, y - 0.25, z); deco.add(rod, materials.iron, place(x, (y + 0.3 + ceilY) / 2, z, 0, [1, ceilY - y - 0.3, 1])); }
-  // 쉼터 정자: 기둥 넷 · 네모 지붕 · 의자 · 등
-  const post = new T.CylinderGeometry(0.13, 0.15, 1, 10), pyramid = new T.ConeGeometry(3.05, 1.5, 4, 1), knob = new T.SphereGeometry(0.16, 10, 8), seat = roundedBox(2.2, 0.1, 0.46, 0.02), leg = new T.BoxGeometry(0.12, 0.42, 0.36);
-  const postH = 4.4, pvFoot = roundedBox(0.44, 0.2, 0.44, 0.03), lintel = meterBox(1, 0.24, 0.18);
+  // 쉼터 정자: 실사 한옥 정자(t1x-pavilion.js: 초석 · 배흘림 기둥 · 단청 들보 · 곡선 기와지붕 · 의자, 기둥 · 의자 자리 그대로) + 매단 등
+  addPavilions(deco, place, CL.pavilions, materials);
+  const postH = 4.4;
   for (const pv of CL.pavilions) {
-    for (const u of [-1, 1]) for (const w of [-1, 1]) { const r = CL.center + u * 1.75, a = pv.a + w * 1.75 / CL.center; deco.add(post, materials.wood, place(Math.sin(a) * r, postH / 2 - 0.16, Math.cos(a) * r, 0, [1, postH, 1])); }
-    deco.add(pyramid, tileMat, place(pv.x, postH - 0.16 + 0.75, pv.z, pv.a + Math.PI / 4));
-    deco.add(knob, materials.brass, place(pv.x, postH - 0.16 + 1.55, pv.z));
-    const bx = Math.sin(pv.a) * (CL.center + 1.15), bz = Math.cos(pv.a) * (CL.center + 1.15); deco.add(seat, materials.wood, place(bx, 0.29, bz, pv.a)); for (const s of [-0.85, 0.85]) deco.add(leg, materials.stone, place(bx + Math.cos(pv.a) * s, 0.05, bz - Math.sin(pv.a) * s, pv.a));
     lantern(pv.x, postH - 1.45, pv.z);
-    // 기둥 밑 주춧돌 · 기둥 머리를 잇는 들보(지붕이 떠 보이지 않게)
-    const cn = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, w]) => { const r = CL.center + u * 1.75, a = pv.a + w * 1.75 / CL.center; return [Math.sin(a) * r, Math.cos(a) * r]; });
-    cn.forEach(([x, z], i) => { const [x2, z2] = cn[(i + 1) % 4]; deco.add(pvFoot, materials.stone, place(x, 0.02, z)); deco.add(lintel, materials.wood, place((x + x2) / 2, postH - 0.34, (z + z2) / 2, Math.atan2(-(z2 - z), x2 - x), [Math.hypot(x2 - x, z2 - z) + 0.3, 1, 1])); });
   }
   // 대문: 돌기둥 둘 + 들보 + '달빛 회랑' 현판(안뜰 쪽을 봄)
   const gatePosts = CL.posts.slice(-2), pillarH = roofTop + 0.76, pillar = meterBox(0.9, pillarH, 0.9), beamLen = Math.abs(gatePosts[1].x - gatePosts[0].x) + 1.6, beam = meterBox(beamLen, 0.55, 0.75);
