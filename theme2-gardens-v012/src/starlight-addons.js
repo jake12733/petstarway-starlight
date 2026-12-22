@@ -13,7 +13,7 @@
 import { josaOnly } from './ko-josa.js?v=20261212k3';
 import { mountStarlightSocial } from './starlight-social.js?v=20261215bh1506';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261215bh1506';
-import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261222cp1';
+import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261222hd1';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261222lp1';
 // 화면에 넣는 저장값·이름은 HTML로 해석되지 않게 바꿔 넣는다 (CodeQL js/xss).
 const escH = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -3141,6 +3141,10 @@ export function mountStarlightAddons({
   }
 
   function renderFamilyDialog() {
+// 가족 초대 링크 · 가족 계정 연결은 로컬 DB 모드에서만 동작(본섭 서버에 없음) · 가족 이메일 수집은 개인정보처리방침에도 없음 → 그 밖에서는 '가족 공동 관리' 탭과 소개 문장을 숨김
+if (!dbFamilyMode && activeFamilyTab === 'family') activeFamilyTab = 'dday';
+familyDialog.querySelector('[data-ftab="family"]').hidden = !dbFamilyMode;
+familyDialog.querySelector('#slFamilySub').hidden = !dbFamilyMode;
     familyDialog.querySelectorAll('[data-ftab]').forEach((b) => {
       b.classList.toggle('is-selected', b.dataset.ftab === activeFamilyTab);
     });
