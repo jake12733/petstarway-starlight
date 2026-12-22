@@ -557,7 +557,8 @@ export function createSkyPurposeBillboard({
 
     // 확대 뷰어에서도 투명 홀로그램 감성 그대로 유지 (배경 별빛 투과 + 동영상 선명도 강화)
     const photoBaseAlpha = isExpanded ? 0.78 : 0.66;
-    if (bgVideo.readyState >= 2 && bgVideo.videoWidth > 0) {
+    // 2026-12-22 대표 요청: 확대 보기에서 영상이 흔들려 보이던 것(영상 자체의 카메라 움직임 + 초당 20번만 다시 그려 끊김) → 확대 보기는 장면별 사진을 고정해서 보여줌(밤하늘 3D 전광판은 영상 그대로)
+    if (!isExpanded && bgVideo.readyState >= 2 && bgVideo.videoWidth > 0) {
       targetCtx.save();
       targetCtx.globalAlpha = photoBaseAlpha;
       drawCoverImage(targetCtx, bgVideo, bx, by, bw, bh, 1.0, 0);
@@ -568,8 +569,9 @@ export function createSkyPurposeBillboard({
         if (!img || !img.complete || !img.naturalWidth) return;
         targetCtx.save();
         targetCtx.globalAlpha = photoBaseAlpha * alpha;
-        const zoom = 1.02 + progress01 * 0.065;
-        const panX = (progress01 - 0.5) * -22;
+        // 2026-12-22 대표 요청: 확대 보기에서 사진이 계속 커지고 옆으로 밀려 흔들려 보이던 것(켄 번즈 줌·팬) → 확대 보기는 고정
+        const zoom = isExpanded ? 1.02 : 1.02 + progress01 * 0.065;
+        const panX = isExpanded ? 0 : (progress01 - 0.5) * -22;
         drawCoverImage(targetCtx, img, bx, by, bw, bh, zoom, panX);
         targetCtx.restore();
       };
