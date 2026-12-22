@@ -4,9 +4,9 @@
 // 여신상·분수·샹들리에·택시는 Tripo 3D 모델(assets/theme4/models/<이름>-v1.glb). 없으면 그냥 빼고 보여 줌.
 // 좌표: x 동쪽, y 위, z 남쪽(입구). 캐릭터 이동·카메라는 테마2·3과 같은 방식.
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
-import { createMemorialHalls, HALL_RE } from './memorial-halls.js?v=20261222q1'; // (2026-12-21) 명소 건물 7곳 안 별빛 추모관 · 칸 10,080개
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh6';
-import { createThemeMinimap } from './theme-minimap.js?v=20261222mm1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
+import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222mf1'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mf1';
+import { createThemeMinimap } from './theme-minimap.js?v=20261222mf1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
 import { createUsaExperiences, USA_EXP_MAP, usaExpBlocked } from './usa-exp.js?v=20261222w2'; // (2026-12-22) 추모관 사이사이 체험: 세 촛불 밤샘 · 사진·리본 나무 · 컨페티 소원 벽
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
@@ -2903,7 +2903,7 @@ const SIGNS = {
     bay(); loadMap(); hallInterior(); flowers(); fountain(); lampHeads(); signs(); flag(); nightLights(); ggTowers(); pentHall(); pentBridge(); pentHolo(); whWindowTrim();
     { const amb = new T.PointLight(0xfff0dc, 0, 0); scene.add(amb); } for (const [x, z] of [[-11, -25], [11, -25], [-11, -34], [11, -34], [0, -21.5], [0, -30]].map(([x, z]) => [wx(x), wz(z)])) { const l = new T.PointLight(0xffe6c4, 40, 30, 1.4); l.position.set(x, H.top - 3.2, z); scene.add(l); lightsInside.push(l); }
     // (2026-12-21) 추모 칸 1만 개: 명소 건물 7곳 입구에 금빛 대문 → 고급 실내 홀
-    try { MH = createMemorialHalls({ T, scene, prefix: 'PT', halls: MEMORIAL_HALLS.PT, palette: 'usa', notify, langIdx: typeof langIdx === 'function' ? langIdx : () => 0 }); } catch (e) { console.warn('[theme4] halls', e); MH = null; }
+    try { MH = createMemorialField({ T, scene, prefix: 'PT', halls: MEMORIAL_HALLS.PT, palette: 'usa', notify, langIdx: typeof langIdx === 'function' ? langIdx : () => 0 }); } catch (e) { console.warn('[theme4] halls', e); MH = null; }
     try { MINI = createThemeMinimap({ bounds: null, title: '백악관 별빛 기념관', halls: MEMORIAL_HALLS.PT, spots: USA_SPOTS.filter((q) => q.x != null && !q.fort), extras: USA_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[1], x: e.x, z: e.z, ry: e.ry })), onGo: miniGo, aerial: { T, renderer, scene: () => scene }, isOn: () => active && !disposed && !MH?.inHall && !ov, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -2914,7 +2914,7 @@ const SIGNS = {
   function placeSun(px, pz) { const sx = Math.round(px / 4) * 4, sz = Math.round(pz / 4) * 4, sc = sun.shadow.camera, tx = (sc.right - sc.left) / sun.shadow.mapSize.x; sunV.set(sx, 0, sz).applyQuaternion(sunQi); sunV.x = Math.round(sunV.x / tx) * tx; sunV.y = Math.round(sunV.y / tx) * tx; sunV.applyQuaternion(sunQ); sun.target.position.copy(sunV); sun.position.set(sunV.x + 34, sunV.y + 62, sunV.z + 40); sun.target.updateMatrixWorld(); }
 
   function whereName() {
-    if (MH?.inHall) { const h = MH.halls.find((q) => q.k === MH.inHall); return `${wherePrefix} · 별빛 추모관 · ${h.ko}`; }
+    if (MH?.inHall) { const h = MH.halls.find((q) => q.k === MH.inHall); return `${wherePrefix} · 기억의 정원 · ${h.ko}`; }
     if (inPH(player.x, player.z)) { const w = phWing(player.x - PHL.x, player.z - PHL.z, 0); return w ? `${wherePrefix} · 펜타곤 봉안당 ${w.side}관` : `${wherePrefix} · 펜타곤 명예의 전당`; }
     if (inHall(player.x, player.z)) return `${wherePrefix} · 백악관 별빛 기념관`;
     { const [s, u] = brUV(player.x, player.z); if (s > 0 && s < PBR.L1 && Math.abs(u) < PBR.W) return `${wherePrefix} · 펜타곤 별빛 다리`; }
@@ -3243,7 +3243,7 @@ const SIGNS = {
     const [bx, bz, ry] = it.door; let x = bx + Math.sin(ry) * 4.5, z = bz + Math.cos(ry) * 4.5;
     for (const d of [4.5, 6, 3.5]) { const tx = bx + Math.sin(ry) * d, tz = bz + Math.cos(ry) * d; if (!blocked(tx, tz, surfaceAt(tx, tz))) { x = tx; z = tz; break; } }
     deskView(null); if (MH?.inHall) MH.leave();
-    hallJump({ x, z, yaw: ry }); notify(`✨ ${it.ko} 별빛 추모관 금빛 문 앞이에요. 문으로 걸어 들어가세요.`);
+    hallJump({ x, z, yaw: ry }); notify(`🏮 ${it.ko} 기억의 정원이에요. 등불을 누르면 아이 자리를 볼 수 있어요.`);
   }
   function hallJump(tp) { if (!tp) return; player.x = tp.x; player.z = tp.z; player.y = tp.y ?? surfaceAt(tp.x, tp.z); camInit = false; setLook(tp.yaw, tp.pitch || 0); }
   function uxTick(t, dt) { // (2026-12-22) 체험 3곳(usa-exp.js): 입장 4초 뒤 만듦(첫 화면을 늦추지 않게), 추모관 · 펜타곤 실내에서는 멈춤
@@ -3253,7 +3253,7 @@ const SIGNS = {
   }
   function uxDone(e) { // 체험 하나를 마치면 그때 서 있는 곳에서 가장 가까운 추모관 문 안내 (번호 · 거리 숫자는 보이지 않음). 촛불은 20초 묵념이 끝난 뒤
     setTimeout(() => { if (disposed || MH?.inHall || phInside) return; let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.PT) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
-      if (best && bd < 140) notify(langIdx() ? `✨ The ${best.en} Starlight Memorial Hall is nearby. Give your companion a place there.` : `✨ 가까운 곳에 ${best.ko} 별빛 추모관 금빛 문이 있어요. 아이 자리를 마련해 보세요.`); }, e?.kind === 'vigil' ? 26000 : 7000);
+      if (best && bd < 140) notify(langIdx() ? `✨ The ${best.en} Starlight Memorial Hall is nearby. Give your companion a place there.` : `🏮 가까운 곳에 ${best.ko} 기억의 정원이 있어요. 아이 자리를 마련해 보세요.`); }, e?.kind === 'vigil' ? 26000 : 7000);
   }
   function uxGo(it) { // 미니맵 체험 아이콘: 체험 앞(ry 쪽 3~9m 중 안 막힌 곳)에서 체험을 봄
     const ry = it.ry ?? 0; let x = it.x + Math.sin(ry) * 3, z = it.z + Math.cos(ry) * 3;

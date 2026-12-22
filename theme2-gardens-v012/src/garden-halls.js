@@ -1,18 +1,19 @@
-// 테마2 별빛 숲(정원) 별빛 추모관 7곳 (2026-12-21). 다른 테마와 같은 memorial-halls.js 를 정원 화면(app.js)에 붙이는 다리.
-// 정원 사이사이 금빛 대문 7곳 → 실내 추모관(1곳 1,440칸, 모두 10,080칸). 자리 번호 T2-M홀-벽면-칸-단 (예: T2-M01-05A-04-3).
+// 테마2 별빛 숲(정원) · 등대 '기억의 정원' 7곳 (2026-12-21 추모관 → 2026-12-22 포탈문 없이 등불 묶음). 다른 테마와 같은 memorial-field.js 를 정원 화면(app.js) · 등대에 붙이는 다리.
+// 정원 곳곳 등불 묶음(memorial-field-data.js). 자리 번호는 예전 그대로 T2-M구역-ww면-칸-단 (예: T2-M01-05A-04-3).
 // app.js 는 이 파일이 주는 hooks 만 부름: ground · blocked · update · pick · camera · where · openDesk.
-import { createMemorialHalls, HALL_RE, hallSeatLabel } from './memorial-halls.js?v=20261222q1';
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh6';
-import { readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222mh6';
-import { hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard } from './memorial-hall-desk.js?v=20261222q1';
+import { HALL_RE, hallSeatLabel } from './memorial-halls.js?v=20261222mf1';
+import { createMemorialField } from './memorial-field.js?v=20261222mf1';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mf1';
+import { readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261222mf1';
+import { hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard } from './memorial-hall-desk.js?v=20261222mf1';
 
 // 등대(테마2 섬)도 같은 다리를 씀: prefix 'LH' · palette 'lighthouse' · deskId · quickId · 문구만 바꿔 부름 (2026-12-21)
-export function mountGardenHalls({ T, scene, canvas, notify = () => {}, jump, langIdx = () => 0, prefix = 'T2', palette = 'garden', place = '별빛 숲', sub = '정원 사이사이 금빛 대문 7곳 안 실내 추모관에서 아이가 머물 자리를 골라 주세요.', extra = " · 정원 벽 칸은 기존 '자리 등록'에서 골라요.", deskId = 't2HallDesk', quickId = 'guideQuickHalls', exitPush = 0 }) {
+export function mountGardenHalls({ T, scene, canvas, notify = () => {}, jump, langIdx = () => 0, prefix = 'T2', palette = 'garden', place = '별빛 숲', sub = '정원 곳곳 기억의 정원 7곳의 등불 가운데 아이가 머물 자리를 골라 주세요.', extra = " · 정원 벽 칸은 기존 '자리 등록'에서 골라요.", deskId = 't2HallDesk', quickId = 'guideQuickHalls', exitPush = 0 }) {
   const KEY = `petstarway_${prefix.toLowerCase()}_hall_seats_v1`;
   const readMine = () => { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.filter((r) => HALL_RE.test(r?.seat || '')) : []; } catch { return []; } };
   const addMine = (r) => { const a = readMine().filter((x) => x.seat !== r.seat); a.push(r); try { localStorage.setItem(KEY, JSON.stringify(a.slice(-200))); } catch {} };
   let MH = null;
-  try { MH = createMemorialHalls({ T, scene, prefix, halls: MEMORIAL_HALLS[prefix], palette, notify, langIdx }); } catch (e) { console.warn(`[${prefix}] halls`, e); return null; }
+  try { MH = createMemorialField({ T, scene, prefix, halls: MEMORIAL_HALLS[prefix], palette, notify, langIdx }); } catch (e) { console.warn(`[${prefix}] halls`, e); return null; }
   const halls = MEMORIAL_HALLS[prefix];
   const P = deskId; // 패널 안 입력칸 id 앞머리 (두 데스크가 함께 있어도 겹치지 않게)
   // ---- 안내데스크 카메라 (추모관 위에서 · 고른 벽 앞) ----
@@ -50,7 +51,7 @@ export function mountGardenHalls({ T, scene, canvas, notify = () => {}, jump, la
   const api = { deskView, seatList, goSeat, paintSeats: (t, m) => MH.paint(t, m) };
   // ---- 안내데스크 패널 (테마3~8 데스크와 같은 모양 · 같은 결제 길) ----
   ensureDeskCss();
-  const el = document.createElement('aside'); el.id = deskId; el.className = 'psw-desk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '별빛 추모관 안내데스크');
+  const el = document.createElement('aside'); el.id = deskId; el.className = 'psw-desk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '기억의 정원 안내데스크');
   document.body.append(el);
   for (const ev of ['keydown', 'keyup']) el.addEventListener(ev, (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   const st = { seat: null, view: 'all', step: 'pick', busy: false, live: false, area: 'hall', mk: 1, hw: 1, hf: 'A' };
@@ -69,7 +70,7 @@ export function mountGardenHalls({ T, scene, canvas, notify = () => {}, jump, la
   function draw() {
     const cur = st.seat ? { id: st.seat } : null;
     MH.paint(taken, mine);
-    const head = `<div class="t4d-head"><div><p class="t4d-k">${place} · 안내데스크</p><h2>✨ 별빛 추모관 7곳</h2><p class="t4d-sub">${sub} 모두 ${seatList().length.toLocaleString()}칸${extra}</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
+    const head = `<div class="t4d-head"><div><p class="t4d-k">${place} · 안내데스크</p><h2>🏮 기억의 정원 7곳</h2><p class="t4d-sub">${sub} 모두 ${seatList().length.toLocaleString()}칸${extra}</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
     let body = '';
     if (st.step === 'pay' && cur && !st.busy && taken.has(cur.id) && !mine.has(cur.id)) { st.step = 'pick'; notify('이미 다른 분이 먼저 등록한 자리예요. 다른 자리를 골라 주세요.'); }
     if (st.step === 'pay' && cur) {
@@ -97,7 +98,7 @@ export function mountGardenHalls({ T, scene, canvas, notify = () => {}, jump, la
     if (hallClick(st, a, v, view, draw)) return;
     if (a === 'seat') { st.seat = v; view('seat'); return draw(); }
     if (a === 'look' && st.seat) { view('seat'); return; }
-    if (a === 'go' && st.seat) { const id = st.seat; close(); if (goSeat(id)) notify('✨ 고른 자리 앞으로 순간이동했어요. 노란 칸이 그 자리예요.'); return; }
+    if (a === 'go' && st.seat) { const id = st.seat; close(); if (goSeat(id)) notify('🏮 고른 등불 앞으로 순간이동했어요. 금빛 고리가 그 자리예요.'); return; }
     if (a === 'reg' && st.seat && !taken.has(st.seat)) { st.step = 'pay'; return draw(); }
     if (a === 'back') { st.step = 'pick'; return draw(); }
     if (a === 'pay' && st.seat && !st.busy && !taken.has(st.seat)) {
@@ -129,10 +130,10 @@ export function mountGardenHalls({ T, scene, canvas, notify = () => {}, jump, la
     el.classList.add('on'); draw(); return true;
   }
   function close() { if (!isOpen()) return; el.classList.remove('on'); deskView(null); }
-  // 안내데스크 대화창(정원 안내)에 '별빛 추모관 7곳' 버튼 추가
+  // 안내데스크 대화창(정원 안내)에 '기억의 정원 7곳' 버튼 추가
   const quick = document.querySelector('#guideDialog .sl-guide-quick, .sl-guide-quick');
   if (quick && !document.getElementById(quickId)) {
-    const b = document.createElement('button'); b.type = 'button'; b.id = quickId; b.textContent = `✨ 별빛 추모관 7곳 (${seatList().length.toLocaleString()}칸)`;
+    const b = document.createElement('button'); b.type = 'button'; b.id = quickId; b.textContent = `🏮 기억의 정원 7곳 (${seatList().length.toLocaleString()}칸)`;
     b.addEventListener('click', () => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); openDesk(); });
     quick.append(b);
   }
@@ -152,6 +153,6 @@ export function mountGardenHalls({ T, scene, canvas, notify = () => {}, jump, la
       notify(`🏮 ${MH.label(fh.seat.id)} (${fh.seat.id}) · 빈 자리`); return true;
     },
     camera,
-    where() { const h = halls.find((q) => q.k === MH.inHall); return h ? `${h.ko} 별빛 추모관` : ''; },
+    where() { const h = halls.find((q) => q.k === MH.inHall); return h ? `${h.ko} 기억의 정원` : ''; },
   };
 }
