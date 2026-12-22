@@ -1305,6 +1305,33 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       scene.add(hb);
       buildingHits.push(hb);
     }
+    // 2026-12-22 건물 고급화: 두 건물 뒷벽(바다 쪽 산책로에서 보임)이 창 없는 민벽이었음 → 덟문 달린 아치창 판 (데스크 2 · 공방 3, 한 메시). 벽 자리는 가운데서 잰 거리(Blender 모델)
+    {
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 290; const g = cv.getContext('2d');
+      g.setTransform(256 / 2.4, 0, 0, -290 / 2.72, 0, 290 * 2.6 / 2.72); // 미터 단위 · y 위로 · 창턱 아래 끝 = -0.12
+      const R = (x0, y0, x1, y1, c) => { g.fillStyle = c; g.fillRect(x0, y0, x1 - x0, y1 - y0); };
+      for (const x0 of [0, 1.9]) { R(x0, 0, x0 + 0.5, 2.2, '#8fa89a'); for (let y = 0.12; y < 2.1; y += 0.1) R(x0 + 0.05, y, x0 + 0.45, y + 0.035, 'rgba(40,60,50,.35)'); R(x0, 0, x0 + 0.5, 0.04, '#6f877a'); R(x0, 2.16, x0 + 0.5, 2.2, '#6f877a'); } // 덟문 (루버)
+      const arch = (x0, x1, y1, r) => { g.beginPath(); g.moveTo(x0, 0); g.lineTo(x1, 0); g.lineTo(x1, y1); g.arc((x0 + x1) / 2, y1, r, 0, Math.PI); g.closePath(); };
+      g.fillStyle = '#f4ece0'; arch(0.55, 1.85, 1.95, 0.65); g.fill(); // 창틀
+      const gr = g.createLinearGradient(0, 2.5, 0, 0.1); gr.addColorStop(0, '#f2c2b4'); gr.addColorStop(0.45, '#a98aa8'); gr.addColorStop(1, '#5b4a6a'); g.fillStyle = gr; arch(0.63, 1.77, 1.95, 0.57); g.fill(); // 노을이 비친 유리
+      g.fillStyle = 'rgba(255,214,160,.28)'; g.fillRect(0.63, 0.1, 1.14, 0.9);
+      g.fillStyle = '#f4ece0'; R(1.18, 0.1, 1.22, 2.5, '#f4ece0'); R(0.63, 0.72, 1.77, 0.76, '#f4ece0'); R(0.63, 1.38, 1.77, 1.42, '#f4ece0'); R(0.63, 1.93, 1.77, 1.97, '#f4ece0'); // 창살
+      R(0.45, -0.12, 1.95, 0.02, '#efe6d8'); R(0.45, -0.12, 1.95, -0.09, 'rgba(0,0,0,.18)'); // 창턱
+      g.beginPath(); g.moveTo(1.1, 2.52); g.lineTo(1.3, 2.52); g.lineTo(1.34, 2.68); g.lineTo(1.06, 2.68); g.closePath(); g.fill(); // 키스톤
+      const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+      const P = [], N = [], U = [];
+      for (const [id, half, xs] of [['desk', 2.98, [-1.9, 1.9]], ['shop', 4.01, [-3.4, 0, 3.4]]]) {
+        const b = BUILDINGS.find((q) => q.id === id), c = Math.cos(b.rotY), s = Math.sin(b.rotY), dz = -(half + 0.03);
+        const W = (lx, lz) => [b.x + lx * c + lz * s, b.z - lx * s + lz * c], nx = -s, nz = -c; // 뒷벽 바깥 방향
+        for (const lx of xs) {
+          const [ax, az] = W(lx + 1.2, dz), [bx, bz] = W(lx - 1.2, dz), y0 = 0.93, y1 = 3.65; // 밖에서 볼 때 왼쪽 = 지역 +x
+          P.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az); U.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1); for (let k = 0; k < 6; k++) N.push(nx, 0, nz);
+        }
+      }
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+      const wm = new T.Mesh(geo, new T.MeshStandardMaterial({ map: tex, alphaTest: 0.5, roughness: 0.6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.12 }));
+      wm.name = 'lh-back-windows'; wm.receiveShadow = true; scene.add(wm);
+    }
     // 바깥 안내데스크 건물에는 카운터·직원 없음 (안내는 실내 로비에서)
 
     // 방문객 NPC: 산책로 · 광장 · 아트리움 · 서가 발코니를 천천히 걸음
