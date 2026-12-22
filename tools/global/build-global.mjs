@@ -109,7 +109,8 @@ const TX_ANCHOR="  '테마 엘리베이터': ['Theme Elevator', 'テーマエレ
 
 // ---------- 파일별 정확한 바꾸기 (찾는 글이 정확히 1번 있어야 함) ----------
 const PATCHES={
- 'starlight-extra-i18n.js':[[TX_ANCHOR,TX_ANCHOR+'\n'+Object.entries(EXTRA_TX).map(([k,v])=>'  '+JSON.stringify(k)+': '+JSON.stringify(v)+',').join('\n')]],
+ // 국내판에 이미 들어간 키(PR #58)는 다시 넣지 않음
+ 'starlight-extra-i18n.js':[[TX_ANCHOR,t=>{const add=Object.entries(EXTRA_TX).filter(([k])=>!t.includes(JSON.stringify(k)+':')&&!t.includes(`'${k}':`));return add.length?TX_ANCHOR+'\n'+add.map(([k,v])=>'  '+JSON.stringify(k)+': '+JSON.stringify(v)+',').join('\n'):TX_ANCHOR;}]],
  // 주문 확인 창에서 '취소'를 누르면 오류([CAPABILITIES / CLIENT_FLOW_FAILED] 가 붙은 한국어 문장)가 아니라 취소로 보이게. 주문을 만들기 전이라 서버 쪽 일은 없음
  'seat-payment.js':[["if(caps.product==='SEAT_MONTH_SINGLE'&&!await confirmSeatCheckout())throw Error('\\uC785\\uB825\\uC740 \\uC720\\uC9C0\\uB418\\uBA70 \\uACB0\\uC81C\\uB97C \\uC2DC\\uC791\\uD558\\uC9C0 \\uC54A\\uC558\\uC2B5\\uB2C8\\uB2E4.');","if(caps.product==='SEAT_MONTH_SINGLE'&&!await confirmSeatCheckout())throw Object.assign(Error('\\uC785\\uB825\\uC740 \\uC720\\uC9C0\\uB418\\uBA70 \\uACB0\\uC81C\\uB97C \\uC2DC\\uC791\\uD558\\uC9C0 \\uC54A\\uC558\\uC2B5\\uB2C8\\uB2E4.'),{code:'PAY_PROCESS_CANCELED'});"]],
  'startup.js':[
@@ -181,7 +182,8 @@ const read=p=>fs.readFileSync(p,'utf8');
 // 심사판 HTML 은 검색에 안 나오게 noindex (결제 연결 전 화면)
 const ICON='<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%90%BE%3C/text%3E%3C/svg%3E">';
 function write(rel,data){if(rel.endsWith('.html')&&typeof data==='string'&&!/rel="?(shortcut )?icon/i.test(data)){if(!data.includes('</head>'))throw Error(rel+': </head> 없음');data=data.replace('</head>',ICON+'</head>');}if(rel.endsWith('.html')&&typeof data==='string'&&!/name="robots"/i.test(data))data=data.replace('</head>','<meta name="robots" content="noindex"></head>');const p=path.join(OUT,rel);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data);}
-function patch(name,text,list=PATCHES){for(const[find,to]of list[name]||[]){const n=text.split(find).length-1;if(n!==1)throw Error(`패치 실패: ${name} 에서 찾는 글이 ${n}번 (1번이어야 함): ${find.slice(0,80)}`);text=text.replace(find,()=>to);}return text;}
+function patch(name,text,list=PATCHES){for(const[find,to]of list[name]||[]){const n=text.split(find).length-1;if(n===0&&typeof to==='string'&&text.split(to).length===2)continue; // 같은 수정이 원본에 이미 들어옴(국내판에서 고침)
+ if(n!==1)throw Error(`패치 실패: ${name} 에서 찾는 글이 ${n}번 (1번이어야 함): ${find.slice(0,80)}`);text=text.replace(find,()=>typeof to==='function'?to(text):to);}return text;}
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(d=>d.isDirectory()?walk(path.join(dir,d.name)):[path.join(dir,d.name)]);}
 
 // ---------- 정책 페이지: 영문판을 USD 로, 상대 주소는 절대 주소로 ----------
