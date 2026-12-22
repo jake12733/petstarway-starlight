@@ -1624,7 +1624,7 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
     } else {
       applyPrefs({ persist: true });
       dialog.close();
-      notify('✨ 나만의 커스텀 UI 테마 · 방향키 설정을 영구 저장했어요!');
+      notify('💾 커스텀 테마·방향키를 이 브라우저에 저장했어요');
     }
   });
 

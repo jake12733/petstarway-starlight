@@ -13,7 +13,7 @@
 import { josaOnly } from './ko-josa.js?v=20261212k3';
 import { mountStarlightSocial } from './starlight-social.js?v=20261215bh1506';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261215bh1506';
-import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261215bh1506';
+import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261222cp1';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261222lp1';
 // 화면에 넣는 저장값·이름은 HTML로 해석되지 않게 바꿔 넣는다 (CodeQL js/xss).
 const escH = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -3148,9 +3148,11 @@ export function mountStarlightAddons({
     familyDialog.querySelector('#slFamilyTabBody').hidden = activeFamilyTab !== 'family';
 
     const syncNote = familyDialog.querySelector('#slFamilySyncNote');
+// 본섭에는 로컬 DB·가족 초대 링크가 없어서, 로컬 DB 모드가 아닐 때는 안내 줄을 숨김 (지킬 수 없는 약속 · 내부 기술 이름 노출 방지)
+syncNote.hidden = !dbFamilyMode;
     syncNote.textContent = dbFamilyMode
       ? `✅ ${dbUser?.displayName || '내 계정'} SQLite DB에 실시간 저장 중입니다. (초대 링크 수락 시 가족 계정이 자동 연결됩니다 · 자리 개별 공개 여부는 자리 등록/편지 설정에서 함께 관리됩니다.)`
-      : 'ℹ️ 현재 비로그인 상태(브라우저 임시 저장)입니다. 마이페이지에서 로그인하면 SQLite DB에 영구 저장되고 실제 보안 가족 초대 링크가 발급됩니다.';
+      : '';
 
     const annivList = familyDialog.querySelector('#slAnnivList');
     annivList.replaceChildren();
