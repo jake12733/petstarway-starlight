@@ -9,7 +9,7 @@ import {neutralInterior} from './bouquet.js';
 import {Batch,roundedBox} from './materials.js';
 import {t as tr,registerI18n,drawFittedCanvasText} from './starlight-i18n.js?v=20261215bh1506';
 import {EXTRA_KO_MAP} from './starlight-extra-i18n.js?v=20261222usd1';
-import {planT1x,T1X} from './t1x-plan.js?v=20261222bt1';
+import {planT1x,T1X} from './t1x-plan.js?v=20261222ov1';
 import {stonePavers} from './pavers.js';
 import {addPavilions} from './t1x-pavilion.js?v=20261222pu1';
 

@@ -148,7 +148,7 @@ if (typeof process !== 'undefined' && process.argv?.includes('--selftest')) {
     const goals = [...p.gardens.map((g) => [g.x, g.z, '정원 ' + g.num]), ...p.cloister.pavilions.map((v) => [v.x, v.z, '정자']), [0, (p.cloister.Rin + p.cloister.Rout) / 2, '대문'], ...Array.from({ length: 12 }, (_, i) => [Math.sin(i * Math.PI / 6) * 70, Math.cos(i * Math.PI / 6) * 70, '회랑 ' + i * 30 + '°'])];
     for (const [x, z, n] of goals) ok(seen[cell(x, z)], '돌길로 못 감: ' + n);
     ok(!p.floorAt(-8, 36) && !p.floorAt(-12, 38) && !p.floorAt(-4, 39), '둘레 길이 추억 공방에 걸침');
-    for (const [x, z] of [[-13, 41], [13, 41], [-15.2, 35], [13, 35]]) ok(p.floorSdf(x, z) > 0.8, `둘레 길이 입구 나무(${x}, ${z})에 걸침`); // landscape.js makeForest 입구 나무
+    for (const [x, z] of [[-14.8, 45.8], [13, 41], [-17, 35], [13, 35]]) ok(p.floorSdf(x, z) > 0.8, `둘레 길이 입구 나무(${x}, ${z})에 걸침`); // landscape.js makeForest 입구 나무
   }
   ok(c.worldBoundary >= p.boundary - 0.1 && c.forestRadius > p.boundary + 3, '설정 경계/숲 반지름이 회랑과 안 맞음: ' + c.worldBoundary + ' / ' + c.forestRadius);
   let entry = true; for (let z = 37; z < p.cloister.Rin + 2; z += 0.25) if (p.blocked(0, z)) entry = false; ok(entry, '입구에서 회랑 대문까지 길 막힘');
