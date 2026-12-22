@@ -1,6 +1,7 @@
 // Provider symbols use the original four-color Google G and Kakao speech bubble.
 // Branding references: developers.google.com/identity/branding-guidelines
 // developers.kakao.com/docs/ko/kakaologin/design-guide
+import {getLang} from './legal-i18n.js?v=20261222pgr3';
 export const loginSheetMarkup=`
  <span class="login-sheet-handle" aria-hidden="true"></span>
  <button type="button" class="login-sheet-close" data-auth-cancel aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
@@ -13,12 +14,14 @@ export const loginSheetMarkup=`
   <button type="button" class="login-sheet-provider login-sheet-apple" data-provider="apple"><img src="assets/apple-login-logo.png" width="30" height="30" alt="" aria-hidden="true"><span>Apple로 계속하기</span></button>
  </div>
  <button type="button" class="login-sheet-later" data-provider="email">기존 이메일 계정으로 로그인</button>
+ <p class="login-sheet-consent" style="margin:14px 4px 0;color:#8a8c93;font-size:12px;line-height:18px;text-align:center">로그인하면 이용약관에 동의하게 되며, 개인정보는 개인정보처리방침에 따라 처리됩니다. 가입은 만 14세 이상, 결제는 만 19세 이상만 할 수 있습니다.</p>
+ <p class="login-sheet-policies" style="margin:4px 0 0;color:#8a8c93;font-size:12px;line-height:18px;text-align:center"><a data-policy="terms" target="_blank" rel="noopener noreferrer" style="color:#596274;text-decoration:underline">이용약관</a> · <a data-policy="privacy" target="_blank" rel="noopener noreferrer" style="color:#596274;text-decoration:underline">개인정보처리방침</a></p>
  <p class="login-sheet-status" role="status" data-auth-status hidden></p>
  <button type="button" class="login-sheet-later" data-auth-cancel>나중에 할게요</button>`;
 
 export function setProviderButtonState(button,busy=false,availability={}){
  const unavailable=availability[button.dataset.provider]===false||button.dataset.authUnavailable==='1';
- button.disabled=busy||unavailable;button.classList.toggle('login-provider-unavailable',unavailable);button.setAttribute('aria-disabled',String(button.disabled));
+ button.disabled=busy||unavailable;button.classList.toggle('login-provider-unavailable',unavailable);button.style.display=unavailable?'none':'';button.setAttribute('aria-disabled',String(button.disabled));
  if(unavailable)button.title='검수 기간에는 이 로그인 방식을 사용할 수 없습니다.';else button.removeAttribute('title');
 }
 export const authenticationProvider=provider=>provider==='email'?null:provider;
@@ -32,6 +35,8 @@ export function makeLoginSheet(dialog,{onCancel=()=>{},beforeOpen=()=>{}}={}){
  dialog.addEventListener('transitionend',e=>{if(e.target===dialog&&e.propertyName==='transform')finish();});
  dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
  for(const button of dialog.querySelectorAll('[data-auth-cancel]'))button.onclick=close;
+ // 2026-12-22 PG 심사 대비: 로그인 동의 문구 아래 정책 링크 (외국어 화면이면 영어판)
+ for(const a of dialog.querySelectorAll('a[data-policy]')){const pick=()=>{a.href=new URL('../'+a.dataset.policy+'/'+(getLang()==='ko'?'':'en/')+'index.html',import.meta.url).href;};pick();a.addEventListener('pointerdown',pick);a.addEventListener('focus',pick);}
  dialog.addEventListener('click',e=>e.stopPropagation());
  return {open({description}={}){if(typeof description==='string'&&description){const d=dialog.querySelector('.login-sheet-description');if(d&&d.textContent!==description)d.textContent=description;}if(dialog.open)return;closing=false;clearTimeout(timer);beforeOpen();dialog.classList.remove('is-closing','is-open');dialog.showModal();const current=++generation;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(current===generation&&dialog.open&&!closing)dialog.classList.add('is-open');}));},close,get closing(){return closing;}};
 }
