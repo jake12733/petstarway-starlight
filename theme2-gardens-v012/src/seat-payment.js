@@ -1,4 +1,5 @@
 import {retainSeatFailure,seatErrorCode,recordSeatPhase,seatRequestShape} from './seat-checkout-errors.js';
+import {confirmSeatCheckout} from './seat-checkout-consent.js';
 const key='petstarway.seat-test-payment';
 const scopedKey=owner=>owner?`${key}:${owner}`:key;
 let busy=false,sdkPromise;
@@ -33,7 +34,7 @@ export async function startSeatPayment(client,item){
   if(draft?.owner!==who||draft.slotId!==item.id||(draft.photo||null)!==(item.photo||null))throw Error('입력과 사진을 이 브라우저에 보관하지 못했습니다. 사진 크기와 브라우저 저장 공간을 확인해주세요. 결제는 시작하지 않았습니다.');
   stage='CAPABILITIES';const caps=await api('/capabilities');if(!caps.enabled)throw Error('자리 등록 자리 결제 설정을 준비 중입니다. 입력과 사진은 유지됩니다.');
   pending={owner:who,requestId:crypto.randomUUID(),fingerprint,seatId:item.id};saveSeatPayment(pending);
-  if(caps.product==='SEAT_MONTH_SINGLE'){if(!window.confirm('\uCD94\uBAA8 \uC790\uB9AC 1\uAC1C\uC6D4 \uC774\uC6A9\uAD8C 2,900\uC6D0\uC785\uB2C8\uB2E4. \uC790\uB3D9\uACB0\uC81C\uB294 \uC5C6\uC2B5\uB2C8\uB2E4. \uC2E0\uADDC \uC790\uB9AC\uC758 \uC0AC\uC9C4\u00B7\uC774\uB984\u00B7\uB098\uC774\uB294 \uACF5\uAC1C\uB418\uBA70 \uAE30\uC874 \uBE44\uACF5\uAC1C \uAE30\uB85D\uC740 \uBCF4\uC874\uD569\uB2C8\uB2E4. \uACB0\uC81C\uCC3D\uC73C\uB85C \uACC4\uC18D\uD560\uAE4C\uC694?'))throw Error('\uC785\uB825\uC740 \uC720\uC9C0\uB418\uBA70 \uACB0\uC81C\uB97C \uC2DC\uC791\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.');}
+  if(caps.product==='SEAT_MONTH_SINGLE'&&!await confirmSeatCheckout())throw Object.assign(Error('\uC785\uB825\uC740 \uC720\uC9C0\uB418\uBA70 \uACB0\uC81C\uB97C \uC2DC\uC791\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.'),{code:'PAY_PROCESS_CANCELED'});
   const buildForm=()=>{const f=new FormData();if(caps.product==='SEAT_MONTH_SINGLE')f.set('publicPhotoAcknowledged','true');f.set('requestId',pending.requestId);for(const[k,v]of Object.entries(input))f.set(k,v);if(photoBlob)f.set('photo',photoBlob,'photo.png');return f;};
   let photoBlob=null;
   if(item.photo){if(!item.photo.startsWith('data:image/png;base64,'))throw Error('PNG 미리보기를 준비해주세요.');photoBlob=new Blob([Uint8Array.from(atob(item.photo.slice(22)),c=>c.charCodeAt(0))],{type:'image/png'});if(photoBlob.size>2*1024*1024)throw Error('PNG 미리보기는 2MB 이하로 준비해주세요.');}
@@ -63,6 +64,8 @@ export async function startSeatRenewal(client,item){
  if(busy)throw Error('같은 자리 결제 결과를 확인 중입니다.');busy=true;
  try{
   const owner=client.sub;if(!owner)throw Error('로그인 후 이용해주세요.');
+  // 2026-12-22 PG 심사 대비: 연장 결제도 결제창 전에 상품·금액·연장 후 종료·자동결제 없음·환불 기준을 보여주고 동의를 받음
+  if(!await confirmSeatCheckout({renew:true,endsAt:new Date(item.accessEndsAt).getTime()}))throw Error('결제를 시작하지 않았습니다. 기존 이용기간은 유지됩니다.');
   const fingerprint='RENEW#'+item.memorialId;
   let p=pendingSeatPayment(sessionStorage,owner);if(p&&p.fingerprint!==fingerprint)p=null;
   const api=async(path,body)=>{const r=await client.api('/api/seat-payments'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});if(client.sub!==owner)throw Error('계정이 변경됐습니다.');return r.json();};
@@ -89,6 +92,7 @@ export async function resumePendingSeatPayment(client){
    return{state:o.state,seatId:o.seatId};
   }
   if(o.state==='CREATED'&&res.clientKey){
+   if(!await confirmSeatCheckout({renew:o.action==='RENEW'}))throw Error(o.action==='RENEW'?'결제를 시작하지 않았습니다. 기존 이용기간은 유지됩니다.':'입력은 유지되며 결제를 시작하지 않았습니다.');
    validateSeatCheckout(res);
    saveSeatPayment({owner:who,requestId:o.id,orderId:o.id,seatId:o.seatId});
    const Toss=await sdk();

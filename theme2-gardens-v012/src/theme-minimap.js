@@ -1,5 +1,5 @@
 // 테마 미니맵 (2026-12-21, 2026-12-22 고급판): 오른쪽 아래 둥근 지도(내가 가운데, 위 = 북쪽 -z)와 누르면 크게 펼치는 지도.
-// 금빛 메달 = 별빛 추모관 문(번호), 파란 점 = 명소, 아이콘 = 체험 지점, 흰 화살표 = 나(밝은 부채꼴 = 보는 쪽). 둥근 지도 밖 추모관은 테두리 안쪽에 방향만 표시.
+// 금빛 메달 = 기억의 정원 구역 표지(번호 없음), 파란 점 = 명소, 아이콘 = 체험 지점, 흰 화살표 = 나(밝은 부채꼴 = 보는 쪽). 둥근 지도 밖 구역은 테두리 안쪽에 방향만 표시.
 // aerial 을 주면 장면을 위에서 한 번 내려다 찍어 지도 바탕으로 씀(보이고 3.5초 · 20초 뒤, 펼칠 때 1분 지났으면 다시). 없거나 실패하면 짙은 남색 바탕.
 // createThemeMinimap({ bounds:{x0,x1,z0,z1}, title, halls:[{k,ko,door:[x,z,ry]}], spots:[{id,label,x,z}], extras:[{icon,label,x,z}], onGo(item),
 //   isOn, getMe, aerial:{ T, renderer, scene: () => scene, top, before(), after(), hide() } }) → { el, update(px, pz, yaw), show(on), dispose() }   (yaw 0 = -z 를 봄)
@@ -43,7 +43,7 @@ body:has(#slZoomControl) .psw-mini{bottom:134px}
 .psw-map-box{padding:12px 12px 10px;gap:8px}.psw-map-h h3{font-size:18px}.psw-map-f{font-size:10.5px}.psw-map-f em{margin-left:0}body:has(#slZoomControl) .psw-mini{bottom:234px}}`;
 
 function gold(g, x0, y0, x1, y1) { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, '#fff0bd'); gr.addColorStop(0.42, '#dcae52'); gr.addColorStop(0.58, '#a8782a'); gr.addColorStop(1, '#f1d48a'); return gr; }
-// 별빛 추모관 메달: 금 테 · 남색 속 · 금 별 (번호는 안 씀: 4 = 死 금기, hot = 손가락을 올린 것)
+// 기억의 정원 메달: 금 테 · 남색 속 · 금 별 (번호는 안 씀: 4 = 死 금기, hot = 손가락을 올린 것)
 function medal(g, x, y, r, hot = false) {
   g.save(); g.shadowColor = hot ? 'rgba(255,214,120,.95)' : 'rgba(0,0,0,.55)'; g.shadowBlur = hot ? r * 1.8 : r * 0.5;
   g.fillStyle = gold(g, x - r, y - r, x + r, y + r); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore();
@@ -74,23 +74,38 @@ function blit(g, img, sx, sy, sw, sh, dx, dy, dw, dh) {
   if (c > a && d > b) g.drawImage(img, a, b, c - a, d - b, dx + (a - sx) * kx, dy + (b - sy) * ky, (c - a) * kx, (d - b) * ky);
 }
 // 위에서 내려다본 장면 한 장: 직교 카메라 · 안개 끔 · 하늘 바탕 뺌 → 반정밀 렌더 타깃 → 톤매핑 · sRGB 를 따로 한 번 더 그려 맞춤 → 어두운 밤 테마는 밝기를 올림
+// (2026-12-22 실사급) 큰 화면은 긴 변 2048px · 깊이 텍스처로 높이 지도(직교라 깊이가 선형) → 해 그림자 · 주변 가림 · 약한 선명하게 · 대비/채도 조금 = 위성 사진 느낌
 function snapAerial(A, b) {
   const { T, renderer: R } = A, S = typeof A.scene === 'function' ? A.scene() : A.scene, top = A.top ?? 160; if (!S) throw new Error('no scene');
   const big = Math.min(innerWidth, innerHeight) > 760 && !(navigator.deviceMemory <= 4); // 폰은 작게 · 다중 표본 없이 (GPU 메모리)
-  const w = b.x1 - b.x0, h = b.z1 - b.z0, k = Math.min(8, (big ? 1024 : 768) / Math.max(w, h)), W = Math.max(64, Math.round(w * k)), H = Math.max(64, Math.round(h * k));
+  const w = b.x1 - b.x0, h = b.z1 - b.z0, k = big ? Math.min(10, 2048 / Math.max(w, h)) : Math.min(8, 768 / Math.max(w, h)), W = Math.max(64, Math.round(w * k)), H = Math.max(64, Math.round(h * k));
   const fl = R.extensions.has('EXT_color_buffer_float') || R.extensions.has('EXT_color_buffer_half_float');
-  const rt = new T.WebGLRenderTarget(W, H, { type: fl ? T.HalfFloatType : T.UnsignedByteType, samples: big ? 4 : 0 }), out = new T.WebGLRenderTarget(W, H);
+  const rt = new T.WebGLRenderTarget(W, H, { type: fl ? T.HalfFloatType : T.UnsignedByteType, samples: big && Math.max(W, H) <= 1024 ? 4 : 0 }), out = new T.WebGLRenderTarget(W, H); // 2048 은 다중 표본 끔 (GPU 메모리)
+  rt.depthTexture = new T.DepthTexture(W, H);
   const cam = new T.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.5, top + 80);
   cam.position.set((b.x0 + b.x1) / 2, top, (b.z0 + b.z1) / 2); cam.up.set(0, 0, -1); cam.lookAt(cam.position.x, 0, cam.position.z); cam.updateMatrixWorld();
+  let sunL = null; S.traverseVisible((o) => { if (o.isDirectionalLight && o.intensity > (sunL?.intensity ?? 0)) sunL = o; });
+  const sun = new T.Vector3(0.5, 0.7071, 0.5); // 해가 없으면 남동쪽 위 45도
+  if (sunL) { const d = sunL.getWorldPosition(new T.Vector3()).sub(sunL.target.getWorldPosition(new T.Vector3())); if (d.y > 0.08 * d.length()) sun.copy(d).normalize(); }
   const mat = new T.ShaderMaterial({
-    uniforms: { t: { value: rt.texture }, ex: { value: R.toneMappingExposure || 1 }, tm: { value: R.toneMapping === T.NoToneMapping ? 0 : 1 } }, depthTest: false, depthWrite: false,
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `uniform sampler2D t; uniform float ex, tm; varying vec2 vUv;
+    uniforms: { t: { value: rt.texture }, dt: { value: rt.depthTexture }, ex: { value: R.toneMappingExposure || 1 }, tm: { value: R.toneMapping === T.NoToneMapping ? 0 : 1 }, px: { value: new T.Vector2(1 / W, 1 / H) }, mpu: { value: new T.Vector2(w, h) }, sun: { value: sun }, zr: { value: new T.Vector3(cam.near, cam.far, top) } }, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = vec2(uv.x, 1.0 - uv.y); gl_Position = vec4(position.xy, 0.0, 1.0); }', // 위아래를 여기서 뒤집어 읽은 줄이 바로 캔버스 순서
+    fragmentShader: `uniform sampler2D t, dt; uniform float ex, tm; uniform vec2 px, mpu; uniform vec3 sun, zr; varying vec2 vUv;
 vec3 fitA(vec3 v) { vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
+float hg(vec2 q) { return zr.z - zr.x - texture2DLodEXT(dt, q, 0.0).r * (zr.y - zr.x); } // 높이(m) = 카메라 높이 - 거리 (LOD 0: 반복문 안 기울기 경고 없음)
 void main() {
   vec4 s = texture2D(t, vUv); vec3 c = s.rgb; float a = step(0.004, s.a); // 아무것도 안 그린 곳만 투명 (곱하기 그림자가 a 를 줄여도 불투명)
+  if (a < 0.5) { gl_FragColor = vec4(0.0); return; }
+  float h0 = hg(vUv), oc = 0.0, ao = 0.0;
+  vec3 bl = (texture2D(t, vUv + vec2(px.x, 0.0)).rgb + texture2D(t, vUv - vec2(px.x, 0.0)).rgb + texture2D(t, vUv + vec2(0.0, px.y)).rgb + texture2D(t, vUv - vec2(0.0, px.y)).rgb) * 0.25;
+  c = max(c + 0.35 * (c - bl), 0.0); // 약한 선명하게
+  vec2 sd = normalize(sun.xz + 1e-5), du = vec2(sd.x / mpu.x, -sd.y / mpu.y); float te = sun.y / max(length(sun.xz), 0.05); // 해 쪽 1m 의 uv (화면 오른쪽 = +x, 위 = -z) · 고도 기울기
+  for (int i = 1; i <= 32; i++) { float m = float(i) * 1.25; vec2 q = vUv + du * m; if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) break; oc = max(oc, smoothstep(0.05, 0.6, hg(q) - h0 - m * te) * (1.0 - m / 120.0)); } // 해 그림자 (40m 까지)
+  for (int i = 0; i < 10; i++) { vec2 r = vec2(cos(float(i) * 0.6283), sin(float(i) * 0.6283)) / mpu; ao += clamp((hg(vUv + r * 1.5) - h0) / 1.5, 0.0, 1.0) + 0.6 * clamp((hg(vUv + r * 4.0) - h0) / 4.0, 0.0, 1.0); } // 주변 가림
+  c *= mix(1.0, 0.58, oc) * (1.0 - 0.28 * clamp(ao / 12.0, 0.0, 1.0));
   if (tm > 0.5) { c *= ex / 0.6; c = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * c; c = fitA(c); c = mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * c; }
   c = clamp(c, 0.0, 1.0); c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+  c = clamp((mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.08) - 0.5) * 1.05 + 0.5, 0.0, 1.0); // 위성 사진처럼 채도 · 대비 조금
   gl_FragColor = vec4(c, a);
 }` });
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat), qs = new T.Scene(); quad.frustumCulled = false; qs.add(quad);
@@ -113,9 +128,9 @@ void main() {
   for (let i = 0; i < px.length; i += 36) if (px[i + 3] > 128) { sum += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]; n++; }
   const gain = n ? Math.max(1, Math.min(2.6, (0.42 * 255) / Math.max(6, sum / n))) : 1, lut = new Uint8ClampedArray(256);
   for (let i = 0; i < 256; i++) lut[i] = 255 * (1 - (1 - i / 255) ** gain);
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), img = g.createImageData(W, H), d = img.data;
-  for (let y = 0; y < H; y++) { const s = (H - 1 - y) * W * 4, o = y * W * 4; for (let x = 0; x < W * 4; x += 4) { d[o + x] = lut[px[s + x]]; d[o + x + 1] = lut[px[s + x + 1]]; d[o + x + 2] = lut[px[s + x + 2]]; d[o + x + 3] = px[s + x + 3]; } } // GL 은 아래 줄부터 → 뒤집음
-  g.putImageData(img, 0, 0);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  if (gain > 1) for (let i = 0; i < px.length; i += 4) { px[i] = lut[px[i]]; px[i + 1] = lut[px[i + 1]]; px[i + 2] = lut[px[i + 2]]; } // 밤 테마만 (2048 에서 한 바퀴 50ms 쯤)
+  g.putImageData(new ImageData(new Uint8ClampedArray(px.buffer), W, H), 0, 0);
   return { c: cv, k, gain, ox: b.x0, oz: b.z0 };
 }
 
@@ -131,13 +146,13 @@ export function createThemeMinimap({ bounds = null, title = '지도', halls = []
   const ov = document.createElement('div'); ov.className = 'psw-map'; ov.hidden = true; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `${title} 지도`);
   ov.innerHTML = `<div class="psw-map-box"><div class="psw-map-h"><div><p class="psw-map-k">STARLIGHT MAP</p><h3>${esc(title)}</h3></div><button type="button" class="psw-map-x" aria-label="지도 닫기">✕</button></div>
 <div class="psw-map-cw"><canvas aria-label="${esc(title)} 지도: 표시를 누르면 그 앞으로 순간이동"></canvas><div class="psw-map-tip" hidden></div></div>
-${halls.length ? `<div class="psw-map-l" aria-label="별빛 추모관 바로 가기">${halls.map((h) => `<button type="button" data-k="${h.k}"><b>✦</b>${esc(h.ko)}</button>`).join('')}</div>` : ''}
-<div class="psw-map-f"><span><i class="m-h"></i>별빛 추모관</span><span><i class="m-s"></i>명소</span>${extras.length ? '<span><i class="m-e">✦</i>체험</span>' : ''}<span><i class="m-me"></i>나</span><em>표시를 누르면 그 앞으로 순간이동해요</em></div></div>`;
+${halls.length ? `<div class="psw-map-l" aria-label="기억의 정원 바로 가기">${halls.map((h) => `<button type="button" data-k="${h.k}"><b>✦</b>${esc(h.ko)}</button>`).join('')}</div>` : ''}
+<div class="psw-map-f"><span><i class="m-h"></i>기억의 정원</span><span><i class="m-s"></i>명소</span>${extras.length ? '<span><i class="m-e">✦</i>체험</span>' : ''}<span><i class="m-me"></i>나</span><em>표시를 누르면 그 앞으로 순간이동해요</em></div></div>`;
   document.body.append(el, ov);
   const mcv = el.querySelector('canvas'), bcv = ov.querySelector('canvas'), tip = ov.querySelector('.psw-map-tip'), box = ov.querySelector('.psw-map-box');
   let me = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, yaw: 0 }, drawn = { x: 1e9, z: 0, yaw: 0, t: 0 }, bigT = 0, hot = [], hov = null, air = null, airAt = 0, airBusy = false, airTries = 0, pend = 0, again = true;
   const later = (ms, maxAge) => { clearTimeout(pend); pend = setTimeout(() => { pend = 0; ensureAir(maxAge); }, ms); };
-  const fit = (cv, w, h) => { const d = dpr(), W = Math.round(w * d), H = Math.round(h * d); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return g; };
+  const fit = (cv, w, h) => { const d = dpr(), W = Math.round(w * d), H = Math.round(h * d); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingQuality = 'high'; return g; }; // 큰 항공 사진을 줄일 때 계단 없게
   function bezel(g, c, R) { // 금 테 두 줄 사이 남색 띠 · 눈금 · N E S W
     g.lineWidth = 11; g.strokeStyle = 'rgba(16,22,44,.97)'; g.beginPath(); g.arc(c, c, R + 5.5, 0, 7); g.stroke();
     g.strokeStyle = gold(g, c - R, c - R, c + R, c + R); g.lineWidth = 2; g.beginPath(); g.arc(c, c, R + 0.6, 0, 7); g.stroke(); g.lineWidth = 2.4; g.beginPath(); g.arc(c, c, R + 10.2, 0, 7); g.stroke();
@@ -210,7 +225,7 @@ ${halls.length ? `<div class="psw-map-l" aria-label="별빛 추모관 바로 가
   const near = (x, y, touch) => { let best = null, bd = 1e9; for (const h of hot) { const d = Math.hypot(h.x - x, h.y - y); if (d < h.r * (touch ? 1.6 : 1.15) && d < bd) { bd = d; best = h; } } return best; };
   function tipAt(h) {
     if (!h) { tip.hidden = true; return; }
-    const it = h.item; tip.innerHTML = it.type === 'hall' ? `<b>${esc(it.ko)} 별빛 추모관</b><small>1,440칸 · 누르면 금빛 문 앞으로</small>` : it.type === 'extra' ? `<b>${esc(`${it.icon || ''} ${clean(it.label)}`.trim())}</b><small>체험 지점 · 누르면 그 앞으로</small>` : `<b>${esc(clean(it.label))}</b><small>누르면 그 앞으로</small>`;
+    const it = h.item; tip.innerHTML = it.type === 'hall' ? `<b>${esc(it.ko)} 기억의 정원</b><small>등불 정원 · 누르면 그 앞으로</small>` : it.type === 'extra' ? `<b>${esc(`${it.icon || ''} ${clean(it.label)}`.trim())}</b><small>체험 지점 · 누르면 그 앞으로</small>` : `<b>${esc(clean(it.label))}</b><small>누르면 그 앞으로</small>`;
     tip.style.left = `${h.x}px`; tip.style.top = `${h.y}px`; tip.hidden = false;
   }
   function ensureAir(maxAge) {

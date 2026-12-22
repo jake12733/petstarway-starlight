@@ -25,7 +25,7 @@ function merge(T, parts) {
 }
 
 const TXT = {
-  bell: ['🔔 종을 울렸어요. 인도 사원에서는 들어가며 종을 쳐서 마음을 깨우고 왔다는 것을 알려요.', '🔔 You rang the bell. At Indian temples, people ring the bell on entering to awaken the mind and announce their arrival.'],
+  bell: ['🔔 종을 울렸어요. 힌두 사원에서는 들어가며 종을 쳐서 마음을 깨우고 왔다는 것을 알려요.', '🔔 You rang the bell. At Hindu temples, people ring the bell on entering to awaken the mind and announce their arrival.'],
   diya: ['🪔 우리 아이를 위해 디야를 밝혔어요 ({n}/108). 작은 불빛이 길을 비춰 준다고 믿어요.', '🪔 You lit a diya for your companion ({n}/108). The small flame is believed to light the way.'],
   full: ['🪔 108개 자리가 모두 밝혀져 있어요. 오늘도 불빛을 지켜 줘서 고마워요.', '🪔 All 108 places are lit. Thank you for keeping the light today.'],
   aarti: ['🪔 지금은 아르티 시간이에요 (매시 정각부터 5분). 등불 쟁반이 둥글게 돌며 빛을 올려요.', '🪔 It is aarti time now (5 minutes from every full hour). The lamp plate circles to offer light.'],

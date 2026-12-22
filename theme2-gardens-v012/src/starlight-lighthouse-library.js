@@ -12,16 +12,16 @@ import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { makeBedKit } from './flowerbed-kit.js'; // 2026-12-14 화단 실사화 공통 키트
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
-import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261222i18n1';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261222i18n1';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261222hq1';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261222hq1';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261222i18n1';
-import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261222hq1'; // 테마7 싱가포르 명소 정원 (2026-12-13)
-import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222i18n1'; // 테마8 인도 명소 정원 (2026-12-13)
-import { mountGardenHalls } from './garden-halls.js?v=20261222mh6';
-import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mh6';
-import { createThemeMinimap } from './theme-minimap.js?v=20261222i18n1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
+import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261222int13';
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261222int19';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261222int19';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261222int19';
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261222int19';
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261222int19'; // 테마7 싱가포르 명소 정원 (2026-12-13)
+import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222int19'; // 테마8 인도 명소 정원 (2026-12-13)
+import { mountGardenHalls } from './garden-halls.js?v=20261222mf2';
+import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222mf2';
+import { createThemeMinimap } from './theme-minimap.js?v=20261222mf1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
 import { createLighthouseExperiences, LH_EXP_MAP, lhExpBlocked } from './lighthouse-exp.js?v=20261222s1'; // (2026-12-22) 등대 섬 체험 3곳: 등대 점등 · 바람 전화 · 모래에 이름 쓰기 (U8A1)
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
@@ -476,7 +476,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   const patchHole = (m) => {
     if (!m || m.userData.lhHole || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) return;
     m.userData.lhHole = true;
-    const prev = m.onBeforeCompile;
+    const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey !== T.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null; // 앞서 붙인 셰이더(나무 · 바위 결 등)는 프로그램 키를 따로 (2026-12-22)
     m.onBeforeCompile = (sh, r) => {
       prev?.call(m, sh, r);
       Object.assign(sh.uniforms, holeU);
@@ -499,7 +499,7 @@ if (uHoleOn > 0.5) {
   if (ign < cut * 0.86) discard;
 }`);
     };
-    m.customProgramCacheKey = () => 'lhHole3';
+    m.customProgramCacheKey = () => 'lhHole3' + (prevKey ? '|' + prevKey() : '');
     m.needsUpdate = true;
   };
   const holeTmp = new T.Vector3(), holeRes = new T.Vector2();
@@ -531,7 +531,7 @@ if (uHoleOn > 0.5) {
   const lhLang = () => { try { return Math.max(0, ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'].indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko')); } catch (e) { return 0; } };
   function lxDone() { // 체험 하나를 마치면 가장 가까운 추모관 문 안내 (번호는 보여 주지 않음)
     let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.LH) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
-    if (best && bd < 140) setTimeout(() => notify(lhLang() ? `✨ The ${best.en} Starlight Memorial Hall is nearby. Give your companion a place there.` : `✨ 가까운 곳에 ${best.ko} 별빛 추모관 금빛 문이 있어요. 아이 자리를 마련해 보세요.`), 2600);
+    if (best && bd < 140) setTimeout(() => notify(lhLang() ? `✨ The ${best.en} Starlight Memorial Hall is nearby. Give your companion a place there.` : `🏮 가까운 곳에 ${best.ko} 기억의 정원이 있어요. 아이 자리를 마련해 보세요.`), 2600);
   }
   // 선착순 채널 (2026-12-21): 지금 테마의 자리 접두로 서버 채널에 들어감 (1,000명 단위). 서버 경로가 없으면 offline → 표시 안 함. 자리 번호·판매는 채널과 상관없음.
   {
@@ -541,7 +541,7 @@ if (uHoleOn > 0.5) {
     if (innerWidth < 760) Object.assign(badge.style, { top: '58px', right: '12px' }); // 폰: 사업자 정보 · 마이페이지 버튼 아래
     document.body.append(badge);
     let curP = null;
-    const show = (s) => { if (s.prefix !== curP) return; badge.style.display = s.offline ? 'none' : 'block'; badge.textContent = `채널 ${s.channel}` + (s.size != null ? ` · ${Number(s.size).toLocaleString()}/${Number(s.capacity).toLocaleString()}명` : ''); };
+    const show = (s) => { if (s.prefix !== curP) return; badge.style.display = s.offline ? 'none' : 'block'; badge.textContent = `${['채널', 'Channel', 'チャンネル', '频道', '頻道', 'Canal', 'Canal', 'Kanal', 'Kênh'][lhLang()]} ${s.channel}` + (s.size != null ? ` · ${Number(s.size).toLocaleString()}/${Number(s.capacity).toLocaleString()}명` : ''); };
     setInterval(() => {
       const th = inOn ? 8 : sgOn ? 7 : japanOn ? 6 : chinaOn ? 5 : usaOn ? 4 : palaceOn ? 3 : active ? 2 : 1, p = PFX[th];
       if (p === curP) return;
@@ -572,13 +572,18 @@ if (uHoleOn > 0.5) {
     mesh.matrix.copy(o.matrixWorld).multiply(new T.Matrix4().makeTranslation(c.x, bb.max.y + 0.008, c.z));
     mesh.renderOrder = 4; mesh.name = 'TextSign:' + ko;
     const draw = () => {
-      const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
-      const text = trX(ko); let fs = Math.round(cv.height * 0.72);
-      do { g.font = '800 ' + fs + 'px ' + SIGN_FONT; fs -= 4; } while (g.measureText(text).width > cv.width * 0.94 && fs > 18);
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.lineWidth = Math.max(4, fs * 0.09); g.strokeStyle = 'rgba(40,24,12,.85)'; g.strokeText(text, cv.width / 2, cv.height / 2 + fs * 0.04);
-      const gr = g.createLinearGradient(0, 0, 0, cv.height); gr.addColorStop(0, '#fff1c8'); gr.addColorStop(0.55, color); gr.addColorStop(1, '#b8873f');
-      g.fillStyle = gr; g.fillText(text, cv.width / 2, cv.height / 2 + fs * 0.04);
+      // (2026-12-22 태현님 요청 '테마마다 표지판을 그 테마만의 분위기로 고급스럽게') 등대 서고 = 신고전 건물: 마호가니 판 + 금 테 2줄 + 네 귀 금 마름모 + 금박 세리프 글자(새김 그림자)
+      const g = cv.getContext('2d'), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H);
+      const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#3d2619'); bg.addColorStop(0.5, '#26160e'); bg.addColorStop(1, '#170d08'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      const gold = g.createLinearGradient(0, 0, 0, H); gold.addColorStop(0, '#f8e3a0'); gold.addColorStop(0.5, '#c9973e'); gold.addColorStop(1, '#f0cf78');
+      const b = Math.max(6, H * 0.05), i2 = b * 2.6; g.strokeStyle = gold; g.lineWidth = b; g.strokeRect(b / 2 + 2, b / 2 + 2, W - b - 4, H - b - 4); g.lineWidth = Math.max(2, b * 0.3); g.strokeRect(i2, i2, W - i2 * 2, H - i2 * 2);
+      g.fillStyle = gold; for (const [x, y] of [[i2, i2], [W - i2, i2], [i2, H - i2], [W - i2, H - i2]]) { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-b * 0.9, -b * 0.9, b * 1.8, b * 1.8); g.restore(); }
+      const text = trX(ko), fam = 'Georgia,"Noto Serif KR","Nanum Myeongjo","Noto Serif JP","Noto Serif SC",' + SIGN_FONT; let fs = Math.round(H * 0.6);
+      do { g.font = '700 ' + fs + 'px ' + fam; fs -= 4; } while (g.measureText(text).width > W * 0.8 && fs > 18);
+      fs += 4; g.textAlign = 'center'; g.textBaseline = 'middle'; const ty = H / 2 + fs * 0.04;
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(text, W / 2 + 3, ty + 4);
+      const gr = g.createLinearGradient(0, ty - fs / 2, 0, ty + fs / 2); gr.addColorStop(0, '#fff1c8'); gr.addColorStop(0.55, color); gr.addColorStop(1, '#b8873f');
+      g.fillStyle = gr; g.fillText(text, W / 2, ty);
       tex.needsUpdate = true;
     };
     onLangRedraw(draw);
@@ -676,7 +681,7 @@ if (uHoleOn > 0.5) {
   }
   function blocked(x, z, y, forCam = false) {
     if (GH?.inHall) return GH.MH.blocked(x, z, y, forCam);
-    if (!forCam && y > -30 && GH?.MH.outBlocked(x, z)) return true; // 금빛 대문 기둥
+    if (!forCam && y > -30 && GH?.MH.outBlocked(x, z)) return true; // 기억의 정원 등불 묶음 · 표지 등
     if (y < -30) return roomBlocked(x, z);
     if (!forCam && (collHit(x, z, y) || npcHit(x, z, y))) return true;
     const r = Math.hypot(x, z);
@@ -812,7 +817,7 @@ if (uHoleOn > 0.5) {
     scene.fog = new T.Fog(0xf0ae9c, 140, 560);
     try {
       if (!document.getElementById('lhHallCss')) { const cs = document.createElement('style'); cs.id = 'lhHallCss'; cs.textContent = 'body.lh-theme2-on #guideQuickHalls{display:none!important}body:not(.lh-t2-here) #guideQuickHallsLH{display:none!important}'; document.head.append(cs); }
-      GH = mountGardenHalls({ T, scene, canvas: cv, notify, prefix: 'LH', palette: 'lighthouse', place: '등대 별빛 서고', sub: '등대 둘레 언덕 · 바닷가 사이사이 금빛 대문 7곳 안 실내 추모관에서 아이가 머물 자리를 골라 주세요.', extra: ' · 등대 서가 1,000칸은 기존 \'자리 등록\'에서 골라요.', deskId: 'lhHallDesk', quickId: 'guideQuickHallsLH', exitPush: 2.4, jump: (tp) => {
+      GH = mountGardenHalls({ T, scene, canvas: cv, notify, prefix: 'LH', palette: 'lighthouse', place: '등대 별빛 서고', sub: '등대 둘레 언덕 · 바닷가 곳곳 기억의 정원 7곳의 등불 가운데 아이가 머물 자리를 골라 주세요.', extra: ' · 등대 서가 1,000칸은 기존 \'자리 등록\'에서 골라요.', deskId: 'lhHallDesk', quickId: 'guideQuickHallsLH', exitPush: 2.4, jump: (tp) => {
         if (!tp) return; if (sitting) standUp();
         player.x = tp.x; player.z = tp.z; player.y = tp.y ?? surfaceAt(tp.x, tp.z, 1); camInit = false;
         setLook(tp.yaw || 0, tp.pitch || 0); visitor?.restoreState?.({ heading: (tp.yaw || 0) + Math.PI, phase: 0 }, player);
@@ -829,7 +834,7 @@ if (uHoleOn > 0.5) {
         { id: 'ferris', label: '대관람차', x: FERRIS_C.x, z: FERRIS_C.z },
       ];
       createThemeMinimap({ title: '등대 별빛 서고', halls: MEMORIAL_HALLS.LH, spots, extras: LH_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[lhLang()] || e.label[1], x: e.x, z: e.z, ry: e.ry })), aerial: { T, renderer, scene: () => scene, hide: () => [beamPivot] }, isOn: () => active && !inside && !ride && !GH?.inHall && !GH?.deskOpen && !pick2.open, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }), onGo: (it) => {
-        if (it.type === 'hall') { const [bx, bz, ry] = it.door; for (const d of [4.5, 6, 3.5]) { const x = bx + Math.sin(ry) * d, z = bz + Math.cos(ry) * d; if (free(x, z) || d === 3.5) { go(x, z, ry); break; } } notify(`✨ ${it.ko} 별빛 추모관 금빛 문 앞이에요. 문으로 걸어 들어가세요.`); return; }
+        if (it.type === 'hall') { const [bx, bz, ry] = it.door; for (const d of [4.5, 6, 3.5]) { const x = bx + Math.sin(ry) * d, z = bz + Math.cos(ry) * d; if (free(x, z) || d === 3.5) { go(x, z, ry); break; } } notify(`🏮 ${it.ko} 기억의 정원이에요. 등불을 누르면 아이 자리를 볼 수 있어요.`); return; }
         if (it.id === 'gate') { go(SPAWN.x, SPAWN.z, 0); return; }
         if (it.type === 'extra') { const ry = it.ry ?? 0; for (const d of [3, 5, 7, 9, 1.5]) { const x = it.x + Math.sin(ry) * d, z = it.z + Math.cos(ry) * d; if (free(x, z) || d === 1.5) { go(x, z, ry); break; } } notify(lhLang() ? `✨ ${it.label}: tap it to take part.` : `✨ ${it.label} 앞이에요. 눌러서 함께해 보세요.`); return; }
         const b = B(it.id); if (b) { const o = b.d / 2 + 3; go(b.x + Math.sin(b.rotY) * o, b.z + Math.cos(b.rotY) * o, b.rotY); return; }
@@ -1040,8 +1045,21 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       const paverTex = tex(pavers(1), 2, 2);
       const floorTex = tex(radialFloor(), 1, 1);
       floorTex.wrapS = floorTex.wrapT = T.ClampToEdgeWrapping;
+      // 2026-12-22 그래픽 고급화: 다면체 나무 · 바위가 한 색이라 밋밋하던 것 → 월드 좌표 잡음으로 잎 덩어리 · 바위 결 색 + 요철(법선). UV 없는 메시도 되고 텍스처 0장
+      const natureShade = (m, rock) => {
+        if (m.userData.nat) return; m.userData.nat = true; m.flatShading = false; m.roughness = rock ? 0.92 : 0.82;
+        m.customProgramCacheKey = () => 'lh-nat-' + (rock ? 1 : 0);
+        m.onBeforeCompile = (s) => {
+          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNatP;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 np = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nnp = instanceMatrix * np;\n#endif\nvNatP = (modelMatrix * np).xyz; }');
+          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNatP;\nfloat nH(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\nfloat nN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(nH(i), nH(i + vec3(1.0, 0.0, 0.0)), f.x), mix(nH(i + vec3(0.0, 1.0, 0.0)), nH(i + vec3(1.0, 1.0, 0.0)), f.x), f.y), mix(mix(nH(i + vec3(0.0, 0.0, 1.0)), nH(i + vec3(1.0, 0.0, 1.0)), f.x), mix(nH(i + vec3(0.0, 1.0, 1.0)), nH(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }\nfloat nF(vec3 p){ return 0.5 * nN(p) + 0.25 * nN(p * 2.03) + 0.125 * nN(p * 4.11) + 0.0625 * nN(p * 8.17); }')
+            .replace('#include <color_fragment>', '#include <color_fragment>\nfloat natH = nF(vNatP * ' + (rock ? '1.7' : '2.6') + ');\n' + (rock ? 'diffuseColor.rgb *= mix(0.7, 1.15, natH) * mix(vec3(1.0), vec3(1.07, 1.0, 0.9), nN(vNatP * 0.35));' : 'diffuseColor.rgb *= mix(0.8, 1.12, natH) * mix(vec3(0.92, 1.0, 0.86), vec3(1.06, 1.03, 0.9), nN(vNatP * 0.4));'));
+          if (rock) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(natH), hy = dFdy(natH); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1); normal = normalize(abs(det) * normal - sign(det) * (hx * r1 + hy * r2) * 1.2); }');
+        };
+        m.needsUpdate = true;
+      };
       const fixMat = (m) => {
         if (!m) return m;
+        if (m.name === 'TreeGreen' || m.name === 'Rock') natureShade(m, m.name === 'Rock');
         if (m.name === 'Pavers') { m.map = paverTex; m.color.set(0xffffff); m.roughness = 0.9; m.needsUpdate = true; }
         if (m.name === 'AtriumFloor') { m.map = floorTex; m.color.set(0xffffff); m.needsUpdate = true; }
         if (m.name === 'NicheGlow') { m.color.set(0xffd2a0); m.emissive.set(0xffa860); m.emissiveIntensity = 0.62; m.needsUpdate = true; }
@@ -1076,6 +1094,67 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
           for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, lm); groups.get(key).push({ geometry: o.geometry, material: o.material, matrixWorld: new T.Matrix4().multiplyMatrices(o.matrixWorld, lm) }); }
         } else groups.get(key).push(o);
       });
+      // 2026-12-22 그래픽 고급화: 가로수 잎 = 다면체 공(80면) → 잎 무늬 판 56장 + 잎 무늬 속 공. 판 법선은 공 바깥 방향이라 둥글게 빛을 받고,
+      // 그림자도 잎 모양(알파 테스트). 나무 덩어리 1개 삼각형 80 → 292, 텍스처 512x256 한 장 공유(밉맵 포함 약 0.7MB)
+      const leafTex = (() => {
+        const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const x = cv.getContext('2d');
+        let sd = 5531; const rf = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+        const cols = ['#4b6e30', '#567b35', '#64893b', '#729842', '#82a74b', '#93b656', '#a6c463'];
+        const leaf = (px, py, ang, L, w, col) => {
+          x.save(); x.translate(px, py); x.rotate(ang); x.fillStyle = col;
+          x.beginPath(); x.moveTo(-L / 2, 0); x.quadraticCurveTo(0, -w, L / 2, 0); x.quadraticCurveTo(0, w, -L / 2, 0); x.fill();
+          x.strokeStyle = 'rgba(30,46,20,0.42)'; x.lineWidth = 1; x.stroke();
+          x.strokeStyle = 'rgba(228,242,190,0.3)'; x.beginPath(); x.moveTo(-L / 2 + 2, 0); x.lineTo(L / 2 - 2, 0); x.stroke(); x.restore();
+        };
+        // 왼쪽 절반(u 0~0.47): 잎 판 한 장 = 둥근 잎 뭉치, 바깥은 투명
+        const cx0 = 120, cy0 = 128, RR = 104;
+        for (let i = 0; i < 190; i++) {
+          const r = RR * Math.sqrt(rf()) * 0.95, a = rf() * Math.PI * 2;
+          leaf(cx0 + Math.cos(a) * r, cy0 + Math.sin(a) * r, a + (rf() - 0.5) * 1.3, 15 + rf() * 13, 5.5 + rf() * 4, cols[Math.min(cols.length - 1, ((r / RR) * 2.6 + rf() * 4) | 0)]);
+        }
+        // 오른쪽 절반(u 0.53~1): 속 공 = 빈틈 없는 잎 무늬(조금 어둡게)
+        x.fillStyle = '#3f5f2d'; x.fillRect(256, 0, 256, 256);
+        for (let i = 0; i < 420; i++) leaf(262 + rf() * 244, 6 + rf() * 244, rf() * Math.PI * 2, 14 + rf() * 12, 5 + rf() * 4, cols[(rf() * 5) | 0]);
+        const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+      })();
+      const leafCanopy = (src) => {
+        src.computeBoundingBox(); const bb = src.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2, cz = (bb.min.z + bb.max.z) / 2, R = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z) / 2;
+        let sd = 9127; const rf = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+        const P = [], N = [], U = [], I = [], core = new T.IcosahedronGeometry(R * 0.66, 2), cp = core.attributes.position;
+        for (let i = 0; i < cp.count; i += 3) { // 속 공: 둥근 법선 + 삼각형마다 평면 UV(잎 크기 고르게, 늘어짐 없음)
+          const q = [0, 1, 2].map((j) => [cp.getX(i + j), cp.getY(i + j), cp.getZ(i + j)]), fn = [0, 1, 2].map((d) => Math.abs(q[0][d] + q[1][d] + q[2][d]));
+          const ax0 = fn[0] >= fn[1] && fn[0] >= fn[2] ? [2, 1] : fn[1] >= fn[2] ? [0, 2] : [0, 1], su = Math.min(...q.map((p) => p[ax0[0]])), sv = Math.min(...q.map((p) => p[ax0[1]])), o = rf() * 0.12;
+          for (const p of q) { const l = Math.hypot(p[0], p[1], p[2]) || 1; P.push(cx + p[0], cy + p[1], cz + p[2]); N.push(p[0] / l, p[1] / l, p[2] / l); U.push(0.54 + o + (p[ax0[0]] - su) / R * 0.6, 0.02 + o + (p[ax0[1]] - sv) / R * 1.2); I.push(I.length); }
+        }
+        core.dispose();
+        const v = new T.Vector3(), nr = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), ax = new T.Vector3(), bx = new T.Vector3(), n = 56;
+        for (let k = 0; k < n; k++) {
+          const yy = 1 - 2 * (k + 0.5) / n, rr = Math.sqrt(1 - yy * yy), ph = k * 2.39996 + rf() * 0.5; // 고르게 퍼진 방향(황금각)
+          v.set(Math.cos(ph) * rr, yy, Math.sin(ph) * rr);
+          const c = v.clone().multiplyScalar(R * (0.66 + rf() * 0.1)), h = R * (0.36 + rf() * 0.1);
+          nr.set(rf() - 0.5, rf() - 0.5, rf() - 0.5).multiplyScalar(0.9).add(v).normalize(); // 바깥을 보되 제멋대로 기울인 판
+          a.set(0, 1, 0); if (Math.abs(nr.y) > 0.95) a.set(1, 0, 0); a.cross(nr).normalize(); b.copy(nr).cross(a).normalize();
+          const rot = rf() * Math.PI * 2, ca = Math.cos(rot), sa = Math.sin(rot); ax.copy(a).multiplyScalar(ca).addScaledVector(b, sa); bx.copy(b).multiplyScalar(ca).addScaledVector(a, -sa);
+          const base = P.length / 3;
+          for (const [du, dv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+            const px = c.x + (ax.x * du + bx.x * dv) * h, py = c.y + (ax.y * du + bx.y * dv) * h, pz = c.z + (ax.z * du + bx.z * dv) * h, l = Math.hypot(px, py, pz) || 1;
+            P.push(cx + px, cy + py, cz + pz); N.push(px / l, py / l, pz / l); U.push((du + 1) * 0.235, (dv + 1) * 0.5);
+          }
+          I.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeBoundingSphere(); return g;
+      };
+      let leafMatC = null;
+      const leafMat = () => {
+        if (leafMatC) return leafMatC;
+        const m = leafMatC = new T.MeshStandardMaterial({ name: 'TreeLeafCards', map: leafTex, emissive: 0x24331a, emissiveMap: leafTex, emissiveIntensity: 0.5, roughness: 0.86, metalness: 0, alphaTest: 0.42, side: T.DoubleSide });
+        m.onBeforeCompile = (sh) => { // 나무마다 살짝 다른 잎 색 + 판 뒷면도 바깥 법선(어두워지지 않게)
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLeafT;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nvLeafT = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);\n#else\nvLeafT = 0.5;\n#endif');
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLeafT;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(vec3(0.88, 0.96, 0.82), vec3(1.1, 1.05, 0.86), vLeafT);').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal *= faceDirection;\n#endif');
+        };
+        m.customProgramCacheKey = () => 'lh-leaf';
+        return m;
+      };
       const out = new T.Group();
       out.name = 'Theme2LighthouseModel';
       let inst = 0, draws = 0;
@@ -1088,7 +1167,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
           m.castShadow = m.receiveShadow = true;
           out.add(m);
         } else {
-          const im = new T.InstancedMesh(first.geometry, first.material, list.length);
+          const leafy = first.material?.name === 'TreeGreen' && list.length > 20; // 가로수 잎 덩어리 (2026-12-22)
+          const im = new T.InstancedMesh(leafy ? leafCanopy(first.geometry) : first.geometry, leafy ? leafMat() : first.material, list.length);
           list.forEach((o, i) => im.setMatrixAt(i, o.matrixWorld));
           im.instanceMatrix.needsUpdate = true;
           im.computeBoundingSphere();
@@ -1485,8 +1565,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     selectMesh.matrixWorldNeedsUpdate = true;
     selectMesh.visible = true;
     const label = `서가 ${String(s.level + 1).padStart(2, '0')} · ${s.n + 1}번 칸`;
+    const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); // 이름·번호·사진 주소를 HTML 로 넣기 전에 거름
     card.innerHTML = s.occupied
-      ? `<div class="lh-row">${s.photo ? `<img src="${s.photo}" alt="">` : ''}<div><strong>${s.mine ? '🐾 ' : ''}${s.name}</strong><small>${label} · ${s.id}</small><br><small>${s.mine ? '내 아이 자리예요' : '예시로 등록된 자리예요'}</small></div></div><div class="lh-actions"><button type="button" data-act="close">닫기</button></div>`
+      ? `<div class="lh-row">${s.photo ? `<img src="${esc(s.photo)}" alt="">` : ''}<div><strong>${s.mine ? '🐾 ' : ''}${esc(s.name)}</strong><small>${label} · ${esc(s.id)}</small><br><small>${s.mine ? '내 아이 자리예요' : '예시로 등록된 자리예요'}</small></div></div><div class="lh-actions"><button type="button" data-act="close">닫기</button></div>`
       : `<div class="lh-row"><div><strong>빈자리 · ${label}</strong><small>등대 별빛 서고 · ${s.id}</small><br><small>노을 바다가 보이는 서가 자리예요</small></div></div><div class="lh-actions"><button type="button" data-act="close">닫기</button><button type="button" class="lh-primary" data-act="reg">이 자리 등록하기</button></div>`;
     card.classList.add('is-on');
   }
@@ -1716,14 +1797,14 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   function openPalaceDesk(seat) {
     const go = () => (seat && palaceDesk.openSeat ? palaceDesk.openSeat(seat) : palaceDesk.open());
     if (palaceDesk) return go();
-    import('./theme3-desk.js?v=20261222mh6').then((m) => { palaceDesk = palaceDesk || m.createPalaceDesk({ palace: getPalace(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme3] desk', e); guide(); });
+    import('./theme3-desk.js?v=20261222mf2').then((m) => { palaceDesk = palaceDesk || m.createPalaceDesk({ palace: getPalace(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme3] desk', e); guide(); });
   }
   if (/[?&]debug=1/.test(location.search)) window.__lhPalace =() => ({ palace, desk: openPalaceDesk, shop: () => openWorkshop() });
   // ---------- (2026-12-12 대표 제안 3-2) 테마3 '아이 보러 가기' · 공유 링크 · 로그인 후 이어서 결제 ----------
   // 내 별빛 궁궐 자리 목록: 서버(로그인) + 이 기기 테스트 결제 기록
   async function myPalaceSeats() {
     const out = new Map(), api = window.petstarwaySeats;
-    try { const m = await import('./theme4-desk.js?v=20261222mh6'); for (const r of m.readUsaSeats()) if (/^T3-H/.test(r.seat)) out.set(r.seat, r.name || r.pet || ''); } catch (e) {}
+    try { const m = await import('./theme4-desk.js?v=20261222mf2'); for (const r of m.readUsaSeats()) if (/^T3-H/.test(r.seat)) out.set(r.seat, r.name || r.pet || ''); } catch (e) {}
     if (api?.signedIn?.() && api.mine) { try { for (const r of (await api.mine()) || []) { const id = r?.seatId || r?.id || ''; if (/^T3-H/.test(id)) out.set(id, r?.name || r?.petName || out.get(id) || ''); } } catch (e) {} }
     return [...out].map(([id, name]) => ({ id, name }));
   }
@@ -1795,15 +1876,15 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && usaDesk.openSeat ? usaDesk.openSeat(seat) : usaDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (usaDesk) return go();
-    import('./theme4-desk.js?v=20261222mh6').then((m) => { usaDesk = usaDesk || m.createUsaDesk({ usa: usaProxy, notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme4] desk', e); guide(); });
+    import('./theme4-desk.js?v=20261222mf2').then((m) => { usaDesk = usaDesk || m.createUsaDesk({ usa: usaProxy, notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme4] desk', e); guide(); });
   }
   if (LIVE_HOST && /[?&]t4pay=/.test(location.search)) { const u = new URL(location.href); for (const k of ['t4pay', 'paymentKey', 'orderId', 'amount', 'paymentType', 'code', 'message']) u.searchParams.delete(k); history.replaceState(null, '', u.toString()); }
   else if (/[?&]t4pay=/.test(location.search)) {
     // 2026-12-15: 휴대폰 결제창에서 취소하고 돌아와도 테마1 입구가 아니라 그 자리 앞 + 안내데스크(그 자리 선택)로 돌려보냄
     let pendSeat = ''; try { pendSeat = JSON.parse(sessionStorage.getItem('petstarway.t4.testpay') || 'null')?.seat || ''; } catch {}
-    import('./theme8-desk.js?v=20261222mh6').then((m8) => m8.finishIndiaPay(notify), () => undefined).then((s8) => {
+    import('./theme8-desk.js?v=20261222mf2').then((m8) => m8.finishIndiaPay(notify), () => undefined).then((s8) => {
       if (s8 !== undefined) { if (s8) backToSeatTheme(s8); else if (/^IN-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); return; } // 테마8 자리 (2026-12-13)
-      return import('./theme4-desk.js?v=20261222mh6').then((m) => { const seat = m.finishUsaPay(notify); if (seat) backToSeatTheme(seat); else if (/^(T3|PT|CN|JP|SG|IN)-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); });
+      return import('./theme4-desk.js?v=20261222mf2').then((m) => { const seat = m.finishUsaPay(notify); if (seat) backToSeatTheme(seat); else if (/^(T3|PT|CN|JP|SG|IN)-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); });
     }).catch(() => {});
   }
   // 휴대폰 결제창에서 돌아오면 페이지가 새로 열려 테마1 입구에서 시작함 → 결제한 자리의 테마로 다시 데려가서 그 자리 앞에 세움
@@ -1835,7 +1916,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && chinaDesk.openSeat ? chinaDesk.openSeat(seat) : chinaDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (chinaDesk) return go();
-    import('./theme5-desk.js?v=20261222mh6').then((m) => { chinaDesk = chinaDesk || m.createChinaDesk({ china: getChina(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme5] desk', e); guide(); });
+    import('./theme5-desk.js?v=20261222mf2').then((m) => { chinaDesk = chinaDesk || m.createChinaDesk({ china: getChina(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme5] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마5 안내데스크 · 추억 공방 열기)
   if (/[?&]debug=1/.test(location.search)) window.__lhChina =() => ({ china, desk: openChinaDesk, shop: () => openWorkshop() });
@@ -1855,7 +1936,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && japanDesk.openSeat ? japanDesk.openSeat(seat) : japanDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (japanDesk) return go();
-    import('./theme6-desk.js?v=20261222mh6').then((m) => { japanDesk = japanDesk || m.createJapanDesk({ japan: getJapan(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme6] desk', e); guide(); });
+    import('./theme6-desk.js?v=20261222mf2').then((m) => { japanDesk = japanDesk || m.createJapanDesk({ japan: getJapan(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme6] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마6 안내데스크 · 추억 공방 열기)
   if (/[?&]debug=1/.test(location.search)) window.__lhJapan =() => ({ japan, desk: openJapanDesk, shop: () => openWorkshop() });
@@ -1875,7 +1956,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && sgDesk.openSeat ? sgDesk.openSeat(seat) : sgDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (sgDesk) return go();
-    import('./theme7-desk.js?v=20261222mh6').then((m) => { sgDesk = sgDesk || m.createSingaporeDesk({ garden: getSg(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme7] desk', e); guide(); });
+    import('./theme7-desk.js?v=20261222mf2').then((m) => { sgDesk = sgDesk || m.createSingaporeDesk({ garden: getSg(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme7] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마7 안내데스크 · 추억 공방 열기) · 본섭 배포 전 제거
   if (/[?&]debug=1/.test(location.search)) window.__lhSingapore =() => ({ sg, desk: openSgDesk, shop: () => openWorkshop() });
@@ -1895,7 +1976,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const go = () => (seat && inDesk.openSeat ? inDesk.openSeat(seat) : inDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (inDesk) return go();
-    import('./theme8-desk.js?v=20261222mh6').then((m) => { inDesk = inDesk || m.createIndiaDesk({ garden: getIn(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme8] desk', e); guide(); });
+    import('./theme8-desk.js?v=20261222mf2').then((m) => { inDesk = inDesk || m.createIndiaDesk({ garden: getIn(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme8] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마8 안내데스크 · 추억 공방 열기) · 본섭 배포 전 제거
   if (/[?&]debug=1/.test(location.search)) window.__lhIndia =() => ({ ind, desk: openInDesk, shop: () => openWorkshop() });
@@ -2268,18 +2349,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       if (!inOn || inSunsetHill()) { rideIn(); tpWait(() => inOn && !evBusy, () => setTimeout(run, 200), 70000); } else run();
     }
   }
-  // 텔레포트 목록은 테마당 4곳만 보여줌 (2026-12-09 태현님 요청)
-  const TP_PICK = {
-    t1: ['t1-entry', 't1-desk', 't1-shop', 't1-g1'],
-    t2: ['t2-entry', 't2-library', 't2-desk', 't2-shop'],
-    // (2026-12-12 대표 제안 3-2) 테마3은 별빛전 2층 · 3층도 바로 갈 수 있게
-    t3: ['t3-gate', 't3-desk', 't3-shop', 't3-ossuary', 't3-ossuary2', 't3-ossuary3'],
-    u4: ['u4-entry', 'u4-hall', 'u4-bay', 'u4-phall'],
-    c5: ['c5-entry', 'c5-desk', 'c5-shop', 'c5-ossuary'],
-    j6: ['j6-entry', 'j6-desk', 'j6-shop', 'j6-ossuary'],
-    s7: ['s7-entry', 's7-desk', 's7-shop', 's7-ossuary'],
-    i8: ['i8-entry', 'i8-desk', 'i8-shop', 'i8-ossuary'],
-  };
+  // 장소 이동 목록: 테마마다 있는 건물 · 장소를 모두 넘김 (2026-12-22 태현님 요청, 예전 '테마당 4곳만'(12-09) 대신). 창은 지금 테마만 펼쳐 보여 줌(starlight-addons.js)
+  // 이름에 숫자 4가 든 곳(정원 04 · 펜타곤 봉안당 4관)은 목록에서만 뺌: 보이는 글에 4 금기(12-22 대표 승인), 옆 장소에서 걸어서 감
   window.__slTeleport = {
     groups: () => {
       const hill = inSunsetHill(), pal = palaceOn && !hill, us = usaOn && !hill, cn = chinaOn && !hill, jp = japanOn && !hill, sgp = sgOn && !hill, inp = inOn && !hill;
@@ -2293,7 +2364,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         ...(T7_ON ? [{ key: 's7', title: '🌴 테마7 · 싱가포르 명소 정원', here: sgp, spots: SINGAPORE_SPOTS.map((s) => ({ id: 's7-' + s.id, label: s.label })) }] : []),
         ...(T8_ON ? [{ key: 'i8', title: '🪔 테마8 · 인도 명소 정원', here: inp, spots: INDIA_SPOTS.map((s) => ({ id: 'i8-' + s.id, label: s.label })) }] : []),
         { key: 't4', title: '🌅 노을 언덕', here: hill, spots: [{ id: 't4-hill', label: '🌅 노을 언덕 열기' }] },
-      ].map((g) => ({ ...g, spots: (TP_PICK[g.key] ? TP_PICK[g.key].map((id) => g.spots.find((s) => s.id === id)).filter(Boolean) : g.spots).map(({ id, label }) => ({ id, label, chip: false })) }));
+      ].map((g) => ({ ...g, spots: g.spots.filter((s) => !/4/.test(s.label)).map(({ id, label, chip }) => ({ id, label, chip: !!chip })) }));
     },
     go: tpGo,
   };

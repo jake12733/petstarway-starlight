@@ -802,6 +802,8 @@ export function mountStarlightThemeCustomizer({ triggerBtn, notify, visitor = nu
   const geminiKeyInput = dialog.querySelector('#slGeminiKeyInput');
   const geminiKeySaveBtn = dialog.querySelector('#slGeminiKeySaveBtn');
   const geminiKeyClearBtn = dialog.querySelector('#slGeminiKeyClearBtn');
+  // 본섭(petstarway.com)에서는 손님에게 Gemini API 키를 받지 않음(회사 정책: 브라우저 키 거부 · 내부 기술 이름 노출 방지) → 키 입력 칸을 숨기고, 예전에 저장된 키도 지움. 미리보기 · 로컬은 그대로
+  if (/(^|\.)petstarway\.com$/.test(location.hostname)) { dialog.querySelector('#slGeminiKeyDetails')?.setAttribute('hidden', ''); try { localStorage.removeItem(GEMINI_KEY_STORAGE); } catch {} }
   const geminiKeySummary = dialog.querySelector('#slGeminiKeySummary');
 
   // ===== 모달 상단 실제 3D 캐릭터 회전 뷰포트 초기화 =====

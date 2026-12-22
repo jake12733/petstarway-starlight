@@ -11,19 +11,19 @@
  */
 
 import { josaOnly } from './ko-josa.js?v=20261212k3';
-import { mountStarlightSocial } from './starlight-social.js?v=20261215bh1506';
+import { mountStarlightSocial } from './starlight-social.js?v=20261222enl1';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261215bh1506';
-import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261222cp1';
+import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261222hd1';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261222lp1';
 // 화면에 넣는 저장값·이름은 HTML로 해석되지 않게 바꿔 넣는다 (CodeQL js/xss).
 const escH = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261215bh1506';
+import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261222gq2';
 import { shText } from './starlight-sunset-i18n.js?v=20261215bh1506';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261215bh1506';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { SOMANG_PROFILE } from './starlight-pet-albums.js';
-import { tx as trX } from './starlight-extra-i18n.js?v=20261222i18n1';
+import { tx as trX } from './starlight-extra-i18n.js?v=20261222int13';
 import { getThemeBgm, THEME_BGM_TRACKS, themeBgmTitle } from './theme-bgm.js?v=20261213bgm1';
 
 const STORAGE_KEY = 'petstarway_starlight_addons_v1';
@@ -1804,27 +1804,36 @@ export function mountStarlightAddons({
   // ===== '🌀 텔레포트': 테마별 주요 장소로 바로 이동 (2026-12-08 태현님 요청) =====
   // 실제 이동은 starlight-lighthouse-library.js 의 window.__slTeleport (다른 테마면 그 테마로 옮긴 뒤 이동)
   // (2026-12-12 대표 제안 3-2) '텔레포트' → '장소 이동'
+  // (2026-12-22 태현님 요청) 테마마다 있는 건물을 모두 바로 갈 수 있게: 지금 테마를 맨 위에 펼치고, 다른 테마는 제목 줄만(누르면 그 테마만 펼침). 장소 수가 숫자 4를 품으면 수는 숨김(4 금기)
   const teleportBtn = makeDockBtn('slTeleportBtn', '🌀 장소 이동');
   dockGrid.insertBefore(teleportBtn, mySeatsBtn.nextSibling);
   {
     const st = document.createElement('style');
     st.textContent = `
-    #slTeleport{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,94vw);max-height:82vh;overflow:auto;z-index:80;display:none;
-      background:linear-gradient(180deg,rgba(38,32,64,.97),rgba(26,24,48,.97));color:#f6ecff;border:1px solid rgba(255,214,170,.22);border-radius:20px;padding:18px;box-shadow:0 18px 50px rgba(20,10,40,.5);font-family:inherit}
+    #slTeleport{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,94vw);max-height:84vh;overflow:auto;overscroll-behavior:contain;z-index:80;display:none;
+      background:linear-gradient(180deg,rgba(38,32,64,.97),rgba(26,24,48,.97));color:#f6ecff;border:1px solid rgba(255,214,170,.22);border-radius:20px;padding:0 16px 8px;box-shadow:0 18px 50px rgba(20,10,40,.5);font-family:inherit}
     #slTeleport.is-on{display:block}
-    #slTeleport .tp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+    #slTeleport .tp-head{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;margin:0 -16px;padding:16px 16px 6px;background:rgb(38,32,64)}
     #slTeleport h2{margin:0;font-size:19px}
-    #slTeleport .tp-sub{margin:0 0 6px;font-size:12.5px;color:#d9c9ee}
-    #slTeleport h3{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font-size:13.5px;color:#ffd9a8}
-    #slTeleport .tp-here{font-size:11px;font-weight:700;color:#2b1a10;background:#f2bf72;border-radius:999px;padding:2px 8px}
+    #slTeleport .tp-sub{margin:0 0 8px;font-size:12.5px;color:#d9c9ee}
+    #slTeleport .tp-sec{border-top:1px solid rgba(255,255,255,.08)}
+    #slTeleport .tp-h{display:flex;align-items:center;gap:8px;width:100%;padding:11px 6px;background:none;color:#ffd9a8;font-size:14px;font-weight:700;text-align:left}
+    #slTeleport .tp-h::after{content:'';flex:none;width:7px;height:7px;margin:0 4px 3px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}
+    #slTeleport .tp-sec.is-open .tp-h::after{transform:rotate(-135deg);margin:3px 4px 0}
+    #slTeleport .tp-h:hover,#slTeleport .tp-h:focus-visible{background:rgba(255,255,255,.06);outline:none}
+    #slTeleport .tp-t{flex:1;min-width:0}
+    #slTeleport .tp-here{flex:none;font-size:11px;font-weight:700;color:#2b1a10;background:#f2bf72;border-radius:999px;padding:2px 8px}
+    #slTeleport .tp-n{flex:none;font-size:11.5px;font-weight:600;color:#d9c9ee;background:rgba(255,255,255,.1);border-radius:999px;padding:2px 8px}
+    #slTeleport .tp-list{display:none;padding:2px 0 12px}
+    #slTeleport .tp-sec.is-open .tp-list{display:block}
     #slTeleport button{font:inherit;cursor:pointer;border:0;border-radius:12px}
     #slTeleport .tp-close{background:rgba(255,255,255,.12);color:#fff;padding:6px 12px;font-size:12.5px}
-    #slTeleport .tp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-    #slTeleport .tp-grid.is-chips{grid-template-columns:repeat(5,minmax(0,1fr))}
-    #slTeleport .tp-spot{text-align:left;padding:10px 11px;font-size:13px;background:rgba(255,255,255,.07);color:#f6ecff;border:1px solid rgba(255,255,255,.1)}
-    #slTeleport .tp-spot.is-chip{text-align:center;padding:8px 4px;font-size:12px}
+    #slTeleport .tp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:7px}
+    #slTeleport .tp-grid.is-chips{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:7px}
+    #slTeleport .tp-spot{display:flex;align-items:center;min-height:44px;text-align:left;padding:9px 11px;font-size:13px;line-height:1.3;background:rgba(255,255,255,.07);color:#f6ecff;border:1px solid rgba(255,255,255,.1)}
+    #slTeleport .tp-spot.is-chip{justify-content:center;min-height:38px;text-align:center;padding:8px 4px;font-size:12px}
     #slTeleport .tp-spot:hover,#slTeleport .tp-spot:focus-visible{background:rgba(242,191,114,.2);border-color:rgba(242,191,114,.55);outline:none}
-    @media (max-width:420px){#slTeleport .tp-grid.is-chips{grid-template-columns:repeat(4,minmax(0,1fr))}}`;
+    @media (max-width:420px){#slTeleport{padding:0 12px 6px}#slTeleport .tp-head{margin:0 -12px;padding:14px 12px 6px}#slTeleport .tp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}`;
     document.head.appendChild(st);
   }
   const teleportPanel = document.createElement('div');
@@ -1834,23 +1843,30 @@ export function mountStarlightAddons({
   document.body.appendChild(teleportPanel);
   const tpEsc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const closeTeleport = () => teleportPanel.classList.remove('is-on');
+  let tpOpen = ''; // 펼친 테마 (창을 열 때마다 지금 테마)
+  const tpSync = () => { for (const sec of teleportPanel.querySelectorAll('.tp-sec')) { const on = sec.dataset.key === tpOpen; sec.classList.toggle('is-open', on); sec.querySelector('.tp-h').setAttribute('aria-expanded', String(on)); } };
   function openTeleport() {
-    const groups = window.__slTeleport?.groups?.() || [];
+    const all = window.__slTeleport?.groups?.() || [], here = all.find((g) => g.here) || all[0];
+    const groups = here ? [here, ...all.filter((g) => g !== here)] : all; // 지금 테마를 맨 위로
+    tpOpen = here ? here.key : '';
+    const btn = (s) => `<button type="button" class="tp-spot${s.chip ? ' is-chip' : ''}" data-tp="${tpEsc(s.id)}">${tpEsc(s.chip ? s.label.replace(/^\S+\s/, '') : s.label)}</button>`;
     const body = groups.length ? groups.map((g) => {
       const big = g.spots.filter((s) => !s.chip), chips = g.spots.filter((s) => s.chip);
-      const btn = (s) => `<button type="button" class="tp-spot${s.chip ? ' is-chip' : ''}" data-tp="${tpEsc(s.id)}">${tpEsc(s.chip ? s.label.replace(/^\S+\s/, '') : s.label)}</button>`;
-      return `<h3>${tpEsc(g.title)}${g.here ? '<span class="tp-here">지금 여기</span>' : ''}</h3>`
+      return `<section class="tp-sec" data-key="${tpEsc(g.key)}"><button type="button" class="tp-h" data-tp-open="${tpEsc(g.key)}"><span class="tp-t">${tpEsc(g.title)}</span>${g.here ? '<span class="tp-here">지금 여기</span>' : ''}${/4/.test(g.spots.length) ? '' : '<span class="tp-n">' + g.spots.length + '</span>'}</button><div class="tp-list">`
         + (big.length ? `<div class="tp-grid">${big.map(btn).join('')}</div>` : '')
-        + (chips.length ? `<div class="tp-grid is-chips" style="margin-top:7px">${chips.map(btn).join('')}</div>` : '');
+        + (chips.length ? `<div class="tp-grid is-chips">${chips.map(btn).join('')}</div>` : '') + '</div></section>';
     }).join('') : '<p class="tp-sub">장소 이동을 준비하고 있어요. 잠시 후 다시 눌러 주세요.</p>';
     teleportPanel.innerHTML = `<div class="tp-head"><h2>🌀 장소 이동</h2><button type="button" class="tp-close" data-tp-close="1">닫기</button></div>
       <p class="tp-sub">가고 싶은 곳을 누르면 바로 순간이동해요. 다른 층이면 그 층으로 먼저 옮겨 드려요.</p>${body}`;
+    tpSync();
     closeSeats();
     teleportPanel.classList.add('is-on');
+    teleportPanel.scrollTop = 0;
   }
   teleportPanel.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tpClose) return closeTeleport();
+    if (b.dataset.tpOpen) { tpOpen = tpOpen === b.dataset.tpOpen ? '' : b.dataset.tpOpen; tpSync(); if (tpOpen) teleportPanel.scrollTop = b.parentElement.offsetTop - teleportPanel.querySelector('.tp-head').offsetHeight; return; } // 펼친 테마 제목을 맨 위(제목 줄 아래)로
     if (b.dataset.tp) { closeTeleport(); window.__slTeleport?.go?.(b.dataset.tp); }
   });
   teleportBtn.addEventListener('click', (e) => { e.stopPropagation(); if (teleportPanel.classList.contains('is-on')) closeTeleport(); else openTeleport(); });
@@ -2885,6 +2901,7 @@ export function mountStarlightAddons({
         waitingDialog.close();
         social.teleportToGardenIndex(pet.gardenIndex, pet.name);
       });
+      if (!hasLocalDbBackend()) card.querySelector('[data-act="ceremony"]').style.display = 'none'; // 본섭: 공동 추모 서버 없음
       card.querySelector('[data-act="ceremony"]').addEventListener('click', async () => {
         waitingDialog.close();
         await social.startGroupCeremony(pet);
@@ -3141,6 +3158,10 @@ export function mountStarlightAddons({
   }
 
   function renderFamilyDialog() {
+// 가족 초대 링크 · 가족 계정 연결은 로컬 DB 모드에서만 동작(본섭 서버에 없음) · 가족 이메일 수집은 개인정보처리방침에도 없음 → 그 밖에서는 '가족 공동 관리' 탭과 소개 문장을 숨김
+if (!dbFamilyMode && activeFamilyTab === 'family') activeFamilyTab = 'dday';
+familyDialog.querySelector('[data-ftab="family"]').hidden = !dbFamilyMode;
+familyDialog.querySelector('#slFamilySub').hidden = !dbFamilyMode;
     familyDialog.querySelectorAll('[data-ftab]').forEach((b) => {
       b.classList.toggle('is-selected', b.dataset.ftab === activeFamilyTab);
     });
@@ -3901,9 +3922,9 @@ syncNote.hidden = !dbFamilyMode;
   }
 
   shareBtn.addEventListener('click', () => {
-    const defaultPet = registeredPets[0]?.name || state.sharePetName || '우리 아이';
+    const defaultPet = registeredPets[0]?.name || (state.sharePetName === '우리 아이' ? '' : state.sharePetName) || ''; // 기본 이름이면 비움: 다른 언어에서 한국어가 칸에 남지 않게(카드에는 번역돼 그려짐)
     shareDialog.querySelector('#slSharePet').value = defaultPet;
-    shareDialog.querySelector('#slShareQuote').value = state.shareQuote;
+    shareDialog.querySelector('#slShareQuote').value = state.shareQuote === '별빛 숲에서 오늘도 너를 기억해' ? '' : state.shareQuote; // 기본 문구면 비움: 안내 글이 같은 문장을 번역해 보여 줌
     capturedGardenImg = captureCurrentSceneImage();
     drawShareCard();
     document.fonts?.ready?.then(() => { if (shareDialog.open) drawShareCard(); });
@@ -4094,6 +4115,8 @@ syncNote.hidden = !dbFamilyMode;
     pushLiveToast,
     renderPresence,
     getCurrentUserName: () => dbUser?.displayName || '별빛 보호자',
+    tx: trX,
+    hasLocalDb: hasLocalDbBackend(),
   });
 
   // ===== 중앙 벚꽃나무 좌·우 3D 나무판자 게시판 & 이번 달 반려동물 기일 추모 보드 =====
