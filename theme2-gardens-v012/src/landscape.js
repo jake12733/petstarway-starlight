@@ -13,7 +13,7 @@ export function plantingPlan(layout){const c=layout.config,centers=[];let n=0;co
   const addLocal=(x,z,size,kind='hydrangea')=>{const p=toWorld(g,x,z);add(p.x,p.z,size);centers.at(-1).kind=kind;centers.at(-1).garden=g.index;};
   for(let i=0;i<12;i++){const t=(i+.13+.25*Math.sin(i*4.17))/12,a=-layout.totalArc/2+layout.totalArc*t,r=6.26+.07*Math.sin(i*3.7);addLocal(Math.sin(a)*r,Math.cos(a)*r,.58+.16*(.5+.5*Math.sin(i*5.3)));}
   // Inner wall joints are the only non-walking pockets; keep entrance and every camera approach clear.
-  for(let i=0;i<4;i++){const a=(g.walls[i].end+g.walls[i+1].start)/2,r=4.05;addLocal(Math.sin(a)*r,Math.cos(a)*r,.43+.02*(i%2));for(const da of[-.08,.095])addLocal(Math.sin(a+da)*4.18,Math.cos(a+da)*4.18,.27+(i%2)*.025,'shrub');}
+  for(let i=0;i<4;i++){const a=(g.walls[i].end+g.walls[i+1].start)/2,r=4.05;addLocal(Math.sin(a)*r,Math.cos(a)*r,.43+.02*(i%2));} // 2026-12-22 태현님: 화단 수를 줄이고 고르게. 벽 이음마다 수국 화단 하나만(옆 잎 덤불은 뺌)
   for(const side of[-1,1]){addLocal(side*3.85,-3.55,.86);addLocal(side*4.35,-3.0,.59);addLocal(side*4.4,-3.72,.40,'shrub');}
  }
  for(let i=0;i<31;i++){const a=i/31*Math.PI*2;if(Math.abs(Math.sin(a))<.20&&Math.cos(a)>.2)continue;add(Math.sin(a)*7.1,Math.cos(a)*7.1,.60+(i%3)*.08);}
