@@ -12,14 +12,14 @@ import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { makeBedKit } from './flowerbed-kit.js'; // 2026-12-14 화단 실사화 공통 키트
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
-import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261223isl1';
+import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261223isl2';
 import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261222nomf';
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261222nomf';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261222nomf';
 import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261222nomf';
 import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261222nomf'; // 테마7 싱가포르 명소 정원 (2026-12-13)
 import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222nomf'; // 테마8 인도 명소 정원 (2026-12-13)
-import { LHX, ISLES, isleName, isleSeatId, SEAT_RE, seatIsle, onBridge, isleAt, isleWalk, nearDoor, isleFront, hideRock, cutRope, buildIsles } from './lhx.js?v=20261223isl1'; // 1만 칸 B안: 작은 등대섬 9곳 (2026-12-23)
+import { LHX, ISLES, TOWER_RE, isleName, isleSeatId, SEAT_RE, seatIsle, onBridge, isleAt, isleWalk, isleLocal, isleWorld, isleMatrix, isleFront, hideRock, cutRope, buildIsles } from './lhx.js?v=20261223isl2'; // 1만 칸 B안: 등대섬 9곳, 섬마다 본섬과 같은 등대 (2026-12-23)
 import { mountGardenHalls } from './garden-halls.js?v=20261222ic2';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261222nomf'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
@@ -463,6 +463,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   installExtraI18n(); // 언어를 바꾸면 2층·엘리베이터·결제 등 나중에 추가된 화면 글자도 함께 번역
   let built = false;
   let active = false;
+  let towerLights = [], isleTowers = [], isleBeams = []; // 등대섬: 본섬 등대 안 불빛(지금 보는 섬으로 옮김) · 섬 등대 9개 · 섬 회전 불빛
   let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, seaU = null, bedKitT2 = null, seaMat = null, modelReady = false, sunShadow = null;
   let prevShadow = null, shadowFrame = 0;
   let ferris = null; // 대관람차 (천천히 회전, 곤돌라는 늘 똑바로)
@@ -598,6 +599,7 @@ if (uHoleOn > 0.5) {
   function surfaceAt(x, z, curY) {
     if (GH?.inHall) return GH.MH.floorY;
     if (curY < -30) return ROOM_Y;
+    const IL = isleLocal(x, z); if (IL) { x = IL.lx; z = IL.lz; } // 등대섬: 본섬 등대와 같은 받침 · 발코니 · 계단 식을 섬 좌표로
     const r = Math.hypot(x, z);
     let best = r < R_BOTTOM + 1.9 ? (r < radiusAt(BASE_Y) - 0.1 ? BASE_Y + 0.05 : 0.7) : 0.03;
     if (r >= R_BOTTOM + 1.9 && r < R_BOTTOM + 1.9 + 0.42 * 3) best = 0.7 - 0.175 * (1 + Math.floor((r - R_BOTTOM - 1.9) / 0.42)); // 받침 둘레 계단 3단 (Blender PlinthSteps)
@@ -615,7 +617,7 @@ if (uHoleOn > 0.5) {
       if (fy !== null && fy <= curY + 0.8 && fy > best) best = fy;
     }
     best = Math.max(best, landingY(x, z, curY));
-    if (r > 13.2) { const h = hmAt(x, z); if (h > best && h <= curY + 0.5) best = h; } // 정자 바닥·계단 위
+    if (r > 13.2 && (!IL || r < 19.3)) { const h = hmAt(x, z); if (h > best && h <= curY + 0.5) best = h; } // 정자 바닥·계단 위 (등대섬: 받침 계단 · 광장 · 경계석 높이도 본섬 높이 지도 그대로)
     return best;
   }
   // 유리 진열장 8개 중심 (방 중심 기준 x, z) — Blender s33_workshop.py VITS와 같음
@@ -684,8 +686,11 @@ if (uHoleOn > 0.5) {
     if (GH?.inHall) return GH.MH.blocked(x, z, y, forCam);
     if (!forCam && y > -30 && GH?.MH.outBlocked(x, z)) return true; // 기억의 정원 등불 묶음 · 표지 등
     if (y < -30) return roomBlocked(x, z);
-    const bw = y > -30 && isleWalk(x, z); // 등대섬 다리 · 섬 땅 (lhx.js): 해안 밧줄 충돌 칸도 다리 폭만큼 열림
-    if (!forCam && ((!bw && collHit(x, z, y)) || npcHit(x, z, y))) return true;
+    const bw = isleWalk(x, z); // 등대섬 다리 · 섬 땅 (lhx.js): 해안 밧줄 충돌 칸도 다리 폭만큼 열림
+    if (!forCam && npcHit(x, z, y)) return true;
+    const IL = isleLocal(x, z); // 등대섬 위: 섬 가장자리 · 입구 문 기둥만 따로 막고, 나머지는 본섬 등대와 같은 식(충돌 지도 포함)을 섬 좌표로
+    if (IL) { if (!forCam && !bw) return true; x = IL.lx; z = IL.lz; }
+    if (!forCam && (IL ? Math.hypot(x, z) < R_BOTTOM + 3.3 : !bw) && collHit(x, z, y)) return true;
     const r = Math.hypot(x, z);
     if (r > 40.73 && !bw && !(forCam && Math.hypot(player.x, player.z) > 40)) return true; // 섬 압축(v35) 후 가장자리 (다리 · 등대섬 위에서는 카메라가 바다 위로 나갈 수 있음)
     const tn = angN(x, z);
@@ -699,6 +704,7 @@ if (uHoleOn > 0.5) {
       if (fy !== null && fy - y > 0.6 && fy - y < 2.3) return true;
     }
     if (y < BASE_Y + 0.6 && r < 2.6) return true;
+    if (IL) return false; // 건물 · 석판 · 체험 기둥은 본섬에만
     for (const b of BUILDINGS) {
       const dx = x - b.x, dz = z - b.z, c = Math.cos(b.rotY), s = Math.sin(b.rotY);
       if (Math.abs(dx * c - dz * s) < b.w / 2 + 0.2 && Math.abs(dx * s + dz * c) < b.d / 2 + 0.2) return true;
@@ -713,7 +719,7 @@ if (uHoleOn > 0.5) {
   }
   function tryMove(nx, nz) {
     if (blocked(nx, nz, player.y + 0.2)) return false;
-    if (player.y > -30 && Math.hypot(nx, nz) > 13.2 && hmAt(nx, nz) > player.y + 0.45) return false; // 너무 높은 턱(화단·받침)은 벽처럼 — 계단으로 올라가야 함
+    { const L = isleLocal(nx, nz), hx = L ? L.lx : nx, hz = L ? L.lz : nz, hr = Math.hypot(hx, hz); if (player.y > -30 && hr > 13.2 && (!L || hr < 19.3) && hmAt(hx, hz) > player.y + 0.45) return false; } // 너무 높은 턱(화단·받침)은 벽처럼 — 계단으로 올라가야 함 (등대섬은 섬 좌표로)
     const sy = surfaceAt(nx, nz, player.y);
     if (sy < player.y - 0.5) return false; // 난간·계단 밖으로 떨어지지 않게 (계단 한 단 0.16m, 0.5m 넘게 낮은 곳으로는 못 내려감)
     player.x = nx; player.z = nz;
@@ -836,10 +842,10 @@ if (uHoleOn > 0.5) {
         { id: 'ferris', label: '대관람차', x: FERRIS_C.x, z: FERRIS_C.z },
         ...ISLES.map((I) => ({ id: 'isle' + I.num, label: isleName(I.num), x: I.x, z: I.z })), // 등대섬 9곳 (lhx.js)
       ];
-      createThemeMinimap({ bounds: { x0: -LHX.ring - LHX.isle - 6, x1: LHX.ring + LHX.isle + 6, z0: -LHX.ring - LHX.isle - 6, z1: LHX.ring + LHX.isle + 6 }, title: '등대 별빛 서고', halls: MEMORIAL_HALLS.LH, spots, extras: LH_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[lhLang()] || e.label[1], x: e.x, z: e.z, ry: e.ry })), aerial: { T, renderer, scene: () => scene, hide: () => [beamPivot] }, isOn: () => active && !inside && !ride && !GH?.inHall && !GH?.deskOpen && !pick2.open, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }), onGo: (it) => {
+      createThemeMinimap({ bounds: { x0: -LHX.ring - LHX.isle - 6, x1: LHX.ring + LHX.isle + 6, z0: -LHX.ring - LHX.isle - 6, z1: LHX.ring + LHX.isle + 6 }, title: '등대 별빛 서고', halls: MEMORIAL_HALLS.LH, spots, extras: LH_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[lhLang()] || e.label[1], x: e.x, z: e.z, ry: e.ry })), aerial: { T, renderer, scene: () => scene, hide: () => [beamPivot, ...isleBeams] }, isOn: () => active && !inside && !ride && !GH?.inHall && !GH?.deskOpen && !pick2.open, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }), onGo: (it) => {
         if (it.type === 'hall') { const [bx, bz, ry] = it.door; for (const d of [4.5, 6, 3.5]) { const x = bx + Math.sin(ry) * d, z = bz + Math.cos(ry) * d; if (free(x, z) || d === 3.5) { go(x, z, ry); break; } } notify(`🏮 ${it.ko} 기억의 정원이에요. 등불을 누르면 아이 자리를 볼 수 있어요.`); return; }
         if (it.id === 'gate') { go(SPAWN.x, SPAWN.z, 0); return; }
-        { const I = ISLES.find((i) => 'isle' + i.num === it.id); if (I) { const [fx, fz] = isleFront(I); go(fx, fz, I.a + Math.PI); notify(lhLang() ? `🏝️ ${isleName(I.num, true)}: walk through the lighthouse door to see its 1,000 spots.` : `🏝️ ${isleName(I.num)}에 왔어요. 등대 문으로 들어가면 이 섬 자리 1,000칸을 볼 수 있어요.`); return; } }
+        { const I = ISLES.find((i) => 'isle' + i.num === it.id); if (I) { const [fx, fz] = isleFront(I); go(fx, fz, I.a + Math.PI); return; } }
         if (it.type === 'extra') { const ry = it.ry ?? 0; for (const d of [3, 5, 7, 9, 1.5]) { const x = it.x + Math.sin(ry) * d, z = it.z + Math.cos(ry) * d; if (free(x, z) || d === 1.5) { go(x, z, ry); break; } } notify(lhLang() ? `✨ ${it.label}: tap it to take part.` : `✨ ${it.label} 앞이에요. 눌러서 함께해 보세요.`); return; }
         const b = B(it.id); if (b) { const o = b.d / 2 + 3; go(b.x + Math.sin(b.rotY) * o, b.z + Math.cos(b.rotY) * o, b.rotY); return; }
         const r = Math.hypot(it.x, it.z) || 1, ux = -it.x / r, uz = -it.z / r; // 섬 가운데 쪽에서 그 명소를 바라봄
@@ -982,7 +988,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     for (let i = 0; i < 4; i++) {
       const pl = new T.PointLight(0xffb870, 40, 24, 2);
       pl.position.set(0, floorY(i * 3) + 2.2, -2);
-      scene.add(pl);
+      scene.add(pl); towerLights.push(pl);
     }
 
 
@@ -995,6 +1001,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     beamPivot.position.y = TOWER_H + 4.45;
     beamPivot.add(beam);
     scene.add(beamPivot);
+    for (const I of ISLES) { const bp = beamPivot.clone(); bp.position.set(I.x, bp.position.y, I.z); scene.add(bp); isleBeams.push(bp); } // 섬 등대 꼭대기 회전 불빛 (형상 · 재질 공유)
 
     // 칸 선택용 투명 상자 1,000개 (Blender 모델의 벽감 위치와 동일)
     {
@@ -1058,7 +1065,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         if (m.name === 'NicheWall') { m.color.set(0xf1dcc0); m.needsUpdate = true; }
         return m;
       };
-      const groups = new Map();
+      const groups = new Map(), towerGroups = new Map(); // towerGroups: 본섬 등대 노드만 (등대섬 9곳에 같은 크기로 옮겨 그림)
       const singles = [];
       const wheelParts = [], gondParts = []; let rideCabinParts = null;
       const fwTag = (o) => { for (let p = o; p; p = p.parent) { if (/^FWWheel/.test(p.name)) return { t: 'wheel' }; const m = /^FWGondola(\d+)$/.exec(p.name); if (m) return { t: 'gond', i: Number(m[1]), node: p }; } return null; };
@@ -1081,11 +1088,12 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         if (hideRock(o, T)) return; if (o.name === 'Rope_M') cutRope(o, T); // 등대섬 다리 입구: 겹치는 바위 빼고 밧줄 한 칸 자름
         const key = o.geometry.uuid + '|' + o.material.uuid;
         if (!groups.has(key)) groups.set(key, []);
+        let tl = null; for (let p = o; p && !tl; p = p.parent) if (TOWER_RE.test(p.name || '')) tl = towerGroups.get(key) || towerGroups.set(key, []).get(key);
         if (o.isInstancedMesh) {
           // Blender가 GPU 인스턴싱으로 묶어 보낸 것(정자 기둥 등)은 하나하나 풀어서 넣음 — 예전엔 첫 번째 하나만 그려져 기둥이 1개만 보였음
           const lm = new T.Matrix4();
-          for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, lm); groups.get(key).push({ geometry: o.geometry, material: o.material, matrixWorld: new T.Matrix4().multiplyMatrices(o.matrixWorld, lm) }); }
-        } else groups.get(key).push(o);
+          for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, lm); const e = { geometry: o.geometry, material: o.material, matrixWorld: new T.Matrix4().multiplyMatrices(o.matrixWorld, lm) }; groups.get(key).push(e); tl?.push(e); }
+        } else { groups.get(key).push(o); tl?.push(o); }
       });
       // 2026-12-22 그래픽 고급화: 가로수 잎 = 다면체 공(80면) → 잎 무늬 판 56장 + 잎 무늬 속 공. 판 법선은 공 바깥 방향이라 둥글게 빛을 받고,
       // 그림자도 잎 모양(알파 테스트). 나무 덩어리 1개 삼각형 80 → 292, 텍스처 512x256 한 장 공유(밉맵 포함 약 0.7MB)
@@ -1172,6 +1180,19 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
         draws++;
       }
       scene.add(out);
+      try { // 등대섬 9곳: 본섬 등대 노드를 같은 크기 · 같은 모양 그대로 섬 자리로 옮김 (형상 · 재질 공유, 섬마다 한 묶음이라 화면 밖 섬은 그리지 않음)
+        const tm = new T.Matrix4();
+        for (const I of ISLES) {
+          const g = new T.Group(), IM = isleMatrix(T, I); g.name = 'lh-isle-tower-' + I.num;
+          for (const list of towerGroups.values()) {
+            const f = list[0]; let m;
+            if (list.length === 1) { m = new T.Mesh(f.geometry, f.material); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(IM, f.matrixWorld); }
+            else { m = new T.InstancedMesh(f.geometry, f.material, list.length); list.forEach((o, i) => m.setMatrixAt(i, tm.multiplyMatrices(IM, o.matrixWorld))); m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); }
+            m.castShadow = m.receiveShadow = true; g.add(m);
+          }
+          scene.add(g); isleTowers.push(g);
+        }
+      } catch (e) { console.warn('[theme2] isle towers', e); }
       for (const s of signQueue) { try { scene.add(makeTextSign(s.o, s.ko)); } catch (e) { console.warn('[theme2] sign', e); } }
       // 대관람차: 바퀴는 허브 축(로컬 X)으로 회전, 곤돌라 12개는 테를 따라 돌되 늘 아래로 매달림
       const hub = root.getObjectByName('FWHub');
@@ -1540,15 +1561,16 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const hit = raycaster.intersectObject(frames, false)[0];
     if (!hit || hit.instanceId == null) return clearSelection();
     if (modelRoot) {                                                  // 벽·계단 뒤에 가려진 칸은 클릭되지 않게
-      const oc = raycaster.intersectObject(modelRoot, true)[0];
+      const oc = raycaster.intersectObject((isle && isleTowers[ISLES.findIndex((i) => i.num === isle)]) || modelRoot, true)[0];
       if (oc && oc.distance < hit.distance - 0.35) return clearSelection();
     }
     select(hit.instanceId);
   }
-  // 등대섬(lhx.js): 섬 등대 문으로 들어오면 같은 10층 서가에 그 섬 자리 번호(LH-I02-01-001)를 붙여 보여 줌. isle = 지금 번호가 붙은 섬(0 = 본섬), isleBody = 문으로 들어와 서 있는 섬
-  let isle = 0, isleBody = 0, demoPhotos = [], lastXZ = null, doorWait = 0; // doorWait: 나온 직후 1.5초는 문으로 다시 빨려 들어가지 않게
+  // 등대섬(lhx.js): 섬마다 본섬과 같은 등대가 있고, 서 있는 섬의 서가에 그 섬 자리 번호(LH-I02-01-001)를 붙여 보여 줌. isle = 지금 번호가 붙은 섬(0 = 본섬)
+  let isle = 0, demoPhotos = [];
   function seatLabel(s) { return `${isle ? isleName(isle) + ' · ' : ''}서가 ${String(s.level + 1).padStart(2, '0')} · ${s.n + 1}번 칸`; }
   const isleHere = () => onBridge(player.x, player.z) || isleAt(player.x, player.z);
+  const towerR = () => { const L = isleLocal(player.x, player.z); return L ? Math.hypot(L.lx, L.lz) : Math.hypot(player.x, player.z); }; // 서 있는 섬 등대 가운데에서 잰 거리
   function applySeats() {
     for (const s of seatMap) if (s) { s.id = isle ? isleSeatId(isle, s.level, s.n) : seatId(s.level, s.n); s.occupied = s.mine = false; s.name = s.photo = ''; }
     if (!isle) for (const [idx, key] of demoPhotos) {
@@ -1564,27 +1586,18 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     const cnt = document.getElementById('lhCount');
     if (cnt) cnt.textContent = `${isle ? isleName(isle) + ' · ' : ''}서가 10층 · 1,000칸 · 빈자리 ${empty.toLocaleString()}칸`;
   }
-  function setIsle(k) { if (k === isle) return; isle = k; clearSelection(); applySeats(); if (pick2.open) renderPicker2(); }
-  function isleTick() {
-    const p = { x: player.x, z: player.z }, moved = lastXZ ? Math.hypot(p.x - lastXZ.x, p.z - lastXZ.z) : 0; lastXZ = p;
-    if (inside || ride || GH?.inHall || player.y < -30) return;
-    if (isleBody) {
-      if (Math.hypot(p.x, p.z) < R_BOTTOM + 2.6) return;
-      const I = ISLES.find((i) => i.num === isleBody); isleBody = 0; setIsle(0); doorWait = performance.now() + 1500;
-      if (moved < 1.5 && I) { // 걸어서 등대 밖으로 나옴 → 그 섬 문 앞 (순간이동으로 나간 것이면 그 자리 그대로)
-        const [fx, fz] = isleFront(I); player.x = fx; player.z = fz; player.y = 0.03; camInit = false; lastXZ = { x: fx, z: fz };
-        setLook(I.a, 0); visitor?.restoreState?.({ heading: I.a + Math.PI, phase: 0 }, player);
-        notify(lhLang() ? `🏝️ Back on ${isleName(I.num, true)}. Cross the bridge to return to the main island.` : `🏝️ ${josa(isleName(I.num), '로')} 나왔어요. 다리를 건너면 등대 섬으로 돌아가요.`);
-      }
-      return;
-    }
-    if (isle && !pick2.open) setIsle(0);
-    const I = performance.now() > doorWait && nearDoor(p.x, p.z); if (!I) return;
-    if (sitting) standUp();
-    isleBody = I.num; setIsle(I.num);
-    player.x = 0; player.z = 5.4; player.y = BASE_Y + 0.05; camInit = false; lastXZ = { x: 0, z: 5.4 };
-    setLook(0, 0); visitor?.restoreState?.({ heading: Math.PI, phase: 0 }, player);
-    notify(lhLang() ? `🗼 You are in the library of ${isleName(I.num, true)}: 1,000 spots on the same 10 floors. Walk out of the lighthouse to return to the isle.` : `🗼 ${isleName(I.num)} 등대 서고예요. 같은 10층 서가에 이 섬 자리 1,000칸이 있어요. 등대 밖으로 걸어 나가면 섬으로 돌아가요.`);
+  function setIsle(k) {
+    if (k === isle) return; isle = k;
+    const I = ISLES.find((i) => i.num === k); // 칸 상자 · 등대 안 불빛을 그 섬 등대로 옮김
+    if (frames) { frames.matrixAutoUpdate = false; frames.matrix.copy(I ? isleMatrix(T, I) : new T.Matrix4()); frames.updateMatrixWorld(true); }
+    for (const pl of towerLights) { const [x, z] = I ? isleWorld(I, 0, -2) : [0, -2]; pl.position.set(x, pl.position.y, z); }
+    clearSelection(); applySeats(); if (pick2.open) renderPicker2();
+  }
+  function isleTick() { // 섬 땅에 올라서면 그 섬 서가로, 본섬으로 돌아오면 본섬 서가로 (다리 위에서는 그대로)
+    if (inside || ride || GH?.inHall || player.y < -30 || pick2.open) return;
+    const I = isleAt(player.x, player.z);
+    if (I) { if (isle !== I.num) { setIsle(I.num); notify(lhLang() ? `🏝️ ${isleName(I.num, true)}: the same 10-floor lighthouse library as the main island, with 1,000 spots of its own.` : `🏝️ ${isleName(I.num)}에 왔어요. 본섬과 똑같은 10층 등대 서고에 이 섬 자리 1,000칸이 있어요.`); } return; }
+    if (isle && !onBridge(player.x, player.z)) setIsle(0);
   }
   function clearSelection() {
     selected = -1;
@@ -1595,7 +1608,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     selected = idx;
     const s = seatMap[idx];
     if (pick2.open) { pick2.level = s.level; const col = s.n % COLS; pick2.wall = Math.floor(col / 5); renderPicker2(); }
-    frames.getMatrixAt(idx, selectMesh.matrix);
+    frames.getMatrixAt(idx, selectMesh.matrix); selectMesh.matrix.premultiply(frames.matrix);
     selectMesh.matrixWorldNeedsUpdate = true;
     selectMesh.visible = true;
     const label = seatLabel(s);
@@ -1792,7 +1805,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       <button type="button" class="ev-card" data-ev="t1"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme1.jpg')"><span class="ev-badge">지금 여기</span><span class="ev-no">테마1</span></div>
         <div class="ev-body"><p class="ev-t">🌸 테마1 · 별빛 벚꽃 정원</p><p class="ev-d">밤하늘 아래 커다란 벚꽃나무와 원형 산책로를 따라 정원 10곳에 추모 자리가 있어요. 안내데스크·추억 공방·노을 언덕도 함께 둘러볼 수 있어요.</p><span class="ev-go">테마1로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t2"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme2.jpg')"><span class="ev-badge">지금 여기</span><span class="ev-no">테마2</span></div>
-        <div class="ev-body"><p class="ev-t">🗼 테마2 · 등대 별빛 서고</p><p class="ev-d">노을빛 바다 언덕 위 하얀 등대 10층 서가 1,000칸과, 다리로 이어진 작은 등대섬 9곳(섬마다 1,000칸)에 추모 자리가 있어요. 해변 산책로와 정원, 대관람차도 함께 즐길 수 있어요.</p><span class="ev-go">테마2로 이동 →</span></div></button>
+        <div class="ev-body"><p class="ev-t">🗼 테마2 · 등대 별빛 서고</p><p class="ev-d">노을빛 바다 언덕 위 하얀 등대 10층 서가 1,000칸과, 다리로 이어진 등대섬 9곳(섬마다 같은 등대 · 1,000칸)에 추모 자리가 있어요. 해변 산책로와 정원, 대관람차도 함께 즐길 수 있어요.</p><span class="ev-go">테마2로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t3p"><div class="ev-img" style="background-image:url('assets/theme3/elevator-palace.jpg?v=20261210t5w')"><span class="ev-badge">지금 여기</span><span class="ev-no">테마3</span></div>
         <div class="ev-body"><p class="ev-t">🏯 테마3 · 별빛 궁궐 마당</p><p class="ev-d">산자락 아래 한옥 궁궐, 별빛전 봉안당 안에 추모 자리가 있어요. 석등 길을 따라 월대와 별빛전까지 걸어 보세요.</p><span class="ev-go">테마3으로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t4u"><div class="ev-img" style="background-image:url('assets/theme4/elevator-usa.jpg?v=20261210t5w')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">테마4</span></div>
@@ -2296,7 +2309,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     { id: 't2-desk', label: '💁 안내데스크 (실내)', room: 'desk' },
     { id: 't2-shop', label: '🧸 추억 공방 (실내)', room: 'shop' },
     { id: 't2-ferris', label: '🎡 대관람차', x: +(FERRIS_C.x * 0.78).toFixed(2), z: +(FERRIS_C.z * 0.78).toFixed(2), look: [FERRIS_C.x, FERRIS_C.z] },
-    ...ISLES.map((I) => { const [fx, fz] = isleFront(I); return { id: 't2-isle' + I.num, label: '🏝️ ' + isleName(I.num), x: +fx.toFixed(2), z: +fz.toFixed(2), look: [I.x, I.z] }; }), // 등대섬 9곳 문 앞
+    ...ISLES.map((I) => { const [fx, fz] = isleFront(I); return { id: 't2-isle' + I.num, label: '🏝️ ' + isleName(I.num), x: +fx.toFixed(2), z: +fz.toFixed(2), look: [I.x, I.z] }; }), // 등대섬 9곳 광장 앞 (등대를 바라봄)
   ];
   const tpWait = (cond, fn, ms = 25000) => { const t0 = performance.now(); const tick = () => { if (cond()) return fn(); if (performance.now() - t0 < ms) setTimeout(tick, 200); }; tick(); };
   // (2026-12-15 점검) 새로고침해도 보던 테마로: 지금 테마 번호를 sessionStorage에 두고, 새로 열리면 그 테마로 엘리베이터 이동
@@ -3122,6 +3135,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       look = new T.Vector3(wide ? 7 : 0, Math.max(6, floorY(L) + 1.5), 0);
       pos = new T.Vector3(wide ? 7 : 0, look.y + 5, 33);
     }
+    if (isle) { const IM = isleMatrix(T, ISLES.find((i) => i.num === isle)); pos.applyMatrix4(IM); look.applyMatrix4(IM); } // 등대섬 서가는 그 섬 등대 앞에서 봄
     if (!pick2.init) { pick2.camPos.copy(camera.position); pick2.camLook.copy(look); pick2.init = true; }
     const kk = 1 - Math.exp(-Math.min(0.1, dt) * 5);
     pick2.camPos.lerp(pos, kk); pick2.camLook.lerp(look, kk);
@@ -3230,7 +3244,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       rideBar.querySelector('.rb-t').textContent = u < 0.42 ? '🎡 천천히 올라가는 중…' : u < 0.58 ? '🌅 꼭대기 · 노을 바다가 한눈에' : '🎡 내려가는 중…';
     }
     {
-      const inTower = !inside && !pick2.open && !ride && Math.hypot(player.x, player.z) < radiusAt(player.y) + 0.6;
+      const inTower = !inside && !pick2.open && !ride && towerR() < radiusAt(player.y) + 0.6;
       holeU.uHoleOn.value = (inTower || ride) ? 1 : 0;
       if (ride) { holeU.uHolePD.value = -10; holeU.uHoleY.value = 1e9; } // 탑승 중: 코앞 면만 비침 (캐릭터 둘레·머리 위 구멍 없음)
       if (inTower) {
@@ -3245,11 +3259,11 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     }
     // 상단 위치 표시 (1층과 같은 형식: "2층 · 위치")
     {
-      const r = Math.hypot(player.x, player.z);
+      const r = towerR();
       const lvl = Math.max(0, Math.min(LEVELS - 1, Math.round((player.y - BASE_Y) / LEVEL_H)));
       if (GH?.inHall) { setWhere('2층 · ' + GH.where()); } else if (inside) { setWhere(ROOMS[inside].label); } else if (ride) { setWhere('2층 · 대관람차'); } else { // (2026-12-15 점검) 관람차 안에서 '2층 · 입구'로 뜨던 것
       const nearB = BUILDINGS.find((b) => Math.hypot(player.x - b.x, player.z - b.z) < 9);
-      if (nearB) { setWhere(nearB.id === 'desk' ? '2층 · 안내데스크' : '2층 · 추억 공방'); } else setWhere(isleHere() ? '2층 · ' + isleName(isleHere().num) : r < radiusAt(player.y) ? (player.y > BASE_Y + 1 ? `2층 · ${isle ? isleName(isle) + ' · ' : ''}서가 ${String(lvl + 1).padStart(2, '0')}` : isle ? `2층 · ${isleName(isle)} 등대` : '2층 · 등대 1층') : r < 20 ? '2층 · 등대 광장' : '2층 · 입구');
+      if (nearB) { setWhere(nearB.id === 'desk' ? '2층 · 안내데스크' : '2층 · 추억 공방'); } else setWhere(r < radiusAt(player.y) ? (player.y > BASE_Y + 1 ? `2층 · ${isle ? isleName(isle) + ' · ' : ''}서가 ${String(lvl + 1).padStart(2, '0')}` : isle ? `2층 · ${isleName(isle)} 등대` : '2층 · 등대 1층') : isleHere() ? '2층 · ' + isleName(isleHere().num) : r < 20 ? '2층 · 등대 광장' : '2층 · 입구');
       }
     }
     updateEnterPills();
@@ -3272,7 +3286,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       sunShadow.target.updateMatrixWorld();
       if ((shadowFrame++ & 1) === 0) renderer.shadowMap.needsUpdate = true;
     }
-    beamPivot.rotation.y = t * 0.45;
+    beamPivot.rotation.y = t * 0.45; for (const b of isleBeams) b.rotation.y = beamPivot.rotation.y;
     if (!LX && !GH?.inHall && t - (lxT0 ??= t) > 4) { try { LX = createLighthouseExperiences({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z, 1), notify, langIdx: lhLang, refreshShadow: () => { renderer.shadowMap.needsUpdate = true; }, onDone: lxDone }); } catch (e) { console.warn('[theme2] exp', e); LX = { lit: 0, update() {}, pickables: [], dispose() {} }; } }
     if (LX && !GH?.inHall && !inside) { LX.update(t, dt); beamPivot.children[0].material.opacity = 0.08 * (1 - LX.lit); } // 점등 중에는 기존 흰 회전 불빛을 줄여 금빛 불빛과 안 겹치게
     lanternMat.opacity = 0.88 + Math.sin(t * 2.1) * 0.06;
