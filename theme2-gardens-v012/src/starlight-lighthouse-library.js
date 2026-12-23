@@ -2991,7 +2991,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
   // 자리 등록(하단 버튼 · 안내 창의 자리 등록/자리 찾기)은 2층 전용 자리 선택 화면으로 (테마1 정원 화면이 열리지 않게)
   document.addEventListener('click', (e) => {
     if (!active) return;
-    const b = e.target.closest?.('#prepare,#myChild,#guideRegister,#guideQuickPicker,#guideMine,#guideQuickShop,#guideQuickMap');
+    const b = e.target.closest?.('#prepare,#myChild,#guideRegister,#guideQuickPicker,#guideMine,#guideQuickShop,#guideQuickMap,#wsRegister'); // wsRegister: 공방 '자리 등록하기'도 테마2에선 등대 자리 고르기로
     if (!b) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if (b.id === 'myChild' || b.id === 'guideMine') { for (const d of document.querySelectorAll('dialog[open]')) d.close(); void openMine2(); return; } // (2026-12-15 점검) 실제 등록 기록 확인 후 안내
