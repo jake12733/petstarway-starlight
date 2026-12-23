@@ -21,6 +21,8 @@ import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singa
 import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222nomf'; // 테마8 인도 명소 정원 (2026-12-13)
 import { LHX, ISLES, TOWER_RE, isleName, isleSeatId, SEAT_RE, seatIsle, onBridge, isleAt, isleWalk, isleLocal, isleWorld, isleMatrix, isleFront, hideRock, cutRope, buildIsles } from './lhx.js?v=20261223isl2'; // 1만 칸 B안: 등대섬 9곳, 섬마다 본섬과 같은 등대 (2026-12-23)
 import { mountGardenHalls } from './garden-halls.js?v=20261222ic2';
+import { ensureDeskCss, liveMode } from './theme4-desk.js?v=20261222ic2';
+import { openIntlCheckout } from './intl-checkout.js?v=20261222ic2';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261222nomf'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
 import { createLighthouseExperiences, LH_EXP_MAP, lhExpBlocked } from './lighthouse-exp.js?v=20261222s1'; // (2026-12-22) 등대 섬 체험 3곳: 등대 점등 · 바람 전화 · 모래에 이름 쓰기 (U8A1)
@@ -1624,75 +1626,35 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     if (act === 'reg' && selected >= 0) openCheckout(selected);
   });
 
-  // ---------- 자리 결제 페이지 ('이 자리 등록하기' → 흰 화면의 결제 페이지 → 토스페이먼츠 결제창, 본섭 테마1과 같은 결제 흐름) ----------
-  const ckStyle = document.createElement('style');
-  ckStyle.textContent = `
-  #lhCheckout{position:fixed;inset:0;z-index:2147483000;display:none;background:#fff;color:#191f28;overflow:auto;font-family:inherit}
-  #lhCheckout.is-on{display:block}
-  #lhCheckout .ck-top{display:flex;align-items:center;justify-content:space-between;max-width:960px;margin:0 auto;padding:18px 24px;border-bottom:1px solid #f2f4f6}
-  #lhCheckout .ck-logo{font-weight:800;font-size:17px;letter-spacing:-.02em;color:#3b2f5c}
-  #lhCheckout .ck-back{border:0;background:#f2f4f6;color:#4e5968;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer}
-  #lhCheckout .ck-wrap{max-width:960px;margin:0 auto;padding:28px 24px 60px;display:grid;grid-template-columns:1fr 320px;gap:28px}
-  #lhCheckout h1{font-size:24px;margin:0 0 20px;letter-spacing:-.03em}
-  #lhCheckout .ck-card{border:1px solid #e5e8eb;border-radius:16px;padding:20px;margin-bottom:16px}
-  #lhCheckout .ck-k{font-size:13px;color:#8b95a1;margin:0 0 10px}
-  #lhCheckout .ck-seat{display:flex;gap:14px;align-items:center}
-  #lhCheckout .ck-thumb{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#3b2f5c,#e8a07a);display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
-  #lhCheckout label.ck-l{display:block;font-size:13px;color:#4e5968;font-weight:600;margin:0 0 8px}
-  #lhCheckout input[type=text]{width:100%;box-sizing:border-box;border:1px solid #d1d6db;border-radius:10px;padding:12px 14px;font:inherit;font-size:15px}
-  #lhCheckout input[type=text]:focus{outline:2px solid #3182f6;border-color:transparent}
-  #lhCheckout .ck-agree{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#4e5968;line-height:1.5}
-  #lhCheckout .ck-side{position:sticky;top:20px;align-self:start;background:#f9fafb;border-radius:16px;padding:22px}
-  #lhCheckout .ck-row{display:flex;justify-content:space-between;font-size:14px;color:#4e5968;margin:0 0 10px}
-  #lhCheckout .ck-total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #e5e8eb;padding-top:14px;margin-top:6px}
-  #lhCheckout .ck-total b{font-size:24px;color:#191f28}
-  #lhCheckout .ck-go{width:100%;margin-top:18px;border:0;border-radius:12px;padding:15px;font:inherit;font-size:16px;font-weight:700;color:#fff;background:#3182f6;cursor:pointer}
-  #lhCheckout .ck-go:disabled{background:#c9d4e3;cursor:not-allowed}
-  #lhCheckout .ck-note{font-size:12px;color:#8b95a1;line-height:1.55;margin:12px 0 0}
-  #lhCheckout .ck-msg{display:none;font-size:13px;color:#d9480f;background:#fff4e6;border-radius:10px;padding:10px 12px;margin-top:12px;line-height:1.5}
-  #lhCheckout .ck-msg.on{display:block}
-  @media (max-width:760px){#lhCheckout .ck-wrap{grid-template-columns:1fr}#lhCheckout .ck-side{position:static}}`;
-  document.head.appendChild(ckStyle);
-  const ck = document.createElement('div');
-  ck.id = 'lhCheckout';
+  // ---------- 자리 등록 · 결제 (2026-12-23 대표 지시: 결제창이 열리는 길을 모든 테마에서 테마1과 같게) ----------
+  // '이 자리 등록하기' → 테마3~8 · 기억의 정원과 같은 안내데스크 패널(아이 이름 · 동의) → 결제하기
+  // 본섭 = 테마1과 같은 서버 주문(seat-payment.js: 주문 내용 확인 → 토스 결제창), 미리보기 = 테마1과 같은 시험 결제창(intl-checkout.js, 페이지 이동 없이 화면 위에)
+  ensureDeskCss();
+  const ck = document.createElement('aside');
+  ck.id = 'lhCheckout'; ck.className = 'psw-desk'; ck.setAttribute('role', 'dialog'); ck.setAttribute('aria-label', '자리 등록 · 결제');
   document.body.appendChild(ck);
+  for (const ev of ['keydown', 'keyup']) ck.addEventListener(ev, (e) => { if (e.key !== 'Escape') e.stopPropagation(); }); // 이름을 쳐도 캐릭터가 움직이지 않게
   let ckSeat = -1, ckBusy = false;
   function openCheckout(idx) {
     const s = seatMap[idx]; if (!s || s.occupied) return;
     ckSeat = idx;
-    const label = seatLabel(s);
     let pet = ''; try { pet = localStorage.getItem('petstarway_lh_petname') || ''; } catch {}
-    ck.innerHTML = `
-      <div class="ck-top"><span class="ck-logo">PetStarway · 별빛 숲</span><button type="button" class="ck-back" data-ck="close">← 자리로 돌아가기</button></div>
-      <div class="ck-wrap">
-        <div>
-          <h1>주문 결제</h1>
-          <div class="ck-card">
-            <p class="ck-k">주문 상품</p>
-            <div class="ck-seat"><div class="ck-thumb">🗼</div><div><div style="font-weight:700;font-size:16px">추모 자리 1개월 이용권</div><div style="font-size:13px;color:#6b7684;margin-top:3px">2층 등대 별빛 서고 · ${label} · ${s.id}</div></div></div>
-          </div>
-          <div class="ck-card">
-            <label class="ck-l" for="ckPet">자리에 새길 아이 이름</label>
-            <input type="text" id="ckPet" maxlength="20" placeholder="예) 코코" value="${pet.replace(/"/g, '')}">
-          </div>
-          <div class="ck-card">
-            <label class="ck-agree"><input type="checkbox" id="ckAgree"> 주문 내용을 확인했으며 이용약관·개인정보 처리방침·환불 규정에 동의합니다. (1개월 단건 이용권, 자동결제 없음)</label>
-          </div>
-        </div>
-        <div class="ck-side">
-          <div class="ck-row"><span>상품 금액</span><span>USD 2.90</span></div>
-          <div class="ck-row"><span>할인</span><span>0원</span></div>
-          <div class="ck-total"><span>최종 결제 금액</span><b>USD 2.90</b></div>
-          <button type="button" class="ck-go" data-ck="pay" disabled>USD 2.90 결제하기</button>
-          <div class="ck-msg" id="ckMsg"></div>
-          <p class="ck-note">결제하기를 누르면 토스페이먼츠 결제창이 열려요. 추모 자리는 USD 2.90에 1개월 단건 이용권이며 자동결제 없이 직접 재결제합니다.</p>
-        </div>
-      </div>`;
-    ck.classList.add('is-on');
+    if (pick2.open) closePicker2(); card.classList.remove('is-on');
+    ck.innerHTML = `<div class="t4d-head"><div><p class="t4d-k">등대 별빛 서고 · 안내데스크</p><h2>🗼 자리 등록 · 결제</h2></div><button type="button" class="t4d-x" data-ck="close" aria-label="닫기">✕</button></div>
+      <div class="t4d-body"><div class="t4d-sec"><p class="t4d-l">자리 등록 · 결제</p><div class="t4d-card"><p>${seatLabel(s)}<br><code>${s.id}</code></p>
+        <div class="t4d-sum"><span>추모 자리 1개월 이용권</span><b>USD 2.90</b></div>
+        <label class="t4d-l" for="ckPet" style="display:block;margin-top:10px">자리에 새길 아이 이름</label>
+        <input id="ckPet" class="t4d-in" maxlength="20" placeholder="예: 코코" value="${pet.replace(/[&<>"]/g, '')}">
+        <label class="t4d-chk"><input type="checkbox" id="ckAgree"> USD 2.90 1개월 단건 이용권이며 자동결제 없이 직접 재결제하는 것에 동의해요.</label>
+        <button type="button" class="t4d-go" data-ck="pay" disabled>USD 2.90 결제하기</button>
+        <div class="t4d-msg" id="ckMsg"></div>
+        <p class="t4d-note">결제하기를 누르면 토스페이먼츠 결제창이 열려요.${LIVE_HOST ? '' : ' 지금은 미리보기라 테스트 결제창이며 실제로 청구되지 않아요.'}</p></div></div>
+        <div class="t4d-row"><button type="button" class="t4d-b" data-ck="close">← 자리 다시 고르기</button></div></div>`;
+    ck.classList.add('on');
     syncGo();
   }
-  function closeCheckout() { ck.classList.remove('is-on'); ckSeat = -1; }
-  const syncGo = () => { const go = ck.querySelector('.ck-go'); if (go) go.disabled = ckBusy || !(ck.querySelector('#ckPet')?.value.trim() && ck.querySelector('#ckAgree')?.checked); };
+  function closeCheckout() { ck.classList.remove('on'); ckSeat = -1; }
+  const syncGo = () => { const go = ck.querySelector('[data-ck="pay"]'); if (go) go.disabled = ckBusy || !(ck.querySelector('#ckPet')?.value.trim() && ck.querySelector('#ckAgree')?.checked); };
   ck.addEventListener('input', syncGo); ck.addEventListener('change', syncGo);
   ck.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -1701,20 +1663,22 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       const msg = ck.querySelector('#ckMsg'); const say = (t) => { msg.textContent = t; msg.classList.add('on'); };
       const s = seatMap[ckSeat]; const pet = ck.querySelector('#ckPet').value.trim();
       try { localStorage.setItem('petstarway_lh_petname', pet); } catch {}
-      const api = window.petstarwaySeats;
-      if (!api?.pay) { say('결제 연결을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.'); return; }
       ckBusy = true; syncGo(); b.textContent = '결제창 여는 중…'; msg.classList.remove('on');
-      ck.style.zIndex = '900'; // 토스페이먼츠 결제창이 결제 페이지 위에 뜨도록
-      setTimeout(() => { if (ckBusy) { b.textContent = '토스페이먼츠 결제창에서 결제를 진행해 주세요'; } }, 1500);
       try {
-        await api.pay({ id: s.id, name: pet, description: `2층 등대 별빛 서고 · ${seatLabel(s)}` });
+        if (await liveMode()) await window.petstarwaySeats.pay({ id: s.id, name: pet, description: `2층 등대 별빛 서고 · ${seatLabel(s)}` });
+        else {
+          const r = await openIntlCheckout({ orderId: 'psw_lh_' + Date.now().toString(36) });
+          if (r?.status !== 'DONE') throw Error('결제를 완료하지 못했어요.');
+          addPaidSeat({ seat: s.id, name: pet, at: Date.now() }); closeCheckout(); applySeats();
+          notify(`💳 ${s.id} 자리 등록이 끝났어요. (테스트 결제 · 실제 청구 없음) 별빛 기능 › 등록 자리 확인에서 볼 수 있어요.`);
+        }
       } catch (err) {
         const code = err?.code || '';
         say(code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요. 다시 결제하려면 결제하기를 눌러 주세요.' : (err?.message || '결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.'));
-      } finally { ckBusy = false; b.textContent = 'USD 2.90 결제하기'; syncGo(); ck.style.zIndex = ''; }
+      } finally { ckBusy = false; b.textContent = 'USD 2.90 결제하기'; syncGo(); }
     }
   });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ck.classList.contains('is-on')) closeCheckout(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ck.classList.contains('on')) closeCheckout(); });
   // 토스 결제창에서 돌아왔을 때 결과 안내 (?lhpay=success|fail)
   {
     const q = new URLSearchParams(location.search), r = q.get('lhpay');
