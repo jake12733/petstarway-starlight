@@ -2,7 +2,7 @@ import {workshopReadback} from './workshop-readback.js';
 import {renderToyProductCopy} from './toy-product-copy.js';
 import {confirmPhotoTransfer} from './privacy-notice.js';
 import {privateDraftCache} from './privacy-browser.js';
-import {bindToyCheckout} from './toy-payment.js';import {openIntlCheckout} from './intl-checkout.js?v=20261222ic2';
+import {bindToyCheckout} from './toy-payment.js';import {openIntlCheckout} from './intl-checkout.js?v=20261223exb1';
 import {workshopInspection} from './workshop-inspection.js';
 import {generationLabels as gl,generationNotice} from './generation-labels.js';
 import {renderOwnedToyControls} from './owned-toy-controls.js';
