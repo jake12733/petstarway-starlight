@@ -20,6 +20,12 @@ import { HALLS_KO_MAP, HALLS_RULES } from './starlight-halls-i18n.js?v=20261222n
 
 export const EXTRA_KO_MAP = {
   // ── 장소 · 간판 ──
+  // ── 테마2 QA (2026-12-23): 자리 결제 · 아이 보러 가기에서 한국어로 남던 문구 ──
+  '예: 코코': ['e.g. Coco', '例：ココ', '例如：可可', '例如：可可', 'p. ej.: Coco', 'ex. : Coco', 'z. B. Coco', 'VD: Coco'],
+  '내 아이 자리예요': ["Your little one's spot", 'あなたの子の場所です', '这是您孩子的位置', '這是您孩子的位置', 'Es el lugar de tu pequeño', "C'est la place de votre petit", 'Der Platz deines Lieblings', 'Đây là chỗ của bé nhà bạn'],
+  '🐾 내 아이 자리': ["🐾 My little one's spot", '🐾 うちの子の場所', '🐾 我的孩子的位置', '🐾 我的孩子的位置', '🐾 El lugar de mi pequeño', '🐾 La place de mon petit', '🐾 Platz meines Lieblings', '🐾 Chỗ của bé nhà mình'],
+  '🔐 로그인하면 등록한 아이 자리로 바로 갈 수 있어요.': ["🔐 Log in to go straight to your little one's spot.", '🔐 ログインすると登録した子の場所へすぐ行けます。', '🔐 登录后即可直接前往已登记的孩子位置。', '🔐 登入後即可直接前往已登記的孩子位置。', '🔐 Inicia sesión para ir directo al lugar de tu pequeño.', '🔐 Connectez-vous pour aller directement à la place de votre petit.', '🔐 Melde dich an, um direkt zum Platz deines Lieblings zu gehen.', '🔐 Đăng nhập để đến ngay chỗ của bé.'],
+  '🗼 등대 별빛 서고에 등록된 아이가 아직 없어요. 자리를 골라 주세요.': ['🗼 No little one is registered in the Starlight Lighthouse Library yet. Please pick a spot.', '🗼 灯台の星明かり書庫にはまだ登録された子がいません。場所を選んでください。', '🗼 灯塔星光书库还没有登记的孩子。请选择位置。', '🗼 燈塔星光書庫還沒有登記的孩子。請選擇位置。', '🗼 Aún no hay ningún pequeño registrado en la Biblioteca del Faro Estelar. Elige un lugar.', "🗼 Aucun petit n'est encore enregistré dans la Bibliothèque du Phare étoilé. Choisissez une place.", '🗼 In der Sternenlicht-Leuchtturmbibliothek ist noch kein Liebling eingetragen. Bitte wähle einen Platz.', '🗼 Chưa có bé nào được đăng ký ở Thư viện Hải đăng Ánh sao. Hãy chọn một chỗ.'],
   '안내데스크': ['Guide Desk', '案内デスク', '服务台', '服務台', 'Recepción', "Accueil", 'Infoschalter', 'Quầy hướng dẫn'],
   '추억 공방': ['Memory Workshop', '思い出工房', '回忆工坊', '回憶工坊', 'Taller de recuerdos', 'Atelier des souvenirs', 'Erinnerungswerkstatt', 'Xưởng kỷ niệm'],
   '나가기': ['Exit', '出口', '出口', '出口', 'Salida', 'Sortie', 'Ausgang', 'Lối ra'],
@@ -278,7 +284,19 @@ const ISLE_RULES = [
   // '2층 · 등대섬 3 · 서가 02', '등대섬 3 · 서가 02 · 5번 칸', '등대 별빛 서고 · 등대섬 3 · 서가 02 · 빈자리 …' : 섬 이름을 빼고 나머지를 원래 규칙으로 번역한 뒤 섬 이름을 앞에 붙임
   [/^(.*?)등대섬 (\d+) · (.+)$/, (m, i, tx) => { const name = ISLE_T[i] + m[2], r = tx(m[1] + m[3]); if (r == null) return null; const p = ISLE_F2[i] + ' · '; return m[1].startsWith('2층 · ') && r.startsWith(p) ? p + name + ' · ' + r.slice(p.length) : name + ' · ' + r; }],
 ];
-const ALL_RULES = [...ISLE_RULES, ...HALLS_RULES, ...INDIA_RULES, ...SINGAPORE_RULES, ...JAPAN_RULES, ...CHINA_RULES, ...PALACE_RULES, ...RULES];
+// 테마2 QA (2026-12-23): 아이 보러 가기 · 결제 끝 알림 (이름 · 자리 번호가 들어가 번역표에 없던 것)
+const MY_PATH = ['Starlight Tools › My registered spots', '星明かり機能 › 登録区画の確認', '星光功能 › 查看已登记位置', '星光功能 › 查看已登記位置', 'Funciones Estelares › Mis lugares', 'Fonctions Étoilées › Mes places', 'Sternen-Tools › Meine Plätze', 'Tiện ích Ánh Sao › Chỗ đã đăng ký'];
+const QA_RULES = [
+  [/^(\d+)번 칸$/, (m, i) => [`Spot ${m[1]}`, `${m[1]}番`, `${m[1]}号位`, `${m[1]}號位`, `Lugar ${m[1]}`, `Place ${m[1]}`, `Platz ${m[1]}`, `Chỗ ${m[1]}`][i]],
+  [/^🕯️ (.+?) 자리예요\. 노란 칸이 아이 자리예요\.(?: \(등록 자리 (\d+)곳 · 별빛 기능 › 등록 자리 확인\))?$/, (m, i) => {
+    const n = m[1] === '내 아이' ? '' : m[1], c = m[2];
+    const a = [n ? `${n}'s spot.` : "Your little one's spot.", n ? `${n}の場所です。` : 'あなたの子の場所です。', n ? `这是${n}的位置。` : '这是您孩子的位置。', n ? `這是${n}的位置。` : '這是您孩子的位置。', n ? `Es el lugar de ${n}.` : 'Es el lugar de tu pequeño.', n ? `C'est la place de ${n}.` : "C'est la place de votre petit.", n ? `Das ist der Platz von ${n}.` : 'Das ist der Platz deines Lieblings.', n ? `Đây là chỗ của ${n}.` : 'Đây là chỗ của bé nhà bạn.'][i];
+    const b = [' The yellow niche is the one.', '黄色のマスがその場所です。', '黄色格位就是那里。', '黃色格位就是那裡。', ' El nicho amarillo es el suyo.', ' La niche jaune est la sienne.', ' Das gelbe Fach ist es.', ' Ô màu vàng là chỗ của bé.'][i];
+    const k = c ? [` (${c} registered spots · ${MY_PATH[0]})`, `（登録${c}か所・${MY_PATH[1]}）`, `（已登记${c}处 · ${MY_PATH[2]}）`, `（已登記${c}處 · ${MY_PATH[3]}）`, ` (${c} lugares · ${MY_PATH[4]})`, ` (${c} places · ${MY_PATH[5]})`, ` (${c} Plätze · ${MY_PATH[6]})`, ` (${c} chỗ · ${MY_PATH[7]})`][i] : '';
+    return '🕯️ ' + a + b + k; }],
+  [/^💳 (\S+) 자리 등록이 끝났어요\. \(테스트 결제 · 실제 청구 없음\) 별빛 기능 › 등록 자리 확인에서 볼 수 있어요\.$/, (m, i) => [`💳 Spot ${m[1]} is registered (test payment, no real charge). You can find it in ${MY_PATH[0]}.`, `💳 ${m[1]} の登録が完了しました（テスト決済・実際の請求なし）。${MY_PATH[1]} で確認できます。`, `💳 ${m[1]} 位置已登记（测试支付 · 不会实际扣款）。可在 ${MY_PATH[2]} 查看。`, `💳 ${m[1]} 位置已登記（測試付款 · 不會實際扣款）。可在 ${MY_PATH[3]} 查看。`, `💳 Lugar ${m[1]} registrado (pago de prueba, sin cargo real). Puedes verlo en ${MY_PATH[4]}.`, `💳 Place ${m[1]} enregistrée (paiement test, aucun débit réel). Retrouvez-la dans ${MY_PATH[5]}.`, `💳 Platz ${m[1]} ist eingetragen (Testzahlung, keine echte Abbuchung). Du findest ihn unter ${MY_PATH[6]}.`, `💳 Đã đăng ký chỗ ${m[1]} (thanh toán thử, không bị trừ tiền thật). Xem tại ${MY_PATH[7]}.`][i]],
+];
+const ALL_RULES = [...ISLE_RULES, ...QA_RULES, ...HALLS_RULES, ...INDIA_RULES, ...SINGAPORE_RULES, ...JAPAN_RULES, ...CHINA_RULES, ...PALACE_RULES, ...RULES];
 const LANG_IDX = { en: 0, ja: 1, 'zh-CN': 2, 'zh-TW': 3, es: 4, fr: 5, de: 6, vi: 7 };
 
 const HANGUL = /[가-힣]/;

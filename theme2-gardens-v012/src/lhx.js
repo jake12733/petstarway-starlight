@@ -18,7 +18,7 @@ const SIGN_SPOTS = ['', '1,000 spots', '1,000区画', '1,000个位置', '1,000�
 const SIGN_BACK = ['본섬 가는 다리', 'To the main lighthouse', '本島への橋', '通往本岛的桥', '通往本島的橋', 'Puente a la isla principal', "Pont vers l'île principale", 'Brücke zur Hauptinsel', 'Cầu về đảo chính'];
 // 섬 이름판 한 면: 큰 글씨(넘치면 줄임) + 작은 글씨(없으면 큰 글씨를 가운데로)
 function drawPlate(c, big, small) {
-  c.clearRect(0, 0, 512, 150); c.fillStyle = 'rgba(58,36,52,.9)'; c.beginPath(); c.roundRect(6, 6, 500, 138, 30); c.fill(); c.strokeStyle = '#f3d495'; c.lineWidth = 5; c.stroke();
+  c.clearRect(0, 0, 512, 150); c.fillStyle = '#3a2434'; /* 반투명이라 뒤 물체가 비쳐 보였음 */ c.beginPath(); c.roundRect(6, 6, 500, 138, 30); c.fill(); c.strokeStyle = '#f3d495'; c.lineWidth = 5; c.stroke();
   c.textAlign = 'center'; c.fillStyle = '#ffe9b8'; let px = 58; do { c.font = `700 ${px}px sans-serif`; px -= 2; } while (px > 26 && c.measureText(big).width > 460);
   c.fillText(big, 256, small ? 78 : 92);
   if (small) { c.font = '500 28px sans-serif'; c.fillStyle = '#f0d3b0'; c.fillText(small, 256, 122); }
@@ -66,16 +66,17 @@ export function buildIsles(T, scene) {
   const root = new T.Group(); root.name = 'lh-isles';
   const M = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.85, ...o });
   const { ring: R, isle: RI, plaza: PZ, edge: E, gate: GX } = LHX, L = R - RI + 0.6 - E, rot = new T.Matrix4(), mm = new T.Matrix4(), q = new T.Quaternion(), eu = new T.Euler(), one = new T.Vector3(1, 1, 1);
-  const put = (geo, mat, spots, shadow = false) => {
-    const im = new T.InstancedMesh(geo, mat, spots.length * ISLES.length); let k = 0;
-    for (const I of ISLES) { rot.makeRotationY(I.a); for (const [x, y, z, ry = 0, rz = 0, sc = 1] of spots) { q.setFromEuler(eu.set(0, ry, rz)); mm.compose(new T.Vector3(x, y, z), q, one.setScalar(sc)); im.setMatrixAt(k++, new T.Matrix4().multiplyMatrices(rot, mm)); } }
+  const put = (geo, mat, spots, shadow = false, keep = null) => { // keep(I, 세계 x, z, 크기): 섬마다 빼고 싶은 것 (옆 섬과 닿는 바위)
+    const ms = [];
+    for (const I of ISLES) { rot.makeRotationY(I.a); for (const [x, y, z, ry = 0, rz = 0, sc = 1] of spots) { q.setFromEuler(eu.set(0, ry, rz)); mm.compose(new T.Vector3(x, y, z), q, one.setScalar(sc)); const m = new T.Matrix4().multiplyMatrices(rot, mm); if (!keep || keep(I, m.elements[12], m.elements[14], sc)) ms.push(m); } }
+    const im = new T.InstancedMesh(geo, mat, ms.length); ms.forEach((m, k) => im.setMatrixAt(k, m));
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; im.castShadow = shadow; root.add(im); return im;
   };
   const flat = (g) => (g.rotateX(-Math.PI / 2), g);
   // 섬: 바위 둘레 · 모래 띠 · 광장 둘레 잔디 (광장 · 등대는 본섬 모델 그대로)
   // 섬 둘레: 매끈한 원통 대신 울퉁불퉁한 바위 절벽 (윗단은 모래 띠와 딱 맞게 그대로, 마감 점검 2026-12-23)
-  const cliff = new T.CylinderGeometry(RI + 1, RI + 3.6, 3, 72, 5, true), cp = cliff.attributes.position;
-  for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i); if (y > 1.49) continue; const th = Math.atan2(x, z), d = 0.55 * Math.sin(th * 13 + y * 2.1) + 0.35 * Math.sin(th * 29 + 1.7) + 0.25 * Math.sin(th * 51 + y * 4.3), f = 1 + d / Math.hypot(x, z); cp.setXYZ(i, x * f, y + 0.12 * Math.sin(th * 37), z * f); }
+  const cliff = new T.CylinderGeometry(RI + 1, RI + 1.6, 3, 72, 5, true) /* 아랫단 RI+3.6 이던 것: 옆 섬(33.5도 · 46m)과 절벽이 겹쳤음 → QA 2026-12-23 */, cp = cliff.attributes.position;
+  for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i); if (y > 1.49) continue; const th = Math.atan2(x, z), d = 0.55 * Math.sin(th * 13 + y * 2.1) + 0.35 * Math.sin(th * 29 + 1.7) + 0.25 * Math.sin(th * 51 + y * 4.3), f = 1 + (0.75 * d) / Math.hypot(x, z); cp.setXYZ(i, x * f, y + 0.12 * Math.sin(th * 37), z * f); }
   cliff.computeVertexNormals();
   put(cliff, M(0x8d7c78, { flatShading: true, roughness: 0.95 }), [[0, -1.5, R]]);
   put(flat(new T.RingGeometry(RI - 0.3, RI + 1, 64)), M(0xe8d0a8), [[0, 0.02, R]]);
@@ -134,8 +135,8 @@ export function buildIsles(T, scene) {
   put(new T.BoxGeometry(0.26, 0.04, 0.26), brass, il.map(([x, y, z]) => [x, y + 0.15, z]));
   put(new T.ConeGeometry(0.2, 0.14, 4), brass, il.map(([x, y, z]) => [x, y + 0.24, z, Math.PI / 4]));
   put(new T.BoxGeometry(0.24, 0.04, 0.24), brass, il.map(([x, y, z]) => [x, y - 0.15, z]));
-  const rocks = []; for (let i = 0; i < 22; i++) { const th = Math.PI + 0.5 + (i / 22) * (2 * Math.PI - 1.0) + (rnd() - 0.5) * 0.12, r = RI + 3.0 + rnd() * 1.1, sc = 0.55 + rnd() * 0.75; rocks.push([r * Math.sin(th), -2.55 + sc * 0.2, R + r * Math.cos(th), rnd() * 6.3, (rnd() - 0.5) * 0.5, sc]); }
-  put(new T.IcosahedronGeometry(1, 0).scale(1.3, 0.8, 1.1), M(0x857571, { flatShading: true, roughness: 0.95 }), rocks);
+  const rocks = []; for (let i = 0; i < 22; i++) { const th = Math.PI + 0.5 + (i / 22) * (2 * Math.PI - 1.0) + (rnd() - 0.5) * 0.12, r = RI + 1.9 + rnd() * 0.9, sc = 0.55 + rnd() * 0.75; rocks.push([r * Math.sin(th), -2.55 + sc * 0.2, R + r * Math.cos(th), rnd() * 6.3, (rnd() - 0.5) * 0.5, sc]); }
+  put(new T.IcosahedronGeometry(1, 0).scale(1.3, 0.8, 1.1), M(0x857571, { flatShading: true, roughness: 0.95 }), rocks, false, (I, x, z, sc) => ISLES.every((J) => J === I || Math.hypot(x - J.x, z - J.z) > RI + 2.6 + 1.7 * sc)); // 옆 섬 절벽에 박히는 바위는 뺌
   const plates = [];
   for (const I of ISLES) {
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 150; const c = cv.getContext('2d');

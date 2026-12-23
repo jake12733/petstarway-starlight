@@ -2,7 +2,7 @@
 // 동의에 체크하고 'USD 2.90 결제하기'를 눌러야 true. 다른 코드가 창을 닫아도 false 로 끝나 busy 가 풀립니다.
 // <dialog>를 못 쓰는 브라우저는 같은 요약을 확인창으로 묻습니다.
 import {businessInfo} from './business-info.js';
-import {getLang} from './legal-i18n.js?v=20261223isn1';
+import {getLang} from './legal-i18n.js?v=20261223qa1';
 
 // 서버 shop/product-entitlements.mjs monthAfter 와 같은 계산: 한국시간 다음 달 같은 일시, 그날이 없으면 그 달 말일
 export function monthAfter(at){const d=new Date(at+9*3600000),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+1);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.getTime()-9*3600000;}

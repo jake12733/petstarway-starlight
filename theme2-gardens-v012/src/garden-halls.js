@@ -4,8 +4,8 @@
 import { HALL_RE, hallSeatLabel } from './memorial-halls.js?v=20261222mf1';
 import { createMemorialField } from './memorial-field.js?v=20261222nomf';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
-import { readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261223isn1';
-import { hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard } from './memorial-hall-desk.js?v=20261223isn1';
+import { readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261223qa1';
+import { hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard } from './memorial-hall-desk.js?v=20261223qa1';
 
 // 등대(테마2 섬)도 같은 다리를 씀: prefix 'LH' · palette 'lighthouse' · deskId · quickId · 문구만 바꿔 부름 (2026-12-21)
 export function mountGardenHalls({ T, scene, canvas, notify = () => {}, jump, langIdx = () => 0, prefix = 'T2', palette = 'garden', place = '별빛 숲', sub = '정원 곳곳 기억의 정원 7곳의 등불 가운데 아이가 머물 자리를 골라 주세요.', extra = " · 정원 벽 칸은 기존 '자리 등록'에서 골라요.", deskId = 't2HallDesk', quickId = 'guideQuickHalls', exitPush = 0 }) {
