@@ -8,7 +8,7 @@ import {bakedMaterial,lanternField} from './lantern-bake.js';
 import {neutralInterior} from './bouquet.js';
 import {Batch,roundedBox} from './materials.js';
 import {t as tr,registerI18n,drawFittedCanvasText} from './starlight-i18n.js?v=20261215bh1506';
-import {EXTRA_KO_MAP} from './starlight-extra-i18n.js?v=20261223isn1';
+import {EXTRA_KO_MAP} from './starlight-extra-i18n.js?v=20261223qa1';
 import {planT1x,T1X} from './t1x-plan.js?v=20261222sb1';
 import {stonePavers} from './pavers.js';
 import {addCloisterTrim} from './t1x-cloister-trim.js?v=20261222ct1';
