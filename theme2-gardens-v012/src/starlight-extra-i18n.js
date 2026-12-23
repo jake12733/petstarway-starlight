@@ -250,7 +250,7 @@ const RULES = [
   [/^서가 (\d+) · (\d+)번 칸$/, (m, i) => [`Shelf ${m[1]} · Spot ${m[2]}`, `書架${m[1]}・${m[2]}番`, `书架${m[1]} · ${m[2]}号位`, `書架${m[1]} · ${m[2]}號位`, `Estante ${m[1]} · Lugar ${m[2]}`, `Étagère ${m[1]} · Place ${m[2]}`, `Regal ${m[1]} · Platz ${m[2]}`, `Kệ ${m[1]} · Chỗ ${m[2]}`][i]],
   [/^빈자리 · 서가 (\d+) · (\d+)번 칸$/, (m, i) => [`Available · Shelf ${m[1]} · Spot ${m[2]}`, `空き・書架${m[1]}・${m[2]}番`, `空位 · 书架${m[1]} · ${m[2]}号位`, `空位 · 書架${m[1]} · ${m[2]}號位`, `Libre · Estante ${m[1]} · Lugar ${m[2]}`, `Libre · Étagère ${m[1]} · Place ${m[2]}`, `Frei · Regal ${m[1]} · Platz ${m[2]}`, `Trống · Kệ ${m[1]} · Chỗ ${m[2]}`][i]],
   [/^2층 등대 별빛 서고 · 서가 (\d+) · (\d+)번 칸(.*)$/, (m, i) => [`2F Lighthouse Library · Shelf ${m[1]} · Spot ${m[2]}`, `2階 灯台書庫・書架${m[1]}・${m[2]}番`, `二层 灯塔书库 · 书架${m[1]} · ${m[2]}号位`, `二樓 燈塔書庫 · 書架${m[1]} · ${m[2]}號位`, `P2 Biblioteca del Faro · Estante ${m[1]} · Lugar ${m[2]}`, `2e Bibliothèque du Phare · Étagère ${m[1]} · Place ${m[2]}`, `2. OG Leuchtturmbibliothek · Regal ${m[1]} · Platz ${m[2]}`, `Tầng 2 Thư viện Hải đăng · Kệ ${m[1]} · Chỗ ${m[2]}`][i] + m[3]],
-  [/^등대 별빛 서고 · (LH-\d+-\d+)$/, (m, i) => `${EXTRA_KO_MAP['등대 별빛 서고'][i]} · ${m[1]}`],
+  [/^등대 별빛 서고 · (LH-(?:I\d+-)?\d+-\d+)$/, (m, i) => `${EXTRA_KO_MAP['등대 별빛 서고'][i]} · ${m[1]}`],
   [/^([○●★]) (\d+)단 (\d+)열$/, (m, i) => `${m[1]} ` + [`Row ${m[2]} · Col ${m[3]}`, `${m[2]}段${m[3]}列`, `第${m[2]}层第${m[3]}列`, `第${m[2]}層第${m[3]}列`, `Fila ${m[2]} · Col ${m[3]}`, `Rang ${m[2]} · Col ${m[3]}`, `Reihe ${m[2]} · Sp ${m[3]}`, `Hàng ${m[2]} · Cột ${m[3]}`][i]],
   [/^서가 (\d+)$/, (m, i) => [`Shelf ${m[1]}`, `書架${m[1]}`, `书架${m[1]}`, `書架${m[1]}`, `Estante ${m[1]}`, `Étagère ${m[1]}`, `Regal ${m[1]}`, `Kệ ${m[1]}`][i]],
   [/^벽 (\d+)$/, (m, i) => [`Wall ${m[1]}`, `壁${m[1]}`, `墙${m[1]}`, `牆${m[1]}`, `Pared ${m[1]}`, `Mur ${m[1]}`, `Wand ${m[1]}`, `Tường ${m[1]}`][i]],
@@ -268,7 +268,17 @@ const RULES = [
   [/^([\s\S]*?) (사진과 입력은 유지됩니다\. 동일한 결제 버튼으로 다시 확인할 수 있어요\.)$/, (m, i, T) => { const t = T(m[2]); if (t == null) return null; return `${HANGUL.test(m[1]) ? (T(m[1]) ?? m[1]) : m[1]} ${t}`; }],
 ];
 // 2026-12-09: 테마3·텔레포트·노을 언덕·알림 문장 규칙을 먼저 찾음
-const ALL_RULES = [...HALLS_RULES, ...INDIA_RULES, ...SINGAPORE_RULES, ...JAPAN_RULES, ...CHINA_RULES, ...PALACE_RULES, ...RULES];
+// 등대섬 9곳 이름 (2026-12-23 대표: '등대섬은 번역했을 때 번역 안 된다'). 이름은 코드에서 '등대섬 ' + 번호로 만들어져 번역표에 없음 → 패턴으로.
+// 같은 이름을 섬 이름판(lhx.js ISLE_W)도 씀. 순서 [en, ja, zh-CN, zh-TW, es, fr, de, vi]
+const ISLE_T = ['Lighthouse Isle ', '灯台島', '灯塔岛', '燈塔島', 'Isla del Faro ', 'Île du Phare ', 'Leuchtturminsel ', 'Đảo Hải đăng '];
+const ISLE_F2 = ['2F', '2階', '2层', '2樓', 'P2', '2e', '2. OG', 'Tầng 2'];
+const ISLE_RULES = [
+  [/^([^가-힣A-Za-z0-9]*)등대섬 (\d+)(?: 등대)?$/, (m, i) => m[1] + ISLE_T[i] + m[2]], // '🏝️ 등대섬 2' (순간이동 목록 · 미니맵)
+  [/^2층 · 등대섬 (\d+)(?: 등대)?$/, (m, i) => `${ISLE_F2[i]} · ${ISLE_T[i]}${m[1]}`], // 지금 있는 곳
+  // '2층 · 등대섬 3 · 서가 02', '등대섬 3 · 서가 02 · 5번 칸', '등대 별빛 서고 · 등대섬 3 · 서가 02 · 빈자리 …' : 섬 이름을 빼고 나머지를 원래 규칙으로 번역한 뒤 섬 이름을 앞에 붙임
+  [/^(.*?)등대섬 (\d+) · (.+)$/, (m, i, tx) => { const name = ISLE_T[i] + m[2], r = tx(m[1] + m[3]); if (r == null) return null; const p = ISLE_F2[i] + ' · '; return m[1].startsWith('2층 · ') && r.startsWith(p) ? p + name + ' · ' + r.slice(p.length) : name + ' · ' + r; }],
+];
+const ALL_RULES = [...ISLE_RULES, ...HALLS_RULES, ...INDIA_RULES, ...SINGAPORE_RULES, ...JAPAN_RULES, ...CHINA_RULES, ...PALACE_RULES, ...RULES];
 const LANG_IDX = { en: 0, ja: 1, 'zh-CN': 2, 'zh-TW': 3, es: 4, fr: 5, de: 6, vi: 7 };
 
 const HANGUL = /[가-힣]/;

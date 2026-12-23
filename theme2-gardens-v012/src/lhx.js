@@ -9,7 +9,20 @@ export const ISLES = DEG.map((d, i) => { const a = (d * Math.PI) / 180, ux = Mat
 // 본섬 등대를 이루는 모델 노드 (lighthouse-v36.glb): 받침 · 광장 · 몸통 · 팔각 서가 · 계단 · 지붕 · 등불실 · 아트리움 나무 · 책 · 화분 · 벽감
 export const TOWER_RE = /^(AtriumFloor|Dome|DomeRim|Finial|FinialStem|Lantern|LanBal|Mull|Planter|PlanterSoil|Plinth|PlinthSteps|Plaza$|Curb19|Roof|RoofRail|RoofBal|TreeTrunk|Blos|Branch|Oct|Cornice|Wall|HallBench|EdgePillar|N\d\d_|B\d|C\d|V\d)/;
 const two = (n) => String(n).padStart(2, '0');
-export const isleName = (num, en = false) => (en ? 'Lighthouse Isle ' : '등대섬 ') + num;
+const LANGS = ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'];
+export const langIdx = (code) => { try { return Math.max(0, LANGS.indexOf(code || localStorage.getItem('petstarway_lang_v1') || 'ko')); } catch (e) { return 0; } };
+const ISLE_W = ['등대섬 ', 'Lighthouse Isle ', '灯台島', '灯塔岛', '燈塔島', 'Isla del Faro ', 'Île du Phare ', 'Leuchtturminsel ', 'Đảo Hải đăng ']; // 번역 규칙(starlight-extra-i18n.js ISLE_RULES)과 같은 이름
+export const isleName = (num, en = false) => (en ? ISLE_W[1] : ISLE_W[0]) + num;
+export const isleNameIn = (num, i = langIdx()) => (ISLE_W[i] ?? ISLE_W[0]) + num;
+const SIGN_SPOTS = ['', '1,000 spots', '1,000区画', '1,000个位置', '1,000個位置', '1.000 lugares', '1 000 places', '1.000 Plätze', '1.000 chỗ'];
+const SIGN_BACK = ['본섬 가는 다리', 'To the main lighthouse', '本島への橋', '通往本岛的桥', '通往本島的橋', 'Puente a la isla principal', "Pont vers l'île principale", 'Brücke zur Hauptinsel', 'Cầu về đảo chính'];
+// 섬 이름판 한 면: 큰 글씨(넘치면 줄임) + 작은 글씨(없으면 큰 글씨를 가운데로)
+function drawPlate(c, big, small) {
+  c.clearRect(0, 0, 512, 150); c.fillStyle = 'rgba(58,36,52,.9)'; c.beginPath(); c.roundRect(6, 6, 500, 138, 30); c.fill(); c.strokeStyle = '#f3d495'; c.lineWidth = 5; c.stroke();
+  c.textAlign = 'center'; c.fillStyle = '#ffe9b8'; let px = 58; do { c.font = `700 ${px}px sans-serif`; px -= 2; } while (px > 26 && c.measureText(big).width > 460);
+  c.fillText(big, 256, small ? 78 : 92);
+  if (small) { c.font = '500 28px sans-serif'; c.fillStyle = '#f0d3b0'; c.fillText(small, 256, 122); }
+}
 export const isleSeatId = (num, level, n) => `LH-I${two(num)}-${two(level + 1)}-${String(n + 1).padStart(3, '0')}`;
 export const SEAT_RE = /^LH-(?:I\d{2}-)?\d{2}-\d{3}$/;
 export const seatIsle = (id) => { const m = /^LH-I(\d{2})-/.exec(id || ''); return m ? Number(m[1]) : 0; };
@@ -123,22 +136,24 @@ export function buildIsles(T, scene) {
   put(new T.BoxGeometry(0.24, 0.04, 0.24), brass, il.map(([x, y, z]) => [x, y - 0.15, z]));
   const rocks = []; for (let i = 0; i < 22; i++) { const th = Math.PI + 0.5 + (i / 22) * (2 * Math.PI - 1.0) + (rnd() - 0.5) * 0.12, r = RI + 3.0 + rnd() * 1.1, sc = 0.55 + rnd() * 0.75; rocks.push([r * Math.sin(th), -2.55 + sc * 0.2, R + r * Math.cos(th), rnd() * 6.3, (rnd() - 0.5) * 0.5, sc]); }
   put(new T.IcosahedronGeometry(1, 0).scale(1.3, 0.8, 1.1), M(0x857571, { flatShading: true, roughness: 0.95 }), rocks);
+  const plates = [];
   for (const I of ISLES) {
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 150; const c = cv.getContext('2d');
-    c.fillStyle = 'rgba(58,36,52,.9)'; c.beginPath(); c.roundRect(6, 6, 500, 138, 30); c.fill(); c.strokeStyle = '#f3d495'; c.lineWidth = 5; c.stroke();
-    c.fillStyle = '#ffe9b8'; c.textAlign = 'center'; c.font = '700 58px sans-serif'; c.fillText(isleName(I.num), 256, 78); c.font = '500 28px sans-serif'; c.fillStyle = '#f0d3b0'; c.fillText(isleName(I.num, true) + ' · 1,000', 256, 122);
     const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
     const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, fog: false });
     const sign = new T.Mesh(new T.PlaneGeometry(2.6, 0.76), mat);
     const [sx, sz] = isleWorld(I, 0, GATE_Z); sign.position.set(sx, 3.05, sz); sign.rotation.y = I.a + Math.PI; root.add(sign);
     // 뒷면(섬 안에서 보이는 쪽): 예전엔 앞 글자가 거울처럼 뒤집혀 보였음 → 본섬으로 가는 길 안내를 따로 그림
     const cb = document.createElement('canvas'); cb.width = 512; cb.height = 150; const b2 = cb.getContext('2d');
-    b2.fillStyle = 'rgba(58,36,52,.9)'; b2.beginPath(); b2.roundRect(6, 6, 500, 138, 30); b2.fill(); b2.strokeStyle = '#f3d495'; b2.lineWidth = 5; b2.stroke();
-    b2.fillStyle = '#ffe9b8'; b2.textAlign = 'center'; b2.font = '700 52px sans-serif'; b2.fillText('본섬 가는 다리', 256, 76); b2.font = '500 28px sans-serif'; b2.fillStyle = '#f0d3b0'; b2.fillText('To the main lighthouse', 256, 122);
     const tb = new T.CanvasTexture(cb); tb.colorSpace = T.SRGBColorSpace;
     const back = new T.Mesh(sign.geometry, new T.MeshBasicMaterial({ map: tb, transparent: true, fog: false }));
     back.position.copy(sign.position); back.rotation.y = I.a; root.add(back);
+    plates.push({ num: I.num, c, tex, b2, tb });
   }
+  // 이름판 글자: 지금 고른 언어로 (한국어는 영어를 작게 같이). 언어를 바꾸면 다시 그림 (2026-12-23 대표: 등대섬이 번역 안 됨)
+  const paintPlates = (i = langIdx()) => { for (const p of plates) { drawPlate(p.c, isleNameIn(p.num, i), i ? SIGN_SPOTS[i] : isleName(p.num, true) + ' · 1,000'); drawPlate(p.b2, SIGN_BACK[i] || SIGN_BACK[0], i ? '' : SIGN_BACK[1]); p.tex.needsUpdate = p.tb.needsUpdate = true; } };
+  paintPlates();
+  if (typeof window !== 'undefined') window.addEventListener('petstarway-lang-change', (e) => paintPlates(langIdx(e.detail?.lang)));
   scene.add(root);
   return root;
 }
