@@ -12,8 +12,8 @@ import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { makeBedKit } from './flowerbed-kit.js'; // 2026-12-14 화단 실사화 공통 키트
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
-import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261223qa1';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261222nomf';
+import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261223t3x1';
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261223t3x1';
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261222nomf';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261222nomf';
 import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261222nomf';
@@ -22,7 +22,7 @@ import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20
 import { LHX, ISLES, TOWER_RE, isleName, isleNameIn, isleSeatId, SEAT_RE, seatIsle, onBridge, isleAt, isleWalk, isleLocal, isleWorld, isleMatrix, isleFront, hideRock, cutRope, buildIsles } from './lhx.js?v=20261223qa1'; // 1만 칸 B안: 등대섬 9곳, 섬마다 본섬과 같은 등대 (2026-12-23)
 import { mountGardenHalls } from './garden-halls.js?v=20261223exb1';
 import { createPawSky } from './lh-paw-sky.js?v=20261223paw2'; // (2026-12-23 F안) 본섬 등대 위 하늘에 발바닥 빛 + PetStarway (레이저 없음)
-import { ensureDeskCss, liveMode } from './theme4-desk.js?v=20261223exb1';
+import { ensureDeskCss, liveMode } from './theme4-desk.js?v=20261223t3x1';
 import { openIntlCheckout } from './intl-checkout.js?v=20261223exb1';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261222nomf'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
@@ -1807,7 +1807,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
   // 테마3(궁궐 마당, 3F): 별도 장면. 이동·카메라·조이스틱은 테마2와 같은 통로(app.js → lighthouse2)로 들어옴 (2026-12-08)
   const getPalace = () => palace || (palace = createPalaceCourtyard({ T, renderer, canvas: cv, notify, getZoom, getLook, setLook, setWhere, avatarHeight, wherePrefix: '별빛 궁궐', nickname: readNickname,
     // 궁궐 마당 안 게시판 · 안내데스크 · 추억 공방 (2026-12-08): 1층·2층과 같은 글/안내/공방 화면을 엶
-    getBoardFaces: () => getPlazaBoards?.()?.enableStoneFaces?.(), onBoard: (id) => openStoneBoard(id, 't3'), onFacility: (id) => (id === 'desk' ? openPalaceDesk() : openWorkshop()), onSeat: (id) => seatTap(palace, id, openPalaceDesk) }));
+    getBoardFaces: () => getPlazaBoards?.()?.enableStoneFaces?.(), onBoard: (id) => openStoneBoard(id, 't3'), onFacility: (id) => (id === 'desk' ? openPalaceDesk() : id === 'vault' || id === 'shrine' ? openPalaceDesk(null, id) : openWorkshop()), onSeat: (id) => seatTap(palace, id, openPalaceDesk) })); // (2026-12-23) 지하 별빛궁 · 별빛 신실 '자리 고르기' = 그 구역 데스크
   // 봉안당 칸을 직접 누르면 그 테마 안내데스크의 자리 등록 · 결제 화면을 바로 엶 (테마3 · 4 · 5, 2026-12-11)
   function seatTap(ctrl, id, openDesk) {
     try { if (!ctrl?.seatList?.().some((s) => s.id === id)) return false; } catch (e) { return false; }
@@ -1815,18 +1815,18 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
   }
   // 테마3 안내데스크: 테마1처럼 별빛전 봉안당 지도 + 자리 선택 + 결제창 (theme3-desk.js). 못 불러오면 기존 안내 화면
   let palaceDesk = null;
-  function openPalaceDesk(seat) {
-    const go = () => (seat && palaceDesk.openSeat ? palaceDesk.openSeat(seat) : palaceDesk.open());
+  function openPalaceDesk(seat, area) {
+    const go = () => (seat && palaceDesk.openSeat ? palaceDesk.openSeat(seat) : palaceDesk.open(area));
     if (palaceDesk) return go();
-    import('./theme3-desk.js?v=20261223exb1').then((m) => { palaceDesk = palaceDesk || m.createPalaceDesk({ palace: getPalace(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme3] desk', e); guide(); });
+    import('./theme3-desk.js?v=20261223t3x1').then((m) => { palaceDesk = palaceDesk || m.createPalaceDesk({ palace: getPalace(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme3] desk', e); guide(); });
   }
   if (/[?&]debug=1/.test(location.search)) window.__lhPalace =() => ({ palace, desk: openPalaceDesk, shop: () => openWorkshop() });
   // ---------- (2026-12-12 대표 제안 3-2) 테마3 '아이 보러 가기' · 공유 링크 · 로그인 후 이어서 결제 ----------
   // 내 별빛 궁궐 자리 목록: 서버(로그인) + 이 기기 테스트 결제 기록
   async function myPalaceSeats() {
     const out = new Map(), api = window.petstarwaySeats;
-    try { const m = await import('./theme4-desk.js?v=20261223exb1'); for (const r of m.readUsaSeats()) if (/^T3-H/.test(r.seat)) out.set(r.seat, r.name || r.pet || ''); } catch (e) {}
-    if (api?.signedIn?.() && api.mine) { try { for (const r of (await api.mine()) || []) { const id = r?.seatId || r?.id || ''; if (/^T3-H/.test(id)) out.set(id, r?.name || r?.petName || out.get(id) || ''); } } catch (e) {} }
+    try { const m = await import('./theme4-desk.js?v=20261223t3x1'); for (const r of m.readUsaSeats()) if (/^T3-(?:H|B1-|S1-)/.test(r.seat)) out.set(r.seat, r.name || r.pet || ''); } catch (e) {}
+    if (api?.signedIn?.() && api.mine) { try { for (const r of (await api.mine()) || []) { const id = r?.seatId || r?.id || ''; if (/^T3-(?:H|B1-|S1-)/.test(id)) out.set(id, r?.name || r?.petName || out.get(id) || ''); } } catch (e) {} }
     return [...out].map(([id, name]) => ({ id, name }));
   }
   // 아이 자리 바로 앞으로 이동 (카메라는 칸을 정면으로)
@@ -1875,7 +1875,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
   }
   // 공유 링크(?t3seat=자리번호)로 온 가족 · 친구: 별빛 궁궐로 옮긴 뒤 그 아이 자리 바로 앞에서 시작
   { let shared = ''; try { shared = new URLSearchParams(location.search).get('t3seat') || ''; } catch (e) {}
-    if (/^T3-H[A-Z0-9-]+$/.test(shared)) { t3Greeted = true; const start = () => visitPalaceSeat(shared, ''); if (document.readyState === 'complete') setTimeout(start, 1500); else addEventListener('load', () => setTimeout(start, 1500), { once: true }); } }
+    if (/^T3-(?:H|B1-|S1-)[A-Z0-9-]+$/.test(shared)) { t3Greeted = true; const start = () => visitPalaceSeat(shared, ''); if (document.readyState === 'complete') setTimeout(start, 1500); else addEventListener('load', () => setTimeout(start, 1500), { once: true }); } }
   function leavePalace() {
     if (!palaceOn) return;
     try { palaceDesk?.close(); palace.setActive(false); } catch (e) { console.warn('[theme3] leave', e); }
@@ -1897,7 +1897,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     const go = () => (seat && usaDesk.openSeat ? usaDesk.openSeat(seat) : usaDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (usaDesk) return go();
-    import('./theme4-desk.js?v=20261223exb1').then((m) => { usaDesk = usaDesk || m.createUsaDesk({ usa: usaProxy, notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme4] desk', e); guide(); });
+    import('./theme4-desk.js?v=20261223t3x1').then((m) => { usaDesk = usaDesk || m.createUsaDesk({ usa: usaProxy, notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme4] desk', e); guide(); });
   }
   if (LIVE_HOST && /[?&]t4pay=/.test(location.search)) { const u = new URL(location.href); for (const k of ['t4pay', 'paymentKey', 'orderId', 'amount', 'paymentType', 'code', 'message']) u.searchParams.delete(k); history.replaceState(null, '', u.toString()); }
   else if (/[?&]t4pay=/.test(location.search)) {
@@ -1905,7 +1905,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     let pendSeat = ''; try { pendSeat = JSON.parse(sessionStorage.getItem('petstarway.t4.testpay') || 'null')?.seat || ''; } catch {}
     import('./theme8-desk.js?v=20261223exb1').then((m8) => m8.finishIndiaPay(notify), () => undefined).then((s8) => {
       if (s8 !== undefined) { if (s8) backToSeatTheme(s8); else if (/^IN-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); return; } // 테마8 자리 (2026-12-13)
-      return import('./theme4-desk.js?v=20261223exb1').then((m) => { const seat = m.finishUsaPay(notify); if (seat) backToSeatTheme(seat); else if (/^(T3|PT|CN|JP|SG|IN)-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); });
+      return import('./theme4-desk.js?v=20261223t3x1').then((m) => { const seat = m.finishUsaPay(notify); if (seat) backToSeatTheme(seat); else if (/^(T3|PT|CN|JP|SG|IN)-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); });
     }).catch(() => {});
   }
   // 휴대폰 결제창에서 돌아오면 페이지가 새로 열려 테마1 입구에서 시작함 → 결제한 자리의 테마로 다시 데려가서 그 자리 앞에 세움
