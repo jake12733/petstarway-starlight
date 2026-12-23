@@ -3,7 +3,7 @@
 // 자리 번호: 지하 T3-B1-03A-25-2 (줄 01~10 · 면 A 북쪽/B 남쪽 · 칸 01~50 · 단 1~5), 신실 T3-S1-02-063-2 (면 01~08 · 칸 001~125 · 단 1~5).
 // 칸 번호는 그 면을 바라보는 사람의 왼쪽부터. 구간 = 칸 25개씩 (데스크에서 나눠 보여 줌). 시험: node src/t3x-plan.js --selftest
 export const CELL = { w: 0.7, h: 0.56, y0: 0.45, rows: 5, dep: 0.36, seg: 25 };
-export const VAULT = { cx: 0, cz: -6, W: 42, D: 56, H: 4.8, lines: 10, z0: -24, dz: 5, gap: 1.5 };
+export const VAULT = { cx: 0, cz: -36.5, /* 별빛전(정전 zC -36.5) 바로 밑 (대표 요청) */ W: 42, D: 56, H: 4.8, lines: 10, z0: -24, dz: 5, gap: 1.5 };
 export const SHRINE = { cx: 0, cz: -63.5, W: 102, D: 15, H: 5.4, lineZ: [-3.6, 0, 3.6], segGap: 2.2, door: 1.5 };
 export const T3X_RE = /^T3-(?:B1-(?:0[1-9]|10)[AB]-(?:0[1-9]|[1-4]\d|50)-[1-5]|S1-0[1-8]-(?:0\d\d|1[01]\d|12[0-5])-[1-5])$/;
 const LANGS = ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'];

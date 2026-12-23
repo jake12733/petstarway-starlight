@@ -2110,9 +2110,9 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   const boardFaces = [], facilityHits = [];
   // 뒤쪽 양옆 부속 전각을 안내데스크(서) · 추억 공방(동)으로 씀
   const FACILITIES = [{ id: 'desk', name: '안내데스크', label: '💁 안내데스크 · 눌러서 들어가기', ...PALACE.annex[0] }, { id: 'shop', name: '추억 공방', label: '🧸 추억 공방 · 눌러서 들어가기', ...PALACE.annex[1] }];
-  // (2026-12-23 1만 칸 J안) 서쪽 앞뜰 지하 별빛궁 입구각 · 북쪽 담장 안쪽 별빛 신실 일각문 2곳. walk: 앞에서 밀고 들어가면 바로 입장
-  const XFAC = { vault: { x: -13, z: -17.5, w: 5.4, d: 4.4 }, shrineW: { x: -11, z: -49.35, w: 3.0, d: 0.5 }, shrineE: { x: 11, z: -49.35, w: 3.0, d: 0.5 } };
-  FACILITIES.push({ id: 'vault', name: '지하 별빛궁', label: '🌌 지하 별빛궁 · 눌러서 내려가기', walk: true, ...XFAC.vault },
+  // (2026-12-23 1만 칸 J안) 별빛전 아래 지하 별빛궁 내려가는 돌계단 2곳(하월대 위 가운데 계단 양옆, 대표 요청) · 북쪽 담장 안쪽 별빛 신실 일각문 2곳. walk: 앞에서 밀고 들어가면 바로 입장. out: 나올 때 앞으로 몇 m (하월대 밖으로 떨어지지 않게)
+  const XFAC = { vaultW: { x: -11.5, z: -26.2, w: 2.6, d: 3.0, out: 1.0 }, vaultE: { x: 11.5, z: -26.2, w: 2.6, d: 3.0, out: 1.0 }, shrineW: { x: -11, z: -49.35, w: 3.0, d: 0.5 }, shrineE: { x: 11, z: -49.35, w: 3.0, d: 0.5 } };
+  FACILITIES.push({ id: 'vault', name: '지하 별빛궁', label: '🌌 지하 별빛궁 · 눌러서 내려가기', walk: true, noPlaque: true, ...XFAC.vaultW }, { id: 'vault', name: '지하 별빛궁', label: '🌌 지하 별빛궁 · 눌러서 내려가기', walk: true, noPlaque: true, ...XFAC.vaultE },
     { id: 'shrine', name: '별빛 신실', label: '🏯 별빛 신실 · 눌러서 들어가기', walk: true, noPlaque: true, ...XFAC.shrineW }, { id: 'shrine', name: '별빛 신실', label: '🏯 별빛 신실 · 눌러서 들어가기', walk: true, noPlaque: true, ...XFAC.shrineE });
   // (2026-12-22 태현님 요청 '테마마다 표지판을 그 테마만의 분위기로 고급스럽게') 이름표 · 현판 = 궁궐 현판처럼: 단청 띠(초록 · 파랑 · 빨강 칸, 흰 줄) · 금 테 · 검은 옻칠 바탕 · 금 글자
   //  떠 있는 이름표는 앞 그림 글자(이모지)를 떼고 그림 (번역은 그릴 때 그대로 됨)
@@ -2172,22 +2172,24 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     { const g = new T.Group(); g.name = 't3-shop-open'; scene.add(g); const x = S.x;
       const hb = new T.Mesh(new T.BoxGeometry(2.6, 2.4, 1.2), new T.MeshBasicMaterial({ visible: false })); hb.position.set(x, 1.2, -30.1); hb.userData.facility = 'shop'; g.add(hb); facilityHits.push(hb); }
   }
-  // (2026-12-23 1만 칸 J안) 마당에서 보이는 입구: 서쪽 앞뜰 지하 별빛궁 입구각 · 북쪽 담장 안쪽 신실 일각문 2곳 · 담장 너머 별빛 신실 전각(지붕이 담장 위로 보임)
+  // (2026-12-23 1만 칸 J안) 마당에서 보이는 입구: 별빛전 하월대 위 지하 별빛궁 돌계단 2곳 · 북쪽 담장 안쪽 신실 일각문 2곳 · 담장 너머 별빛 신실 전각(지붕이 담장 위로 보임)
   //  안으로 들어가면 안내데스크 · 공방처럼 따로 만든 방(ROOMS.vault · ROOMS.shrine)으로 순간이동
   function t3xOutside() {
     const G = new T.Group(); G.name = 't3x-outside'; P_().add(G);
-    const V = XFAC.vault, b0 = 0.45, cz = V.z, cx = V.x, fz = cz + V.d / 2;
-    box(V.w, b0, V.d, M.stone, cx, b0 / 2, cz, G);
-    box(2.6, 0.15, 0.7, M.stone, cx, 0.075, fz + 0.35, G); box(2.6, 0.3, 0.35, M.stone, cx, 0.15, fz + 0.175, G); // 앞 계단 2단
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const c = new T.Mesh(new T.CylinderGeometry(0.16, 0.18, 2.7, 14), M.column); c.position.set(cx + sx * 2.2, b0 + 1.35, cz + sz * 1.7); c.castShadow = true; G.add(c); }
-    box(4.76, 0.3, 0.3, M.dancheong, cx, b0 + 2.6, cz + 1.7, G); box(4.76, 0.3, 0.3, M.dancheong, cx, b0 + 2.6, cz - 1.7, G); box(0.3, 0.3, 3.7, M.dancheong, cx - 2.2, b0 + 2.6, cz, G); box(0.3, 0.3, 3.7, M.dancheong, cx + 2.2, b0 + 2.6, cz, G);
-    hipRoof(4.7, 3.7, 1.3, 0.95, 0.38, cx, b0 + 2.75, cz, G);
-    // 안쪽: 돌 난간으로 두른 어두운 계단 구멍 + 밑에서 올라오는 푸른 별빛
-    const well = new T.Mesh(new T.PlaneGeometry(2.2, 2.4), new T.MeshBasicMaterial({ color: 0x0a0c1c })); well.rotation.x = -Math.PI / 2; well.position.set(cx, b0 + 0.006, cz - 0.1); G.add(well);
-    for (let k = 0; k < 3; k++) box(2.2, 0.02, 0.32, M.stonePlain, cx, b0 + 0.012, cz + 0.95 - k * 0.42, G, false); // 위 계단참 (내려가는 첫 단들)
-    box(0.22, 0.55, 2.6, M.stone, cx - 1.21, b0 + 0.275, cz - 0.1, G); box(0.22, 0.55, 2.6, M.stone, cx + 1.21, b0 + 0.275, cz - 0.1, G); box(2.64, 0.55, 0.22, M.stone, cx, b0 + 0.275, cz - 1.31, G);
-    const glow = new T.Sprite(new T.SpriteMaterial({ map: M.glow?.map || null, color: 0x8fb2ff, transparent: true, opacity: 0.3, depthWrite: false, blending: T.AdditiveBlending })); glow.scale.set(2.4, 1.1, 1); glow.position.set(cx, b0 + 0.5, cz - 0.2); G.add(glow);
-    addBox(cx - V.w / 2, cx + V.w / 2, cz - V.d / 2, cz + V.d / 2);
+    // 별빛전 아래로 내려가는 돌계단 (하월대 위, 지붕 없이 낮은 돌난간 · 뒤쪽 현판 돌 · 점점 어두워지는 계단 · 밑에서 올라오는 푸른 별빛)
+    const stepM = [0x9a958c, 0x77736c, 0x56534e, 0x393735, 0x23222a].map((c) => new T.MeshStandardMaterial({ color: c, roughness: 0.9 }));
+    const vPlq = new T.MeshStandardMaterial({ map: plaque('지하 별빛궁', 380, 112, 44), roughness: 0.6 });
+    for (const V of [XFAC.vaultW, XFAC.vaultE]) {
+      const y = P.terrace1.y, cx = V.x, cz = V.z, fz = cz + V.d / 2, bz = cz - V.d / 2, iw = V.w - 0.44;
+      const well = new T.Mesh(new T.PlaneGeometry(iw, V.d - 0.22), new T.MeshBasicMaterial({ color: 0x0a0c1c })); well.rotation.x = -Math.PI / 2; well.position.set(cx, y + 0.006, cz + 0.11); G.add(well);
+      for (let k = 0; k < 5; k++) box(iw, 0.02, 0.34, stepM[k], cx, y + 0.012, fz - 0.17 - k * 0.5, G, false); // 내려가는 단 (깊을수록 어둡게)
+      box(0.22, 0.6, V.d, M.stone, cx - V.w / 2 + 0.11, y + 0.3, cz, G); box(0.22, 0.6, V.d, M.stone, cx + V.w / 2 - 0.11, y + 0.3, cz, G); box(V.w, 0.6, 0.22, M.stone, cx, y + 0.3, bz + 0.11, G);
+      for (const sx of [-1, 1]) box(0.32, 0.78, 0.32, M.stone, cx + sx * (V.w / 2 - 0.16), y + 0.39, fz - 0.16, G); // 소맷돌
+      box(2.1, 1.05, 0.22, M.stone, cx, y + 0.6 + 0.52, bz + 0.11, G); // 현판 돌
+      const pl = new T.Mesh(new T.PlaneGeometry(1.8, 0.62), vPlq); pl.position.set(cx, y + 1.12, bz + 0.23); G.add(pl);
+      const glow = new T.Sprite(new T.SpriteMaterial({ map: M.glow?.map || null, color: 0x8fb2ff, transparent: true, opacity: 0.32, depthWrite: false, blending: T.AdditiveBlending })); glow.scale.set(2.2, 1.0, 1); glow.position.set(cx, y + 0.45, cz - 0.3); G.add(glow);
+      addBox(cx - V.w / 2, cx + V.w / 2, bz, fz);
+    }
     // 북쪽 담장 안쪽 일각문 (닫힌 붉은 두짝문 + 작은 지붕 + 현판)
     const doorM = new T.MeshStandardMaterial({ color: 0x8a2a1e, roughness: 0.55 }), brass = new T.MeshStandardMaterial({ color: 0xc9a24e, metalness: 0.85, roughness: 0.32 });
     for (const f of [XFAC.shrineW, XFAC.shrineE]) {
@@ -2995,7 +2997,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     if (!inside) return;
     const f = (ROOMS[inside]?.x && xFrom?.id === inside ? xFrom : null) || FACILITIES.find((q) => q.id === inside); inside = null;
     if (roomRoot) roomRoot.visible = false; showOut(); roomBar?.classList.remove('is-on');
-    if (!silent && f) { player.x = f.x; player.z = f.z + f.d / 2 + 2.6; player.y = 0; player.y = surfaceAt(player.x, player.z, 0); camInit = false; setLook(Math.PI, 0); visitor?.restoreState?.({ heading: 0, phase: 0 }, player); }
+    if (!silent && f) { player.x = f.x; player.z = f.z + f.d / 2 + (f.out ?? 2.6); player.y = 0; player.y = surfaceAt(player.x, player.z, 0); camInit = false; setLook(Math.PI, 0); visitor?.restoreState?.({ heading: 0, phase: 0 }, player); }
     renderer.shadowMap.needsUpdate = true;
   }
   // 바깥(마당) 물건 숨기기 · 되돌리기, 방 하나만 보이기 (실내 · 안내데스크 칸 방 보기가 같이 씀)
