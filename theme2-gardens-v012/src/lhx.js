@@ -55,12 +55,16 @@ export function buildIsles(T, scene) {
   const { ring: R, isle: RI, plaza: PZ, edge: E, gate: GX } = LHX, L = R - RI + 0.6 - E, rot = new T.Matrix4(), mm = new T.Matrix4(), q = new T.Quaternion(), eu = new T.Euler(), one = new T.Vector3(1, 1, 1);
   const put = (geo, mat, spots, shadow = false) => {
     const im = new T.InstancedMesh(geo, mat, spots.length * ISLES.length); let k = 0;
-    for (const I of ISLES) { rot.makeRotationY(I.a); for (const [x, y, z, ry = 0, rz = 0] of spots) { q.setFromEuler(eu.set(0, ry, rz)); mm.compose(new T.Vector3(x, y, z), q, one); im.setMatrixAt(k++, new T.Matrix4().multiplyMatrices(rot, mm)); } }
+    for (const I of ISLES) { rot.makeRotationY(I.a); for (const [x, y, z, ry = 0, rz = 0, sc = 1] of spots) { q.setFromEuler(eu.set(0, ry, rz)); mm.compose(new T.Vector3(x, y, z), q, one.setScalar(sc)); im.setMatrixAt(k++, new T.Matrix4().multiplyMatrices(rot, mm)); } }
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; im.castShadow = shadow; root.add(im); return im;
   };
   const flat = (g) => (g.rotateX(-Math.PI / 2), g);
   // 섬: 바위 둘레 · 모래 띠 · 광장 둘레 잔디 (광장 · 등대는 본섬 모델 그대로)
-  put(new T.CylinderGeometry(RI + 1, RI + 3.2, 3, 64), M(0xa08f86, { flatShading: true }), [[0, -1.5, R]]);
+  // 섬 둘레: 매끈한 원통 대신 울퉁불퉁한 바위 절벽 (윗단은 모래 띠와 딱 맞게 그대로, 마감 점검 2026-12-23)
+  const cliff = new T.CylinderGeometry(RI + 1, RI + 3.6, 3, 72, 5, true), cp = cliff.attributes.position;
+  for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i); if (y > 1.49) continue; const th = Math.atan2(x, z), d = 0.55 * Math.sin(th * 13 + y * 2.1) + 0.35 * Math.sin(th * 29 + 1.7) + 0.25 * Math.sin(th * 51 + y * 4.3), f = 1 + d / Math.hypot(x, z); cp.setXYZ(i, x * f, y + 0.12 * Math.sin(th * 37), z * f); }
+  cliff.computeVertexNormals();
+  put(cliff, M(0x8d7c78, { flatShading: true, roughness: 0.95 }), [[0, -1.5, R]]);
   put(flat(new T.RingGeometry(RI - 0.3, RI + 1, 64)), M(0xe8d0a8), [[0, 0.02, R]]);
   put(flat(new T.RingGeometry(PZ - 0.2, RI - 0.3, 64)), M(0x86a35c), [[0, -0.02, R]]);
   put(flat(new T.PlaneGeometry(2.2, RI - PZ + 0.4)), M(0xe6cfae), [[0, 0.035, R - (RI + PZ) / 2]]);
@@ -85,8 +89,13 @@ export function buildIsles(T, scene) {
   put(new T.BoxGeometry(0.26, 0.04, 0.26), brass, lampAt.map(([x, y, z]) => [x, y + 0.15, z]));
   put(new T.ConeGeometry(0.2, 0.14, 4), brass, lampAt.map(([x, y, z]) => [x, y + 0.24, z, Math.PI / 4]));
   put(new T.BoxGeometry(0.24, 0.04, 0.24), brass, lampAt.map(([x, y, z]) => [x, y - 0.15, z]));
-  const hand = new T.CylinderGeometry(0.045, 0.045, L - 0.6, 10).rotateX(Math.PI / 2);
-  put(hand, rail, [[-1.15, 1.0, E + L / 2], [1.15, 1.0, E + L / 2]]);
+  const lastPost = E + 0.6 + (k - 1) * 2.5, HL = lastPost - (E + 0.6); // 손잡이는 첫 기둥에서 끝 기둥까지 (끝이 허공으로 삐져나오지 않게)
+  put(new T.CylinderGeometry(0.045, 0.045, HL, 10).rotateX(Math.PI / 2), rail, [[-1.15, 1.0, E + 0.6 + HL / 2], [1.15, 1.0, E + 0.6 + HL / 2]]);
+  put(new T.SphereGeometry(0.06, 10, 8), rail, [[-1.15, 1.0, E + 0.5], [1.15, 1.0, E + 0.5], [-1.15, 1.0, lastPost + 0.1], [1.15, 1.0, lastPost + 0.1]]);
+  const pave = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) pave.push([-1.11 + c * 0.74, -0.04, E - 0.32 - r * 0.6, (rnd() - 0.5) * 0.08]);
+  const paveM = put(new T.BoxGeometry(0.68, 0.12, 0.54), M(0xffffff, { roughness: 0.9 }), pave); // 본섬 쪽 다리 들머리 돌판 (잔디 위에서 널판이 뚝 끊기지 않게, 광장 돌길처럼 한 장씩)
+  for (let i = 0; i < paveM.count; i++) paveM.setColorAt(i, tone.setHSL(0.06 + rnd() * 0.03, 0.32 + rnd() * 0.1, 0.72 + rnd() * 0.08));
+  paveM.instanceColor.needsUpdate = true;
   const sag = new T.CatmullRomCurve3([0, 0.6, 1.25, 1.9, 2.5].map((t) => new T.Vector3(0, 0.62 - 0.13 * Math.sin((t / 2.5) * Math.PI), t)));
   put(new T.TubeGeometry(sag, 16, 0.025, 6), M(0xd8c093, { roughness: 0.95 }), spans);
   for (let z = E + 2; z < E + L - 1; z += 5) {
@@ -102,14 +111,33 @@ export function buildIsles(T, scene) {
   put(new T.BoxGeometry(0.42, 0.3, 0.42), rail, [[-GX, 0.15, gz], [GX, 0.15, gz]]);
   put(new T.ConeGeometry(0.28, 0.24, 4), rail, [[-GX, 3.82, gz, Math.PI / 4], [GX, 3.82, gz, Math.PI / 4]]);
   put(new T.BoxGeometry(2 * GX + 0.6, 0.22, 0.34), rail, [[0, 3.55, gz]], true);
+  // 섬 가장자리: 낮은 돌 턱 + 등불 8개 (걷는 곳 밖 반지름 20.15~20.6, 입구 쪽은 비움), 물가 바위
+  const gap = 2.0 / (RI - 0.1), prof = [[RI - 0.35, -0.02], [RI - 0.35, 0.22], [RI - 0.27, 0.3], [RI + 0.02, 0.3], [RI + 0.1, 0.22], [RI + 0.1, -0.02]].map(([r, y]) => new T.Vector2(r, y));
+  put(new T.LatheGeometry(prof, 160, Math.PI + gap, 2 * Math.PI - 2 * gap), cream, [[0, 0, R]]);
+  const isleLamps = []; for (let i = 0; i < 8; i++) { const th = Math.PI + gap + 0.03 + (i * (2 * Math.PI - 2 * gap - 0.06)) / 7; isleLamps.push([(RI - 0.13) * Math.sin(th), 0, R + (RI - 0.13) * Math.cos(th)]); }
+  put(new T.BoxGeometry(0.17, 1.3, 0.17), cream, isleLamps.map(([x, , z]) => [x, 0.95, z]), true);
+  const il = isleLamps.map(([x, , z]) => [x, 1.78, z]);
+  put(new T.BoxGeometry(0.2, 0.26, 0.2), glow, il);
+  put(new T.BoxGeometry(0.26, 0.04, 0.26), brass, il.map(([x, y, z]) => [x, y + 0.15, z]));
+  put(new T.ConeGeometry(0.2, 0.14, 4), brass, il.map(([x, y, z]) => [x, y + 0.24, z, Math.PI / 4]));
+  put(new T.BoxGeometry(0.24, 0.04, 0.24), brass, il.map(([x, y, z]) => [x, y - 0.15, z]));
+  const rocks = []; for (let i = 0; i < 22; i++) { const th = Math.PI + 0.5 + (i / 22) * (2 * Math.PI - 1.0) + (rnd() - 0.5) * 0.12, r = RI + 3.0 + rnd() * 1.1, sc = 0.55 + rnd() * 0.75; rocks.push([r * Math.sin(th), -2.55 + sc * 0.2, R + r * Math.cos(th), rnd() * 6.3, (rnd() - 0.5) * 0.5, sc]); }
+  put(new T.IcosahedronGeometry(1, 0).scale(1.3, 0.8, 1.1), M(0x857571, { flatShading: true, roughness: 0.95 }), rocks);
   for (const I of ISLES) {
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 150; const c = cv.getContext('2d');
     c.fillStyle = 'rgba(58,36,52,.9)'; c.beginPath(); c.roundRect(6, 6, 500, 138, 30); c.fill(); c.strokeStyle = '#f3d495'; c.lineWidth = 5; c.stroke();
     c.fillStyle = '#ffe9b8'; c.textAlign = 'center'; c.font = '700 58px sans-serif'; c.fillText(isleName(I.num), 256, 78); c.font = '500 28px sans-serif'; c.fillStyle = '#f0d3b0'; c.fillText(isleName(I.num, true) + ' · 1,000', 256, 122);
     const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
-    const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, fog: false, side: T.DoubleSide });
+    const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, fog: false });
     const sign = new T.Mesh(new T.PlaneGeometry(2.6, 0.76), mat);
     const [sx, sz] = isleWorld(I, 0, GATE_Z); sign.position.set(sx, 3.05, sz); sign.rotation.y = I.a + Math.PI; root.add(sign);
+    // 뒷면(섬 안에서 보이는 쪽): 예전엔 앞 글자가 거울처럼 뒤집혀 보였음 → 본섬으로 가는 길 안내를 따로 그림
+    const cb = document.createElement('canvas'); cb.width = 512; cb.height = 150; const b2 = cb.getContext('2d');
+    b2.fillStyle = 'rgba(58,36,52,.9)'; b2.beginPath(); b2.roundRect(6, 6, 500, 138, 30); b2.fill(); b2.strokeStyle = '#f3d495'; b2.lineWidth = 5; b2.stroke();
+    b2.fillStyle = '#ffe9b8'; b2.textAlign = 'center'; b2.font = '700 52px sans-serif'; b2.fillText('본섬 가는 다리', 256, 76); b2.font = '500 28px sans-serif'; b2.fillStyle = '#f0d3b0'; b2.fillText('To the main lighthouse', 256, 122);
+    const tb = new T.CanvasTexture(cb); tb.colorSpace = T.SRGBColorSpace;
+    const back = new T.Mesh(sign.geometry, new T.MeshBasicMaterial({ map: tb, transparent: true, fog: false }));
+    back.position.copy(sign.position); back.rotation.y = I.a; root.add(back);
   }
   scene.add(root);
   return root;
