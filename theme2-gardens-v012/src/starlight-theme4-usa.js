@@ -2126,6 +2126,22 @@ const SIGNS = {
     LANG_REDRAW.push(() => { draw(); tx.needsUpdate = true; });
     const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })); sp.scale.set(w, w * 0.15, 1); sp.renderOrder = 14; return sp;
   }
+  // 벽에 단 금테 명패 (봉안당 관 입구 간판과 같은 모양). tf(li) = 그 언어 글, 아래 작은 줄은 영어 대문자. 앞면 = +z
+  function wallPlaque(tf, w, gold) {
+    const g = new T.Group(), h = w * 0.215;
+    const st = canvasTex(1024, 220, (c2, cw, chh) => {
+      const li = langIdx(), txt = tf(li), sub = li === 1 ? '' : tf(1).toUpperCase();
+      const gr = c2.createLinearGradient(0, 0, 0, chh); gr.addColorStop(0, '#1d2a66'); gr.addColorStop(1, '#0e1640'); c2.fillStyle = gr; c2.fillRect(0, 0, cw, chh);
+      c2.strokeStyle = '#e2bd62'; c2.lineWidth = 10; c2.strokeRect(10, 10, cw - 20, chh - 20); c2.lineWidth = 3; c2.strokeRect(28, 28, cw - 56, chh - 56);
+      star(c2, 90, chh / 2, 26, '#f3d27a'); star(c2, cw - 90, chh / 2, 26, '#f3d27a');
+      c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillStyle = '#f6dc8e';
+      c2.font = `700 ${sub ? 70 : 80}px Georgia, 'Noto Serif KR', 'Malgun Gothic', serif`; c2.fillText(txt, cw / 2, sub ? 92 : chh / 2 + 4, cw - 240);
+      if (sub) { c2.font = "600 30px Georgia, 'Times New Roman', serif"; c2.fillStyle = '#d9c38a'; c2.fillText(sub, cw / 2, 164, cw - 260); }
+    }); st.wrapS = st.wrapT = T.ClampToEdgeWrapping;
+    const b = new T.Mesh(new T.BoxGeometry(w + 0.2, h + 0.18, 0.08), gold); g.add(b);
+    const p = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: st, emissiveMap: st, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.5 })); p.position.z = 0.065; g.add(p); // 금판에서 2.5cm (휴대폰 깜빡임)
+    return g;
+  }
   function signs() {
     const add = (t, x, y, z, w, kind) => { const s = signSprite(t, w); s.position.set(x, y, z); scene.add(s); if (kind) pickables.push({ mesh: s, kind }); return s; };
     const li = langIdx();
@@ -2370,7 +2386,7 @@ const SIGNS = {
         for (const k of [-1, 1]) wall(s * 5, DZ + k * DW, s * 10, DZ + k * DW, -2.8, DH, MM.plaster, 1.6, 1.6);
         wall(s * 10, d0, s * 10, d1, -2.8, DH, MM.plaster, 1.6, 1.6); { const c = add(plane(5, PH_ARC_DOOR.w, MM.coffer)); c.rotation.x = Math.PI / 2; c.position.set(s * 7.5, DH, DZ); }
         { const lit = add(new T.Mesh(new T.PlaneGeometry(PH_ARC_DOOR.w - 0.5, 2.3), new T.MeshBasicMaterial({ color: 0xffdca6, side: DS }))); lit.position.set(s * 9.97, -2.4 + 1.15, DZ); lit.rotation.y = Math.PI / 2; glow(0xffd08a, 3.2, s * 9.2, -1.1, DZ, 0.7); }
-        { const sp = signSprite(() => ARC_NAME[langIdx()] || ARC_NAME[1], 2.9); sp.position.set(s * 4.6, DH + 0.85, DZ); add(sp); }
+        { const pq = wallPlaque((li) => ARC_NAME[li] || ARC_NAME[1], 2.9, MM.gold); pq.position.set(s * 4.95, DH + 0.85, DZ); pq.rotation.y = -s * Math.PI / 2; add(pq); } // 떠 있는 이름표 대신 문 위 벽 명패 (대표 요청 12-23)
       }
     }
     { const c = add(plane(10, ZE - ZS, MM.coffer, 10 / 2.5, (ZE - ZS) / 2.5)); c.rotation.x = Math.PI / 2; c.position.set(0, CH, (ZS + ZE) / 2); }
@@ -2726,7 +2742,7 @@ const SIGNS = {
       box(2 * aw + 0.72, 0.42, 0.4, MM.gold, 0, ah + 0.21, D2 - 0.1); box(2 * aw, 0.2, 3, MM.marble, 0, 2.3, D2 + 1.5);
       { const c = add(new T.Mesh(new T.PlaneGeometry(2 * aw, 3), MM.coffer)); c.rotation.x = Math.PI / 2; c.position.set(0, ah, D2 + 1.5); }
       { const lit = add(new T.Mesh(new T.PlaneGeometry(2 * aw - 0.4, ah - 2.5), new T.MeshBasicMaterial({ color: 0xffdca6 }))); lit.position.set(0, 2.4 + (ah - 2.5) / 2, D2 + 2.98); lit.rotation.y = Math.PI; const g = add(new T.Sprite(lampM)); g.position.set(0, 3.4, D2 + 2.2); g.scale.set(3.4, 3.4, 1); }
-      { const sp = signSprite(() => f.n === 1 ? (langIdx() ? (PH_SIGNS.title[langIdx()] || PH_SIGNS.title[1]) : '명예의 전당으로 올라가기') : `${arcFloorName(1, langIdx())} ↑`, 3.2); sp.position.set(0, ah + 0.95, D2 - 0.4); add(sp); }
+      { const pq = wallPlaque((li) => f.n === 1 ? (li ? (PH_SIGNS.title[li] || PH_SIGNS.title[1]) : '명예의 전당으로 올라가기') : `${arcFloorName(1, li)} ↑`, 3.2, MM.gold); pq.position.set(0, ah + 0.95, D2 - 0.05); pq.rotation.y = Math.PI; add(pq); }
       // 지하 1층 북쪽: 지하 2층으로 내려가는 계단 (구멍 · 계단 · 옆벽 · 난간 · 아래 빛)
       if (f.n === 1) {
         const n = 10, sd = A.holeL / n, rise = 0.325;
@@ -2735,9 +2751,9 @@ const SIGNS = {
         wl(-hw, -D2, hw, -D2, -3.8, 0, MM.plaster, 1.6, 1.6); wl(-hw, hz, hw, hz, -3.8, 0, MM.plaster, 1.6, 1.6);
         { const lit = add(new T.Mesh(new T.PlaneGeometry(A.holeW - 0.3, 2.2), new T.MeshBasicMaterial({ color: 0xffdca6 }))); lit.position.set(0, -n * rise + 1.1, -D2 + 0.03); const g = add(new T.Sprite(lampM)); g.position.set(0, -2.2, -D2 + 1.0); g.scale.set(3, 3, 1); }
         for (const s of [-1, 1]) { box(0.24, 0.1, A.holeL, MM.marble, s * (hw + 0.17), 1.0, (hz - D2) / 2); box(0.09, 0.05, A.holeL, MM.gold, s * (hw + 0.17), 1.07, (hz - D2) / 2); for (let z = hz - 0.12; z > -D2; z -= 0.9) box(0.16, 0.95, 0.16, MM.marble, s * (hw + 0.17), 0.475, z); }
-        { const sp = signSprite(() => `${arcFloorName(2, langIdx())} ↓`, 2.6); sp.position.set(0, 2.6, hz - 1.2); add(sp); }
+        { const pq = wallPlaque((li) => `${arcFloorName(2, li)} ↓`, 2.6, MM.gold); pq.position.set(0, 3.1, -D2 + 0.05); add(pq); } // 구멍 너머 북쪽 벽
       }
-      { const sp = signSprite(() => `${ARC_NAME[langIdx()] || ARC_NAME[1]} · ${arcFloorName(f.n, langIdx())}`, 5.6); sp.position.set(f.n === 1 ? -14 : 0, 5.2, -D2 + 0.7); add(sp); }
+      { const pq = wallPlaque((li) => `${ARC_NAME[li] || ARC_NAME[1]} · ${arcFloorName(f.n, li)}`, 5.6, MM.gold); pq.position.set(f.n === 1 ? -14 : 0, 5.0, -D2 + 0.05); add(pq); }
       // 양면 봉안장: 몸통 · 금테 (InstancedMesh 2개) + 칸 (InstancedMesh 1개, 칸 순서 = arcList 순서)
       const halls = []; for (let k = 0; k < A.lines * 2; k++) halls.push(arcHall(f.h0 + k));
       const wood = [], gold = [], dd = 2 * HF;
