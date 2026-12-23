@@ -20,7 +20,7 @@ export function makeWorkshopFlow({login,register,visit,capturePose,restorePose,p
  // 미리보기(cognito 아닌 곳, GitHub Pages)는 해외 PG 풍 시험 결제창. 본섭(cognito)은 아래 bindToyCheckout(토스) 그대로.
  const previewPay=connection.mode!=='cognito'&&!development;
 // 2026-12-23 대표: 테마2 공방도 테마1처럼 해외 카드 결제창까지 가야 함. 미리보기에서 테마2(등대) 시험 결제 자리도 '아이의 자리'로 셈 (본섭은 서버 자리만)
-const localTestSeats=()=>{if(!previewPay)return[];try{const a=JSON.parse(localStorage.getItem('petstarway.lh.paidSeats.v1')||'[]');return Array.isArray(a)?a.filter(x=>x&&/^LH-/.test(x.seat)).map(x=>({id:x.seat,seatId:x.seat,memorialId:x.seat,name:x.name||'우리 아이'})):[];}catch{return[];}};
+const localTestSeats=()=>{if(!previewPay)return[];const rd=(k,re)=>{try{const a=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(a)?a.filter(x=>x&&re.test(x.seat||'')):[];}catch{return[];}};return[...rd('petstarway.lh.paidSeats.v1',/^LH-/),...rd('petstarway_t4_seats_v1',/^[A-Z]/)].map(x=>({id:x.seat,seatId:x.seat,memorialId:x.seat,name:x.name||'우리 아이'}));}; // (2026-12-23 QA) 테마3~8 안내데스크 시험 자리(petstarway_t4_seats_v1)도 셈
  let currentProductionRequest=null,productionNotes=null,productionHistoryNotes=null,inventoryHistory=false,refreshProductionView=async()=>{};
  let owner=null,state=null,targets=[],caps=null,saveTimer=null,pendingUpload=new Map(),pose=null,saving=false,closing=false,waitingForSeat=false,closeToken=0,productionSubmitting=false;
  const dialogs=[],localURLs=new Map(),writeDraft=serialDraftWriter(),privatePreviews=privateWorkshopPreviews(client);let epoch=0,confirmedDraft=null;
