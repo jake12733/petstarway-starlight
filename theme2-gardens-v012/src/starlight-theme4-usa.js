@@ -1822,7 +1822,61 @@ const SIGNS = {
     root.scale.setScalar(k); const bb2 = new T.Box3().setFromObject(root); const c = bb2.getCenter(new T.Vector3());
     root.position.x -= c.x; root.position.z -= c.z; root.position.y -= bb2.min.y; const g = new T.Group(); g.add(root); return g;
   }
-  function loadModel(name, file, place) {
+  // (2026-12-23 대표 의견: 샹들리에 퀄리티) Tripo 모델(수정이 회색 덩어리, 팔이 납작한 갈색) → 코드로 깎은 크리스털 샹들리에
+  // 키 1 기준(바닥 0 · 천장 받침 1), 폭 약 0.86. 그리기 = 황동 · 초 · 전구 · 수정 방울 · 구슬 · 빛 번짐 6번, 점광원 없음
+  function makeChandelier() {
+    const G = new T.Group(); G.name = 't4-chandelier';
+    const brass = [], candle = [], bulb = [], drops = [], beads = [], glows = [];
+    const lathe = (pts, seg = 16) => new T.LatheGeometry((pts[0][1] > pts[pts.length - 1][1] ? [...pts].reverse() : pts).map(([r, y]) => new T.Vector2(r, y)), seg); // 아래에서 위 순서여야 겉면이 바깥을 봄
+    const at = (g, x, y, z) => g.translate(x, y, z);
+    const tube = (pts, r, n = 14, rs = 5) => new T.TubeGeometry(new T.CatmullRomCurve3(pts), n, r, rs, false);
+    const swag = (A, B, sag, n, size) => { for (let k = 1; k < n; k++) { const u = k / n; beads.push([A.x + (B.x - A.x) * u, A.y + (B.y - A.y) * u - Math.sin(Math.PI * u) * sag, A.z + (B.z - A.z) * u, size]); } };
+    // 천장 받침 · 줄 · 가운데 기둥 (항아리 · 공 · 마디 · 팔 받침 접시)
+    brass.push(lathe([[0, 0.985], [0.075, 0.985], [0.08, 0.975], [0.05, 0.955], [0.012, 0.94], [0, 0.94]]));
+    brass.push(at(new T.CylinderGeometry(0.007, 0.007, 0.17, 6), 0, 0.86, 0));
+    brass.push(lathe([[0, 0.78], [0.02, 0.78], [0.03, 0.765], [0.02, 0.745], [0.05, 0.70], [0.06, 0.665], [0.035, 0.625], [0.02, 0.605], [0.032, 0.585], [0.075, 0.545], [0.09, 0.505], [0.07, 0.465], [0.028, 0.435], [0.022, 0.405], [0.05, 0.375], [0.12, 0.352], [0.125, 0.338], [0.05, 0.322], [0.03, 0.285], [0.045, 0.245], [0.04, 0.205], [0.018, 0.175], [0.012, 0.135], [0, 0.125]], 20));
+    const tier = (n, hubY, R, cupY, a0, lower) => {
+      const cups = [];
+      for (let i = 0; i < n; i++) {
+        const a = a0 + (i * Math.PI * 2) / n, c = Math.cos(a), s = Math.sin(a), P = (r, y) => new T.Vector3(c * r, y, s * r);
+        brass.push(tube([P(0.05, hubY), P(R * 0.3, hubY - 0.075), P(R * 0.62, hubY - 0.085), P(R * 0.9, cupY - 0.07), P(R, cupY - 0.012)], 0.0105)); // S자 팔
+        const sc = []; for (let k = 0; k <= 10; k++) { const th = (k / 10) * Math.PI * 1.7; sc.push(P(R * 0.42 + Math.sin(th) * 0.032, hubY - 0.085 - (1 - Math.cos(th)) * 0.032)); }
+        brass.push(tube(sc, 0.0055, 12, 4)); // 팔 밑 소용돌이 장식
+        const x = c * R, z = s * R;
+        brass.push(at(lathe([[0, 0], [0.012, 0], [0.02, 0.01], [0.046, 0.018], [0.05, 0.025], [0.016, 0.021], [0.014, 0.03], [0, 0.03]], 14), x, cupY - 0.012, z)); // 촛대 접시
+        candle.push(at(new T.CylinderGeometry(0.0135, 0.0155, 0.075, 10), x, cupY + 0.055, z)); // 초 슬리브
+        bulb.push(at(lathe([[0, 0], [0.008, 0.004], [0.013, 0.016], [0.011, 0.03], [0.005, 0.042], [0, 0.048]], 10), x, cupY + 0.092, z)); // 불꽃 모양 전구
+        glows.push(x, cupY + 0.115, z);
+        for (let k = 0; k < (lower ? 3 : 2); k++) { const b = a + (k - (lower ? 1 : 0.5)) * 0.9; drops.push([x + Math.cos(b) * 0.044, cupY + 0.008, z + Math.sin(b) * 0.044, lower ? 0.085 : 0.065]); } // 접시 가장자리 수정 방울
+        cups.push(new T.Vector3(x, cupY + 0.012, z));
+      }
+      return cups;
+    };
+    const lo = tier(8, 0.345, 0.38, 0.40, Math.PI / 8, true), up = tier(6, 0.585, 0.22, 0.64, 0, false);
+    // 구슬 줄: 아래 팔끼리 늘어진 줄 + 줄 가운데 방울, 기둥 위에서 위쪽 팔로 내려오는 줄
+    lo.forEach((A, i) => { const B = lo[(i + 1) % lo.length]; swag(A, B, 0.075, 10, 0.014); const m = A.clone().add(B).multiplyScalar(0.5); drops.push([m.x * 0.98, m.y - 0.078, m.z * 0.98, 0.08]); });
+    up.forEach((B) => { const A = new T.Vector3(B.x * 0.12, 0.765, B.z * 0.12); swag(A, B, 0.05, 11, 0.012); });
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; drops.push([Math.cos(a) * 0.105, 0.33, Math.sin(a) * 0.105, 0.075]); } // 팔 받침 접시 둘레 고리
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.3; drops.push([Math.cos(a) * 0.04, 0.2, Math.sin(a) * 0.04, 0.06]); }
+    drops.push([0, 0.125, 0, 0.11]); // 맨 아래 큰 방울
+    const mesh = (list, m) => { const g = mergeGeometries(list.map((x) => (x.index ? x.toNonIndexed() : x)), false); list.forEach((x) => x.dispose()); const o = new T.Mesh(g, m); o.castShadow = false; G.add(o); return o; };
+    mesh(brass, new T.MeshStandardMaterial({ color: 0xd6b064, metalness: 0.9, roughness: 0.24, envMapIntensity: 1.5, emissive: 0x4e3814, emissiveIntensity: 0.5 }));
+    mesh(candle, new T.MeshStandardMaterial({ color: 0xf6f0e4, roughness: 0.55, emissive: 0xfff0d8, emissiveIntensity: 0.3 }));
+    mesh(bulb, new T.MeshBasicMaterial({ color: 0xfff0c8 }));
+    // 수정: 깎은 면이 보이게 각진 그림자 + 인스턴스마다 살짝 다른 빛깔(무지개 반사 흉내)
+    // 금속 반사로 하면 바깥 밤하늘을 비춰 회색 구슬이 됨 → 깎은 면마다 밝기가 다르고, 비스듬한 면은 무지갯빛, 보는 각도에 따라 반짝이는 전용 셰이더
+    const crys = new T.ShaderMaterial({
+      vertexShader: 'varying vec3 vW;varying vec3 vC;void main(){vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;\n#endif\nvec4 w=modelMatrix*p;vW=w.xyz;vC=vec3(1.);\n#ifdef USE_INSTANCING_COLOR\nvC=instanceColor;\n#endif\ngl_Position=projectionMatrix*viewMatrix*w;}',
+      fragmentShader: 'varying vec3 vW;varying vec3 vC;void main(){vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));vec3 v=normalize(cameraPosition-vW);if(dot(n,v)<0.)n=-n;float h=fract(sin(dot(floor(n*7.),vec3(12.9898,78.233,37.719)))*43758.5453);float f=1.-max(dot(n,v),0.);vec3 b=mix(vec3(.5,.56,.68),vec3(1.08,1.04,.98),h*h);vec3 rb=.5+.5*cos(6.2832*(h*1.7+f+vec3(0.,.33,.67)));float g=pow(max(dot(reflect(-v,n),normalize(vec3(.3,1.,.2))),0.),24.);vec3 c=b*(.62+.5*f)+rb*.28*f+vec3(1.,.95,.85)*g*1.6;gl_FragColor=vec4(c*vC,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
+    });
+    const tint = [[1, 1, 1], [1, 0.97, 0.92], [0.94, 0.97, 1], [1, 0.95, 0.98], [0.97, 1, 0.97]].map((c) => new T.Color(...c));
+    const inst = (geo, list, sx) => { const im = new T.InstancedMesh(geo, crys, list.length), m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), sc = new T.Vector3(), e = new T.Euler(); list.forEach(([x, y, z, s], i) => { im.setMatrixAt(i, m4.compose(v.set(x, y, z), q.setFromEuler(e.set(0, i * 0.7, 0)), sc.set(s * sx, s, s * sx))); im.setColorAt(i, tint[i % tint.length]); }); im.castShadow = false; im.userData.noReflect = true; G.add(im); return im; };
+    inst(lathe([[0, 0], [0.16, -0.12], [0.3, -0.42], [0.26, -0.72], [0, -1]], 6), drops, 1); // 물방울 모양 방울 (위가 매달린 점)
+    inst(new T.OctahedronGeometry(1, 0), beads, 1); // 팔각 구슬
+    const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute(glows, 3));
+    const pts = new T.Points(pg, new T.PointsMaterial({ map: glowTex(), color: 0xffd9a0, size: 0.55, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); pts.userData.noReflect = true; G.add(pts);
+    return G;
+  }  function loadModel(name, file, place) {
     modelState[name] = 'loading';
     new GLTFLoader(LM).load(glbUrl(file), (g) => {
       try { g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); place(g.scene); modelState[name] = 'ok'; } catch (e) { console.warn('[theme4] place', name, e); modelState[name] = 'fail'; }
@@ -1877,8 +1931,9 @@ const SIGNS = {
     // Tripo 모델
     loadModel('liberty', 'liberty-v1.glb', (s) => { const L = U.liberty; const g = fitModel(s, L.h); g.position.set(L.x, L.y, L.z); g.rotation.y = Math.atan2(L.face[0] - L.x, L.face[1] - L.z); g.traverse((o) => { if (o.isMesh) o.castShadow = false; }); scene.add(g); pickables.push({ mesh: g, kind: 'liberty' }); });
     // 분수: Tripo 모델(fountain-v1.glb) 대신 fountain()에서 직접 깎은 대리석 분수 (2026-12-09)
-    // 샹들리에 v2 = Blender로 25000 → 6500 삼각형 (12개 걸려 있어 실내 렉 원인이었음)
-    loadModel('chandelier', 'chandelier-v2.glb', (s) => { const base = fitModel(s, 2.2 * WS); for (const [x, z] of U.chandeliers) { const c = base.clone(); c.position.set(x, H.top - 2.6, z); c.traverse((o) => { if (o.isMesh) o.castShadow = false; }); scene.add(c); } for (const [x, y, z, k] of PH_CHAND) { const c = base.clone(); c.scale.multiplyScalar(k); c.position.set(x, y, z); c.traverse((o) => { if (o.isMesh) o.castShadow = false; }); phGroup && phGroup.add(c); } });
+    // 샹들리에: 코드로 깎은 크리스털 샹들리에 (2026-12-23, 전엔 Tripo chandelier-v2.glb). 펜타곤 명예의 전당(phGroup)은 build() 안에서 이 뒤에 생겨서 한 박자 늦게 붙임
+    modelState.chandelier = 'loading';
+    queueMicrotask(() => { try { const base = makeChandelier(); base.scale.setScalar(2.2 * WS); for (const [x, z] of U.chandeliers) { const c = base.clone(); c.position.set(x, H.top - 2.6, z); scene.add(c); } for (const [x, y, z, k] of PH_CHAND) { const c = base.clone(); c.scale.multiplyScalar(k); c.position.set(x, y, z); phGroup && phGroup.add(c); } modelState.chandelier = 'ok'; } catch (e) { console.warn('[theme4] chandelier', e); modelState.chandelier = 'fail'; } });
     loadModel('taxi', 'taxi-v1.glb', (s) => { const base = fitModel(s, 4.8, 'len'); const bb = new T.Box3().setFromObject(base).getSize(new T.Vector3()); const along = bb.x >= bb.z ? 0 : Math.PI / 2; for (const [x, z, r] of U.taxis) { const c = base.clone(); c.position.set(x, 0, z); c.rotation.y = r + along + Math.PI / 2; scene.add(c); } });
     trees(); parkProps();  }
 
