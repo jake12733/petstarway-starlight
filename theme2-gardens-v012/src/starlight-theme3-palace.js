@@ -5,7 +5,7 @@
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
-import { createThemeMinimap } from './theme-minimap.js?v=20261222nomf'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
+import { createThemeMinimap } from './theme-minimap.js?v=20261223mm1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
 import { createPalaceExperiences, PALACE_EXP_MAP, palaceExpBoxes } from './palace-exp.js?v=20261223qa3'; // (2026-12-22) 추모관 사이사이 체험: 연꽃등 띄우기 · 까치밥 · 33번 종
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
