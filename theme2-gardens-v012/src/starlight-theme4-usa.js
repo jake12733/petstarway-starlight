@@ -200,7 +200,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   function blocked(x, z, y, forCam = false) {
     if (MH?.inHall) return MH.blocked(x, z, y, forCam);
     { const af = arcAt(x, z); if (af) { const f = ARC.floors[af - 1], lx = x - f.x, lz = z - f.z; // 지하 기록관: 카메라는 장 위(3.95m)로는 넘어감
-      return forCam ? y > ARC.H - 0.3 || (!arcWalk(af, lx, lz, 0.2) && !(y > 3.95 && Math.abs(lx) < ARC.W / 2 - 0.3 && Math.abs(lz) < ARC.D / 2 - 0.3)) : !arcWalk(af, lx, lz, r); } }
+      return forCam ? y > ARC.H - 0.3 || (!arcWalk(af, lx, lz, 0.2) && !(y > 3.95 && Math.abs(lx) < ARC.W / 2 - 0.3 && Math.abs(lz) < ARC.D / 2 - 0.3)) : !arcWalk(af, lx, lz, R); } } // R: 아래 const r 보다 먼저라 r 을 쓰면 오류(지하에서 못 움직이던 원인)
     if (MH?.outBlocked(x, z, forCam ? 0.1 : R)) return true; // 바깥 금빛 대문 기둥
     if (!forCam && UX && usaExpBlocked(x, z, R)) return true; // (2026-12-22) 체험: 촛불 받침 · 리본 나무 울타리 · 소원 벽
     const r = forCam ? 0.2 : R, B = U.bounds; // 카메라 반지름 0.06 → 0.2: 근평면(0.2m)이 벽을 뚫고 벽 속이 보이던 것 줄임 (2026-12-15)
@@ -2365,8 +2365,8 @@ const SIGNS = {
       for (const s of [-1, 1]) { // 벽 가운데 지하 기록관 계단 문 (2026-12-23 1만 칸 D안): 문 양옆 벽 · 문 위 벽 · 금 문틀 · 내려가는 계단 · 문 위 이름표
         for (const [a, b] of [[ZS, d0], [d1, ZE]]) { wall(s * 5, a, s * 5, b, 0, 2.6, MM.wood, 2.4, 2.6); wall(s * 5, a, s * 5, b, 2.6, CH, MM.plaster, 1.6, 1.6); rail(s * 5, a, s * 5, b, 2.62, -s, 0); }
         wall(s * 5, d0, s * 5, d1, DH, CH, MM.plaster, 1.6, 1.6); rail(s * 5, ZS, s * 5, ZE, CH - 0.18, -s, 0, 0.3);
-        for (const k of [-1, 1]) box(0.5, DH + 0.2, 0.3, MM.gold, s * 5, (DH + 0.2) / 2, DZ + k * (DW + 0.15)); box(0.5, 0.4, PH_ARC_DOOR.w + 0.6, MM.gold, s * 5, DH + 0.2, DZ);
-        for (let i = 0; i < 8; i++) box(0.6, 0.3, PH_ARC_DOOR.w, MM.marble, s * (5 + (i + 0.5) * 0.6), -(i + 1) * 0.3 - 0.15 + 0.3, DZ);
+        for (const k of [-1, 1]) box(0.5, DH + 0.2, 0.3, MM.gold, s * 5, (DH + 0.2) / 2, DZ + k * (DW + 0.12)); box(0.5, 0.4, PH_ARC_DOOR.w + 0.6, MM.gold, s * 5, DH + 0.17, DZ); // 문틀을 3cm 안쪽 · 아래로: 계단 벽 · 천장과 같은 면에 겹쳐 깜빡이던 것
+        for (let i = 0; i < 8; i++) box(0.6, 0.3, PH_ARC_DOOR.w - 0.03, MM.marble, s * (5 + (i + 0.5) * 0.6), -(i + 1) * 0.3 - 0.15 + 0.3, DZ);
         for (const k of [-1, 1]) wall(s * 5, DZ + k * DW, s * 10, DZ + k * DW, -2.8, DH, MM.plaster, 1.6, 1.6);
         wall(s * 10, d0, s * 10, d1, -2.8, DH, MM.plaster, 1.6, 1.6); { const c = add(plane(5, PH_ARC_DOOR.w, MM.coffer)); c.rotation.x = Math.PI / 2; c.position.set(s * 7.5, DH, DZ); }
         { const lit = add(new T.Mesh(new T.PlaneGeometry(PH_ARC_DOOR.w - 0.5, 2.3), new T.MeshBasicMaterial({ color: 0xffdca6, side: DS }))); lit.position.set(s * 9.97, -2.4 + 1.15, DZ); lit.rotation.y = Math.PI / 2; glow(0xffd08a, 3.2, s * 9.2, -1.1, DZ, 0.7); }
