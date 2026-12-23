@@ -12,7 +12,7 @@ export const SEAT_RE = /^(PT-(?:[1-9]|[1-3]\d|40)-(?:0[1-9]|[1-4]\d|50)-[1-5]|T3
 import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261223qa1'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
 import { openIntlCheckout } from './intl-checkout.js?v=20261223exb1';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
-import { ARC_RE, seatLabel as arcLabel } from './t4x-plan.js?v=20261223t4x1'; // (2026-12-23 1만 칸 D안) 펜타곤 지하 별빛 기록관 5~40관
+import { ARC_RE, seatLabel as arcLabel, hallName as arcHallName, floorName as arcFloorName, deskText as dt, langIdx as arcLi, FACE } from './t4x-plan.js?v=20261223t4q2'; // (2026-12-23 1만 칸 D안) 펜타곤 지하 별빛 기록관 5~40관
 
 export function readUsaSeats() {
   try { const a = JSON.parse(localStorage.getItem(REG_KEY) || '[]'); return Array.isArray(a) ? a.filter((r) => SEAT_RE.test(r?.seat || '')) : []; } catch { return []; }
@@ -21,7 +21,7 @@ function addSeat(r) {
   const a = readUsaSeats().filter((x) => x.seat !== r.seat); a.push(r);
   try { localStorage.setItem(REG_KEY, JSON.stringify(a.slice(-200))); } catch {}
 }
-const seatLabel = (s) => (HALL_RE.test(s.id) ? hallSeatLabel(MEMORIAL_HALLS.PT, s.id) : ARC_RE.test(s.id) ? arcLabel(s.id, 0) : `펜타곤 봉안당 ${s.hall}관 · ${s.wall === 'L' ? '왼쪽' : '오른쪽'} 벽 · ${s.col}열 ${s.row}단`);
+const seatLabel = (s, li = 0) => (HALL_RE.test(s.id) ? hallSeatLabel(MEMORIAL_HALLS.PT, s.id) : ARC_RE.test(s.id) ? arcLabel(s.id, li) : `펜타곤 봉안당 ${s.hall}관 · ${s.wall === 'L' ? '왼쪽' : '오른쪽'} 벽 · ${s.col}열 ${s.row}단`);
 const rand = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
 export async function liveMode() {
   if (!window.petstarwaySeats) return false;
@@ -91,6 +91,7 @@ const CSS = `
 @media (max-width:760px){.psw-desk{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58vh;border-radius:18px 18px 0 0}.psw-desk.on{animation:none}.psw-desk .t4d-head{padding:12px 14px 8px}.psw-desk h2{font-size:17px}.psw-desk .t4d-sub{display:none}}
 `;
 
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export function ensureDeskCss() { if (!document.getElementById('t4DeskCss')) { const st = document.createElement('style'); st.id = 't4DeskCss'; st.textContent = CSS; document.head.append(st); } }
 export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }) {
   ensureDeskCss();
@@ -115,12 +116,12 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
 
   function draw() {
     const all = seats(), cur = all.find((s) => s.id === st.seat);
-    const head = `<div class="t4d-head"><div><p class="t4d-k">백악관 별빛 기념관 · 안내데스크</p><h2>💁 백악관 안내데스크</h2><p class="t4d-sub">펜타곤 봉안당과 지하 별빛 기록관에서 아이가 머물 자리를 골라 주세요. 모두 ${seats().length.toLocaleString()}칸</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
+    const head = `<div class="t4d-head"><div><p class="t4d-k">백악관 별빛 기념관 · 안내데스크</p><h2>💁 백악관 안내데스크</h2><p class="t4d-sub">펜타곤 봉안당에서 아이가 머물 자리를 골라 주세요. 모두 ${seats().length.toLocaleString()}칸</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
     let body = '';
     if (st.step === 'pay' && cur && !st.busy && taken.has(cur.id) && !mine.has(cur.id)) { st.step = 'pick'; notify('이미 다른 분이 먼저 등록한 자리예요. 다른 자리를 골라 주세요.'); } // 결제 화면을 연 뒤 판매됨으로 확인되면 되돌림 (bh20261215-0232)
     if (st.step === 'pay' && cur) {
       const pet = (() => { try { return localStorage.getItem('petstarway_t4_petname') || ''; } catch { return ''; } })();
-      body = `<div class="t4d-sec"><p class="t4d-l">자리 등록 · 결제</p><div class="t4d-card"><p>${esc(seatLabel(cur))}<br><code>${cur.id}</code></p>
+      body = `<div class="t4d-sec"><p class="t4d-l">자리 등록 · 결제</p><div class="t4d-card"><p>${esc(seatLabel(cur, arcLi()))}<br><code>${cur.id}</code></p>
         <div class="t4d-sum"><span>추모 자리 1개월 이용권</span><b>USD 2.90</b></div>
         <label class="t4d-l" for="t4dPet" style="display:block;margin-top:10px">자리에 새길 아이 이름</label>
         <input id="t4dPet" class="t4d-in" maxlength="20" placeholder="예: 콩이" value="${esc(pet)}">
@@ -133,21 +134,21 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
       usa.paintSeats?.(taken, mine);
       body = hallAreaRow(st, '펜타곤 봉안당', all.filter((s) => s.wall !== 'M').length, MEMORIAL_HALLS.PT, 'PT') + hallPickHtml(st, 'PT', MEMORIAL_HALLS.PT, mine, taken) + hallCard(cur, cur ? seatLabel(cur) : '', mine, taken);
     } else {
-      const grp = +st.hall >= 23 ? 2 : +st.hall >= 5 ? 1 : 0, halls = grp ? Array.from({ length: 18 }, (_, i) => String((grp === 1 ? 5 : 23) + i)) : ['1', '2', '3', '4']; // 명예의 전당 봉안당 1~4관 · 지하 1층 5~22관 · 지하 2층 23~40관
+      const li = arcLi(), grp = +st.hall >= 23 ? 2 : +st.hall >= 5 ? 1 : 0, halls = grp ? Array.from({ length: 18 }, (_, i) => String((grp === 1 ? 5 : 23) + i)) : ['1', '2', '3', '4']; // 명예의 전당 봉안당 1~4관 · 지하 1층 5~22관 · 지하 2층 23~40관
       const grpBtn = (g, t2, sub, first) => `<button type="button" class="t4d-b${grp === g ? ' on' : ''}" data-a="hall" data-v="${first}">${t2}<small>${sub}</small></button>`;
-      const hallBtn = (n) => { const free = all.filter((s) => s.hall === n && !mine.has(s.id) && !taken.has(s.id)).length; return `<button type="button" class="t4d-b${st.hall === n ? ' on' : ''}" data-a="hall" data-v="${n}">${n}관<small>빈자리 ${free}</small></button>`; };
+      const hallBtn = (n) => { const free = all.filter((s) => s.hall === n && !mine.has(s.id) && !taken.has(s.id)).length; return `<button type="button" class="t4d-b${st.hall === n ? ' on' : ''}" data-a="hall" data-v="${n}">${+n >= 5 ? arcHallName(n, li) : n + '관'}<small>빈자리 ${free}</small></button>`; };
       const grid = [];
       for (let r = 5; r >= 1; r--) for (let c = 1; c <= 5; c++) {
         const s = all.find((q) => q.hall === st.hall && q.wall === st.wall && q.bay === st.bay && q.row === r && q.c === c); if (!s) continue;
         const m = mine.has(s.id), tk = !m && taken.has(s.id), cls = [m ? 'mine' : tk ? 'taken' : '', st.seat === s.id ? 'sel' : ''].join(' ').trim();
         grid.push(`<button type="button" class="${cls}" data-a="seat" data-v="${s.id}" title="${s.id}${m ? ' · 내 자리' : tk ? ' · 판매됨' : ' · 빈자리'}"><b>${m ? '★' : tk ? '●' : '○'}</b>${s.col}열 ${r}단</button>`);
       }
-      body = hallAreaRow(st, '펜타곤 봉안당', all.filter((s) => s.wall !== 'M').length, MEMORIAL_HALLS.PT, 'PT') + `<div class="t4d-sec"><div class="t4d-row"><button type="button" class="t4d-b${st.view === 'all' ? ' on' : ''}" data-a="view" data-v="all">🗺️ ${grp ? `지하 ${grp}층` : '봉안당'} 전체 보기</button><button type="button" class="t4d-b${st.view === 'hall' ? ' on' : ''}" data-a="view" data-v="hall">🏛️ ${st.hall}관 안 보기</button></div></div>
-        <div class="t4d-sec"><p class="t4d-l">① 층 · 관 <span>관마다 250석${grp ? ' · 지하는 장 하나가 한 관' : ' · 지도 이름표를 눌러도 돼요'}</span></p><div class="t4d-row" style="margin-bottom:6px">${grpBtn(0, '명예의 전당', '1~4관', '1')}${grpBtn(1, '지하 1층', '5~22관', '5')}${grpBtn(2, '지하 2층', '23~40관', '23')}</div><div class="${grp ? 't4d-grid' : 't4d-row'}">${halls.map(hallBtn).join('')}</div></div>
-        <div class="t4d-sec"><p class="t4d-l">② ${grp ? '면' : '벽'} · 구역 <span>${grp ? '앞면 = 들어오는 계단 쪽을 보는 면' : '관 입구에서 안쪽을 볼 때 기준'}</span></p><div class="t4d-row" style="margin-bottom:6px"><button type="button" class="t4d-b${st.wall === 'L' ? ' on' : ''}" data-a="wall" data-v="L">${grp ? '앞면' : '왼쪽 벽'}<small>1~25열</small></button><button type="button" class="t4d-b${st.wall === 'R' ? ' on' : ''}" data-a="wall" data-v="R">${grp ? '뒷면' : '오른쪽 벽'}<small>26~50열</small></button></div>
+      body = hallAreaRow(st, '펜타곤 봉안당', all.filter((s) => s.wall !== 'M').length, MEMORIAL_HALLS.PT, 'PT') + `<div class="t4d-sec"><div class="t4d-row"><button type="button" class="t4d-b${st.view === 'all' ? ' on' : ''}" data-a="view" data-v="all">🗺️ ${grp ? `${arcFloorName(grp, li)} · ${dt('viewAll', li)}` : '봉안당 전체 보기'}</button><button type="button" class="t4d-b${st.view === 'hall' ? ' on' : ''}" data-a="view" data-v="hall">🏛️ ${grp ? `${arcHallName(st.hall, li)} · ${dt('inside', li)}` : st.hall + '관 안 보기'}</button></div></div>
+        <div class="t4d-sec"><p class="t4d-l">${dt('step1', li)} <span>${grp ? dt('hint1', li) : '관마다 250석 · 지도 이름표를 눌러도 돼요'}</span></p><div class="t4d-row" style="margin-bottom:6px">${grpBtn(0, dt('honor', li), dt('honorSub', li), '1')}${grpBtn(1, arcFloorName(1, li), dt('cases', li), '5')}${grpBtn(2, arcFloorName(2, li), dt('cases', li), '23')}</div><div class="${grp ? 't4d-grid' : 't4d-row'}">${halls.map(hallBtn).join('')}</div></div>
+        <div class="t4d-sec"><p class="t4d-l">${grp ? dt('step2', li) : '② 벽 · 구역'} <span>${grp ? dt('hint2', li) : '관 입구에서 안쪽을 볼 때 기준'}</span></p><div class="t4d-row" style="margin-bottom:6px"><button type="button" class="t4d-b${st.wall === 'L' ? ' on' : ''}" data-a="wall" data-v="L">${grp ? cap(FACE.L[li] ?? FACE.L[1]) : '왼쪽 벽'}<small>1~25열</small></button><button type="button" class="t4d-b${st.wall === 'R' ? ' on' : ''}" data-a="wall" data-v="R">${grp ? cap(FACE.R[li] ?? FACE.R[1]) : '오른쪽 벽'}<small>26~50열</small></button></div>
         <div class="t4d-row">${[1, 2, 3, 4, 5].map((b) => `<button type="button" class="t4d-b${st.bay === b ? ' on' : ''}" data-a="bay" data-v="${b}">구역 ${b}</button>`).join('')}</div></div>
         <div class="t4d-sec"><p class="t4d-l">③ 칸 선택 <span>○ 빈자리 · ★ 내 자리 · 위가 5단</span></p><div class="t4d-grid">${grid.join('') || '<p class="t4d-note">봉안당을 준비하고 있어요…</p>'}</div></div>
-        ${cur ? `<div class="t4d-card"><p>선택한 자리<br><b>${esc(seatLabel(cur))}</b><br><code>${cur.id}</code>${mine.has(cur.id) ? ' · ★ 내가 등록한 자리' : taken.has(cur.id) ? ' · 다른 분이 등록한 자리' : ' · 빈자리'}</p>
+        ${cur ? `<div class="t4d-card"><p>선택한 자리<br><b>${esc(seatLabel(cur, arcLi()))}</b><br><code>${cur.id}</code>${mine.has(cur.id) ? ' · ★ 내가 등록한 자리' : taken.has(cur.id) ? ' · 다른 분이 등록한 자리' : ' · 빈자리'}</p>
           <div class="t4d-row"><button type="button" class="t4d-b" data-a="look">👀 자리 보기</button><button type="button" class="t4d-b" data-a="go">🚶 자리로 가기</button></div>
           ${mine.has(cur.id) || taken.has(cur.id) ? '' : '<button type="button" class="t4d-go" data-a="reg">📝 이 자리 등록하기 · USD 2.90</button>'}</div>` : '<p class="t4d-note">칸을 누르면 카메라가 그 자리 앞으로 가서 보여 드려요.</p>'}`;
     }

@@ -15,7 +15,26 @@ const LANGS = ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'];
 export const langIdx = () => { try { return Math.max(0, LANGS.indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko')); } catch (e) { return 0; } };
 export const ARC_NAME = ['펜타곤 지하 별빛 기록관', 'Pentagon Underground Starlight Archive', 'ペンタゴン地下 星明かり記録館', '五角大楼地下星光档案馆', '五角大廈地下星光檔案館', 'Archivo Estelar Subterráneo del Pentágono', 'Archives étoilées souterraines du Pentagone', 'Unterirdisches Sternenarchiv des Pentagon', 'Kho lưu trữ Ánh sao dưới Lầu Năm Góc'];
 export const floorName = (n, li = 0) => [`지하 ${n}층`, `Basement ${n}`, `地下${n}階`, `地下${n}层`, `地下${n}層`, `Sótano ${n}`, `Sous-sol ${n}`, `Untergeschoss ${n}`, `Tầng hầm ${n}`][li] ?? `B${n}`;
-export const hallName = (h, li = 0) => [`${h}관`, `Hall ${h}`, `第${h}館`, `第${h}馆`, `第${h}館`, `Sala ${h}`, `Salle ${h}`, `Halle ${h}`, `Nhà ${h}`][li] ?? `Hall ${h}`;
+// 장(관) 이름: 숫자 대신 줄(가~자 / A~I) + 서쪽 · 동쪽. 보이는 글에 숫자 4를 쓰지 않음(12-22 대표 승인 금기). 관 번호(5~40)는 자리 번호에만
+const LINE_KO = ['가', '나', '다', '라', '마', '바', '사', '아', '자'], LINE_EN = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
+const SIDE = [['서쪽', 'West', '西', '西', '西', 'Oeste', 'Ouest', 'West', 'Tây'], ['동쪽', 'East', '東', '东', '東', 'Este', 'Est', 'Ost', 'Đông']];
+export function hallName(h, li = 0) {
+  const I = hallInfo(h); if (!I) return String(h); const L = LINE_EN[I.line], s = SIDE[I.side][li] ?? SIDE[I.side][1];
+  return [`${LINE_KO[I.line]} 줄 ${s} 장`, `Aisle ${L} ${s}`, `${L}通路 ${s}`, `${L}通道 ${s}`, `${L}通道 ${s}`, `Pasillo ${L} ${s}`, `Allée ${L} ${s}`, `Gang ${L} ${s}`, `Lối ${L} ${s}`][li] ?? `Aisle ${L} ${s}`;
+}
+// 안내데스크 문구 (지하 기록관 쪽만, 지금 언어로 바로 씀)
+export const ARC_DESK = {
+  honor: ['명예의 전당', 'Hall of Honor', '栄誉の殿堂', '荣誉殿堂', '榮譽殿堂', 'Salón de Honor', 'Salle d’honneur', 'Ehrenhalle', 'Đại sảnh Danh dự'],
+  honorSub: ['봉안당', 'Columbarium', '納骨堂', '灵骨堂', '靈骨堂', 'Columbario', 'Columbarium', 'Kolumbarium', 'Nhà lưu tro'],
+  cases: ['장 18개', '18 cases', '棚 18', '18 个柜', '18 個櫃', '18 vitrinas', '18 vitrines', '18 Schränke', '18 tủ'],
+  step1: ['① 층 · 관', '① Floor · Hall', '① 階・館', '① 楼层 · 馆', '① 樓層 · 館', '① Planta · Sala', '① Étage · Salle', '① Etage · Halle', '① Tầng · Nhà'],
+  hint1: ['관마다 250석 · 지하는 장 하나가 한 관', '250 places per hall · underground, each case is one hall', '各館250席・地下は棚ひとつが一館', '每馆250个位 · 地下每个柜子为一馆', '每館250個位 · 地下每個櫃子為一館', '250 lugares por sala · bajo tierra, cada vitrina es una sala', '250 places par salle · au sous-sol, chaque vitrine est une salle', '250 Plätze pro Halle · unten ist jeder Schrank eine Halle', 'Mỗi nhà 250 chỗ · dưới hầm mỗi tủ là một nhà'],
+  step2: ['② 면 · 구역', '② Side · Section', '② 面・区域', '② 面 · 区域', '② 面 · 區域', '② Cara · Sección', '② Face · Section', '② Seite · Abschnitt', '② Mặt · Khu'],
+  hint2: ['앞면 = 들어오는 계단 쪽을 보는 면', 'Front = the side facing the entrance stairs', '表面 = 入口の階段側を向く面', '正面 = 朝向入口楼梯的一面', '正面 = 朝向入口樓梯的一面', 'Frontal = la cara que mira a la escalera de entrada', 'Avant = la face tournée vers l’escalier d’entrée', 'Vorderseite = Seite zur Eingangstreppe', 'Mặt trước = mặt nhìn về cầu thang vào'],
+  viewAll: ['전체 보기', 'View all', '全体を見る', '查看全貌', '查看全貌', 'Ver todo', 'Voir tout', 'Ganz ansehen', 'Xem toàn bộ'],
+  inside: ['안 보기', 'Look inside', '中を見る', '查看内部', '查看內部', 'Ver dentro', 'Voir l’intérieur', 'Von innen', 'Xem bên trong'],
+};
+export const deskText = (k, li = langIdx()) => ARC_DESK[k][li] ?? ARC_DESK[k][1];
 export const FACE = { L: ['앞면', 'front side', '表面', '正面', '正面', 'cara frontal', 'face avant', 'Vorderseite', 'mặt trước'], R: ['뒷면', 'back side', '裏面', '背面', '背面', 'cara trasera', 'face arrière', 'Rückseite', 'mặt sau'] };
 
 // 관 번호 → 층 · 줄 · 쪽 (0 서쪽 / 1 동쪽). 장 가운데 좌표(층 안)
@@ -41,7 +60,8 @@ export function seats() {
 export function seatLabel(id, li = langIdx()) {
   if (!ARC_RE.test(id || '')) return id; const [, h, c, r] = id.split('-'), I = hallInfo(h), col = +c, f = col > ARC_CELL.cols ? 'R' : 'L';
   const base = `${ARC_NAME[li] ?? ARC_NAME[1]} · ${floorName(I.floor, li)} · ${hallName(+h, li)} · ${FACE[f][li] ?? FACE[f][1]}`;
-  return li ? `${base} · No. ${col} · Tier ${+r}` : `${base} · ${col}열 ${+r}단`;
+  const r2 = +r, cr = [`${col}열 ${r2}단`, `Column ${col}, Row ${r2}`, `${col}列・${r2}段`, `第${col}列 · 第${r2}层`, `第${col}列 · 第${r2}層`, `Columna ${col}, fila ${r2}`, `Colonne ${col}, rang ${r2}`, `Spalte ${col}, Reihe ${r2}`, `Cột ${col}, hàng ${r2}`];
+  return `${base} · ${cr[li] ?? cr[1]}`;
 }
 // 층 안에서 걸을 수 있는지 (r = 몸 반지름). stairs: 남쪽 계단 · 북쪽 내려가는 구멍(지하 1층)은 밟으면 옮겨 가므로 열어 둠
 export function arcWalk(n, x, z, r) {
@@ -58,7 +78,7 @@ if (typeof process !== 'undefined' && process.argv?.includes('--selftest')) {
   const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1; } };
   const L = seats(), ids = new Set(L.map((s) => s.id)), A = ARC;
   ok(L.length === 9000, '9000칸: ' + L.length); ok(ids.size === L.length, '번호 겹침');
-  ok(L.every((s) => ARC_RE.test(s.id) && seatLabel(s.id, 0).includes(ARC_NAME[0]) && seatLabel(s.id, 1).includes('Hall')), '번호 규칙');
+  ok(L.every((s) => ARC_RE.test(s.id) && seatLabel(s.id, 0).includes(ARC_NAME[0]) && seatLabel(s.id, 1).includes('Aisle') && !/\d/.test(hallName(+s.hall, 0))), '번호 규칙');
   for (let h = 5; h <= 40; h++) ok(L.filter((s) => s.hall === String(h)).length === 250, h + '관 250석');
   ok(!ARC_RE.test('PT-4-01-1') && !ARC_RE.test('PT-41-01-1') && !ARC_RE.test('PT-12-51-1') && !ARC_RE.test('PT-12-00-1') && ARC_RE.test('PT-40-50-5'), '번호 범위');
   for (let h = 5; h <= 40; h++) for (const wall of ['L', 'R']) { const xs = L.filter((s) => s.hall === String(h) && s.wall === wall && s.row === 1).map((s) => s.x).sort((a, b) => a - b); ok(xs.length === 25 && xs.every((x, i) => !i || x - xs[i - 1] > ARC_CELL.w - 1e-6), h + wall + ' 칸 겹침'); }
@@ -71,5 +91,6 @@ if (typeof process !== 'undefined' && process.argv?.includes('--selftest')) {
   // 층끼리 · 펜타곤 명예의 전당(지도 밖 -800, 800, 판정 상자 x ±62 · z -74~36)과 안 겹침 (+ 10m 여유)
   const box = (f) => [f.x - A.W / 2, f.x + A.W / 2, f.z - A.D / 2, f.z + A.D / 2], hit = (a, b) => a[0] < b[1] + 10 && b[0] < a[1] + 10 && a[2] < b[3] + 10 && b[2] < a[3] + 10;
   const ph = [-862, -738, 726, 836]; ok(!hit(box(A.floors[0]), box(A.floors[1])) && A.floors.every((f) => !hit(box(f), ph)), '층 · 펜타곤 실내 겹침');
+  ok(new Set(Array.from({ length: 18 }, (_, i) => hallName(5 + i, 0))).size === 18 && Array.from({ length: 36 }, (_, i) => hallName(5 + i, 1)).every((s) => !/\d/.test(s)), '장 이름 겹침 · 숫자 없음');
   console.log(process.exitCode ? 'selftest FAIL' : 'selftest ok', L.length);
 }
