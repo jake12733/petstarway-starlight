@@ -9,7 +9,7 @@ import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261223mm1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
 import { createUsaExperiences, USA_EXP_MAP, usaExpBlocked } from './usa-exp.js?v=20261223t4q1'; // (2026-12-22) 추모관 사이사이 체험: 세 촛불 밤샘 · 사진·리본 나무 · 컨페티 소원 벽
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
-import { ARC, ARC_CELL, ARC_LEN, ARC_RE, ARC_NAME, seats as arcSeats, hallInfo as arcHall, seatLabel as arcLabel, arcWalk, floorName as arcFloorName, hallName as arcHallName } from './t4x-plan.js?v=20261223t4x1'; // (2026-12-23 1만 칸 D안) 펜타곤 지하 별빛 기록관 5~40관
+import { ARC, ARC_CELL, ARC_LEN, ARC_RE, ARC_NAME, seats as arcSeats, hallInfo as arcHall, seatLabel as arcLabel, arcWalk, floorName as arcFloorName, hallName as arcHallName } from './t4x-plan.js?v=20261223t4q2'; // (2026-12-23 1만 칸 D안) 펜타곤 지하 별빛 기록관 5~40관
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { mergeGeometries } from '../vendor/jsm/utils/BufferGeometryUtils.js';
 
@@ -75,6 +75,7 @@ export const USA_SPOTS = [
   { id: 'pentagon', label: '🛡️ 펜타곤 광장', x: BR_WALK.b[0] - BR_WALK.dx * 11, z: BR_WALK.b[1] - BR_WALK.dz * 11, look: [BR_WALK.b[0], BR_WALK.b[1]] },
   { id: 'phall', label: '🛡️ 펜타곤 별빛 명예의 전당 (실내)', x: USA.phall.x, z: USA.phall.z + 22, look: [USA.phall.x, USA.phall.z - 20] },
   ...[[1, 3], [2, 4], [3, 0], [4, 1]].map(([n, wk]) => ({ id: 'pcol' + n, label: `🕯️ 펜타곤 봉안당 ${n}관 (실내)`, x: phSpot(wk, 1.4)[0], z: phSpot(wk, 1.4)[1], look: phSpot(wk, 24) })),
+  ...ARC.floors.map((f) => ({ id: 'arc' + f.n, label: `🕯️ 펜타곤 지하 별빛 기록관 지하 ${f.n}층 (실내)`, x: f.x, z: f.z + ARC.D / 2 - ARC.stairL - 6.4, look: [f.x, f.z - 40] })) /* 카메라가 계단 옆벽에 걸리지 않게 계단에서 6.4m 앞 */, // (2026-12-23 1만 칸 D안) 지하 기록관 (미니맵은 먼 실내라 알아서 뺌)
   { id: 'bridge', label: '🌉 금문교 전망', x: 39.6, z: 8, look: [245, -210] },
 ];
 
@@ -2765,7 +2766,7 @@ const SIGNS = {
   function arcShow() { if (!arcRoot) return; arcRoot.visible = arcF > 0; for (const G of arcRoot.children) G.visible = G.userData.n === arcF; }
   function arcMark(s) { const G = arcRoot?.children.find((g) => g.userData.n === s.floor); if (!G || !arcSel) return; G.add(arcSel); arcSel.position.set(s.x, s.y, s.z + s.nz * (ARC.half + 0.03)); arcSel.rotation.y = s.nz > 0 ? 0 : Math.PI; arcSel.visible = true; if (phSel) phSel.visible = false; }
   // 계단 · 문을 밟으면 옮겨 감: 회랑 문 → 지하 1층 남쪽 / 지하 1층 남쪽 계단 → 회랑 / 지하 1층 북쪽 구멍 → 지하 2층 남쪽 / 지하 2층 남쪽 계단 → 지하 1층 북쪽
-  function arcGo(n, at) { const f = ARC.floors[n - 1]; hallJump(at === 'S' ? { x: f.x, z: f.z + ARC.D / 2 - ARC.stairL - 2.4, yaw: 0 } : { x: f.x, z: f.z - ARC.D / 2 + ARC.holeL + 1.6, yaw: Math.PI }); notify(ARC_HELLO[langIdx()](n)); }
+  function arcGo(n, at) { const f = ARC.floors[n - 1]; hallJump(at === 'S' ? { x: f.x, z: f.z + ARC.D / 2 - ARC.stairL - 6.4, yaw: 0 } : { x: f.x, z: f.z - ARC.D / 2 + ARC.holeL + 1.6, yaw: Math.PI }); notify(ARC_HELLO[langIdx()](n)); }
   function arcTrig() {
     if (!arcRoot) return;
     if (!arcF) { if (!phInside) return; const lx = player.x - PHL.x, lz = player.z - PHL.z; if (Math.abs(lx) > 5.3 && Math.abs(lx) < 7.5 && Math.abs(lz - PH_ARC_DOOR.z) < PH_ARC_DOOR.w / 2) { arcDoorSide = Math.sign(lx); arcGo(1, 'S'); } return; }
@@ -3088,7 +3089,7 @@ const SIGNS = {
 
   function whereName() {
     if (MH?.inHall) { const h = MH.halls.find((q) => q.k === MH.inHall); return `${wherePrefix} · 기억의 정원 · ${h.ko}`; }
-    if (arcF) return `${wherePrefix} · 펜타곤 지하 별빛 기록관 ${arcFloorName(arcF)}`;
+    if (arcF) return `${wherePrefix} · 펜타곤 지하 별빛 기록관 ${arcFloorName(arcF, 0)}`; // 한국어로 만들고 번역 표가 바꿈
     if (inPH(player.x, player.z)) { const w = phWing(player.x - PHL.x, player.z - PHL.z, 0); return w ? `${wherePrefix} · 펜타곤 봉안당 ${w.side}관` : `${wherePrefix} · 펜타곤 명예의 전당`; }
     if (inHall(player.x, player.z)) return `${wherePrefix} · 백악관 별빛 기념관`;
     { const [s, u] = brUV(player.x, player.z); if (s > 0 && s < PBR.L1 && Math.abs(u) < PBR.W) return `${wherePrefix} · 펜타곤 별빛 다리`; }
@@ -3141,7 +3142,7 @@ const SIGNS = {
         const s = p.list[h.instanceId]; if (!s) return false;
         arcMark(s); selMarker && (selMarker.visible = false);
         if (onSeat(s.id)) return true;
-        notify(`🏮 ${arcLabel(s.id)} (${s.id}) · ${langIdx() ? 'Available' : '빈 자리'}`); return true;
+        notify(`🏮 ${arcLabel(s.id)} (${s.id}) · ${['빈 자리', 'Available', '空き', '空位', '空位', 'Libre', 'Libre', 'Frei', 'Còn trống'][langIdx()] || 'Available'}`); return true;
       }
       if (p.kind === 'desk') { if (h.distance > 22) return false; onFacility('desk'); return true; }
       if (p.kind === 'shop') { if (h.distance > 22) return false; onFacility('shop'); return true; }
