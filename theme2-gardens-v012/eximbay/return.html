@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>PetStarway · Payment</title>
+<!-- 엑심베이 결제창이 끝나면 돌아오는 곳(return_url). 결과 POST 는 sw.js 가 받음. 이 파일은 서비스 워커가 없을 때 보이는 안내만. -->
+<p style="font:16px/1.5 system-ui,sans-serif;padding:24px;text-align:center">Payment window finished. You can close this window and return to PetStarway.</p>
+<script>try { opener && opener.postMessage({ type: 'psw-eximbay-return' }, location.origin); } catch (e) {} setTimeout(function () { window.close(); }, 300);</script>
+</html>
