@@ -19,7 +19,7 @@ import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=2026
 import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261222nomf';
 import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261222nomf'; // 테마7 싱가포르 명소 정원 (2026-12-13)
 import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222nomf'; // 테마8 인도 명소 정원 (2026-12-13)
-import { LHX, ISLES, TOWER_RE, isleName, isleSeatId, SEAT_RE, seatIsle, onBridge, isleAt, isleWalk, isleLocal, isleWorld, isleMatrix, isleFront, hideRock, cutRope, buildIsles } from './lhx.js?v=20261223brg1'; // 1만 칸 B안: 등대섬 9곳, 섬마다 본섬과 같은 등대 (2026-12-23)
+import { LHX, ISLES, TOWER_RE, isleName, isleSeatId, SEAT_RE, seatIsle, onBridge, isleAt, isleWalk, isleLocal, isleWorld, isleMatrix, isleFront, hideRock, cutRope, buildIsles } from './lhx.js?v=20261223fin1'; // 1만 칸 B안: 등대섬 9곳, 섬마다 본섬과 같은 등대 (2026-12-23)
 import { mountGardenHalls } from './garden-halls.js?v=20261222ic2';
 import { ensureDeskCss, liveMode } from './theme4-desk.js?v=20261222ic2';
 import { openIntlCheckout } from './intl-checkout.js?v=20261222ic2';
@@ -902,6 +902,7 @@ if (uHoleOn > 0.5) {
       uSand: { value: new T.Color(0x8f8068) }, // 얕은 물 아래 모래 비침
       uHaze: { value: new T.Color(0xf2b2a0) },
       uRocks: { value: SEA_ROCKS.map(([x, z, r]) => new T.Vector3(x, z, r)) },
+      uIsles: { value: ISLES.map((I) => new T.Vector3(I.x, I.z, LHX.isle + 3.3)) }, // 등대섬 9곳 물가 (거품 · 얕은 물빛)
     };
     seaMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0.0, normalMap: seaMap, normalScale: new T.Vector2(0.26, 0.26), fog: false });
     seaMat.onBeforeCompile = (sh) => {
@@ -915,6 +916,7 @@ varying vec3 vSeaW;
 uniform float uSeaT;
 uniform vec3 uDeep, uShallow, uHaze, uSand;
 uniform vec3 uRocks[${SEA_ROCKS.length}];
+uniform vec3 uIsles[${ISLES.length}];
 float seaFoam = 0.0;`)
         .replace('#include <color_fragment>', `#include <color_fragment>
 {
@@ -926,7 +928,10 @@ float seaFoam = 0.0;`)
   float shallow = 1.0 - smoothstep(0.0, 20.0, dS);
   diffuseColor.rgb = mix(uDeep, uShallow, shallow * 0.85);
   diffuseColor.rgb = mix(diffuseColor.rgb, uSand, (1.0 - smoothstep(0.0, 4.5, dS)) * 0.38); // 물가 바닥 비침
-  if (dI < 100.0) {
+  float dIs = 1e4; for (int i = 0; i < ${ISLES.length}; i++) dIs = min(dIs, length(vSeaW.xz - uIsles[i].xy) - uIsles[i].z);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uShallow, (1.0 - smoothstep(0.0, 9.0, dIs)) * 0.7); // 등대섬 둘레도 본섬처럼 얕은 물빛
+  diffuseColor.rgb = mix(diffuseColor.rgb, uSand, (1.0 - smoothstep(0.0, 2.5, dIs)) * 0.3);
+  if (dI < 110.0) {
     float fn = texture2D(normalMap, sw / 4.0 + uSeaT * vec2(0.021, 0.013)).r;
     float fn2 = texture2D(normalMap, sw / 11.0 - uSeaT * vec2(0.008, 0.017)).g;
     float br = fn * 0.6 + fn2 * 0.4;
@@ -942,6 +947,7 @@ float seaFoam = 0.0;`)
       float d = length(vSeaW.xz - r.xy) - r.z;
       foamR = max(foamR, 1.0 - smoothstep(0.0, 0.35 + p2 * 0.55, d + (br - 0.5) * 0.8));
     }
+    foamR = max(foamR, 1.0 - smoothstep(0.0, 0.45 + pulse * 0.7, dIs + (br - 0.5) * 0.9)); // 등대섬 물가 흰 거품선
     float f = max(foamI, foamR * 0.9);
     seaFoam = clamp(f * smoothstep(0.32, 0.62, br + f * 0.3), 0.0, 1.0);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.92, 0.9), seaFoam * 0.85);
@@ -1087,7 +1093,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
             const sm = new T.Mesh(o.geometry, mat); sm.matrixAutoUpdate = false; sm.matrix.copy(o.matrixWorld); sm.renderOrder = -1; sm.userData.sunArt = sn; sm.userData.baseOp = mat.opacity;
             return; // (예전 원판 해는 쓰지 않음 — 아래 Blender 텍스처 해로 교체)
           } }
-        if (hideRock(o, T)) return; if (o.name === 'Rope_M') cutRope(o, T); // 등대섬 다리 입구: 겹치는 바위 빼고 밧줄 한 칸 자름
+        if (hideRock(o, T)) return; if (o.name === 'Rope_M') cutRope(o, T);
+// v35 에서 정자 3곳을 지울 때 남은 나무 기둥 12개(4개씩, 지붕 없음): 바다 위 · 바람 전화 부스를 뚫고 서 있어 그리지 않음 (2026-12-23 마감 점검)
+if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const m4 = new T.Matrix4(); let old = 0; for (let i = 0; i < 12; i++) { o.getMatrixAt(i, m4); const x = m4.elements[12], z = m4.elements[14]; if ([[18, -42], [-31.8, -23.3], [40, -5]].some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 3.5)) old++; } if (old === 12) return; } // 등대섬 다리 입구: 겹치는 바위 빼고 밧줄 한 칸 자름
         const key = o.geometry.uuid + '|' + o.material.uuid;
         if (!groups.has(key)) groups.set(key, []);
         let tl = null; for (let p = o; p && !tl; p = p.parent) if (TOWER_RE.test(p.name || '')) tl = towerGroups.get(key) || towerGroups.set(key, []).get(key);
