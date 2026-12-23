@@ -412,6 +412,63 @@ PetStarWay 노을 언덕에서 다시 만나요 => See you again on PetStarWay S
 🗽 자유의 여신상: 바닷가 산책로에서 가장 잘 보여요. => 🗽 Statue of Liberty: best seen from the bayside walk.|🗽 自由の女神像:海辺の遊歩道からいちばんよく見えます。|🗽 自由女神像：从海边步道看得最清楚。|🗽 自由女神像：從海邊步道看得最清楚。|🗽 Estatua de la Libertad: se ve mejor desde el paseo marítimo.|🗽 Statue de la Liberté : la meilleure vue est depuis la promenade.|🗽 Freiheitsstatue: am besten von der Uferpromenade aus zu sehen.|🗽 Tượng Nữ thần Tự do: ngắm rõ nhất từ lối đi ven biển.
 ✨ PetStarway 전광판: 별이 된 아이들을 함께 기억해요. => ✨ PetStarway billboard: remembering our star-bound pets together.|✨ PetStarway 電光掲示板:星になった子たちを一緒に偲びます。|✨ PetStarway 电子屏：一起怀念化作星星的毛孩子们。|✨ PetStarway 電子看板：一起懷念化作星星的毛孩子們。|✨ Pantalla PetStarway: recordamos juntos a los peques que se volvieron estrellas.|✨ Écran PetStarway : souvenons-nous ensemble des compagnons devenus étoiles.|✨ PetStarway-Anzeigetafel: Gemeinsam erinnern wir uns an die Lieblinge, die zu Sternen wurden.|✨ Bảng điện tử PetStarway: cùng nhau tưởng nhớ các bé đã hóa thành sao.
 💁 안내데스크: 추모 자리 예약·안내를 도와드려요. => 💁 Guide desk: we can help you reserve and find a memorial spot.|💁 案内デスク:追悼区画の予約・ご案内をお手伝いします。|💁 服务台：为您提供追思位预约与引导。|💁 服務台：為您提供追思位預約與引導。|💁 Recepción: te ayudamos a reservar y encontrar un lugar de recuerdo.|💁 Accueil : nous vous aidons à réserver et trouver une place du souvenir.|💁 Infoschalter: Wir helfen dir, einen Gedenkplatz zu reservieren und zu finden.|💁 Quầy hướng dẫn: hỗ trợ đặt và tìm chỗ tưởng niệm.
+가 줄 => Row A|A列|A排|A排|Fila A|Rangée A|Reihe A|Dãy A
+가 줄 북쪽 면 => Row A · north side|A列 · 北面|A排 · 北面|A排 · 北面|Fila A · cara norte|Rangée A · face nord|Reihe A · Nordseite|Dãy A · mặt bắc
+가 줄 남쪽 면 => Row A · south side|A列 · 南面|A排 · 南面|A排 · 南面|Fila A · cara sur|Rangée A · face sud|Reihe A · Südseite|Dãy A · mặt nam
+나 줄 => Row B|B列|B排|B排|Fila B|Rangée B|Reihe B|Dãy B
+나 줄 북쪽 면 => Row B · north side|B列 · 北面|B排 · 北面|B排 · 北面|Fila B · cara norte|Rangée B · face nord|Reihe B · Nordseite|Dãy B · mặt bắc
+나 줄 남쪽 면 => Row B · south side|B列 · 南面|B排 · 南面|B排 · 南面|Fila B · cara sur|Rangée B · face sud|Reihe B · Südseite|Dãy B · mặt nam
+다 줄 => Row C|C列|C排|C排|Fila C|Rangée C|Reihe C|Dãy C
+다 줄 북쪽 면 => Row C · north side|C列 · 北面|C排 · 北面|C排 · 北面|Fila C · cara norte|Rangée C · face nord|Reihe C · Nordseite|Dãy C · mặt bắc
+다 줄 남쪽 면 => Row C · south side|C列 · 南面|C排 · 南面|C排 · 南面|Fila C · cara sur|Rangée C · face sud|Reihe C · Südseite|Dãy C · mặt nam
+라 줄 => Row D|D列|D排|D排|Fila D|Rangée D|Reihe D|Dãy D
+라 줄 북쪽 면 => Row D · north side|D列 · 北面|D排 · 北面|D排 · 北面|Fila D · cara norte|Rangée D · face nord|Reihe D · Nordseite|Dãy D · mặt bắc
+라 줄 남쪽 면 => Row D · south side|D列 · 南面|D排 · 南面|D排 · 南面|Fila D · cara sur|Rangée D · face sud|Reihe D · Südseite|Dãy D · mặt nam
+마 줄 => Row E|E列|E排|E排|Fila E|Rangée E|Reihe E|Dãy E
+마 줄 북쪽 면 => Row E · north side|E列 · 北面|E排 · 北面|E排 · 北面|Fila E · cara norte|Rangée E · face nord|Reihe E · Nordseite|Dãy E · mặt bắc
+마 줄 남쪽 면 => Row E · south side|E列 · 南面|E排 · 南面|E排 · 南面|Fila E · cara sur|Rangée E · face sud|Reihe E · Südseite|Dãy E · mặt nam
+바 줄 => Row F|F列|F排|F排|Fila F|Rangée F|Reihe F|Dãy F
+바 줄 북쪽 면 => Row F · north side|F列 · 北面|F排 · 北面|F排 · 北面|Fila F · cara norte|Rangée F · face nord|Reihe F · Nordseite|Dãy F · mặt bắc
+바 줄 남쪽 면 => Row F · south side|F列 · 南面|F排 · 南面|F排 · 南面|Fila F · cara sur|Rangée F · face sud|Reihe F · Südseite|Dãy F · mặt nam
+사 줄 => Row G|G列|G排|G排|Fila G|Rangée G|Reihe G|Dãy G
+사 줄 북쪽 면 => Row G · north side|G列 · 北面|G排 · 北面|G排 · 北面|Fila G · cara norte|Rangée G · face nord|Reihe G · Nordseite|Dãy G · mặt bắc
+사 줄 남쪽 면 => Row G · south side|G列 · 南面|G排 · 南面|G排 · 南面|Fila G · cara sur|Rangée G · face sud|Reihe G · Südseite|Dãy G · mặt nam
+아 줄 => Row H|H列|H排|H排|Fila H|Rangée H|Reihe H|Dãy H
+아 줄 북쪽 면 => Row H · north side|H列 · 北面|H排 · 北面|H排 · 北面|Fila H · cara norte|Rangée H · face nord|Reihe H · Nordseite|Dãy H · mặt bắc
+아 줄 남쪽 면 => Row H · south side|H列 · 南面|H排 · 南面|H排 · 南面|Fila H · cara sur|Rangée H · face sud|Reihe H · Südseite|Dãy H · mặt nam
+자 줄 => Row I|I列|I排|I排|Fila I|Rangée I|Reihe I|Dãy I
+자 줄 북쪽 면 => Row I · north side|I列 · 北面|I排 · 北面|I排 · 北面|Fila I · cara norte|Rangée I · face nord|Reihe I · Nordseite|Dãy I · mặt bắc
+자 줄 남쪽 면 => Row I · south side|I列 · 南面|I排 · 南面|I排 · 南面|Fila I · cara sur|Rangée I · face sud|Reihe I · Südseite|Dãy I · mặt nam
+차 줄 => Row J|J列|J排|J排|Fila J|Rangée J|Reihe J|Dãy J
+차 줄 북쪽 면 => Row J · north side|J列 · 北面|J排 · 北面|J排 · 北面|Fila J · cara norte|Rangée J · face nord|Reihe J · Nordseite|Dãy J · mặt bắc
+차 줄 남쪽 면 => Row J · south side|J列 · 南面|J排 · 南面|J排 · 南面|Fila J · cara sur|Rangée J · face sud|Reihe J · Südseite|Dãy J · mặt nam
+첫째 장 => First cabinet|第一の棚|第一柜|第一櫃|Primer armario|Première armoire|Erster Schrank|Tủ thứ nhất
+첫째 장 북쪽 면 => First cabinet · north side|第一の棚 · 北面|第一柜 · 北面|第一櫃 · 北面|Primer armario · cara norte|Première armoire · face nord|Erster Schrank · Nordseite|Tủ thứ nhất · mặt bắc
+첫째 장 남쪽 면 => First cabinet · south side|第一の棚 · 南面|第一柜 · 南面|第一櫃 · 南面|Primer armario · cara sur|Première armoire · face sud|Erster Schrank · Südseite|Tủ thứ nhất · mặt nam
+둘째 장 => Second cabinet|第二の棚|第二柜|第二櫃|Segundo armario|Deuxième armoire|Zweiter Schrank|Tủ thứ hai
+둘째 장 북쪽 면 => Second cabinet · north side|第二の棚 · 北面|第二柜 · 北面|第二櫃 · 北面|Segundo armario · cara norte|Deuxième armoire · face nord|Zweiter Schrank · Nordseite|Tủ thứ hai · mặt bắc
+둘째 장 남쪽 면 => Second cabinet · south side|第二の棚 · 南面|第二柜 · 南面|第二櫃 · 南面|Segundo armario · cara sur|Deuxième armoire · face sud|Zweiter Schrank · Südseite|Tủ thứ hai · mặt nam
+셋째 장 => Third cabinet|第三の棚|第三柜|第三櫃|Tercer armario|Troisième armoire|Dritter Schrank|Tủ thứ ba
+셋째 장 북쪽 면 => Third cabinet · north side|第三の棚 · 北面|第三柜 · 北面|第三櫃 · 北面|Tercer armario · cara norte|Troisième armoire · face nord|Dritter Schrank · Nordseite|Tủ thứ ba · mặt bắc
+셋째 장 남쪽 면 => Third cabinet · south side|第三の棚 · 南面|第三柜 · 南面|第三櫃 · 南面|Tercer armario · cara sur|Troisième armoire · face sud|Dritter Schrank · Südseite|Tủ thứ ba · mặt nam
+북쪽 면 => north side|北面|北面|北面|cara norte|face nord|Nordseite|mặt bắc
+남쪽 면 => south side|南面|南面|南面|cara sur|face sud|Südseite|mặt nam
+지하 별빛궁 => Underground Starlight Palace|地下星明かり宮|地下星光宫|地下星光宮|Palacio Estelar Subterráneo|Palais étoilé souterrain|Unterirdischer Sternenpalast|Cung Ánh sao dưới lòng đất
+별빛 신실 => Starlight Shrine|星明かりの神室|星光神室|星光神室|Santuario Estelar|Sanctuaire étoilé|Sternenschrein|Điện thờ Ánh sao
+🌌 지하 별빛궁 · 눌러서 내려가기 => 🌌 Underground Starlight Palace · Tap to go down|🌌 地下星明かり宮・押して下りる|🌌 地下星光宫 · 点击下去|🌌 地下星光宮 · 點擊下去|🌌 Palacio Estelar Subterráneo · Toca para bajar|🌌 Palais étoilé souterrain · Touchez pour descendre|🌌 Unterirdischer Sternenpalast · Tippen zum Hinabgehen|🌌 Cung Ánh sao dưới lòng đất · Chạm để xuống
+지하 별빛궁 · 눌러서 내려가기 => Underground Starlight Palace · Tap to go down|地下星明かり宮・押して下りる|地下星光宫 · 点击下去|地下星光宮 · 點擊下去|Palacio Estelar Subterráneo · Toca para bajar|Palais étoilé souterrain · Touchez pour descendre|Unterirdischer Sternenpalast · Tippen zum Hinabgehen|Cung Ánh sao dưới lòng đất · Chạm để xuống
+🏯 별빛 신실 · 눌러서 들어가기 => 🏯 Starlight Shrine · Tap to enter|🏯 星明かりの神室・押して入る|🏯 星光神室 · 点击进入|🏯 星光神室 · 點擊進入|🏯 Santuario Estelar · Toca para entrar|🏯 Sanctuaire étoilé · Touchez pour entrer|🏯 Sternenschrein · Tippen zum Eintreten|🏯 Điện thờ Ánh sao · Chạm để vào
+별빛 신실 · 눌러서 들어가기 => Starlight Shrine · Tap to enter|星明かりの神室・押して入る|星光神室 · 点击进入|星光神室 · 點擊進入|Santuario Estelar · Toca para entrar|Sanctuaire étoilé · Touchez pour entrer|Sternenschrein · Tippen zum Eintreten|Điện thờ Ánh sao · Chạm để vào
+🗺️ 자리 고르기 => 🗺️ Choose a spot|🗺️ 場所を選ぶ|🗺️ 选择位置|🗺️ 選擇位置|🗺️ Elegir lugar|🗺️ Choisir une place|🗺️ Platz wählen|🗺️ Chọn chỗ
+🌌 지하 별빛궁에 내려왔어요. 칸을 누르면 아이 자리를 등록할 수 있어요. => 🌌 You are in the Underground Starlight Palace. Tap a niche to register your pet's spot.|🌌 地下星明かり宮に下りてきました。マスを押すと、うちの子の場所を登録できます。|🌌 来到了地下星光宫。点击格位即可登记毛孩子的位置。|🌌 來到了地下星光宮。點擊格位即可登記毛孩的位置。|🌌 Estás en el Palacio Estelar Subterráneo. Toca un nicho para registrar el lugar de tu mascota.|🌌 Vous êtes dans le Palais étoilé souterrain. Touchez une niche pour enregistrer la place de votre compagnon.|🌌 Du bist im Unterirdischen Sternenpalast. Tippe auf eine Nische, um den Platz deines Lieblings zu registrieren.|🌌 Bạn đang ở Cung Ánh sao dưới lòng đất. Chạm vào một ô để đăng ký chỗ cho thú cưng.
+🏯 별빛 신실에 들어왔어요. 칸을 누르면 아이 자리를 등록할 수 있어요. => 🏯 You are in the Starlight Shrine. Tap a niche to register your pet's spot.|🏯 星明かりの神室に入りました。マスを押すと、うちの子の場所を登録できます。|🏯 进入了星光神室。点击格位即可登记毛孩子的位置。|🏯 進入了星光神室。點擊格位即可登記毛孩的位置。|🏯 Estás en el Santuario Estelar. Toca un nicho para registrar el lugar de tu mascota.|🏯 Vous êtes dans le Sanctuaire étoilé. Touchez une niche pour enregistrer la place de votre compagnon.|🏯 Du bist im Sternenschrein. Tippe auf eine Nische, um den Platz deines Lieblings zu registrieren.|🏯 Bạn đang ở Điện thờ Ánh sao. Chạm vào một ô để đăng ký chỗ cho thú cưng.
+구역 => Area|区域|区域|區域|Zona|Zone|Bereich|Khu vực
+① 줄 · 면 => ① Row · Side|① 列・面|① 排 · 面|① 排 · 面|① Fila · Cara|① Rangée · Face|① Reihe · Seite|① Dãy · Mặt
+① 장 · 면 => ① Cabinet · Side|① 棚・面|① 柜 · 面|① 櫃 · 面|① Armario · Cara|① Armoire · Face|① Schrank · Seite|① Tủ · Mặt
+② 구간 => ② Section|② 区間|② 区段|② 區段|② Tramo|② Section|② Abschnitt|② Đoạn
+칸 25개씩 나눠 보여요 => Shown 25 niches at a time|25マスずつ表示します|每次显示25格|每次顯示25格|Se muestran de 25 en 25|Affichées par 25|Je 25 Nischen|Hiển thị mỗi lần 25 ô
+○ 빈자리 · ★ 내 자리 · 위가 5단 · 숫자 = 칸 번호 => ○ Available · ★ Mine · Top is tier 5 · Number = niche no.|○ 空き・★ 自分の場所・上が5段・数字 = マス番号|○ 空位 · ★ 我的位置 · 最上为第5层 · 数字 = 格位号|○ 空位 · ★ 我的位置 · 最上為第5層 · 數字 = 格位號|○ Libre · ★ Mío · Arriba nivel 5 · Número = n.º de nicho|○ Libre · ★ À moi · En haut niveau 5 · Chiffre = n° de niche|○ Frei · ★ Meiner · Oben Ebene 5 · Zahl = Nischen-Nr.|○ Trống · ★ Của tôi · Trên cùng tầng 5 · Số = số ô
+별빛 궁궐 · 별빛전 · 지하 별빛궁 · 별빛 신실 => Starlight Palace · Starlight Hall · Underground Palace · Shrine|星明かりの宮殿・星明かり殿・地下宮・神室|星光宫殿 · 星光殿 · 地下宫 · 神室|星光宮殿 · 星光殿 · 地下宮 · 神室|Palacio Estelar · Salón · Subterráneo · Santuario|Palais étoilé · Pavillon · Souterrain · Sanctuaire|Sternenpalast · Halle · Untergrund · Schrein|Cung điện · Điện · Dưới lòng đất · Điện thờ
 `);
 
 // 정원 번호 · 층 이름 (1F/2F 형식으로 통일)
@@ -582,6 +639,9 @@ const TABLE_RULES = parseRules(String.raw`
 반려동물 행성에서 친구들이 {@0}을(를) 마중 나와 꼬리를 흔들며 기다리고 있어요. 오늘 어떤 선택을 할까요? => On the Pet Planet, friends are waiting for {0}, wagging their tails. What will you choose today?|ペットの星で友達が{0}を迎えに来て、しっぽを振って待っています。今日はどうしますか?|宠物星球的朋友们摇着尾巴等着迎接{0}。今天要做什么选择呢？|寵物星球的朋友們搖著尾巴等著迎接{0}。今天要做什麼選擇呢？|En el Planeta de las Mascotas, sus amigos esperan a {0} moviendo la cola. ¿Qué eliges hoy?|Sur la Planète des compagnons, des amis attendent {0} en remuant la queue. Que choisissez-vous aujourd'hui ?|Auf dem Haustierplaneten warten Freunde schwanzwedelnd auf {0}. Wie entscheidest du dich heute?|Ở Hành tinh thú cưng, các bạn đang vẫy đuôi chờ đón {0}. Hôm nay bạn sẽ chọn gì?
 📷 추억 {#0}/{#1} · {2} => 📷 Memory {0}/{1} · {2}|📷 思い出 {0}/{1} · {2}|📷 回忆 {0}/{1} · {2}|📷 回憶 {0}/{1} · {2}|📷 Recuerdo {0}/{1} · {2}|📷 Souvenir {0}/{1} · {2}|📷 Erinnerung {0}/{1} · {2}|📷 Kỷ niệm {0}/{1} · {2}
 🌈 {@0}을(를) 친구들 곁으로 편안히 배웅했어요 => 🌈 You peacefully sent {0} off to be with friends|🌈 {0}を友達のもとへ穏やかに見送りました|🌈 已安心地送{0}到朋友们身边|🌈 已安心地送{0}到朋友們身邊|🌈 Despediste en paz a {0} para que esté con sus amigos|🌈 Vous avez accompagné {0} en paix auprès de ses amis|🌈 Du hast {0} friedlich zu den Freunden begleitet|🌈 Bạn đã bình yên tiễn {0} về bên các bạn
+{0} · {1} · {#2}번 · {#3}단 => {0} · {1} · No. {2} · Tier {3}|{0} · {1} · {2}番 · {3}段|{0} · {1} · {2}号 · 第{3}层|{0} · {1} · {2}號 · 第{3}層|{0} · {1} · n.º {2} · nivel {3}|{0} · {1} · n° {2} · niveau {3}|{0} · {1} · Nr. {2} · Ebene {3}|{0} · {1} · số {2} · tầng {3}
+{#0}~{#1}번 => No. {0}–{1}|{0}~{1}番|{0}~{1}号|{0}~{1}號|n.º {0}–{1}|n° {0}–{1}|Nr. {0}–{1}|số {0}–{1}
+🏮 {0} ({@1}) · 빈 자리 => 🏮 {0} ({1}) · Available|🏮 {0}({1})・空き|🏮 {0}（{1}）· 空位|🏮 {0}（{1}）· 空位|🏮 {0} ({1}) · Libre|🏮 {0} ({1}) · Libre|🏮 {0} ({1}) · Frei|🏮 {0} ({1}) · Còn trống
 `);
 
 // ── 직접 만든 규칙 (날짜·조사·서수 등) ──
