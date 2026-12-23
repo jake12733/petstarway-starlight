@@ -52,32 +52,56 @@ export function cutRope(o, T) {
 export function buildIsles(T, scene) {
   const root = new T.Group(); root.name = 'lh-isles';
   const M = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.85, ...o });
-  const { ring: R, isle: RI, plaza: PZ, edge: E, gate: GX } = LHX, L = R - RI + 0.6 - E, rot = new T.Matrix4(), mm = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), one = new T.Vector3(1, 1, 1);
+  const { ring: R, isle: RI, plaza: PZ, edge: E, gate: GX } = LHX, L = R - RI + 0.6 - E, rot = new T.Matrix4(), mm = new T.Matrix4(), q = new T.Quaternion(), eu = new T.Euler(), one = new T.Vector3(1, 1, 1);
   const put = (geo, mat, spots, shadow = false) => {
     const im = new T.InstancedMesh(geo, mat, spots.length * ISLES.length); let k = 0;
-    for (const I of ISLES) { rot.makeRotationY(I.a); for (const [x, y, z, ry = 0] of spots) { q.setFromAxisAngle(up, ry); mm.compose(new T.Vector3(x, y, z), q, one); im.setMatrixAt(k++, new T.Matrix4().multiplyMatrices(rot, mm)); } }
+    for (const I of ISLES) { rot.makeRotationY(I.a); for (const [x, y, z, ry = 0, rz = 0] of spots) { q.setFromEuler(eu.set(0, ry, rz)); mm.compose(new T.Vector3(x, y, z), q, one); im.setMatrixAt(k++, new T.Matrix4().multiplyMatrices(rot, mm)); } }
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; im.castShadow = shadow; root.add(im); return im;
   };
   const flat = (g) => (g.rotateX(-Math.PI / 2), g);
-  const wood = M(0xb9875e), dark = M(0x6e4a3a);
   // 섬: 바위 둘레 · 모래 띠 · 광장 둘레 잔디 (광장 · 등대는 본섬 모델 그대로)
   put(new T.CylinderGeometry(RI + 1, RI + 3.2, 3, 64), M(0xa08f86, { flatShading: true }), [[0, -1.5, R]]);
   put(flat(new T.RingGeometry(RI - 0.3, RI + 1, 64)), M(0xe8d0a8), [[0, 0.02, R]]);
   put(flat(new T.RingGeometry(PZ - 0.2, RI - 0.3, 64)), M(0x86a35c), [[0, -0.02, R]]);
   put(flat(new T.PlaneGeometry(2.2, RI - PZ + 0.4)), M(0xe6cfae), [[0, 0.035, R - (RI + PZ) / 2]]);
-  // 다리: 바닥 · 옆 보 · 난간 기둥 · 손잡이 · 물속 기둥
-  put(new T.BoxGeometry(2.2, 0.16, L), wood, [[0, -0.05, E + L / 2]]);
-  put(new T.BoxGeometry(0.14, 0.3, L), dark, [[-1.12, -0.12, E + L / 2], [1.12, -0.12, E + L / 2]]);
-  const posts = [], piles = [];
-  for (let z = E + 0.6; z < E + L; z += 2.5) posts.push([-1.15, 0.5, z], [1.15, 0.5, z]);
-  for (let z = E + 2; z < E + L; z += 5) piles.push([-0.95, -1.6, z], [0.95, -1.6, z]);
-  put(new T.BoxGeometry(0.12, 1, 0.12), dark, posts);
-  put(new T.BoxGeometry(0.08, 0.08, L), wood, [[-1.15, 0.98, E + L / 2], [1.15, 0.98, E + L / 2]]);
-  put(new T.CylinderGeometry(0.15, 0.15, 3, 8), dark, piles);
+  // 다리 (2026-12-23 대표 지시 '테마 분위기에 맞춰 퀄리티 좋게'): 노을 바다 산책 부두. 널판 한 장씩 · 받침보 · 하얀 기둥과 갓 · 손잡이 · 늘어진 밧줄 · 등불 기둥 · 물속 기둥과 X 버팀
+  // 걷는 면(윗면 y 0.03 · 폭 2.2)과 난간 자리(±1.15)는 그대로라 걷기 · 충돌 식은 바뀌지 않음
+  const teak = M(0xffffff, { roughness: 0.78 }), cream = M(0xf3e8d6, { roughness: 0.6 }), rail = M(0x9c5b3b, { roughness: 0.55 }), pileM = M(0x5a4034, { roughness: 0.95 });
+  const brass = M(0x4a3a2c, { roughness: 0.4, metalness: 0.6 }), glow = new T.MeshStandardMaterial({ color: 0xffd08a, emissive: 0xff9f3d, emissiveIntensity: 1.8, roughness: 0.3 });
+  const PW = 0.22, planks = []; for (let z = E + PW / 2; z < E + L; z += PW + 0.03) planks.push([0, -0.005, z]);
+  const deck = put(new T.BoxGeometry(2.2, 0.07, PW), teak, planks), tone = new T.Color(); let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < deck.count; i++) deck.setColorAt(i, tone.setHSL(0.07 + rnd() * 0.02, 0.42 + rnd() * 0.12, 0.36 + rnd() * 0.1)); // 널판마다 나뭇결 색을 조금씩 다르게
+  deck.instanceColor.needsUpdate = true;
+  put(new T.BoxGeometry(0.12, 0.16, L), pileM, [[-0.8, -0.12, E + L / 2], [0, -0.12, E + L / 2], [0.8, -0.12, E + L / 2]]);
+  put(new T.BoxGeometry(0.1, 0.24, L), cream, [[-1.13, -0.08, E + L / 2], [1.13, -0.08, E + L / 2]]);
+  const posts = [], caps = [], lamps = [], spans = [], piles = [], beams = [], braces = [];
+  let k = 0; for (let z = E + 0.6; z < E + L - 0.3; z += 2.5, k++) for (const x of [-1.15, 1.15]) { (k % 2 ? posts : lamps).push([x, k % 2 ? 0.55 : 0.8, z]); if (k % 2) caps.push([x, 1.14, z, Math.PI / 4]); if (z + 2.5 < E + L - 0.3) spans.push([x, 0, z]); }
+  put(new T.BoxGeometry(0.16, 1.1, 0.16), cream, posts, true);
+  put(new T.BoxGeometry(0.17, 1.6, 0.17), cream, lamps, true);
+  put(new T.ConeGeometry(0.15, 0.12, 4), rail, caps);
+  const lampAt = lamps.map(([x, , z]) => [x, 1.78, z]);
+  put(new T.BoxGeometry(0.2, 0.26, 0.2), glow, lampAt);
+  put(new T.BoxGeometry(0.26, 0.04, 0.26), brass, lampAt.map(([x, y, z]) => [x, y + 0.15, z]));
+  put(new T.ConeGeometry(0.2, 0.14, 4), brass, lampAt.map(([x, y, z]) => [x, y + 0.24, z, Math.PI / 4]));
+  put(new T.BoxGeometry(0.24, 0.04, 0.24), brass, lampAt.map(([x, y, z]) => [x, y - 0.15, z]));
+  const hand = new T.CylinderGeometry(0.045, 0.045, L - 0.6, 10).rotateX(Math.PI / 2);
+  put(hand, rail, [[-1.15, 1.0, E + L / 2], [1.15, 1.0, E + L / 2]]);
+  const sag = new T.CatmullRomCurve3([0, 0.6, 1.25, 1.9, 2.5].map((t) => new T.Vector3(0, 0.62 - 0.13 * Math.sin((t / 2.5) * Math.PI), t)));
+  put(new T.TubeGeometry(sag, 16, 0.025, 6), M(0xd8c093, { roughness: 0.95 }), spans);
+  for (let z = E + 2; z < E + L - 1; z += 5) {
+    piles.push([-1.0, -1.7, z], [1.0, -1.7, z]); beams.push([0, -0.27, z]);
+    braces.push([0, -1.05, z, 0, Math.atan2(1.4, 2)], [0, -1.05, z, 0, -Math.atan2(1.4, 2)]);
+  }
+  put(new T.CylinderGeometry(0.15, 0.18, 3.2, 10), pileM, piles);
+  put(new T.BoxGeometry(2.5, 0.16, 0.2), pileM, beams);
+  put(new T.BoxGeometry(Math.hypot(2, 1.4), 0.09, 0.09), pileM, braces);
   // 섬 입구 문 (기둥 둘 · 가로대 · 이름판은 섬마다 글자가 달라서 9장)
   const gz = R - GATE_Z;
-  put(new T.BoxGeometry(0.3, 3.6, 0.3), dark, [[-GX, 1.8, gz], [GX, 1.8, gz]], true);
-  put(new T.BoxGeometry(2 * GX + 0.6, 0.22, 0.34), wood, [[0, 3.55, gz]], true);
+  put(new T.BoxGeometry(0.3, 3.6, 0.3), cream, [[-GX, 1.8, gz], [GX, 1.8, gz]], true);
+  put(new T.BoxGeometry(0.42, 0.3, 0.42), rail, [[-GX, 0.15, gz], [GX, 0.15, gz]]);
+  put(new T.ConeGeometry(0.28, 0.24, 4), rail, [[-GX, 3.82, gz, Math.PI / 4], [GX, 3.82, gz, Math.PI / 4]]);
+  put(new T.BoxGeometry(2 * GX + 0.6, 0.22, 0.34), rail, [[0, 3.55, gz]], true);
   for (const I of ISLES) {
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 150; const c = cv.getContext('2d');
     c.fillStyle = 'rgba(58,36,52,.9)'; c.beginPath(); c.roundRect(6, 6, 500, 138, 30); c.fill(); c.strokeStyle = '#f3d495'; c.lineWidth = 5; c.stroke();
