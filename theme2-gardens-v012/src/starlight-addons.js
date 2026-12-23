@@ -23,7 +23,7 @@ import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, app
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { SOMANG_PROFILE } from './starlight-pet-albums.js';
-import { tx as trX } from './starlight-extra-i18n.js?v=20261222toy2';
+import { tx as trX } from './starlight-extra-i18n.js?v=20261223isl1';
 import { getThemeBgm, THEME_BGM_TRACKS, themeBgmTitle } from './theme-bgm.js?v=20261213bgm1';
 
 const STORAGE_KEY = 'petstarway_starlight_addons_v1';
@@ -1631,7 +1631,7 @@ export function mountStarlightAddons({
     seatsPanel.innerHTML = `<div class="ms-head"><h2>📍 등록 자리 확인</h2><button type="button" class="ms-close" data-ms="close">닫기</button></div>
       <p class="ms-sub">${n ? `내가 등록한 자리 ${n}개 · 누르면 그 자리로 순간이동해요.` : '내가 등록한 자리를 한눈에 보고 바로 찾아갈 수 있어요.'}</p>
       <h3>🌸 1층 벚꽃 정원</h3>${h1}
-      <h3>🗼 2층 등대 별빛 서고</h3>${(() => { const lh = window.petstarwayLhSeats?.mine?.() || []; return lh.length ? lh.map((r) => { const m = /LH-(\d{2})-(\d{3})/.exec(r.seat); return `<button type="button" class="ms-seat" data-lh="1"><span><strong>${escH(r.name || '우리 아이')}</strong><small>2층 · 서가 ${m ? m[1] : ''} · ${m ? Number(m[2]) : ''}번 칸 (테스트 결제)</small></span><span class="ms-go">테마2로 이동</span></button>`; }).join('') : '<p class="ms-empty">아직 등록한 자리가 없어요.</p>'; })()}
+      <h3>🗼 2층 등대 별빛 서고</h3>${(() => { const lh = window.petstarwayLhSeats?.mine?.() || []; return lh.length ? lh.map((r) => { const m = /LH-(?:I(\d{2})-)?(\d{2})-(\d{3})/.exec(r.seat); return `<button type="button" class="ms-seat" data-lh="1"><span><strong>${escH(r.name || '우리 아이')}</strong><small>2층 · ${m?.[1] ? '등대섬 ' + Number(m[1]) + ' · ' : ''}서가 ${m ? m[2] : ''} · ${m ? Number(m[3]) : ''}번 칸 (테스트 결제)</small></span><span class="ms-go">테마2로 이동</span></button>`; }).join('') : '<p class="ms-empty">아직 등록한 자리가 없어요.</p>'; })()}
       <h3>${msTx('🏛️ 테마3~8 봉안당')}</h3>${themeSeatsHtml()}`;
   }
   seatsPanel.addEventListener('click', (e) => {
