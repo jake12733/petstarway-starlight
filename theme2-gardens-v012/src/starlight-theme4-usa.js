@@ -7,7 +7,7 @@ import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261222nomf'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
-import { createUsaExperiences, USA_EXP_MAP, usaExpBlocked } from './usa-exp.js?v=20261222w2'; // (2026-12-22) 추모관 사이사이 체험: 세 촛불 밤샘 · 사진·리본 나무 · 컨페티 소원 벽
+import { createUsaExperiences, USA_EXP_MAP, usaExpBlocked } from './usa-exp.js?v=20261223t4q1'; // (2026-12-22) 추모관 사이사이 체험: 세 촛불 밤샘 · 사진·리본 나무 · 컨페티 소원 벽
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { mergeGeometries } from '../vendor/jsm/utils/BufferGeometryUtils.js';
@@ -495,8 +495,12 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, res = mob ? 256 : 512;
     const wn = new T.TextureLoader(LM).load(texUrl('waternormals.jpg')); wn.wrapS = wn.wrapT = T.RepeatWrapping;
     const geo = new T.PlaneGeometry(2400, 2400);
-    const w = new Water(geo, { textureWidth: res, textureHeight: res, waterNormals: wn, sunDirection: new T.Vector3(0.30, 0.46, -0.84).normalize(), sunColor: 0xb8c8ff, waterColor: 0x061424, distortionScale: 1.6, fog: !!scene.fog, alpha: 1.0 });
-    w.material.uniforms.size.value = 0.9; w.rotation.x = -Math.PI / 2; w.position.set(800, -0.9, -200); w.name = 't4-sea';
+    const w = new Water(geo, { textureWidth: res, textureHeight: res, waterNormals: wn, sunDirection: new T.Vector3(0.30, 0.46, -0.84).normalize(), sunColor: 0xb8c8ff, waterColor: 0x0b2026, distortionScale: 1.8, fog: !!scene.fog, alpha: 1.0 });
+    { // (2026-12-23 대표 의견: 물이 회색이라 부자연스러움) 원본 Water는 반사에 회색 0.1을 더하고 반사율 바닥이 0.3이라 밤하늘 회갈색을 그대로 비춤 → 실제 물처럼 반사율 바닥 0.04(비스듬히 볼수록 반사), 반사는 바닷물빛으로 살짝 거르고, 정면은 깊은 청록
+      const u = w.material.uniforms; u.rf0 = { value: 0.04 }; u.reflTint = { value: new T.Color(0xd8e6ec) }; u.deepColor = { value: new T.Color(0x0a2830) };
+      w.material.fragmentShader = 'uniform float rf0;\nuniform vec3 reflTint;\nuniform vec3 deepColor;\n' + w.material.fragmentShader.replace('float rf0 = 0.3;', '').replace('( vec3( 0.1 ) + reflectionSample * 0.9 + reflectionSample * specularLight )', '( reflectionSample * reflTint + reflectionSample * specularLight )').replace('* waterColor;', '* waterColor + deepColor;');
+      if (typeof window !== 'undefined' && window.__t4sky) window.__t4sky.sea = w;
+    }    w.material.uniforms.size.value = 0.9; w.rotation.x = -Math.PI / 2; w.position.set(800, -0.9, -200); w.name = 't4-sea';
     { // 바다 반사엔 큰 것(건물 · 다리 · 여신상 · 전광판)만 비춤. 작은 소품 · 글자 · 빛 스프라이트까지 반사 화면에 다시 그려서 바깥 렉의 절반 이상이 바다였음 (다리 위: 973 → 155 호출 중 818이 반사)
       const ob0 = w.onBeforeRender, sph = new T.Sphere(); let detail = [], key = -1;
       const scan = () => { detail = []; scene.traverse((o) => { if (o === w || o.isLight) return; if (o.userData.noReflect) { detail.push(o); return; } if (o.isInstancedMesh) return; if (o.isSprite) { if (o.scale.x < 30) detail.push(o); return; } if (!o.isMesh) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); sph.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (sph.radius < 3) detail.push(o); }); };
@@ -2761,14 +2765,15 @@ const SIGNS = {
     const B = PBR, L1 = B.L1, W = B.W, sm = (o) => new T.MeshStandardMaterial(o), li = langIdx();
     // 2026-12-09: Poly Haven CC0 sandstone_blocks_08 (돌다리 몸체) · cobblestone_floor_08 (바닥) 실사 텍스처, 난간은 백악관과 같은 흰 대리석
     const stoneT = artTex('pb-stone-d.jpg', true, 0.4), stoneN = artTex('pb-stone-n.jpg', false, 0.4);
-    const STONE = sm({ map: stoneT, normalMap: stoneN, normalScale: new T.Vector2(1.3, 1.3), emissiveMap: stoneT, color: 0xf0e6d6, roughness: 0.88, emissive: 0xa89878, emissiveIntensity: 0.62 });
+    // (2026-12-23 대표 의견: 주황 받침 · 노란 기둥 · 파란 자갈이 부자연스러움) 돌은 주황빛 자체 발광을 줄여 회백색 사암으로, 금은 번쩍이는 노랑 → 오래된 황동, 자갈은 달빛에 파랗게 뜨지 않게 따뜻한 회갈색
+    const STONE = sm({ map: stoneT, normalMap: stoneN, normalScale: new T.Vector2(1.3, 1.3), emissiveMap: stoneT, color: 0xe6e0d6, roughness: 0.88, emissive: 0x7a7266, emissiveIntensity: 0.45 });
     const mT = marbleTex(), MARB = sm({ map: mT, emissiveMap: mT, color: 0xffffff, roughness: 0.25, emissive: 0x8a7d66, emissiveIntensity: 0.4 });
-    const GOLD = sm({ color: 0xd9b25a, metalness: 0.75, roughness: 0.3, emissive: 0x8a6420, emissiveIntensity: 0.55 });
+    const GOLD = sm({ color: 0xd2ad6a, metalness: 0.7, roughness: 0.34, emissive: 0x6e5224, emissiveIntensity: 0.5 });
     const IRON = sm({ color: 0x1d1d22, metalness: 0.6, roughness: 0.4 });
     const paveT = artTex('pb-pave-d.jpg'), paveN = artTex('pb-pave-n.jpg', false);
-    const PAVE = sm({ map: paveT, normalMap: paveN, emissiveMap: paveT, emissive: 0x4a4440, emissiveIntensity: 0.3, roughness: 0.82, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const PAVE = sm({ map: paveT, normalMap: paveN, emissiveMap: paveT, color: 0xf2e6d4, emissive: 0x5e554a, emissiveIntensity: 0.34, roughness: 0.82, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const NAVY = sm({ color: 0x1a2660, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-    const GLINE = sm({ color: 0xd9b25a, metalness: 0.8, roughness: 0.3, emissive: 0x6a4a14, emissiveIntensity: 0.6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const GLINE = sm({ color: 0xcaa465, metalness: 0.7, roughness: 0.34, emissive: 0x5c4420, emissiveIntensity: 0.42, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const warm = new T.SpriteMaterial({ map: glowTex(), color: 0xffcf7a, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
     const glowAt = (par, x, y, z, s, m = warm) => { const sp = new T.Sprite(m); sp.position.set(x, y, z); sp.scale.set(s, s, 1); par.add(sp); return sp; };
     // 다리 자체 좌표: x = 다리 따라(s), z = 가로(u)
@@ -2832,7 +2837,7 @@ const SIGNS = {
       instAll(parts, list, { parent: g });
     }).catch(() => { for (let i = 1; i < 5; i++) for (const s2 of [-1, 1]) { const s = L1 * i / 5, y0 = brDeck(s); cyl(g, 0.06, 0.1, 3.4, IRON, s, y0 + 2.2, s2 * (W / 2 - 0.22), 10); box(g, 0.34, 0.5, 0.34, GOLD, s, y0 + 4.1, s2 * (W / 2 - 0.22)); } });
     for (const s of [-0.3, L1 + 0.3]) for (const s2 of [-1, 1]) {
-      box(g, 1.0, 3.0, 1.0, MARB, s, 1.5, s2 * (W / 2 + 0.1)); box(g, 1.2, 0.25, 1.2, GOLD, s, 3.1, s2 * (W / 2 + 0.1)); box(g, 1.2, 0.25, 1.2, GOLD, s, 0.12, s2 * (W / 2 + 0.1));
+      box(g, 1.0, 3.0, 1.0, MARB, s, 1.5, s2 * (W / 2 + 0.1)); box(g, 1.2, 0.25, 1.2, GOLD, s, 3.1, s2 * (W / 2 + 0.1)); box(g, 1.2, 0.25, 1.2, STONE, s, 0.12, s2 * (W / 2 + 0.1)); // 받침은 돌
       const st = new T.Mesh(new T.OctahedronGeometry(0.34, 0), GOLD); st.position.set(s, 3.6, s2 * (W / 2 + 0.1)); g.add(st); glowAt(g, s, 3.6, s2 * (W / 2 + 0.1), 2.0);
     }
     { const sg = signSprite(() => SIGNS.pbridge[langIdx()], 5.2); sg.position.set(-0.3, 4.4, 0); g.add(sg); }

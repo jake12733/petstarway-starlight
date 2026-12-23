@@ -132,16 +132,45 @@ function tagMine(g, w, h, { text, date }) {
   const lines = wrapLines(g, text || '', w * 0.8, 4); lines.forEach((ln, i) => g.fillText(ln, w / 2, h * 0.45 + (i - (lines.length - 1) / 2) * 30));
   g.font = `18px ${SANS}`; g.fillStyle = '#7a6440'; g.fillText(tagDate(date), w / 2, h * 0.88);
 }
-function codeFir(T) { // 키 1m 기준 전나무(상록수)
-  const P = [part(T, new T.CylinderGeometry(0.025, 0.04, 0.2, 7), 0x5a3d2a, M4(T, 0, 0.1, 0))];
-  [[0.36, 0.34, 0.3, 0x24452f], [0.3, 0.3, 0.48, 0x2a4f35], [0.23, 0.26, 0.64, 0x30593b], [0.15, 0.22, 0.79, 0x376443], [0.08, 0.18, 0.92, 0x3d6c4a]].forEach(([r, hh, y, c], k) => P.push(part(T, new T.ConeGeometry(r, hh, 10), c, M4(T, 0, y, 0, k * 0.35))));
-  return merge(T, P);
-}
-function fairyLights(T, rnd) { // (2026-12-22) 꼬마전구: codeFir 층마다 아래 가장자리, 따뜻한 흰빛·금빛, 천천히 반짝임. 점 한 번 그리기, 점광원 없음
-  const P = [], B = [];
-  [[0.36, 0.34, 0.3], [0.3, 0.3, 0.48], [0.23, 0.26, 0.64], [0.15, 0.22, 0.79], [0.08, 0.18, 0.92]].forEach(([r, hh, y]) => {
-    for (let i = 0, n = Math.round(r * 60); i < n; i++) { const f = 0.08 + rnd() * 0.5, rr = r * (1 - f) * 1.04, a = rnd() * Math.PI * 2; P.push(Math.sin(a) * rr, y - hh / 2 + f * hh, Math.cos(a) * rr); B.push(rnd() < 0.3 ? [1, 0.74, 0.36] : [1, 0.88, 0.66], rnd() * 6.28, 1.1 + rnd() * 1.6); }
+// (2026-12-23 대표 의견: 원뿔을 쌓은 만화풍 → 주변 실사 나무와 어울리게) 실제 전나무처럼 층층이 처진 가지 + 솔잎 그림 카드. 키 1m 기준, 바깥 둘레는 env(y)
+const firEnv = (y) => Math.max(0.03, 0.36 - (y - 0.26) * 0.42);
+function needleTex(T) { // 가지 하나: 왼쪽 가운데에서 오른쪽 끝으로 뻗는 잔가지 + 짧은 솔잎(배경 투명)
+  return canvasTex(T, 256, 128, (g, w, h) => {
+    const r = rng(7), G = ['#1f3d27', '#24482c', '#2c5434', '#33603b', '#3d6c45', '#4a7a4f'];
+    const twig = (x0, y0, x1, y1, n, len) => {
+      g.strokeStyle = '#4a3b2a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      for (let i = 0; i < n; i++) { const k = i / n, x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k, l = len * (1 - k * 0.55), a = Math.atan2(y1 - y0, x1 - x0);
+        for (const sd of [-1, 1]) { const b = a + sd * (0.75 + r() * 0.5); g.strokeStyle = G[(r() * G.length) | 0]; g.lineWidth = 1.6 + r(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l); g.stroke(); } }
+    };
+    g.lineCap = 'round'; twig(4, h / 2, w - 6, h / 2, 70, 22);
+    for (let i = 0; i < 9; i++) { const k = 0.12 + i * 0.09, x = w * k, sd = i % 2 ? -1 : 1, L = (1 - k) * h * 0.48; twig(x, h / 2, x + L * 0.75, h / 2 + sd * L * 0.8, 22, 14 * (1 - k * 0.5)); }
   });
+}
+function codeFir(T, rnd = rng(5)) {
+  const core = merge(T, [part(T, new T.CylinderGeometry(0.008, 0.035, 0.98, 7), 0x4a3426, M4(T, 0, 0.49, 0)), part(T, new T.ConeGeometry(0.15, 0.66, 9), 0x24432c, M4(T, 0, 0.6, 0))]);
+  const P = [], N = [], UV = [], C = [], m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), one = new T.Vector3(1, 1, 1);
+  const card = new T.PlaneGeometry(1, 1).translate(0.5, 0, 0).toNonIndexed(), cp = card.attributes.position, cu = card.attributes.uv;
+  const add = (y, a, len, droop, roll, shade) => {
+    m.compose(v.set(Math.sin(a) * 0.02, y, Math.cos(a) * 0.02), q.setFromEuler(e.set(roll, a - Math.PI / 2, -droop, 'YZX')), one).multiply(new T.Matrix4().makeScale(len, Math.max(0.05, len * 0.6), 1));
+    for (let i = 0; i < cp.count; i++) { v.fromBufferAttribute(cp, i).applyMatrix4(m); P.push(v.x, v.y, v.z); const n = new T.Vector3(v.x, (v.y - 0.45) * 0.6 + 0.35, v.z).normalize(); N.push(n.x, n.y, n.z); UV.push(cu.getX(i), cu.getY(i)); C.push(shade, shade, shade); }
+  };
+  for (let y = 0.25; y < 0.95; y += 0.045 + rnd() * 0.02) { // 맨 아래 가지는 흰 울타리(반지름 1.8m) 안쪽에서 끝나게
+    const env = firEnv(y), nb = Math.max(5, Math.round(6 + env * 14)), a0 = rnd() * 6.28, low = 1 - (y - 0.25) / 0.7;
+    for (let b = 0; b < nb; b++) {
+      const a = a0 + (b / nb) * 6.28 + (rnd() - 0.5) * 0.4, droop = 0.18 + low * 0.28 + rnd() * 0.1, len = Math.min(env, 0.33) * (0.92 + rnd() * 0.12) / Math.cos(droop), sh = 0.72 + rnd() * 0.3 + (1 - low) * 0.08;
+      add(y, a, len, droop, 1.0, sh); add(y, a, len * 0.92, droop + 0.05, -1.0, sh * 0.9);
+    }
+  }
+  for (let k = 0; k < 3; k++) add(0.93, k * 2.09, 0.1, -1.25, 0.6, 1); // 꼭대기 새순
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeBoundingSphere(); card.dispose();
+  const tex = needleTex(T), G = new T.Group();
+  G.add(new T.Mesh(core, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, emissive: 0x1e3c28, emissiveIntensity: 0.6 })));
+  G.add(new T.Mesh(g, new T.MeshStandardMaterial({ map: tex, alphaTest: 0.4, side: T.DoubleSide, vertexColors: true, roughness: 0.85, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.32 }))); // 밤에 검게 뭉개지지 않게 잎 자체 밝기 조금
+  return G;
+}
+function fairyLights(T, rnd) { // (2026-12-22) 꼬마전구: 가지 바깥 둘레를 따라 따뜻한 흰빛·금빛, 천천히 반짝임. 점 한 번 그리기, 점광원 없음
+  const P = [], B = [];
+  for (let i = 0; i < 74; i++) { const y = 0.25 + rnd() * 0.65, rr = Math.min(firEnv(y), 0.33) * (0.82 + rnd() * 0.2), a = rnd() * Math.PI * 2; P.push(Math.sin(a) * rr, y - 0.04, Math.cos(a) * rr); B.push(rnd() < 0.3 ? [1, 0.74, 0.36] : [1, 0.88, 0.66], rnd() * 6.28, 1.1 + rnd() * 1.6); }
   const g = new T.BufferGeometry(), col = new Float32Array(P.length); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
   const points = noPick(new T.Points(g, new T.PointsMaterial({ size: 0.2, map: radialTex(T, '255,226,170'), vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending }))); points.name = 'us-ribbon-lights';
   let last = -1; const tick = (t) => { if (t - last < 0.08) return; last = t; for (let i = 0; i < B.length; i += 3) { const k = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * B[i + 2] + B[i + 1])), c = B[i]; col[i] = c[0] * k; col[i + 1] = c[1] * k; col[i + 2] = c[2] * k; } g.attributes.color.needsUpdate = true; };
@@ -169,14 +198,14 @@ function createRibbonTree(o) {
   }
   P.push(part(T, new T.CylinderGeometry(1.5, 1.55, 0.08, 20), 0x4e3d2c, M4(T, 0, 0.04, 0)));
   const fence = new T.Mesh(merge(T, P), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })); fence.name = 'us-ribbon-fence'; fence.castShadow = fence.receiveShadow = true; G.add(fence);
-  const tree = new T.Mesh(codeFir(T), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true, emissive: 0x214a35, emissiveIntensity: 0.28 })); tree.scale.setScalar(5); tree.position.y = 0.06; tree.name = 'us-ribbon-tree'; tree.castShadow = tree.receiveShadow = true; G.add(tree);
+  const tree = codeFir(T); tree.scale.setScalar(5); tree.position.y = 0.06; tree.name = 'us-ribbon-tree'; for (const c of tree.children) c.castShadow = c.receiveShadow = true; G.add(tree);
   const lights = fairyLights(T, rng(47)); tree.add(lights.points); // (2026-12-22) 밤에 검은 원뿔로 보여서(펫스타웨이 창 의견) 잎 자체 밝기 + 꼬마전구. 실사 모델로 바뀌면 나무와 같이 숨음
   const holder = new T.Group(); G.add(holder); swapModel(o, models.tree, holder, tree, 1);
   // 나무에 묶인 리본(장식, 누르기 없음): 6색이 바람에 살짝 흔들림
   const NR = 30, rnd = rng(31), RB = [];
   const ribGeo = (() => { const g = new T.BoxGeometry(0.03, 0.36, 0.003); g.translate(0, -0.18, 0); return g; })();
   const rib = noPick(new T.InstancedMesh(ribGeo, new T.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1, side: T.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.16 }), NR)); rib.frustumCulled = false; rib.castShadow = false; G.add(rib);
-  for (let i = 0; i < NR; i++) { const y = 1.3 + rnd() * 1.6, rr = (0.36 - (y / 5 - 0.26) * 0.42) * 5 + 0.03, a = i * 2.39996; RB.push({ a, y, r: Math.max(0.35, rr), ph: rnd() * 6.28 }); rib.setColorAt(i, new T.Color(RIB[i % 6])); }
+  for (let i = 0; i < NR; i++) { const y = 1.3 + rnd() * 1.6, rr = Math.min(firEnv(y / 5), 0.33) * 5 * 0.95 + 0.03, a = i * 2.39996; RB.push({ a, y, r: Math.max(0.35, rr), ph: rnd() * 6.28 }); rib.setColorAt(i, new T.Color(RIB[i % 6])); }
   rib.instanceColor.needsUpdate = true;
   const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), one = new T.Vector3(1, 1, 1);
   const pose = (t) => { RB.forEach((b, i) => { v.set(Math.sin(b.a) * b.r, b.y, Math.cos(b.a) * b.r); q.setFromEuler(e.set(Math.sin(t * 1.7 + b.ph) * 0.12, b.a, Math.sin(t * 1.3 + b.ph) * 0.08)); rib.setMatrixAt(i, m4.compose(v, q, one)); }); rib.instanceMatrix.needsUpdate = true; };
