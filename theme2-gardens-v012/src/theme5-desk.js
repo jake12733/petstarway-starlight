@@ -3,9 +3,10 @@
 // 오른쪽(모바일은 아래) 패널에서 벽 → 구역 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마3·4와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
 // 자리 번호: CN-벽-열-단 (예: CN-N-07-3). 벽 = W 서 · N 북 · E 동 · S 남(문 양옆) · I 가운데 봉안장
-import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261223t4q2';
+import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261223sz2';
 import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261223qa1'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
+import { SZ, SZ_RE, FACE as SZ_FACE, RING_NAME, szText, seatLabel as szLabel, hallName as szHall, segLetter, bayLetter, langIdx as szLi } from './t5x-plan.js?v=20261223sz2'; // (2026-12-23 F안) 소주 원림 별빛 회랑: 회랑 → 구간 → 면 · 구역 → 칸 (글자는 지금 언어로 바로)
 
 const WALLS = [
   { k: 'W', name: '서쪽 벽', bays: 3 },
@@ -16,20 +17,20 @@ const WALLS = [
 ];
 const wallName = (k) => (WALLS.find((w) => w.k === k) || WALLS[0]).name;
 const bayName = (w, b) => (w === 'I' ? `봉안장 ${Math.ceil(b / 2)} · ${b % 2 ? '바깥면' : '안쪽면'}` : w === 'S' ? (b === 1 ? '문 오른쪽' : '문 왼쪽') : `${b}구역`);
-const seatLabel = (s) => (HALL_RE.test(s.id) ? hallSeatLabel(MEMORIAL_HALLS.CN, s.id) : `자금성 별빛 봉안당 · ${wallName(s.wall)} · ${bayName(s.wall, s.bay)} · ${s.c}번 ${s.row}단`);
+const seatLabel = (s) => (SZ_RE.test(s.id) ? szLabel(s.id, szLi()) : HALL_RE.test(s.id) ? hallSeatLabel(MEMORIAL_HALLS.CN, s.id) : `자금성 별빛 봉안당 · ${wallName(s.wall)} · ${bayName(s.wall, s.bay)} · ${s.c}번 ${s.row}단`);
 
 export function createChinaDesk({ china, notify = () => {}, openLegacyGuide = null }) {
   ensureDeskCss();
   const el = document.createElement('aside'); el.id = 't5Desk'; el.className = 'psw-desk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '중국 명소 성곽 안내데스크');
   document.body.append(el);
   for (const ev of ['keydown', 'keyup']) el.addEventListener(ev, (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
-  const st = { wall: 'N', bay: 1, seat: null, view: 'all', step: 'pick', busy: false, live: false, area: 'old', mk: 1, hw: 1, hf: 'A' };
+  const st = { wall: 'N', bay: 1, seat: null, view: 'all', step: 'pick', busy: false, live: false, area: 'old', mk: 1, hw: 1, hf: 'A', ring: 0, sh: 1, face: 'L', zb: 1 };
   let mine = new Set(), taken = new Set(); // taken: 다른 분이 이미 산 자리 (서버 /api/occupancy, 2026-12-15 p3)
   const seats = () => china?.seatList?.() || [];
   const isOpen = () => el.classList.contains('on');
   const inset = () => { if (!isOpen()) return null; const r = el.getBoundingClientRect(); return innerWidth <= 760 ? { b: Math.round(r.height) } : { r: Math.round(r.width + 12) }; };
   const onPick = (key) => { if (WALLS.some((w) => w.k === key)) { st.wall = key; st.bay = 1; st.seat = null; view('wall'); draw(); } else if (key === 'star') notify('⭐ 별빛 등: 별이 된 아이들의 이름을 밝히는 빛이에요.'); };
-  const view = (v) => { st.view = v; if (v === 'seat' && st.seat) china.deskView({ mode: 'seat', id: st.seat }, { onPick, inset }); else if (st.area === 'hall') hallView(china, st, 'CN', v, { onPick, inset }); else if (v === 'wall') china.deskView({ mode: 'wall', wall: st.wall, bay: st.bay }, { onPick, inset }); else china.deskView({ mode: 'all', wall: st.wall }, { onPick, inset }); };
+  const view = (v) => { st.view = v; if (v === 'seat' && st.seat) china.deskView({ mode: 'seat', id: st.seat }, { onPick, inset }); else if (st.area === 'sz') china.deskView(v === 'wall' ? { mode: 'szseg', h: st.sh, face: st.face } : { mode: 'szall' }, { onPick, inset }); else if (st.area === 'hall') hallView(china, st, 'CN', v, { onPick, inset }); else if (v === 'wall') china.deskView({ mode: 'wall', wall: st.wall, bay: st.bay }, { onPick, inset }); else china.deskView({ mode: 'all', wall: st.wall }, { onPick, inset }); };
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function refreshMine() {
     mine = new Set(readUsaSeats().map((r) => r.seat));
@@ -43,7 +44,7 @@ export function createChinaDesk({ china, notify = () => {}, openLegacyGuide = nu
   function draw() {
     const all = seats(), cur = all.find((s) => s.id === st.seat);
     china?.paintSeats?.(taken, mine); // 추모관 칸: 내 자리 푸른빛 · 판매됨 금빛
-    const head = `<div class="t4d-head"><div><p class="t4d-k">중국 명소 성곽 · 안내데스크</p><h2>💁 중국 명소 성곽 안내데스크</h2><p class="t4d-sub">자금성 실내 봉안당에서 아이가 머물 자리를 골라 주세요. 모두 ${all.length.toLocaleString()}칸</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
+    const head = `<div class="t4d-head"><div><p class="t4d-k">중국 명소 성곽 · 안내데스크</p><h2>💁 중국 명소 성곽 안내데스크</h2><p class="t4d-sub">${szText('head')} ${all.length.toLocaleString()}${szLi() ? ' ' + szText('seats') : '칸'}</p></div><button type="button" class="t4d-x" data-a="close" aria-label="닫기">✕</button></div>`;
     let body = '';
     if (st.step === 'pay' && cur && !st.busy && taken.has(cur.id) && !mine.has(cur.id)) { st.step = 'pick'; notify('이미 다른 분이 먼저 등록한 자리예요. 다른 자리를 골라 주세요.'); } // 결제 화면을 연 뒤 판매됨으로 확인되면 되돌림 (bh20261215-0232)
     if (st.step === 'pay' && cur) {
@@ -57,6 +58,8 @@ export function createChinaDesk({ china, notify = () => {}, openLegacyGuide = nu
         <div class="t4d-msg" id="t5dMsg"></div>
         <p class="t4d-note">결제하기를 누르면 토스페이먼츠 결제창이 열려요.${st.live ? '' : ' 지금은 미리보기라 테스트 결제창이며 실제로 청구되지 않아요.'}</p></div></div>
         <div class="t4d-row"><button type="button" class="t4d-b" data-a="back">← 자리 다시 고르기</button></div>`;
+    } else if (st.area === 'sz') {
+      body = areaRow(all) + szPick() + card(cur);
     } else if (st.area === 'hall') {
       body = hallAreaRow(st, '자금성 실내 봉안당', all.filter((s) => s.wall !== 'M').length, MEMORIAL_HALLS.CN, 'CN') + hallPickHtml(st, 'CN', MEMORIAL_HALLS.CN, mine, taken) + card(cur);
     } else {
@@ -69,7 +72,7 @@ export function createChinaDesk({ china, notify = () => {}, openLegacyGuide = nu
         const m = mine.has(s.id), tk = !m && taken.has(s.id), cls = [m ? 'mine' : tk ? 'taken' : '', st.seat === s.id ? 'sel' : ''].join(' ').trim();
         grid.push(`<button type="button" class="${cls}" data-a="seat" data-v="${s.id}" title="${s.id}${m ? ' · 내 자리' : tk ? ' · 판매됨' : ' · 빈자리'}"><b>${m ? '★' : tk ? '●' : '○'}</b>${r}단 ${c}</button>`);
       }
-      body = hallAreaRow(st, '자금성 실내 봉안당', all.filter((s) => s.wall !== 'M').length, MEMORIAL_HALLS.CN, 'CN') + `<div class="t4d-sec"><div class="t4d-row"><button type="button" class="t4d-b${st.view === 'all' ? ' on' : ''}" data-a="view" data-v="all">🗺️ 봉안당 전체 보기</button><button type="button" class="t4d-b${st.view === 'wall' ? ' on' : ''}" data-a="view" data-v="wall">🧱 고른 구역 앞에서 보기</button></div></div>
+      body = areaRow(all) + hallAreaRow(st, '자금성 실내 봉안당', all.filter((s) => s.wall !== 'M').length, MEMORIAL_HALLS.CN, 'CN') + `<div class="t4d-sec"><div class="t4d-row"><button type="button" class="t4d-b${st.view === 'all' ? ' on' : ''}" data-a="view" data-v="all">🗺️ 봉안당 전체 보기</button><button type="button" class="t4d-b${st.view === 'wall' ? ' on' : ''}" data-a="view" data-v="wall">🧱 고른 구역 앞에서 보기</button></div></div>
         <div class="t4d-sec"><p class="t4d-l">① 벽 <span>문(남쪽)에서 들어가 볼 때 기준 · 지도 이름표를 눌러도 돼요</span></p><div class="t4d-row">${WALLS.map(wallBtn).join('')}</div></div>
         <div class="t4d-sec"><p class="t4d-l">② 구역 <span>한 구역 = 6칸 × 5단</span></p><div class="t4d-row">${Array.from({ length: W.bays }, (_, i) => i + 1).map((b) => `<button type="button" class="t4d-b${st.bay === b ? ' on' : ''}" data-a="bay" data-v="${b}" style="flex:1 1 ${W.bays > 4 ? '22%' : '30%'}">${bayName(st.wall, b)}</button>`).join('')}</div></div>
         <div class="t4d-sec"><p class="t4d-l">③ 칸 선택 <span>○ 빈자리 · ★ 내 자리 · 위가 5단 · 숫자 = 왼쪽부터 번호</span></p><div class="t4d-grid" style="grid-template-columns:repeat(6,1fr)">${grid.join('') || '<p class="t4d-note">봉안당을 준비하고 있어요…</p>'}</div></div>
@@ -79,6 +82,32 @@ export function createChinaDesk({ china, notify = () => {}, openLegacyGuide = nu
     el.innerHTML = head + `<div class="t4d-body">${body}</div>` + foot;
     syncPay();
   }
+  // 자금성 실내(570석) ↔ 소주 원림 회랑(9,500석) 고르기 줄
+  function areaRow(all) {
+    const li = szLi(), nSz = all.filter((s) => s.wall === 'Z').length, nOld = all.filter((s) => s.wall !== 'M' && s.wall !== 'Z').length;
+    const b = (k, icon, name, n) => `<button type="button" class="t4d-b${(st.area === 'sz') === (k === 'sz') ? ' on' : ''}" data-a="sarea" data-v="${k}" style="flex:1 1 45%">${icon} ${name}<small>${n.toLocaleString()}${li ? ' ' : ''}${szText('seats', li)}</small></button>`;
+    return `<div class="t4d-sec"><div class="t4d-row">${b('old', '🏯', szText('old', li), nOld)}${b('sz', '🌕', szText('area', li), nSz)}</div></div>`;
+  }
+  const szId = (h, c, r) => `CN-${h}-${String(c).padStart(2, '0')}-${r}`;
+  function szFree(h, face, bay) { let n = 0; for (let c = 1; c <= 50; c++) { if (face && (c > 25 ? 'R' : 'L') !== face) continue; if (bay && Math.floor(((c - 1) % 25) / 5) + 1 !== bay) continue; for (let r = 1; r <= 5; r++) { const id = szId(h, c, r); if (!mine.has(id) && !taken.has(id)) n++; } } return n; }
+  // 회랑 → 구간 → 면 · 구역(5칸 × 5단) → 칸
+  function szPick() {
+    const li = szLi(), R = SZ.rings, ring = R[st.ring] || R[0]; if (st.sh < ring.h0 || st.sh >= ring.h0 + ring.n) st.sh = ring.h0;
+    const rb = R.map((r, i) => { let f = 0; for (let h = r.h0; h < r.h0 + r.n; h++) f += szFree(h); return `<button type="button" class="t4d-b${st.ring === i ? ' on' : ''}" data-a="sring" data-v="${i}" style="flex:1 1 30%">${RING_NAME[i][li] ?? RING_NAME[i][1]}<small>${szText('free', li)} ${f.toLocaleString()}</small></button>`; }).join('');
+    const sb = Array.from({ length: ring.n }, (_, k) => ring.h0 + k).map((h) => `<button type="button" class="t4d-b${st.sh === h ? ' on' : ''}" data-a="sseg" data-v="${h}" style="flex:1 1 14%;min-width:46px" title="${esc(szHall(h, li))}">${segLetter(h, li)}<small>${szFree(h)}</small></button>`).join('');
+    const fb = ['L', 'R'].map((f) => `<button type="button" class="t4d-b${st.face === f ? ' on' : ''}" data-a="sface" data-v="${f}" style="flex:1 1 45%">${SZ_FACE[f][li] ?? SZ_FACE[f][1]}<small>${szText('free', li)} ${szFree(st.sh, f)}</small></button>`).join('');
+    const bb = [1, 2, 3, 4, 5].map((b) => `<button type="button" class="t4d-b${st.zb === b ? ' on' : ''}" data-a="sbay" data-v="${b}" style="flex:1 1 18%">${li ? szText('section', li) + ' ' + bayLetter(b, li) : bayLetter(b, 0) + ' 구역'}<small>${szFree(st.sh, st.face, b)}</small></button>`).join('');
+    const grid = [];
+    for (let r = 5; r >= 1; r--) for (let c = 1; c <= 5; c++) {
+      const col = (st.face === 'R' ? 25 : 0) + (st.zb - 1) * 5 + c, id = szId(st.sh, col, r), m = mine.has(id), tk = !m && taken.has(id), cls = [m ? 'mine' : tk ? 'taken' : '', st.seat === id ? 'sel' : ''].join(' ').trim();
+      grid.push(`<button type="button" class="${cls}" data-a="seat" data-v="${id}" title="${id}"><b>${m ? '★' : tk ? '●' : '○'}</b>${r}단 ${col}</button>`);
+    }
+    return `<div class="t4d-sec"><p class="t4d-note">${szText('sub', li)}</p><div class="t4d-row"><button type="button" class="t4d-b${st.view === 'all' ? ' on' : ''}" data-a="view" data-v="all">${szText('viewAll', li)}</button><button type="button" class="t4d-b${st.view === 'wall' ? ' on' : ''}" data-a="view" data-v="wall">${szText('viewSeg', li)}</button></div></div>
+      <div class="t4d-sec"><p class="t4d-l">${szText('step1', li)}</p><div class="t4d-row">${rb}</div></div>
+      <div class="t4d-sec"><p class="t4d-l">${szText('step2', li)} <span>${esc(szHall(st.sh, li))} · ${szText('hint2', li)}</span></p><div class="t4d-row">${sb}</div></div>
+      <div class="t4d-sec"><p class="t4d-l">${szText('step3', li)} <span>${szText('hint3', li)}</span></p><div class="t4d-row">${fb}</div><div class="t4d-row" style="margin-top:6px">${bb}</div></div>
+      <div class="t4d-sec"><p class="t4d-l">${szText('step4', li)} <span>${szText('hint4', li)}</span></p><div class="t4d-grid" style="grid-template-columns:repeat(5,1fr)">${grid.join('')}</div></div>`;
+  }
   function syncPay() { const go = el.querySelector('[data-a="pay"]'); if (go) go.disabled = st.busy || !(el.querySelector('#t5dPet')?.value.trim() && el.querySelector('#t5dAgree')?.checked); }
   el.addEventListener('input', syncPay); el.addEventListener('change', syncPay);
   el.addEventListener('click', async (e) => {
@@ -87,6 +116,11 @@ export function createChinaDesk({ china, notify = () => {}, openLegacyGuide = nu
     if (a === 'close') return close();
     if (a === 'legacy') { close(); openLegacyGuide?.(); return; }
     if (a === 'view') { view(v); return draw(); }
+    if (a === 'sarea') { st.area = v === 'sz' ? 'sz' : 'old'; st.seat = null; view('all'); return draw(); }
+    if (a === 'sring') { st.ring = Number(v); st.sh = SZ.rings[st.ring].h0; st.seat = null; view(st.view === 'wall' ? 'wall' : 'all'); return draw(); }
+    if (a === 'sseg') { st.sh = Number(v); st.seat = null; view('wall'); return draw(); }
+    if (a === 'sface') { st.face = v === 'R' ? 'R' : 'L'; st.seat = null; view('wall'); return draw(); }
+    if (a === 'sbay') { st.zb = Number(v); st.seat = null; view('wall'); return draw(); }
     if (hallClick(st, a, v, view, draw)) return;
     if (a === 'wall') { st.wall = v; st.bay = 1; st.seat = null; view(st.view === 'all' ? 'all' : 'wall'); return draw(); }
     if (a === 'bay') { st.bay = Number(v); st.seat = null; view('wall'); return draw(); }
@@ -129,7 +163,8 @@ export function createChinaDesk({ china, notify = () => {}, openLegacyGuide = nu
     const s = seats().find((q) => q.id === id); if (!s) return false;
     if (st.busy) return true;
     refreshMine(); void liveMode().then((v) => { st.live = v; });
-    if (!hallOpenSeat(st, id)) { st.area = 'old'; st.wall = s.wall; st.bay = s.bay; } st.seat = id; st.view = 'seat'; st.step = mine.has(id) || taken.has(id) ? 'pick' : 'pay';
+    if (SZ_RE.test(id)) { const [, h, c] = id.split('-'); st.area = 'sz'; st.sh = +h; st.ring = Math.max(0, SZ.rings.findIndex((r) => +h >= r.h0 && +h < r.h0 + r.n)); st.face = +c > 25 ? 'R' : 'L'; st.zb = Math.floor(((+c - 1) % 25) / 5) + 1; }
+    else if (!hallOpenSeat(st, id)) { st.area = 'old'; st.wall = s.wall; st.bay = s.bay; } st.seat = id; st.view = 'seat'; st.step = mine.has(id) || taken.has(id) ? 'pick' : 'pay';
     el.classList.add('on'); draw(); fitNote(); requestAnimationFrame(fitNote); return true;
   }
   function close() { if (!isOpen()) return; el.classList.remove('on'); fitNote(); china?.deskView(null); }
