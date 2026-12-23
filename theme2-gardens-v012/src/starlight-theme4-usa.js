@@ -2135,7 +2135,7 @@ const SIGNS = {
       c2.strokeStyle = '#e2bd62'; c2.lineWidth = 10; c2.strokeRect(10, 10, cw - 20, chh - 20); c2.lineWidth = 3; c2.strokeRect(28, 28, cw - 56, chh - 56);
       star(c2, 90, chh / 2, 26, '#f3d27a'); star(c2, cw - 90, chh / 2, 26, '#f3d27a');
       c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillStyle = '#f6dc8e';
-      c2.font = `700 ${sub ? 70 : 80}px Georgia, 'Noto Serif KR', 'Malgun Gothic', serif`; c2.fillText(txt, cw / 2, sub ? 92 : chh / 2 + 4, cw - 240);
+      c2.font = `700 ${sub ? 70 : 80}px Georgia, 'Noto Serif KR', 'Malgun Gothic', serif`; c2.fillText(txt, cw / 2, sub ? 92 : chh / 2 + 4, cw - 300); // 긴 이름이 양쪽 별에 붙지 않게
       if (sub) { c2.font = "600 30px Georgia, 'Times New Roman', serif"; c2.fillStyle = '#d9c38a'; c2.fillText(sub, cw / 2, 164, cw - 260); }
     }); st.wrapS = st.wrapT = T.ClampToEdgeWrapping;
     const b = new T.Mesh(new T.BoxGeometry(w + 0.2, h + 0.18, 0.08), gold); g.add(b);
