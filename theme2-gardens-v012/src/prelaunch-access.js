@@ -6,7 +6,7 @@ export async function requirePrelaunchLogin(options={}){
  try{const r=await request(deployment.apiBase+'/api/site-access',{cache:'no-store',headers:session?.accessToken?{Authorization:'Bearer '+session.accessToken}:{},signal:AbortSignal.timeout(15000)});if(r.ok){const data=await r.json();allowed=data.privateMode===true&&data.authenticated===true&&data.approved===true;}else{unapproved=r.status===403;unavailable=r.status!==401&&!unapproved;}}
  catch{unavailable=true;}if(allowed)return true;
  // 2026-12-22 PG 심사 대비: 새 문구 번역(legal-i18n)은 화면 번역기보다 먼저 읽혀야 함. 번역기가 이미 켜져 있으면 지금 더해 둠
- const legal=()=>import('./legal-i18n.js?v=20261223t3x1');if(globalThis.__pswTx)try{await legal();}catch{}
+ const legal=()=>import('./legal-i18n.js?v=20261223qa3');if(globalThis.__pswTx)try{await legal();}catch{}
  const add=(tag,text,css)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(css)n.style.cssText=css;return n;};
  const main=add('main',null,'max-width:560px;margin:8vh auto;padding:24px;color:#24303d;background:white;line-height:1.8;font:16px system-ui');
  const title=add('h1','PetStarway · 사전 운영');const text=add('p',unavailable?'접근 상태를 확인하지 못했습니다. 잠시 후 다시 확인해주세요.':unapproved?'이 계정은 아직 이용 승인이 되지 않았습니다. 승인 요청은 아래 이메일로 보내주세요.':'지금은 사전 운영 중이라 승인된 계정으로 로그인해야 이용할 수 있습니다. 이용 문의는 아래 이메일로 보내주세요.');

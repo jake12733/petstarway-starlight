@@ -6,7 +6,7 @@ import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261222nomf'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
-import { createPalaceExperiences, PALACE_EXP_MAP, palaceExpBoxes } from './palace-exp.js?v=20261222s1'; // (2026-12-22) 추모관 사이사이 체험: 연꽃등 띄우기 · 까치밥 · 33번 종
+import { createPalaceExperiences, PALACE_EXP_MAP, palaceExpBoxes } from './palace-exp.js?v=20261223qa3'; // (2026-12-22) 추모관 사이사이 체험: 연꽃등 띄우기 · 까치밥 · 33번 종
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { placeProps } from './real-props.js?v=20261222rail2'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
@@ -101,6 +101,9 @@ export const PALACE_SPOTS = [
   { id: 'ossuary', label: '🕯️ 별빛전 1층 · 추모홀', x: 0, z: -33.2, look: [0, -42] },
   { id: 'ossuary2', label: '🗄️ 별빛전 2층 · 봉안실', x: -3, z: -36.5, look: [-3, -45], floor: 2 },
   { id: 'ossuary3', label: '✨ 별빛전 3층 · 별빛 가족실', x: 0, z: -34.9, look: [8, -36.5], floor: 3 },
+  // (2026-12-23 QA) 1만 칸 J안 두 구역. room = 입구 앞에 선 뒤 그 칸 방으로 바로 들어감
+  { id: 'vault', label: '🌌 지하 별빛궁', x: -11.5, z: -23.6, look: [-11.5, -27], room: 'vault' },
+  { id: 'shrine', label: '🏯 별빛 신실', x: -11, z: -47.6, look: [-11, -50], room: 'shrine' },
 ];
 
 const smooth01 = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
@@ -3254,6 +3257,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const m = cmap(s.x, s.z), t = cmap(s.look[0], s.look[1]);
     player.x = m.x; player.z = m.z; player.y = s.floor ? P.terrace2.y + P.hall.floors[s.floor - 1] : 0; player.y = surfaceAt(m.x, m.z); camInit = false;
     setLook(Math.atan2(-(t.x - m.x), -(t.z - m.z)), 0);
+    if (s.room) enterRoom(s.room);
     return true;
   }
 
@@ -3426,7 +3430,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
 
   // 위에서 내려다보기 (배치 확인용)
   // (2026-12-23 1만 칸) 개발 확인용: ?lhdev=1 일 때만 window.__t3Dev (위치 · 순간이동 · 다른 시점 그림)
-  if (/[?&]lhdev=1\b/.test(location.search)) window.__t3Dev = { pos: () => ({ x: +player.x.toFixed(2), y: +player.y.toFixed(3), z: +player.z.toFixed(2), inside }), tp: (x, z, y) => { player.x = x; player.z = z; player.y = y ?? surfaceAt(x, z); camInit = false; }, surf: (x, z, y) => surfaceAt(x, z, y), blocked: (x, z, y) => blocked(x, z, y ?? player.y), enter: (id) => enterRoom(id), exit: () => exitRoom(), shot: (pos, look, fov = 55) => { const c = new T.PerspectiveCamera(fov, renderer.domElement.width / renderer.domElement.height, 0.1, 4000); c.position.set(...pos); c.lookAt(...look); renderer.render(scene, c); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, get P() { return P; }, get NICHES() { return NICHES; } };
+  if (/[?&]lhdev=1\b/.test(location.search)) window.__t3Dev = { pos: () => ({ x: +player.x.toFixed(2), y: +player.y.toFixed(3), z: +player.z.toFixed(2), inside }), tp: (x, z, y) => { player.x = x; player.z = z; player.y = y ?? surfaceAt(x, z); camInit = false; }, surf: (x, z, y) => surfaceAt(x, z, y), blocked: (x, z, y) => blocked(x, z, y ?? player.y), enter: (id) => enterRoom(id), pick: (x, y) => pick(x, y), inside: () => inside, exit: () => exitRoom(), shot: (pos, look, fov = 55) => { const c = new T.PerspectiveCamera(fov, renderer.domElement.width / renderer.domElement.height, 0.1, 4000); c.position.set(...pos); c.lookAt(...look); c.updateMatrixWorld(); treeTick(c, true); renderer.render(scene, c); const u = renderer.domElement.toDataURL('image/jpeg', 0.8); treeTick(camera, true); return u; } /* 찍는 카메라 기준으로 나무 · 여러 채 건물 걸러내기 (화면 카메라 기준이면 등 뒤 전각이 빠져 보임) */, get P() { return P; }, get NICHES() { return NICHES; } };
   function topView(on) { if (!built) return; if (on) { camera.position.set(0, 120, -6); camera.up.set(0, 0, -1); camera.lookAt(0, 0, -6); treeTick(camera, true); } else camera.up.set(0, 1, 0); }
 
 
