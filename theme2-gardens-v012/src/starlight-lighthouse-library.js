@@ -21,7 +21,7 @@ import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singa
 import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222nomf'; // 테마8 인도 명소 정원 (2026-12-13)
 import { LHX, ISLES, TOWER_RE, isleName, isleSeatId, SEAT_RE, seatIsle, onBridge, isleAt, isleWalk, isleLocal, isleWorld, isleMatrix, isleFront, hideRock, cutRope, buildIsles } from './lhx.js?v=20261223fin1'; // 1만 칸 B안: 등대섬 9곳, 섬마다 본섬과 같은 등대 (2026-12-23)
 import { mountGardenHalls } from './garden-halls.js?v=20261222ic2';
-import { createPawSky } from './lh-paw-sky.js?v=20261223paw1'; // (2026-12-23 F안) 등대 10개 빛이 모여 하늘에 발바닥 빛 + PetStarway
+import { createPawSky } from './lh-paw-sky.js?v=20261223paw2'; // (2026-12-23 F안) 본섬 등대 위 하늘에 발바닥 빛 + PetStarway (레이저 없음)
 import { ensureDeskCss, liveMode } from './theme4-desk.js?v=20261222ic2';
 import { openIntlCheckout } from './intl-checkout.js?v=20261222ic2';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
@@ -466,7 +466,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   installExtraI18n(); // 언어를 바꾸면 2층·엘리베이터·결제 등 나중에 추가된 화면 글자도 함께 번역
   let built = false;
   let active = false;
-  let towerLights = [], isleTowers = [], isleBeams = [], pawSky = null; // 등대섬: 본섬 등대 안 불빛(지금 보는 섬으로 옮김) · 섬 등대 9개 · 섬 회전 불빛
+  let towerLights = [], isleTowers = [], pawSky = null; // 등대섬: 본섬 등대 안 불빛(지금 보는 섬으로 옮김) · 섬 등대 9개
   let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, seaU = null, bedKitT2 = null, seaMat = null, modelReady = false, sunShadow = null;
   let prevShadow = null, shadowFrame = 0;
   let ferris = null; // 대관람차 (천천히 회전, 곤돌라는 늘 똑바로)
@@ -845,7 +845,7 @@ if (uHoleOn > 0.5) {
         { id: 'ferris', label: '대관람차', x: FERRIS_C.x, z: FERRIS_C.z },
         ...ISLES.map((I) => ({ id: 'isle' + I.num, label: isleName(I.num), x: I.x, z: I.z })), // 등대섬 9곳 (lhx.js)
       ];
-      createThemeMinimap({ bounds: { x0: -LHX.ring - LHX.isle - 6, x1: LHX.ring + LHX.isle + 6, z0: -LHX.ring - LHX.isle - 6, z1: LHX.ring + LHX.isle + 6 }, title: '등대 별빛 서고', halls: MEMORIAL_HALLS.LH, spots, extras: LH_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[lhLang()] || e.label[1], x: e.x, z: e.z, ry: e.ry })), aerial: { T, renderer, scene: () => scene, hide: () => [beamPivot, ...isleBeams] }, isOn: () => active && !inside && !ride && !GH?.inHall && !GH?.deskOpen && !pick2.open, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }), onGo: (it) => {
+      createThemeMinimap({ bounds: { x0: -LHX.ring - LHX.isle - 6, x1: LHX.ring + LHX.isle + 6, z0: -LHX.ring - LHX.isle - 6, z1: LHX.ring + LHX.isle + 6 }, title: '등대 별빛 서고', halls: MEMORIAL_HALLS.LH, spots, extras: LH_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[lhLang()] || e.label[1], x: e.x, z: e.z, ry: e.ry })), aerial: { T, renderer, scene: () => scene, hide: () => [beamPivot, pawSky?.root].filter(Boolean) }, isOn: () => active && !inside && !ride && !GH?.inHall && !GH?.deskOpen && !pick2.open, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }), onGo: (it) => {
         if (it.type === 'hall') { const [bx, bz, ry] = it.door; for (const d of [4.5, 6, 3.5]) { const x = bx + Math.sin(ry) * d, z = bz + Math.cos(ry) * d; if (free(x, z) || d === 3.5) { go(x, z, ry); break; } } notify(`🏮 ${it.ko} 기억의 정원이에요. 등불을 누르면 아이 자리를 볼 수 있어요.`); return; }
         if (it.id === 'gate') { go(SPAWN.x, SPAWN.z, 0); return; }
         { const I = ISLES.find((i) => 'isle' + i.num === it.id); if (I) { const [fx, fz] = isleFront(I); go(fx, fz, I.a + Math.PI); return; } }
@@ -1010,8 +1010,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     beamPivot.position.y = TOWER_H + 4.45;
     beamPivot.add(beam);
     scene.add(beamPivot);
-    for (const I of ISLES) { const bp = beamPivot.clone(); bp.position.set(I.x, bp.position.y, I.z); scene.add(bp); isleBeams.push(bp); } // 섬 등대 꼭대기 회전 불빛 (형상 · 재질 공유)
-try { pawSky = createPawSky(T, scene, [[0, TOWER_H + 4.45, 0], ...ISLES.map((I) => [I.x, TOWER_H + 4.45, I.z])]); } catch (e) { console.warn('[theme2] paw sky', e); }
+    // (2026-12-23 대표) 회전 불빛은 가운데 본섬 등대 하나만. 섬 등대 9개에는 없음
+try { pawSky = createPawSky(T, scene); } catch (e) { console.warn('[theme2] paw sky', e); }
 
     // 칸 선택용 투명 상자 1,000개 (Blender 모델의 벽감 위치와 동일)
     {
@@ -3260,7 +3260,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
       sunShadow.target.updateMatrixWorld();
       if ((shadowFrame++ & 1) === 0) renderer.shadowMap.needsUpdate = true;
     }
-    beamPivot.rotation.y = t * 0.45; for (const b of isleBeams) b.rotation.y = beamPivot.rotation.y;
+    beamPivot.rotation.y = t * 0.45;
 pawSky?.update(t, camera, active && modelReady && !GH?.inHall);
     if (!LX && !GH?.inHall && t - (lxT0 ??= t) > 4) { try { LX = createLighthouseExperiences({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z, 1), notify, langIdx: lhLang, refreshShadow: () => { renderer.shadowMap.needsUpdate = true; }, onDone: lxDone }); } catch (e) { console.warn('[theme2] exp', e); LX = { lit: 0, update() {}, pickables: [], dispose() {} }; } }
     if (LX && !GH?.inHall && !inside) { LX.update(t, dt); beamPivot.children[0].material.opacity = 0.08 * (1 - LX.lit); } // 점등 중에는 기존 흰 회전 불빛을 줄여 금빛 불빛과 안 겹치게
