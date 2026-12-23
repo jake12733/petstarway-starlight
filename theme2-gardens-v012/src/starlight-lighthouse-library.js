@@ -12,13 +12,14 @@ import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { makeBedKit } from './flowerbed-kit.js'; // 2026-12-14 화단 실사화 공통 키트
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
-import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261222toy2';
+import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261223isl1';
 import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261222nomf';
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261222nomf';
 import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261222nomf';
 import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261222nomf';
 import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261222nomf'; // 테마7 싱가포르 명소 정원 (2026-12-13)
 import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261222nomf'; // 테마8 인도 명소 정원 (2026-12-13)
+import { LHX, ISLES, isleName, isleSeatId, SEAT_RE, seatIsle, onBridge, isleAt, isleWalk, nearDoor, isleFront, hideRock, cutRope, buildIsles } from './lhx.js?v=20261223isl1'; // 1만 칸 B안: 작은 등대섬 9곳 (2026-12-23)
 import { mountGardenHalls } from './garden-halls.js?v=20261222ic2';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261222nomf'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
@@ -92,7 +93,7 @@ const SKY_URL = 'assets/theme2/sunset-sky-v2.jpg';
 const SEATS_URL = 'assets/theme2/lighthouse-seats-v3.json';
 // GitHub 프리뷰: 2층 테스트 결제가 끝난 자리 (결제 서버가 없어서 이 브라우저에만 저장)
 const LH_PAID_KEY = 'petstarway.lh.paidSeats.v1';
-const readPaidSeats = () => { if (LIVE_HOST) return []; try { const a = JSON.parse(localStorage.getItem(LH_PAID_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => x && /^LH-\d{2}-\d{3}$/.test(x.seat)) : []; } catch { return []; } };
+const readPaidSeats = () => { if (LIVE_HOST) return []; try { const a = JSON.parse(localStorage.getItem(LH_PAID_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => x && SEAT_RE.test(x.seat)) : []; } catch { return []; } };
 const addPaidSeat = (rec) => { try { const a = readPaidSeats().filter((x) => x.seat !== rec.seat); a.push(rec); localStorage.setItem(LH_PAID_KEY, JSON.stringify(a)); } catch {} };
 const COLLISION_URL = 'assets/theme2/collision-v21.json';
 const HEIGHTMAP_URL = 'assets/theme2/heightmap-v2.json'; // 바깥 정원의 올라설 수 있는 면 높이 (정자 바닥·계단·받침 등, Blender s35b_heightmap.py) // Blender에서 만든 오브젝트 충돌 지도 (나무·조명·벤치·화단·정자·난간 등)
@@ -683,9 +684,10 @@ if (uHoleOn > 0.5) {
     if (GH?.inHall) return GH.MH.blocked(x, z, y, forCam);
     if (!forCam && y > -30 && GH?.MH.outBlocked(x, z)) return true; // 기억의 정원 등불 묶음 · 표지 등
     if (y < -30) return roomBlocked(x, z);
-    if (!forCam && (collHit(x, z, y) || npcHit(x, z, y))) return true;
+    const bw = y > -30 && isleWalk(x, z); // 등대섬 다리 · 섬 땅 (lhx.js): 해안 밧줄 충돌 칸도 다리 폭만큼 열림
+    if (!forCam && ((!bw && collHit(x, z, y)) || npcHit(x, z, y))) return true;
     const r = Math.hypot(x, z);
-    if (r > 40.73) return true; // 섬 압축(v35) 후 가장자리
+    if (r > 40.73 && !bw && !(forCam && Math.hypot(player.x, player.z) > 40)) return true; // 섬 압축(v35) 후 가장자리 (다리 · 등대섬 위에서는 카메라가 바다 위로 나갈 수 있음)
     const tn = angN(x, z);
     const rw = radiusAt(y);
     if (tn >= WALL_A0 - 0.03 && tn <= WALL_A1 + 0.03 && r < rw + 1.25) {                 // 팔각 벽
@@ -832,10 +834,12 @@ if (uHoleOn > 0.5) {
         { id: 'tower', label: '등대 별빛 서고', x: 0, z: 0 }, { id: 'gate', label: '입구', x: SPAWN.x, z: SPAWN.z },
         { id: 'desk', label: '안내데스크', x: B('desk').x, z: B('desk').z }, { id: 'shop', label: '추억 공방', x: B('shop').x, z: B('shop').z },
         { id: 'ferris', label: '대관람차', x: FERRIS_C.x, z: FERRIS_C.z },
+        ...ISLES.map((I) => ({ id: 'isle' + I.num, label: isleName(I.num), x: I.x, z: I.z })), // 등대섬 9곳 (lhx.js)
       ];
-      createThemeMinimap({ title: '등대 별빛 서고', halls: MEMORIAL_HALLS.LH, spots, extras: LH_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[lhLang()] || e.label[1], x: e.x, z: e.z, ry: e.ry })), aerial: { T, renderer, scene: () => scene, hide: () => [beamPivot] }, isOn: () => active && !inside && !ride && !GH?.inHall && !GH?.deskOpen && !pick2.open, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }), onGo: (it) => {
+      createThemeMinimap({ bounds: { x0: -LHX.ring - LHX.isle - 6, x1: LHX.ring + LHX.isle + 6, z0: -LHX.ring - LHX.isle - 6, z1: LHX.ring + LHX.isle + 6 }, title: '등대 별빛 서고', halls: MEMORIAL_HALLS.LH, spots, extras: LH_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[lhLang()] || e.label[1], x: e.x, z: e.z, ry: e.ry })), aerial: { T, renderer, scene: () => scene, hide: () => [beamPivot] }, isOn: () => active && !inside && !ride && !GH?.inHall && !GH?.deskOpen && !pick2.open, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }), onGo: (it) => {
         if (it.type === 'hall') { const [bx, bz, ry] = it.door; for (const d of [4.5, 6, 3.5]) { const x = bx + Math.sin(ry) * d, z = bz + Math.cos(ry) * d; if (free(x, z) || d === 3.5) { go(x, z, ry); break; } } notify(`🏮 ${it.ko} 기억의 정원이에요. 등불을 누르면 아이 자리를 볼 수 있어요.`); return; }
         if (it.id === 'gate') { go(SPAWN.x, SPAWN.z, 0); return; }
+        { const I = ISLES.find((i) => 'isle' + i.num === it.id); if (I) { const [fx, fz] = isleFront(I); go(fx, fz, I.a + Math.PI); notify(lhLang() ? `🏝️ ${isleName(I.num, true)}: walk through the lighthouse door to see its 1,000 spots.` : `🏝️ ${isleName(I.num)}에 왔어요. 등대 문으로 들어가면 이 섬 자리 1,000칸을 볼 수 있어요.`); return; } }
         if (it.type === 'extra') { const ry = it.ry ?? 0; for (const d of [3, 5, 7, 9, 1.5]) { const x = it.x + Math.sin(ry) * d, z = it.z + Math.cos(ry) * d; if (free(x, z) || d === 1.5) { go(x, z, ry); break; } } notify(lhLang() ? `✨ ${it.label}: tap it to take part.` : `✨ ${it.label} 앞이에요. 눌러서 함께해 보세요.`); return; }
         const b = B(it.id); if (b) { const o = b.d / 2 + 3; go(b.x + Math.sin(b.rotY) * o, b.z + Math.cos(b.rotY) * o, b.rotY); return; }
         const r = Math.hypot(it.x, it.z) || 1, ux = -it.x / r, uz = -it.z / r; // 섬 가운데 쪽에서 그 명소를 바라봄
@@ -956,6 +960,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     sea.rotation.x = -Math.PI / 2;
     sea.position.y = SEA_Y;
     scene.add(sea);
+    try { buildIsles(T, scene); } catch (e) { console.warn('[theme2] isles', e); }
 
     // 조명 + 하늘빛 반사(환경맵)
     scene.add(new T.HemisphereLight(0xf0b8cc, 0x5e4058, 0.95));
@@ -1021,20 +1026,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       selectMesh.visible = false;
       selectMesh.matrixAutoUpdate = false;
       scene.add(selectMesh);
-      fetch(SEATS_URL).then((r) => r.json()).then((j) => {
-        for (const [idx, key] of j.photos || []) {
-          const s = seatMap[idx];
-          if (!s) continue;
-          const k = PHOTO_KEYS.indexOf(key);
-          s.occupied = true;
-          s.name = DEMO_NAMES[(k >= 0 ? k : idx) % DEMO_NAMES.length];
-          s.photo = `assets/thumbs/${key}.webp`;
-        }
-        for (const p of readPaidSeats()) { const s = seatMap.find((x) => x && x.id === p.seat); if (s) { s.occupied = true; s.mine = true; s.name = p.name || '우리 아이'; } } // 테스트 결제한 내 자리
-        const empty = seatMap.filter((s) => !s.occupied).length;
-        const cnt = document.getElementById('lhCount');
-        if (cnt) cnt.textContent = `서가 10층 · 1,000칸 · 빈자리 ${empty.toLocaleString()}칸`;
-      }).catch(() => {});
+      fetch(SEATS_URL).then((r) => r.json()).then((j) => { demoPhotos = j.photos || []; applySeats(); }).catch(() => {});
     }
 
     // Blender로 만든 등대·정원 모델 불러오기 (같은 모양은 InstancedMesh로 묶어 가볍게)
@@ -1086,6 +1078,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
             const sm = new T.Mesh(o.geometry, mat); sm.matrixAutoUpdate = false; sm.matrix.copy(o.matrixWorld); sm.renderOrder = -1; sm.userData.sunArt = sn; sm.userData.baseOp = mat.opacity;
             return; // (예전 원판 해는 쓰지 않음 — 아래 Blender 텍스처 해로 교체)
           } }
+        if (hideRock(o, T)) return; if (o.name === 'Rope_M') cutRope(o, T); // 등대섬 다리 입구: 겹치는 바위 빼고 밧줄 한 칸 자름
         const key = o.geometry.uuid + '|' + o.material.uuid;
         if (!groups.has(key)) groups.set(key, []);
         if (o.isInstancedMesh) {
@@ -1552,6 +1545,47 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     }
     select(hit.instanceId);
   }
+  // 등대섬(lhx.js): 섬 등대 문으로 들어오면 같은 10층 서가에 그 섬 자리 번호(LH-I02-01-001)를 붙여 보여 줌. isle = 지금 번호가 붙은 섬(0 = 본섬), isleBody = 문으로 들어와 서 있는 섬
+  let isle = 0, isleBody = 0, demoPhotos = [], lastXZ = null, doorWait = 0; // doorWait: 나온 직후 1.5초는 문으로 다시 빨려 들어가지 않게
+  function seatLabel(s) { return `${isle ? isleName(isle) + ' · ' : ''}서가 ${String(s.level + 1).padStart(2, '0')} · ${s.n + 1}번 칸`; }
+  const isleHere = () => onBridge(player.x, player.z) || isleAt(player.x, player.z);
+  function applySeats() {
+    for (const s of seatMap) if (s) { s.id = isle ? isleSeatId(isle, s.level, s.n) : seatId(s.level, s.n); s.occupied = s.mine = false; s.name = s.photo = ''; }
+    if (!isle) for (const [idx, key] of demoPhotos) {
+      const s = seatMap[idx];
+      if (!s) continue;
+      const k = PHOTO_KEYS.indexOf(key);
+      s.occupied = true;
+      s.name = DEMO_NAMES[(k >= 0 ? k : idx) % DEMO_NAMES.length];
+      s.photo = `assets/thumbs/${key}.webp`;
+    }
+    for (const p of readPaidSeats()) { const s = seatMap.find((x) => x && x.id === p.seat); if (s) { s.occupied = true; s.mine = true; s.name = p.name || '우리 아이'; } } // 테스트 결제한 내 자리
+    const empty = seatMap.filter((s) => !s.occupied).length;
+    const cnt = document.getElementById('lhCount');
+    if (cnt) cnt.textContent = `${isle ? isleName(isle) + ' · ' : ''}서가 10층 · 1,000칸 · 빈자리 ${empty.toLocaleString()}칸`;
+  }
+  function setIsle(k) { if (k === isle) return; isle = k; clearSelection(); applySeats(); if (pick2.open) renderPicker2(); }
+  function isleTick() {
+    const p = { x: player.x, z: player.z }, moved = lastXZ ? Math.hypot(p.x - lastXZ.x, p.z - lastXZ.z) : 0; lastXZ = p;
+    if (inside || ride || GH?.inHall || player.y < -30) return;
+    if (isleBody) {
+      if (Math.hypot(p.x, p.z) < R_BOTTOM + 2.6) return;
+      const I = ISLES.find((i) => i.num === isleBody); isleBody = 0; setIsle(0); doorWait = performance.now() + 1500;
+      if (moved < 1.5 && I) { // 걸어서 등대 밖으로 나옴 → 그 섬 문 앞 (순간이동으로 나간 것이면 그 자리 그대로)
+        const [fx, fz] = isleFront(I); player.x = fx; player.z = fz; player.y = 0.03; camInit = false; lastXZ = { x: fx, z: fz };
+        setLook(I.a, 0); visitor?.restoreState?.({ heading: I.a + Math.PI, phase: 0 }, player);
+        notify(lhLang() ? `🏝️ Back on ${isleName(I.num, true)}. Cross the bridge to return to the main island.` : `🏝️ ${josa(isleName(I.num), '로')} 나왔어요. 다리를 건너면 등대 섬으로 돌아가요.`);
+      }
+      return;
+    }
+    if (isle && !pick2.open) setIsle(0);
+    const I = performance.now() > doorWait && nearDoor(p.x, p.z); if (!I) return;
+    if (sitting) standUp();
+    isleBody = I.num; setIsle(I.num);
+    player.x = 0; player.z = 5.4; player.y = BASE_Y + 0.05; camInit = false; lastXZ = { x: 0, z: 5.4 };
+    setLook(0, 0); visitor?.restoreState?.({ heading: Math.PI, phase: 0 }, player);
+    notify(lhLang() ? `🗼 You are in the library of ${isleName(I.num, true)}: 1,000 spots on the same 10 floors. Walk out of the lighthouse to return to the isle.` : `🗼 ${isleName(I.num)} 등대 서고예요. 같은 10층 서가에 이 섬 자리 1,000칸이 있어요. 등대 밖으로 걸어 나가면 섬으로 돌아가요.`);
+  }
   function clearSelection() {
     selected = -1;
     if (selectMesh) selectMesh.visible = false;
@@ -1564,7 +1598,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     frames.getMatrixAt(idx, selectMesh.matrix);
     selectMesh.matrixWorldNeedsUpdate = true;
     selectMesh.visible = true;
-    const label = `서가 ${String(s.level + 1).padStart(2, '0')} · ${s.n + 1}번 칸`;
+    const label = seatLabel(s);
     const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); // 이름·번호·사진 주소를 HTML 로 넣기 전에 거름
     card.innerHTML = s.occupied
       ? `<div class="lh-row">${s.photo ? `<img src="${esc(s.photo)}" alt="">` : ''}<div><strong>${s.mine ? '🐾 ' : ''}${esc(s.name)}</strong><small>${label} · ${esc(s.id)}</small><br><small>${s.mine ? '내 아이 자리예요' : '예시로 등록된 자리예요'}</small></div></div><div class="lh-actions"><button type="button" data-act="close">닫기</button></div>`
@@ -1613,7 +1647,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   function openCheckout(idx) {
     const s = seatMap[idx]; if (!s || s.occupied) return;
     ckSeat = idx;
-    const label = `서가 ${String(s.level + 1).padStart(2, '0')} · ${s.n + 1}번 칸`;
+    const label = seatLabel(s);
     let pet = ''; try { pet = localStorage.getItem('petstarway_lh_petname') || ''; } catch {}
     ck.innerHTML = `
       <div class="ck-top"><span class="ck-logo">PetStarway · 별빛 숲</span><button type="button" class="ck-back" data-ck="close">← 자리로 돌아가기</button></div>
@@ -1660,7 +1694,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       ck.style.zIndex = '900'; // 토스페이먼츠 결제창이 결제 페이지 위에 뜨도록
       setTimeout(() => { if (ckBusy) { b.textContent = '토스페이먼츠 결제창에서 결제를 진행해 주세요'; } }, 1500);
       try {
-        await api.pay({ id: s.id, name: pet, description: `2층 등대 별빛 서고 · 서가 ${String(s.level + 1).padStart(2, '0')} · ${s.n + 1}번 칸` });
+        await api.pay({ id: s.id, name: pet, description: `2층 등대 별빛 서고 · ${seatLabel(s)}` });
       } catch (err) {
         const code = err?.code || '';
         say(code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요. 다시 결제하려면 결제하기를 눌러 주세요.' : (err?.message || '결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.'));
@@ -1674,7 +1708,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     if (r) {
       let info = null; try { info = JSON.parse(sessionStorage.getItem('petstarway.lh.testpay')); } catch {}
       const seat = info?.seat || '';
-      const okPay = !LIVE_HOST && r === 'success' && q.get('amount') === '2900' && /^LH-\d{2}-\d{3}$/.test(seat) && (!info?.orderId || info.orderId === q.get('orderId'));
+      const okPay = !LIVE_HOST && r === 'success' && q.get('amount') === '2900' && SEAT_RE.test(seat) && (!info?.orderId || info.orderId === q.get('orderId'));
       if (okPay) { addPaidSeat({ seat, name: info?.name || '', at: Date.now() }); try { sessionStorage.removeItem('petstarway.lh.testpay'); } catch {} }
       if (!LIVE_HOST) setTimeout(() => notify(okPay
         ? `💳 ${seat} 자리 등록이 완료됐어요. (테스트 결제 · 실제 출금 없음) 별빛 기능 › 등록 자리 확인에서 볼 수 있어요.`
@@ -1758,7 +1792,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       <button type="button" class="ev-card" data-ev="t1"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme1.jpg')"><span class="ev-badge">지금 여기</span><span class="ev-no">테마1</span></div>
         <div class="ev-body"><p class="ev-t">🌸 테마1 · 별빛 벚꽃 정원</p><p class="ev-d">밤하늘 아래 커다란 벚꽃나무와 원형 산책로를 따라 정원 10곳에 추모 자리가 있어요. 안내데스크·추억 공방·노을 언덕도 함께 둘러볼 수 있어요.</p><span class="ev-go">테마1로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t2"><div class="ev-img" style="background-image:url('assets/theme2/elevator-theme2.jpg')"><span class="ev-badge">지금 여기</span><span class="ev-no">테마2</span></div>
-        <div class="ev-body"><p class="ev-t">🗼 테마2 · 등대 별빛 서고</p><p class="ev-d">노을빛 바다 언덕 위 하얀 등대 안, 10층 서가 1,000칸에 추모 자리가 있어요. 해변 산책로와 정원, 대관람차도 함께 즐길 수 있어요.</p><span class="ev-go">테마2로 이동 →</span></div></button>
+        <div class="ev-body"><p class="ev-t">🗼 테마2 · 등대 별빛 서고</p><p class="ev-d">노을빛 바다 언덕 위 하얀 등대 10층 서가 1,000칸과, 다리로 이어진 작은 등대섬 9곳(섬마다 1,000칸)에 추모 자리가 있어요. 해변 산책로와 정원, 대관람차도 함께 즐길 수 있어요.</p><span class="ev-go">테마2로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t3p"><div class="ev-img" style="background-image:url('assets/theme3/elevator-palace.jpg?v=20261210t5w')"><span class="ev-badge">지금 여기</span><span class="ev-no">테마3</span></div>
         <div class="ev-body"><p class="ev-t">🏯 테마3 · 별빛 궁궐 마당</p><p class="ev-d">산자락 아래 한옥 궁궐, 별빛전 봉안당 안에 추모 자리가 있어요. 석등 길을 따라 월대와 별빛전까지 걸어 보세요.</p><span class="ev-go">테마3으로 이동 →</span></div></button>
       <button type="button" class="ev-card" data-ev="t4u"><div class="ev-img" style="background-image:url('assets/theme4/elevator-usa.jpg?v=20261210t5w')"><span class="ev-tag">NEW</span><span class="ev-badge">지금 여기</span><span class="ev-no">테마4</span></div>
@@ -2262,6 +2296,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
     { id: 't2-desk', label: '💁 안내데스크 (실내)', room: 'desk' },
     { id: 't2-shop', label: '🧸 추억 공방 (실내)', room: 'shop' },
     { id: 't2-ferris', label: '🎡 대관람차', x: +(FERRIS_C.x * 0.78).toFixed(2), z: +(FERRIS_C.z * 0.78).toFixed(2), look: [FERRIS_C.x, FERRIS_C.z] },
+    ...ISLES.map((I) => { const [fx, fz] = isleFront(I); return { id: 't2-isle' + I.num, label: '🏝️ ' + isleName(I.num), x: +fx.toFixed(2), z: +fz.toFixed(2), look: [I.x, I.z] }; }), // 등대섬 9곳 문 앞
   ];
   const tpWait = (cond, fn, ms = 25000) => { const t0 = performance.now(); const tick = () => { if (cond()) return fn(); if (performance.now() - t0 < ms) setTimeout(tick, 200); }; tick(); };
   // (2026-12-15 점검) 새로고침해도 보던 테마로: 지금 테마 번호를 sessionStorage에 두고, 새로 열리면 그 테마로 엘리베이터 이동
@@ -2984,12 +3019,13 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
   async function myLhSeats() {
     const out = new Map(), api = window.petstarwaySeats;
     for (const p of readPaidSeats()) out.set(p.seat, p.name || '');
-    if (api?.signedIn?.() && api.mine) { try { for (const r of (await api.mine()) || []) { const id = r?.seatId || r?.id || ''; if (/^LH-\d{2}-\d{3}$/.test(id)) out.set(id, r?.name || r?.petName || out.get(id) || ''); } } catch (e) {} }
+    if (api?.signedIn?.() && api.mine) { try { for (const r of (await api.mine()) || []) { const id = r?.seatId || r?.id || ''; if (SEAT_RE.test(id)) out.set(id, r?.name || r?.petName || out.get(id) || ''); } } catch (e) {} }
     return [...out].map(([id, name]) => ({ id, name }));
   }
   async function openMine2() {
     const api = window.petstarwaySeats;
     const list = await myLhSeats();
+    if (list.length) setIsle(seatIsle(list[0].id)); // 등대섬 자리면 그 섬 번호로 서가를 보여 줌
     const idx = list.length ? seatMap.findIndex((s) => s && s.id === list[0].id) : -1;
     if (idx < 0) {
       if (api && !api.signedIn?.()) { notify('🔐 로그인하면 등록한 아이 자리로 바로 갈 수 있어요.'); api.login?.(); return; }
@@ -3045,7 +3081,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       grid += `<button type="button" class="${cls}" data-seat="${idx}">${idx === selected ? '★' : s?.occupied ? '●' : '○'} ${row + 1}단 ${c + 1}열</button>`;
     }
     pk.innerHTML = `<div class="pk-head"><h2>${pick2.purpose === 'visit' ? '자리 찾기' : '자리 선택 · 등록 여부 확인'}</h2><button type="button" class="pk-close" data-pk="close">닫기</button></div>
-      <p class="pk-sub">등대 별빛 서고 · 서가 ${two(L + 1)} · 빈자리 ${empty}칸 · 원하는 칸을 고르세요.</p>
+      <p class="pk-sub">등대 별빛 서고 · ${isle ? isleName(isle) + ' · ' : ''}서가 ${two(L + 1)} · 빈자리 ${empty}칸 · 원하는 칸을 고르세요.</p>
       <div class="pk-views"><button type="button" data-view="all" class="${pick2.view === 'all' ? 'on' : ''}">🗼 등대 전체 보기</button><button type="button" data-view="zoom" class="${pick2.view === 'zoom' ? 'on' : ''}">🔍 선택 서가 확대</button></div>
       <div class="pk-box"><p class="pk-lbl">서가 (층)</p><div class="pk-lv">${Array.from({ length: LEVELS }, (_, i) => `<button type="button" data-lv="${i}" class="${i === L ? 'on' : ''}">서가 ${two(i + 1)}</button>`).join('')}</div>
         <div class="pk-wall">${[0, 1, 2, 3, 4].map((k) => `<button type="button" data-wall="${k}" class="${k === W ? 'on' : ''}">벽 ${k + 1}</button>`).join('')}</div></div>
@@ -3120,6 +3156,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       // 오를 때는 한 칸씩 살짝 밀어 올리듯 (계단 느낌), 내려갈 때는 기존처럼
       player.y = gy > player.y ? Math.min(gy, player.y + Math.max(2.6, (gy - player.y) * 16) * dt) : Math.max(gy, player.y - 9 * dt);
     }
+    isleTick();
     if (inside) {
       const r = ROOMS[inside];
       const dz = player.z - r.cz, dx = player.x - r.cx;
@@ -3212,7 +3249,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, smoothstep(280.0, 1250.0, length
       const lvl = Math.max(0, Math.min(LEVELS - 1, Math.round((player.y - BASE_Y) / LEVEL_H)));
       if (GH?.inHall) { setWhere('2층 · ' + GH.where()); } else if (inside) { setWhere(ROOMS[inside].label); } else if (ride) { setWhere('2층 · 대관람차'); } else { // (2026-12-15 점검) 관람차 안에서 '2층 · 입구'로 뜨던 것
       const nearB = BUILDINGS.find((b) => Math.hypot(player.x - b.x, player.z - b.z) < 9);
-      if (nearB) { setWhere(nearB.id === 'desk' ? '2층 · 안내데스크' : '2층 · 추억 공방'); } else setWhere(r < radiusAt(player.y) ? (player.y > BASE_Y + 1 ? `2층 · 서가 ${String(lvl + 1).padStart(2, '0')}` : '2층 · 등대 1층') : r < 20 ? '2층 · 등대 광장' : '2층 · 입구');
+      if (nearB) { setWhere(nearB.id === 'desk' ? '2층 · 안내데스크' : '2층 · 추억 공방'); } else setWhere(isleHere() ? '2층 · ' + isleName(isleHere().num) : r < radiusAt(player.y) ? (player.y > BASE_Y + 1 ? `2층 · ${isle ? isleName(isle) + ' · ' : ''}서가 ${String(lvl + 1).padStart(2, '0')}` : isle ? `2층 · ${isleName(isle)} 등대` : '2층 · 등대 1층') : r < 20 ? '2층 · 등대 광장' : '2층 · 입구');
       }
     }
     updateEnterPills();
