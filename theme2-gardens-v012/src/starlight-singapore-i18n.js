@@ -7,6 +7,7 @@ const TABLE = String.raw`
 야자수 길 => Palm Avenue|ヤシ並木|棕榈大道|棕櫚大道|Avenida de palmeras|Allée des palmiers|Palmenallee|Đại lộ cọ
 마리나 베이 봉안당 앞뜰 => Marina Bay Columbarium forecourt|マリーナベイの納骨堂の前庭|滨海湾灵骨堂前庭|濱海灣靈骨堂前庭|Explanada del Columbario de Marina Bay|Parvis du columbarium de Marina Bay|Vorplatz des Kolumbariums Marina Bay|Sân trước Nhà lưu tro Marina Bay
 이중나선 다리 => Double Helix Bridge|二重らせんの橋|双螺旋桥|雙螺旋橋|Puente de doble hélice|Pont à double hélice|Doppelhelix-Brücke|Cầu xoắn kép
+난초 정원 별빛 온실 회랑 => Orchid Garden Starlight Glasshouse|蘭の庭園 星明かりの温室回廊|兰花园星光温室回廊|蘭花園星光溫室迴廊|Invernadero Estelar del Jardín de Orquídeas|Serre étoilée du jardin des orchidées|Sternenlicht-Glashaus im Orchideengarten|Nhà kính Ánh sao Vườn Lan
 난초 정원 => Orchid Garden|蘭の庭園|兰花园|蘭花園|Jardín de orquídeas|Jardin des orchidées|Orchideengarten|Vườn lan
 바닷가 산책로 => Seawall Promenade|海辺の遊歩道|海滨步道|海濱步道|Paseo marítimo|Promenade du bord de mer|Uferpromenade|Đường dạo ven biển
 슈퍼트리 숲 => Supertree Grove|スーパーツリーの森|超级树林|超級樹林|Bosque de superárboles|Bosquet des super-arbres|Supertree-Hain|Rừng Siêu cây
@@ -60,7 +61,7 @@ for (const line of TABLE.split('\n')) {
 }
 for (const [o, n] of [['유리 온실 별빛 봉안당', '마리나 베이 별빛 봉안당'], ['유리 온실 봉안당 앞', '마리나 베이 봉안당 앞'], ['유리 온실 봉안당 (실내)', '마리나 베이 봉안당 (실내)']]) if (SINGAPORE_KO_MAP[n]) SINGAPORE_KO_MAP[o] = SINGAPORE_KO_MAP[n];
 // 이모지가 붙은 장소 이름 · "7층 · 장소" 이름도 같이 등록
-const SPOT_EMOJI = { '물빛 선착장 · 입구': '⛴️', '샵하우스 광장': '⛲', '마리나 베이 봉안당 앞': '🌺', '마리나 베이 봉안당 (실내)': '🕯️', '라군 산책로 · 빛의 분수': '🌊', '슈퍼트리 숲': '🌳', '연꽃 미술관': '🪷', '대관람차': '🎡', '구름 숲 폭포 돔': '☁️', '두리안 극장': '🎭', '이중나선 다리': '🌉', '난초 정원': '🌸', '머라이언 공원': '🦁', '실내 폭포 숲 돔': '💧', '센토사 섬 · 케이블카': '🚡', '클락 키 강변': '🛶', '하얀 콜로니얼 호텔': '🏨', '차이나타운 불교 사원': '🛕', '캄퐁 글램 모스크 · 하지 레인': '🕌', '별빛 유산 박물관': '🏛️', '별빛 크루즈 (실내)': '🛳️' };
+const SPOT_EMOJI = { '물빛 선착장 · 입구': '⛴️', '샵하우스 광장': '⛲', '마리나 베이 봉안당 앞': '🌺', '마리나 베이 봉안당 (실내)': '🕯️', '라군 산책로 · 빛의 분수': '🌊', '슈퍼트리 숲': '🌳', '연꽃 미술관': '🪷', '대관람차': '🎡', '구름 숲 폭포 돔': '☁️', '두리안 극장': '🎭', '이중나선 다리': '🌉', '난초 정원': '🌸', '난초 정원 별빛 온실 회랑': '🌸', '머라이언 공원': '🦁', '실내 폭포 숲 돔': '💧', '센토사 섬 · 케이블카': '🚡', '클락 키 강변': '🛶', '하얀 콜로니얼 호텔': '🏨', '차이나타운 불교 사원': '🛕', '캄퐁 글램 모스크 · 하지 레인': '🕌', '별빛 유산 박물관': '🏛️', '별빛 크루즈 (실내)': '🛳️' };
 for (const [ko, em] of Object.entries(SPOT_EMOJI)) { const a = SINGAPORE_KO_MAP[ko]; if (a) SINGAPORE_KO_MAP[em + ' ' + ko] = a.map((t) => em + ' ' + t); }
 const BASE = { '안내데스크': ['Info Desk', '案内デスク', '服务台', '服務台', 'Información', 'Accueil', 'Info-Schalter', 'Quầy thông tin'], '추억 공방': ['Memory Workshop', '思い出工房', '回忆工坊', '回憶工坊', 'Taller de recuerdos', 'Atelier souvenirs', 'Erinnerungswerkstatt', 'Xưởng kỷ niệm'] };
 for (const ko of ['마리나 베이 별빛 봉안당', '안내데스크', '추억 공방', '샵하우스 광장', '물빛 선착장', '야자수 길', '마리나 베이 봉안당 앞뜰', '슈퍼트리 숲', '대관람차', '두리안 극장', '연꽃 미술관', '구름 숲 폭포 돔', '라군 산책로', '이중나선 다리', '난초 정원', '바닷가 산책로', '싱가포르 명소 정원', '물빛 선착장 · 입구', '마리나 베이 봉안당 앞', '마리나 베이 봉안당 (실내)', '라군 산책로 · 빛의 분수', '머라이언 공원', '실내 폭포 숲 돔', '센토사 케이블카 정류장', '클락 키 강변', '하얀 콜로니얼 호텔', '차이나타운 불교 사원', '캄퐁 글램 모스크', '하지 레인 벽화 골목', '별빛 유산 박물관']) { const a = SINGAPORE_KO_MAP[ko] || BASE[ko]; if (a) SINGAPORE_KO_MAP['7층 · ' + ko] = a.map((t, i) => FLOOR7[i] + SEP[i] + t); }

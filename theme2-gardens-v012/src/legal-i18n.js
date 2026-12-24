@@ -61,6 +61,6 @@ for(const [k,v]of Object.entries(LEGAL_KO_MAP))if(!MORE_KO_MAP[k])MORE_KO_MAP[k]
 
 /** 언어 선택 모듈이 없는 화면(사전 운영 관문·결제 결과)에서 화면 번역기를 켜고 <html lang>을 맞춤 */
 export async function startI18n(doc=globalThis.document){
- const x=await import('./starlight-extra-i18n.js?v=20261224qa6');x.installExtraI18n();
+ const x=await import('./starlight-extra-i18n.js?v=20261224gh1');x.installExtraI18n();
  if(doc?.documentElement)doc.documentElement.lang=getLang();
 }
