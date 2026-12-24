@@ -15,7 +15,7 @@ import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { SZ, SZ_CELL, SZ_LEN, SZ_COLS, SZ_RE, SZ_NAME, SZ_DESK, szText, seats as szPlanSeats, segInfo as szSeg, vertex as szVertex, pavSpots as szPav, bridgeRects as szBridge, szWalk, seatStand as szStand, seatLabel as szSeatLabel, hallName as szHallName } from './t5x-plan.js?v=20261223sz2'; // (2026-12-23 F안) 소주 원림 별빛 회랑 9,500석
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { PERF_TIER } from './perf-tuner.js?v=20261211pf2'; // (2026-12-24 랙 줄이기) 휴대폰 등급 high / mid / low
-import { mergeStatic } from './static-merge.js?v=20261224sm1';
+import { mergeStatic } from './static-merge.js?v=20261224pf2';
 import { GAL_I18N } from './starlight-theme5-gallery-i18n.js?v=20261212i1';
 import { placeProps, railing } from './real-props.js?v=20261222rail2'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
 
