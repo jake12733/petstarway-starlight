@@ -4959,7 +4959,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         // 내리기: 문 열고 그 자리로
         rideWhoosh(1.0, 0.04); await rideTween(1.0, (k) => RIDE.cd(k)); await rideFade(true, 0.3); RIDE.on = false; rideHud(false);
         if (sp) { player.x = sp.x; player.z = sp.z; setLook(sp.yaw + Math.PI, 0); sp.P.open(1); } camInit = false;
-        if (sp) { const fx = -Math.sin(sp.yaw + Math.PI), fz = -Math.cos(sp.yaw + Math.PI), bx = player.x, bz = player.z, WD = 1.5; rideFade(false, 0.4); await rideTween(1.0, (k) => { player.x = bx + fx * WD * k; player.z = bz + fz * WD * k; }); rideWhoosh(0.9, 0.03); await rideTween(0.9, (k) => sp.P.open(1 - k)); } else await rideFade(false, 0.4);
+        if (sp) { const fx = -Math.sin(sp.yaw + Math.PI), fz = -Math.cos(sp.yaw + Math.PI), bx = player.x, bz = player.z, WD = 1.5; rideFade(false, 0.4); await rideTween(1.0, (k) => { const nx = bx + fx * WD * k, nz = bz + fz * WD * k; if (!blocked(nx, nz, player.y)) { player.x = nx; player.z = nz; } }); /* 1층 문 앞 기둥 속에 갇히지 않게: 막히면 그 앞에서 멈춤 (2026-12-24) */ rideWhoosh(0.9, 0.03); await rideTween(0.9, (k) => sp.P.open(1 - k)); } else await rideFade(false, 0.4);
         return;
       }
       // 3) 이동: 단추 불 · 층 표시 · 흔들림 · 소리
@@ -4982,7 +4982,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const sp2 = rideSpot(to, GAL.side);
       if (sp2) { player.x = sp2.x; player.z = sp2.z; setLook(sp2.yaw + Math.PI, 0); sp2.P.open(1); }
       camInit = false;
-      if (sp2) { const fx = -Math.sin(sp2.yaw + Math.PI), fz = -Math.cos(sp2.yaw + Math.PI), bx = player.x, bz = player.z, WD = 1.5; rideFade(false, 0.5); await rideTween(1.0, (k) => { player.x = bx + fx * WD * k; player.z = bz + fz * WD * k; }); rideWhoosh(0.9, 0.03); await rideTween(0.9, (k) => sp2.P.open(1 - k)); } else await rideFade(false, 0.5);
+      if (sp2) { const fx = -Math.sin(sp2.yaw + Math.PI), fz = -Math.cos(sp2.yaw + Math.PI), bx = player.x, bz = player.z, WD = 1.5; rideFade(false, 0.5); await rideTween(1.0, (k) => { const nx = bx + fx * WD * k, nz = bz + fz * WD * k; if (!blocked(nx, nz, player.y)) { player.x = nx; player.z = nz; } }); /* 1층 문 앞 기둥 속에 갇히지 않게: 막히면 그 앞에서 멈춤 (2026-12-24) */ rideWhoosh(0.9, 0.03); await rideTween(0.9, (k) => sp2.P.open(1 - k)); } else await rideFade(false, 0.5);
     } finally {
       RIDE.on = false; rideHud(false); RIDE.wait = null; rideHum(false); rideTop(''); rideExitBtn(false); RIDE.busy = false; RIDE.bob = 0; RIDE.shake = 0;
       const f = el.querySelector('.fd'); f.style.opacity = '0'; setTimeout(() => { if (!RIDE.busy) el.style.display = 'none'; }, 450);
