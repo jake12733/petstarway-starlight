@@ -3424,8 +3424,11 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       setLook(s.nz > 0 ? 0 : Math.PI, 0.05); visitor?.restoreState?.({ heading: s.nz > 0 ? Math.PI : 0, phase: 0 }, player); xMark(xf.area, s); renderer.shadowMap.needsUpdate = true; return true; } }
     const n = NICHES.find((q) => q.id === id); if (!n || !hallCut) return false;
     deskView(null); if (inside) exitRoom(true);
-    const nz = n.nz || 0; player.x = n.x + n.nx * 2.3; player.z = n.z + nz * 2.3; player.y = hallCut.F[n.floor - 1]; player.y = surfaceAt(player.x, player.z); camInit = false;
-    setLook(Math.atan2(n.nx, nz), 0.05); ovMark(n); renderer.shadowMap.needsUpdate = true; return true;
+    const nz = n.nz || 0; let px = n.x + n.nx * 2.3, pz = n.z + nz * 2.3; player.y = hallCut.F[n.floor - 1];
+    // (2026-12-24) 구석 칸은 2.3m 앞이 옆벽 속이라 갇힘 → 막혀 있으면 옆 · 앞뒤로 조금씩 옮겨 빈 곳에 섬
+    for (const [d, s] of [[2.3, 0], [2.3, 0.5], [2.3, -0.5], [2.3, 1], [2.3, -1], [1.8, 0.5], [1.8, -0.5], [2.8, 0], [1.8, 1], [1.8, -1], [2.3, 1.5], [2.3, -1.5]]) { const x = n.x + n.nx * d - nz * s, z = n.z + nz * d + n.nx * s; if (!blocked(x, z, player.y)) { px = x; pz = z; break; } }
+    player.x = px; player.z = pz; player.y = surfaceAt(px, pz); camInit = false;
+    setLook(Math.atan2(px - n.x, pz - n.z), 0.05); ovMark(n); renderer.shadowMap.needsUpdate = true; return true;
   }
 
   // 위에서 내려다보기 (배치 확인용)
