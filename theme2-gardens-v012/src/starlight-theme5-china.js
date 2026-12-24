@@ -3787,7 +3787,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     scene.add(sun, sun.target); placeSun(0, 0);
     try { const es = new T.Scene(); const ek = sk.clone(); ek.material = sk.material.clone(); for (const u of Object.values(ek.material.uniforms)) if (u && u.value && u.value.isTexture) { u.value.dispose(); u.value = null; } /* 복제된 하늘 텍스처(아직 안 불러옴)가 'Texture marked for update but no image data' 경고를 냄 (2026-12-15) */ ek.material.uniforms.boost.value = 3.2; es.add(ek); const pm = new T.PMREMGenerator(renderer); envRT = pm.fromScene(es, 0.02); scene.environment = envRT.texture; scene.environmentIntensity = 1.2; pm.dispose(); } catch (e) { console.warn('[theme5] env', e); }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
-    visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    // (2026-12-23 랙 줄이기) 캐릭터는 그림자 지도에서 빼고 발밑 둥근 그림자로: 걸을 때마다 성곽 전체 그림자를 다시 그리지 않아도 됨
+    visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    visitor.g.add(footShadow(visitor.g));
     if (nickname) { playerTag = nameSprite(() => nickname()); visitor.g.add(playerTag); }
     // 세계는 다음 틱에 지음 (로딩창이 먼저 뜨게)
     setTimeout(() => { try { buildWorld(); } catch (e) { terrainErr = e; console.warn('[theme5] build', e); mapReady = true; } }, 30);
@@ -3797,6 +3799,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 그림자 카메라를 그림자 텍셀(96m / 1536 = 6.25cm) 단위로 맞춰 옮김 → 4m마다 옮길 때 그림자 가장자리가 출렁이지(떨리지) 않게 (2026-12-13)
   const SH_X = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), LIGHT_DIR).normalize(), SH_Y = new T.Vector3().crossVectors(LIGHT_DIR, SH_X), SH_TX = 96 / 1536;
   let sunKey = '';
+  function footShadow(g) { // 발밑 둥근 그림자 (캐릭터를 따라다니고, 방 · 정원에서 캐릭터와 함께 보임)
+    const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 64; const x = cv2.getContext('2d'); const gr = x.createRadialGradient(32, 32, 2, 32, 32, 31);
+    gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    const tx = new T.CanvasTexture(cv2); tx.colorSpace = T.SRGBColorSpace;
+    const m = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false }));
+    const s = (avatarHeight * 0.72) / (g.scale.x || 1); m.scale.set(s, 1, s); m.position.y = 0.03 / (g.scale.y || 1); m.renderOrder = 1; m.name = 't5-foot-shadow'; m.userData.noBatch = true; m.raycast = () => {};
+    return m;
+  }
   function placeSun(px, pz) { const sx = Math.round(px / 4) * 4, sz = Math.round(pz / 4) * 4, sy = Math.round(player.y / 4) * 4; sunKey = sx + ',' + sy + ',' + sz;
     const p = new T.Vector3(sx, sy, sz), a = Math.round(p.dot(SH_X) / SH_TX) * SH_TX, b = Math.round(p.dot(SH_Y) / SH_TX) * SH_TX, c = p.dot(LIGHT_DIR);
     p.copy(SH_X).multiplyScalar(a).addScaledVector(SH_Y, b).addScaledVector(LIGHT_DIR, c);
@@ -5721,7 +5731,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
 
   // ---------- 그리기 ----------
-  let shadowTick = 0, shX = 0, shZ = 0, shY = 0, camBack = 3.725;
+  let shadowTick = 0, camBack = 3.725;
   const SLIDE_A = [0.26, -0.26, 0.52, -0.52, 0.79, -0.79, 1.05, -1.05, 1.31, -1.31];
   let skyMesh = null, insideNow = false, lastLang = -1;
   function render(dt, now) {
@@ -5798,8 +5808,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     showTick();
     { const li = langIdx(); if (li !== lastLang) { if (lastLang >= 0) for (const f of LANG_REDRAW) { try { f(); } catch (e) { void e; } } lastLang = li; t5Fonts(); } }
     if (sunKey !== Math.round(player.x / 4) * 4 + ',' + Math.round(player.y / 4) * 4 + ',' + Math.round(player.z / 4) * 4) { placeSun(player.x, player.z); renderer.shadowMap.needsUpdate = true; }
-    { shadowTick++; const mv = Math.abs(player.x - shX) + Math.abs(player.z - shZ) + Math.abs(player.y - shY) > 0.005;
-      if (mv ? shadowTick % 2 === 0 : shadowTick % 30 === 0) { renderer.shadowMap.needsUpdate = true; shX = player.x; shZ = player.z; shY = player.y; } }
+    // (2026-12-23 랙 줄이기) 캐릭터 그림자는 발밑 원판이라 걸을 때 두 프레임마다 다시 그리던 것을 없앰음.
+    // 그림자 지도는 해 위치가 바뀔 때(위 줄, 4m마다) · 장면이 바뀔 때(다른 곳의 needsUpdate) · 1초에 한 번(깃발처럼 움직이는 것)만 다시 그림
+    if (++shadowTick % 60 === 0) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
   }
 
