@@ -15,7 +15,7 @@ import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261223sz2';
 import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261223mm1';
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261223t4p2';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261224el1';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261224pf2';
 import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261223mm1';
 import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261223mm1'; // 테마7 싱가포르 명소 정원 (2026-12-13)
 import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261223mm1'; // 테마8 인도 명소 정원 (2026-12-13)

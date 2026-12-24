@@ -14,6 +14,8 @@ import { createChinaExperiences, CHINA_EXP_MAP, chinaExpBlocks } from './china-e
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { SZ, SZ_CELL, SZ_LEN, SZ_COLS, SZ_RE, SZ_NAME, SZ_DESK, szText, seats as szPlanSeats, segInfo as szSeg, vertex as szVertex, pavSpots as szPav, bridgeRects as szBridge, szWalk, seatStand as szStand, seatLabel as szSeatLabel, hallName as szHallName } from './t5x-plan.js?v=20261223sz2'; // (2026-12-23 F안) 소주 원림 별빛 회랑 9,500석
 import { Water } from '../vendor/jsm/objects/Water.js';
+import { PERF_TIER } from './perf-tuner.js?v=20261211pf2'; // (2026-12-24 랙 줄이기) 휴대폰 등급 high / mid / low
+import { mergeStatic } from './static-merge.js?v=20261224pf2';
 import { GAL_I18N } from './starlight-theme5-gallery-i18n.js?v=20261212i1';
 import { placeProps, railing } from './real-props.js?v=20261222rail2'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
 
@@ -275,7 +277,8 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   };
   const LTX = []; // (2026-12-22 oNR2) loadTex 로 만든 그림 전부: 셰이더(onBeforeCompile)에만 묶인 것도 dispose() 에서 지움
   const loadTex = (url, rep = 1, srgb = true) => { const t = new T.TextureLoader(LM).load(url); LTX.push(t); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
-  const pbr = (name, rep = 1, opt = {}) => new T.MeshStandardMaterial({ map: loadTex(texUrl5(name + '-color.jpg'), rep), normalMap: loadTex(texUrl5(name + '-normal.jpg'), rep, false), roughnessMap: loadTex(texUrl5(name + '-rough.jpg'), rep, false), roughness: 1, metalness: 0, ...opt });
+  const TXC = new Map(), tex1 = (u, rep, s = true) => TXC.get(u + rep + s) || TXC.set(u + rep + s, loadTex(u, rep, s)).get(u + rep + s); // (2026-12-24) 같은 그림을 재질마다 다시 올리던 것(그래픽 메모리 약 24MB) 한 번만
+  const pbr = (name, rep = 1, opt = {}) => new T.MeshStandardMaterial({ map: tex1(texUrl5(name + '-color.jpg'), rep), normalMap: tex1(texUrl5(name + '-normal.jpg'), rep, false), roughnessMap: tex1(texUrl5(name + '-rough.jpg'), rep, false), roughness: 1, metalness: 0, ...opt });
 
   const M = {};
   function materials() {
@@ -1477,7 +1480,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     marbleB.box([x, 0, z], t0, 2.95, 2.95, 0.07, 0.43); marbleB.box([x, 0, z], t0, 3.12, 3.12, 0.1, 0.5);
     // 허리 단의 연꽃잎 · 판 무늬 대신 금빛 구슬 띠 (네 면)
     for (const [ax, az, ry] of [[0, 1.315, 0], [0, -1.315, Math.PI], [1.315, 0, Math.PI / 2], [-1.315, 0, -Math.PI / 2]]) {
-      for (let i = -3; i <= 3; i++) { const k = i * 0.34, m = new T.Mesh(new T.BoxGeometry(0.26, 0.14, 0.02), VM.panel); m.position.set(ax + Math.cos(ry) * k, 0.31, az - Math.sin(ry) * k); m.rotation.y = ry; m.userData.keep = 1; g.add(m); }
+      for (let i = -3; i <= 3; i++) { const k = i * 0.34, m = new T.Mesh(new T.BoxGeometry(0.26, 0.14, 0.02), VM.panel); m.position.set(ax + Math.cos(ry) * k, 0.31, az - Math.sin(ry) * k); m.rotation.y = ry; g.add(m); }
     }
     const Y0 = 0.6;
     // 몸체 단면 (바깥 → 입술 → 안쪽 벽)
@@ -1505,7 +1508,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     }
     // 물 (입술 조금 아래)
     const w = new T.Mesh(new T.CircleGeometry(1.13, 48), M.water); w.rotation.x = -Math.PI / 2; w.position.y = Y0 + 1.68; g.add(w); // 항아리 물도 실사 물 재질 (발광 없앰)
-    g.traverse((o) => { if (o.isMesh) { o.userData.keep = 1; if (o !== body) { o.castShadow = false; o.receiveShadow = true; } } });
+    g.traverse((o) => { if (o.isMesh && o !== body) { o.castShadow = false; o.receiveShadow = true; } });
+    try { mergeStatic.merge(mergeStatic.watch(g), 1e9, g); } catch (e) { console.warn('[theme5] vat merge', e); } // (2026-12-24 랙 줄이기) 부품 107개를 재질별로 합침: 항아리 두 개 그리기 214번 → 열 번 남짓
+    g.traverse((o) => { if (o.isMesh) o.userData.keep = 1; });
   }
   const rockLumps = [];
   function stoneLantern(x, z) {
@@ -3210,7 +3215,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 멀면 숨기는 것 (병마용 · 봉안당 실내). 안내데스크 지도 보기 중에는 항상 보임
   const LODS = []; let lodN = 0;
   const LODF = [];
-  function lodTick() { if (++lodN % 8) return; for (const f of LODF) f(); for (const q of LODS) { const v = !!ov || Math.hypot(player.x - q.x, player.z - q.z) < q.r; if (q.o.visible !== v) q.o.visible = v; } }
+  const LODK = PERF_TIER === 'high' ? 1 : 0.75; // (2026-12-24) 폰은 먼 것을 조금 더 가까이서부터 숨김
+  function lodTick() { if (++lodN % 8) return; for (const f of LODF) f(); for (const q of LODS) { const v = !!ov || Math.hypot(player.x - q.x, player.z - q.z) < q.r * LODK; if (q.o.visible !== v) q.o.visible = v; } }
   let treeIMs = [];
   function trees() {
     const B = C.bounds;
@@ -3654,7 +3660,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const hid = []; for (const o of skipList) if (o.visible) { o.visible = false; hid.push(o); }
       try { ob0.apply(this, a); } finally { for (const o of hid) o.visible = true; }
     };
-    if (mob) { const ob = w.onBeforeRender; let f = 0; w.onBeforeRender = function (...a) { if ((f++ & 1) === 0) ob.apply(this, a); }; }
+    // (2026-12-24 랙 줄이기) 반사는 성곽을 한 번 더 그림(그리기 300~550번). 가까우면 2프레임(폰 3)에 1번, 멀면(45m 넘게) 6프레임(폰 8)에 1번만 새로 비춤
+    { const ob = w.onBeforeRender, lx = (g.boundingBox.min.x + g.boundingBox.max.x) / 2, lz = -(g.boundingBox.min.y + g.boundingBox.max.y) / 2; let f = 0;
+      w.onBeforeRender = function (...a) { const far = Math.hypot(camera.position.x - lx, camera.position.z - lz) > 45; if (f++ % (far ? (mob ? 8 : 6) : (mob ? 3 : 2)) === 0) ob.apply(this, a); }; }
     best.parent.remove(best); scene.add(w);
     (AMB.water ||= []).push(w); LAY.lake = true;
   }
@@ -3756,7 +3764,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     finishBuilders();
     trees();
     try { ambient(); } catch (e) { console.warn('[theme5] ambient', e); }
-    try { lakeReflect(); } catch (e) { console.warn('[theme5] lake', e); }
+    if (PERF_TIER !== 'low') try { lakeReflect(); } catch (e) { console.warn('[theme5] lake', e); } // 저사양 폰은 반사 없는 물
     mist();
     try { roadCurbs(); } catch (e) { console.warn('[theme5] curbs', e); }
     // (2026-12-21) 추모 칸 1만 개: 지도 곳곳 명소 건물 7곳 입구에 금빛 대문 → 고급 실내 홀 (사이사이 체험 지점)
@@ -3782,7 +3790,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     camera = new T.PerspectiveCamera(61, 1, 0.3, 7000); // near 0.2 → 0.3: 깊이 정밀도 1.5배 (먼 곳 겹친 면 깜빡임 줄임). 실내 · 계단 · 벽 앞 잘림 없음 확인 (2026-12-13)
     materials(); const sk = skyMesh = sky();
     hemi = new T.HemisphereLight(0x7a8cc0, 0x2c2824, 0.95); scene.add(hemi);
-    sun = new T.DirectionalLight(0xb8c8f2, 1.15); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
+    sun = new T.DirectionalLight(0xb8c8f2, 1.15); sun.castShadow = PERF_TIER !== 'low'; const shRes = PERF_TIER === 'high' ? 1536 : 1024; sun.shadow.mapSize.set(shRes, shRes); // (2026-12-24) 저사양 폰은 그림자 끔 · 폰은 그림자 지도 작게
     const sc = sun.shadow.camera; sc.left = -48; sc.right = 48; sc.top = 48; sc.bottom = -48; sc.near = 10; sc.far = 400; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
     scene.add(sun, sun.target); placeSun(0, 0);
     try { const es = new T.Scene(); const ek = sk.clone(); ek.material = sk.material.clone(); for (const u of Object.values(ek.material.uniforms)) if (u && u.value && u.value.isTexture) { u.value.dispose(); u.value = null; } /* 복제된 하늘 텍스처(아직 안 불러옴)가 'Texture marked for update but no image data' 경고를 냄 (2026-12-15) */ ek.material.uniforms.boost.value = 3.2; es.add(ek); const pm = new T.PMREMGenerator(renderer); envRT = pm.fromScene(es, 0.02); scene.environment = envRT.texture; scene.environmentIntensity = 1.2; pm.dispose(); } catch (e) { console.warn('[theme5] env', e); }
@@ -5006,6 +5014,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const s of [-1, 1]) {
       const P = liftPortal(GM, { w: 1.5, h: 2.7, d: 0.5, floor: 1, only: 1, lr: LANG_REDRAW });
       P.g.position.set(s * GAL_LX, 0, FT.half + 0.02); FG.add(P.g); GAL.p1.push(P);
+      { const wp = P.g.getWorldPosition(new T.Vector3()); LODS.push({ o: P.g, x: wp.x, z: wp.z, r: 60 }); } // (2026-12-24) 승강기 입구(부품 62개)는 60m 밖에서는 안 그림
       const hb = new T.Mesh(new T.BoxGeometry(P.hw * 2, P.H + 0.8, P.D + 0.8), M.hit); hb.position.set(0, (P.H + 0.8) / 2, (P.D + 0.8) / 2); P.g.add(hb);
       pickables.push({ mesh: hb, kind: 'lift', dir: 1, fl: 1, side: s });
     }
@@ -5657,7 +5666,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 버드나무: 연못 둘레 · 회랑 사이 띠 (길 · 회랑 · 정자는 피함)
     { const list = [], free = (x, z) => szWalk(x, z, 1.6) && !(Math.abs(x) < 4 && z > 0) && SZ.rings.every((r, i) => Math.abs(Math.hypot(x, z) - (SZ.s / (2 * Math.tan(Math.PI / r.n)))) > 6.5) && szPav().every(([px, pz]) => Math.hypot(x - px, z - pz) > 5.5);
       let sd = 7331; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-      for (const [rad, n] of [[40.6, 26], [61, 30], [75.5, 34], [99, 44], [117.5, 40]]) for (let k = 0; k < n; k++) { const a = ((k + rr() * 0.6) / n) * Math.PI * 2, d = rad + (rr() - 0.5) * 2.4, x = Math.cos(a) * d, z = Math.sin(a) * d; if (free(x, z)) list.push([x, 0, z, 0.75 + rr() * 0.35]); }
+      for (const [rad, n0] of [[40.6, 26], [61, 30], [75.5, 34], [99, 44], [117.5, 40]]) for (let k = 0, n = PERF_TIER === 'high' ? n0 : Math.round(n0 / 2); k < n; k++) { /* 폰은 버드나무 절반(잎이 정원 삼각형의 절반 가량) */ const a = ((k + rr() * 0.6) / n) * Math.PI * 2, d = rad + (rr() - 0.5) * 2.4, x = Math.cos(a) * d, z = Math.sin(a) * d; if (free(x, z)) list.push([x, 0, z, 0.75 + rr() * 0.35]); }
       for (const m of willowMeshes(list)) G.add(m); }
     // 구간 이름판: 칸 위 흰 띠 가운데 양면 (글자판 한 장, 언어 바뀌면 다시 그림)
     { const cv2 = document.createElement('canvas'); cv2.width = 512; cv2.height = 64 * nH; const g2 = cv2.getContext('2d'), tex = new T.CanvasTexture(cv2); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = maxAni();
