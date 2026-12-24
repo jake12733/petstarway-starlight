@@ -3895,7 +3895,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const keepOut = visitor ? visitor.g : null; farList = [];
     scene.traverse((o) => {
       if (!(o.isMesh || o.isSprite || o.isPoints) || o.isInstancedMesh || o.isSkinnedMesh || o.frustumCulled === false || !o.geometry || o.userData.noFar) return;
-      for (let p = o; p; p = p.parent) if (p === keepOut) return;
+      for (let p = o; p; p = p.parent) if (p === keepOut || p === GDG.root) return; // 어전(지도 밖)은 따로 켜고 끔 (QA 2026-12-24: 두 번째 들어갈 때 현판이 안 보였음)
       const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingSphere || !(g.boundingSphere.radius >= 0)) return;
       o.updateWorldMatrix(true, false); const r = o.matrixWorld.getMaxScaleOnAxis() * g.boundingSphere.radius; if (!(r < 4)) return;
       const d = MOB ? Math.max(45, r * 70) : Math.max(80, r * 120); farList.push([o, d * d]);
@@ -5786,7 +5786,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   // 어전을 보이기(성곽 쪽 숨김) / 거꾸로. 플레이어가 어디 있는지(GDG.on)와 따로: 안내데스크에서 어전만 볼 때도 씀
   function gdShow(on) {
     if (on === GDG.vis) return; GDG.vis = on;
-    if (on) { gdBuild(); GDG.hidden.length = 0; for (const o of scene.children) if (o.visible && o !== GDG.root && o !== visitor?.g && !o.isLight && o !== skyMesh && o !== moonMesh && o !== sun?.target) { o.visible = false; GDG.hidden.push(o); } GDG.root.visible = true; }
+    if (on) { gdBuild(); GDG.root.traverse((o) => { if (o.layers.mask === FAR_MASK) o.layers.mask = 1; }); GDG.hidden.length = 0; for (const o of scene.children) if (o.visible && o !== GDG.root && o !== visitor?.g && !o.isLight && o !== skyMesh && o !== moonMesh && o !== sun?.target) { o.visible = false; GDG.hidden.push(o); } GDG.root.visible = true; }
     else { for (const o of GDG.hidden) o.visible = true; GDG.hidden.length = 0; if (GDG.root) GDG.root.visible = false; }
     renderer.shadowMap.needsUpdate = true;
   }
