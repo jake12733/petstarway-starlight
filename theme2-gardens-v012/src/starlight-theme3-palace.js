@@ -2,6 +2,7 @@
 // 시안: 09 궁궐 마당. 남쪽 대문 → 박석 마당(가운데 소나무 화단) → 북쪽 2단 월대 위 중층 정전.
 // 마당 양옆 행각 회랑 벽에 추모 자리(칸)가 줄지어 있음. 지금은 코드로 만든 블록아웃 모형(3D 파일 없음).
 // 좌표: 남(+z)=대문, 북(-z)=정전, 단위 m. 캐릭터 이동·카메라는 테마2(등대)와 같은 방식.
+import { deskCut } from './desk-cut.js?v=20261225dk1';
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
@@ -3304,9 +3305,10 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     return ovLbl;
   }
   const OV_CLIP = [new T.Plane(new T.Vector3(0, -1, 0), 100)];
+  // (2026-12-25 대표 "전 테마 안내데스크 렉") 지붕 자르기를 renderer.clippingPlanes 대신 카메라 가까운 면을 기울여서(desk-cut.js): 예전엔 처음 열 때 모든 재질 셰이더를 새로 만들어 몇 초 멈췄음
   function ovCut(y) {
-    if (y != null) { if (!ovCutSave) ovCutSave = { clip: renderer.clippingPlanes }; OV_CLIP[0].constant = y; if (renderer.clippingPlanes !== OV_CLIP) renderer.clippingPlanes = OV_CLIP; }
-    else if (ovCutSave) { renderer.clippingPlanes = ovCutSave.clip || []; ovCutSave = null; }
+    if (y != null) { if (!ovCutSave) ovCutSave = { clip: renderer.clippingPlanes }; OV_CLIP[0].constant = y; deskCut(scene, camera, OV_CLIP[0]); }
+    else if (ovCutSave) { deskCut(scene, camera, null); ovCutSave = null; }
   }
   // (2026-12-15) 고른 칸이 크림색 칸 안쪽 뒷면에만 칠해져 잘 안 보이던 것: 진하게 + 칸 앞면에 금빛 테두리
   let selFrame = null;

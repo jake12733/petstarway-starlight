@@ -6,6 +6,7 @@
 // 둘레: 서 = 아그라 성 · 황금 사원 · 마하보디 사원 · 바라나시 가트 · 하와 마할 / 동 = 쿠트브 미나르 · 암베르 성 · 인디아 게이트 · 마이소르 궁전 · 찬드 바오리 · 게이트웨이 오브 인디아
 // 종교 성지(황금 사원 · 마하보디 · 가트 사원)는 건축 모형으로 정중하게: 상징 · 글자 없음, 사원 안 · 지붕은 막음. 상표 · 로고 · 국기 없음.
 // 좌표: x 동쪽, y 위, z 남쪽(+z = 입구 쪽). 단위 m. 자리 번호: IN-벽-열-단 (W/N/E 3구역 · S 문 양옆 2구역 · I 가운데 병풍 8면, 한 구역 6칸 × 5단)
+import { deskCut } from './desk-cut.js?v=20261225dk1';
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
@@ -11691,9 +11692,10 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     return ovLbl;
   }
   let ovCutSave = null; const OV_CLIP = [new T.Plane(new T.Vector3(0, -1, 0), 0)];
+  // (2026-12-25 대표 "전 테마 안내데스크 렉") 지붕 자르기를 renderer.clippingPlanes 대신 카메라 가까운 면을 기울여서(desk-cut.js): 예전엔 처음 열 때 모든 재질 셰이더를 새로 만들어 몇 초 멈췄음
   function ovCut(on) {
-    if (on && !ovCutSave) { OV_CLIP[0].constant = LAY.FY + 4.5; ovCutSave = { clip: renderer.clippingPlanes, exp: renderer.toneMappingExposure }; renderer.clippingPlanes = OV_CLIP; renderer.toneMappingExposure = 1.3; }
-    else if (!on && ovCutSave) { renderer.clippingPlanes = ovCutSave.clip || []; renderer.toneMappingExposure = ovCutSave.exp; ovCutSave = null; }
+    if (on && !ovCutSave) { OV_CLIP[0].constant = LAY.FY + 4.5; ovCutSave = { clip: renderer.clippingPlanes, exp: renderer.toneMappingExposure }; deskCut(scene, camera, OV_CLIP[0]); renderer.toneMappingExposure = 1.3; }
+    else if (!on && ovCutSave) { deskCut(scene, camera, null); renderer.toneMappingExposure = ovCutSave.exp; ovCutSave = null; }
   }
   const W3 = (lx, y, lz) => { const [x, z] = fWorld(lx, lz); return [x, LAY.FY + y, z]; };
   const WALL_VIEW = { W: [-1, 0], N: [0, -1], E: [1, 0], S: [0, 1] };

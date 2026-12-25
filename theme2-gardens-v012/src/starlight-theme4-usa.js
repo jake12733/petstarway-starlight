@@ -3,6 +3,7 @@
 // 맵(땅·백악관·빌딩·다리)은 Blender(tmp/scripts/t4_map.py) → assets/theme4/models/map-v1.glb. 재질 이름(M_*)으로 여기서 질감을 입힘.
 // 여신상·분수·샹들리에·택시는 Tripo 3D 모델(assets/theme4/models/<이름>-v1.glb). 없으면 그냥 빼고 보여 줌.
 // 좌표: x 동쪽, y 위, z 남쪽(입구). 캐릭터 이동·카메라는 테마2·3과 같은 방식.
+import { deskCut } from './desk-cut.js?v=20261225dk1';
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
@@ -3401,9 +3402,10 @@ const SIGNS = {
   }
   // 위에서 볼 때: y 4.9m 위(천장 · 지붕)를 잘라 내고, 배경 · 밝기를 잠깐 바꿈. 닫으면 원래대로
   const OV_CLIP = [new T.Plane(new T.Vector3(0, -1, 0), 4.9)]; let ovCutSave = null;
+  // (2026-12-25 대표 "전 테마 안내데스크 렉") 지붕 자르기를 renderer.clippingPlanes 대신 카메라 가까운 면을 기울여서(desk-cut.js): 예전엔 처음 열 때 모든 재질 셰이더를 새로 만들어 몇 초 멈췄음
   function ovCut(on) {
-    if (on && !ovCutSave) { ovCutSave = { clip: renderer.clippingPlanes, exp: renderer.toneMappingExposure, bg: scene.background }; renderer.clippingPlanes = OV_CLIP; renderer.toneMappingExposure = 1.35; scene.background = new T.Color(0x0c1026); }
-    else if (!on && ovCutSave) { renderer.clippingPlanes = ovCutSave.clip || []; renderer.toneMappingExposure = ovCutSave.exp; scene.background = ovCutSave.bg; ovCutSave = null; }
+    if (on && !ovCutSave) { ovCutSave = { clip: renderer.clippingPlanes, exp: renderer.toneMappingExposure, bg: scene.background }; deskCut(scene, camera, OV_CLIP[0]); renderer.toneMappingExposure = 1.35; scene.background = new T.Color(0x0c1026); }
+    else if (!on && ovCutSave) { deskCut(scene, camera, null); renderer.toneMappingExposure = ovCutSave.exp; scene.background = ovCutSave.bg; ovCutSave = null; }
   }
   function markSeat(n) { if (phSel && n) { phSel.position.set(n.lx + n.fx * 0.18, n.y, n.lz + n.fz * 0.18); phSel.rotation.y = n.ry; phSel.visible = true; } }
   // v: null(닫기) | {mode:'all', hall} | {mode:'hall', hall} | {mode:'seat', id}. opt: {onPick(key), inset() => {r, b}} (패널에 가린 만큼 화면 가운데를 옮김)
