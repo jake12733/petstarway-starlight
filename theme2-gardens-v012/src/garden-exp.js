@@ -9,13 +9,14 @@
 //   G. 비눗방울         (12-22 만든 것) 방울이 바람 따라 떠다니고, 누르면 톡. 하루 10번
 //   H. 정각 빛 분수     동쪽. 매시 정각부터 5분 동안 음악에 맞춰 빛 물줄기 쇼. 그 밖에는 가운데 물줄기만 잔잔히
 //   I. 저녁 유성우      북쪽 별 보는 벤치. 매일 밤 9시부터 10분 동안 하늘에 별똥별. 그 밖에도 가끔 하나씩
+//   J. 연등 띄우기      북서쪽 안쪽 정원 사이 작은 연못(대표 지시 "연등띄우기도 포함해줘"). 돌 탁자를 누르면 아이 이름을 적은 연등이 연못을 돎. 하루 3개, 내 연등은 하루 동안 떠 있음
 // 첫 화면 테마라 휴대폰을 아낌: 반복되는 것은 InstancedMesh · Points, 점광원 없음. 소리는 사이트 음소거를 따름.
 // 실사(2026-12-26 대표 지시 "체험하는 공간은 퀄리티를 실사급으로"): 분수 · 벤치 · 탁자 · 반딧불 기둥 · 비눗방울 받침 · 기억 나무 · 디딤돌 · 민들레 · 물가 바위는
 //   Tripo 사진→3D 모델(assets/garden-exp/gx-*-v1.glb, meshopt + WebP). 가까이(45m) 와야 받고, 받기 전 · 못 받으면 코드 모양이 그대로 보임. 물은 물결 무늬가 흐름.
 // 기록은 이 기기(localStorage psw-t1-* · 옛 psw-t2-firefly/bubble)에만. 글은 한국어 · 영어(나머지 말은 영어로 보임, D · G 는 다섯 말).
 // 넣는 법(app.js): 입장 4초 뒤 createGardenExperiences({ T, parent: scene, surfaceAt: groundAt, notify, langIdx, player: () => camera.position })
 //   → 매 프레임 GX.update(t, dt), 누르기 GX.pick(raycaster, 최대거리), 충돌 GARDEN_EXP_BLOCK.
-import { daily, load, save, pickLang, fill, rng, canvasTex, radialTex, disposeTree, sfx, part, merge, siteMuted } from './exp-kit.js?v=20261222s1';
+import { daily, load, save, pickLang, fill, rng, canvasTex, radialTex, disposeTree, sfx, part, merge, siteMuted, createFloatLanterns } from './exp-kit.js?v=20261222s1';
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 const noPick = (m) => { m.raycast = () => {}; return m; };
 const P = (deg, r) => [Math.sin((deg * Math.PI) / 180) * r, Math.cos((deg * Math.PI) / 180) * r]; // 0° = +z(입구 쪽), 정원 배치와 같은 각도
@@ -31,6 +32,8 @@ export const GARDEN_EXP_SPOTS = {
   dandelion: face(P(150, 44.5)), // 북동, 바깥 정원 133° · 164° 사이
   plane: face(P(210, 45)), // 북서, 바깥 정원 195° · 227° 사이
   stream: { x: 6.5, z: 37, ry: 0 }, // 입구 큰길 오른쪽 모래(안내데스크 앞), 물길은 z 방향
+  lotus: face(P(212, 34)), // 연못 가운데. 안쪽 정원 196° · 228° 사이 넓은 모래(반지름 3.3m 빈 곳, 2026-12-26 점검)
+  lotusStand: face(P(212, 30.55)), // 연등 돌 탁자: 연못에서 가운데 벚나무 쪽 물가
 };
 // 별 조각이 숨을 수 있는 곳: 바깥 정원 10곳 안 · 안쪽 정원 10곳 안 · 정원 사이 틈 7곳 (모두 막힘 검사 통과)
 const SHARD_POOL = [
@@ -39,7 +42,7 @@ const SHARD_POOL = [
   ...[84, 117, 147, 213, 246, 276, 16].map((a) => P(a, 34)),
 ];
 // 사이트 충돌에 더할 원
-export const GARDEN_EXP_BLOCK = [['firefly', 0.45], ['bubble', 0.5], ['fountain', 2.05], ['tree', 0.45], ['plane', 0.6], ['meteor', 0.95]].map(([id, r]) => ({ id, r, x: GARDEN_EXP_SPOTS[id].x, z: GARDEN_EXP_SPOTS[id].z }));
+export const GARDEN_EXP_BLOCK = [['firefly', 0.45], ['bubble', 0.5], ['fountain', 2.05], ['tree', 0.45], ['plane', 0.6], ['meteor', 0.95], ['lotus', 2.95], ['lotusStand', 0.55]].map(([id, r]) => ({ id, r, x: GARDEN_EXP_SPOTS[id].x, z: GARDEN_EXP_SPOTS[id].z }));
 
 const TXT = {
   shard: {
@@ -86,6 +89,14 @@ const TXT = {
     idle: ['⛲ 매시 정각부터 5분 동안 빛 분수 쇼가 열려요. 다음 쇼까지 {m}분 남았어요.', '⛲ A light-and-water show plays for five minutes at the top of every hour. Next show in {m} min.'],
     show: ['⛲ 지금 빛 분수 쇼가 열리고 있어요. 음악에 맞춰 물줄기가 춤춰요.', '⛲ The light fountain show is on now. The water dances to the music.'],
     start: ['⛲ 빛 분수 쇼가 시작됐어요. 정원 동쪽 분수로 와 보세요.', '⛲ The light fountain show has begun. Come to the fountain on the east side of the garden.'],
+  },
+  lotus: {
+    ask: ['연등에 적을 아이 이름을 써 주세요 (12자까지)', "Write your companion's name on the lotus lantern (up to 12 characters)", '灯籠に書くあの子の名前を入れてください(12文字まで)', '请写下要写在莲花灯上的毛孩子名字(最多12个字)', '請寫下要寫在蓮花燈上的毛孩子名字(最多12個字)'],
+    first: ['🏮 {name}의 연등이 연못 위로 천천히 떠가요. 오늘 하루 동안 이 연못을 돌며 불을 밝혀요. 오늘 {left}번 더 띄울 수 있어요.', "🏮 {name}'s lotus lantern drifts slowly across the pond. It will glow here all day. {left} more today.", '🏮 {name}の灯籠が池の上をゆっくり流れていきます。今日一日、この池をめぐって灯りをともします。今日はあと{left}回。', '🏮 {name}的莲花灯慢慢漂过池塘。今天一整天都会在这里绕着池塘发光。今天还能放{left}次。', '🏮 {name}的蓮花燈慢慢漂過池塘。今天一整天都會在這裡繞著池塘發光。今天還能放{left}次。'],
+    more: ['🏮 {name}의 연등이 다른 연등들과 함께 떠가요. 오늘 {left}번 더 띄울 수 있어요.', "🏮 {name}'s lantern joins the others on the pond. {left} more today.", '🏮 {name}の灯籠がほかの灯籠と一緒に流れていきます。今日はあと{left}回。', '🏮 {name}的莲花灯和其他灯一起漂着。今天还能放{left}次。', '🏮 {name}的蓮花燈和其他燈一起漂著。今天還能放{left}次。'],
+    last: ['🏮 {name}의 연등을 띄웠어요. 오늘 띄울 연등은 여기까지예요. 내일 다시 와 주세요.', "🏮 {name}'s lantern is on the water. That's all for today. Please come again tomorrow.", '🏮 {name}の灯籠を流しました。今日の灯籠はここまで。また明日来てください。', '🏮 {name}的莲花灯放好了。今天就到这里,明天再来吧。', '🏮 {name}的蓮花燈放好了。今天就到這裡,明天再來吧。'],
+    limit: ['🏮 오늘은 연등 {max}개를 다 띄웠어요. 연못 위에 내 연등 {n}개가 떠 있어요. 내일 또 띄울 수 있어요.', "🏮 You've floated all {max} lanterns today. {n} of yours are glowing on the pond. You can float more tomorrow.", '🏮 今日の灯籠{max}つはすべて流しました。池にはあなたの灯籠が{n}つ。また明日。', '🏮 今天的{max}盏莲花灯都放完了。池塘上有你的{n}盏灯。明天还能再放。', '🏮 今天的{max}盞蓮花燈都放完了。池塘上有你的{n}盞燈。明天還能再放。'],
+    noname: ['우리 아이', 'my companion', 'うちの子', '我的毛孩子', '我的毛孩子'],
   },
   meteor: {
     idle: ['🌠 매일 밤 9시부터 10분 동안 정원 하늘에 유성우가 내려요. {h}시간 {m}분 남았어요.', '🌠 Every night from 9 pm, a meteor shower falls over the garden for ten minutes. Starts in {h} h {m} min.'],
@@ -349,6 +360,16 @@ export function createGardenExperiences(o) {
   }
   function tapBench() { const d = new Date(); if (meteorOn(d)) return say(tx('meteor', 'now', {})), true; let mins = (21 * 60 - (d.getHours() * 60 + d.getMinutes()) + 1440) % 1440; say(tx('meteor', 'idle', { h: Math.floor(mins / 60), m: mins % 60 })); return true; }
 
+  // ---------- J. 연등 띄우기 ----------
+  // 모래 위에 얕은 연못(물 높이 = 땅 + 7cm, 둘레는 실사 바위가 덮음). 연등은 공용 키트(물 위 등불, 연꽃 모양)
+  const LT = SP.lotus, LTS = SP.lotusStand, ltY = surfaceAt(LT.x, LT.z), PR = 2.6, ltWaterY = ltY + 0.07;
+  put(LT, new T.CircleGeometry(PR + 0.22, 40), 0x5d5a52, M4(0, 0.03, 0, -Math.PI / 2));
+  const pond = add(new T.Mesh(new T.CircleGeometry(PR, 48).rotateX(-Math.PI / 2), waterMat(0x08161f, 0.7)), false);
+  pond.position.set(LT.x, ltWaterY, LT.z);
+  const lotusRoute = Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * Math.PI * 2; return [LT.x + Math.cos(a) * 1.4, LT.z + Math.sin(a) * 1.4]; });
+  const lotusKit = createFloatLanterns({ T, parent: group, notify, langIdx: L, surfaceAt, name: 'gx-lotus', kind: 'lotus', stand: { x: LTS.x, z: LTS.z, ry: LTS.ry }, route: lotusRoute, loop: true, waterY: ltWaterY, speed: 0.1, spread: 0.3, ambient: 7, perDay: 3, life: 86400, key: 'psw-t1-lotus', txt: TXT.lotus, seed: 31, look: { style: 'lotus', size: 0.34, ink: '#2b2622' } });
+  const lotusHit = hit(LTS, 1.3, 1.0, 0.8, 0, 0.5, 0);
+
   // ---------- 멈춘 몸체 한 덩어리 ----------
   const bodies = {};
   for (const [k, ps] of Object.entries(partsBy)) { const b = new T.Mesh(merge(T, ps), solid); b.receiveShadow = true; noPick(b); group.add(b); bodies[k] = b; }
@@ -409,6 +430,16 @@ export function createGardenExperiences(o) {
     puffAt.forEach((p, i) => { const gy = surfaceAt(p.x, p.z), k = (p.y - gy) / 0.88; dm.setMatrixAt(i, M4(p.x, gy, p.z, 0, i * 2.4, 0, k * 0.8, k, k * 0.8)); });
     dm.instanceMatrix.needsUpdate = true; if (bodies.dandelion) bodies.dandelion.visible = false;
   }));
+  want(SP.lotus, () => {
+    // 키트의 나무 탁자 대신 실사 돌 탁자(위에 놓인 연등 3개는 그대로)
+    place('altar', LTS, { h: 0.62 }, () => { const st = group.getObjectByName('gx-lotus-stand'); if (st) st.children.forEach((c) => { if (!c.isInstancedMesh) c.visible = false; }); });
+    model('lotusf', { w: 0.95 }, (geo, mat) => {
+      mat.side = T.DoubleSide; const at = [[0, 0, 1.15, 0.3], [2.15, 1.2, 0.85, 1.7], [2.2, 3.9, 0.9, 3.1]];
+      const lf = new T.InstancedMesh(geo, mat, at.length);
+      at.forEach(([r, a, k, ry], i) => lf.setMatrixAt(i, M4(LT.x + Math.cos(a) * r, ltWaterY - 0.02, LT.z + Math.sin(a) * r, 0, ry, 0, k)));
+      add(lf, false);
+    });
+  });
   // 징검다리: 돌 7개를 진짜 돌판으로, 물가에 둥근 바위를 빙 둘러 놓음
   model('stone', { w: 0.78 }, (geo, mat) => {
     stones.geometry.dispose(); stones.geometry = geo; mat.color.setHex(0xffffff); stones.material = mat; stones.boundingSphere = null;
@@ -421,6 +452,9 @@ export function createGardenExperiences(o) {
     mat.color.setHex(0xffffff); const rk = new T.InstancedMesh(geo, mat, N);
     pts.forEach((p, i) => { const k = 0.26 + rr() * 0.26, g = 0.11 + rr() * 0.08; rk.setMatrixAt(i, M4(p.x, stY - 0.03, p.z, 0, rr() * 6.3, 0, k, k * (0.8 + rr() * 0.6), k * (0.75 + rr() * 0.4))); rk.setColorAt(i, col.setRGB(g, g * 0.97, g * 0.92)); });
     add(rk, false); /* 색을 정한 뒤 넣어야 색이 먹음 */
+    const PN = 30, pk = new T.InstancedMesh(geo, mat, PN);
+    for (let i = 0; i < PN; i++) { const a = (i + rr() * 0.5) / PN * Math.PI * 2, r = PR + 0.1 + rr() * 0.08, k = 0.3 + rr() * 0.28, g = 0.11 + rr() * 0.08; pk.setMatrixAt(i, M4(LT.x + Math.cos(a) * r, ltY - 0.03, LT.z + Math.sin(a) * r, 0, rr() * 6.3, 0, k, k * (0.8 + rr() * 0.6), k * (0.75 + rr() * 0.4))); pk.setColorAt(i, col.setRGB(g, g * 0.97, g * 0.92)); }
+    add(pk, false);
   });
   for (const m of [stones, leaves, dimLeaves, gems]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   bubbles.count = 0; bubbles.instanceColor.needsUpdate = true;
@@ -438,6 +472,7 @@ export function createGardenExperiences(o) {
     { mesh: bubbles, kind: 'bubble-one', onPick: (h) => popBubble(h?.instanceId, clock) },
     { mesh: ftHit, kind: 'fountain', onPick: () => tapFountain() },
     { mesh: benchHit, kind: 'meteor', onPick: () => tapBench() },
+    { mesh: lotusHit, kind: 'lotus', onPick: () => { lotusKit.pickables[0].onPick(); return true; } },
   ];
   let disposed = false;
 
@@ -560,6 +595,8 @@ export function createGardenExperiences(o) {
       meteors.setColorAt(i, col.setScalar(Math.sin(Math.PI * k) * 0.95));
     }
     meteors.instanceMatrix.needsUpdate = true; meteors.instanceColor.needsUpdate = true;
+    // J. 연등
+    lotusKit.update(t);
   }
 
   return {
