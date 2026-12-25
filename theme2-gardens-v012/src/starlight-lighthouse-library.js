@@ -26,6 +26,7 @@ import { ensureDeskCss, liveMode } from './theme4-desk.js?v=20261224gh1';
 import { openIntlCheckout } from './intl-checkout.js?v=20261223qa3';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
+import { createIslePet } from './isle-pets.js?v=20261225ip1'; // (2026-12-25) 등대섬 9곳 안뜰: 꽃나무 대신 섬마다 다른 반려동물 모형
 import { createLighthouseExperiences, LH_EXP_MAP, lhExpBlocked } from './lighthouse-exp.js?v=20261225nb1'; // (2026-12-22) 등대 섬 체험: 바람 전화 · 모래에 이름 쓰기 (U8A1, 등대 점등은 12-25 없앰)
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
@@ -1102,7 +1103,7 @@ if (!o.isInstancedMesh && o.material?.name === 'WoodDark' && Math.hypot(o.matrix
 if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const m4 = new T.Matrix4(); let old = 0; for (let i = 0; i < 12; i++) { o.getMatrixAt(i, m4); const x = m4.elements[12], z = m4.elements[14]; if ([[18, -42], [-31.8, -23.3], [40, -5]].some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 3.5)) old++; } if (old === 12) return; } // 등대섬 다리 입구: 겹치는 바위 빼고 밧줄 한 칸 자름
         const key = o.geometry.uuid + '|' + o.material.uuid;
         if (!groups.has(key)) groups.set(key, []);
-        let tl = null; for (let p = o; p && !tl; p = p.parent) if (TOWER_RE.test(p.name || '')) tl = towerGroups.get(key) || towerGroups.set(key, []).get(key);
+        let tl = null; for (let p = o; p && !tl; p = p.parent) if (TOWER_RE.test(p.name || '')) tl = /^(TreeTrunk|Blos|Branch)/.test(p.name) ? [] : towerGroups.get(key) || towerGroups.set(key, []).get(key); // 안뜰 꽃나무는 본섬에만 (섬은 동물 모형)
         if (o.isInstancedMesh) {
           // Blender가 GPU 인스턴싱으로 묶어 보낸 것(정자 기둥 등)은 하나하나 풀어서 넣음 — 예전엔 첫 번째 하나만 그려져 기둥이 1개만 보였음
           const lm = new T.Matrix4();
@@ -1196,8 +1197,9 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
       scene.add(out);
       try { // 등대섬 9곳: 본섬 등대 노드를 같은 크기 · 같은 모양 그대로 섬 자리로 옮김 (형상 · 재질 공유, 섬마다 한 묶음이라 화면 밖 섬은 그리지 않음)
         const tm = new T.Matrix4();
-        for (const I of ISLES) {
+        for (const [ii, I] of ISLES.entries()) {
           const g = new T.Group(), IM = isleMatrix(T, I); g.name = 'lh-isle-tower-' + I.num;
+          try { const pet = createIslePet(T, ii); pet.matrixAutoUpdate = false; pet.matrix.multiplyMatrices(IM, new T.Matrix4().makeTranslation(0, 1.3, 0)); g.add(pet); } catch (e) { console.warn('[theme2] isle pet', e); } // 화분 흙 위
           for (const list of towerGroups.values()) {
             const f = list[0]; let m;
             if (list.length === 1) { m = new T.Mesh(f.geometry, f.material); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(IM, f.matrixWorld); }
