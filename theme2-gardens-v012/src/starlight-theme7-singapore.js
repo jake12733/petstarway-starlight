@@ -5726,13 +5726,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { const gx = S.x - 0.55 * S.rx, gz = S.z - 0.45 * S.rz, gy = yAt(gx, gz); circ(gx, gz, 4.5, gy + 9, gy - 3); }
     // 케이블카 (2026-12-25 대표 요청: 퀄리티를 올리고 실제로 타서 센토사까지): 본섬 역 → 바다 위 철탑 → 센토사 역
     //   줄 = 두 역의 큰 바퀴를 도는 고리 하나라 곤돌라가 끊김 없이 돎 · 역 = 콘크리트 기단 · 타는 데크 · 흰 철골 기둥 · 둥근 지붕 · 양옆 유리벽 · 도는 큰 바퀴
-    const CA = LMK.car, CW = 1.5, HC = 4.2, V = 3.5, NC = 10; // 줄 간격 절반(= 큰 바퀴 반지름) · 역 바닥에서 줄 높이 · 줄 속도(m/s) · 곤돌라 수
+    const CA = LMK.car, CW = 1.5, TW = 2.6, HC = 4.5, V = 3.5, NC = 10; // 줄 간격 절반(= 큰 바퀴 반지름) · 철탑에서 줄 간격 절반(곤돌라가 철탑 다리 밖으로 지나감) · 역 바닥에서 줄 높이 · 줄 속도(m/s) · 곤돌라 수
     const nrm = (x, z) => { const l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
     const dAB = nrm(CA.b[0] - CA.a[0], CA.b[1] - CA.a[1]), sT = [-dAB[1], dAB[0]];
     const ST = [{ o: CA.a, y: 0 }, { o: CA.b, y: yAt(CA.b[0], CA.b[1]) - 0.15 }];
     for (const s of ST) { s.f = nrm(CA.m[0] - s.o[0], CA.m[1] - s.o[1]); s.s = [-s.f[1], s.f[0]]; s.g = Math.sign(s.s[0] * sT[0] + s.s[1] * sT[1]) || 1; s.L = (lx, lz) => [s.o[0] + s.f[0] * lx + s.s[0] * lz, s.o[1] + s.f[1] * lx + s.s[1] * lz]; }
     for (let i = PALMS.length - 1; i >= 0; i--) if (Math.hypot(PALMS[i][0] - CA.b[0], PALMS[i][2] - CA.b[1]) < 9) PALMS.splice(i, 1); // 센토사 역 자리의 야자는 뺌
-    const cCon = lmGB(2.4), cSteel = lmGB(1), cRoof = lmGB(3), cGlass = lmGB(3), cDark = lmGB(1), lightP = [];
+    const cCon = lmGB(2.4), cSteel = lmGB(1), cRoof = lmGB(3), cGlass = lmGB(3), cDark = lmGB(1), lightP = [], ROL = []; // ROL = 줄 받침 바퀴 자리
     const wheelM = lmStd(0x9aa3ad, { metalness: 0.8, roughness: 0.3 }), spokeB = lmGB(1);
     for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 6; spokeB.box([0, 0, 0], [Math.cos(a), Math.sin(a)], CW * 2, 0.07, 0.07, -0.035); }
     const spokeG = spokeB.geo(), hubG = new T.CylinderGeometry(0.3, 0.3, 0.5, 16), rimG = new T.TorusGeometry(CW, 0.11, 8, 48), wheels = [];
@@ -5748,7 +5748,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (const sd of [-1, 1]) { const lz = sd * 4.05; for (const [a, b, y0] of [[-5.7, -1.5, 1.2], [1.5, 5.7, 1.2], [-1.5, 1.5, 3.6]]) cGlass.quad(P3(a, lz, y + y0), P3(b, lz, y + y0), P3(b, lz, y + 6.7), P3(a, lz, y + 6.7), [s.s[0] * sd, 0, s.s[1] * sd]); } // 양옆 유리벽 (가운데 = 계단 입구)
       cGlass.quad(P3(-6.3, -4.0, y + 1.2), P3(-6.3, 4.0, y + 1.2), P3(-6.3, 4.0, y + 6.7), P3(-6.3, -4.0, y + 6.7), [-s.f[0], 0, -s.f[1]]); box(cSteel, -6.3, 0, 0.1, 8, 0.1, y + 3.6); // 뒤 유리벽
       box(cDark, -3.6, 0, 2.8, 2.4, 1.0, y + HC + 1.0); box(cSteel, -3.6, 0, 0.3, 0.3, 7.1 - HC - 2.0, y + HC + 2.0); box(cSteel, -3.6, 0, 0.22, 0.22, 1.0, y + HC); // 큰 바퀴 기계실 · 매단 기둥 · 축
-      box(cSteel, 6.2, 0, 0.3, CW * 2 + 1.6, 0.3, y + HC + 0.25); for (const sd of [-1, 1]) { box(cSteel, 6.2, sd * (CW + 0.8), 0.22, 0.22, 7.1 - HC - 0.55, y + HC + 0.55); box(cDark, 6.2, sd * CW, 1.2, 0.26, 0.18, y + HC + 0.06); } // 입구 줄 받침 바퀴
+      box(cSteel, 6.2, 0, 0.3, CW * 2 + 1.6, 0.3, y + HC + 0.25); for (const sd of [-1, 1]) { box(cSteel, 6.2, sd * (CW + 0.8), 0.22, 0.22, 7.1 - HC - 0.55, y + HC + 0.55); box(cSteel, 6.2, sd * (CW - 0.2), 0.14, 0.12, 0.7, y + HC - 0.45); box(cDark, 5.6, sd * (CW - 0.15), 1.9, 0.07, 0.2, y + HC - 0.42); for (const lx of [4.9, 5.35, 5.8, 6.25]) { const [rx, rz] = s.L(lx, sd * CW); ROL.push([rx, y + HC - 0.13, rz, s.f[0], s.f[1]]); } } // 입구 줄 받침 바퀴 (2026-12-26 실사): 줄 밑에서 받치고 틀은 안쪽 → 바깥으로 도는 곤돌라 걸이와 안 부딪힘
       for (const lx of [-4.5, 0, 4.5]) for (const lz of [-2.4, 2.4]) lightP.push(...P3(lx, lz, y + 6.95));
       const wg = new T.Group(), [wx, wz] = s.L(-3.6, 0); wg.position.set(wx, y + HC, wz); wg.name = 't7-cable-wheel';
       const rim = new T.Mesh(rimG, wheelM); rim.rotation.x = Math.PI / 2; wg.add(rim, new T.Mesh(spokeG, wheelM), new T.Mesh(hubG, wheelM)); G.add(wg); wheels.push(wg);
@@ -5761,16 +5761,22 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (let yy = gy + 2.5; yy < top - 1; yy += 3) { const s0 = w(yy), s1 = w(Math.min(top - 0.5, yy + 3));
         for (const [a, b, c2, d] of FACE) { beam(steelB, [x + a * s0, yy, z + b * s0], [x + c2 * s0, yy, z + d * s0], 0.07); beam(steelB, [x + a * s0, yy, z + b * s0], [x + c2 * s1, Math.min(top - 0.5, yy + 3), z + d * s1], 0.05); } }
       stoneB.box([x, 0, z], [1, 0], 5, 5, 1.8, -1.4);
-      steelB.box([x, 0, z], sT, CW * 2 + 1.8, 0.6, 0.5, top - 0.5);
-      for (const sd of [-1, 1]) steelB.box([x + sT[0] * CW * sd, 0, z + sT[1] * CW * sd], dAB, 2.4, 0.32, 0.22, top);
+      // 꼭대기 (2026-12-26 실사): 가로팔 · 점검 발판은 줄보다 아래 · 안쪽까지만, 끝에 줄 받침 바퀴 6개(줄 밑, 줄 기울기를 따라 바깥쪽은 조금 낮게) · 바퀴 틀(안쪽)
+      //   곤돌라 걸이는 줄 바깥쪽을 물고 바깥으로 돌아 내려가서 철탑 · 가로팔을 뚫지 않음 (전에는 가로팔이 줄 밑을 가로질러 걸이 · 캐빈이 관통)
+      const Yc = top + 0.25;
+      steelB.box([x, 0, z], sT, TW * 2 - 0.3, 0.62, 0.5, Yc - 0.75); steelB.box([x, 0, z], sT, TW * 2 - 0.5, 1.15, 0.06, Yc - 0.25);
+      for (const sd of [-1, 1]) { const P = (lat, lx) => [x + sT[0] * lat * sd + dAB[0] * lx, z + sT[1] * lat * sd + dAB[1] * lx];
+        for (const lx of [-0.55, 0.55]) { const [px, pz] = P(TW - 0.2, lx); steelB.box([px, 0, pz], dAB, 0.12, 0.12, 0.5, Yc - 0.6); }
+        { const [px, pz] = P(TW - 0.15, 0); steelB.box([px, 0, pz], dAB, 3.0, 0.07, 0.2, Yc - 0.52); }
+        for (let k = 0; k < 6; k++) { const lx = -1.25 + k * 0.5, [px, pz] = P(TW, lx); ROL.push([px, Yc - 0.13 - 0.085 * Math.abs(lx), pz, dAB[0], dAB[1]]); } }
       glowPts.push(x, top + 0.6, z); }
     // 줄 고리: A 바퀴(+쪽) → A 입구 → 철탑 → B 입구 → B 바퀴 뒤 반원 → (−쪽) B 입구 → 철탑 → A 입구 → A 바퀴 뒤 반원
     const LP = [], at = (i) => LP[i < 0 ? LP.length + i : i], A = ST[0], B = ST[1];
-    const SP = (st, side, lx) => { const [x, z] = st.L(lx, st.g * side * CW); return [x, st.y + HC, z]; }, tw = (side) => [TOP[0] + sT[0] * CW * side, TOP[1], TOP[2] + sT[1] * CW * side];
+    const SP = (st, side, lx) => { const [x, z] = st.L(lx, st.g * side * CW); return [x, st.y + HC, z]; }, tw = (side) => [TOP[0] + sT[0] * TW * side, TOP[1], TOP[2] + sT[1] * TW * side];
     const run = (b, n, sag) => { const a = at(-1), L = Math.hypot(b[0] - a[0], b[2] - a[2]); for (let k = 1; k <= n; k++) { const t = k / n; LP.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(Math.PI * t) * L * sag, a[2] + (b[2] - a[2]) * t]); } return LP.length - 1; };
     const turn = (st, from) => { const g0 = st.g * from; for (let k = 1; k <= 18; k++) { const a = (Math.PI * k) / 18, [x, z] = st.L(-3.6 - Math.sin(a) * CW, Math.cos(a) * CW * g0); LP.push([x, st.y + HC, z]); } return LP.length - 1; };
-    LP.push(SP(A, 1, -3.6)); run(SP(A, 1, 6.2), 6, 0); run(tw(1), 26, 0.028); run(SP(B, 1, 6.2), 30, 0.028); const iB1 = run(SP(B, 1, -3.6), 6, 0); const iB2 = turn(B, 1);
-    run(SP(B, -1, 6.2), 6, 0); run(tw(-1), 30, 0.028); run(SP(A, -1, 6.2), 26, 0.028); const iA1 = run(SP(A, -1, -3.6), 6, 0); turn(A, -1);
+    LP.push(SP(A, 1, -3.6)); run(SP(A, 1, 6.2), 6, 0); const iT1 = run(tw(1), 26, 0.028); run(SP(B, 1, 6.2), 30, 0.028); const iB1 = run(SP(B, 1, -3.6), 6, 0); const iB2 = turn(B, 1);
+    run(SP(B, -1, 6.2), 6, 0); const iT2 = run(tw(-1), 30, 0.028); run(SP(A, -1, 6.2), 26, 0.028); const iA1 = run(SP(A, -1, -3.6), 6, 0); turn(A, -1);
     const ACC = [0]; for (let k = 1; k < LP.length; k++) ACC.push(ACC[k - 1] + Math.hypot(LP[k][0] - LP[k - 1][0], LP[k][1] - LP[k - 1][1], LP[k][2] - LP[k - 1][2]));
     const LL = ACC[ACC.length - 1], SPC = LL / NC;
     { const L = []; for (let k = 0; k + 1 < LP.length; k++) { L.push(...LP[k], ...LP[k + 1]); beam(cDark, LP[k], LP[k + 1], 0.035); } // 줄: 가까이선 굵은 강철선, 멀리선 선
@@ -5778,41 +5784,82 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     lmAdd(cCon, M.concrete, 't7-cable-station', G); lmAdd(cSteel, M.steelW, 't7-cable-steel', G); lmAdd(cRoof, lmStd(0xe8ecf1, { metalness: 0.55, roughness: 0.32, side: T.DoubleSide, emissive: 0x1a1e26, emissiveIntensity: 0.5 }), 't7-cable-roof', G);
     lmAdd(cGlass, new T.MeshStandardMaterial({ color: 0xcfe6f5, roughness: 0.05, metalness: 0.25, transparent: true, opacity: 0.22, depthWrite: false, side: T.DoubleSide, emissive: 0x2a3a4a, emissiveIntensity: 0.3 }), 't7-cable-glass', G, false); lmAdd(cDark, lmStd(0x3a3f47, { metalness: 0.6, roughness: 0.4 }), 't7-cable-dark', G, false);
     { const p = glowPoints(lightP, 1.0, G, 't7-cable-lights'); if (p) p.material.color.setHex(0xfff1d0); }
-    // 곤돌라: 둥근 네모 캐빈(아래 칠 · 유리 띠 · 알루미늄 지붕 · 모서리 기둥 · 걸이 · 집게) + 안쪽 바닥 · 의자 · 천장 등. 10대 + 탑승용 1대를 한 묶음(InstancedMesh)으로
-    const HX = 0.95, HZ = 0.78, CR = 0.36, OUT = [];
-    for (const [cx, cz, a0] of [[HX - CR, HZ - CR, 0], [CR - HX, HZ - CR, Math.PI / 2], [CR - HX, CR - HZ, Math.PI], [HX - CR, CR - HZ, Math.PI * 1.5]]) for (let k = 0; k <= 5; k++) { const a = a0 + (Math.PI / 2) * (k / 5); OUT.push([cx + Math.cos(a) * CR, cz + Math.sin(a) * CR]); }
-    const ring = (Bq, y0, y1, sc = 1) => { for (let i = 0; i < OUT.length; i++) { const p = OUT[i], q = OUT[(i + 1) % OUT.length]; Bq.quad([p[0] * sc, y0, p[1] * sc], [q[0] * sc, y0, q[1] * sc], [q[0] * sc, y1, q[1] * sc], [p[0] * sc, y1, p[1] * sc], [p[0] + q[0], 0, p[1] + q[1]]); } };
+    // 곤돌라 (2026-12-26 대표 요청: 실사급): 위아래 모서리까지 둥근 캡슐 · 바깥 = 자동차 도장(클리어코트) · 안 = 밝은 내장재(전에는 바깥 색 판이 양면이라 안까지 빨갛고 어두웠음)
+    //   큰 파노라마 유리(하늘이 비침) · 고무 테 · 가는 모서리 기둥 · 안쪽 옆 미닫이문(틈 · 손잡이) · 천장 LED 띠 · 마주 보는 쿠션 의자 두 줄 · 바닥 매트
+    //   걸이 = 줄 바깥쪽을 무는 집게 → 바깥으로 나갔다 캐빈 지붕 가운데로 들어오는 C자 팔 (로컬 +z = 고리 바깥쪽): 철탑 · 역의 줄 받침 바퀴(줄 밑 · 안쪽 틀)를 피해 지나감
+    //   11대(10대 + 탑승용 1대)를 재질마다 한 묶음(InstancedMesh)으로
+    const HX = 1.02, HZ = 0.84, CR = 0.44, OUT = [];
+    for (const [cx, cz, a0] of [[HX - CR, HZ - CR, 0], [CR - HX, HZ - CR, Math.PI / 2], [CR - HX, CR - HZ, Math.PI], [HX - CR, CR - HZ, Math.PI * 1.5]]) for (let k = 0; k <= 6; k++) { const a = a0 + (Math.PI / 2) * (k / 6); OUT.push([cx + Math.cos(a) * CR, cz + Math.sin(a) * CR]); }
+    const shell = (lv, cap0, cap1) => { // 둥근 네모 단면을 높이마다 쌓은 껍질 (부드러운 법선, 바깥 향함) · cap0/cap1 = 아래 · 위 뚜껑
+      const n = OUT.length, P = [], I = [];
+      for (const [y, sc] of lv) for (const [px, pz] of OUT) P.push(px * sc, y, pz * sc);
+      for (let j = 0; j + 1 < lv.length; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + ((i + 1) % n), c = a + n, d = b + n; I.push(a, c, b, b, c, d); }
+      if (cap0) { const c = P.length / 3; P.push(0, lv[0][0], 0); for (let i = 0; i < n; i++) I.push(c, i, (i + 1) % n); }
+      if (cap1) { const c = P.length / 3, o = (lv.length - 1) * n; P.push(0, lv[lv.length - 1][0], 0); for (let i = 0; i < n; i++) I.push(c, o + ((i + 1) % n), o + i); }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
     const fan = (Bq, yy, up, sc = 1) => { for (let i = 0; i < OUT.length; i++) { const p = OUT[i], q = OUT[(i + 1) % OUT.length]; Bq.tri3([0, yy, 0], [p[0] * sc, yy, p[1] * sc], [q[0] * sc, yy, q[1] * sc], [0, up, 0]); } };
-    const gPaint = lmGB(1), gGlass = lmGB(1), gAlu = lmGB(1), gIn = lmGB(1), gLit = lmGB(1);
-    ring(gPaint, -3.0, -2.15); fan(gPaint, -3.0, -1); ring(gPaint, -2.2, -2.12, 1.012);
-    ring(gGlass, -2.12, -1.18, 0.99);
-    ring(gAlu, -1.2, -1.0, 1.02); fan(gAlu, -1.0, 1, 1.02); fan(gAlu, -1.2, -1, 1.02); gAlu.box([0, 0, 0], [1, 0], 0.1, 0.1, 0.96, -1.0); gAlu.box([0, 0, 0], [1, 0], 0.6, 0.24, 0.22, -0.14); gAlu.box([0, 0, 0], [1, 0], 1.1, 0.12, 0.1, -1.04);
-    for (const i of [2, 8, 14, 20]) { const p = OUT[i]; gAlu.box([p[0] * 0.99, 0, p[1] * 0.99], [1, 0], 0.07, 0.07, 0.94, -2.12); } for (const sd of [-1, 1]) gAlu.box([0, 0, sd * HZ * 0.99], [1, 0], 0.06, 0.06, 0.94, -2.12);
-    fan(gIn, -2.95, 1, 0.97); for (const sd of [-1, 1]) { gIn.box([sd * 0.6, 0, 0], [1, 0], 0.42, 1.2, 0.42, -2.95); gIn.box([sd * 0.84, 0, 0], [1, 0], 0.07, 1.2, 0.28, -2.55); }
-    fan(gLit, -1.22, -1, 0.45);
-    const IM2 = (Bq, mat, nm) => { const m = new T.InstancedMesh(Bq.geo(), mat, NC + 1); m.name = nm; m.frustumCulled = false; m.castShadow = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); G.add(m); return m; };
-    const CABS = [IM2(gPaint, lmStd(0xffffff, { roughness: 0.32, metalness: 0.25, side: T.DoubleSide }), 't7-gondola-paint'), IM2(gGlass, new T.MeshStandardMaterial({ color: 0xcfe8ff, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.28, depthWrite: false, side: T.DoubleSide, emissive: 0xffd9a0, emissiveIntensity: 0.16 }), 't7-gondola-glass'),
-      IM2(gAlu, lmStd(0xdfe3e8, { metalness: 0.7, roughness: 0.3, side: T.DoubleSide }), 't7-gondola-alu'), IM2(gIn, lmStd(0x8a5a3a, { roughness: 0.7, side: T.DoubleSide }), 't7-gondola-in'), IM2(gLit, new T.MeshBasicMaterial({ color: 0xfff0c8, side: T.DoubleSide }), 't7-gondola-light')];
-    { const cols = [0xff6b6b, 0x4ecdc4, 0xffd166, 0xb388ff, 0x6c8cff, 0xf78fb3, 0x7bd389, 0xff9f5a, 0x5ec8f2, 0xe86fb0, 0xd9443a], c = new T.Color(); for (let i = 0; i <= NC; i++) CABS[0].setColorAt(i, c.setHex(cols[i])); CABS[0].instanceColor.needsUpdate = true; }
+    const merge = (...gs) => { const P = [], N = [], I = []; for (const g of gs) { const o = P.length / 3, p = g.getAttribute('position').array, nn = g.getAttribute('normal').array; P.push(...p); N.push(...nn); if (g.index) for (const k of g.index.array) I.push(o + k); else for (let k = 0; k < p.length / 3; k++) I.push(o + k); }
+      const m = new T.BufferGeometry(); m.setAttribute('position', new T.Float32BufferAttribute(P, 3)); m.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); m.setIndex(I); return m; };
+    const gTrim = lmGB(1), gMetal = lmGB(1), gFab = lmGB(1), gFloor = lmGB(1), gLit = lmGB(1);
+    const paintG = shell([[-3.3, 0.62], [-3.28, 0.82], [-3.245, 0.92], [-3.19, 0.975], [-3.1, 1.0], [-2.46, 1.0]], true, false); // 실내 높이 1.9m (2026-12-26: 앉은 눈높이에서 천장이 시야를 덮지 않게 역 줄 높이 4.2 → 4.5)
+    const roofG = shell([[-1.31, 0.962], [-1.2, 0.955], [-1.1, 0.92], [-1.04, 0.84], [-1.01, 0.68], [-1.0, 0.45]], false, true);
+    const glassG = shell([[-2.4, 0.995], [-1.36, 0.962]]);
+    const linerG = merge(shell([[-3.23, 0.95], [-2.42, 0.955], [-2.4, 0.995]]), shell([[-1.36, 0.962], [-1.34, 0.93], [-1.24, 0.92], [-1.13, 0.86], [-1.07, 0.7], [-1.06, 0.4]], false, true));
+    const trimG = merge(shell([[-2.47, 1.006], [-2.39, 1.006]]), shell([[-1.37, 0.97], [-1.3, 0.97]]));
+    for (const i of [3, 10, 17, 24]) { const p = OUT[i]; beam(gTrim, [p[0] * 0.99, -2.4, p[1] * 0.99], [p[0] * 0.957, -1.36, p[1] * 0.957], 0.028); } // 모서리 기둥
+    for (const lx of [-0.5, 0.5]) beam(gTrim, [lx, -2.4, -HZ * 0.99], [lx, -1.36, -HZ * 0.957], 0.024); // 문틀 (안쪽 옆 = 역 데크 쪽)
+    for (const lx of [-0.5, 0, 0.5]) gTrim.box([lx, 0, -HZ - 0.004], [1, 0], 0.014, 0.012, 0.66, -3.12); // 문 틈
+    for (const lx of [-0.09, 0.09]) gMetal.box([lx, 0, -HZ - 0.02], [1, 0], 0.03, 0.03, 0.24, -2.8); // 문 손잡이
+    fan(gFloor, -3.225, 1, 0.94); // 바닥 매트
+    for (const sd of [-1, 1]) { gMetal.box([sd * 0.62, 0, 0], [1, 0], 0.44, 1.36, 0.36, -3.23); for (const lz of [-0.335, 0.335]) { gFab.box([sd * 0.62, 0, lz], [1, 0], 0.47, 0.64, 0.1, -2.87); gFab.box([sd * 0.635, 0, lz], [1, 0], 0.41, 0.58, 0.025, -2.77); gFab.box([sd * 0.895, 0, lz], [1, 0], 0.07, 0.6, 0.36, -2.75); } } // 마주 보는 의자: 틀 · 두 사람 방석(가운데 이음) · 등받이
+    for (const sd of [-1, 1]) gLit.box([0, 0, sd * 0.3], [1, 0], 1.0, 0.05, 0.012, -1.095); fan(gLit, -1.07, -1, 0.26); // 천장 LED 띠 · 가운데 등
+    gMetal.box([0, 0, 0], [1, 0], 0.9, 0.12, 0.07, -1.02); for (const lx of [-0.4, 0.4]) gMetal.box([lx, 0, 0], [1, 0], 0.1, 0.3, 0.03, -1.03); // 지붕 매달림 틀
+    gMetal.box([0, 0, 0.16], [1, 0], 0.62, 0.2, 0.26, -0.13); gMetal.box([0, 0, 0.05], [1, 0], 0.5, 0.18, 0.05, 0.05); // 집게 (줄 바깥쪽에서 물고 위를 덮음)
+    for (const [p, q] of [[[0, -0.02, 0.22], [0, -0.12, 0.62]], [[0, -0.12, 0.62], [0, -0.78, 0.62]], [[0, -0.78, 0.62], [0, -0.96, 0.2]], [[0, -0.96, 0.2], [0, -1.0, 0]]]) beam(gMetal, p, q, 0.05); // C자 걸이 팔
+    const IM2 = (geo, mat, nm) => { const m = new T.InstancedMesh(geo, mat, NC + 1); m.name = nm; m.frustumCulled = false; m.castShadow = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); G.add(m); return m; };
+    const inLit = (c, k = 0.17, o = {}) => lmStd(c, { emissive: c, emissiveIntensity: k, ...o }); // 실내 등에 비친 내장재 (밤에도 창으로 보이게)
+    const CABS = [IM2(paintG, new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.12, clearcoat: 1, clearcoatRoughness: 0.06 }), 't7-gondola-paint'),
+      IM2(roofG, new T.MeshPhysicalMaterial({ color: 0xe4e8ed, roughness: 0.26, metalness: 0.75, clearcoat: 0.5, clearcoatRoughness: 0.1 }), 't7-gondola-roof'),
+      IM2(glassG, new T.MeshPhysicalMaterial({ color: 0xc4dcec, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide, envMapIntensity: 1.6, emissive: 0xffe2b0, emissiveIntensity: 0.04 }), 't7-gondola-glass'),
+      IM2(linerG, inLit(0xd8dbdf, 0.13, { roughness: 0.85, side: T.DoubleSide }), 't7-gondola-liner'), IM2(merge(trimG, gTrim.geo()), lmStd(0x1c1f24, { roughness: 0.5, metalness: 0.35 }), 't7-gondola-trim'),
+      IM2(gMetal.geo(), inLit(0xb9bfc6, 0.08, { metalness: 0.8, roughness: 0.3 }), 't7-gondola-metal'), IM2(gFab.geo(), inLit(0x35577f, 0.18, { roughness: 0.95 }), 't7-gondola-seat'),
+      IM2(gFloor.geo(), inLit(0x3a3d42, 0.16, { roughness: 0.95 }), 't7-gondola-floor'), IM2(gLit.geo(), new T.MeshBasicMaterial({ color: 0xfff3dc, side: T.DoubleSide }), 't7-gondola-light')];
+    { const cols = [0xd9443a, 0x2f9e94, 0xe6b437, 0x8a63d2, 0x3f6fd8, 0xe0729c, 0x4fa36b, 0xe5843a, 0x3aa6d6, 0xc94f8f, 0xd9443a], c = new T.Color(); for (let i = 0; i <= NC; i++) CABS[0].setColorAt(i, c.setHex(cols[i])); CABS[0].instanceColor.needsUpdate = true; }
+    { const rg = new T.CylinderGeometry(0.11, 0.11, 0.09, 16), rm = new T.InstancedMesh(rg, lmStd(0x2b2f35, { metalness: 0.75, roughness: 0.38 }), ROL.length), o = new T.Object3D(), up = new T.Vector3(0, 1, 0), ax = new T.Vector3(); // 줄 받침 바퀴 (축 = 줄과 직각 수평)
+      ROL.forEach(([x, y, z, fx, fz], i) => { o.position.set(x, y, z); o.quaternion.setFromUnitVectors(up, ax.set(-fz, 0, fx)); o.updateMatrix(); rm.setMatrixAt(i, o.matrix); }); rm.name = 't7-cable-sheaves'; G.add(rm); }
     const posAt = (s, out) => { s = ((s % LL) + LL) % LL; let lo = 1, hi = ACC.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (ACC[m] < s) lo = m + 1; else hi = m; }
       const a = LP[lo - 1], b = LP[lo], t = (s - ACC[lo - 1]) / Math.max(1e-6, ACC[lo] - ACC[lo - 1]), l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
       out.x = a[0] + (b[0] - a[0]) * t; out.y = a[1] + (b[1] - a[1]) * t; out.z = a[2] + (b[2] - a[2]) * t; out.tx = (b[0] - a[0]) / l; out.tz = (b[2] - a[2]) / l; return out; };
+    // 캐빈 자세 (2026-12-26 실사, 캐빈과 탄 사람 시점이 같은 함수를 씀): 위치 = 줄 위 점 · 방향 = 앞뒤 2.5m 점을 이은 방향(철탑 · 역 꺾임에서 튀지 않음)
+    //   앞뒤 출렁임 = 철탑 바퀴를 넘은 뒤 잦아드는 흔들림(지난 시간으로 바로 계산, 이전 프레임 값 안 씀)
+    const TWS = [ACC[iT1], ACC[iT2]], qa = {}, qb = {};
+    const poseAt = (s, out) => { posAt(s, out); posAt(s + 2.5, qa); posAt(s - 2.5, qb); const dx = qa.x - qb.x, dz = qa.z - qb.z, l = Math.hypot(dx, dz) || 1; out.tx = dx / l; out.tz = dz / l; out.yaw = Math.atan2(-out.tz, out.tx); return out; };
+    const towerSway = (s) => { let a = 0; for (const s0 of TWS) { const d = ((((s - s0) % LL) + LL) % LL) / V; if (d < 9) a += 0.04 * Math.exp(-0.45 * d) * Math.sin(2.3 * d); } return a; };
+    // 탑승 운동: 출발 때 천천히 빨라지고(0.9m/s²) 도착 전 천천히 멈춤 → 문 열림(1.4초) 뒤 내림. 가감속 때 캐빈이 진자처럼 뒤로 · 앞으로 기울었다 잦아듦(감쇠 진동을 시간으로 바로 계산)
+    //   출발 시각은 앞뒤 곤돌라 한가운데 틈에 맞춤: 가속 · 감속 동안 밀리는 거리(±6.8m)만큼 틈 안에서 움직여 다른 곤돌라와 안 겹침
+    const RA = 0.9, RTa = V / RA, RDa = (V * V) / (2 * RA), DWELL = 1.4, W0 = 2.2, ZE = 0.16, WD = W0 * Math.sqrt(1 - ZE * ZE);
+    const rideK = (r, t, o) => { const D = Math.max(0, r.s1 - r.s0), Tc = Math.max(0, (D - 2 * RDa) / V), u = t - r.tDep; let s, a = 0;
+      if (u <= 0) s = 0; else if (u < RTa) { s = 0.5 * RA * u * u; a = RA; } else if (u < RTa + Tc) s = RDa + V * (u - RTa); else if (u < 2 * RTa + Tc) { const w = u - RTa - Tc; s = RDa + V * Tc + V * w - 0.5 * RA * w * w; a = -RA; } else s = D;
+      let th = 0; for (const [u0, da] of [[0, RA], [RTa, -RA], [RTa + Tc, -RA], [2 * RTa + Tc, RA]]) { const w = u - u0; if (w > 0) th -= (da / 9.8) * 0.4 * (1 - Math.exp(-ZE * W0 * w) * Math.cos(WD * w)); }
+      o.s = r.s0 + Math.min(D, s); o.a = a; o.u = u; o.end = 2 * RTa + Tc; o.th = th; return o; };
+    const rk = {};
     // 탑승: 역 데크(바퀴에서 3.1m 앞)에서 기다렸다가 앞뒤 곤돌라 한가운데 틈으로 출발 → 다른 역 데크에서 멈춤
-    const car = SGT.car = { ST, V, posAt, s: [[3.1, ACC[iB1] - 3.1], [ACC[iB2] + 3.1, ACC[iA1] - 3.1]],
-      depart(s0, t) { const tMin = t + 3, r = ((((s0 - SPC / 2) - V * tMin) % SPC) + SPC) % SPC; return tMin + r / V; },
-      rideS(r, t) { return r.ph === 'wait' ? r.s0 : Math.min(r.s1, r.s0 + (t - r.tDep) * V); },
+    const car = SGT.car = { ST, V, posAt, poseAt, s: [[3.1, ACC[iB1] - 3.1], [ACC[iB2] + 3.1, ACC[iA1] - 3.1]],
+      depart(s0, t) { const tMin = t + 1.5 + RTa / 2, r = ((((s0 - SPC / 2) - V * tMin) % SPC) + SPC) % SPC; return tMin + r / V - RTa / 2; }, // 움직이기 시작하는 시각 (틈 가운데가 s0 에 오기 반 가속 시간 전)
+      rideS(r, t) { return rideK(r, t, rk).s; },
+      ridePose(r, t, out) { rideK(r, t, rk); poseAt(rk.s, out); out.sw = rk.th + towerSway(rk.s); out.u = rk.u; out.end = rk.end + DWELL; return out; },
       exit(k) { const st = ST[k], c = [st.L(0.5, 6.4), st.L(0.5, -6.4)], S2 = LMK.sentosa, sc = (p) => (k ? Math.hypot((p[0] - S2.x) / S2.rx, (p[1] - S2.z) / S2.rz) : islR(p[0], p[1], 0)); return sc(c[0]) <= sc(c[1]) ? c[0] : c[1]; } };
     const dum = new T.Object3D(); dum.rotation.order = 'YXZ'; const pp = {}, rp = {};
     TICKS.push((t) => { const dt = car.t == null ? 0 : Math.min(0.1, Math.max(0, t - car.t)); car.t = t; for (const w of wheels) w.rotation.y += dt * (V / CW);
-      const R = SGT.ride?.car ? SGT.ride : null, rs = R ? car.rideS(R, t) : 0; if (R) posAt(rs, rp);
+      const R = SGT.ride?.car ? SGT.ride : null; if (R) car.ridePose(R, t, rp); const rs = R ? rk.s : 0;
       for (let i = 0; i <= NC; i++) { let show = true;
-        if (i < NC) { const s = V * t + i * SPC; posAt(s, pp); if (R) { const d = Math.abs((((s - rs) % LL) + LL) % LL); if (Math.min(d, LL - d) < 2.6) show = false; } } // 탑승 곤돌라와 겹치는 곤돌라는 잠깐 숨김
+        if (i < NC) { const s = V * t + i * SPC; poseAt(s, pp); pp.sw = Math.sin(t * 0.9 + i * 1.7) * 0.012 + towerSway(s); if (R) { const d = Math.abs((((s - rs) % LL) + LL) % LL); if (Math.min(d, LL - d) < 2.6) show = false; } } // 탑승 곤돌라와 겹치는 곤돌라는 잠깐 숨김 (역에서 기다릴 때만)
         else { show = !!R; if (R) Object.assign(pp, rp); }
-        dum.position.set(pp.x, pp.y, pp.z); dum.rotation.set(0, Math.atan2(-pp.tz, pp.tx), i < NC ? Math.sin(t * 0.9 + i * 1.7) * 0.025 : 0); /* 탄 캐빈은 흔들지 않음: 카메라가 따라 기울지 않아 벽이 출렁여 보임 */ dum.scale.setScalar(show ? 1 : 0); dum.updateMatrix();
+        dum.position.set(pp.x, pp.y, pp.z); dum.rotation.set(0, pp.yaw, pp.sw); dum.scale.setScalar(show ? 1 : 0); dum.updateMatrix();
         for (const m of CABS) m.setMatrixAt(i, dum.matrix); }
       for (const m of CABS) m.instanceMatrix.needsUpdate = true;
       if (R && R.ph === 'wait' && t >= R.tDep) R.ph = 'go';
-      if (R && rs >= R.s1) carArrive(); });
+      if (R && rp.u >= rp.end) carArrive(); });
     // 센토사 섬 조경 (2026-12-25 대표 요청: 케이블카로 건너간 섬에서도 둘러볼 수 있게)
     //   섬 둘레 산책로(포장 + 연석) · 언덕 위 전망 광장(가운데 나무 + 꽃 둥근 화단 + 벤치) · 광장 → 산책로 · 빌라로 가는 길 · 실사 가로등 · 바다 보는 벤치 · 둥근 꽃 화단 · 열대 나무 · 해변 선베드
     {
@@ -8684,7 +8731,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const wpL = (i) => { const m = /^(\d+)층$/.exec(wherePrefix || ''); return m ? WP_FL(m[1], i) : wherePrefix; };
   const wSep = (i) => (i === 2 ? '・' : ' · ');
   const zoneL = (k, i) => (i ? (ZONE_L[k] && ZONE_L[k][i - 1]) || ZONE_KO[k] : ZONE_KO[k]);
-  function whereName() { const i = langIdx(); if (GHG.on) return ghWhere(i); if (MH?.inHall) { const h = MH.halls.find((q) => q.k === MH.inHall); return (i ? `${wpL(i)}${wSep(i)}Starlight Memorial Hall · ${h.en}` : `${wherePrefix} · 기억의 정원 · ${h.ko}`); } if (roomIn) return (i ? `${wpL(i)}${wSep(i)}` : `${wherePrefix} · `) + rTx(TXT[roomIn]) + rTx(ROOM_TX.in); if (keepFl) return i ? `${wpL(i)}${wSep(i)}${kL(KEEP_FLOOR_NAMES[keepFl])}` : `${wherePrefix} · ${kL(KEEP_FLOOR_NAMES[keepFl])}`; const z = zoneAt(player.x, player.z); return i ? `${wpL(i)}${wSep(i)}${zoneL(z, i)}` : `${wherePrefix} · ${ZONE_KO[z]}`; }
+  const CAR_RIDE = ['케이블카 타는 중', 'On the Cable Car', 'ケーブルカー乗車中', '乘坐缆车中', '搭乘纜車中', 'En el teleférico', 'Dans le téléphérique', 'In der Seilbahn', 'Đang đi cáp treo']; // (2026-12-26) 타는 내내 출발 역 이름이 남던 것
+  function whereName() { const i = langIdx(); if (GHG.on) return ghWhere(i); if (SGT.ride?.car) return i ? `${wpL(i)}${wSep(i)}${CAR_RIDE[i] || CAR_RIDE[1]}` : `${wherePrefix} · ${CAR_RIDE[0]}`; if (MH?.inHall) { const h = MH.halls.find((q) => q.k === MH.inHall); return (i ? `${wpL(i)}${wSep(i)}Starlight Memorial Hall · ${h.en}` : `${wherePrefix} · 기억의 정원 · ${h.ko}`); } if (roomIn) return (i ? `${wpL(i)}${wSep(i)}` : `${wherePrefix} · `) + rTx(TXT[roomIn]) + rTx(ROOM_TX.in); if (keepFl) return i ? `${wpL(i)}${wSep(i)}${kL(KEEP_FLOOR_NAMES[keepFl])}` : `${wherePrefix} · ${kL(KEEP_FLOOR_NAMES[keepFl])}`; const z = zoneAt(player.x, player.z); return i ? `${wpL(i)}${wSep(i)}${zoneL(z, i)}` : `${wherePrefix} · ${ZONE_KO[z]}`; }
   // ---------- 누르기 ----------
   let selected = null;
   function markSeat(n) { MH?.mark(null); if (GHG.sel) GHG.sel.visible = false; if (!selMarker || !n) return; glowSel = n; glassPaint(performance.now() / 1000); selMarker.position.set(n.lx + n.fx * (NICHE.D + 0.02), n.y, n.lz + n.fz * (NICHE.D + 0.02)); selMarker.rotation.y = n.ry; selMarker.visible = true; }
@@ -8866,7 +8914,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const r = SGT.ride; if (!r) return; SGT.ride = null;
     if (SGT.wheel?.cabin) SGT.wheel.cabin.visible = false;
     if (visitor) visitor.g.visible = true;
-    player.x = r.back.x; player.z = r.back.z; player.y = surfaceAt(r.back.x, r.back.z); camInit = false;
+    player.x = r.back.x; player.z = r.back.z; player.y = surfaceAt(r.back.x, r.back.z); camInit = false; camera.up.set(0, 1, 0); // 케이블카 타는 중 순간이동해도 기운 시점이 남지 않게
     if (!quiet) notify(MSG.wheelOff[langIdx()] || MSG.wheelOff[0]);
   }
   // 케이블카 타기 · 도착 (2026-12-25 대표 요청): dir 0 = 본섬 → 센토사, 1 = 센토사 → 본섬
@@ -8878,11 +8926,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   function carArrive() {
     const r = SGT.ride; if (!r?.car) return; SGT.ride = null; if (visitor) visitor.g.visible = true;
-    const k = r.dir ? 0 : 1, [x, z] = SGT.car.exit(k), sf = SGT.car.ST[k].f; player.x = x; player.z = z; player.y = surfaceAt(x, z); camInit = false;
+    const k = r.dir ? 0 : 1, [x, z] = SGT.car.exit(k), sf = SGT.car.ST[k].f; player.x = x; player.z = z; player.y = surfaceAt(x, z); camInit = false; camera.up.set(0, 1, 0);
     setLook(Math.atan2(sf[0], sf[1]), 0); // 역 옆에서 섬 안쪽(바다 반대쪽)을 봄: 카메라가 역 벽에 막혀 당겨지지 않게
     const m = k ? MSG.carArrB : MSG.carArrA; notify(m[langIdx()] || m[0]);
   }
-  const wTmp = new T.Vector3(), cTmp = {};
+  const wTmp = new T.Vector3(), cTmp = {}, cQ = new T.Quaternion(), cE = new T.Euler(), cV = new T.Vector3(), cV2 = new T.Vector3();
   const facNear = () => {
     if (SGT.ride) return SGT.ride.car ? '' : 'wheelOff';
     if (roomIn) return '';
@@ -9434,11 +9482,14 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
       const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, 0.65 / camera.aspect)) * 180 / Math.PI;
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     }
-    if (SGT.ride?.car && SGT.car) { // 케이블카 캐빈 안 1인칭 (2026-12-25): 가는 쪽을 보고 시작, 끌어서 둘러보기
-      const r = SGT.ride, c = SGT.car, p = c.posAt(c.rideS(r, t), cTmp), /* (2026-12-25 흔들림) 지난 프레임 시각(c.t) 대신 이번 프레임 t: 캐빈은 같은 프레임 뒤(ambientTick)에 이번 t 로 옮겨져, 프레임 간격이 들쭉날쭉할 때(화면 돌릴 때) 카메라와 캐빈이 어긋나 흔들렸음 */ yw = Math.atan2(-p.tx, -p.tz) + (input.yaw - r.yaw0), el = T.MathUtils.clamp(input.pitch - r.pitch0 - 0.1, -0.9, 0.7);
-      const fx = -Math.sin(yw), fz = -Math.cos(yw), ex = p.x - p.tx * 0.35, ey = p.y - 1.7, ez = p.z - p.tz * 0.35;
-      camera.position.set(ex, ey, ez); camera.up.set(0, 1, 0); camera.lookAt(ex + fx * Math.cos(el) * 40, ey + Math.sin(el) * 40, ez + fz * Math.cos(el) * 40);
-      const fov = 2 * Math.atan(Math.tan(72 * Math.PI / 360) * Math.max(1, 0.75 / camera.aspect)) * 180 / Math.PI;
+    if (SGT.ride?.car && SGT.car) { // 케이블카 캐빈 안 1인칭 (2026-12-26 실사): 뒤쪽 의자에 앉은 눈높이 · 캐빈과 같이 기울고 출렁임 · 끌어서 둘러보기
+      //   캐빈과 같은 자세 함수(ridePose)를 이번 프레임 t 로 계산해 벽 · 창틀이 시점과 따로 놀지 않음. 카메라 위쪽도 캐빈을 따라 기울어 바깥 풍경이 흔들려 보임(실제 탑승처럼)
+      const r = SGT.ride, p = SGT.car.ridePose(r, t, cTmp), cq = cQ.setFromEuler(cE.set(0, p.yaw, p.sw, 'YXZ'));
+      const dy = input.yaw - r.yaw0, el = T.MathUtils.clamp(input.pitch - r.pitch0 - 0.06, -0.9, 0.75);
+      cV.set(-0.52, -2.05, 0).applyQuaternion(cq); camera.position.set(p.x + cV.x, p.y + cV.y, p.z + cV.z); player.x = p.x; player.z = p.z; // 내 위치도 캐빈을 따라감 (작은 지도 · 그림자 범위가 출발 역에 남지 않게, 내리면 역 옆 · 순간이동이면 탄 자리로)
+      cV2.set(Math.cos(el) * Math.cos(dy), Math.sin(el), -Math.cos(el) * Math.sin(dy)).applyQuaternion(cq);
+      camera.up.set(0, 1, 0).applyQuaternion(cq); camera.lookAt(camera.position.x + cV2.x * 40, camera.position.y + cV2.y * 40, camera.position.z + cV2.z * 40);
+      const fov = 2 * Math.atan(Math.tan(64 * Math.PI / 360) * Math.max(1, 0.75 / camera.aspect)) * 180 / Math.PI;
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
       if (playerTag) playerTag.visible = false;
     }
