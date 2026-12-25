@@ -5228,7 +5228,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const nearW = inRoom || keepFl ? 0.2 : T.MathUtils.clamp(0.2 + (back - 1.4) * 0.11, 0.2, 0.45);
       if (Math.abs(camera.fov - fov) > 0.01 || Math.abs(camera.near - nearW) > 0.02) { camera.fov = fov; camera.near = nearW; camera.updateProjectionMatrix(); }
     }
-    { const sv = !!(JY && !ov && !MH?.inHall && !inRoom && !keepFl && !GDG.on && JY.camera(camera)); if (sv !== jyHid) { jyHid = sv; if (visitor?.g) visitor.g.visible = !sv; } if (sv && playerTag) playerTag.visible = false; } // (2026-12-26) 바닷가 평상에 앉았을 때 시점 · 내 캐릭터 숨김
+    { const sv = !!(JY && !ov && !MH?.inHall && !inRoom && !keepFl && !GDG.on && JY.camera(camera)); if (sv !== jyHid) { jyHid = sv; if (visitor?.g) visitor.g.visible = !sv; } if (sv) { if (visitor?.g) visitor.g.visible = false; if (playerTag) playerTag.visible = false; } } // (2026-12-26) 바닷가 평상에 앉았을 때 시점 · 내 캐릭터 숨김
     if (ov) { // 안내데스크 지도 보기: 화면 카메라만 목표 위치로 부드럽게 이동
       ovT = Math.min(1, ovT + dt * 1.25); const k = 1 - Math.pow(1 - ovT, 3);
       const pk = (ov.mode === 'all' || ov.mode === 'gdall') && camera.aspect < 1.2 ? Math.min(2.0, 1.2 / camera.aspect) : 1; ovDir.copy(ov.p).sub(ov.l).multiplyScalar(pk).add(ov.l);
