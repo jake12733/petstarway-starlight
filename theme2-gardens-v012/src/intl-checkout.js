@@ -47,7 +47,10 @@ const CSS = `.psw-ex{box-sizing:border-box;width:min(760px,calc(100vw - 16px));m
 @media (max-width:700px){.psw-ex .g{grid-template-columns:1fr}.psw-ex .l{border-right:0;border-bottom:1px solid #e6ebf1;padding:20px}.psw-ex .price{font-size:28px}.psw-ex .fine{display:none}.psw-ex .r{padding:18px 20px}}`;
 
 let active = false; // 같은 화면에서 결제창 두 번 열기 막기
+// 2026-12-25 대표 '전 테마 자리 등록, 장난감 만들기 금액 없애 줘': 미리보기 시험 결제창을 열지 않고 바로 완료 (본섭 서버 결제는 서버 쪽에서 따로 꺼야 함)
+export const FREE = true;
 export function openIntlCheckout({ orderId = 'psw_' + Date.now().toString(36), orderName, product } = {}) {
+  if (FREE) return Promise.resolve({ status: 'DONE', orderId, amount: { currency: 'USD', value: 0 }, method: 'FREE', paymentKey: 'free_' + orderId });
   product ||= productOf(orderId, orderName);
   const price = PRICES[product];
   if (active) return Promise.reject(Object.assign(Error('결제창이 이미 열려 있어요.'), { code: 'DUPLICATE_PAYMENT' }));

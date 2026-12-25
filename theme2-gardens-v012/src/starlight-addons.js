@@ -1604,7 +1604,7 @@ export function mountStarlightAddons({
     IN: ['테마8 인도 정원', 'Theme 8 India Garden', 'テーマ8 インド庭園', '主题8 印度花园', '主題8 印度花園', 'Tema 8 Jardín de la India', 'Thème 8 Jardin de l’Inde', 'Thema 8 Indien-Garten', 'Chủ đề 8 Vườn Ấn Độ'],
     '🏛️ 테마3~8 봉안당': ['🏛️ Themes 3–8 columbaria', '🏛️ テーマ3〜8 納骨堂', '🏛️ 主题3~8 纳骨堂', '🏛️ 主題3~8 納骨堂', '🏛️ Columbarios de los temas 3–8', '🏛️ Columbariums des thèmes 3 à 8', '🏛️ Kolumbarien der Themen 3–8', '🏛️ Nhà lưu tro chủ đề 3–8'],
     SG: ['테마7 싱가포르 정원', 'Theme 7 Singapore Garden', 'テーマ7 シンガポール庭園', '主题7 新加坡花园', '主題7 新加坡花園', 'Tema 7 Jardín de Singapur', 'Thème 7 Jardin de Singapour', 'Thema 7 Singapur-Garten', 'Chủ đề 7 Vườn Singapore'],
-    test: ['(테스트 결제)', '(test payment)', '(テスト決済)', '(测试支付)', '(測試付款)', '(pago de prueba)', '(paiement test)', '(Testzahlung)', '(thanh toán thử)'],
+    test: ['(미리보기)', '(preview)', '(プレビュー)', '(预览)', '(預覽)', '(vista previa)', '(aperçu)', '(Vorschau)', '(xem trước)'],
     go: ['자리로 가기', 'Go to spot', '区画へ行く', '前往位置', '前往位置', 'Ir al lugar', 'Aller à la place', 'Zum Platz', 'Đến vị trí'],
     empty: ['아직 등록한 자리가 없어요.', "You haven't registered a spot yet.", 'まだ登録した区画がありません。', '你还没有登记位置。', '你還沒有登記位置。', 'Aún no has registrado ningún lugar.', "Vous n'avez pas encore enregistré de place.", 'Du hast noch keinen Platz registriert.', 'Bạn chưa đăng ký vị trí nào.'],
   };
@@ -1631,7 +1631,7 @@ export function mountStarlightAddons({
     seatsPanel.innerHTML = `<div class="ms-head"><h2>📍 등록 자리 확인</h2><button type="button" class="ms-close" data-ms="close">닫기</button></div>
       <p class="ms-sub">${n ? `내가 등록한 자리 ${n}개 · 누르면 그 자리로 순간이동해요.` : '내가 등록한 자리를 한눈에 보고 바로 찾아갈 수 있어요.'}</p>
       <h3>🌸 1층 벚꽃 정원</h3>${h1}
-      <h3>🗼 2층 등대 별빛 서고</h3>${(() => { const lh = window.petstarwayLhSeats?.mine?.() || []; return lh.length ? lh.map((r) => { const m = /LH-(?:I(\d{2})-)?(\d{2})-(\d{3})/.exec(r.seat); return `<button type="button" class="ms-seat" data-lh="1"><span><strong>${escH(r.name || '우리 아이')}</strong><small>2층 · ${m?.[1] ? '등대섬 ' + Number(m[1]) + ' · ' : ''}서가 ${m ? m[2] : ''} · ${m ? Number(m[3]) : ''}번 칸 (테스트 결제)</small></span><span class="ms-go">테마2로 이동</span></button>`; }).join('') : '<p class="ms-empty">아직 등록한 자리가 없어요.</p>'; })()}
+      <h3>🗼 2층 등대 별빛 서고</h3>${(() => { const lh = window.petstarwayLhSeats?.mine?.() || []; return lh.length ? lh.map((r) => { const m = /LH-(?:I(\d{2})-)?(\d{2})-(\d{3})/.exec(r.seat); return `<button type="button" class="ms-seat" data-lh="1"><span><strong>${escH(r.name || '우리 아이')}</strong><small>2층 · ${m?.[1] ? '등대섬 ' + Number(m[1]) + ' · ' : ''}서가 ${m ? m[2] : ''} · ${m ? Number(m[3]) : ''}번 칸 (미리보기)</small></span><span class="ms-go">테마2로 이동</span></button>`; }).join('') : '<p class="ms-empty">아직 등록한 자리가 없어요.</p>'; })()}
       <h3>${msTx('🏛️ 테마3~8 봉안당')}</h3>${themeSeatsHtml()}`;
   }
   seatsPanel.addEventListener('click', (e) => {

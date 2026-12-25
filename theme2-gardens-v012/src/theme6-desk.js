@@ -3,8 +3,8 @@
 // 오른쪽(모바일은 아래) 패널에서 벽 → 구역 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마3·4와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
 // 자리 번호: JP-벽-열-단 (예: JP-N-07-3). 벽 = W 서 · N 북 · E 동 · S 남(문 양옆) · I 가운데 봉안장
-import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261224gh1';
-import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261223qa1'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
+import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261225fr1';
+import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261225fr1'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { GD, GD_RE, FACE as GD_FACE, HALL_NAME as GD_HALL, gdText, seatLabel as gdLabel, hallName as gdHall, segLetter, bayLetter, langIdx as gdLi } from './t6x-plan.js?v=20261224gd1'; // (2026-12-24 B안) 혼마루 어전 별빛 회랑: 어전 → 장 → 면 · 구역 → 칸 (글자는 지금 언어로 바로)
 
@@ -41,7 +41,7 @@ export function createJapanDesk({ japan, notify = () => {}, openLegacyGuide = nu
   }
   const card = (cur) => (cur ? `<div class="t4d-card"><p>선택한 자리<br><b>${esc(seatLabel(cur))}</b><br><code>${cur.id}</code>${mine.has(cur.id) ? ' · ★ 내가 등록한 자리' : taken.has(cur.id) ? ' · 다른 분이 등록한 자리' : ' · 빈자리'}</p>
           <div class="t4d-row"><button type="button" class="t4d-b" data-a="look">👀 자리 보기</button><button type="button" class="t4d-b" data-a="go">🚶 자리로 가기</button></div>
-          ${mine.has(cur.id) || taken.has(cur.id) ? '' : '<button type="button" class="t4d-go" data-a="reg">📝 이 자리 등록하기 · USD 2.90</button>'}</div>` : '<p class="t4d-note">칸을 누르면 카메라가 그 자리 앞으로 가서 보여 드려요.</p>');
+          ${mine.has(cur.id) || taken.has(cur.id) ? '' : '<button type="button" class="t4d-go" data-a="reg">📝 이 자리 등록하기</button>'}</div>` : '<p class="t4d-note">칸을 누르면 카메라가 그 자리 앞으로 가서 보여 드려요.</p>');
   function draw() {
     const all = seats(), cur = all.find((s) => s.id === st.seat);
     china?.paintSeats?.(taken, mine); // 추모관 칸: 내 자리 푸른빛 · 판매됨 금빛
@@ -50,14 +50,13 @@ export function createJapanDesk({ japan, notify = () => {}, openLegacyGuide = nu
     if (st.step === 'pay' && cur && !st.busy && taken.has(cur.id) && !mine.has(cur.id)) { st.step = 'pick'; notify('이미 다른 분이 먼저 등록한 자리예요. 다른 자리를 골라 주세요.'); } // 결제 화면을 연 뒤 판매됨으로 확인되면 되돌림 (bh20261215-0232)
     if (st.step === 'pay' && cur) {
       const pet = (() => { try { return localStorage.getItem('petstarway_t4_petname') || ''; } catch { return ''; } })();
-      body = `<div class="t4d-sec"><p class="t4d-l">자리 등록 · 결제</p><div class="t4d-card"><p>${esc(seatLabel(cur))}<br><code>${cur.id}</code></p>
-        <div class="t4d-sum"><span>추모 자리 1개월 이용권</span><b>USD 2.90</b></div>
+      body = `<div class="t4d-sec"><p class="t4d-l">자리 등록</p><div class="t4d-card"><p>${esc(seatLabel(cur))}<br><code>${cur.id}</code></p>
         <label class="t4d-l" for="t6dPet" style="display:block;margin-top:10px">자리에 새길 아이 이름</label>
         <input id="t6dPet" class="t4d-in" maxlength="20" placeholder="예: 콩이" value="${esc(pet)}">
-        <label class="t4d-chk"><input type="checkbox" id="t6dAgree"> USD 2.90 1개월 단건 이용권이며 자동결제 없이 직접 재결제하는 것에 동의해요.</label>
-        <button type="button" class="t4d-go" data-a="pay" disabled>USD 2.90 결제하기</button>
+        <input type="checkbox" id="t6dAgree" checked hidden>
+        <button type="button" class="t4d-go" data-a="pay" disabled>자리 등록하기</button>
         <div class="t4d-msg" id="t6dMsg"></div>
-        <p class="t4d-note">결제하기를 누르면 토스페이먼츠 결제창이 열려요.${st.live ? '' : ' 지금은 미리보기라 테스트 결제창이며 실제로 청구되지 않아요.'}</p></div></div>
+        <p class="t4d-note">등록하기를 누르면 바로 자리가 등록돼요.</p></div></div>
         <div class="t4d-row"><button type="button" class="t4d-b" data-a="back">← 자리 다시 고르기</button></div>`;
     } else if (st.area === 'gd') {
       body = areaRow(all) + gdPick() + card(cur);
@@ -134,16 +133,16 @@ export function createJapanDesk({ japan, notify = () => {}, openLegacyGuide = nu
       const msg = el.querySelector('#t6dMsg'), say = (t) => { msg.textContent = t; msg.classList.add('on'); };
       const pet = el.querySelector('#t6dPet').value.trim(), s = seats().find((q) => q.id === st.seat);
       try { localStorage.setItem('petstarway_t4_petname', pet); } catch {}
-      st.busy = true; syncPay(); b.textContent = '결제창 여는 중…'; msg.classList.remove('on');
+      st.busy = true; syncPay(); b.textContent = '등록 중…'; msg.classList.remove('on');
       try {
         if (st.live) await window.petstarwaySeats.pay({ id: s.id, name: pet, scope: 'private', description: '6층 ' + seatLabel(s) });
         else await payTest(s.id, pet);
         refreshMine(); st.step = 'pick'; draw();
-        notify(`💳 ${s.id} 자리 등록이 끝났어요.${st.live ? '' : ' (테스트 결제 · 실제 청구 없음)'}`);
+        notify(`✨ ${s.id} 자리 등록이 끝났어요.`);
       } catch (err) {
         const code = err?.code || '';
-        say(code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요. 다시 결제하려면 결제하기를 눌러 주세요.' : (err?.message || '결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.'));
-      } finally { st.busy = false; const go = el.querySelector('[data-a="pay"]'); if (go) go.textContent = 'USD 2.90 결제하기'; syncPay(); }
+        say(code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요. 다시 결제하려면 결제하기를 눌러 주세요.' : (err?.message || '자리를 등록하지 못했어요. 잠시 후 다시 시도해 주세요.'));
+      } finally { st.busy = false; const go = el.querySelector('[data-a="pay"]'); if (go) go.textContent = '자리 등록하기'; syncPay(); }
     }
   });
   const onKey = (e) => { if (e.key === 'Escape' && isOpen() && !st.busy) close(); };

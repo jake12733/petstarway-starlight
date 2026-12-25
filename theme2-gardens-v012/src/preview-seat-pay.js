@@ -1,7 +1,7 @@
 // GitHub 프리뷰 전용: 테마1 자리 등록 전 시험 결제창을 띄우고, 결제가 끝나면 자리를 저장합니다. 본섭(cognito 모드)에서는 쓰이지 않습니다.
 // 2026-12-22 대표 지시: 국내(토스) 테스트 결제창 대신 해외 PG 풍 시험 결제창(intl-checkout.js, USD 2.90, 실제 청구 없음).
 // 예전 토스 모바일 결제에서 돌아오는 주소(?previewPay=)는 finishPreviewPay 가 그대로 처리.
-import { openIntlCheckout } from './intl-checkout.js?v=20261223exb1';
+import { openIntlCheckout } from './intl-checkout.js?v=20261225fr1';
 const AMOUNT = 2900; // 예전 토스 결제에서 돌아올 때 금액 확인용
 const DB_NAME = 'petstarway-preview-pay', STORE = 'drafts';
 
@@ -22,7 +22,7 @@ export async function previewSeatPay(client, item) {
   const res = await openIntlCheckout({ orderId: 'psw_preview_' + Date.now().toString(36) + '_' + rand(10) });
   if (res?.status !== 'DONE') throw Error('결제를 완료하지 못했어요.');
   const card = await client.save(item);
-  toast('결제가 완료되어 자리 등록이 끝났어요. (테스트 결제 · 실제 청구 없음)');
+  toast('자리 등록이 끝났어요.');
   return card;
 }
 
@@ -50,7 +50,7 @@ export async function finishPreviewPay(client) {
   if (d.owner !== client.sub) { toast('결제한 계정과 지금 로그인한 계정이 달라요.', false); return; }
   try {
     await client.save(d.item);
-    toast('결제가 완료되어 자리 등록이 끝났어요. (테스트 결제 · 실제 청구 없음)');
+    toast('자리 등록이 끝났어요.');
     window.dispatchEvent(new Event('petstarway-occupancy'));
   } catch (e) {
     toast('결제는 됐지만 자리 저장에 실패했어요: ' + (e?.message || e), false);

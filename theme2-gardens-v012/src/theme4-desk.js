@@ -9,8 +9,8 @@ const AMOUNT = 2900, ORDER_NAME = '추모 자리 1개월 이용권';
 const REG_KEY = 'petstarway_t4_seats_v1', PEND_KEY = 'petstarway.t4.testpay';
 // 테마4 펜타곤 봉안당(PT-관-열-단) · 테마3 별빛전(T3-H층벽구역-단-번) · 테마5 별빛 망루 봉안당(CN-벽-열-단) · 테마6 천수각 별빛 봉안당(JP-벽-열-단) · 테마7 유리 온실 별빛 봉안당(SG-벽-열-단, 2026-12-13) · 테마8 타지마할 별빛 봉안당(IN-벽-열-단, 2026-12-14 대표 승인)
 export const SEAT_RE = /^(PT-(?:[1-9]|[1-3]\d|40)-(?:0[1-9]|[1-4]\d|50)-[1-5]|T3-H[1-3](?:N|W|E|IN|IS)[12]-\d-\d{1,2}|T3-B1-(?:0[1-9]|10)[AB]-(?:0[1-9]|[1-4]\d|50)-[1-5]|T3-S1-0[1-8]-(?:0\d\d|1[01]\d|12[0-5])-[1-5]|CN-[WNESI]-\d{2}-[1-5]|CN-(?:[1-9]|[12]\d|3[0-8])-(?:0[1-9]|[1-4]\d|50)-[1-5]|JP-[WNESI]-\d{2}-[1-5]|JP-(?:[1-9]|[12]\d|3[0-8])-(?:0[1-9]|[1-4]\d|50)-[1-5]|SG-[WNESI]-\d{2}-[1-5]|SG-(?:[1-9]|[12]\d|3[0-8])-(?:0[1-9]|[1-4]\d|50)-[1-5]|IN-[WNESI]-\d{2}-[1-5]|(?:T2|LH|T3|PT|CN|JP|SG|IN)-M0[1-7]-(?:0[1-9]|1[0-2])[AB]-(?:0[1-9]|10)-[1-6])$/; // 2026-12-21 별빛 추모관
-import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261223qa1'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
-import { openIntlCheckout } from './intl-checkout.js?v=20261223exb1';
+import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261225fr1'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
+import { openIntlCheckout } from './intl-checkout.js?v=20261225fr1';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { ARC_RE, seatLabel as arcLabel, hallName as arcHallName, floorName as arcFloorName, deskText as dt, langIdx as arcLi, FACE } from './t4x-plan.js?v=20261223t4q2'; // (2026-12-23 1만 칸 D안) 펜타곤 지하 별빛 기록관 5~40관
 
@@ -47,7 +47,7 @@ export function finishUsaPay(notify = () => {}) {
   try { sessionStorage.removeItem(PEND_KEY); } catch {}
   const msg = /^[A-Z0-9_]{2,40}$/.test(q.get('code') || '') ? q.get('code') : ''; // 주소의 message 글은 보이지 않음(가짜 안내 막기, 가디언 권고)
   history.replaceState(null, '', cleanUrl().toString());
-  setTimeout(() => notify(ok ? `💳 ${p.seat} 자리 등록이 끝났어요. (테스트 결제 · 실제 청구 없음)` : r === 'success' ? '💳 결제 정보를 확인하지 못해 자리를 등록하지 않았어요.' : '💳 결제가 완료되지 않았어요' + (msg ? ' · ' + msg : '') + '.'), 2500);
+  setTimeout(() => notify(ok ? `✨ ${p.seat} 자리 등록이 끝났어요.` : r === 'success' ? '💳 결제 정보를 확인하지 못해 자리를 등록하지 않았어요.' : '💳 결제가 완료되지 않았어요' + (msg ? ' · ' + msg : '') + '.'), 2500);
   return ok ? p.seat : null;
 }
 
@@ -121,14 +121,13 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
     if (st.step === 'pay' && cur && !st.busy && taken.has(cur.id) && !mine.has(cur.id)) { st.step = 'pick'; notify('이미 다른 분이 먼저 등록한 자리예요. 다른 자리를 골라 주세요.'); } // 결제 화면을 연 뒤 판매됨으로 확인되면 되돌림 (bh20261215-0232)
     if (st.step === 'pay' && cur) {
       const pet = (() => { try { return localStorage.getItem('petstarway_t4_petname') || ''; } catch { return ''; } })();
-      body = `<div class="t4d-sec"><p class="t4d-l">자리 등록 · 결제</p><div class="t4d-card"><p>${esc(seatLabel(cur, arcLi()))}<br><code>${cur.id}</code></p>
-        <div class="t4d-sum"><span>추모 자리 1개월 이용권</span><b>USD 2.90</b></div>
+      body = `<div class="t4d-sec"><p class="t4d-l">자리 등록</p><div class="t4d-card"><p>${esc(seatLabel(cur, arcLi()))}<br><code>${cur.id}</code></p>
         <label class="t4d-l" for="t4dPet" style="display:block;margin-top:10px">자리에 새길 아이 이름</label>
         <input id="t4dPet" class="t4d-in" maxlength="20" placeholder="예: 콩이" value="${esc(pet)}">
-        <label class="t4d-chk"><input type="checkbox" id="t4dAgree"> USD 2.90 1개월 단건 이용권이며 자동결제 없이 직접 재결제하는 것에 동의해요.</label>
-        <button type="button" class="t4d-go" data-a="pay" disabled>USD 2.90 결제하기</button>
+        <input type="checkbox" id="t4dAgree" checked hidden>
+        <button type="button" class="t4d-go" data-a="pay" disabled>자리 등록하기</button>
         <div class="t4d-msg" id="t4dMsg"></div>
-        <p class="t4d-note">결제하기를 누르면 토스페이먼츠 결제창이 열려요.${st.live ? '' : ' 지금은 미리보기라 테스트 결제창이며 실제로 청구되지 않아요.'}</p></div></div>
+        <p class="t4d-note">등록하기를 누르면 바로 자리가 등록돼요.</p></div></div>
         <div class="t4d-row"><button type="button" class="t4d-b" data-a="back">← 자리 다시 고르기</button></div>`;
     } else if (st.area === 'hall') {
       usa.paintSeats?.(taken, mine);
@@ -150,7 +149,7 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
         <div class="t4d-sec"><p class="t4d-l">③ 칸 선택 <span>○ 빈자리 · ★ 내 자리 · 위가 5단</span></p><div class="t4d-grid">${grid.join('') || '<p class="t4d-note">봉안당을 준비하고 있어요…</p>'}</div></div>
         ${cur ? `<div class="t4d-card"><p>선택한 자리<br><b>${esc(seatLabel(cur, arcLi()))}</b><br><code>${cur.id}</code>${mine.has(cur.id) ? ' · ★ 내가 등록한 자리' : taken.has(cur.id) ? ' · 다른 분이 등록한 자리' : ' · 빈자리'}</p>
           <div class="t4d-row"><button type="button" class="t4d-b" data-a="look">👀 자리 보기</button><button type="button" class="t4d-b" data-a="go">🚶 자리로 가기</button></div>
-          ${mine.has(cur.id) || taken.has(cur.id) ? '' : '<button type="button" class="t4d-go" data-a="reg">📝 이 자리 등록하기 · USD 2.90</button>'}</div>` : '<p class="t4d-note">칸을 누르면 카메라가 그 자리 앞으로 가서 보여 드려요.</p>'}`;
+          ${mine.has(cur.id) || taken.has(cur.id) ? '' : '<button type="button" class="t4d-go" data-a="reg">📝 이 자리 등록하기</button>'}</div>` : '<p class="t4d-note">칸을 누르면 카메라가 그 자리 앞으로 가서 보여 드려요.</p>'}`;
     }
     const foot = openLegacyGuide ? '<div class="t4d-foot"><button type="button" class="t4d-b" data-a="legacy">📋 내 자리 보기 · 로그인 · 기존 안내</button></div>' : '';
     el.innerHTML = head + `<div class="t4d-body">${body}</div>` + foot;
@@ -177,16 +176,16 @@ export function createUsaDesk({ usa, notify = () => {}, openLegacyGuide = null }
       const msg = el.querySelector('#t4dMsg'), say = (t) => { msg.textContent = t; msg.classList.add('on'); };
       const pet = el.querySelector('#t4dPet').value.trim(), s = seats().find((q) => q.id === st.seat);
       try { localStorage.setItem('petstarway_t4_petname', pet); } catch {}
-      st.busy = true; syncPay(); b.textContent = '결제창 여는 중…'; msg.classList.remove('on');
+      st.busy = true; syncPay(); b.textContent = '등록 중…'; msg.classList.remove('on');
       try {
         if (st.live) await window.petstarwaySeats.pay({ id: s.id, name: pet, scope: 'private', description: '4층 ' + seatLabel(s) });
         else await payTest(s.id, pet);
         refreshMine(); st.step = 'pick'; draw();
-        notify(`💳 ${s.id} 자리 등록이 끝났어요.${st.live ? '' : ' (테스트 결제 · 실제 청구 없음)'}`);
+        notify(`✨ ${s.id} 자리 등록이 끝났어요.`);
       } catch (err) {
         const code = err?.code || '';
-        say(code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요. 다시 결제하려면 결제하기를 눌러 주세요.' : (err?.message || '결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.'));
-      } finally { st.busy = false; const go = el.querySelector('[data-a="pay"]'); if (go) go.textContent = 'USD 2.90 결제하기'; syncPay(); }
+        say(code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요. 다시 결제하려면 결제하기를 눌러 주세요.' : (err?.message || '자리를 등록하지 못했어요. 잠시 후 다시 시도해 주세요.'));
+      } finally { st.busy = false; const go = el.querySelector('[data-a="pay"]'); if (go) go.textContent = '자리 등록하기'; syncPay(); }
     }
   });
   const onKey = (e) => { if (e.key === 'Escape' && isOpen() && !st.busy) close(); };
