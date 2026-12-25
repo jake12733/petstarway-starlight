@@ -8861,7 +8861,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const gz0 = -40, gz1 = 36, st = 6, gx0 = -92, gx1 = RIVER.x1, y1 = -1.0;
     for (let i = 0; i < st; i++) { const t1 = (i + 1) / st, xa = gx0 + (gx1 - gx0) * i / st, xb = gx0 + (gx1 - gx0) * t1, top = y1 * t1, hh = 3 + top; put(bs, new T.BoxGeometry(Math.abs(xb - xa) + 0.02, hh, gz1 - gz0), (xa + xb) / 2, -3 + hh / 2, (gz0 + gz1) / 2); put(bd, new T.BoxGeometry(0.12, 0.06, gz1 - gz0), xa - 0.06, top + 0.01, (gz0 + gz1) / 2); }
     FLOORS.push({ k: 'rampX', x0: gx0, x1: gx1, z0: gz0, z1: gz1, y0: 0, y1, st, sc: 1, neg: true }); // (2026-12-15 점검) 내려가는 계단: neg = 땅(0)보다 낮아도 바닥으로 씀 (surfaceAt)
-    for (const [za, zb] of [[RIVER.z0 - 0.8, gz0], [gz1, RIVER.z1 + 0.8]]) { put(batch('bank', M.grass, { uvS: 4 }), new T.BoxGeometry(gx0 - gx1 + 0.3, 3, zb - za), (gx0 + gx1) / 2 + 0.15, -1.52, (za + zb) / 2); obs(gx1 - 0.5, gx0, za, zb); }
+    for (const [za, zb, pa, pb] of [[RIVER.z0 - 0.8, gz0, 0.3, 0], [gz1, RIVER.z1 + 0.8, 0, 0.3]]) { put(batch('bank', M.grass, { uvS: 4 }), new T.BoxGeometry(gx0 - gx1 + 0.3, 3, zb - za + pa + pb), (gx0 + gx1) / 2 + 0.15, -1.52, (za - pa + zb + pb) / 2); obs(gx1 - 0.5, gx0, za, zb); } /* (2026-12-26 점검) 둑 상자를 땅 밑으로 조금 더 넣음(동 0.3 · 강 끝 쪽 0.3): 둑(-0.02)과 땅(0) 경계 틈으로 흰 선이 보이던 것 */
     put(bd, new T.BoxGeometry(1.2, 2.0, RIVER.z1 - RIVER.z0 + 2), RIVER.x0 - 0.2, -1.6, (RIVER.z0 + RIVER.z1) / 2);
     pave(-92, -82, gz0 - 4, gz1 + 4); pave(-82, -G.half - G.ring, 0, 4); NOCURB.push([-93, -91, gz0 - 1, gz1 + 1]);
     const temple = (tx, tz, k, hk = 1) => { put(bs, new T.BoxGeometry(5 * k, 1.0, 5 * k), tx, 0.5, tz); put(bs, new T.BoxGeometry(3.6 * k, 3.2 * k, 3.6 * k), tx, 1.0 + 1.6 * k, tz); let y = 1.0 + 3.2 * k;
