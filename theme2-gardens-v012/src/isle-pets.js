@@ -114,6 +114,21 @@ function build(T, kind) {
   return merge(T, P);
 }
 
+// 2026-12-25 대표 "Tripo로 실사급 퀄리티로 만들어서 다시 올려": Tripo 실사 모델(assets/theme2/pets, 면 2만여 · 색 1024 · 요철 512 WebP, meshopt).
+// 섬에 가까이 가면 받아서 아래 코드 모형과 바꿈. 못 받으면 코드 모형 그대로. 앞 = +z (금붕어만 옆을 보고 있어 돌림)
+const REAL = ['dog', 'cat', 'rabbit', 'hamster', 'parrot', 'tortoise', 'hedgehog', 'goldfish', 'guineapig'];
+export const islePetUrl = (i) => new URL(`../assets/theme2/pets/isle-pet-${REAL[i % REAL.length]}-v1.glb`, import.meta.url).href;
+export function fitIslePet(T, root, i, { maxH = 3.2, maxR = 1.9 } = {}) {
+  const k = i % REAL.length, fish = k === 7, b = new T.Box3().setFromObject(root), c = b.getCenter(new T.Vector3());
+  root.position.set(-c.x, -b.min.y, -c.z);
+  const s = Math.min((fish ? 2.4 : maxH) / (b.max.y - b.min.y), maxR / (Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2));
+  const g = new T.Group(), inner = new T.Group(); inner.add(root); inner.scale.setScalar(s); g.add(inner); g.name = 'lh-isle-pet-real-' + i;
+  inner.rotation.y = [0, 0, 0, 0, 0, 0.55, 0, -0.45, 0][k]; // 거북이 · 금붕어는 옆모습이 보이게
+  if (fish) { inner.position.y = 0.95; const wa = new T.MeshStandardMaterial({ color: 0x8fd3ea, roughness: 0.15, metalness: 0, transparent: true, opacity: 0.85 }); const pool = new T.Mesh(new T.CylinderGeometry(0.9, 1.0, 0.3, 32), wa); pool.position.y = 0.15; const jet = new T.Mesh(new T.CylinderGeometry(0.08, 0.22, 0.85, 16), wa); jet.position.y = 0.7; g.add(pool, jet); } // 물보라 받침 위에 뜬 금붕어
+  g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  return g;
+}
+
 // 섬 순서 i(0..8)의 동물. 키 maxH · 반지름 maxR 안에 들게 크기를 맞추고 바닥을 y 0 에 둠
 export function createIslePet(T, i, { maxH = 3.2, maxR = 1.9 } = {}) {
   const geo = build(T, i % ISLE_PET_NAMES.length); geo.computeBoundingBox();
