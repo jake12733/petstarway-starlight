@@ -3,8 +3,8 @@
 // 오른쪽(모바일은 아래) 패널에서 벽 → 구역 → 칸 순서로 자리를 고름. 칸을 누르면 카메라가 그 칸 앞으로 날아감.
 // 결제는 테마3·4와 같은 길 (본섭 = 서버 주문 + 토스 상점 키 결제창 / 프리뷰 = 토스 테스트 결제창, 실제 청구 없음)
 // 자리 번호: IN-벽-열-단 (예: IN-N-07-3). 키 = W 서쪽 정원 · N 북쪽 정원 · E 동쪽 정원 · S 입구 꽃잎길 · I 모퉁이 정원 4곳 (2026-12-14 배치 바꿈, 번호 체계는 그대로)
-import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261224gh1';
-import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261223qa1'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
+import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261225fr1';
+import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261225fr1'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 
 // 테마8 자리 (IN-벽-열-단). theme4-desk.js 의 SEAT_RE 에 IN- 가 없어서(수정 금지) 공용 목록에서 빠지므로, 테마8 전용 키에도 따로 적어 둠
@@ -24,7 +24,7 @@ export function finishIndiaPay(notify = () => {}) {
   const msg = /^[A-Z0-9_]{2,40}$/.test(q.get('code') || '') ? q.get('code') : '', u = new URL(location.href); // 주소의 message 글은 보이지 않음(가짜 안내 막기, 가디언 권고)
   for (const k of ['t4pay', 'paymentKey', 'orderId', 'amount', 'paymentType', 'code', 'message']) u.searchParams.delete(k);
   history.replaceState(null, '', u.toString());
-  setTimeout(() => notify(ok ? `💳 ${p.seat} 자리 등록이 끝났어요. (테스트 결제 · 실제 청구 없음)` : r === 'success' ? '💳 결제 정보를 확인하지 못해 자리를 등록하지 않았어요.' : '💳 결제가 완료되지 않았어요' + (msg ? ' · ' + msg : '') + '.'), 2500);
+  setTimeout(() => notify(ok ? `✨ ${p.seat} 자리 등록이 끝났어요.` : r === 'success' ? '💳 결제 정보를 확인하지 못해 자리를 등록하지 않았어요.' : '💳 결제가 완료되지 않았어요' + (msg ? ' · ' + msg : '') + '.'), 2500);
   return ok ? p.seat : null;
 }
 
@@ -62,7 +62,7 @@ export function createIndiaDesk({ garden: china, notify = () => {}, openLegacyGu
   }
   const card = (cur) => (cur ? `<div class="t4d-card"><p>선택한 자리<br><b>${esc(seatLabel(cur))}</b><br><code>${cur.id}</code>${mine.has(cur.id) ? ' · ★ 내가 등록한 자리' : taken.has(cur.id) ? ' · 다른 분이 등록한 자리' : ' · 빈자리'}</p>
           <div class="t4d-row"><button type="button" class="t4d-b" data-a="look">👀 자리 보기</button><button type="button" class="t4d-b" data-a="go">🚶 자리로 가기</button></div>
-          ${mine.has(cur.id) || taken.has(cur.id) ? '' : '<button type="button" class="t4d-go" data-a="reg">📝 이 자리 등록하기 · USD 2.90</button>'}</div>` : '<p class="t4d-note">칸을 누르면 카메라가 그 자리 앞으로 가서 보여 드려요.</p>');
+          ${mine.has(cur.id) || taken.has(cur.id) ? '' : '<button type="button" class="t4d-go" data-a="reg">📝 이 자리 등록하기</button>'}</div>` : '<p class="t4d-note">칸을 누르면 카메라가 그 자리 앞으로 가서 보여 드려요.</p>');
   function draw() {
     const all = seats(), cur = all.find((s) => s.id === st.seat);
     china.paintSeats?.(taken, mine); // 추모관 칸: 내 자리 푸른빛 · 판매됨 금빛
@@ -71,14 +71,13 @@ export function createIndiaDesk({ garden: china, notify = () => {}, openLegacyGu
     if (st.step === 'pay' && cur && !st.busy && taken.has(cur.id) && !mine.has(cur.id)) { st.step = 'pick'; notify('이미 다른 분이 먼저 등록한 자리예요. 다른 자리를 골라 주세요.'); } // 결제 화면을 연 뒤 판매됨으로 확인되면 되돌림 (bh20261215-0232)
     if (st.step === 'pay' && cur) {
       const pet = (() => { try { return localStorage.getItem('petstarway_t4_petname') || ''; } catch { return ''; } })();
-      body = `<div class="t4d-sec"><p class="t4d-l">자리 등록 · 결제</p><div class="t4d-card"><p>${esc(seatLabel(cur))}<br><code>${cur.id}</code></p>
-        <div class="t4d-sum"><span>추모 자리 1개월 이용권</span><b>USD 2.90</b></div>
+      body = `<div class="t4d-sec"><p class="t4d-l">자리 등록</p><div class="t4d-card"><p>${esc(seatLabel(cur))}<br><code>${cur.id}</code></p>
         <label class="t4d-l" for="t8dPet" style="display:block;margin-top:10px">자리에 새길 아이 이름</label>
         <input id="t8dPet" class="t4d-in" maxlength="20" placeholder="예: 콩이" value="${esc(pet)}">
-        <label class="t4d-chk"><input type="checkbox" id="t8dAgree"> USD 2.90 1개월 단건 이용권이며 자동결제 없이 직접 재결제하는 것에 동의해요.</label>
-        <button type="button" class="t4d-go" data-a="pay" disabled>USD 2.90 결제하기</button>
+        <input type="checkbox" id="t8dAgree" checked hidden>
+        <button type="button" class="t4d-go" data-a="pay" disabled>자리 등록하기</button>
         <div class="t4d-msg" id="t8dMsg"></div>
-        <p class="t4d-note">결제하기를 누르면 토스페이먼츠 결제창이 열려요.${st.live ? '' : ' 지금은 미리보기라 테스트 결제창이며 실제로 청구되지 않아요.'}</p></div></div>
+        <p class="t4d-note">등록하기를 누르면 바로 자리가 등록돼요.</p></div></div>
         <div class="t4d-row"><button type="button" class="t4d-b" data-a="back">← 자리 다시 고르기</button></div>`;
     } else if (st.area === 'hall') {
       body = hallAreaRow(st, '타지마할 실내 봉안당', all.filter((s) => s.wall !== 'M').length, MEMORIAL_HALLS.IN, 'IN') + hallPickHtml(st, 'IN', MEMORIAL_HALLS.IN, mine, taken) + card(cur);
@@ -122,16 +121,16 @@ export function createIndiaDesk({ garden: china, notify = () => {}, openLegacyGu
       const msg = el.querySelector('#t8dMsg'), say = (t) => { msg.textContent = t; msg.classList.add('on'); };
       const pet = el.querySelector('#t8dPet').value.trim(), s = seats().find((q) => q.id === st.seat);
       try { localStorage.setItem('petstarway_t4_petname', pet); } catch {}
-      st.busy = true; syncPay(); b.textContent = '결제창 여는 중…'; msg.classList.remove('on');
+      st.busy = true; syncPay(); b.textContent = '등록 중…'; msg.classList.remove('on');
       try {
         if (st.live) await window.petstarwaySeats.pay({ id: s.id, name: pet, scope: 'private', description: '테마8 ' + seatLabel(s) });
         else { await payTest(s.id, pet); addIndiaSeat({ seat: s.id, name: pet, at: Date.now(), test: true }); }
         refreshMine(); st.step = 'pick'; draw();
-        notify(`💳 ${s.id} 자리 등록이 끝났어요.${st.live ? '' : ' (테스트 결제 · 실제 청구 없음)'}`);
+        notify(`✨ ${s.id} 자리 등록이 끝났어요.`);
       } catch (err) {
         const code = err?.code || '';
-        say(code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요. 다시 결제하려면 결제하기를 눌러 주세요.' : (err?.message || '결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.'));
-      } finally { st.busy = false; const go = el.querySelector('[data-a="pay"]'); if (go) go.textContent = 'USD 2.90 결제하기'; syncPay(); }
+        say(code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요. 다시 결제하려면 결제하기를 눌러 주세요.' : (err?.message || '자리를 등록하지 못했어요. 잠시 후 다시 시도해 주세요.'));
+      } finally { st.busy = false; const go = el.querySelector('[data-a="pay"]'); if (go) go.textContent = '자리 등록하기'; syncPay(); }
     }
   });
   const onKey = (e) => { if (e.key === 'Escape' && isOpen() && !st.busy) close(); }; // (2026-12-15) destroy() 에서 해제하려고 이름 붙임

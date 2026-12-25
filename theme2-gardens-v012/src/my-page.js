@@ -53,7 +53,7 @@ export function mountMyPage({login,register,visit,editPhoto,readLetters,toys,pau
     const group=node('div',undefined,'mp-group');row(group,'▧','사진·편지 관리',()=>open('manage'));row(group,'◇','내 장난감',()=>open('toys'));row(group,'▣','이용권·결제 내역',()=>open('payments'));body.append(group);
     const info=node('div',undefined,'mp-group');for(const [key,symbol,name]of [['notices','bell','공지사항'],['guide','ⓘ','이용 안내'],['contact','chat','문의하기'],['settings','⚙','계정 설정']])row(info,symbol,name,()=>open(key));body.append(info);
     if(verified)action(body,'⇥ 로그아웃',async()=>{close();await logout();},'mp-row');else action(body,'로그인',()=>{close();login();},'mp-row');
-    const legal=node('div',undefined,'mp-bottom');const terms=node('a','이용약관','mp-action');terms.href='./terms/index.html';terms.target='_blank';terms.rel='noopener noreferrer';legal.append(terms);const privacy=node('a','\uAC1C\uC778\uC815\uBCF4\uCC98\uB9AC\uBC29\uCE68','mp-action');privacy.href='./privacy/index.html';privacy.target='_blank';privacy.rel='noopener noreferrer';legal.append(privacy);const refund=node('a','환불정책','mp-action');refund.href='./refund/index.html';refund.target='_blank';refund.rel='noopener noreferrer';legal.append(refund);body.append(legal);appendBusinessInfo(body);
+    const legal=node('div',undefined,'mp-bottom');const terms=node('a','이용약관','mp-action');terms.href='./terms/index.html';terms.target='_blank';terms.rel='noopener noreferrer';legal.append(terms);const privacy=node('a','\uAC1C\uC778\uC815\uBCF4\uCC98\uB9AC\uBC29\uCE68','mp-action');privacy.href='./privacy/index.html';privacy.target='_blank';privacy.rel='noopener noreferrer';legal.append(privacy);body.append(legal);appendBusinessInfo(body);
    }else if(next==='children'||next==='manage'){await children(body,next==='manage'?'manage':'visit');}
    else if(next==='toys'){
     let data;try{data=await api('/api/shop/mine');}catch(e){if([404,405,503].includes(e.status)){message('장난감 보관함 연결을 준비하고 있어요. 기존 제작물은 해당 검수 환경에 보존돼 있어요.');return;}throw e;}
@@ -61,13 +61,13 @@ export function mountMyPage({login,register,visit,editPhoto,readLetters,toys,pau
     for(const toy of data.toys||[]){const box=node('div',undefined,'mp-item');box.append(node('strong',toy.name),node('small',toy.placement?.status==='PLACED'?'배치됨 · '+toy.placement.seatId:'보관 중'));body.append(box);}
     action(body,'보관·배치·제작 내역 관리',()=>{close();toys();});
    }else if(next==='payments'){
-    body.append(node('p','추모 자리는 USD 2.90에 1개월 단건 이용권이며 자동결제 없이 직접 재결제합니다.'));
+    
     const seats=await client.mine();let seatCap=null;try{seatCap=await api('/api/seat-payments/capabilities');}catch{}if(mark!==epoch)return;
-    for(const item of seats){if(item.serviceTerms?.version!=='single-seat-month-toy-364-v1')continue;const box=node('div',undefined,'mp-item');box.append(node('strong',item.name),node('p','이용 종료: '+new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',dateStyle:'short',timeStyle:'short'}).format(new Date(item.accessEndsAt))+' (KST)'));const renew=action(box,'1개월 직접 재결제 · USD 2.90',()=>startSeatRenewal(client,item));renew.disabled=seatCap?.enabled!==true;body.append(box);}
+    for(const item of seats){if(item.serviceTerms?.version!=='single-seat-month-toy-364-v1')continue;const box=node('div',undefined,'mp-item');box.append(node('strong',item.name),node('p','이용 종료: '+new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',dateStyle:'short',timeStyle:'short'}).format(new Date(item.accessEndsAt))+' (KST)'));const renew=action(box,'이용기간 1개월 연장',()=>startSeatRenewal(client,item));renew.disabled=seatCap?.enabled!==true;body.append(box);}
     renderToyProductCopy(body);
     try{const cap=await api('/api/shop/payments/capabilities');if(mark!==epoch)return;body.append(node('p',toyCheckoutStatus(cap)));}catch{if(mark!==epoch)return;body.append(node('p',toyCheckoutStatus(null)));} // (2026-12-22) 본섭 API 에 이 경로가 아직 없어(404·CORS) 빨간 '확인하지 못했어요' 대신 '현재 장난감 결제를 이용할 수 없어요.' (126단계 점검 ⑤)
     body.append(node('p','결제 내역 목록 조회는 연결 준비 중입니다. 기존 주문 기록이 삭제된 것은 아닙니다.','mp-empty'));
-    const policy=node('a','환불·해지 및 제작 정책');policy.href='./refund/index.html';policy.target='_blank';policy.rel='noopener noreferrer';body.append(policy);
+    
     try{const period=await readLaunchAccess(client);if(mark===epoch)body.append(node('p',launchPeriodText(period)));}catch{if(mark===epoch)body.append(node('p','출시 일정 확인 중'));}
    }
    else if(next==='settings'){

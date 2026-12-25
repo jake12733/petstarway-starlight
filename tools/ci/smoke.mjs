@@ -26,7 +26,6 @@ const PAGES = [
   ['lh-pay', 'lh-pay.html', false],
   ['privacy', 'privacy/index.html', false],
   ['terms', 'terms/index.html', false],
-  ['refund', 'refund/index.html', false],
 ];
 const IGNORE_CONSOLE = [/WebGL/i, /GPU stall/i, /favicon/i, /__localdb/i, /Failed to load resource/i, /THREE\.WebGLRenderer/i];
 const IGNORE_404 = [/favicon\.ico$/, /\/__localdb/];

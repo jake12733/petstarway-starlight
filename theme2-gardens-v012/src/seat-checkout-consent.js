@@ -25,7 +25,7 @@ export function confirmSeatCheckout({renew=false,endsAt=NaN,now=Date.now(),doc=g
  for(const[k,v]of[['상품',renew?'추모 자리 1개월 연장':'추모 자리 1개월 이용권'],['결제 금액','USD 2.90 (부가세 포함)'],['이용기간',period],['결제 방식','1회 결제 · 자동결제·자동갱신 없음']])dl.append(el('dt',k),typeof v==='string'?el('dd',v):v);
  for(const t of['이용기간이 끝나도 자동으로 결제되지 않습니다. 계속 이용하려면 직접 다시 결제합니다.','결제 후 7일 이내에는 청약철회를 신청할 수 있습니다. 이용 중 해지하면 신청일을 포함한 남은 기간을 일할 계산해 환불하며 수수료는 빼지 않습니다. 자세한 기준은 환불정책을 따릅니다.',...(renew?[]:['새 자리에 등록한 사진·이름·나이는 공개되며, 기존 비공개 기록은 그대로 보존됩니다.'])])notes.append(el('li',t));
  nav.setAttribute('aria-label',tr('정책'));
- for(const[name,text]of[['terms','이용약관'],['refund','환불정책'],['privacy','개인정보처리방침']]){const a=el('a',text);a.href=new URL('../'+name+'/'+(lang==='ko'?'':'en/')+'index.html',import.meta.url).href;a.target='_blank';a.rel='noopener noreferrer';nav.append(a);}
+ for(const[name,text]of[['terms','이용약관'],['privacy','개인정보처리방침']]){const a=el('a',text);a.href=new URL('../'+name+'/'+(lang==='ko'?'':'en/')+'index.html',import.meta.url).href;a.target='_blank';a.rel='noopener noreferrer';nav.append(a);}
  box.type='checkbox';label.append(box,el('span','주문 내용을 확인했으며, 만 19세 이상으로서 이용약관과 환불정책에 동의합니다.'));
  mail.href='mailto:'+businessInfo.email;mail.textContent=businessInfo.email;seller.append(el('span','판매자'),': ',el('span',businessInfo.name),' · ',el('span','문의'),' ',mail);
  cancel.type=pay.type='button';pay.disabled=true;box.onchange=()=>{pay.disabled=!box.checked;};actions.append(cancel,pay);
