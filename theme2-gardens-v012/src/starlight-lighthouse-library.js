@@ -28,6 +28,7 @@ import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
 import { createIslePet, islePetUrl, fitIslePet } from './isle-pets.js?v=20261225ip3'; // (2026-12-25) 등대섬 9곳 안뜰: 꽃나무 대신 섬마다 다른 반려동물 모형
 import { createLighthouseExperiences, LH_EXP_MAP, lhExpBlocked } from './lighthouse-exp.js?v=20261225nb1'; // (2026-12-22) 등대 섬 체험: 바람 전화 · 모래에 이름 쓰기 (U8A1, 등대 점등은 12-25 없앰)
+import { createShoreExperiences, SHORE_EXP_MAP, shoreExpBlocked } from './shore-exp.js?v=20261226sh1'; // (2026-12-26) 바닷가 체험 아홉 가지: 조개 줍기 · 풍경 · 소라 · 물웅덩이 · 망원경 · 물수제비 · 연 · 그네 · 노을 고래
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
 // 자리 등록 항목만 보이게 (2026-12-13 태현님 요청, 1층 ~ 테마7 공통). 화면이 닫히면 그대로 돌아옴.
@@ -533,7 +534,7 @@ if (uHoleOn > 0.5) {
   let ind = null, inOn = false; // 테마8 인도 명소 정원 (엘리베이터 테마8, 2026-12-13)
   let japan = null, japanOn = false; // 테마6 일본 명소 성곽 (엘리베이터 6F, 2026-12-11)
   let GH = null; // 등대 섬 별빛 추모관 7곳 (build 때 만듦)
-  let LX = null, lxT0 = null; // 등대 섬 체험 3곳 (lighthouse-exp.js, 입장 4초 뒤 만듦)
+  let LX = null, lxT0 = null, SHX = null; // 등대 섬 체험 3곳 (lighthouse-exp.js, 입장 4초 뒤 만듦)
   const lhLang = () => { try { return Math.max(0, ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'].indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko')); } catch (e) { return 0; } };
   function lxDone() { // 체험 하나를 마치면 가장 가까운 추모관 문 안내 (번호는 보여 주지 않음)
     let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.LH) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
@@ -719,6 +720,7 @@ if (uHoleOn > 0.5) {
       if (Math.abs(lx) < 2.35 && Math.abs(lz) < 0.75) return true;
     }
     if (!forCam && lhExpBlocked(x, z)) return true; // 체험: 바람 전화 부스
+    if (!forCam && shoreExpBlocked(x, z)) return true; // 바닷가 체험: 풍경대 · 돌더미 · 그네 나무 · 망원경 · 연 말뚝
     return false;
   }
   function tryMove(nx, nz) {
@@ -846,7 +848,7 @@ if (uHoleOn > 0.5) {
         { id: 'ferris', label: '대관람차', x: FERRIS_C.x, z: FERRIS_C.z },
         ...ISLES.map((I) => ({ id: 'isle' + I.num, label: isleName(I.num), x: I.x, z: I.z })), // 등대섬 9곳 (lhx.js)
       ];
-      createThemeMinimap({ bounds: { x0: -LHX.ring - LHX.isle - 6, x1: LHX.ring + LHX.isle + 6, z0: -LHX.ring - LHX.isle - 6, z1: LHX.ring + LHX.isle + 6 }, title: '등대 별빛 서고', halls: MEMORIAL_HALLS.LH, spots, extras: LH_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[lhLang()] || e.label[1], x: e.x, z: e.z, ry: e.ry })), aerial: { T, renderer, scene: () => scene, hide: () => [beamPivot, pawSky?.root].filter(Boolean) }, isOn: () => active && !inside && !ride && !GH?.inHall && !GH?.deskOpen && !pick2.open, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }), onGo: (it) => {
+      createThemeMinimap({ bounds: { x0: -LHX.ring - LHX.isle - 6, x1: LHX.ring + LHX.isle + 6, z0: -LHX.ring - LHX.isle - 6, z1: LHX.ring + LHX.isle + 6 }, title: '등대 별빛 서고', halls: MEMORIAL_HALLS.LH, spots, extras: [...LH_EXP_MAP, ...SHORE_EXP_MAP].map((e) => ({ icon: e.icon, label: e.label[lhLang()] || e.label[1], x: e.x, z: e.z, ry: e.ry })), aerial: { T, renderer, scene: () => scene, hide: () => [beamPivot, pawSky?.root].filter(Boolean) }, isOn: () => active && !inside && !ride && !GH?.inHall && !GH?.deskOpen && !pick2.open, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }), onGo: (it) => {
         if (it.type === 'hall') { const [bx, bz, ry] = it.door; for (const d of [4.5, 6, 3.5]) { const x = bx + Math.sin(ry) * d, z = bz + Math.cos(ry) * d; if (free(x, z) || d === 3.5) { go(x, z, ry); break; } } notify(`🏮 ${it.ko} 기억의 정원이에요. 등불을 누르면 아이 자리를 볼 수 있어요.`); return; }
         if (it.id === 'gate') { go(SPAWN.x, SPAWN.z, 0); return; }
         { const I = ISLES.find((i) => 'isle' + i.num === it.id); if (I) { const [fx, fz] = isleFront(I); go(fx, fz, I.a + Math.PI); return; } }
@@ -1544,6 +1546,16 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
       if (xh && xh.distance < 14) {
         const d = (o) => (o ? o.distance : Infinity), oc = modelRoot ? raycaster.intersectObject(modelRoot, true)[0] : null;
         if (xh.distance < Math.min(d(oc) + 0.35, d(raycaster.intersectObjects(buildingHits, false)[0]), d(raycaster.intersectObjects(boardFaces, false)[0]), d(raycaster.intersectObject(frames, false)[0]))) { clearSelection(); LX.pickables.find((p) => p.mesh === xh.object)?.onPick(xh); return; }
+      }
+    }
+    if (SHX?.pickables.length) { // 바닷가 체험 아홉 가지 (shore-exp.js), 가림 검사는 위 섬 체험과 같음
+      const rx = cv.getBoundingClientRect();
+      ndc.set(((cx - rx.left) / rx.width) * 2 - 1, -((cy - rx.top) / rx.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const xh = raycaster.intersectObjects(SHX.pickables.map((p) => p.mesh), false)[0];
+      if (xh && xh.distance < 14) {
+        const d = (o) => (o ? o.distance : Infinity), oc = modelRoot ? raycaster.intersectObject(modelRoot, true)[0] : null;
+        if (xh.distance < Math.min(d(oc) + 0.35, d(raycaster.intersectObjects(buildingHits, false)[0]), d(raycaster.intersectObjects(boardFaces, false)[0]), d(raycaster.intersectObject(frames, false)[0]))) { clearSelection(); SHX.pickables.find((p) => p.mesh === xh.object)?.onPick(xh); return; }
       }
     }
     if (skyBoardHits.length) {
@@ -3220,6 +3232,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     if (GH && !inside && !ride) { const tp = GH.update(player.x, player.z, dt, t); void tp; } // 문을 지나면 들어가고 나옴 (jump 로 순간이동)
     GH?.camera(camera, dt);
     if (pick2.open) pickerCamera(dt);
+    if (SHX && !ride && !pick2.open && !GH?.inHall && !inside) SHX.camera(camera); // 망원경 · 그네에 앉았을 때만 카메라를 잠시 빌림
     if (ride && ferris && ridePath) {
       const u = (((performance.now() - ride.t0) / 1000 / RIDE_TIME) % 1 + 1) % 1; // 계속 돌며 탑승 유지
       const fi = u * ridePath.n, i0 = Math.floor(fi), i1 = Math.min(ridePath.n, i0 + 1), w = fi - i0;
@@ -3283,6 +3296,8 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     beamPivot.rotation.y = t * 0.45;
 pawSky?.update(t, camera, active && modelReady && !GH?.inHall);
     if (!LX && !GH?.inHall && t - (lxT0 ??= t) > 4) { try { LX = createLighthouseExperiences({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z, 1), notify, langIdx: lhLang, refreshShadow: () => { renderer.shadowMap.needsUpdate = true; }, onDone: lxDone }); } catch (e) { console.warn('[theme2] exp', e); LX = { lit: 0, update() {}, pickables: [], dispose() {} }; } }
+    if (!SHX && LX && !GH?.inHall && t - lxT0 > 5) { try { const rcB = new T.Raycaster(), dnB = new T.Vector3(0, -1, 0); SHX = createShoreExperiences({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z, 1), beachAt: (x, z) => { rcB.set(new T.Vector3(x, 20, z), dnB); const h = modelRoot ? rcB.intersectObject(modelRoot, true)[0] : null; return h ? Math.max(-2.7, h.point.y) : -2.7; }, notify, langIdx: lhLang, player: () => player, cam: () => camera, seaY: -2.7, onDone: lxDone }); } catch (e) { console.warn('[theme2] shore', e); SHX = { pickables: [], update() {}, camera() { return false; } }; } }
+    if (SHX && !GH?.inHall && !inside) SHX.update(t, dt);
     if (LX && !GH?.inHall && !inside) { LX.update(t, dt); beamPivot.children[0].material.opacity = 0.08 * (1 - LX.lit); } // 점등 중에는 기존 흰 회전 불빛을 줄여 금빛 불빛과 안 겹치게
     lanternMat.opacity = 0.88 + Math.sin(t * 2.1) * 0.06;
     sunHalo.material.opacity = 0.5 + Math.sin(t * 0.7) * 0.06;
