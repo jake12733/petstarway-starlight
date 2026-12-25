@@ -9307,8 +9307,8 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     { const P = GH.pond, wg = new T.RingGeometry(GH.isl - 0.3, P + 0.1, 120, 2); wg.rotateX(-Math.PI / 2); const w = new T.Mesh(wg, M.water); w.position.y = -0.32; w.name = 't7-gh-pond'; G.add(w);
       const bg = new T.CircleGeometry(P + 0.2, 64); bg.rotateX(-Math.PI / 2); const b = new T.Mesh(bg, M.basin); b.position.y = -1.3; G.add(b);
       const rim = new T.Mesh(new T.CylinderGeometry(P + 0.1, P + 0.1, 1.36, 120, 1, true), M.ghRim); rim.position.y = -0.62; G.add(rim);
-      const tg = new T.RingGeometry(P, P + 0.9, 120, 1); tg.rotateX(-Math.PI / 2); const tm = new T.Mesh(tg, M.granite); tm.position.y = 0.04; tm.receiveShadow = true; G.add(tm);
-      const isl = new T.Mesh(new T.CylinderGeometry(GH.isl, GH.isl + 0.5, 1.4, 64), M.granite); isl.position.y = -0.66; isl.receiveShadow = true; G.add(isl); }
+      const tg = new T.RingGeometry(P, P + 0.9, 120, 1); tg.rotateX(-Math.PI / 2); const tm = new T.Mesh(tg, M.granite); tm.position.y = 0.02; tm.receiveShadow = true; G.add(tm); // (2026-12-25 겹침) 다리 데크(0.04)와 같은 높이라 데크 끝이 테 위에서 깜빡였음 → 테를 2cm 낮춤
+      const isl = new T.Mesh(new T.CylinderGeometry(GH.isl, GH.isl + 0.5, 1.4, 64), M.granite); isl.position.y = -0.68; isl.receiveShadow = true; G.add(isl); }
     // 연꽃 잎 · 꽃 (다리 둘레는 비움)
     { let sd = 913; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647, BR = ghBridge(), inBr = (x, z) => BR.some((b) => x > b[0] - 1.2 && x < b[1] + 1.2 && z > b[2] - 1.2 && z < b[3] + 1.2);
       const pads = [], fls = [], fg = [];
@@ -9386,9 +9386,10 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     GH.rings.forEach((r, i) => { for (let k = 0; k < r.n; k++) {
       const [vx, vz] = ghVertex(i, k), l = Math.hypot(vx, vz), ox = vx / l, oz = vz / l, t = [-oz, ox], S = GH.node;
       floorB.box([vx, 0, vz], t, 2 * S + 0.8, 2 * S + 0.8, 0.095, -0.06);
-      for (const a of [-1, 1]) for (const b of [-1, 1]) steelB.box([vx + ox * a * S - oz * b * S, 0, vz + oz * a * S + ox * b * S], t, 0.2, 0.2, 3.85, 0);
-      domes.push({ x: vx, y: 3.85, z: vz, R: S * 1.45, ry: Math.atan2(-oz, ox) });
-      lamps.push([vx, 3.2, vz]); glw.push(vx, 3.15, vz);
+      for (const a of [-1, 1]) for (const b of [-1, 1]) steelB.box([vx + ox * a * S - oz * b * S, 0, vz + oz * a * S + ox * b * S], t, 0.2, 0.2, 4.95, 0);
+      // (2026-12-25 겹침) 돔을 회랑 유리 지붕 꼭대기(4.75m)보다 높게: 예전엔 3.85m 라 회랑 유리 지붕이 돔 유리를 뚫고 들어가 두 유리가 겹쳐 보였음
+      domes.push({ x: vx, y: 4.95, z: vz, R: S * 1.45, ry: Math.atan2(-oz, ox) });
+      lamps.push([vx, 4.2, vz]); glw.push(vx, 4.15, vz);
     } });
     // 쉼터 유리 정자 6곳 + 연못 가운데 유리 정자 (자리 없음) + 정자 모서리 화분
     const pav = (x, z, hf, ey) => { floorB.box([x, 0, z], [1, 0], 2 * hf + 1.6, 2 * hf + 1.6, 0.115, -0.06); for (const a of [-1, 1]) for (const b of [-1, 1]) steelB.box([x + a * hf, 0, z + b * hf], [1, 0], 0.2, 0.2, ey, 0); domes.push({ x, y: ey, z, R: hf * 1.6, ry: Math.PI / 4 }); lamps.push([x, ey - 0.6, z]); glw.push(x, ey - 0.65, z); };
