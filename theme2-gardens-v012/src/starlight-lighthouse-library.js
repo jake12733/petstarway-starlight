@@ -27,8 +27,8 @@ import { openIntlCheckout } from './intl-checkout.js?v=20261225fr1';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
 import { createIslePet, islePetUrl, fitIslePet } from './isle-pets.js?v=20261225ip3'; // (2026-12-25) 등대섬 9곳 안뜰: 꽃나무 대신 섬마다 다른 반려동물 모형
-import { createLighthouseExperiences, LH_EXP_MAP, lhExpBlocked } from './lighthouse-exp.js?v=20261225nb1'; // (2026-12-22) 등대 섬 체험: 바람 전화 · 모래에 이름 쓰기 (U8A1, 등대 점등은 12-25 없앰)
-import { createShoreExperiences, SHORE_EXP_MAP, shoreExpBlocked } from './shore-exp.js?v=20261226sh1'; // (2026-12-26) 바닷가 체험 아홉 가지: 조개 줍기 · 풍경 · 소라 · 물웅덩이 · 망원경 · 물수제비 · 연 · 그네 · 노을 고래
+import { createLighthouseExperiences, LH_EXP_MAP, lhExpBlocked } from './lighthouse-exp.js?v=20261226ck1'; // (2026-12-22) 등대 섬 체험: 바람 전화 · 모래에 이름 쓰기 (U8A1, 등대 점등은 12-25 없앰)
+import { createShoreExperiences, SHORE_EXP_MAP, shoreExpBlocked } from './shore-exp.js?v=20261226ck1'; // (2026-12-26) 바닷가 체험 아홉 가지: 조개 줍기 · 풍경 · 소라 · 물웅덩이 · 망원경 · 물수제비 · 연 · 그네 · 노을 고래
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
 // 자리 등록 항목만 보이게 (2026-12-13 태현님 요청, 1층 ~ 테마7 공통). 화면이 닫히면 그대로 돌아옴.
