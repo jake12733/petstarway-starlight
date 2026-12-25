@@ -18,6 +18,7 @@ import { createCowHerd } from './india-cows.js?v=20261222q1'; // (2026-12-21) �
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // (2026-12-21) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험 지점
 import { createPrayerSpace } from './india-puja.js?v=20261222mf1'; // 기도 공간 만다파 (종 · 디야 108 · 정각 아르티)
 import { createIndiaLandmarkExperiences, IN_LM_MAP, indiaLandmarkBlocks } from './india-landmarks-exp.js?v=20261222il3'; // (2026-12-22) 명소 체험: 인디아 게이트 연(패탕) 날리기 · 찬드 바오리 계단 우물 디야 · 황금 사원 옆 새 물그릇 나무 · 마하보디 옆 조용한 1분 벤치 (719S)
+import { createIndiaYardExperiences, IN_YARD_MAP, inYardBlocks } from './india-yard-exp.js?v=20261226iy1'; // (2026-12-26) 명소 정원 체험 아홉 가지: 차르파이 차이 · 오토릭샤 한 바퀴 · 공작 · 캐롬 · 카트푸틀리 인형극 · 물레 흙잔 · 크리켓 · 타블라 · 연꽃 물길
 import { placeProps } from './real-props.js?v=20261225pf1'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
 
 export const INDIA = {
@@ -416,6 +417,7 @@ export function createIndiaGarden({ T, renderer, canvas: cv, notify = () => {}, 
   const jpUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme6/${f}?v=2`;
   const pickables = [];
   let MH = null; // 별빛 추모관 (memorial-halls.js)
+  let IYX = null, iyHid = false; // (2026-12-26) 명소 정원 체험 아홉 가지 (india-yard-exp.js) · 차르파이에 앉거나 오토릭샤를 탔을 때 내 캐릭터 숨김
   let MINI = null; // 미니맵
   const EXPX = { cows: null, puja: null, lm: null, PUJA: { x: -69, z: 16.5, ry: -Math.PI / 2 }, COWS: { x: 0, z: -20, r: 30 } }; // (2026-12-21) 체험 지점: 가까이 오면 만듦 · (2026-12-22) 기도 공간은 황금 사원 연못 · 마하보디 곁에서 바라나시 가트로 옮김(대표 '예배 공간' · 719S 문화 점검)
   const EXP8 = { gpool: null, bodhi: null }, REAL8 = {}; // (2026-12-14) 황금 사원 연못 · 마하보디 큰 나무 체험
@@ -7793,7 +7795,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // (2026-12-21 대표 지시) 추모 칸 1만 개 넘게: 마이소르 궁전 · 하와 마할 · 아그라 성 · 암베르 성 입구에 금빛 문 → 고급 실내 홀 4곳 (타지마할 실내 570석은 그대로)
     try { expxBuild(); } catch (e) { console.warn('[theme8] exp', e); }
     try { MH = createMemorialField({ T, scene, prefix: 'IN', halls: MEMORIAL_HALLS.IN, palette: 'india', obs, notify, langIdx }); LAY.hallSeats = MH.count; } catch (e) { console.warn('[theme8] halls', e); MH = null; }
-    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '인도 명소 정원', halls: MEMORIAL_HALLS.IN, spots: INDIA_SPOTS.filter((q) => q.x != null && !q.fort).concat([{ id: 'lakepalace', label: INDIA_SPOTS.find((q) => q.id === 'lakepalace').label, x: LP.mapGate.x + 1.6, z: LP.mapGate.z }]), extras: [{ icon: '🐄', label: '차르바그 소 무리', x: EXPX.COWS.x, z: EXPX.COWS.z }, { icon: '🪔', label: '기도 공간', x: EXPX.PUJA.x, z: EXPX.PUJA.z, ry: EXPX.PUJA.ry }, ...IN_LM_MAP.map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[1], x: e.x, z: e.z, ry: e.ry }))], aerial: { T, renderer, scene: () => scene }, onGo: miniGo }); DOM_ADDED.push(MINI.el);
+    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '인도 명소 정원', halls: MEMORIAL_HALLS.IN, spots: INDIA_SPOTS.filter((q) => q.x != null && !q.fort).concat([{ id: 'lakepalace', label: INDIA_SPOTS.find((q) => q.id === 'lakepalace').label, x: LP.mapGate.x + 1.6, z: LP.mapGate.z }]), extras: [{ icon: '🐄', label: '차르바그 소 무리', x: EXPX.COWS.x, z: EXPX.COWS.z }, { icon: '🪔', label: '기도 공간', x: EXPX.PUJA.x, z: EXPX.PUJA.z, ry: EXPX.PUJA.ry }, ...IN_LM_MAP.map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[1], x: e.x, z: e.z, ry: e.ry })), ...IN_YARD_MAP.map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[1], x: e.x, z: e.z, ry: e.ry }))], aerial: { T, renderer, scene: () => scene }, onGo: miniGo }); DOM_ADDED.push(MINI.el);
       TICKS.push(() => { if (!MINI) return; const on = !MH?.inHall && !ov && !roomIn && !LPG.on; MINI.show(on); if (on) MINI.update(player.x, player.z, input.yaw); }); } catch (e) { console.warn('[theme8] minimap', e); MINI = null; }
     gridBuild();
     for (const sp of INDIA_SPOTS) if (sp.fort === 'in') { const [x, z] = fWorld(0, 7.6); const [lx, lz] = fWorld(0, ALTAR.z); sp.x = x; sp.z = z; sp.look = [lx, lz]; }
@@ -11631,6 +11633,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
       if (playerTag) playerTag.visible = false;
     }
+    { const iv = !!(IYX && !ov && !MH?.inHall && !roomIn && !keepFl && !SGT.ride && !LPG.on && IYX.camera(camera)); if (iv !== iyHid) { iyHid = iv; if (visitor?.g) visitor.g.visible = !iv; } if (iv) { if (visitor?.g) visitor.g.visible = false; if (playerTag) playerTag.visible = false; } } // (2026-12-26) 차르파이에 앉거나 오토릭샤를 탔을 때 시점 · 내 캐릭터 숨김
     if (ov) { // 안내데스크 지도 보기: 화면 카메라만 목표 위치로 부드럽게 이동
       ovT = Math.min(1, ovT + dt * 1.25); const k = 1 - Math.pow(1 - ovT, 3);
       const pk = ov.mode === 'all' && camera.aspect < 1.2 ? Math.min(2.0, 1.2 / camera.aspect) : 1; ovDir.copy(ov.p).sub(ov.l).multiplyScalar(pk).add(ov.l);
@@ -12145,6 +12148,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     const P = EXPX.PUJA, c = Math.cos(P.ry), sn = Math.sin(P.ry);
     for (const gx of [-2.85, -0.95, 0.95, 2.85]) for (const gz of [-2.85, -0.95, 0.95, 2.85]) { if (Math.abs(gx) < 2 && Math.abs(gz) < 2) continue; if (gz > 2 && Math.abs(gx) < 2) continue; const wx = P.x + gx * c + gz * sn, wz = P.z - gx * sn + gz * c; circ(wx, wz, 0.32, 6); } // 정자 기둥 (입구 +z 쪽 가운데 2개는 비움)
     for (const [x, z, r] of indiaLandmarkBlocks()) circ(x, z, r, 3); // (2026-12-22) 명소 체험 충돌: 연 가게 · 디야 받침
+    for (const [x, z, r] of inYardBlocks()) circ(x, z, r, 3); // (2026-12-26) 정원 체험 충돌: 차르파이 · 오토릭샤 · 공작 · 캐롬 판 · 인형극 무대 · 물레 · 크리켓 기둥 · 타블라
     const glb = /[?&]glb8=0\b/.test(location.search) ? null : load8, wb = (x, z) => blocked(x, z, 0), sf = (x, z) => surfaceAt(x, z);
     let lmT0 = null;
     TICKS.push((t, dt) => {
@@ -12154,7 +12158,8 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
       if (!EXPX.puja && near(P.x, P.z, 80)) { const b0 = new Set(scene.children); EXPX.puja = createPrayerSpace({ T, parent: scene, blocked: wb, surfaceAt: (x, z) => 0, notify, langIdx, x: P.x, z: P.z, ry: P.ry, loadGLTF: glb, assetBase: assetBase + 'theme8/models/' }); pickables.push(...EXPX.puja.pickables); warmLate(b0); }
       if (lmT0 === null) lmT0 = t;
       if (!EXPX.lm && t - lmT0 > 4 && IN_LM_MAP.some((m) => near(m.x, m.z, 80))) { const b0 = new Set(scene.children); try { EXPX.lm = createIndiaLandmarkExperiences({ T, parent: scene, surfaceAt: sf, notify, langIdx, player, onDone: lmExpDone }); pickables.push(...EXPX.lm.pickables); } catch (e) { console.warn('[theme8] landmarks', e); EXPX.lm = { update() {}, pickables: [], dispose() {} }; } warmLate(b0); } // (2026-12-22) 명소 체험: 들어온 지 4초 뒤, 80m 안에 오면 만듦
-      EXPX.cows?.update(t, dt); EXPX.puja?.update(t, dt); EXPX.lm?.update(t, dt);
+      if (!IYX && EXPX.lm && t - lmT0 > 6) { const b0 = new Set(scene.children); try { IYX = createIndiaYardExperiences({ T, parent: scene, surfaceAt: sf, notify, langIdx, player: () => player, onDone: lmExpDone }); pickables.push(...IYX.pickables.map((p) => ({ mesh: p.mesh, kind: 'iy-' + p.kind, lm: true, onPick: (h) => (h && h.distance > 16 ? false : p.onPick(h)) }))); } catch (e) { console.warn('[theme8] yard', e); IYX = { update() {}, pickables: [], camera: () => false, dispose() {} }; } warmLate(b0); } // (2026-12-26) 정원 체험 아홉 가지는 명소 체험 다음 (6초 뒤)
+      EXPX.cows?.update(t, dt); EXPX.puja?.update(t, dt); EXPX.lm?.update(t, dt); IYX?.update(t, dt);
     });
   }
   function lmExpDone() { // (2026-12-22) 명소 체험을 마치면 가까운 추모관 금빛 문 안내(번호 · 거리 없이 이름만)
@@ -12238,7 +12243,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     disposed = true; active = false; holdRender = true; mapReady = false;
     LPG.fd?.remove(); LPG.fd = null; LPG.root = null; LPG.on = LPG.vis = false; LPG.hidden.length = 0;
     try { MH?.dispose(); } catch (e) { void e; } MH = null; try { MINI?.dispose(); } catch (e) { void e; } MINI = null; // (2026-12-25 메모리) 미니맵 창 크기 감지를 안 지워 테마8 전체가 떠난 뒤에도 남던 것
-    try { EXPX.cows?.dispose(); EXPX.puja?.dispose(); EXPX.lm?.dispose(); } catch (e) { void e; } EXPX.cows = EXPX.puja = EXPX.lm = null;
+    try { EXPX.cows?.dispose(); EXPX.puja?.dispose(); EXPX.lm?.dispose(); } catch (e) { void e; } EXPX.cows = EXPX.puja = EXPX.lm = null; try { IYX?.dispose(); } catch (e) { void e; } IYX = null; iyHid = false;
     window.removeEventListener('petstarway-account-ready', onAcctReady); window.removeEventListener('petstarway-account-clear', onAcctClear);
     for (const el of [facBar, roomBar, keepFade, keepZoomEl, ...DOM_ADDED]) try { el?.remove(); } catch (e) { void e; }
     facBar = roomBar = keepFade = keepZoomEl = null; facKey = ''; DOM_ADDED.length = 0;
