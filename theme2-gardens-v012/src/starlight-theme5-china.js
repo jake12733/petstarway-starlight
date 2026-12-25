@@ -5619,14 +5619,42 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const add = (b, mat, shadow = true) => { if (b.empty) return null; const m = new T.Mesh(b.geo(), mat); m.castShadow = shadow; m.receiveShadow = true; G.add(m); return m; };
     // 땅(연못 자리는 구멍) · 연못(물 · 바닥 · 돌 테) · 호심정 섬
     { const g = new T.RingGeometry(SZ.pond + 0.85, SZ.wallR + 4, 120, 4); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / 3, p.getZ(i) / 3); const m = new T.Mesh(g, M.szGrass); m.position.y = -0.01; m.receiveShadow = true; G.add(m); }
-    { const P = SZ.pond, wg = new T.RingGeometry(SZ.isl - 0.3, P + 0.1, 120, 2); wg.rotateX(-Math.PI / 2); const w = new T.Mesh(wg, M.water); w.position.y = -0.32; w.name = 't5-sz-pond'; G.add(w);
+    { const P = SZ.pond, wg = new T.RingGeometry(SZ.isl - 0.3, P + 0.1, 120, 2); wg.rotateX(-Math.PI / 2); const w = new T.Mesh(wg, M.water); w.position.y = -0.55; w.name = 't5-sz-pond'; /* (2026-12-25) -0.32 → -0.55: 다리 상판 아래 교각 · 돌 테가 물 위로 보이게 */ G.add(w);
       const bg = new T.CircleGeometry(P + 0.2, 64); bg.rotateX(-Math.PI / 2); const b = new T.Mesh(bg, M.basin); b.position.y = -1.3; G.add(b);
       const rim = new T.Mesh(new T.CylinderGeometry(P + 0.1, P + 0.1, 1.36, 120, 1, true), M.szRim); rim.position.y = -0.62; G.add(rim);
       const tg = new T.RingGeometry(P, P + 0.9, 120, 1); tg.rotateX(-Math.PI / 2); const tm = new T.Mesh(tg, M.granite); tm.position.y = 0.04; tm.receiveShadow = true; G.add(tm);
       const isl = new T.Mesh(new T.CylinderGeometry(SZ.isl, SZ.isl + 0.5, 1.4, 64), M.granite); isl.position.y = -0.66; isl.receiveShadow = true; G.add(isl); }
-    // 구곡교(돌다리) + 난간
-    szBridge().forEach((b, i) => stoneB2.box([(b[0] + b[1]) / 2, 0, (b[2] + b[3]) / 2], [1, 0], b[1] - b[0], b[3] - b[2], 0.62 + (i % 2) * 0.012, -0.58));
-    { const B = SZ.bridge, hw = SZ.bridgeW / 2; for (let i = 0; i < B.length - 1; i++) { const [ax, az] = B[i], [bx, bz] = B[i + 1], L = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / L, tz = (bz - az) / L; if (L - 2 * hw < 0.5) continue; for (const s of [-1, 1]) stoneB2.box([(ax + bx) / 2 - tz * s * (hw - 0.07), 0, (az + bz) / 2 + tx * s * (hw - 0.07)], [tx, tz], L - 2 * hw, 0.14, 0.5, 0.04); } }
+    // 구곡교(돌다리) + 난간 (2026-12-25 대표 지시 '다리 퀄리티'): 회색 청석 상판(가장자리 처마) · 아래 보 · 물속 돌기둥 교각 · 흰 돌 난간(망주 기둥 + 아래 판 + 병 모양 받침 + 손잡이) · 양 끝 북 모양 돌(포고석)
+    // 꺾이는 곳마다 상판을 따로 깔아 겹친 면이 없게(깜빡임 방지), 난간은 다리 가장자리 선을 따라 모서리까지 이어 빈틈 없음. 걷는 칸(bridgeRects)은 그대로
+    M.szMarble ||= new T.MeshStandardMaterial({ map: noiseTex('#e8e5de', ['#dcd8cf', '#f3f0ea', '#d3cec4'], 1400, 256, 1, 1), roughness: 0.55 }); // 난간은 줄눈 없는 흰 돌(한백옥 느낌)
+    { const B = SZ.bridge, hw = SZ.bridgeW / 2, Y = 0.06, deckB = new GB(2.4), railB = new GB(1.2), pierB = new GB(1.6), dirs = [];
+      for (let i = 0; i < B.length - 1; i++) { const L = Math.hypot(B[i + 1][0] - B[i][0], B[i + 1][1] - B[i][1]); dirs.push([(B[i + 1][0] - B[i][0]) / L, (B[i + 1][1] - B[i][1]) / L, L]); }
+      const deck = (c, t, len) => { deckB.box(c, t, len, 2 * hw, 0.14, Y - 0.14); pierB.box(c, t, len + 0.02, 2 * hw - 0.32, 0.22, Y - 0.36); };
+      B.forEach(([x, z], i) => deck([x, 0, z], [1, 0], 2 * hw)); // 꺾이는 곳 · 양 끝 네모 칸
+      const bent = (x, z, t) => { const n = [-t[1], t[0]]; pierB.box([x, 0, z], n, 2 * hw - 0.16, 0.34, 0.12, Y - 0.48); for (const s of [-1, 1]) pierB.box([x + n[0] * s * (hw - 0.38), 0, z + n[1] * s * (hw - 0.38)], t, 0.28, 0.28, 1.0, Y - 1.48); };
+      dirs.forEach(([tx, tz, L], i) => { const [ax, az] = B[i], m = L - 2 * hw; if (m > 0.05) deck([ax + tx * L / 2, 0, az + tz * L / 2], [tx, tz], m); const nb = Math.max(1, Math.round(L / 3.2)); for (let k = 0; k <= nb; k++) bent(ax + tx * L * k / nb, az + tz * L * k / nb, [tx, tz]); });
+      // 난간: 다리 가장자리 선(꺾인 곳은 90도라 두 옆 방향 합만큼 밀면 모서리)
+      const off = hw - 0.1, P0 = [B[0][0], B[0][1] + hw - 0.3], PN = [B[B.length - 1][0], SZ.isl + 0.1], pts = [P0, ...B.slice(1, -1), PN];
+      for (const sd of [-1, 1]) {
+        const line = pts.map((p, k) => { const a = dirs[Math.max(0, k - 1)], b = dirs[Math.min(dirs.length - 1, k)], n1 = [-a[1], a[0]], n2 = [-b[1], b[0]]; const nx = k === 0 ? n2[0] : k === pts.length - 1 ? n1[0] : n1[0] + n2[0], nz = k === 0 ? n2[1] : k === pts.length - 1 ? n1[1] : n1[1] + n2[1]; return [p[0] + nx * off * sd, p[1] + nz * off * sd]; });
+        const post = (x, z, t) => { railB.box([x, 0, z], t, 0.17, 0.17, 0.8, Y); railB.box([x, 0, z], t, 0.22, 0.22, 0.06, Y + 0.8); railB.box([x, 0, z], [Math.SQRT1_2 * (t[0] - t[1]), Math.SQRT1_2 * (t[0] + t[1])], 0.16, 0.16, 0.1, Y + 0.86); railB.box([x, 0, z], t, 0.09, 0.09, 0.07, Y + 0.96); };
+        for (let k = 0; k < line.length - 1; k++) {
+          const [ax, az] = line[k], [bx, bz] = line[k + 1], L = Math.hypot(bx - ax, bz - az), t = [(bx - ax) / L, (bz - az) / L], nb = Math.max(1, Math.round(L / 1.4)), bay = L / nb;
+          railB.box([(ax + bx) / 2, 0, (az + bz) / 2], t, L + 0.2, 0.22, 0.08, Y); // 아래 띠돌(지복)
+          for (let q = 0; q < nb; q++) { const u = (q + 0.5) * bay, cx = ax + t[0] * u, cz = az + t[1] * u, pl = bay - 0.15;
+            railB.box([cx, 0, cz], t, pl, 0.08, 0.32, Y + 0.08); // 아래 판(화판)
+            for (const f of [-1, 1]) { const fx = cx - t[1] * f * 0.046, fz = cz + t[0] * f * 0.046; railB.box([fx, 0, fz], t, pl - 0.1, 0.012, 0.03, Y + 0.12); railB.box([fx, 0, fz], t, pl - 0.1, 0.012, 0.03, Y + 0.33); for (const e of [-1, 1]) railB.box([fx + t[0] * e * (pl / 2 - 0.065), 0, fz + t[1] * e * (pl / 2 - 0.065)], t, 0.03, 0.012, 0.18, Y + 0.15); } // 판 앞뒤 돋을 테두리
+            for (const e of [-1, 0, 1]) railB.box([cx + t[0] * e * bay * 0.3, 0, cz + t[1] * e * bay * 0.3], t, e ? 0.08 : 0.11, 0.07, 0.17, Y + 0.4); // 병 모양 받침(정병) 사이로 물이 보임
+            railB.box([cx, 0, cz], t, bay - 0.15, 0.1, 0.07, Y + 0.57); } // 손잡이(심장)
+          post(ax, az, t); if (k === line.length - 2) post(bx, bz, t);
+        }
+        // 양 끝 포고석: 받침 + 바깥을 보는 둥근 북
+        for (const [p, q] of [[line[0], line[1]], [line[line.length - 1], line[line.length - 2]]]) { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), t = [(p[0] - q[0]) / L, (p[1] - q[1]) / L]; railB.box([p[0] + t[0] * 0.3, 0, p[1] + t[1] * 0.3], t, 0.62, 0.2, 0.14, Y);
+          const dm = new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 0.18, 28), M.szMarble); dm.rotation.set(0, -Math.atan2(t[0], -t[1]), Math.PI / 2, 'YXZ'); /* 북 축 = 다리 옆 방향 */ dm.position.set(p[0] + t[0] * 0.26, Y + 0.38, p[1] + t[1] * 0.26); dm.castShadow = true; G.add(dm); }
+      }
+      M.szDeck ||= Object.assign(M.granite.clone(), { name: 'szDeck' }); M.szDeck.color.setHex(0xa4aaa8);
+      M.szPier ||= new T.MeshStandardMaterial({ map: tex1(texUrl5('gw-wall-color.jpg'), 1), normalMap: tex1(texUrl5('gw-wall-normal.jpg'), 1, false), color: 0x7e837f, roughness: 0.95 });
+      add(deckB, M.szDeck); add(railB, M.szMarble); add(pierB, M.szPier); }
     // 남쪽 달문에서 연못까지 곧은 돌길 (꼭짓점 정자 세 곳을 지남)
     floorB2.box([0, 0, (SZ.wallR + SZ.pond + 0.9) / 2], [0, 1], SZ.wallR - SZ.pond - 0.9, 2.6, 0.07, -0.055);
     // 회랑 38구간: 바닥 · 가운데 흰 벽(칸 뒤 심벽 · 칸 위 흰 띠 · 아래 돌 단) · 끝 기둥 · 양쪽 기둥 11개씩 · 들보 · 기와 지붕 · 등롱
