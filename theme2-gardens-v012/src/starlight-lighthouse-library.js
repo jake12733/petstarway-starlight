@@ -26,7 +26,7 @@ import { ensureDeskCss, liveMode } from './theme4-desk.js?v=20261224gh1';
 import { openIntlCheckout } from './intl-checkout.js?v=20261223qa3';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
-import { createLighthouseExperiences, LH_EXP_MAP, lhExpBlocked } from './lighthouse-exp.js?v=20261222s1'; // (2026-12-22) 등대 섬 체험 3곳: 등대 점등 · 바람 전화 · 모래에 이름 쓰기 (U8A1)
+import { createLighthouseExperiences, LH_EXP_MAP, lhExpBlocked } from './lighthouse-exp.js?v=20261225nb1'; // (2026-12-22) 등대 섬 체험: 바람 전화 · 모래에 이름 쓰기 (U8A1, 등대 점등은 12-25 없앰)
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
 // 자리 등록 항목만 보이게 (2026-12-13 태현님 요청, 1층 ~ 테마7 공통). 화면이 닫히면 그대로 돌아옴.
@@ -717,7 +717,7 @@ if (uHoleOn > 0.5) {
       const lx = dx * c - dz * s, lz = dx * s + dz * c;
       if (Math.abs(lx) < 2.35 && Math.abs(lz) < 0.75) return true;
     }
-    if (!forCam && lhExpBlocked(x, z)) return true; // 체험: 일지 받침 · 종 기둥 · 바람 전화 부스
+    if (!forCam && lhExpBlocked(x, z)) return true; // 체험: 바람 전화 부스
     return false;
   }
   function tryMove(nx, nz) {
