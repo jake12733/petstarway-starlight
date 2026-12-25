@@ -3662,7 +3662,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     };
     // (2026-12-24 랙 줄이기) 반사는 성곽을 한 번 더 그림(그리기 300~550번). 가까우면 2프레임(폰 3)에 1번, 멀면(45m 넘게) 6프레임(폰 8)에 1번만 새로 비춤
     { const ob = w.onBeforeRender, lx = (g.boundingBox.min.x + g.boundingBox.max.x) / 2, lz = -(g.boundingBox.min.y + g.boundingBox.max.y) / 2; let f = 0;
-      w.onBeforeRender = function (...a) { const far = Math.hypot(camera.position.x - lx, camera.position.z - lz) > 45; if (f++ % (far ? (mob ? 8 : 6) : (mob ? 3 : 2)) === 0) ob.apply(this, a); }; }
+      const lastM = new T.Matrix4(); // (2026-12-25 깜빡임) 가까이서 카메라가 움직이는데 반사를 2~3프레임에 한 번만 새로 그리면 물에 비친 성곽이 화면과 어긋나며 깜빡여 보임 → 가까우면 움직일 때 매 프레임, 멈췄을 때 · 멀 때만 건너뜀
+      w.onBeforeRender = function (...a) { const far = Math.hypot(camera.position.x - lx, camera.position.z - lz) > 45, moved = !lastM.equals(camera.matrixWorld); if ((moved && !far) || f++ % (far ? (mob ? 8 : 6) : (mob ? 3 : 2)) === 0) { lastM.copy(camera.matrixWorld); f = 1; ob.apply(this, a); } }; }
     best.parent.remove(best); scene.add(w);
     (AMB.water ||= []).push(w); LAY.lake = true;
   }
@@ -5638,7 +5639,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       stoneB2.box(P(0, 0), t, SZ_LEN + 0.6, 2 * SZ.half + 0.04, base, 0);
       trimB.box(P(0, 0), t, SZ_LEN + 0.8, 2 * SZ.half + 0.16, 0.12, SZ.wallTop);
       for (const s of [-1, 1]) {
-        woodB2.box(P(s * (SZ_LEN / 2 + 0.15), 0), t, 0.3, 2 * SZ.half + 0.06, SZ.wallTop, 0);
+        woodB2.box(P(s * (SZ_LEN / 2 + 0.15), 0), t, 0.34, 2 * SZ.half + 0.12, SZ.wallTop, 0); // (2026-12-25 깜빡임) 끝 기둥 바깥면이 흰 벽 · 돌 단 끝면과 같은 면이라 걸을 때 흰색 · 갈색이 번갈아 깜빡였음 → 2cm 더 크게
         woodB2.box(P(0, s * SZ.walk), t, SZ_LEN + 0.4, 0.2, 0.28, SZ.eave - 0.32);
         for (let j = 0; j < SZ_COLS; j++) woodB2.box(P(-SZ_LEN / 2 + (j * SZ_LEN) / (SZ_COLS - 1), s * SZ.walk), t, 0.26, 0.26, SZ.eave - 0.02, 0);
         for (let j = 0; j < 10; j += 2) { const p = P(-SZ_LEN / 2 + ((j + 0.5) * SZ_LEN) / 10, s * (SZ.walk - 0.6), 2.75); lan.push({ x: p[0], y: p[1], z: p[2], s: 0.7 }); glw.push(...p); }

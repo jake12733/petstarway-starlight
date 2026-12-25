@@ -23,7 +23,7 @@ import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, app
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
 import { CORE_KO_MAP } from './starlight-core-i18n.js?v=20261130bd';
 import { SOMANG_PROFILE } from './starlight-pet-albums.js';
-import { tx as trX } from './starlight-extra-i18n.js?v=20261224gh1';
+import { tx as trX } from './starlight-extra-i18n.js?v=20261225fl1';
 import { getThemeBgm, THEME_BGM_TRACKS, themeBgmTitle } from './theme-bgm.js?v=20261213bgm1';
 
 const STORAGE_KEY = 'petstarway_starlight_addons_v1';
@@ -1678,6 +1678,11 @@ export function mountStarlightAddons({
     #slTeleport .tp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:7px}
     #slTeleport .tp-grid.is-chips{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:7px}
     #slTeleport .tp-spot{display:flex;align-items:center;min-height:44px;text-align:left;padding:9px 11px;font-size:13px;line-height:1.3;background:rgba(255,255,255,.07);color:#f6ecff;border:1px solid rgba(255,255,255,.1)}
+    #slTeleport .tp-cat{margin:6px 2px 7px;font-size:12.5px;font-weight:700;color:#f2bf72}
+    #slTeleport .tp-grid+.tp-cat{margin-top:12px}
+    #slTeleport .tp-spot{flex-wrap:wrap;column-gap:4px}
+    #slTeleport .tp-memo{font-size:11.5px;color:#f2cf9a;white-space:nowrap}
+    #slTeleport .tp-spot.is-chip{flex-direction:column}
     #slTeleport .tp-spot.is-chip{justify-content:center;min-height:38px;text-align:center;padding:8px 4px;font-size:12px}
     #slTeleport .tp-spot:hover,#slTeleport .tp-spot:focus-visible{background:rgba(242,191,114,.2);border-color:rgba(242,191,114,.55);outline:none}
     @media (max-width:420px){#slTeleport{padding:0 12px 6px}#slTeleport .tp-head{margin:0 -12px;padding:14px 12px 6px}#slTeleport .tp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}`;
@@ -1696,12 +1701,13 @@ export function mountStarlightAddons({
     const all = window.__slTeleport?.groups?.() || [], here = all.find((g) => g.here) || all[0];
     const groups = here ? [here, ...all.filter((g) => g !== here)] : all; // 지금 테마를 맨 위로
     tpOpen = here ? here.key : '';
-    const btn = (s) => `<button type="button" class="tp-spot${s.chip ? ' is-chip' : ''}" data-tp="${tpEsc(s.id)}">${tpEsc(s.chip ? s.label.replace(/^\S+\s/, '') : s.label)}</button>`;
+    const btn = (s) => `<button type="button" class="tp-spot${s.chip ? ' is-chip' : ''}${s.memo ? ' is-memo' : ''}" data-tp="${tpEsc(s.id)}"><span>${tpEsc(s.chip ? s.label.replace(/^\S+\s/, '') : s.label)}</span>${s.memo ? '<span class="tp-memo">(추모관)</span>' : ''}</button>`; // 이름과 '(추모관)'은 따로 번역되게 글 덩어리를 나눔
     const body = groups.length ? groups.map((g) => {
-      const big = g.spots.filter((s) => !s.chip), chips = g.spots.filter((s) => s.chip);
+      // (2026-12-25 대표 지시) 추모관 묶음을 맨 앞에, 그다음 다른 장소. 추모관이 없는 묶음(노을 언덕)은 제목 없이 그대로
+      const part = (list) => { const big = list.filter((s) => !s.chip), chips = list.filter((s) => s.chip); return (big.length ? `<div class="tp-grid">${big.map(btn).join('')}</div>` : '') + (chips.length ? `<div class="tp-grid is-chips">${chips.map(btn).join('')}</div>` : ''); };
+      const memo = g.spots.filter((s) => s.memo), rest = g.spots.filter((s) => !s.memo);
       return `<section class="tp-sec" data-key="${tpEsc(g.key)}"><button type="button" class="tp-h" data-tp-open="${tpEsc(g.key)}"><span class="tp-t">${tpEsc(g.title)}</span>${g.here ? '<span class="tp-here">지금 여기</span>' : ''}${/4/.test(g.spots.length) ? '' : '<span class="tp-n">' + g.spots.length + '</span>'}</button><div class="tp-list">`
-        + (big.length ? `<div class="tp-grid">${big.map(btn).join('')}</div>` : '')
-        + (chips.length ? `<div class="tp-grid is-chips">${chips.map(btn).join('')}</div>` : '') + '</div></section>';
+        + (memo.length ? `<p class="tp-cat">🕯️ 추모관</p>${part(memo)}` + (rest.length ? `<p class="tp-cat">📍 다른 장소</p>${part(rest)}` : '') : part(rest)) + '</div></section>';
     }).join('') : '<p class="tp-sub">장소 이동을 준비하고 있어요. 잠시 후 다시 눌러 주세요.</p>';
     teleportPanel.innerHTML = `<div class="tp-head"><h2>🌀 장소 이동</h2><button type="button" class="tp-close" data-tp-close="1">닫기</button></div>
       <p class="tp-sub">가고 싶은 곳을 누르면 바로 순간이동해요. 다른 층이면 그 층으로 먼저 옮겨 드려요.</p>${body}`;
