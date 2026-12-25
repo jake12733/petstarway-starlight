@@ -12,6 +12,7 @@ import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
+import { LP, LP_CELL, LP_LEN, LP_COLS, LP_RE, LP_NAME, LP_DESK, PAL_NAME, lpText, seats as lpPlanSeats, segInfo as lpSeg, palTrees as lpTrees, palBeds as lpBeds, courtTrees as lpCourtTrees, bankPosts as lpBankPosts, lpWalk, lpCam, seatStand as lpStand, seatLabel as lpSeatLabel, hallName as lpHallName, whereAt as lpWhereAt } from './t8x-plan.js?v=20261225ip1'; // (2026-12-25 I안) 별빛 호수 궁전 1만 칸 배치표
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createCowHerd } from './india-cows.js?v=20261222q1'; // (2026-12-21) 추모관 사이사이 체험: 차르바그 소 무리
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // (2026-12-21) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험 지점
@@ -394,6 +395,7 @@ export const INDIA_SPOTS = [
   { id: 'arch', label: '🏛️ 인디아 게이트', x: 58, z: -40, look: [80, -40] },
   { id: 'minar', label: '🗼 쿠트브 미나르', x: 66, z: -84, look: [66, -108] },
   { id: 'amber', label: '⛰️ 암베르 성', x: 88, z: -68, look: [106, -100] },
+  { id: 'lakepalace', label: '🪷 별빛 호수 궁전', fort: 'lp' }, // (2026-12-25 I안) 지도 밖 호수 궁전: goSpot 에서 따로 처리
 ];
 Object.assign(INFO, INFO8);
 
@@ -419,6 +421,12 @@ export function createIndiaGarden({ T, renderer, canvas: cv, notify = () => {}, 
   const EXP8 = { gpool: null, bodhi: null }, REAL8 = {}; // (2026-12-14) 황금 사원 연못 · 마하보디 큰 나무 체험
   const rnd = (() => { let s = 20261211; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const LANG_REDRAW = [];
+  const LPG = { root: null, on: false, vis: false, busy: false, mesh: null, hits: [], sel: null, hidden: [], byId: null, list: null, fd: null }; /* (2026-12-25 I안) 별빛 호수 궁전 상태 */
+  const lpSeatList = () => LPG.list || (LPG.list = lpPlanSeats());
+  const lpById = (id) => { if (!LPG.byId) LPG.byId = new Map(lpSeatList().map((s) => [s.id, s])); return LPG.byId.get(id); };
+  const lpGB = (s) => { const b = new GB(s); GBS.splice(GBS.indexOf(b), 1); return b; };
+  const LP_FONT = '"Pretendard", system-ui, sans-serif';
+  const lpMob = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
   // ---------- 땅 높이 (성곽 = 평지, 서 · 남 언덕, 동쪽 = 도시 평지, 북쪽 = 바다, 먼 산맥은 바다 쪽을 비움) ----------
   const hash2 = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -7780,12 +7788,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     sgFinish();
     try { const po = (m) => { for (const q of Array.isArray(m) ? m : [m]) { if (!q || q.polygonOffset || q.transparent) continue; q.polygonOffset = true; q.polygonOffsetFactor = -1; q.polygonOffsetUnits = -4; } };
       for (const k of ['jwin', 'sgGold', 'sgLed']) po(M[k]); } catch (e) { console.warn('[theme8] zfix', e); }
+    try { lpGateOut(); } catch (e) { console.warn('[theme8] lake palace gate', e); } /* (2026-12-25 I안) 호수 궁전 흰 문 */
     try { palmBuild(); } catch (e) { console.warn('[theme8] palms', e); }
     // (2026-12-21 대표 지시) 추모 칸 1만 개 넘게: 마이소르 궁전 · 하와 마할 · 아그라 성 · 암베르 성 입구에 금빛 문 → 고급 실내 홀 4곳 (타지마할 실내 570석은 그대로)
     try { expxBuild(); } catch (e) { console.warn('[theme8] exp', e); }
     try { MH = createMemorialField({ T, scene, prefix: 'IN', halls: MEMORIAL_HALLS.IN, palette: 'india', obs, notify, langIdx }); LAY.hallSeats = MH.count; } catch (e) { console.warn('[theme8] halls', e); MH = null; }
-    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '인도 명소 정원', halls: MEMORIAL_HALLS.IN, spots: INDIA_SPOTS.filter((q) => q.x != null && !q.fort), extras: [{ icon: '🐄', label: '차르바그 소 무리', x: EXPX.COWS.x, z: EXPX.COWS.z }, { icon: '🪔', label: '기도 공간', x: EXPX.PUJA.x, z: EXPX.PUJA.z, ry: EXPX.PUJA.ry }, ...IN_LM_MAP.map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[1], x: e.x, z: e.z, ry: e.ry }))], aerial: { T, renderer, scene: () => scene }, onGo: miniGo }); DOM_ADDED.push(MINI.el);
-      TICKS.push(() => { if (!MINI) return; const on = !MH?.inHall && !ov && !roomIn; MINI.show(on); if (on) MINI.update(player.x, player.z, input.yaw); }); } catch (e) { console.warn('[theme8] minimap', e); MINI = null; }
+    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '인도 명소 정원', halls: MEMORIAL_HALLS.IN, spots: INDIA_SPOTS.filter((q) => q.x != null && !q.fort).concat([{ id: 'lakepalace', label: INDIA_SPOTS.find((q) => q.id === 'lakepalace').label, x: LP.mapGate.x + 1.6, z: LP.mapGate.z }]), extras: [{ icon: '🐄', label: '차르바그 소 무리', x: EXPX.COWS.x, z: EXPX.COWS.z }, { icon: '🪔', label: '기도 공간', x: EXPX.PUJA.x, z: EXPX.PUJA.z, ry: EXPX.PUJA.ry }, ...IN_LM_MAP.map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[1], x: e.x, z: e.z, ry: e.ry }))], aerial: { T, renderer, scene: () => scene }, onGo: miniGo }); DOM_ADDED.push(MINI.el);
+      TICKS.push(() => { if (!MINI) return; const on = !MH?.inHall && !ov && !roomIn && !LPG.on; MINI.show(on); if (on) MINI.update(player.x, player.z, input.yaw); }); } catch (e) { console.warn('[theme8] minimap', e); MINI = null; }
     gridBuild();
     for (const sp of INDIA_SPOTS) if (sp.fort === 'in') { const [x, z] = fWorld(0, 7.6); const [lx, lz] = fWorld(0, ALTAR.z); sp.x = x; sp.z = z; sp.look = [lx, lz]; }
     // 불빛 (점광원은 적게: 광장 1 · 봉안당 문 1 · 실내 2 · 별 1)
@@ -10648,6 +10657,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const cell = (x, z) => CG.get(cgKey(Math.floor(x / CGS), Math.floor(z / CGS))) || EMPTY;
   const onPass = (x, z) => PASS.some((p) => x > p[0] && x < p[1] && z > p[2] && z < p[3]);
   function surfaceAt(x, z) {
+    if (LPG.on) return 0;
     if (MH?.inHall) return MH.floorY;
     if (EXPX.puja && Math.abs(player.y) < 5) { const P = EXPX.PUJA; if (Math.abs(x - P.x) < 5 && Math.abs(z - P.z) < 5) { const f = EXPX.puja.floorAt(x, z); if (f > 0.02) return f; } } // 기도 공간 기단 위
     if (roomIn) return ROOM_Y;
@@ -10663,6 +10673,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (z > g.z - g.depth / 2 - r) { if (z < g.z + g.depth / 2 + r) return Math.abs(x) < g.pass - r; return Math.abs(x) < 18 - r; }
     return true; };
   function blocked(x, z, y, forCam = false) {
+    if (LPG.on) return forCam ? lpCam(x - LP.x, z - LP.z, y) : !lpWalk(x - LP.x, z - LP.z, R);
     if (MH?.inHall) return MH.blocked(x, z, y, forCam);
     if (roomIn) return roomBlocked(x, z, y, forCam);
     if (!mapReady) return false;
@@ -10760,10 +10771,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const wpL = (i) => { const m = /^(\d+)층$/.exec(wherePrefix || ''); return m ? WP_FL(m[1], i) : wherePrefix; };
   const wSep = (i) => (i === 2 ? '・' : ' · ');
   const zoneL = (k, i) => (i ? (ZONE_L[k] && ZONE_L[k][i - 1]) || ZONE_KO[k] : ZONE_KO[k]);
-  function whereName() { const i = langIdx(); if (MH?.inHall) { const h = MH.halls.find((q) => q.k === MH.inHall); return (i ? `${wpL(i)}${wSep(i)}Starlight Memorial Hall · ${h.en}` : `${wherePrefix} · 기억의 정원 · ${h.ko}`); } if (roomIn) return (i ? `${wpL(i)}${wSep(i)}` : `${wherePrefix} · `) + rTx(TXT[roomIn]) + rTx(ROOM_TX.in); if (keepFl) return i ? `${wpL(i)}${wSep(i)}${kL(KEEP_FLOOR_NAMES[keepFl])}` : `${wherePrefix} · ${kL(KEEP_FLOOR_NAMES[keepFl])}`; const z = zoneAt(player.x, player.z); return i ? `${wpL(i)}${wSep(i)}${zoneL(z, i)}` : `${wherePrefix} · ${ZONE_KO[z]}`; }
+  function whereName() { const i = langIdx(); if (LPG.on) return lpWhere(i); if (MH?.inHall) { const h = MH.halls.find((q) => q.k === MH.inHall); return (i ? `${wpL(i)}${wSep(i)}Starlight Memorial Hall · ${h.en}` : `${wherePrefix} · 기억의 정원 · ${h.ko}`); } if (roomIn) return (i ? `${wpL(i)}${wSep(i)}` : `${wherePrefix} · `) + rTx(TXT[roomIn]) + rTx(ROOM_TX.in); if (keepFl) return i ? `${wpL(i)}${wSep(i)}${kL(KEEP_FLOOR_NAMES[keepFl])}` : `${wherePrefix} · ${kL(KEEP_FLOOR_NAMES[keepFl])}`; const z = zoneAt(player.x, player.z); return i ? `${wpL(i)}${wSep(i)}${zoneL(z, i)}` : `${wherePrefix} · ${ZONE_KO[z]}`; }
   // ---------- 누르기 ----------
   let selected = null;
-  function markSeat(n) { MH?.mark(null); if (!selMarker || !n) return; glowSel = n; glassPaint(performance.now() / 1000); selMarker.position.set(n.lx + n.fx * (NICHE.D + 0.02), n.y, n.lz + n.fz * (NICHE.D + 0.02)); selMarker.rotation.y = n.ry; selMarker.visible = true; }
+  function markSeat(n) { MH?.mark(null); if (LPG.sel) LPG.sel.visible = false; if (!selMarker || !n) return; glowSel = n; glassPaint(performance.now() / 1000); selMarker.position.set(n.lx + n.fx * (NICHE.D + 0.02), n.y, n.lz + n.fz * (NICHE.D + 0.02)); selMarker.rotation.y = n.ry; selMarker.visible = true; }
   function pick(clientX, clientY) {
     if (disposed || !active || !camera || !mapReady) return false;
     const rect = cv.getBoundingClientRect();
@@ -10771,6 +10782,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     raycaster.setFromCamera(ndc, camera);
     if (ov) { if (ovLbl && ovLbl.visible) { const lh = raycaster.intersectObjects(ovLbl.children, false)[0]; if (lh) ovPick?.(lh.object.userData.key); } return true; }
     if (roomIn) { const h = raycaster.intersectObjects(roomHits.filter((m) => ROOMS[roomIn].G === m.parent), false)[0]; if (!h || h.distance > 25) return false; const a = h.object.userData.action; if (a === 'exit') exitRoom(); else { ROOMS[roomIn].staff?.nod?.(); onFacility(a); } return true; }
+    if (LPG.on) { /* 호수 궁전 회랑: 칸 → 등록 · 결제 (벽 · 기둥에 먼저 맞으면 너머 칸은 안 눌림) */
+      const h = raycaster.intersectObjects(LPG.hits, false)[0]; if (!h || h.object !== LPG.mesh || h.distance > 18) return false;
+      const s = lpSeatList()[h.instanceId]; if (!s) return false; lpMark(s);
+      if (onSeat(s.id)) return true; notify(`🪷 ${lpSeatLabel(s.id)} (${s.id})`); return true;
+    }
     const hits = raycaster.intersectObjects(pickables.map((p) => p.mesh), true);
     { // 별빛 추모관: 칸 → 등록 · 결제, 제단 → 촛불, 바깥 금빛 문 → 들어가기 (더 가까운 다른 물건이 없을 때)
       const fh = keepFl ? null : MH?.pick(raycaster);
@@ -11582,6 +11598,8 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     }
     keepTick();
     roomTick(t);
+    if (!LPG.busy && !ov && !SGT.ride) { if (LPG.on) { if (player.z - LP.z > LP.door.z + 0.9 && Math.abs(player.x - LP.x) < LP.door.r + 0.8) lpGate(-1); } else if (!roomIn && !keepFl && !MH?.inHall && Math.abs(player.z - LP.mapGate.z) < LP.mapGate.r + 0.2 && player.x < LP.mapGate.x - 1.0 && player.x > LP.mapGate.x - LP.mapGate.depth - 0.6) lpGate(1); } /* 호수 궁전 문 지나가기 */
+    if (LPG.on && lights.plaza) { lights.plaza.userData.home ||= lights.plaza.position.clone(); lights.plaza.position.set(player.x, player.y + 4.2, player.z); } /* 호수 궁전: 광장 등을 빌려 내 둘레를 비춤 */
     visitor?.updatePose(player, input.yaw, dt, t, player.y, false);
     if (SGT.ride && visitor) visitor.g.visible = false;
     { // 카메라 (테마2·3·4와 같은 공식)
@@ -11626,7 +11644,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     // 실내(봉안당)에 있으면 바깥 해 그림자 · 안개 줄이고 실내 등을 밝힘
     { const [lx, lz] = fLocal(player.x, player.z); const ins = ov ? ov.mode !== 'gate' : inFortBox(lx, lz, -0.5); if (ins !== insideNow) { insideNow = ins; lights.in1 && (lights.in1.intensity = ins ? (keepFl ? 34 : 30) : 8); lights.in2 && (lights.in2.intensity = ins ? (keepFl ? 46 : 30) : 8); } }
     treeWind.value = t;
-    lodTick();
+    if (!LPG.vis) lodTick(); else if (LPG.water) LPG.water.material.uniforms.time.value += dt * 0.35;
     { const tp = MH?.update(player.x, player.z, dt); if (tp) hallJump(tp); } // 추모관 문 통과 → 안/밖 순간이동
     ambientTick(t, dt);
     skyFollow(t);
@@ -11644,10 +11662,370 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     renderer.render(scene, camera);
   }
 
+  // ================= 별빛 호수 궁전 (2026-12-25 I안 대표 'i', 배치표 t8x-plan.js) =================
+  // 지도 밖(세계 LP.x, LP.z)에 따로 지은 호수. 서남쪽 잔디 성벽의 흰 문(LP.mapGate)을 걸어 지나면 화면이 잠깐 어두워졌다가 호수 남쪽 둑에 섬(포털문 없음).
+  // 호수에 있는 동안 인도 정원 쪽(장면의 다른 것)은 숨기고 하늘 · 달 · 빛만 남김(테마7 온실과 같은 방식). 처음 필요할 때 한 번만 지음(첫 화면을 늦추지 않게).
+  // 궁전 2동: 흰 대리석 기단 · 뾰족 아치 기둥 회랑 두 겹(가운데 벽 양면에 칸) · 모서리 차트리 정자 돔 · 기단 모서리 탑 · 안뜰 연꽃 연못 · 마리골드 화단 · 디야 등불 · 마리골드 꽃줄.
+  function lpRng(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+  function lpMats() {
+    if (M.lpFloor) return;
+    // 회랑 천장: 크림색 판 + 금빛 마름모 격자 + 작은 꽃 (등불에 비친 것처럼 살짝 밝음)
+    { const ct = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f4ead8'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(196,148,70,.75)'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w / 2, 0); g.lineTo(w, h / 2); g.lineTo(w / 2, h); g.closePath(); g.stroke(); g.strokeRect(2, 2, w - 4, h - 4); for (const [x, y] of [[w / 2, h / 2], [0, 0], [w, 0], [0, h], [w, h]]) { g.fillStyle = '#c9893c'; for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; g.beginPath(); g.ellipse(x + Math.cos(a) * 10, y + Math.sin(a) * 10, 8, 4, a, 0, 7); g.fill(); } g.fillStyle = '#9a3a2a'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); } });
+      M.lpCeil = new T.MeshStandardMaterial({ map: ct, emissiveMap: ct, emissive: 0xd8c2a0, emissiveIntensity: 0.32, roughness: 0.7 }); }
+    // 문 기둥 앞면: 막힌 꽃잎 아치 판(금 테 · 잘리 격자 · 모서리 꽃)
+    M.lpNiche = new T.MeshStandardMaterial({ roughness: 0.45, map: canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#efe8dc'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9a050'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20);
+      const cx = w / 2, a = w * 0.32, sp = h * 0.34, top = h * 0.1; g.beginPath(); g.moveTo(cx - a, h - 22); g.lineTo(cx - a, sp); g.bezierCurveTo(cx - a, sp - (sp - top) * 0.6, cx - a * 0.3, top + 20, cx, top); g.bezierCurveTo(cx + a * 0.3, top + 20, cx + a, sp - (sp - top) * 0.6, cx + a, sp); g.lineTo(cx + a, h - 22); g.closePath();
+      const gr = g.createLinearGradient(0, top, 0, h); gr.addColorStop(0, '#d9ccb6'); gr.addColorStop(1, '#bfae94'); g.fillStyle = gr; g.fill(); g.strokeStyle = '#c9a050'; g.lineWidth = 5; g.stroke(); g.save(); g.clip(); g.strokeStyle = 'rgba(255,248,236,.55)'; g.lineWidth = 3; for (let k = -h; k < h * 2; k += 22) { g.beginPath(); g.moveTo(0, k); g.lineTo(w, k + w); g.stroke(); g.beginPath(); g.moveTo(w, k); g.lineTo(0, k + w); g.stroke(); } g.restore();
+      for (const [x, y] of [[w * 0.16, h * 0.08 + 14], [w * 0.84, h * 0.08 + 14]]) { g.fillStyle = '#a8323a'; for (let k = 0; k < 6; k++) { const an = (k / 6) * Math.PI * 2; g.beginPath(); g.arc(x + Math.cos(an) * 8, y + Math.sin(an) * 8, 6, 0, 7); g.fill(); } g.fillStyle = '#d9a640'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); } }) });
+    // 누각 벽 4m 한 장: 꽃잎 아치 창(안쪽 등불빛) · 위 금 띠 · 아래 띠. 빛나는 창만 따로(emissive)
+    { const win = (g, w, h, lit) => { const cx = w / 2, a = w * 0.2, sp = h * 0.42, top = h * 0.16, bot = h * 0.86; g.beginPath(); g.moveTo(cx - a, bot); g.lineTo(cx - a, sp); g.bezierCurveTo(cx - a, sp - (sp - top) * 0.6, cx - a * 0.3, top + 10, cx, top); g.bezierCurveTo(cx + a * 0.3, top + 10, cx + a, sp - (sp - top) * 0.6, cx + a, sp); g.lineTo(cx + a, bot); g.closePath(); if (lit) { const gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, '#ffb45a'); gr.addColorStop(1, '#ffdf9a'); g.fillStyle = gr; } else g.fillStyle = '#5a3a2c'; g.fill(); return [cx, a, top, bot]; };
+      const mt = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f1eadf'; g.fillRect(0, 0, w, h); g.fillStyle = '#c9a050'; g.fillRect(0, 6, w, 6); g.fillStyle = 'rgba(120,100,80,.25)'; g.fillRect(0, h - 14, w, 14); const [cx, a, top, bot] = win(g, w, h, false); g.strokeStyle = '#c9a050'; g.lineWidth = 4; g.stroke(); g.strokeStyle = 'rgba(240,230,215,.8)'; g.lineWidth = 2; for (let x = cx - a; x < cx + a; x += 9) { g.beginPath(); g.moveTo(x, top + 30); g.lineTo(x, bot); g.stroke(); } g.fillStyle = '#e8dcc8'; g.fillRect(cx - a - 8, bot, 2 * a + 16, 8); });
+      const me = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); win(g, w, h, true); g.fillStyle = 'rgba(0,0,0,.55)'; const a = w * 0.2; for (let x = w / 2 - a; x < w / 2 + a; x += 9) g.fillRect(x - 1, h * 0.28, 2, h * 0.6); });
+      M.lpMahal = new T.MeshStandardMaterial({ map: mt, emissiveMap: me, emissive: 0xffffff, emissiveIntensity: 0.75, roughness: 0.5 });
+      const tt = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#efe8dc'; g.fillRect(0, 0, w, h); for (let k = 0; k < 8; k++) { const x = (k + 0.5) * w / 8; for (const [y0, y1] of [[0.3, 0.46], [0.6, 0.76]]) { g.fillStyle = '#5a3a2c'; g.beginPath(); g.moveTo(x - 9, h * (1 - y0)); g.lineTo(x - 9, h * (1 - y1) + 8); g.quadraticCurveTo(x, h * (1 - y1) - 6, x + 9, h * (1 - y1) + 8); g.lineTo(x + 9, h * (1 - y0)); g.fill(); } } g.fillStyle = '#c9a050'; g.fillRect(0, h * 0.18, w, 4); g.fillRect(0, h * 0.52, w, 3); });
+      const te = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffc070'; for (let k = 0; k < 8; k++) { const x = (k + 0.5) * w / 8; g.fillRect(x - 6, h * 0.26, 12, h * 0.12); } });
+      M.lpTower = new T.MeshStandardMaterial({ map: tt, emissiveMap: te, emissive: 0xffffff, emissiveIntensity: 0.7, roughness: 0.5 }); }
+    M.lpGrass = new T.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.25, color: 0xf4fff0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, map: loadTex(`${assetBase}theme3/tex/grass-color.jpg`), normalMap: loadTex(`${assetBase}theme3/tex/grass-normal.jpg`, 1, false) });
+    const vein = (g, w, h, seed, a = 0.18) => { const R2 = lpRng(seed); g.strokeStyle = `rgba(150,138,124,${a})`; for (let k = 0; k < 10; k++) { g.lineWidth = 0.6 + R2() * 1.3; g.beginPath(); let x = R2() * w, y = R2() * h; g.moveTo(x, y); for (let q = 0; q < 7; q++) { x += (R2() - 0.4) * 50; y += (R2() - 0.5) * 50; g.lineTo(x, y); } g.stroke(); } };
+    /* 실사 재질(2026-12-25 대표 '실사급'): Poly Haven CC0 marble_01 · white_plaster_02 를 흰 대리석 · 흰 회칠로 다듬은 그림 (assets/theme8/tex) */
+    const tx8 = (f, rep = 1, srgb = true) => loadTex(`${assetBase}theme8/tex/${f}?v=20261225ip1`, rep, srgb);
+    M.lpFloor = new T.MeshStandardMaterial({ map: tx8('lp-marble-d.jpg'), normalMap: tx8('lp-marble-n.jpg', 1, false), roughnessMap: tx8('lp-marble-r.jpg', 1, false), roughness: 0.5, color: 0xfffaf3, envMapIntensity: 0.85, normalScale: new T.Vector2(0.7, 0.7) });
+    M.lpWall = new T.MeshStandardMaterial({ map: tx8('lp-plaster-d.jpg'), normalMap: tx8('lp-plaster-n.jpg', 1, false), normalScale: new T.Vector2(0.55, 0.55), roughness: 0.62, color: 0xfffdf8, envMapIntensity: 0.7 });
+    // 기단 옆면: 흰 대리석 + 물 위로 보이는 막힌 뾰족 아치 줄(가로 4m · 세로 1.6m 한 장)
+    M.lpPlinth = new T.MeshStandardMaterial({ roughness: 0.45, map: canvasTex(512, 205, (g, w, h) => { g.fillStyle = '#ece5d9'; g.fillRect(0, 0, w, h); vein(g, w, h, 31, 0.15); g.fillStyle = 'rgba(120,100,80,.25)'; g.fillRect(0, 0, w, 10);
+      for (const cx of [w * 0.25, w * 0.75]) { const a = w * 0.17, sp = h * 0.45, top = h * 0.14; g.beginPath(); g.moveTo(cx - a, h); g.lineTo(cx - a, sp); g.quadraticCurveTo(cx - a, top + 10, cx, top); g.quadraticCurveTo(cx + a, top + 10, cx + a, sp); g.lineTo(cx + a, h); g.closePath(); g.fillStyle = 'rgba(70,60,62,.38)'; g.fill(); g.strokeStyle = 'rgba(200,160,90,.7)'; g.lineWidth = 3; g.stroke(); }
+      g.fillStyle = 'rgba(90,70,60,.3)'; g.fillRect(0, h - 26, w, 26); }) });
+    // 잘리(돌 격자 창): 별 · 마름모 무늬, 구멍은 투명
+    const jt = canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#f4eee4'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-out'; g.beginPath();
+      for (const [x, y] of [[32, 32], [96, 32], [32, 96], [96, 96]]) { for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, b = a + Math.PI / 8; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 24, y + Math.sin(a) * 24); g.lineTo(x + Math.cos(b) * 12, y + Math.sin(b) * 12); } }
+      for (const [x, y] of [[64, 64], [0, 64], [128, 64], [64, 0], [64, 128]]) { g.moveTo(x, y - 12); g.lineTo(x + 12, y); g.lineTo(x, y + 12); g.lineTo(x - 12, y); }
+      g.fill(); g.globalCompositeOperation = 'source-over'; });
+    M.lpJali = new T.MeshStandardMaterial({ map: jt, alphaTest: 0.5, side: T.DoubleSide, roughness: 0.55 });
+    M.lpLake = new T.MeshStandardMaterial({ color: 0x07110f, roughness: 0.05, metalness: 0, envMapIntensity: 1.5 });
+    M.lpHill = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: true });
+    M.lpBed = new T.MeshStandardMaterial({ roughness: 0.92, map: canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#1e3a18'; g.fillRect(0, 0, w, h); const R2 = lpRng(5);
+      const leaf = (x, y, a, L, c) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, L, L * 0.32, 0, 0, 7); g.fill(); g.restore(); };
+      for (let k = 0; k < 900; k++) leaf(R2() * w, R2() * h, R2() * 6.28, 7 + R2() * 9, ['#2c5424', '#3a6a2c', '#24461e', '#4a7a34'][k % 4]);
+      const bloom = (x, y, r) => { const c = R2() < 0.35 ? ['#ffe066', '#f2b21a', '#b8740a'] : ['#ffb04a', '#f0741a', '#a8400a']; for (let ring = 3; ring >= 1; ring--) { const rr = r * ring / 3; for (let k = 0; k < 7 + ring * 4; k++) { const an = (k / (7 + ring * 4)) * 6.283 + ring; g.fillStyle = ring === 3 ? c[2] : ring === 2 ? c[1] : c[0]; g.beginPath(); g.arc(x + Math.cos(an) * rr * 0.62, y + Math.sin(an) * rr * 0.62, rr * 0.42, 0, 7); g.fill(); } } };
+      for (let k = 0; k < 230; k++) { const x = R2() * w, y = R2() * h, r = 9 + R2() * 8; for (const dx of [0, -w, w]) for (const dy of [0, -h, h]) if (x + dx > -r && x + dx < w + r && y + dy > -r && y + dy < h + r) bloom(x + dx, y + dy, r); } }) });
+    M.lpFlower = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, emissive: 0x3a1800, emissiveIntensity: 0.2 });
+    M.lpLeaf = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+    M.lpBark = new T.MeshStandardMaterial({ color: 0x5a4030, roughness: 0.9 });
+    M.lpClay = new T.MeshStandardMaterial({ color: 0x9a5530, roughness: 0.8 });
+    M.lpPad = new T.MeshStandardMaterial({ color: 0x2f6a34, roughness: 0.55, side: T.DoubleSide, emissive: 0x0a1f0c, emissiveIntensity: 0.5 });
+    M.lpLotus = new T.MeshStandardMaterial({ color: 0xf6bccd, roughness: 0.5, emissive: 0x6a2238, emissiveIntensity: 0.5 });
+    M.lpBulb = new T.MeshBasicMaterial({ color: 0xffd9a0 });
+    M.lpFlame = M.flame || new T.MeshBasicMaterial({ color: 0xffb648 });
+    M.lpGold = M.gold || new T.MeshStandardMaterial({ color: 0xd2a24c, metalness: 0.85, roughness: 0.32 });
+    // 문 안쪽 끝 그림: 해 질 녘 호수 위 흰 궁전(인도 정원 쪽 문) · 노을 정원 길(호수 쪽 문). 글자 없음
+    M.lpGlowIn = new T.MeshBasicMaterial({ fog: false, map: canvasTex(256, 256, (g, w, h) => {
+      const sk = g.createLinearGradient(0, 0, 0, h * 0.62); sk.addColorStop(0, '#5b3f6e'); sk.addColorStop(0.55, '#f08a5a'); sk.addColorStop(1, '#ffd49a'); g.fillStyle = sk; g.fillRect(0, 0, w, h * 0.62);
+      const wa = g.createLinearGradient(0, h * 0.62, 0, h); wa.addColorStop(0, '#f6b27a'); wa.addColorStop(1, '#3a3350'); g.fillStyle = wa; g.fillRect(0, h * 0.62, w, h * 0.38);
+      g.fillStyle = 'rgba(70,52,72,.85)'; g.beginPath(); g.moveTo(0, h * 0.6); for (let x = 0; x <= w; x += 16) g.lineTo(x, h * (0.52 + 0.05 * Math.sin(x * 0.05) + 0.03 * Math.sin(x * 0.13))); g.lineTo(w, h * 0.62); g.lineTo(0, h * 0.62); g.fill();
+      g.fillStyle = '#fbf4ea'; const by = h * 0.62; g.fillRect(w * 0.18, by - 44, w * 0.64, 44); for (const [x, r] of [[0.3, 12], [0.5, 18], [0.7, 12], [0.2, 8], [0.8, 8]]) { g.beginPath(); g.arc(w * x, by - 44, r, Math.PI, 0); g.fill(); g.fillRect(w * x - 1, by - 44 - r - 8, 2, 8); }
+      g.fillStyle = '#ffcf70'; for (let k = 0; k < 9; k++) { g.beginPath(); g.ellipse(w * (0.24 + k * 0.065), by - 18, 4, 9, 0, 0, 7); g.fill(); }
+      g.fillStyle = 'rgba(251,244,234,.35)'; g.fillRect(w * 0.18, by + 2, w * 0.64, 30);
+      g.fillStyle = '#ffd27a'; const R2 = lpRng(9); for (let k = 0; k < 30; k++) { g.beginPath(); g.arc(R2() * w, by + 8 + R2() * (h - by - 10), 1.6, 0, 7); g.fill(); } }) });
+    M.lpGlowOut = new T.MeshBasicMaterial({ fog: false, map: canvasTex(256, 256, (g, w, h) => {
+      const sk = g.createLinearGradient(0, 0, 0, h); sk.addColorStop(0, '#ffcf8e'); sk.addColorStop(0.5, '#f39a5c'); sk.addColorStop(1, '#5a3424'); g.fillStyle = sk; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(120,60,40,.75)'; g.beginPath(); g.moveTo(w * 0.42, h); g.lineTo(w * 0.48, h * 0.55); g.lineTo(w * 0.52, h * 0.55); g.lineTo(w * 0.58, h); g.fill();
+      g.fillStyle = 'rgba(30,50,30,.85)'; for (const x of [0.12, 0.26, 0.74, 0.88]) { g.beginPath(); g.ellipse(w * x, h * 0.55, 16, 44, 0, 0, 7); g.fill(); }
+      g.fillStyle = '#fff1c8'; for (let k = 0; k < 12; k++) { g.beginPath(); g.arc(w * (0.3 + (k % 2) * 0.4), h * (0.62 + k * 0.03), 2, 0, 7); g.fill(); } }) });
+  }
+  // 뾰족 · 꽃잎 아치 선 (가운데 아래 (0, sp) 기준 폭 2r · 솟음 rise): 왼쪽 아래 → 꼭대기 → 오른쪽 아래
+  function lpArchPts(r, sp, rise, lobes = 7, amp = 0.1, n = 56) {
+    const out = [];
+    for (let i = 0; i <= n; i++) { const th = Math.PI * (1 - i / n), s = Math.sin(th), bx = r * Math.cos(th), by = sp + rise * Math.pow(s, 0.75) + rise * 0.16 * Math.pow(s, 14);
+      const cut = s > 0.1 ? amp * Math.pow(1 - Math.abs(Math.sin(lobes * th)), 2) : 0, dx = -bx, dy = sp - by, L = Math.hypot(dx, dy) || 1; out.push([bx + (dx / L) * cut, by + (dy / L) * cut]); }
+    return out;
+  }
+  // 아치 한 칸(기둥 사이 들보 + 꽃잎 아치 구멍) 두께 depth, 가운데 아래 = (0, 0, 0)
+  function lpBayGeo(bw, cw, sp, rise, top, depth, lobes = 7, amp = 0.1, n = 56) {
+    const sh = new T.Shape(), r = bw / 2 - cw, pts = lpArchPts(r, sp, rise, lobes, amp, n);
+    sh.moveTo(-bw / 2, sp); for (const [x, y] of pts) sh.lineTo(x, y); sh.lineTo(bw / 2, sp); sh.lineTo(bw / 2, top); sh.lineTo(-bw / 2, top); sh.closePath();
+    const g = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: false, curveSegments: 1 }); g.translate(0, 0, -depth / 2); return g;
+  }
+  // 차트리 돔(둥근 지붕 + 받침 + 금 꼭지) 인스턴스 묶음: list = [{x, y, z, R}]
+  function lpDomes(list, G, name) {
+    const n = list.length; if (!n) return;
+    const dg = new T.LatheGeometry([[1, 0], [1.05, 0.16], [1.07, 0.34], [1.02, 0.54], [0.9, 0.74], [0.7, 0.92], [0.46, 1.06], [0.25, 1.17], [0.1, 1.26], [0, 1.31]].map(([a, b]) => new T.Vector2(a, b)), 24), rg = new T.CylinderGeometry(1.08, 1.08, 0.22, 20), fg = new T.LatheGeometry([[0, 0], [0.09, 0], [0.11, 0.08], [0.05, 0.16], [0.08, 0.26], [0.03, 0.4], [0, 0.48]].map(([a, b]) => new T.Vector2(a, b)), 8);
+    const dm = new T.InstancedMesh(dg, M.lpWall, n), rm = new T.InstancedMesh(rg, M.lpWall, n), fm = new T.InstancedMesh(fg, M.lpGold, n), m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), sc = new T.Vector3();
+    list.forEach((d, i) => { v.set(d.x, d.y + 0.11 * d.R, d.z); sc.set(d.R, d.R, d.R); m4.compose(v, q, sc); rm.setMatrixAt(i, m4); v.set(d.x, d.y + 0.2 * d.R, d.z); sc.set(d.R, d.R * 0.8, d.R); m4.compose(v, q, sc); dm.setMatrixAt(i, m4); v.set(d.x, d.y + 1.22 * d.R, d.z); sc.set(d.R * 1.6, d.R * 1.6, d.R * 1.6); m4.compose(v, q, sc); fm.setMatrixAt(i, m4); });
+    for (const m of [dm, rm, fm]) { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); m.castShadow = true; m.receiveShadow = true; G.add(m); }
+    dm.name = name;
+  }
+  // 흰 대리석 문 한 채(라지푸트 궁전 문): 앞면 가운데 아래가 (x, 0, z), 앞면은 (ry 로 돌린) -z 를 보고 깊이는 +z 쪽. o.glow = 문 안쪽 끝에 그림(지나가면 다른 곳으로)
+  function lpGateMesh(parent, x, z, ry, sign, o = {}) {
+    lpMats(); const g0 = LP.mapGate, w = o.w ?? g0.w, h = o.h ?? g0.h, d = o.d ?? g0.depth, r = o.r ?? g0.r, sp = o.sp ?? 2.5, rise = o.rise ?? 1.25, ah = sp + rise + 0.3;
+    const G = new T.Group(); G.position.set(x, 0, z); G.rotation.y = ry; parent.add(G);
+    const mb = lpGB(2.4), gb = lpGB(1), t = [1, 0], pw = w / 2 - r, domes = [];
+    for (const s of [-1, 1]) { mb.box([s * (r + pw / 2), 0, d / 2], t, pw, d, h, 0); gb.box([s * (r + pw / 2), 0, -0.02], t, pw - 0.3, 0.05, 0.08, h - 0.5); }
+    mb.box([0, 0, d / 2], t, 2 * r, d, h - ah, ah);
+    for (const s of [-1, 1]) for (const back of o.glow ? [0] : [0, 1]) { const np = new T.Mesh(new T.PlaneGeometry(pw - 0.5, h - 1.5), M.lpNiche); np.position.set(s * (r + pw / 2), (h - 1.5) / 2 + 0.4, back ? d + 0.015 : -0.015); np.rotation.y = back ? 0 : Math.PI; G.add(np); }
+    mb.box([0, 0, d / 2], t, w + 0.7, d + 0.7, 0.16, h); mb.box([0, 0, d / 2], t, w + 0.1, d + 0.1, 0.5, h + 0.16);
+    mb.box([0, 0, d / 2], t, w + 0.4, d + 0.4, 0.14, 0);
+    const ch = o.chh ?? 1.0, cy = h + 0.66;
+    for (const a of [-1, 1]) for (const b of [-1, 1]) mb.box([a * ch, 0, d / 2 + b * Math.min(ch, d / 2 - 0.3)], t, 0.2, 0.2, 1.3 * ch + 0.2, cy);
+    mb.box([0, 0, d / 2], t, 2 * ch + 0.8, Math.min(2 * ch, d - 0.6) + 0.8, 0.14, cy + 1.3 * ch + 0.2);
+    domes.push({ x: 0, y: cy + 1.3 * ch + 0.34, z: d / 2, R: ch * 1.05 });
+    for (const a of [-1, 1]) for (const b of [0, 1]) domes.push({ x: a * (w / 2 - 0.35), y: h + 0.66, z: b * d, R: 0.42 });
+    const am = new T.Mesh(lpBayGeo(2 * r, 0.02, sp, rise, ah + 0.01, d, 5, 0.12), M.lpWall); am.position.set(0, 0, d / 2); am.castShadow = true; G.add(am);
+    const ag = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(lpArchPts(r + 0.05, sp, rise + 0.05, 5, 0.12, 40).map(([px, py]) => new T.Vector3(px, py, -0.03))), 60, 0.05, 5), M.lpGold); G.add(ag);
+    if (o.glow) { mb.box([0, 0, d - 0.05], t, 2 * r, 0.1, ah, 0); const gl = new T.Mesh(new T.PlaneGeometry(2 * r - 0.04, ah - 0.04), o.glow); gl.position.set(0, ah / 2, d - 0.12); gl.rotation.y = Math.PI; G.add(gl); }
+    const sm = new T.Mesh(mb.geo(), M.lpWall); sm.castShadow = true; sm.receiveShadow = true; sm.name = 't8-lp-gate'; G.add(sm);
+    if (!gb.empty) G.add(new T.Mesh(gb.geo(), M.lpGold));
+    lpDomes(domes, G, 't8-lp-gate-domes');
+    if (sign) { const p = plaque(G, sign, 0, ah + (h - ah) / 2 + 0.05, -0.04, Math.PI, Math.min(4.8, w - 1.4), { bg: '#3b2016' }); p.name = 't8-lp-gate-plaque'; }
+    return G;
+  }
+  // 인도 정원 쪽 흰 문(서남쪽 잔디 성벽, 동쪽을 봄) + 충돌 · 문 양옆 마리골드 화분 · 등불. buildWorld 에서 한 번
+  function lpGateOut() {
+    const g = LP.mapGate, xf = g.x + 0.15, xb = g.x - g.depth - 0.15, z0 = g.z - g.w / 2 - 0.15, z1 = g.z + g.w / 2 + 0.15;
+    lpGateMesh(scene, g.x, g.z, -Math.PI / 2, LP_DESK.gateSign, { glow: M.lpGlowIn || (lpMats(), M.lpGlowIn) });
+    obs(xb, xf, z0, g.z - g.r + 0.07, 9); obs(xb, xf, g.z + g.r - 0.07, z1, 9); obs(xb, xb + 0.4, z0, z1, 9);
+    const pots = [];
+    for (const s of [-1, 1]) { const px = g.x + 1.1, pz = g.z + s * (g.r + 1.1); pots.push([px, pz]); circ(px, pz, 0.5, 1.2); }
+    const pg = new T.CylinderGeometry(0.46, 0.34, 0.6, 18), fg = new T.IcosahedronGeometry(0.16, 0);
+    for (const [px, pz] of pots) { const pm = new T.Mesh(pg, M.lpClay); pm.position.set(px, 0.3, pz); pm.castShadow = true; scene.add(pm);
+      const R2 = lpRng(Math.round(px * 7 + pz * 13) + 99), fm = new T.InstancedMesh(fg, M.lpFlower, 14), m4 = new T.Matrix4(), c = new T.Color();
+      for (let k = 0; k < 14; k++) { const a = R2() * 6.283, d = R2() * 0.32; m4.makeTranslation(px + Math.cos(a) * d, 0.66 + R2() * 0.14, pz + Math.sin(a) * d); fm.setMatrixAt(k, m4); fm.setColorAt(k, c.setHex(k % 3 ? 0xff9a1a : 0xffc61c)); }
+      fm.instanceMatrix.needsUpdate = true; scene.add(fm); }
+    glowPoints([g.x + 0.4, 3.2, g.z - g.r - 0.4, g.x + 0.4, 3.2, g.z + g.r + 0.4], 2.0, scene, 't8-lp-gate-glow', 0xffd9a0);
+  }
+  function lpBuild() {
+    if (LPG.root) return LPG.root;
+    lpMats();
+    const G = new T.Group(); G.name = 't8-lake-palace'; G.position.set(LP.x, 0, LP.z); G.visible = false; scene.add(G); LPG.root = G;
+    const mob = lpMob(), ceilB = lpGB(1.7), grassB = lpGB(3), mahalB = lpGB(4), wallB = lpGB(2.4), floorB = lpGB(3), stoneB = lpGB(2.4), jaliB = lpGB(0.6), goldB = lpGB(1), plinth = { p: [], n: [], u: [] };
+    const add = (b, mat, shadow = true, name = '') => { if (b.empty) return null; const m = new T.Mesh(b.geo(), mat); m.castShadow = shadow; m.receiveShadow = true; m.name = name; G.add(m); return m; };
+    const domes = [], lamps = [], glw = [], diyas = [], beads = [], bays = [], cols = [], trees = [], heads = [];
+    const C8 = LP_CELL, top = C8.y0 - C8.rp / 2 + C8.rows * C8.rp, base = C8.y0 - C8.rp / 2, WT = LP.roofY, RW = LP.roofW, B = LP.bank;
+    // 물 위로 보이는 기단 옆면 (아치 줄 그림, 가로 4m 한 장)
+    const pside = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), nx = (z1 - z0) / L, nz = -(x1 - x0) / L, u1 = L / 4; const V = [[x0, -1.6, z0, 0, 0], [x1, -1.6, z1, u1, 0], [x1, 0, z1, u1, 1], [x0, 0, z0, 0, 1]]; for (const k of [0, 1, 2, 0, 2, 3]) { const q = V[k]; plinth.p.push(q[0], q[1], q[2]); plinth.n.push(nx, 0, nz); plinth.u.push(q[3], q[4]); } };
+    const pbox = (x0, x1, z0, z1) => { pside(x0, z1, x1, z1); pside(x1, z1, x1, z0); pside(x1, z0, x0, z0); pside(x0, z0, x0, z1); floorB.quad([x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1], [0, 1, 0]); };
+    // 잘리 난간 (x0,z0 → x1,z1): 기둥 2.4m 간격 · 위아래 띠 · 사이 잘리
+    const rail = (x0, z0, x1, z1, hgt = 0.95) => { const L = Math.hypot(x1 - x0, z1 - z0); if (L < 0.3) return; const tx = (x1 - x0) / L, tz = (z1 - z0) / L, n = Math.max(1, Math.round(L / 2.4));
+      for (let k = 0; k <= n; k++) { const px = x0 + ((x1 - x0) * k) / n, pz = z0 + ((z1 - z0) * k) / n; wallB.box([px, 0, pz], [tx, tz], 0.26, 0.26, hgt + 0.16, 0); goldB.box([px, 0, pz], [tx, tz], 0.1, 0.1, 0.12, hgt + 0.16); }
+      wallB.box([(x0 + x1) / 2, 0, (z0 + z1) / 2], [tx, tz], L, 0.22, 0.1, hgt); wallB.box([(x0 + x1) / 2, 0, (z0 + z1) / 2], [tx, tz], L, 0.24, 0.12, 0);
+      jaliB.quad([x0, 0.12, z0], [x1, 0.12, z1], [x1, hgt, z1], [x0, hgt, z0], [-tz, 0, tx]); };
+    // ---- 호수 · 먼 산 ----
+    { let m; LPG.reflHide = [];
+      if (!mob) { const sd = new T.Vector3(-0.35, 0.22, -1).normalize(); if (sun) sd.copy(sun.position).sub(sun.target.position).normalize();
+        m = new Water(new T.PlaneGeometry(2400, 2400), { textureWidth: 1024, textureHeight: 1024, waterNormals: loadTex(`${assetBase}theme3/tex/waternormals.jpg`, 1, false), sunDirection: sd, sunColor: 0xffc48a, waterColor: 0x14222e, distortionScale: 0.55, fog: !!scene.fog, alpha: 1 });
+        m.rotation.x = -Math.PI / 2; m.material.uniforms.size.value = 3.2; LTX.push(m.material.uniforms.mirrorSampler.value); LPG.water = m;
+        /* 반사 그림에는 칸 · 꽃 · 이름판처럼 작은 것은 빼서 가볍게 */
+        const ob = m.onBeforeRender; m.onBeforeRender = function (...a) { const hid = LPG.reflHide.filter((o) => o.visible); for (const o of hid) o.visible = false; try { ob.apply(this, a); } finally { for (const o of hid) o.visible = true; } };
+      } else { const g = new T.PlaneGeometry(2400, 2400); g.rotateX(-Math.PI / 2); m = new T.Mesh(g, M.lpLake); }
+      m.position.y = -1.05; m.receiveShadow = true; m.name = 't8-lp-lake'; G.add(m); }
+    { const n = 180, P = [], idx = []; for (let k = 0; k <= n; k++) { const a = (k / n) * Math.PI * 2, r = 640 + 70 * Math.sin(a * 3 + 0.7), south = Math.max(0, Math.sin(a)), hg = (26 + 60 * Math.abs(Math.sin(a * 2 + 1.3)) * (0.55 + 0.45 * Math.sin(a * 7)) + 18 * Math.sin(a * 11) ** 2) * (1 - 0.55 * south); P.push(Math.cos(a) * r, -3, Math.sin(a) * r, Math.cos(a) * (r - 40), hg, Math.sin(a) * (r - 40)); if (k < n) { const b = k * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); } }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(idx); g.computeVertexNormals(); { const pa = g.attributes.position, cl = [], lo = new T.Color(0xc4a6b4).convertSRGBToLinear(), hi = new T.Color(0x76668c).convertSRGBToLinear(), cc = new T.Color(); for (let i = 0; i < pa.count; i++) { const f = Math.min(1, Math.max(0, (pa.getY(i) + 3) / 70)); cc.copy(lo).lerp(hi, Math.pow(f, 0.7)); cl.push(cc.r, cc.g, cc.b); } g.setAttribute('color', new T.Float32BufferAttribute(cl, 3)); } const m = new T.Mesh(g, M.lpHill); m.name = 't8-lp-hills'; G.add(m); }
+    // 호수에 뜬 디야 등불 (불 · 장작 장면 없음, 등불만)
+    { const R2 = lpRng(4242), fl = []; for (let k = 0, N = mob ? 140 : 260; k < N; k++) { const x = (R2() - 0.5) * 340, z = -110 + R2() * 200; if (z > B.z0 - 2) continue; if (LP.pal.some((p) => Math.abs(x - p) < LP.edge + 2 && z < LP.edge + 2) || LP.pal.some((p) => Math.abs(x - p) < LP.cause + 2)) continue; fl.push(x, -0.98, z); } glowPoints(fl, 0.9, G, 't8-lp-floating-diyas', 0xffc070); }
+    // ---- 남쪽 둑 ----
+    { const zb = LP.door.z + LP.door.depth + 0.6; pbox(-B.x - 2, B.x + 2, B.z0, zb);
+      rail(-B.x - 2, B.z0 - 0.12, LP.pal[0] - LP.cause - 0.3, B.z0 - 0.12); rail(LP.pal[0] + LP.cause + 0.3, B.z0 - 0.12, LP.pal[1] - LP.cause - 0.3, B.z0 - 0.12); rail(LP.pal[1] + LP.cause + 0.3, B.z0 - 0.12, B.x + 2, B.z0 - 0.12);
+      const dz = LP.door.z + 0.3, dw = LP.mapGate.w / 2;
+      for (const s of [-1, 1]) { const xa = s * dw, xb2 = s * (B.x + 2); wallB.box([(xa + xb2) / 2, 0, dz], [1, 0], Math.abs(xb2 - xa), 0.6, 3.0, 0); wallB.box([(xa + xb2) / 2, 0, dz], [1, 0], Math.abs(xb2 - xa) + 0.2, 0.8, 0.14, 3.0); wallB.box([s * (B.x + 1.7), 0, (B.z0 + dz) / 2], [0, 1], dz - B.z0, 0.6, 3.0, 0); }
+      lpGateMesh(G, 0, LP.door.z, 0, LP_DESK.exitSign, { glow: M.lpGlowOut });
+      for (const [x, z, r] of lpBankPosts()) { if (r < 0.3) { cols.push([x, 0, z, 0.62]); lamps.push([x, 2.95, z]); glw.push(x, 2.95, z); } else if (r < 0.48) trees.push([x, z, 0.9 + ((x * 7) % 3) * 0.08]); else heads.push({ pot: true, x, z }); }
+    }
+    // ---- 둑길 · 궁전 ----
+    const C8L = LP_COLS - 1;
+    for (let p = 0; p < 2; p++) {
+      const px = LP.pal[p], E = LP.edge;
+      pbox(px - LP.cause - 0.3, px + LP.cause + 0.3, E, B.z0);
+      for (const s of [-1, 1]) { rail(px + s * (LP.cause + 0.15), LP.gate.z1, px + s * (LP.cause + 0.15), B.z0 - 0.3); for (let z = LP.gate.z1 + 3; z < B.z0 - 1; z += 6) { cols.push([px + s * (LP.cause + 0.15), 0, z, 0.6]); lamps.push([px + s * (LP.cause + 0.15), 2.85, z]); glw.push(px + s * (LP.cause + 0.15), 2.85, z); } }
+      { const P0 = LP.pool; for (const [a0, a1, b0, b1] of [[-E, E, -E, -P0], [-E, E, P0, E], [-E, -P0, -P0, P0], [P0, E, -P0, P0]]) floorB.quad([px + a0, 0, b0], [px + a1, 0, b0], [px + a1, 0, b1], [px + a0, 0, b1], [0, 1, 0]);
+        pside(px - E, E, px + E, E); pside(px + E, E, px + E, -E); pside(px + E, -E, px - E, -E); pside(px - E, -E, px - E, E);
+        wallB.quad([px - P0, -0.42, -P0], [px + P0, -0.42, -P0], [px + P0, 0, -P0], [px - P0, 0, -P0], [0, 0, 1]); wallB.quad([px - P0, -0.42, P0], [px + P0, -0.42, P0], [px + P0, 0, P0], [px - P0, 0, P0], [0, 0, -1]); wallB.quad([px - P0, -0.42, -P0], [px - P0, -0.42, P0], [px - P0, 0, P0], [px - P0, 0, -P0], [1, 0, 0]); wallB.quad([px + P0, -0.42, -P0], [px + P0, -0.42, P0], [px + P0, 0, P0], [px + P0, 0, -P0], [-1, 0, 0]); }
+      // 기단 둘레 잘리 난간 (남쪽 문 자리는 비움)
+      const Q = LP.plat + 0.35;
+      rail(px - Q, -Q, px + Q, -Q); rail(px - Q, -Q, px - Q, Q); rail(px + Q, -Q, px + Q, Q); rail(px - Q, Q, px - LP.gate.w, Q); rail(px + LP.gate.w, Q, px + Q, Q);
+      // 남쪽 정문 (궁전 이름판)
+      lpGateMesh(G, px, LP.gate.z1, Math.PI, PAL_NAME[p], { w: 2 * LP.gate.w, h: 8.2, d: LP.gate.z1 - LP.gate.z0, r: LP.gate.r, sp: 3.6, rise: 2.0, chh: 1.7 });
+      // 기단 모서리 탑 (팔각 몸통 · 띠 · 차트리 돔)
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const tx = px + sx * LP.tower.o, tz = sz * LP.tower.o, Tw = LP.tower; domes.push({ x: tx, y: Tw.h + 0.3, z: tz, R: Tw.r * 0.95 }); lamps.push([tx, Tw.h - 1.2, tz]); glw.push(tx, Tw.h - 1.2, tz); }
+      // 안뜰: 연꽃 연못(가라앉은 물 · 계단 테 · 가운데 꽃잎 수반)
+      { const P0 = LP.pool; for (const s of [-1, 1]) { wallB.box([px, 0, s * (P0 + 0.35)], [1, 0], 2 * P0 + 1.4, 0.7, 0.14, -0.05); wallB.box([px + s * (P0 + 0.35), 0, 0], [0, 1], 2 * P0 + 1.4, 0.7, 0.14, -0.05); stoneB.box([px, 0, s * (P0 - 0.35)], [1, 0], 2 * P0, 0.7, 0.62, -0.95); stoneB.box([px + s * (P0 - 0.35), 0, 0], [0, 1], 2 * P0 - 1.4, 0.7, 0.62, -0.95); }
+        for (let k = 0; k < 4 * 15; k++) { const sd = Math.floor(k / 15), f = ((k % 15) + 0.5) / 15 * 2 - 1, e = P0 + 0.35, xx = sd < 2 ? f * e : (sd === 2 ? -e : e), zz = sd < 2 ? (sd === 0 ? -e : e) : f * e; diyas.push([px + xx, 0.1, zz]); }
+        const wm = new T.Mesh(new T.PlaneGeometry(2 * P0, 2 * P0).rotateX(-Math.PI / 2), M.lpLake); wm.position.set(px, -0.4, 0); wm.name = 't8-lp-pool'; G.add(wm);
+        for (const [ox, oz, rr] of [[0, 0, 2.6], [2.2, 0, 1.5], [-2.2, 0, 1.5], [0, 2.2, 1.5], [0, -2.2, 1.5]]) { const cm = new T.Mesh(new T.CylinderGeometry(rr, rr + 0.15, 0.75, 28), M.lpWall); cm.position.set(px + ox, -0.15, oz); cm.receiveShadow = true; G.add(cm); }
+        const lw = new T.Mesh(new T.CircleGeometry(2.45, 28).rotateX(-Math.PI / 2), M.lpLake); lw.position.set(px, 0.235, 0); G.add(lw);
+        const pg = new T.ConeGeometry(0.34, 1.0, 6); pg.translate(0, 0.5, 0); const pm = new T.InstancedMesh(pg, M.lpLotus, 24), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), one = new T.Vector3(1, 1, 1);
+        for (let k = 0; k < 24; k++) { const ring = k < 12 ? 0 : 1, a = (k % 12) / 12 * Math.PI * 2 + ring * 0.26, tilt = ring ? 0.95 : 0.45; e.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt); q.setFromEuler(e); v.set(px + Math.cos(a) * 0.25, 0.25, Math.sin(a) * 0.25); m4.compose(v, q, ring ? one : new T.Vector3(0.8, 0.9, 0.8)); pm.setMatrixAt(k, m4); }
+        pm.instanceMatrix.needsUpdate = true; pm.name = 't8-lp-lotus-heart'; G.add(pm); glw.push(px, 0.9, 0);
+        const R2 = lpRng(300 + p), pads = [];
+        for (let k = 0; k < (mob ? 40 : 70); k++) { const x = (R2() * 2 - 1) * (P0 - 0.9), z = (R2() * 2 - 1) * (P0 - 0.9); if (Math.hypot(x, z) < 3.4) continue; pads.push([px + x, z, 0.3 + R2() * 0.4, R2() * 6.28]); }
+        const padG = new T.CircleGeometry(1, 12, 0.25, Math.PI * 2 - 0.5).rotateX(-Math.PI / 2), padM = new T.InstancedMesh(padG, M.lpPad, pads.length);
+        pads.forEach(([x, z, s2, a], i) => { e.set(0, a, 0); q.setFromEuler(e); v.set(x, -0.38, z); m4.compose(v, q, new T.Vector3(s2, 1, s2)); padM.setMatrixAt(i, m4); }); padM.instanceMatrix.needsUpdate = true; G.add(padM); }
+      // 화단(마리골드) · 회랑 사이 정원 나무
+      for (const b of lpBeds()) heads.push({ bed: [px + b[0], px + b[1], b[2], b[3]] });
+      for (const [x, z] of lpTrees()) trees.push([px + x, z, 1]);
+      for (const [x, z] of lpCourtTrees()) trees.push([px + x, z, 0.92]);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const cx = px + sx * LP.beds[0], cz = sz * LP.beds[0], e2 = 9.5; grassB.quad([cx - e2, 0.012, cz - e2], [cx + e2, 0.012, cz - e2], [cx + e2, 0.012, cz + e2], [cx - e2, 0.012, cz + e2], [0, 1, 0]); }
+      { const Mh = LP.mahal, zc = (Mh.z0 + Mh.z1) / 2, D0 = Mh.z1 - Mh.z0, H = Mh.tier; for (let k = 0; k < 3; k++) { const ins = k * 1.6, ww = 2 * (Mh.x - ins), dd = D0 - 2 * ins; mahalB.box([px, 0, zc], [1, 0], ww, dd, H, k * H); wallB.box([px, 0, zc], [1, 0], ww + 0.7, dd + 0.7, 0.16, (k + 1) * H); goldB.box([px, 0, zc], [1, 0], ww + 0.74, dd + 0.74, 0.05, (k + 1) * H - 0.05);
+          for (const a of [-1, 1]) for (const b of [-1, 1]) { domes.push({ x: px + a * (ww / 2 - 0.5), y: (k + 1) * H + 0.16, z: zc + b * (dd / 2 - 0.5), R: 0.72 }); } for (let q2 = -2; q2 <= 2; q2++) { const lx = px + q2 * (ww / 5), lz = zc + dd / 2 + 0.45; glw.push(lx, (k + 1) * H + 0.35, lz); } }
+        domes.push({ x: px, y: 3 * H + 0.16, z: zc, R: 3.0 });
+        for (const q2 of [-6, 0, 6]) { const bx = px + q2, bz = Mh.z1 + 0.45; wallB.box([bx, 0, bz], [1, 0], 2.4, 0.9, 1.5, 2.1); wallB.box([bx, 0, bz], [1, 0], 2.7, 1.2, 0.12, 3.6); domes.push({ x: bx, y: 3.72, z: bz, R: 0.62 }); } }
+      // 고리 모서리 차트리 정자: 지붕판 + 큰 돔
+      for (const R0 of LP.rings) for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const cx = px + sx * R0.a, cz = sz * R0.a, S = LP.walk; wallB.box([cx, 0, cz], [1, 0], 2 * S + 0.8, 2 * S + 0.8, 0.22, WT); wallB.box([cx, 0, cz], [1, 0], 2 * S + 1.5, 2 * S + 1.5, 0.08, WT - 0.06); { const e2 = S + 0.75, yc = WT - 0.066; ceilB.quad([cx - e2, yc, cz - e2], [cx + e2, yc, cz - e2], [cx + e2, yc, cz + e2], [cx - e2, yc, cz + e2], [0, -1, 0]); } domes.push({ x: cx, y: WT + 0.22, z: cz, R: 2.25 }); lamps.push([cx, 3.6, cz]); glw.push(cx, 3.6, cz); }
+    }
+    // ---- 회랑 38구간: 벽(칸 뒤 심벽 · 칸 위 흰 띠 · 아래 돌 단) · 끝 기둥 · 평지붕 · 처마 · 지붕 난간 · 작은 돔 · 아치 기둥 · 매단 등 · 꽃줄 · 디야 ----
+    for (let h = 1; h <= 38; h++) {
+      const I = lpSeg(h), t = [I.tx, I.tz], P = (u, w, y = 0) => [I.mx + I.tx * u + I.ox * w, y, I.mz + I.tz * u + I.oz * w];
+      wallB.box(P(0, 0), t, LP_LEN, 2 * (LP.half - C8.dep), top, 0);
+      wallB.box(P(0, 0), t, LP_LEN + 0.6, 2 * LP.half, WT - top, top);
+      stoneB.box(P(0, 0), t, LP_LEN + 0.6, 2 * LP.half + 0.04, base, 0);
+      for (const s of [-1, 1]) wallB.box(P(s * (LP_LEN / 2 + 0.15), 0), t, 0.3, 2 * LP.half + 0.06, WT, 0);
+      wallB.box(P(0, 0), t, LP_LEN + 0.7, 2 * RW, 0.22, WT); wallB.box(P(0, 0), t, LP_LEN + 0.9, 2 * RW + 0.9, 0.08, WT - 0.06); for (const s of [-1, 1]) goldB.box(P(0, s * (RW + 0.43)), t, LP_LEN + 0.92, 0.07, 0.05, WT - 0.1);
+      for (const s of [-1, 1]) wallB.box(P(0, s * (RW - 0.1)), t, LP_LEN + 0.7, 0.16, 0.5, WT + 0.22);
+      { const yc = WT - 0.066, uu = LP_LEN / 2 + 0.35; ceilB.quad(P(-uu, -RW - 0.4, yc), P(uu, -RW - 0.4, yc), P(uu, RW + 0.4, yc), P(-uu, RW + 0.4, yc), [0, -1, 0]); }
+      domes.push({ ...((q) => ({ x: q[0], z: q[2] }))(P(-8.5, 0)), y: WT + 0.22, R: 0.62 }, { ...((q) => ({ x: q[0], z: q[2] }))(P(8.5, 0)), y: WT + 0.22, R: 0.62 });
+      const ry = Math.atan2(-I.tz, I.tx);
+      for (const s of [-1, 1]) {
+        for (let j = 0; j < LP_COLS; j++) { const q = P(-LP_LEN / 2 + (j * LP_LEN) / C8L, s * LP.walk); cols.push([q[0], 0, q[2], 1]); }
+        for (let j = 0; j < C8L; j++) { const u = -LP_LEN / 2 + ((j + 0.5) * LP_LEN) / C8L, q = P(u, s * LP.walk); bays.push([q[0], q[2], ry]);
+          if (j % 2 === 0) { const l = P(u, s * (LP.walk - 0.25), 3.2); lamps.push(l); glw.push(l[0], l[1] - 0.06, l[2]); }
+          if (!mob) { const b = P(u, s * (LP.walk - 0.12), 3.05); beads.push([b[0], b[2], ry]); } }
+        for (let k = 0; k < 20; k++) diyas.push(P(-LP_LEN / 2 + 0.85 + k * 1.7, s * (LP.half + 0.3), 0.01));
+      }
+    }
+    // ---- 메시 합치기 ----
+    { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(plinth.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(plinth.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(plinth.u, 2)); g.computeBoundingSphere(); const m = new T.Mesh(g, M.lpPlinth); m.receiveShadow = true; G.add(m); }
+    add(ceilB, M.lpCeil, false, 't8-lp-ceiling'); add(grassB, M.lpGrass, false, 't8-lp-lawns'); add(mahalB, M.lpMahal, true, 't8-lp-mahal');
+    const wallM = add(wallB, M.lpWall, true, 't8-lp-walls'); add(floorB, M.lpFloor, false, 't8-lp-floor'); add(stoneB, M.lpWall, true); add(goldB, M.lpGold, false);
+    if (!jaliB.empty) { const jm = new T.Mesh(jaliB.geo(), M.lpJali); jm.castShadow = true; jm.name = 't8-lp-jali'; G.add(jm); }
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(), one = new T.Vector3(1, 1, 1), col = new T.Color();
+    const lpBall = (r, sy = 1) => { const g = new T.IcosahedronGeometry(r, 0), p = g.attributes.position, n = g.attributes.normal, w = new T.Vector3(); for (let i = 0; i < p.count; i++) { w.set(p.getX(i), p.getY(i), p.getZ(i)).normalize(); n.setXYZ(i, w.x, w.y, w.z); } if (sy !== 1) g.scale(1, sy, 1); return g; };
+    const inst = (geo, mat, list, put, name, shadow = true) => { if (!list.length) return null; const im = new T.InstancedMesh(geo, mat, list.length); list.forEach((it, i) => { put(it); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = shadow; im.receiveShadow = true; im.name = name; G.add(im); return im; };
+    // 기둥 (받침 · 팔각 몸통 · 꽃잎 머리), 둑 · 둑길 가로등은 낮게
+    const colG = new T.LatheGeometry([[0, 0], [0.3, 0], [0.3, 0.3], [0.22, 0.36], [0.17, 0.52], [0.16, 3.7], [0.21, 3.82], [0.17, 3.92], [0.26, 4.1], [0.32, 4.3], [0.32, 4.5], [0, 4.5]].map(([a, b]) => new T.Vector2(a, b)), mob ? 8 : 12);
+    const colM = inst(colG, M.lpWall, cols, ([x, , z, s2]) => { v.set(x, 0, z); sc.set(s2 < 1 ? 0.7 : 1, s2, s2 < 1 ? 0.7 : 1); m4.compose(v, q.identity(), sc); }, 't8-lp-columns');
+    const bayM = inst(lpBayGeo(LP_LEN / C8L, 0.17, 2.75, 1.25, WT, 0.34, 7, 0.1, 30), M.lpWall, bays, ([x, z, r2]) => { e.set(0, r2, 0); q.setFromEuler(e); v.set(x, 0, z); m4.compose(v, q, one); }, 't8-lp-arches');
+    inst(new T.CylinderGeometry(1, 1.05, 1, 8), M.lpTower, domes.filter((d) => d.R === LP.tower.r * 0.95), (d) => { v.set(d.x, -1.6, d.z); sc.set(LP.tower.r, LP.tower.h + 1.9, LP.tower.r); m4.compose(v, q.identity(), sc); m4.multiply(new T.Matrix4().makeTranslation(0, 0.5, 0)); }, 't8-lp-towers');
+    lpDomes(domes, G, 't8-lp-domes');
+    inst(new T.CylinderGeometry(0.13, 0.1, 0.34, 8), M.lpGold, lamps, (p) => { m4.makeTranslation(p[0], p[1], p[2]); }, 't8-lp-lanterns', false);
+    if (glw.length) glowPoints(glw, 1.8, G, 't8-lp-glow', 0xffd49a);
+    // 디야 (흙 등잔 + 불꽃 빛)
+    { const dg = new T.LatheGeometry([[0, 0], [0.07, 0.01], [0.09, 0.04], [0.06, 0.06], [0, 0.05]].map(([a, b]) => new T.Vector2(a, b)), 6);
+      inst(dg, M.lpClay, diyas, (p) => { m4.makeTranslation(p[0], p[1], p[2]); }, 't8-lp-diyas', false);
+      const fp = []; for (const p of diyas) fp.push(p[0], p[1] + 0.1, p[2]); glowPoints(fp, 0.55, G, 't8-lp-diya-glow', 0xffb060); }
+    // 마리골드 꽃줄 (주황 · 노랑 번갈아)
+    { const gt = canvasTex(512, 64, (g, w, h) => { g.fillStyle = '#7a3a08'; g.fillRect(0, 0, w, h); const R2 = lpRng(61); for (let k = 0; k < 520; k++) { const x = R2() * w, y = R2() * h, r = 5 + R2() * 6, c = R2() < 0.3 ? ['#ffd23a', '#e8a412'] : ['#ff9a1e', '#d0560a']; const gr = g.createRadialGradient(x - r * 0.3, y - r * 0.3, 1, x, y, r); gr.addColorStop(0, c[0]); gr.addColorStop(1, c[1]); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); for (const dx of [-w, w]) if (x + dx > -r && x + dx < w + r) { g.beginPath(); g.arc(x + dx, y, r, 0, 7); g.fill(); } } }, 7, 1);
+      const gm = new T.MeshStandardMaterial({ map: gt, roughness: 0.9, emissive: 0x2a1000, emissiveIntensity: 0.25 }), pts = []; for (let k = 0; k <= 12; k++) { const x = -1.5 + k * 0.25; pts.push(new T.Vector3(x, -0.42 * (1 - (x / 1.5) ** 2), 0)); }
+      const gg = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 22, 0.07, 6);
+      inst(gg, gm, beads, ([x, z, r2]) => { e.set(0, r2, 0); q.setFromEuler(e); v.set(x, 3.05, z); m4.compose(v, q, one); }, 't8-lp-garlands', false); }
+    // 화단 · 화분 (흙 판 + 마리골드 송이)
+    { const bedB = lpGB(1.2), fl = [], R2 = lpRng(808);
+      for (const hd of heads) {
+        if (hd.pot) { const pm = new T.Mesh(new T.CylinderGeometry(0.46, 0.34, 0.6, 16), M.lpClay); pm.position.set(hd.x, 0.3, hd.z); G.add(pm); for (let k = 0; k < 12; k++) { const a = R2() * 6.28, d = R2() * 0.3; fl.push([hd.x + Math.cos(a) * d, 0.66 + R2() * 0.12, hd.z + Math.sin(a) * d]); } continue; }
+        const [x0, x1, z0, z1] = hd.bed; bedB.box([(x0 + x1) / 2, 0, (z0 + z1) / 2], [1, 0], x1 - x0 + 0.3, z1 - z0 + 0.3, 0.26, 0);
+        const step = mob ? 0.95 : 0.62; for (let x = x0 + 0.3; x < x1 - 0.2; x += step) for (let z = z0 + 0.3; z < z1 - 0.2; z += step) fl.push([x + (R2() - 0.5) * 0.3, 0.33 + R2() * 0.12, z + (R2() - 0.5) * 0.3]);
+      }
+      const bm = add(bedB, M.lpWall, false, 't8-lp-bed-curb'); void bm;
+      { const tb = lpGB(1.4); for (const hd of heads) if (hd.bed) { const [x0, x1, z0, z1] = hd.bed; tb.quad([x0, 0.27, z0], [x1, 0.27, z0], [x1, 0.27, z1], [x0, 0.27, z1], [0, 1, 0]); } add(tb, M.lpBed, false, 't8-lp-bed-top'); }
+      const fm = inst(lpBall(0.095, 0.62), M.lpFlower, fl, (p) => { m4.makeTranslation(p[0], p[1], p[2]); }, 't8-lp-marigolds', false);
+      if (fm) { fl.forEach((_, i) => fm.setColorAt(i, col.setHex([0xff9a1a, 0xffc21c, 0xff7a12][i % 3]))); fm.instanceColor.needsUpdate = true; } }
+    // 나무 (키 큰 아쇼카 나무: 곧은 줄기 + 길쭉한 잎 덩어리)
+    { const tg = new T.CylinderGeometry(0.14, 0.2, 2.4, 6); tg.translate(0, 1.2, 0);
+      const fg = (() => { const P = [], N = [], C = [], c0 = new T.Color(0x2c5226).convertSRGBToLinear(), c1 = new T.Color(0x7aa448).convertSRGBToLinear(), cc = new T.Color();
+        for (let k = 0; k < 6; k++) { const yc = 2.0 + k * 0.95, r = 0.25 + 1.05 * Math.sin(Math.PI * (0.16 + 0.78 * (k + 0.5) / 6)), s = new T.IcosahedronGeometry(1, mob ? 1 : 2), p = s.attributes.position;
+          for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), nz = 1 + 0.16 * Math.sin(x * 5.3 + z * 3.9 + k * 2.1) * Math.cos(y * 4.7 + k * 1.3) + 0.08 * Math.sin(x * 11 + y * 9 + z * 7), L = Math.hypot(x, y * 0.8, z) || 1;
+            P.push(x * r * nz, yc + y * 0.8 * nz, z * r * nz); N.push(x / L, y * 0.8 / L, z / L); const sh = 0.5 + 0.5 * y, f = Math.min(1, (k + sh) / 6.5); cc.copy(c0).lerp(c1, f * (0.75 + 0.25 * Math.sin(x * 7 + z * 5))); C.push(cc.r, cc.g, cc.b); } }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeBoundingSphere(); return g; })();
+      const put = ([x, z, s2]) => { e.set(0, (x * 3.1 + z) % 6.28, 0); q.setFromEuler(e); v.set(x, 0, z); sc.set(s2, s2, s2); m4.compose(v, q, sc); };
+      inst(tg, M.lpBark, trees, put, 't8-lp-tree-trunks'); inst(fg, M.lpLeaf, trees, put, 't8-lp-trees');
+      /* 잎 카드: 길고 처진 아쇼카 잎 다발 그림(투명 바탕)을 잎 덩어리 겉에 비스듬히 붙임. 빛은 덩어리 바깥 방향 법선으로 부드럽게 */
+      M.lpLeafCard ||= new T.MeshStandardMaterial({ vertexColors: true, alphaTest: 0.45, side: T.DoubleSide, roughness: 0.8, map: canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); const R2 = lpRng(19);
+        for (let k = 0; k < 46; k++) { const x = 20 + R2() * (w - 40), y = 16 + R2() * (h - 60), a = Math.PI / 2 + (R2() - 0.5) * 1.2, L = 26 + R2() * 22; g.save(); g.translate(x, y); g.rotate(a); const gr = g.createLinearGradient(0, -L * 0.2, 0, L * 0.2); gr.addColorStop(0, ['#5f8f3a', '#4a7c30', '#6a9a42'][k % 3]); gr.addColorStop(1, ['#2f5a22', '#27501e', '#386628'][k % 3]); g.fillStyle = gr;
+          g.beginPath(); g.moveTo(0, 0); for (let s2 = 0; s2 <= 10; s2++) { const u = s2 / 10; g.lineTo(u * L, Math.sin(u * Math.PI) * L * 0.14 + Math.sin(u * 18) * 1.2); } for (let s2 = 10; s2 >= 0; s2--) { const u = s2 / 10; g.lineTo(u * L, -Math.sin(u * Math.PI) * L * 0.14 + Math.sin(u * 18) * 1.2); } g.fill(); g.strokeStyle = 'rgba(200,220,150,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 0); g.lineTo(L, 0); g.stroke(); g.restore(); } }) });
+      const cg = (() => { const P = [], N = [], U = [], C = [], R2 = lpRng(33), c0 = new T.Color(0x9ab88a), c1 = new T.Color(0xffffff), cc = new T.Color(), w = new T.Vector3(), a1 = new T.Vector3(), a2 = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+        for (let k = 0; k < 6; k++) { const yc = 2.0 + k * 0.95, r = 0.25 + 1.05 * Math.sin(Math.PI * (0.16 + 0.78 * (k + 0.5) / 6)); const n = Math.round(10 + r * 12);
+          for (let j = 0; j < n; j++) { const th = R2() * 6.283, ph = Math.acos(1.6 * R2() - 0.8); w.set(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)); const cx = w.x * r * 1.02, cy = yc + w.y * 0.8 * 1.02, cz = w.z * r * 1.02, S = 0.55 + R2() * 0.35;
+            a1.crossVectors(up, w).normalize(); if (a1.lengthSq() < 0.01) a1.set(1, 0, 0); a1.applyAxisAngle(w, (R2() - 0.5) * 1.2); a2.crossVectors(w, a1).normalize(); a2.y -= 0.35; a2.normalize(); cc.copy(c0).lerp(c1, Math.min(1, (k + 0.5 + w.y) / 6));
+            const V = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].map(([sa, sb, u, vv]) => [cx + (a1.x * sa + a2.x * sb) * S, cy + (a1.y * sa + a2.y * sb) * S, cz + (a1.z * sa + a2.z * sb) * S, u, vv]);
+            for (const q2 of [0, 1, 2, 0, 2, 3]) { const p2 = V[q2]; P.push(p2[0], p2[1], p2[2]); N.push(w.x, w.y, w.z); U.push(p2[3], p2[4]); C.push(cc.r, cc.g, cc.b); } } }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeBoundingSphere(); return g; })();
+      inst(cg, M.lpLeafCard, trees, put, 't8-lp-tree-leaves', false); }
+    // 회랑 이름판: 칸 위 흰 띠 가운데 양면 (글자판 한 장, 언어 바뀌면 다시 그림)
+    { const cv2 = document.createElement('canvas'); cv2.width = 512; cv2.height = 64 * 38; const g2 = cv2.getContext('2d'), tex = new T.CanvasTexture(cv2); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+      const draw = () => { const li = langIdx(); for (let h = 1; h <= 38; h++) { const y = (h - 1) * 64, txt = lpHallName(h, li); g2.fillStyle = '#3b2016'; g2.fillRect(0, y, 512, 64); g2.strokeStyle = '#d9b062'; g2.lineWidth = 3; g2.strokeRect(4, y + 4, 504, 56); g2.fillStyle = '#f8e6bc'; let fs = 30; g2.font = `700 ${fs}px ${LP_FONT}`; while (g2.measureText(txt).width > 480 && fs > 16) { fs -= 2; g2.font = `700 ${fs}px ${LP_FONT}`; } g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(txt, 256, y + 33); } tex.needsUpdate = true; };
+      draw(); LANG_REDRAW.push(draw);
+      const Pp = [], N = [], U = [], w2 = 2.1, h2 = 0.27, yc = (top + WT - 0.06) / 2;
+      for (let h = 1; h <= 38; h++) { const I = lpSeg(h), v0 = 1 - h / 38, v1 = 1 - (h - 1) / 38;
+        for (const s of [-1, 1]) { const nx = I.ox * s, nz = I.oz * s, rx = nz, rz = -nx, cx = I.mx + nx * (LP.half + 0.012), cz = I.mz + nz * (LP.half + 0.012);
+          const qd = (a, b) => [cx + rx * a * w2, yc + b * h2, cz + rz * a * w2], bl = qd(-1, -1), br = qd(1, -1), tr = qd(1, 1), tl = qd(-1, 1);
+          for (const [pp, u, vv] of [[bl, 0, v0], [br, 1, v0], [tr, 1, v1], [bl, 0, v0], [tr, 1, v1], [tl, 0, v1]]) { Pp.push(...pp); N.push(nx, 0, nz); U.push(u, vv); } } }
+      const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute(Pp, 3)); bg.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); bg.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+      const nm = new T.Mesh(bg, new T.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })); nm.name = 't8-lp-names'; G.add(nm); }
+    // 칸 9,500개 (InstancedMesh 하나, 칸 순서 = lpSeatList 순서)
+    { const L = lpSeatList(), geo = cubbyGeo(C8.w, C8.h, C8.dep, 0.05), im = new T.InstancedMesh(geo, cubbyMaterials().mats, L.length);
+      L.forEach((s, i) => { e.set(0, Math.atan2(s.nx, s.nz), 0); q.setFromEuler(e); v.set(s.x - s.nx * C8.dep, s.y, s.z - s.nz * C8.dep); m4.compose(v, q, one); im.setMatrixAt(i, m4); });
+      im.computeBoundingSphere(); im.name = 't8-lp-niches'; G.add(im); LPG.mesh = im; LPG.reflHide = [im, ...['t8-lp-marigolds', 't8-lp-garlands', 't8-lp-names', 't8-lp-lanterns', 't8-lp-diyas', 't8-lp-diya-glow', 't8-lp-tree-trunks'].map((n) => G.getObjectByName(n))].filter(Boolean); LPG.hits = [im, wallM, colM, bayM].filter(Boolean); }
+    renderer.shadowMap.needsUpdate = true;
+    LAY.lpSeats = lpSeatList().length;
+    return G;
+  }
+  // 호수 궁전을 보이기(인도 정원 쪽 숨김) / 거꾸로. 플레이어가 어디 있는지(LPG.on)와 따로: 안내데스크에서 호수 궁전만 볼 때도 씀
+  function lpShow(on) {
+    if (on === LPG.vis) return; LPG.vis = on;
+    if (on) { lpBuild(); LPG.root.traverse((o) => { if (o.layers.mask === 2) o.layers.mask = 1; }); LPG.hidden.length = 0; for (const o of scene.children) if (o.visible && o !== LPG.root && o !== visitor?.g && !o.isLight && o !== skyMesh && o !== moonMesh && o !== sun?.target) { o.visible = false; LPG.hidden.push(o); } LPG.root.visible = true; }
+    else { for (const o of LPG.hidden) o.visible = true; LPG.hidden.length = 0; if (LPG.root) LPG.root.visible = false; }
+    if (hemi) { if (on) { LPG.hg ??= hemi.groundColor.getHex(); hemi.groundColor.setHex(0xb09274); } else if (LPG.hg != null) { hemi.groundColor.setHex(LPG.hg); LPG.hg = null; } }
+    renderer.shadowMap.needsUpdate = true;
+  }
+  function lpJumpIn(to) {
+    if (roomIn) exitRoom(true); if (keepFl) keepSet(0); if (MH?.inHall) MH.leave(); if (SGT.ride) wheelOff(true); glowSel = null; if (selMarker) selMarker.visible = false;
+    LPG.on = true; lpShow(true);
+    hallJump({ x: LP.x + to.x, z: LP.z + to.z, y: 0, yaw: to.yaw, pitch: to.pitch || 0 });
+  }
+  function lpLeave(silent) {
+    if (!LPG.on) return; LPG.on = false; lpShow(false); if (LPG.sel) LPG.sel.visible = false;
+    if (lights.plaza?.userData.home) lights.plaza.position.copy(lights.plaza.userData.home);
+    if (!silent) { hallJump({ x: LP.mapGate.x + 2.2, z: LP.mapGate.z, yaw: -Math.PI / 2, pitch: 0 }); notify(lpText('back')); }
+  }
+  function lpFade(on, dur) {
+    let f = LPG.fd; if (!f) { f = LPG.fd = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;z-index:2147482980;background:#05070d;opacity:0;pointer-events:none;transition:opacity .3s ease'; document.body.append(f); }
+    f.style.transitionDuration = dur + 's'; void f.offsetWidth; f.style.opacity = on ? '1' : '0'; return new Promise((r) => setTimeout(r, dur * 1000 + 40));
+  }
+  // 문을 걸어 지나갈 때: 잠깐 어둡게 → 옮김 → 밝게 (dir 1 = 들어감, -1 = 나감)
+  async function lpGate(dir) {
+    if (LPG.busy) return; LPG.busy = true;
+    try { await lpFade(true, 0.32); if (disposed) return; if (dir > 0) { lpJumpIn({ x: LP.arrive.x, z: LP.arrive.z, yaw: 0 }); notify(lpText('enter')); } else lpLeave(false); await lpFade(false, 0.5); } catch (e) { console.warn('[theme8] lake palace gate', e); lpFade(false, 0.2); } finally { LPG.busy = false; }
+  }
+  function lpWhere(i) {
+    const w = lpWhereAt(player.x - LP.x, player.z - LP.z), base = LP_NAME[i] ?? LP_NAME[1];
+    const nm = w.part === 'bank' ? lpText('bank', i) : w.hall ? lpHallName(w.hall, i) : (PAL_NAME[w.pal][i] ?? PAL_NAME[w.pal][1]) + wSep(i) + lpText(w.part, i);
+    return i ? `${wpL(i)}${wSep(i)}${base}${wSep(i)}${nm}` : `${wherePrefix} · ${base} · ${nm}`;
+  }
+  function lpMark(s) {
+    if (selMarker) selMarker.visible = false; MH?.mark(null); if (!s || !LPG.root) return;
+    if (!LPG.sel) LPG.sel = new T.Mesh(new T.BoxGeometry(LP_CELL.w + 0.08, LP_CELL.h + 0.08, 0.16), new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.5, depthWrite: false }));
+    LPG.root.add(LPG.sel); LPG.sel.position.set(s.x + s.nx * 0.03, s.y, s.z + s.nz * 0.03); LPG.sel.rotation.y = Math.atan2(s.nx, s.nz); LPG.sel.visible = true;
+  }
+  // 칸 앞에 설 자리: 뒤따르는 카메라가 기둥에 막히면 옆으로 조금씩 옮겨 봄 (호수 좌표)
+  function lpStandFree(s, st) {
+    for (const du of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]) {
+      const x = st.x - s.nz * du, z = st.z + s.nx * du, yaw = Math.atan2(x - s.x, z - s.z); let ok = true;
+      for (let d = 0.6; d <= 3.75 && ok; d += 0.1) { const k = d / 3.725; if (lpCam(x + Math.sin(yaw) * d + Math.cos(yaw) * 0.65 * k, z + Math.cos(yaw) * d - Math.sin(yaw) * 0.65 * k, 2.1)) ok = false; }
+      if (ok) return { x, z, yaw };
+    }
+    return st;
+  }
+  // 안내데스크 보기: 'lpall' 호수 궁전 전체 / 'lpseg' 회랑 한 면을 아치 너머에서 / 칸 앞
+  function lpView(v) {
+    const W = (x, y, z) => [LP.x + x, y, LP.z + z];
+    if (v.mode === 'lpall') return { p: W(0, 165, 245), l: W(0, 0, -4), fov: 50 };
+    if (v.mode === 'lpseg') { const I = lpSeg(v.h || 1); if (!I) return null; const s = v.face === 'R' ? 1 : -1, nx = I.ox * s, nz = I.oz * s; return { p: W(I.mx + nx * 10.5, 3.1, I.mz + nz * 10.5), l: W(I.mx, 2.1, I.mz), fov: 64 }; }
+    const s = lpById(v.id); if (!s) return null; lpMark(s); return { p: W(s.x + s.nx * 2.45, s.y + 0.4, s.z + s.nz * 2.45), l: W(s.x, s.y - 0.05, s.z), fov: 60 };
+  }
+
   function goSpot(id) {
+    if (id === 'lakepalace') { if (disposed) return false; if (!built) build(); if (!mapReady) return false; deskView(null); keepSet(0); seatCam = false; lpJumpIn({ x: LP.arrive.x, z: LP.arrive.z, yaw: 0 }); notify(lpText('enter')); return true; } /* 지도 밖 호수 궁전 */
     if (id === 'bazaar') id = 'entry'; // (2026-12-15) 예전 바자르 항목 = 입구와 같은 자리
     const s = INDIA_SPOTS.find((q) => q.id === id); if (disposed || !s || s.x == null) return false;
     if (!built) build();
+    lpLeave(true);
     if ((id === 'desk' || id === 'shop') && mapReady) return enterRoom(id, true);
     if (roomIn) exitRoom(true);
     if (SGT.ride) wheelOff(true);
@@ -11704,6 +12082,8 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     if (v && SGT.ride) wheelOff(true);
     if (opt.onPick) ovPick = opt.onPick; if (opt.inset) ovInset = opt.inset;
     if (v) roomShowOutside(true);
+    const lpT = !!v && (v.mode === 'lpall' || v.mode === 'lpseg' || (v.mode === 'seat' && LP_RE.test(v.id))); /* 호수 궁전 보기 */
+    if (!lpT) lpShow(v ? false : LPG.on); else lpShow(true);
     if (!v) {
       MH?.setFocus(0);
       if (ov) { ov = null; ovCut(false); camInit = false; if (camera.view) camera.clearViewOffset(); if (ovFog && scene.fog) { scene.fog.near = ovFog[0]; scene.fog.far = ovFog[1]; } ovFog = null; if (ovLbl) ovLbl.visible = false; }
@@ -11712,7 +12092,8 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     }
     let to = null;
     MH?.setFocus(0);
-    if (v.mode === 'mhall') to = MH?.hallView(v.k) || null; // 별빛 추모관 하나를 위에서 (천장 걷고)
+    if (lpT) to = lpView(v);
+    else if (v.mode === 'mhall') to = MH?.hallView(v.k) || null; // 별빛 추모관 하나를 위에서 (천장 걷고)
     else if (v.mode === 'seat' && HALL_RE.test(v.id)) to = MH?.viewFor(v.id) || null;
     else if (v.mode === 'all') to = { p: W3(0, 46, 25), l: W3(0, 0, -1.5), fov: 50, cut: true };
     else if (v.mode === 'wall') {
@@ -11742,7 +12123,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     for (const sp of lb.children) { const on = sp.userData.key === v.wall; if (on !== sp.userData.on) { sp.userData.on = on; sp.userData.draw(); } }
     return true;
   }
-  function seatList() { return NICHES.map((n) => ({ id: n.id, wall: n.wall, col: n.col, row: n.row, bay: n.bay, c: n.c })).concat(MH ? MH.seatList() : []); }
+  function seatList() { return NICHES.map((n) => ({ id: n.id, wall: n.wall, col: n.col, row: n.row, bay: n.bay, c: n.c })).concat(MH ? MH.seatList() : [], lpSeatList().map((s) => ({ id: s.id, wall: 'Z', face: s.wall, hall: s.hall, pal: s.pal, ring: s.ring, col: s.col, row: s.row, bay: s.bay, c: s.c }))); }
   // ---- (2026-12-21) 추모관 사이사이 체험 지점 (india-cows.js · india-puja.js). 첫 입장엔 만들지 않고 80m 안에 오면 만들고 실사 모델을 받음 ----
   // (2026-12-22 oNR2) 늦게 만드는 체험 물체: 셰이더(화면용 · 물 반사 · 미니맵용)를 병렬로 컴파일하는 동안(최대 20초) 숨겼다가 보임. 로딩 뒤 첫 그림 때 하나씩 동기 컴파일하던 멈춤을 없앰
   function warmLate(b0) {
@@ -11787,12 +12168,14 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     const ry = it.type === 'hall' ? it.door[2] : (it.ry ?? 0), bx = it.type === 'hall' ? it.door[0] : it.x, bz = it.type === 'hall' ? it.door[1] : it.z;
     let x = bx, z = bz;
     for (const d of it.type === 'hall' ? [4.5, 6, 3.5] : [7, 9, 11, 5, 13]) { const tx = bx + Math.sin(ry) * d, tz = bz + Math.cos(ry) * d; if (!blocked(tx, tz, 0)) { x = tx; z = tz; break; } }
-    deskView(null); if (roomIn) exitRoom(true); if (SGT.ride) wheelOff(true); if (MH?.inHall) MH.leave();
+    deskView(null); if (roomIn) exitRoom(true); if (SGT.ride) wheelOff(true); if (MH?.inHall) MH.leave(); lpLeave(true);
     hallJump({ x, z, yaw: ry }); notify(it.type === 'hall' ? `🏮 ${it.ko} 기억의 정원이에요. 등불을 누르면 아이 자리를 볼 수 있어요.` : `✨ ${it.label} 앞으로 왔어요.`);
   }
   function hallJump(tp) { if (!tp) return; player.x = tp.x; player.z = tp.z; player.y = tp.y ?? surfaceAt(tp.x, tp.z); camInit = false; setLook(tp.yaw, tp.pitch || 0); }
   function goSeat(id) {
     if (disposed) return false;
+    if (LP_RE.test(id)) { const s = lpById(id); if (!s || !mapReady) return false; if (keepFl) keepSet(0); deskView(null); seatCam = false; lpJumpIn({ ...lpStandFree(s, lpStand(s)), pitch: 0.06 + (s.row - 3) * 0.07 }); lpMark(s); return true; } /* 호수 궁전 칸 앞으로 */
+    lpLeave(true);
     if (keepFl) keepSet(0);
     if (HALL_RE.test(id)) { // 별빛 추모관 칸: 홀 안 칸 2.6m 앞에 정면으로
       const s = MH?.stand(id); if (!s) return false;
@@ -11853,6 +12236,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     if (disposed) return;
     try { if (active) setActive(false); } catch (e) { console.warn('[theme8] dispose leave', e); }
     disposed = true; active = false; holdRender = true; mapReady = false;
+    LPG.fd?.remove(); LPG.fd = null; LPG.root = null; LPG.on = LPG.vis = false; LPG.hidden.length = 0;
     try { MH?.dispose(); } catch (e) { void e; } MH = null; try { MINI?.dispose(); } catch (e) { void e; } MINI = null; // (2026-12-25 메모리) 미니맵 창 크기 감지를 안 지워 테마8 전체가 떠난 뒤에도 남던 것
     try { EXPX.cows?.dispose(); EXPX.puja?.dispose(); EXPX.lm?.dispose(); } catch (e) { void e; } EXPX.cows = EXPX.puja = EXPX.lm = null;
     window.removeEventListener('petstarway-account-ready', onAcctReady); window.removeEventListener('petstarway-account-clear', onAcctClear);
