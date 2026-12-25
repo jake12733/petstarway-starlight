@@ -6790,3 +6790,12 @@ dialog#pickerDialog #slotGrid button { white-space: normal; line-height: 1.15; t
 dialog#pickerDialog #slotGrid.t1x-grid { gap: 4px !important; padding: 10px 8px !important; }
 dialog#pickerDialog #slotGrid.t1x-grid button { padding: 7px 0 !important; font: 600 10px/1.1 var(--font-sans) !important; min-width: 0; letter-spacing: -0.02em; }
 dialog#pickerDialog #slotGrid .t1x-row { align-self: center; padding-right: 2px; font: 700 10px/1 var(--font-sans); color: #d9c9a3; white-space: nowrap; }
+
+/* 2026-12-25 테마1 정원 안내 지도: 바깥 정원 11~21 · 달빛 회랑, 누르면 설명 */
+#mapDialog #map svg { max-height: min(52vh, 400px); }
+#mapDialog #map [data-area] { cursor: pointer; }
+#mapDialog #map circle.is-sel { stroke: #d89542; stroke-width: 1.4; }
+#mapDialog #map path.is-sel { stroke: #d89542; }
+#mapDialog #mapInfo { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 10px; padding: 8px 12px; border-radius: 10px; background: rgba(111, 132, 168, .14); font-size: 12px; line-height: 1.5; }
+#mapDialog #mapInfo:empty { display: none; }
+#mapDialog #mapInfo b { font-size: 14px; }

@@ -512,6 +512,7 @@ const TABLE_RULES = parseRules(String.raw`
 프리미엄 {#0}자리 => Premium · {0} spots|プレミアム {0}区画|尊享 {0}个位置|尊享 {0}個位置|Premium · {0} lugares|Premium · {0} places|Premium · {0} Plätze|Cao cấp · {0} chỗ
 {#0}자리 => {0} spots|{0}区画|{0}个位置|{0}個位置|{0} lugares|{0} places|{0} Plätze|{0} chỗ
 정원 {#0} => Garden {0}|庭園{0}|庭院{0}|庭院{0}|Jardín {0}|Jardin {0}|Garten {0}|Vườn {0}
+달빛 회랑 {#0} => Moonlight Cloister {0}|月明かりの回廊 {0}|月光回廊 {0}|月光迴廊 {0}|Claustro de la Luna {0}|Cloître du clair de lune {0}|Mondlicht-Kreuzgang {0}|Hành lang Ánh Trăng {0}
 정원 {#0} · 벽 {#1} · {#2}단 {#3}열 => Garden {0} · Wall {1} · Row {2} Col {3}|庭園{0}・壁{1}・{2}段{3}列|庭院{0} · 墙{1} · 第{2}层第{3}列|庭院{0} · 牆{1} · 第{2}層第{3}列|Jardín {0} · Pared {1} · Fila {2} Col {3}|Jardin {0} · Mur {1} · Rang {2} Col {3}|Garten {0} · Wand {1} · Reihe {2} Sp {3}|Vườn {0} · Tường {1} · Hàng {2} Cột {3}
 정원 {#0}까지 원형 길로 안내합니다… => Guiding you along the circular path to Garden {0}…|庭園{0}まで円形の道で案内します…|沿环形小路带你前往庭院{0}…|沿環形小路帶你前往庭院{0}…|Te guiamos por el camino circular hasta el jardín {0}…|Nous vous guidons par le chemin circulaire jusqu'au jardin {0}…|Wir führen dich auf dem Rundweg zu Garten {0}…|Đang dẫn bạn theo lối vòng đến Vườn {0}…
 ✨ 정원 {#0}로 순간이동했어요! => ✨ Teleported to Garden {0}!|✨ 庭園{0}へ瞬間移動しました!|✨ 已瞬间移动到庭院{0}！|✨ 已瞬間移動到庭院{0}！|✨ ¡Teletransportado al jardín {0}!|✨ Téléporté au jardin {0} !|✨ Zu Garten {0} teleportiert!|✨ Đã dịch chuyển đến Vườn {0}!
