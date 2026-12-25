@@ -10,6 +10,7 @@ import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
 import { createUsaExperiences, USA_EXP_MAP, usaExpBlocked } from './usa-exp.js?v=20261223t4q1'; // (2026-12-22) 추모관 사이사이 체험: 세 촛불 밤샘 · 사진·리본 나무 · 컨페티 소원 벽
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
+import { USG, usgAt, usgFloor, usgExit, usgBlocked, USG_IN, USG_LIGHTS, USG_NAME, USG_HELLO, createUsaGallery, createUsaGalleryDoor } from './usa-gallery.js?v=20261225ug1'; // (2026-12-25) 백악관 홀 계단 위 → 미국 유물 · 미술 전시관
 import { ARC, ARC_CELL, ARC_LEN, ARC_RE, ARC_NAME, seats as arcSeats, hallInfo as arcHall, seatLabel as arcLabel, arcWalk, floorName as arcFloorName, hallName as arcHallName } from './t4x-plan.js?v=20261223t4q2'; // (2026-12-23 1만 칸 D안) 펜타곤 지하 별빛 기록관 5~40관
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { mergeGeometries } from '../vendor/jsm/utils/BufferGeometryUtils.js';
@@ -69,6 +70,7 @@ export const USA_SPOTS = [
   { id: 'entry', label: '🚪 백악관 광장 입구', x: 0, z: 26, look: [0, -20] },
   { id: 'lawn', label: '⛲ 분수 잔디밭', x: 0, z: 12.5, look: [0, 2] },
   { id: 'hall', label: '🏛️ 백악관 별빛 기념관 (실내)', x: 0, z: -21, look: [0, -40] },
+  { id: 'gallery', label: '🖼️ 미국 유물 · 미술 전시관 (실내)', x: USG_IN.x, z: USG_IN.z, look: [USG.x, USG.z - 40] }, // (2026-12-25) 백악관 홀 계단 위 (지도 밖 실내)
   { id: 'west', label: '💁 백악관 안내데스크', x: -15.6, z: -33.82, look: [-23, -33.82] },
   { id: 'east', label: '🧸 백악관 추억 공방', x: 15.6, z: -33.82, look: [23, -33.82] },
   { id: 'bay', label: '🗽 바닷가 산책로 · 자유의 여신상', x: 39.6, z: 10, look: [120, -18] },
@@ -94,6 +96,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const glbUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme4/models/${f}`;
   const texUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme3/tex/${f}`;
   const artUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme4/art/${f}`;
+  const galUrl = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme4/gallery/${f}`;
   const artTex = (f, srgb = true, rep = 1) => { const t = new T.TextureLoader(LM).load(artUrl(f)); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
   const NICHES = []; let nicheMesh = null, selMarker = null, selected = -1;
   const hallRects = []; // 백악관 실내 가구(안내데스크 · 추억 공방 · 방명록대) 충돌 사각형 [x0, x1, z0, z1]
@@ -101,6 +104,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   const ledScreens = [], ledCanvases = []; let ledTick = 0;
   const lightsInside = [], pentMeshes = []; let sea = null;
   const pickables = []; // {mesh, kind}
+  let GAL = null, galOn = false; // (2026-12-25) 미국 유물 · 미술 전시관 (처음 들어갈 때 지음) · 지금 안에 있는지
   let MH = null, MINI = null, UX = null, uxT0 = null; // 별빛 추모관 7곳 (memorial-halls.js) · 미니맵 · 체험 묶음 (usa-exp.js)
   const rnd = (() => { let s = 20261209; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
 
@@ -174,8 +178,11 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   }
   const inRect = (x, z, r, x0, x1, z0, z1) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r;
   const inHall = (x, z, r = 0) => x > H.x0 + r && x < H.x1 - r && z > H.z0 + r && z < H.z1 - r;
+  const whStairY = (z) => H.y + Math.min(10, Math.max(0, Math.floor((U.stairs[3] - z) / 0.553) + 1)) * 0.28; // 홀 뒤 계단: 디딤판 10개 (높이 0.28m · 폭 0.553m, 맵에서 잰 값), 꼭대기 참 4.06m
   function surfaceAt(x, z) {
     if (MH?.inHall) return MH.floorY;
+    if (usgAt(x, z)) return usgFloor(x - USG.x, z - USG.z);
+    if (inRect(x, z, 0, U.stairs[0], U.stairs[1], U.stairs[2], U.stairs[3])) return whStairY(z);
     { const [s, u] = brUV(x, z); if (s > 0 && s < PBR.L1 && Math.abs(u) < PBR.W / 2 + 0.6) return brDeck(s) + 0.03; } // 다리 위
     if (inRect(x, z, 0.3, F.x0, F.x1, F.zB, F.zF)) return H.y;
     const px = wx(6.6), tx = wx(17.6);
@@ -200,6 +207,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   }
   function blocked(x, z, y, forCam = false) {
     if (MH?.inHall) return MH.blocked(x, z, y, forCam);
+    if (usgAt(x, z)) return usgBlocked(x - USG.x, z - USG.z, y, forCam, R);
     { const af = arcAt(x, z); if (af) { const f = ARC.floors[af - 1], lx = x - f.x, lz = z - f.z; // 지하 기록관: 카메라는 장 위(3.95m)로는 넘어감
       return forCam ? y > ARC.H - 0.3 || (!arcWalk(af, lx, lz, 0.2) && !(y > 3.95 && Math.abs(lx) < ARC.W / 2 - 0.3 && Math.abs(lz) < ARC.D / 2 - 0.3)) : !arcWalk(af, lx, lz, R); } } // R: 아래 const r 보다 먼저라 r 을 쓰면 오류(지하에서 못 움직이던 원인)
     if (MH?.outBlocked(x, z, forCam ? 0.1 : R)) return true; // 바깥 금빛 대문 기둥
@@ -230,7 +238,10 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     // 백악관: 바깥벽 안쪽은 홀 · 문 통로만
     if (inRect(x, z, r, F.x0, F.x1, F.zB, F.zF)) {
       if (inHall(x, z, r) && (!forCam || Math.abs(x) < H.x1 - 0.45)) { // 카메라: 동·서쪽 벽은 창틀 · 벽기둥이 0.4~0.6m 튀어나와 있어 0.45m 띄움 (2026-12-15)
-        if (inRect(x, z, r, U.stairs[0], U.stairs[1], U.stairs[2], U.stairs[3])) return true;
+        if (inRect(x, z, r, U.stairs[0], U.stairs[1], U.stairs[2], U.stairs[3])) { // (2026-12-25) 계단 가운데로 올라가 꼭대기 문 → 전시관. 양옆 난간 벽은 막음
+          if (forCam) { if (Math.abs(x) > 4.3 || (z < U.stairs[3] && y < whStairY(z) + 0.2)) return true; }
+          else if (Math.abs(x) > 4.0 - r) return true;
+        }
         if (!forCam) for (const b of hallRects) if (inRect(x, z, r, b[0], b[1], b[2], b[3])) return true;
         return false;
       }
@@ -1215,7 +1226,7 @@ const SIGNS = {
       box(S2, 1.75, 0.14, 0.74, K.walnutD, 0, 0.33, 0); box(S2, 1.6, 0.15, 0.62, K.velvet, 0, 0.47, 0.03); box(S2, 1.66, 0.6, 0.14, K.velvet, 0, 0.78, -0.31); box(S2, 1.7, 0.05, 0.16, K.gold, 0, 1.1, -0.31);
       for (const s of [-1, 1]) { box(S2, 0.13, 0.3, 0.7, K.velvet, s * 0.82, 0.58, 0); box(S2, 0.15, 0.04, 0.72, K.gold, s * 0.82, 0.74, 0); for (const zz of [-0.3, 0.3]) cone(S2, 0.035, 0.26, K.gold, s * 0.78, 0.13, zz).rotation.x = Math.PI; } };
     const floralTable = (P, x, z, r) => { const pts = []; for (let i = 0; i <= 10; i++) { const s = i / 10; pts.push(new T.Vector2(0.1 + 0.18 * Math.pow(1 - s, 2.2) + (s > 0.9 ? 0.06 : 0), s * 0.74)); } mesh(P, new T.LatheGeometry(pts, 24), K.gold, x, 0, z); cyl(P, r, r, 0.06, K.marble, x, 0.77, z, 40); mesh(P, new T.TorusGeometry(r, 0.025, 6, 40), K.gold, x, 0.77, z).rotation.x = Math.PI / 2;
-      vase(P, x, 0.8, z, 1.25 * Math.max(0.8, r / 0.82)); flower(P, x, 1.25 + r * 0.42, z, r * 0.68, Math.round(80 * r), FL); };
+      vase(P, x, 0.8, z, 1.25 * Math.max(0.8, r / 0.82)); flower(new T.Group(), x, 1.25 + r * 0.42, z, r * 0.68, Math.round(80 * r), FL); }; // (2026-12-25 대표 지시) 원탁 위 분홍 꽃 덩어리는 뺌. 뒤 무작위 값이 바뀌지 않게 rnd 는 그대로 씀(화면에 안 붙임)
     // -- 뒤쪽 벽난로 + 소파 자리 --
     { const G = new T.Group(); G.position.set(0, Y, H.z0); hallG.add(G);
       for (const c of [-11.2, 11.2]) {
@@ -2180,17 +2191,24 @@ const SIGNS = {
   function setOutdoor(show) {
     if (show) { for (const o of outHidden) o.visible = true; outHidden = []; return; }
     if (outHidden.length) return;
-    for (const o of scene.children) if (o.visible && o !== phGroup && o !== arcRoot && !o.isLight && o !== visitor?.g && o !== sun?.target) { o.visible = false; outHidden.push(o); }
+    for (const o of scene.children) if (o.visible && o !== phGroup && o !== arcRoot && o !== GAL?.root && !o.isLight && o !== visitor?.g && o !== sun?.target) { o.visible = false; outHidden.push(o); }
   }
   function phSet(on) {
     phInside = on; if (phGroup) phGroup.visible = on; if (!on && phSel) phSel.visible = false; setOutdoor(!on);
     pgDoorLit = !on && pgNearDoor(); lightMode(on, pgDoorLit);
   }
+  function galSet(on) { // (2026-12-25) 전시관 들어감/나옴: 바깥 감추기 · 실내등 6개를 전시관 천장으로 (빛 개수 그대로)
+    galOn = on;
+    if (on && !GAL) { try { GAL = createUsaGallery({ T, scene, canvasTex, langIdx, url: galUrl, LM, pickables, merge: phMergeStatic }); } catch (e) { console.warn('[theme4] gallery', e); } }
+    if (GAL) GAL.root.visible = on;
+    setOutdoor(!on); lightMode(on);
+  }
   // 정문 근처(바깥)에 있으면 백악관 실내등 하나를 문 앞으로 빌려 와서 카펫 · 캐릭터를 비춤 (빛 개수 그대로)
   let pgDoorLit = false;
   const pgNearDoor = () => Math.hypot(player.x - PG_O[0], player.z - PG_O[1]) < 45;
   function lightMode(on, door = false) { // 실내(명예의 전당) / 바깥 조명. 빛 개수는 그대로라 셰이더 다시 안 만듦
-    lightsInside.forEach((l, i) => { if (!l.userData.home) l.userData.home = l.position.clone(); const af = on ? arcF : 0, p = af ? ARC_LIGHTS[i] : PH_LIGHTS[i], o = af ? ARC.floors[af - 1] : PHL; if (on && p) l.position.set(o.x + p[0], p[1], o.z + p[2]); else l.position.copy(l.userData.home); });
+    if (galOn) on = true; // 전시관 안에서는 항상 실내 조명
+    lightsInside.forEach((l, i) => { if (!l.userData.home) l.userData.home = l.position.clone(); const af = on ? arcF : 0, p = galOn ? USG_LIGHTS[i] : af ? ARC_LIGHTS[i] : PH_LIGHTS[i], o = galOn ? USG : af ? ARC.floors[af - 1] : PHL; if (on && p) l.position.set(o.x + p[0], p[1], o.z + p[2]); else l.position.copy(l.userData.home); });
     if (!on && door && lightsInside.length) lightsInside[lightsInside.length - 1].position.set(PG_O[0] + PBR.nx * 3.2, 3.6, PG_O[1] + PBR.nz * 3.2);
     if (hemi) { hemi.color.set(on ? 0xffe0bc : 0x6a7bc0); hemi.groundColor.set(on ? 0x3a2416 : 0x2a2430); hemi.intensity = on ? 0.6 : 0.62; }
     if (sun) sun.intensity = on ? 0 : 0.85;
@@ -3093,6 +3111,7 @@ const SIGNS = {
     bay(); loadMap(); hallInterior(); flowers(); fountain(); lampHeads(); signs(); flag(); nightLights(); ggTowers(); pentHall(); pentArchive(); pentBridge(); pentHolo(); whWindowTrim();
     { const amb = new T.PointLight(0xfff0dc, 0, 0); scene.add(amb); } for (const [x, z] of [[-11, -25], [11, -25], [-11, -34], [11, -34], [0, -21.5], [0, -30]].map(([x, z]) => [wx(x), wz(z)])) { const l = new T.PointLight(0xffe6c4, 40, 30, 1.4); l.position.set(x, H.top - 3.2, z); scene.add(l); lightsInside.push(l); }
     // (2026-12-21) 추모 칸 1만 개: 명소 건물 7곳 입구에 금빛 대문 → 고급 실내 홀
+    { const d = createUsaGalleryDoor({ T, canvasTex, langIdx }); d.position.set(0, whStairY(U.stairs[2]), H.z0 + 0.03); scene.add(d); } // (2026-12-25) 계단 꼭대기 벽의 빛나는 전시관 문
     try { MH = createMemorialField({ T, scene, prefix: 'PT', halls: MEMORIAL_HALLS.PT, palette: 'usa', notify, langIdx: typeof langIdx === 'function' ? langIdx : () => 0 }); } catch (e) { console.warn('[theme4] halls', e); MH = null; }
     // (2026-12-23 대표 의견: 미니맵이 엉망) 펜타곤 명예의 전당은 지도 밖(-800, 800) 실내라 안에서는 숨김: 전엔 빈 곳을 비추고, 그때 찍힌 위 사진도 비어서 큰 지도가 남색만 나왔음. 금문교 전망은 바닷가 산책로와 2m 차이라 지도에선 하나로
     try { MINI = createThemeMinimap({ bounds: null, title: '백악관 별빛 기념관', halls: MEMORIAL_HALLS.PT, spots: USA_SPOTS.filter((q) => q.x != null && !q.fort && q.id !== 'bridge'), extras: USA_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[1], x: e.x, z: e.z, ry: e.ry })), onGo: miniGo, aerial: { T, renderer, scene: () => scene }, isOn: () => active && !disposed && !MH?.inHall && !ov && !phInside, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
@@ -3106,6 +3125,7 @@ const SIGNS = {
 
   function whereName() {
     if (MH?.inHall) { const h = MH.halls.find((q) => q.k === MH.inHall); return `${wherePrefix} · 기억의 정원 · ${h.ko}`; }
+    if (galOn) return `${wherePrefix} · ${USG_NAME[0]}`; // 한국어로 만들고 번역 표가 바꿈
     if (arcF) return `${wherePrefix} · 펜타곤 지하 별빛 기록관 ${arcFloorName(arcF, 0)}`; // 한국어로 만들고 번역 표가 바꿈
     if (inPH(player.x, player.z)) { const w = phWing(player.x - PHL.x, player.z - PHL.z, 0); return w ? `${wherePrefix} · 펜타곤 봉안당 ${w.side}관` : `${wherePrefix} · 펜타곤 명예의 전당`; }
     if (inHall(player.x, player.z)) return `${wherePrefix} · 백악관 별빛 기념관`;
@@ -3137,6 +3157,7 @@ const SIGNS = {
       let o = h.object, p = null; while (o && !(p = pickables.find((q) => q.mesh === o))) o = o.parent;
       if (!p) continue;
       if (p.kind === 'wh') return false;                         // 벽에 가려진 것
+      if (p.kind === 'usg') { if (!galOn || h.distance > 20) return false; GAL?.zoom(p.item); return true; } // (2026-12-25) 전시관 그림 · 유물 → 확대 카드
       if (p.kind === 'usx') { if (h.distance > 14 || MH?.inHall || phInside) return false; Promise.resolve(p.onPick(h)).catch((e) => console.warn('[theme4] exp pick', e)); return true; } // (2026-12-22) 체험 3곳: 14m 안만. 가까운 순이라 백악관 벽(wh) 뒤 체험은 눌리지 않음
       if (p.kind === 'niche') {
         if (h.distance > 18) return false;
@@ -3248,6 +3269,11 @@ const SIGNS = {
     visitor?.updatePose(player, input.yaw, dt, t, player.y, false);
     { const tp = MH?.update(player.x, player.z, dt, t); if (tp) hallJump(tp); } // 추모관 문 통과 → 안/밖 순간이동
     uxTick(t, dt); // (2026-12-22) 체험 3곳
+    { // (2026-12-25) 미국 유물 · 미술 전시관: 계단 꼭대기 문 → 전시관, 전시관 남쪽 계단 구멍 → 계단 꼭대기
+      const g = !ov && usgAt(player.x, player.z); if (g !== galOn) galSet(g);
+      if (g) { if (usgExit(player.x - USG.x, player.z - USG.z)) hallJump({ x: 0, z: U.stairs[2] + 2.4, y: whStairY(U.stairs[2]), yaw: Math.PI }); }
+      else if (!ov && Math.abs(player.x) < 1.7 && player.z < U.stairs[2] + 0.9 && player.y > whStairY(U.stairs[2]) - 0.3 && inHall(player.x, player.z)) { hallJump({ ...USG_IN }); notify(USG_HELLO(langIdx())); }
+    }
     { // 카메라 (테마2·3과 같은 공식)
       const yaw = input.yaw, pitch = input.pitch;
       const h0 = 1.965 + T.MathUtils.clamp(-pitch * 0.8, -0.2, 0.35);
@@ -3290,7 +3316,7 @@ const SIGNS = {
       if (ins && (ins.r || ins.b)) camera.setViewOffset(w, h, (ins.r || 0) / 2, (ins.b || 0) / 2, w, h); else { if (camera.view) camera.clearViewOffset(); camera.updateProjectionMatrix(); }
     }
     candleT.value = t; // 초 불꽃 · 빛 웅덩이 깜빡임 (셰이더 시간 하나)
-    if (!phInside) { holoTick(t, dt); fountainFx?.(t); treeWind.value = t; }
+    if (!phInside && !galOn) { holoTick(t, dt); fountainFx?.(t); treeWind.value = t; }
     if (phGroup) { // 펜타곤 내부: 들어가고 나오는 문 · 실내 조명 전환 · 별 · 촛불
       // 카메라가 문 평면을 넘으면 캐릭터 · 카메라를 반대편으로 그대로 옮김 (보이는 화면은 같음)
       // 방금 넘어온 직후(0.7초)에는 되돌아가려면 0.6m 더 넘어가야 함 → 문턱에서 안팎을 매 프레임 왔다 갔다 하며 캐릭터가 도는 현상 방지
@@ -3513,6 +3539,7 @@ const SIGNS = {
     try { if (active) setActive(false); } catch (e) { console.warn('[theme4] dispose leave', e); }
     try { if (built) deskView(null); topView(false); } catch (e) {}
     disposed = true;
+    try { GAL?.dispose(); } catch (e) { void e; } GAL = null; galOn = false;
     try { MH?.dispose(); } catch (e) { void e; } MH = null; try { MINI?.dispose(); } catch (e) { void e; } MINI = null;
     try { UX?.dispose(); } catch (e) { void e; } UX = null; // (2026-12-22) 체험
     if (typeof window !== 'undefined') { window.removeEventListener('petstarway-lang-change', onLang); window.removeEventListener('petstarway-account-ready', onAcctReady); window.removeEventListener('petstarway-account-clear', onAcctClear); }
