@@ -9270,21 +9270,31 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     for (const s of [-1, 1]) { const px = g.x + s * (g.r + 1.0), pz = g.z + 1.0, pot = new T.Mesh(new T.CylinderGeometry(0.46, 0.36, 0.62, 20), M.ghPlaster); pot.position.set(px, 0.31, pz); pot.castShadow = true; pot.name = 't7-gh-gate-pot'; scene.add(pot); circ(px, pz, 0.5, 1.2); FLORA.push({ k: 'pot', zone: 'orchid', x: px, z: pz, y: 0.6, r: 0.4 }); }
     const glw = []; for (const s of [-1, 1]) glw.push(g.x + s * (g.r + 0.35), 3.0, g.z + 0.3); const p = glowPoints(glw, 2.0, scene, 't7-gh-gate-glow'); if (p) p.material.color.setHex(0xffe2b0);
   }
-  // 둥근 유리 돔 정자들 (꼭짓점 · 쉼터 · 연못 가운데): 유리 반구 + 흰 고리 들보 + 갈비뼈 4줄 + 꼭대기 빛
+  // 둥근 유리 돔 정자들 (꼭짓점 · 쉼터 · 연못 가운데): 유리 반구 + 흰 철골 처마 띠(위 · 아래 테 + 띠 아래 따뜻한 빛) + 세로 갈비뼈 12줄 + 가로 테 2줄 + 꼭대기 빛 고리 · 첨탑
+  //   (2026-12-25 대표 요청: 지붕 고급화) 예전: 가는 고리 하나 + 갈비뼈 8줄뿐이라 철사처럼 보였음
   function ghDomes(list, G) {
     const n = list.length; if (!n) return;
-    const dg = new T.SphereGeometry(1, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), rg = new T.TorusGeometry(1, 0.014, 5, 40), bg = new T.TorusGeometry(1, 0.009, 4, 16, Math.PI);
-    const dm = new T.InstancedMesh(dg, M.ghGlass, n), rm = new T.InstancedMesh(rg, M.ghSteel, n), bm = new T.InstancedMesh(bg, M.ghSteel, n * 4);
-    const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(), top = [];
-    list.forEach((d, i) => {
-      v.set(d.x, d.y, d.z); q.identity(); sc.set(d.R, d.R * 0.72, d.R); m4.compose(v, q, sc); dm.setMatrixAt(i, m4);
-      e.set(-Math.PI / 2, 0, 0); q.setFromEuler(e); m4.compose(v, q, sc.set(d.R, d.R, d.R)); rm.setMatrixAt(i, m4);
-      for (let k = 0; k < 4; k++) { e.set(0, d.ry + (k * Math.PI) / 4, 0); q.setFromEuler(e); sc.set(d.R, d.R * 0.72, d.R); m4.compose(v, q, sc); bm.setMatrixAt(i * 4 + k, m4); }
-      top.push(d.x, d.y + d.R * 0.72 + 0.15, d.z);
+    const NR = 6, LAT = [0.5, 0.97]; // 반원 갈비뼈 6개(=12줄) · 가로 테 높이각(라디안)
+    const dg = new T.SphereGeometry(1, 32, 10, 0, Math.PI * 2, 0, Math.PI / 2), rg = new T.TorusGeometry(1, 0.02, 6, 48), lg = new T.TorusGeometry(1, 0.012, 5, 40), bg = new T.TorusGeometry(1, 0.012, 5, 20, Math.PI);
+    const band = new T.CylinderGeometry(1, 1, 0.3, 48, 1, true), fin = new T.ConeGeometry(0.07, 0.8, 8); fin.translate(0, 0.4, 0);
+    M.ghSteel2 ||= Object.assign(M.ghSteel.clone(), { side: T.DoubleSide });
+    const dm = new T.InstancedMesh(dg, M.ghGlass, n), rm = new T.InstancedMesh(rg, M.ghSteel, n * 3), lm = new T.InstancedMesh(lg, M.ghSteel, n * LAT.length), bm = new T.InstancedMesh(bg, M.ghSteel, n * NR), am = new T.InstancedMesh(band, M.ghSteel2, n), fm = new T.InstancedMesh(fin, M.ghSteel, n);
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(), top = [], led = [];
+    list.forEach((d, i) => { const H = d.R * 0.72;
+      v.set(d.x, d.y, d.z); q.identity(); sc.set(d.R, H, d.R); m4.compose(v, q, sc); dm.setMatrixAt(i, m4);
+      v.set(d.x, d.y - 0.13, d.z); sc.set(d.R + 0.03, 1, d.R + 0.03); m4.compose(v, q, sc); am.setMatrixAt(i, m4); // 처마 띠
+      fm.setMatrixAt(i, m4.makeTranslation(d.x, d.y + H - 0.05, d.z)); // 첨탑
+      e.set(-Math.PI / 2, 0, 0); q.setFromEuler(e);
+      [[d.y + 0.02, d.R + 0.04], [d.y - 0.28, d.R + 0.04], [d.y + H * Math.sin(1.42), d.R * Math.cos(1.42)]].forEach(([y, r], k) => { v.set(d.x, y, d.z); m4.compose(v, q, sc.set(r, r, r)); rm.setMatrixAt(i * 3 + k, m4); }); // 위 · 아래 테 · 꼭대기 고리
+      LAT.forEach((p, k) => { const r = d.R * Math.cos(p); v.set(d.x, d.y + H * Math.sin(p), d.z); m4.compose(v, q, sc.set(r, r, r)); lm.setMatrixAt(i * LAT.length + k, m4); });
+      v.set(d.x, d.y, d.z); for (let k = 0; k < NR; k++) { e.set(0, d.ry + (k * Math.PI) / NR, 0); q.setFromEuler(e); sc.set(d.R, H, d.R); m4.compose(v, q, sc); bm.setMatrixAt(i * NR + k, m4); }
+      top.push(d.x, d.y + H + 0.85, d.z);
+      for (let k = 0, m = Math.round((2 * Math.PI * d.R) / 0.9); k < m; k++) { const a = (k / m) * Math.PI * 2; led.push(d.x + Math.cos(a) * (d.R - 0.08), d.y - 0.36, d.z + Math.sin(a) * (d.R - 0.08)); }
     });
-    dm.renderOrder = 3; for (const m of [dm, rm, bm]) { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); G.add(m); }
-    dm.name = 't7-gh-domes'; rm.castShadow = bm.castShadow = true;
+    dm.renderOrder = 3; for (const m of [dm, rm, lm, bm, am, fm]) { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); G.add(m); }
+    dm.name = 't7-gh-domes'; am.name = 't7-gh-dome-band'; rm.castShadow = bm.castShadow = lm.castShadow = am.castShadow = true;
     const p = glowPoints(top, 1.6, G, 't7-gh-dome-top'); if (p) p.material.color.setHex(0xfff0c8);
+    const pl = glowPoints(led, 0.45, G, 't7-gh-dome-led'); if (pl) pl.material.color.setHex(0xffd8a0);
   }
   function ghBuild() {
     if (GHG.root) return GHG.root;
@@ -9352,7 +9362,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     floorB.box([0, 0, (GH.wallR + GH.pond + 0.9) / 2], [0, 1], GH.wallR - GH.pond - 0.9, 2.6, 0.07, -0.055);
     // 회랑 38구간: 바닥 · 가운데 흰 벽(칸 뒤 심벽 · 칸 위 흰 띠 · 아래 돌 단) · 흰 철골 기둥 11개씩 · 처마 들보 · 반원 유리 볼트 · 갈비뼈 · 매단 등
     const C7 = GH_CELL, top = C7.y0 - C7.rp / 2 + C7.rows * C7.rp, base = C7.y0 - C7.rp / 2, nH = GH.rings.reduce((s, r) => s + r.n, 0);
-    const VW = GH.walk + 0.12, VY = 3.3, VR = 1.45, VL = GH_LEN + 1.4, WT = 4.45, NA = 10;
+    const VW = GH.walk + 0.12, VY = 3.3, VR = 1.45, VL = GH_LEN + 1.4, WT = 4.45, NA = 10, ends = [];
     for (let h = 1; h <= nH; h++) {
       const I = ghSeg(h), t = [I.tx, I.tz], P = (u, w, y = 0) => [I.mx + I.tx * u + I.ox * w, y, I.mz + I.tz * u + I.oz * w];
       floorB.box(P(0, 0), t, GH.s - 2 * GH.node - 0.9, 2 * GH.roofW - 0.2, 0.08, -0.06);
@@ -9363,12 +9373,14 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
       for (const s of [-1, 1]) {
         wallB.box(P(s * (GH_LEN / 2 + 0.15), 0), t, 0.3, 2 * GH.half + 0.06, WT, 0);
         steelB.box(P(0, s * GH.walk), t, VL, 0.14, 0.14, VY - 0.14);
+        steelB.box(P(0, s * (GH.walk + 0.09)), t, VL, 0.04, 0.26, VY - 0.27); // 처마 판 (2026-12-25 지붕 고급화: 들보 끝이 막대처럼 보이던 것)
         for (let j = 0; j < GH_COLS; j++) steelB.box(P(-GH_LEN / 2 + (j * GH_LEN) / (GH_COLS - 1), s * GH.walk), t, 0.16, 0.16, VY, 0);
         for (let j = 0; j < 10; j += 2) { const p = P(-GH_LEN / 2 + ((j + 0.5) * GH_LEN) / 10, s * (GH.walk - 0.7), 2.95); lamps.push(p); glw.push(p[0], p[1] - 0.05, p[2]); }
       }
       for (let k = 0; k < NA; k++) { const a0 = (k / NA) * Math.PI, a1 = ((k + 1) / NA) * Math.PI; glassB.quad(P(-VL / 2, VW * Math.cos(a0), VY + VR * Math.sin(a0)), P(VL / 2, VW * Math.cos(a0), VY + VR * Math.sin(a0)), P(VL / 2, VW * Math.cos(a1), VY + VR * Math.sin(a1)), P(-VL / 2, VW * Math.cos(a1), VY + VR * Math.sin(a1))); }
       for (const a of [Math.PI / 3, Math.PI / 2, (2 * Math.PI) / 3]) steelB.box(P(0, VW * Math.cos(a), VY + VR * Math.sin(a) - 0.05), t, VL, 0.08, 0.08);
       for (let j = 0; j < GH_COLS; j++) { const p = P(-GH_LEN / 2 + (j * GH_LEN) / (GH_COLS - 1), 0, VY); ribs.push([p[0], p[2], Math.atan2(-I.oz, I.ox)]); }
+      for (const s of [-1, 1]) { const p = P((s * VL) / 2, 0, VY); ends.push([p[0], p[2], Math.atan2(-I.oz, I.ox)]); } // 유리 볼트 양 끝 굵은 아치
     }
     // 꼭짓점 유리 정자 (회랑이 꺾이는 곳 · 여기서 벽 없이 안 ↔ 밖으로 건너감)
     GH.rings.forEach((r, i) => { for (let k = 0; k < r.n; k++) {
@@ -9391,7 +9403,8 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     const wallM = add(wallB, M.ghPlaster); add(steelB, M.ghSteel); add(floorB, M.floor, false); add(stoneB, M.granite);
     if (!glassB.empty) { const gm = new T.Mesh(glassB.geo(), M.ghGlass); gm.renderOrder = 3; gm.name = 't7-gh-glass'; G.add(gm); }
     { const rg = new T.TorusGeometry(VW, 0.05, 4, 16, Math.PI), im = new T.InstancedMesh(rg, M.ghSteel, ribs.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(1, VR / VW, 1);
-      ribs.forEach(([x, z, ry], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, VY, z); m4.compose(v, q, sc); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.name = 't7-gh-ribs'; G.add(im); }
+      ribs.forEach(([x, z, ry], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, VY, z); m4.compose(v, q, sc); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.name = 't7-gh-ribs'; G.add(im);
+      const em = new T.InstancedMesh(new T.TorusGeometry(VW, 0.11, 6, 20, Math.PI), M.ghSteel, ends.length); ends.forEach(([x, z, ry], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, VY, z); m4.compose(v, q, sc); em.setMatrixAt(i, m4); }); em.instanceMatrix.needsUpdate = true; em.computeBoundingSphere(); em.castShadow = true; em.name = 't7-gh-vault-ends'; G.add(em); }
     ghDomes(domes, G);
     { const bm = new T.InstancedMesh(new T.SphereGeometry(0.13, 10, 8), M.ghBulb, lamps.length), m4 = new T.Matrix4(); lamps.forEach((p, i) => { m4.makeTranslation(p[0], p[1], p[2]); bm.setMatrixAt(i, m4); }); bm.instanceMatrix.needsUpdate = true; bm.computeBoundingSphere(); bm.name = 't7-gh-bulbs'; G.add(bm);
       const p = glowPoints(glw, 1.9, G, 't7-gh-glow'); if (p) p.material.color.setHex(0xffe2b0); }
