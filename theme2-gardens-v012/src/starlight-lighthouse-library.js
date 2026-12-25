@@ -13,19 +13,19 @@ import { makeBedKit } from './flowerbed-kit.js'; // 2026-12-14 화단 실사화 
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261225fl1';
-import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261225dk1';
-import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261225dk1';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261225dk1';
-import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261225dk1';
-import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261225hx1'; // 테마7 싱가포르 명소 정원 (2026-12-13)
-import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261225dk1'; // 테마8 인도 명소 정원 (2026-12-13)
+import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261225pf1';
+import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261225pf1';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261225pf1';
+import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261225pf1';
+import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261225pf1'; // 테마7 싱가포르 명소 정원 (2026-12-13)
+import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261225pf1'; // 테마8 인도 명소 정원 (2026-12-13)
 import { LHX, ISLES, TOWER_RE, isleName, isleNameIn, isleSeatId, SEAT_RE, seatIsle, onBridge, isleAt, isleWalk, isleLocal, isleWorld, isleMatrix, isleFront, hideRock, cutRope, buildIsles } from './lhx.js?v=20261223qa1'; // 1만 칸 B안: 등대섬 9곳, 섬마다 본섬과 같은 등대 (2026-12-23)
 import { mountGardenHalls } from './garden-halls.js?v=20261224gh1';
 import { createPawSky } from './lh-paw-sky.js?v=20261223paw2'; // (2026-12-23 F안) 본섬 등대 위 하늘에 발바닥 빛 + PetStarway (레이저 없음)
 import { ensureDeskCss, liveMode } from './theme4-desk.js?v=20261224gh1';
 import { openIntlCheckout } from './intl-checkout.js?v=20261223qa3';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
-import { createThemeMinimap } from './theme-minimap.js?v=20261223mm1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
+import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
 import { createLighthouseExperiences, LH_EXP_MAP, lhExpBlocked } from './lighthouse-exp.js?v=20261222s1'; // (2026-12-22) 등대 섬 체험 3곳: 등대 점등 · 바람 전화 · 모래에 이름 쓰기 (U8A1)
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
@@ -2657,7 +2657,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
 #lhLoader .ll-card h2{letter-spacing:.04em;text-shadow:0 2px 18px rgba(255,190,140,.35)}
 #lhLoader .ll-k{letter-spacing:.32em!important;color:#f6d39b!important}`;
   document.head.append(llPhoto);
-  const llState = { on: false, p: 0, timer: 0 };
+  const llState = { on: false, p: 0, timer: 0, hold: false }; // hold: 로딩 화면 동안 예열이 끝날 때까지 등대 장면을 그리지 않음 (2026-12-25 렉)
   const loaderSet = (p, msg) => {
     llState.p = Math.max(llState.p, Math.min(1, p));
     lhLoader.querySelector('[data-ll="bar"]').style.width = Math.round(4 + llState.p * 96) + '%';
@@ -2665,7 +2665,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
   };
   function loaderShow() {
     if (llState.on) return;
-    llState.on = true; llState.p = 0;
+    llState.on = true; llState.p = 0; llState.hold = true;
     lhLoader.classList.remove('is-out'); lhLoader.classList.add('is-on');
     loaderSet(0.02, '노을빛 등대를 준비하고 있어요…');
     clearTimeout(llState.timer);
@@ -2681,8 +2681,11 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
   function loaderFinish() {
     if (!llState.on) return;
     loaderSet(0.9, '그래픽을 다듬고 있어요…');
-    setTimeout(() => {
-      try { if (scene && camera) renderer.compile(scene, camera); } catch {}
+    setTimeout(async () => {
+      // (2026-12-25 렉) 동기 compile 은 화면용만 만들고 첫 그림에서 링크를 기다리며 4~9초 멈췄음 → 비동기 예열(화면용 + 물 반사 · 미니맵용, 병렬 컴파일)
+      try { if (scene && camera) { if (renderer.compileAsync?.perfSafe) await Promise.race([renderer.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 20000))]); else renderer.compile(scene, camera); } } catch {}
+      llState.hold = false;
+      if (!llState.on) return;
       loaderSet(0.96, '거의 다 됐어요…');
       let n = 0;
       const tick = () => { if (++n < 12) requestAnimationFrame(tick); else { loaderSet(1, '준비 완료! 등대로 들어갑니다'); setTimeout(loaderHide, 450); } };
@@ -2916,9 +2919,9 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
       scene.add(gltf.scene);
       for (const s of inSigns) { try { scene.add(makeTextSign(s.o, s.ko)); } catch (e) { console.warn('[theme2] sign', e); } }
       buildInteriorExtras();
-      try { renderer.compile(scene, camera); } catch {}
-      interiorLoaded = true; interiorLoading = false;
-      done();
+      const fin = () => { interiorLoaded = true; interiorLoading = false; done(); };
+      try { if (renderer.compileAsync?.perfSafe) { renderer.compileAsync(scene, camera).catch(() => {}).then(fin); return; } renderer.compile(scene, camera); } catch {} // (2026-12-25 렉) 실내도 비동기 예열
+      fin();
     }, undefined, (err) => { interiorLoading = false; console.warn('[theme2] interior load failed', err); notify('실내를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); });
   }
   // ---------- 추억 공방: 고객이 직접 만든 장난감만 유리 진열장 → 뒷벽 선반 순서로 전시 (예시 장난감 없음) ----------
@@ -3123,7 +3126,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
   }
 
   function render(dt, now) {
-    if (!built) return;
+    if (!built || (llState.on && llState.hold)) return; // 로딩 화면 뒤: 모델이 들어온 프레임에 셰이더를 멈춘 채 컴파일하던 것 → 예열(loaderFinish) 뒤에 그림
     const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
     if (Math.abs(camera.aspect - w / h) > 1e-3) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
     const k = 1 - Math.exp(-dt * 4.5);

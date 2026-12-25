@@ -71,7 +71,7 @@ export async function placeProps(T, parent, kind, list, { name = 'real-' + kind,
   try { parts = await loadProp(T, kind); } catch (e) { console.warn('[real-props]', kind, e); return null; }
   const m4 = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3(), up = new T.Vector3(0, 1, 0), out = [];
   for (const part of parts) {
-    const im = new T.InstancedMesh(part.geometry, part.material, list.length);
+    const im = new T.InstancedMesh(part.geometry, part.material.clone(), list.length); // (2026-12-25 메모리) 재질은 놓을 때마다 복사: 테마가 장면 재질에 셰이더 고침(onBeforeCompile)을 달면 보관함의 원본이 그 테마 전체를 붙잡아 떠난 뒤에도 안 풀리던 것
     list.forEach(([x, y, z, ry = 0, sc = 1], i) => {
       p.set(x, y, z); q.setFromAxisAngle(up, ry);
       if (Array.isArray(sc)) s.set(sc[0], sc[1], sc[2]); else s.set(sc, sc, sc);
