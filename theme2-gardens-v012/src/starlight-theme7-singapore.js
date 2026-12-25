@@ -5667,12 +5667,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const S = LMK.sentosa, G = new T.Group(); G.name = 't7-sentosa'; scene.add(G);
     // 섬 땅: 원판을 솟게 (가장자리 = 모래, 안쪽 = 풀) · 지구본 자리는 평평하게
     const gb = new T.CircleGeometry(1, 64, 0, Math.PI * 2); const segR = 14; const pos = [], col = [], idx = [];
-    const hAt = (u, v) => { const d = Math.hypot(u, v); if (d > 1) return -1.6; const base = d < 0.82 ? 1.1 + 5.5 * Math.pow(Math.max(0, 1 - d / 0.82), 1.6) : 1.1 - (d - 0.82) / 0.18 * 2.4; const fx = (u + 0.55) ** 2 + (v + 0.45) ** 2, lo = Math.min(base, 1.6); return fx < 0.06 ? lo : fx < 0.16 ? lo + (base - lo) * ((fx - 0.06) / 0.1) ** 0.7 : base; }; // 지구본 자리는 평평 · 둘레는 비탈로 이어 걸어 오를 수 있게 (2026-12-25)
+    const hAt = (u, v) => { const d = Math.hypot(u, v); if (d > 1) return -1.6; const base = d >= 0.82 ? 1.1 - (d - 0.82) / 0.18 * 2.4 : d > 0.6 ? 1.1 : d > 0.48 ? 1.1 + 1.6 * (1 - T.MathUtils.smoothstep(d, 0.48, 0.6)) : 2.7 + 0.35 * (1 - (d / 0.48) ** 2); /* (2026-12-25 섬 조경) 뾰족한 언덕 → 둘레 평평한 산책로 띠 + 완만한 비탈 + 언덕 위 평평한 마당 */ const fx = (u + 0.55) ** 2 + (v + 0.45) ** 2, lo = Math.min(base, 1.6); return fx < 0.06 ? lo : fx < 0.16 ? lo + (base - lo) * ((fx - 0.06) / 0.1) ** 0.7 : base; }; // 지구본 자리는 평평 · 둘레는 비탈로 이어 걸어 오를 수 있게 (2026-12-25)
     const NX = 56, NZ = 44, c = new T.Color();
-    for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const u = (i / NX) * 2 - 1, v = (j / NZ) * 2 - 1, d = Math.hypot(u, v); const y = hAt(u * 1.08, v * 1.08); pos.push(S.x + u * S.rx * 1.08, y, S.z + v * S.rz * 1.08); if (d * 1.08 > 0.8) c.setHex(0xe8d6a6); else if (Math.abs(d * 1.08 - 0.66) < 0.045) c.setHex(0xcdb88e); else c.setHex(0x3f7a3c).lerp(new T.Color(0x2f5d30), Math.min(1, y / 6)); col.push(c.r, c.g, c.b); }
+    for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const u = (i / NX) * 2 - 1, v = (j / NZ) * 2 - 1, d = Math.hypot(u, v); const y = hAt(u * 1.08, v * 1.08); pos.push(S.x + u * S.rx * 1.08, y, S.z + v * S.rz * 1.08); if (d * 1.08 > 0.8) c.setHex(0xe8d6a6); else c.setHex(0x4b8a40).lerp(new T.Color(0x2f6030), 0.5 + 0.5 * Math.sin(u * 23 + Math.cos(v * 17) * 2) * Math.sin(v * 19 + 1.3)); col.push(c.r, c.g, c.b); }
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + NX + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
     void gb; void segR;
-    { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); lmMesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, emissive: 0x1c2618, emissiveIntensity: 0.9 }), 0, 0, 0, 't7-sentosa-land', G); }
+    { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); lmMesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, emissive: 0x24231c, emissiveIntensity: 1.0 }), 0, 0, 0, 't7-sentosa-land', G); }
     const yAt = (x, z) => hAt(((x - S.x) / (S.rx * 1.08)) * 1.08, ((z - S.z) / (S.rz * 1.08)) * 1.08);
     // 리조트 빌라 자리: 야자를 심기 전에 정해서 빌라 벽 · 지붕을 뚫는 야자는 심지 않음 (2026-12-22 겹침 점검)
     const VIL = [[0.15, 0.2, 9, 6], [0.38, -0.05, 7, 5], [0.05, 0.45, 8, 5]];
@@ -5682,13 +5682,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const pole = new T.CylinderGeometry(0.05, 0.05, 2.2, 6), cone = new T.ConeGeometry(1.1, 0.55, 10);
     for (let k = 0; k < 12; k++) { const a = Math.PI * 0.15 + (k / 12) * Math.PI * 0.95, x = S.x + Math.cos(a) * S.rx * 0.88, z = S.z + Math.sin(a) * S.rz * 0.88, y = yAt(x, z);
       lmMesh(pole, lmStd(0xeeeeee), x, y + 1.1, z, 't7-sentosa-umbrella', G, false); lmMesh(cone, lmStd(um[k % um.length], { emissive: um[k % um.length], emissiveIntensity: 0.25 }), x, y + 2.3, z, 't7-sentosa-umbrella', G, false); }
-    { const L = []; for (let k = 0; k < 60; k++) { const a = (k / 60) * Math.PI * 2; L.push(S.x + Math.cos(a) * S.rx * 0.8, 1.4, S.z + Math.sin(a) * S.rz * 0.8); } const p = glowPoints(L, 1.3, G, 't7-sentosa-lights'); if (p) p.material.color.setHex(0xffe0a8); }
+    { const L = []; for (let k = 0; k < 60; k++) { const a = (k / 60) * Math.PI * 2, x = S.x + Math.cos(a) * S.rx * 0.8, z = S.z + Math.sin(a) * S.rz * 0.8; L.push(x, yAt(x, z) + 0.3, z); } const p = glowPoints(L, 1.3, G, 't7-sentosa-lights'); if (p) p.material.color.setHex(0xffe0a8); }
     // 리조트 빌라 (언덕 위) · 2026-12-22 그래픽 고급화: 흰 상자 + 뾰족 지붕 → 돌 기단 · 회벽 · 티크 기둥과 처마 띠 · 네 면 큰 유리창(밤 불빛) · 용마루 있는 테라코타 모임지붕 · 앞 티크 테라스
     const vStone = lmGB(1.4), vWall = lmGB(2.4), vWinB = lmGB(1), vTeak = lmGB(1.2), vRoofB = lmGB(1.6), vRoof = M.roof.clone(); vRoof.color.setHex(0xf0a27a); vRoof.emissive = new T.Color(0x3a1a0e); vRoof.emissiveIntensity = 0.55;
     const hip = (B, x, z, W, D, y0, h) => { const r = Math.max(0, (W - D) / 2), a = [x - W / 2, y0, z - D / 2], b = [x + W / 2, y0, z - D / 2], c = [x + W / 2, y0, z + D / 2], d = [x - W / 2, y0, z + D / 2], rl = [x - r, y0 + h, z], rr = [x + r, y0 + h, z];
       B.quad(a, b, rr, rl, [0, 0.6, -0.8]); B.quad(c, d, rl, rr, [0, 0.6, 0.8]); B.tri3(d, a, rl, [-0.8, 0.6, 0]); B.tri3(b, c, rr, [0.8, 0.6, 0]); B.quad(a, d, c, b, [0, -1, 0]); };
     for (const [dx, dz, w, d] of VIL) { const x = S.x + dx * S.rx, z = S.z + dz * S.rz, y = yAt(x, z) - 0.3, F = lmFrame(x, z, 0), nw = Math.max(2, Math.round((w - 0.9) / 1.5)), nd = Math.max(2, Math.round((d - 0.9) / 1.5));
-      lmBox(F, vStone, 0, 0, w + 0.5, d + 0.5, 0.8, y - 0.3); lmBox(F, vWall, 0, 0, w, d, 3.5, y + 0.5);
+      lmBox(F, vStone, 0, 0, w + 0.5, d + 0.5, 1.8, y - 1.3); /* 기단을 땅속 깊이: 비탈 가장자리에서 뜨지 않게 */ lmBox(F, vWall, 0, 0, w, d, 3.5, y + 0.5);
       for (const lz of [-d / 2 - 0.02, d / 2 + 0.02]) winWall(F, vWinB, -w / 2 + 0.45, w / 2 - 0.45, lz, [0, 0, lz < 0 ? -1 : 1], y + 1.0, y + 3.3, nw);
       for (const lx of [-w / 2 - 0.02, w / 2 + 0.02]) winWallZ(F, vWinB, -d / 2 + 0.45, d / 2 - 0.45, lx, [lx < 0 ? -1 : 1, 0, 0], y + 1.0, y + 3.3, nd);
       for (const [px, pz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) lmBox(F, vTeak, px * w / 2, pz * d / 2, 0.34, 0.34, 3.55, y + 0.5);
@@ -5709,8 +5709,6 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const up = glowPoints([gx + 2.2, gy + 0.8, gz, gx - 2.2, gy + 0.8, gz, gx, gy + 0.8, gz + 2.2, gx, gy + 0.8, gz - 2.2], 2.4, G, 't7-globe-uplight'); if (up) up.material.color.setHex(0xbfe6ff); }
     // 섬 걷기 (2026-12-25 대표 요청: 케이블카 타고 가서 섬 둘러보기): 땅 높이 · 빌라 · 지구본 못은 막음
     SGT.senY = yAt;
-    { const lp = lmGB(1), L = [], gx = S.x - 0.55 * S.rx, gz = S.z - 0.45 * S.rz; for (let k = 0; k < 18; k++) { const a = (k / 18) * Math.PI * 2, x = S.x + Math.cos(a) * S.rx * 0.6, z = S.z + Math.sin(a) * S.rz * 0.6, y = yAt(x, z); if (Math.hypot(x - gx, z - gz) < 6.5 || Math.hypot(x - LMK.car.b[0], z - LMK.car.b[1]) < 9) continue; lp.box([x, 0, z], [1, 0], 0.12, 0.12, 2.9, y); lp.box([x, 0, z], [1, 0], 0.3, 0.3, 0.2, y + 2.9); L.push(x, y + 3.05, z); circ(x, z, 0.25, y + 3.2, y - 1); }
-      lmAdd(lp, lmStd(0x2c3138, { metalness: 0.6, roughness: 0.4 }), 't7-sentosa-lamp', G, false); const p = glowPoints(L, 1.1, G, 't7-sentosa-lamp-light'); if (p) p.material.color.setHex(0xffe6b0); }
     for (const [dx, dz, w, d] of VIL) { const x = S.x + dx * S.rx, z = S.z + dz * S.rz, y = yAt(x, z); obs(x - w / 2 - 0.5, x + w / 2 + 0.5, z - d / 2 - 1.4, z + d / 2 + 0.5, y + 9, y - 3); }
     { const gx = S.x - 0.55 * S.rx, gz = S.z - 0.45 * S.rz, gy = yAt(gx, gz); circ(gx, gz, 4.5, gy + 9, gy - 3); }
     // 케이블카 (2026-12-25 대표 요청: 퀄리티를 올리고 실제로 타서 센토사까지): 본섬 역 → 바다 위 철탑 → 센토사 역
@@ -5802,6 +5800,60 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (const m of CABS) m.instanceMatrix.needsUpdate = true;
       if (R && R.ph === 'wait' && t >= R.tDep) R.ph = 'go';
       if (R && rs >= R.s1) carArrive(); });
+    // 센토사 섬 조경 (2026-12-25 대표 요청: 케이블카로 건너간 섬에서도 둘러볼 수 있게)
+    //   섬 둘레 산책로(포장 + 연석) · 언덕 위 전망 광장(가운데 나무 + 꽃 둥근 화단 + 벤치) · 광장 → 산책로 · 빌라로 가는 길 · 실사 가로등 · 바다 보는 벤치 · 둥근 꽃 화단 · 열대 나무 · 해변 선베드
+    {
+      const UV = (u, v) => [S.x + u * S.rx, S.z + v * S.rz], GX = S.x - 0.55 * S.rx, GZ = S.z - 0.45 * S.rz, PL = UV(-0.22, -0.05), PR = 4.6;
+      const stIn = (x, z, p = 0) => { const dx = x - B.o[0], dz = z - B.o[1]; return Math.abs(dx * B.f[0] + dz * B.f[1]) < 7.2 + p && Math.abs(dx * B.s[0] + dz * B.s[1]) < 5 + p; };
+      const vilIn = (x, z, p = 0) => VIL.some(([dx, dz, w, d]) => Math.abs(x - S.x - dx * S.rx) < w / 2 + 0.8 + p && Math.abs(z - S.z - dz * S.rz) < d / 2 + 1.6 + p);
+      const pav = lmGB(2.1), crb = lmGB(0.8), SEG = [], seat = lmGB(1), cush = lmGB(1);
+      const segD = (x, z, s) => { const [ax, az, bx, bz] = s, vx = bx - ax, vz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(x - ax - vx * t, z - az - vz * t); };
+      const onPath = (x, z, p = 0) => SEG.some((s) => segD(x, z, s) < s[4] + p) || Math.hypot(x - PL[0], z - PL[1]) < PR + 0.3 + p;
+      const yP = (x, z) => yAt(x, z) + 0.05;
+      const rib = (pts, w) => { for (let i = 0; i + 1 < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / L, tz = (bz - az) / L, nx = -tz * w / 2, nz = tx * w / 2;
+        pav.quad([ax - nx, yP(ax - nx, az - nz), az - nz], [bx - nx, yP(bx - nx, bz - nz), bz - nz], [bx + nx, yP(bx + nx, bz + nz), bz + nz], [ax + nx, yP(ax + nx, az + nz), az + nz], [0, 1, 0]);
+        for (const sd of [-1, 1]) { const cx = (ax + bx) / 2 + nx * sd * 1.03, cz = (az + bz) / 2 + nz * sd * 1.03; crb.box([cx, 0, cz], [tx, tz], L + 0.1, 0.14, 0.17, yAt(cx, cz) - 0.04); }
+        SEG.push([ax, az, bx, bz, w / 2]); } };
+      // 둘레 산책로 (역 · 지구본 못 자리는 비움)
+      { let run = []; const flush = () => { if (run.length > 1) rib(run, 2.6); run = []; };
+        for (let k = 0; k <= 96; k++) { const a = (k / 96) * Math.PI * 2, x = S.x + Math.cos(a) * S.rx * 0.72, z = S.z + Math.sin(a) * S.rz * 0.72; if (stIn(x, z, 0.3) || Math.hypot(x - GX, z - GZ) < 4.1) flush(); else run.push([x, z]); } flush(); }
+      // 광장 → 서쪽 산책로 · 광장 → 큰 빌라 앞 · 동쪽 산책로 → 작은 빌라
+      const line = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * (i / n), a[1] + (b[1] - a[1]) * (i / n)]);
+      { const dx = PL[0] - S.x, dz = PL[1] - S.z, l = Math.hypot(dx / S.rx, dz / S.rz), ux = dx / l, uz = dz / l, e = 0.72 / l; rib(line([PL[0] + (dx / Math.hypot(dx, dz)) * (PR - 0.4), PL[1] + (dz / Math.hypot(dx, dz)) * (PR - 0.4)], [S.x + ux * 0.72, S.z + uz * 0.72], 12), 2.2); void e; }
+      rib(line([PL[0] + PR - 0.4, PL[1] + 0.3], UV(0.15, 0.2 - 0.136 - 0.06), 10), 2.2);
+      rib(line(UV(0.72, 0.02), UV(0.52, 0.0), 6), 2.0);
+      // 전망 광장: 둥근 포장 (가운데가 아주 조금 높음) + 테 연석
+      { const NA = 40; for (let i = 0; i < NA; i++) { const a0 = (i / NA) * Math.PI * 2, a1 = ((i + 1) / NA) * Math.PI * 2, P = (r, a) => { const x = PL[0] + Math.cos(a) * r, z = PL[1] + Math.sin(a) * r; return [x, yP(x, z) + 0.02, z]; };
+          pav.tri3(P(0, 0), P(PR, a0), P(PR, a1), [0, 1, 0]); const [x0, , z0] = P(PR + 0.07, a0), [x1, , z1] = P(PR + 0.07, a1), L = Math.hypot(x1 - x0, z1 - z0); crb.box([(x0 + x1) / 2, 0, (z0 + z1) / 2], [(x1 - x0) / L, (z1 - z0) / L], L + 0.06, 0.16, 0.2, yAt((x0 + x1) / 2, (z0 + z1) / 2) - 0.03); } }
+      { const pm = M.plazaFloor.clone(); pm.color.setHex(0xf2e2c6); pm.emissive = new T.Color(0x3a3024); pm.emissiveIntensity = 0.7; lmAdd(pav, pm, 't7-sentosa-path', G, false); } // 불빛 없는 섬이라 길이 어둡게 묻히지 않게 lmAdd(crb, M.sgCurb || M.granite, 't7-sentosa-curb', G, false);
+      const PY = yAt(PL[0], PL[1]) + 0.08;
+      FLORA.push({ k: 'ring', zone: 'plaza', x: PL[0], z: PL[1], y: PY, r0: 0.7, r1: 1.9, mix: 'plazaB' });
+      treeLists.broad.push([PL[0], PY - 0.05, PL[1], 1.15]); circ(PL[0], PL[1], 0.5, PY + 7, PY - 1);
+      // 벤치: 광장 둘레(바깥을 봄) + 산책로 바다 쪽(바다를 봄)
+      const BEN = [], LMP = [], LG = [], NOPL = [];
+      for (let k = 0; k < 5; k++) { const a = Math.PI * 0.35 + k * (Math.PI * 2 / 5), x = PL[0] + Math.cos(a) * 3.5, z = PL[1] + Math.sin(a) * 3.5; if (SEG.some((s) => segD(x, z, s) < s[4] + 1.2)) continue; BEN.push([x, PY - 0.06, z, Math.atan2(Math.cos(a), Math.sin(a))]); }
+      for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2 + 0.07, ca = Math.cos(a), sa = Math.sin(a), ox = ca / S.rx, oz = sa / S.rz, ol = Math.hypot(ox, oz), nx = ox / ol, nz = oz / ol;
+        const bx = S.x + ca * S.rx * 0.72, bz = S.z + sa * S.rz * 0.72, lx = bx + nx * 2.05, lz = bz + nz * 2.05;
+        if (stIn(lx, lz, 2) || Math.hypot(lx - GX, lz - GZ) < 7) continue;
+        if (k % 2) { if (!SEG.some((s) => segD(bx, bz, s) < 0.2)) continue; LMP.push([lx, yAt(lx, lz), lz, Math.atan2(-nx, -nz)]); LG.push(lx, yAt(lx, lz) + 4.4, lz); circ(lx, lz, 0.22, yAt(lx, lz) + 5, yAt(lx, lz) - 1); }
+        else if (k % 4 === 0) { if (!SEG.some((s) => segD(bx, bz, s) < 0.2)) continue; BEN.push([lx, yAt(lx, lz), lz, Math.atan2(nx, nz)]); }
+        else { const fx = bx - nx * 2.6, fz = bz - nz * 2.6; if (!vilIn(fx, fz, 1.5) && !stIn(fx, fz, 1.5)) FLORA.push({ k: 'ring', zone: 'grove', x: fx, z: fz, y: yAt(fx, fz) + 0.04, r0: 0.2, r1: 1.25, mix: k % 8 === 2 ? 'grove2' : 'plazaA' }); NOPL.push([fx, fz, 1.6]); } }
+      for (const [x, y, z, ry] of BEN) { const c = Math.cos(ry), s = Math.sin(ry); obs(x - Math.abs(c) * 1.05 - Math.abs(s) * 0.35, x + Math.abs(c) * 1.05 + Math.abs(s) * 0.35, z - Math.abs(s) * 1.05 - Math.abs(c) * 0.35, z + Math.abs(s) * 1.05 + Math.abs(c) * 0.35, y + 1.0, y - 1); NOPL.push([x, z, 1.4]); }
+      placeProps(T, G, 'bench-park', BEN, { name: 't7-sentosa-bench' }); placeProps(T, G, 'lamp-park', LMP, { name: 't7-sentosa-lamp' });
+      { const p = glowPoints(LG, 1.2, G, 't7-sentosa-lamp-light'); if (p) p.material.color.setHex(0xffe6b0); }
+      // 빌라 테라스 앞 화분 부겐빌레아
+      for (const [dx, dz, w, d] of VIL) for (const sd of [-1, 1]) { const x = S.x + dx * S.rx + sd * (w / 2 - 0.2), z = S.z + dz * S.rz - d / 2 - 1.5; FLORA.push({ k: 'pot', zone: 'plaza', x, z, y: yAt(x, z) + 0.05, r: 0.6 }); circ(x, z, 0.6, yAt(x, z) + 1.2, yAt(x, z) - 1); }
+      // 열대 나무: 길 · 빌라 · 역 · 지구본 · 광장 · 화단 · 벤치를 피해 잔디에
+      const R3 = sgRng(9931), free = (x, z, p) => { const d = Math.hypot((x - S.x) / S.rx, (z - S.z) / S.rz); return d < 0.78 && !onPath(x, z, p) && !vilIn(x, z, p) && !stIn(x, z, p + 1) && Math.hypot(x - GX, z - GZ) > 5.2 + p && !NOPL.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + p); };
+      for (let k = 0, made = 0; k < 400 && made < 22; k++) { const a = R3() * Math.PI * 2, r = 0.2 + R3() * 0.56, x = S.x + Math.cos(a) * S.rx * r, z = S.z + Math.sin(a) * S.rz * r; if (!free(x, z, 1.8)) continue; treeLists.broad.push([x, yAt(x, z) - 0.05, z, 0.7 + R3() * 0.35]); NOPL.push([x, z, 2.4]); made++; }
+      for (let i = PALMS.length - 1; i >= 0; i--) { const [x, , z] = PALMS[i]; if (Math.hypot((x - S.x) / S.rx, (z - S.z) / S.rz) < 0.8 && (onPath(x, z, 0.8) || stIn(x, z, 0.5))) PALMS.splice(i, 1); } // 길 위에 선 야자는 뺌
+      // 해변 선베드: 파라솔마다 양옆 1개씩, 바다를 봄
+      for (let k = 0; k < 12; k++) { const a = Math.PI * 0.15 + (k / 12) * Math.PI * 0.95, ca = Math.cos(a), sa = Math.sin(a), ux = ca / S.rx, uz = sa / S.rz, ul = Math.hypot(ux, uz), nx = ux / ul, nz = uz / ul, tx = -nz, tz = nx;
+        for (const sd of [-1, 1]) { const x = S.x + ca * S.rx * 0.86 + tx * sd * 1.25, z = S.z + sa * S.rz * 0.86 + tz * sd * 1.25, y = yAt(x, z);
+          seat.box([x, 0, z], [nx, nz], 1.9, 0.68, 0.26, y + 0.04); for (const e of [-0.8, 0.8]) seat.box([x + nx * e, 0, z + nz * e], [nx, nz], 0.08, 0.6, 0.06, y); seat.box([x - nx * 0.72, 0, z - nz * 0.72], [nx, nz], 0.42, 0.6, 0.42, y + 0.3);
+          cush.box([x + nx * 0.18, 0, z + nz * 0.18], [nx, nz], 1.22, 0.6, 0.07, y + 0.3); cush.box([x - nx * 0.72, 0, z - nz * 0.72], [nx, nz], 0.36, 0.56, 0.08, y + 0.72); } }
+      lmAdd(seat, M.sgTeakD || lmStd(0x6b4a30), 't7-sentosa-lounger', G); lmAdd(cush, lmStd(0xf4efe6, { roughness: 0.9 }), 't7-sentosa-cushion', G);
+    }
     { const [x, z] = A.L(3.2, -7.4); signPost(x, z, 0.6, 'sentosa'); }
     infoBox('sentosa', CA.a[0], 8, CA.a[1], 6, 16, 6);
   }
