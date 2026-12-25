@@ -6785,3 +6785,8 @@ dialog#pickerDialog > p:last-of-type {
 #slStatusBar:has(#slDock:not(.is-collapsed)) { z-index: 41; }
 /* 2026-12-22 자리 고르기 칸: 영어 등 긴 글자(Row 4, Col 1)가 칸 밖으로 넘쳐 옆 칸과 겹치던 것 → 두 줄로 줄바꿈 */
 dialog#pickerDialog #slotGrid button { white-space: normal; line-height: 1.15; text-align: center; word-break: keep-all; }
+
+/* 2026-12-25 테마1 새 정원 11~21 · 달빛 회랑 자리 표: 한 줄 12칸(회랑 10칸) + 단 이름 */
+dialog#pickerDialog #slotGrid.t1x-grid { gap: 4px !important; padding: 10px 8px !important; }
+dialog#pickerDialog #slotGrid.t1x-grid button { padding: 7px 0 !important; font: 600 10px/1.1 var(--font-sans) !important; min-width: 0; letter-spacing: -0.02em; }
+dialog#pickerDialog #slotGrid .t1x-row { align-self: center; padding-right: 2px; font: 700 10px/1 var(--font-sans); color: #d9c9a3; white-space: nowrap; }
