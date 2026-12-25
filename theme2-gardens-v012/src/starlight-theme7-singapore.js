@@ -7261,9 +7261,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const onOtherPave = (x, z, s) => { if (sgAreaPave(x, z, 0.08)) return true; if (SG_POLYS.some((p) => sgInPolyM(x, z, p, 0.08))) return true; for (const o of SG_SEGS) if (o !== s && inSegPave(x, z, o, 0.08)) return true; return false; };
   // 연석 (2026-12-17 태현님 요청: 도로 마감) = 밝은 화강암 얇은 띠: 폭 20cm · 포장보다 4cm 높음 · 한 덩어리(그리기 1번). 걷기 · 높이 판정은 안 바꿈 (보이기만)
   const SG_CE = []; // 지은 연석 띠 (끝 잇기용, 짓는 동안만)
-  function curbStrip(q, top) {
-    const n = q.length; if (n < 2) return; if (!sgCurbsDone) SG_CE.push({ q, top });
-    const hw = 0.1, N = q.map((p, i) => { const a = q[Math.max(0, i - 1)], b = q[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; return [-dz / L, dx / L]; });
+  // (2026-12-25) 짓는 동안은 모아 두기만 하고 끝을 다 맞춘 뒤 한 번에 지음 (sgPathCurbs 끝)
+  function curbStrip(q, top) { if (q.length < 2) return; if (!sgCurbsDone) SG_CE.push({ q, top }); else curbGeo(q, top); }
+  function curbGeo(q, top) {
+    const n = q.length; if (n < 2) return; const hw = 0.1, N = q.map((p, i) => { const a = q[Math.max(0, i - 1)], b = q[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; return [-dz / L, dx / L]; });
     const P = (i, s, y) => [q[i][0] + N[i][0] * hw * s, y, q[i][1] + N[i][1] * hw * s];
     for (let i = 0; i + 1 < n; i++) {
       curbB.quad(P(i, -1, top), P(i + 1, -1, top), P(i + 1, 1, top), P(i, 1, top), [0, 1, 0]);
@@ -7324,9 +7325,38 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const p of SG_POLYS) for (const [i, j] of p.edges) { const a = p.pts[i], b = p.pts[j], n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.3)), q = []; for (let k = 0; k <= n; k++) q.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); curbPath(q, (x, z) => SG_SEGS.some((o) => inSegPave(x, z, o, 0.08)) || sgAreaPave(x, z, 0.08), p.y + 0.04); }
     { const H = LMK.haji; curbPath([[H.x0 - 0.06, H.z - 1.8], [H.x0 - 0.06, H.z + 1.8]], () => false, 0.07); }
     { const Q = LMK.quay; curbPath([[Q.x0 + 0.1, Q.zf + 0.08], [Q.x0 + 4, Q.zf + 0.08]], () => false, 0.09); }
+    let noses = []; try { noses = sgTipCurbs(); } catch (e) { console.warn('[theme7] curb tips', e); }
     try { sgJoinCurbEnds(); } catch (e) { console.warn('[theme7] curb join', e); }
+    for (const c of SG_CE) curbGeo(c.q, c.top);
+    for (const [X, top] of noses) curbNose(X, top);
     sgCurbsDone = true; SG_CE.length = 0;
   }
+  // (2026-12-25 대표 요청: 싱가포르 튀어나온 길) 두 연석 끝이 비스듬히 만나는 곳(광장 테두리 · 길이 만나는 뾰족한 잔디 끝 등):
+  //   한쪽이 지나치거나 못 미쳐 턱이 삐죽 남던 것 → 두 연석 중심선이 만나는 점까지 자르거나 늘이고, 그 점에 둥근 코를 얹어 모서리 틈을 메움
+  function sgTipCurbs() {
+    const ends = []; SG_CE.forEach((c, k) => { ends.push({ k, e: 0, c }, { k, e: 1, c }); });
+    // 끝 쪽 방향 = 끝에서 0.6m 안쪽 점 → 끝 (곡선 테두리도 1m 안에서는 거의 곧음), L = 띠 전체 길이
+    const geom = (o) => { const q = o.e ? o.c.q : [...o.c.q].reverse(), n = q.length, p = q[n - 1]; let b = q[n - 2], s = 0, L = 0;
+      for (let i = n - 1; i > 0; i--) { const d = Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); L += d; if (s < 0.6) { s += d; b = q[i - 1]; } }
+      const c = Math.hypot(p[0] - b[0], p[1] - b[1]) || 1; return { q, p, d: [(p[0] - b[0]) / c, (p[1] - b[1]) / c], L }; };
+    const used = new Set(), noses = [];
+    for (let i = 0; i < ends.length; i++) { if (used.has(i)) continue; const A = geom(ends[i]); let best = null, bd = 0.9;
+      for (let j = 0; j < ends.length; j++) { if (j === i || used.has(j) || ends[j].k === ends[i].k) continue; const B = geom(ends[j]), dist = Math.hypot(A.p[0] - B.p[0], A.p[1] - B.p[1]); if (dist >= bd) continue;
+        const cr = A.d[0] * B.d[1] - A.d[1] * B.d[0]; if (Math.abs(cr) < 0.14) continue; // 거의 나란한 두 끝은 그대로
+        const wx = B.p[0] - A.p[0], wz = B.p[1] - A.p[1], ta = (wx * B.d[1] - wz * B.d[0]) / cr, sb = (wx * A.d[1] - wz * A.d[0]) / cr;
+        if (ta < -Math.min(0.9, A.L * 0.8) || ta > 0.9 || sb < -Math.min(0.9, B.L * 0.8) || sb > 0.9) continue; // 끝에서 0.9m 안에서만 자르거나 늘임
+        best = { j, ta }; bd = dist; }
+      if (!best) continue; used.add(i); used.add(best.j);
+      const X = [A.p[0] + A.d[0] * best.ta, A.p[1] + A.d[1] * best.ta];
+      for (const o of [ends[i], ends[best.j]]) { const G = geom(o), tt = (X[0] - G.p[0]) * G.d[0] + (X[1] - G.p[1]) * G.d[1];
+        const keep = G.q.filter((pt, k) => k < G.q.length - 1 && (pt[0] - G.p[0]) * G.d[0] + (pt[1] - G.p[1]) * G.d[1] < tt - 0.01); keep.push(X); // X 너머(넘친 토막) 점은 버림
+        o.c.q = o.e ? keep : keep.reverse(); }
+      noses.push([X, Math.max(ends[i].c.top, ends[best.j].c.top)]); }
+    return noses;
+  }
+  function curbNose(X, top) { const hw = 0.1, N = 16;
+    for (let k = 0; k < N; k++) { const a = (k * 2 * Math.PI) / N, b = ((k + 1) * 2 * Math.PI) / N, A = [X[0] + Math.cos(a) * hw, X[1] + Math.sin(a) * hw], B = [X[0] + Math.cos(b) * hw, X[1] + Math.sin(b) * hw];
+      curbB.tri3([X[0], top, X[1]], [A[0], top, A[1]], [B[0], top, B[1]], [0, 1, 0]); curbB.quad([A[0], 0, A[1]], [B[0], 0, B[1]], [B[0], top, B[1]], [A[0], top, A[1]], [Math.cos((a + b) / 2), 0, Math.sin((a + b) / 2)]); } }
   // (2026-12-25 대표 요청: 길 마감) 두 길이 비스듬히 만나는 잔디 뾰족한 끝: 두 연석이 서로 못 만나고 끝나 잔디 모서리가 드러나던 곳 → 끝끼리 짧은 연석으로 이음
   //   조건: 두 끝 모두 다른 연석에 안 닿고(12cm 넘게 떨어짐) 서로 1.6m 안, 잇는 선 한쪽은 포장 · 다른 쪽은 잔디(= 포장 가장자리를 따라감)
   function sgJoinCurbEnds() {
@@ -7591,14 +7621,16 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (let z = zS + 5; z < SGL.plaza.z - SGL.plaza.Rf - 2; z += 8) for (const s of [-1, 1]) PALMS.push([s * 5.4, 0, z, 1.15]);
     for (let z = zS + 9; z < SGL.plaza.z - SGL.plaza.Rf - 2; z += 16) for (const s of [-1, 1]) sgLamp(s * 4.4, z, 1.0, 0, true);
     const H = C.hall, stairZ = H.z + 21.3 + 12;
-    pathSeg(-13.5, SGL.plaza.z - 20.5, H.x + 2, stairZ + 1.5, 5.0);
+    // (2026-12-25 대표 요청: 싱가포르 튀어나온 길) 광장 · 라군 산책로에서 나가는 비스듬한 길 4개: 네모난 시작 끝이 넓은 포장 가장자리에 걸쳐 한쪽 모서리가 잔디로 삐죽 나오고 연석이 Z자로 돌던 것 → 시작을 2.5m 안쪽으로 밀어 모서리를 포장 안에 묻음
+    const inSeg = (ax, az, bx, bz, w, d = 2.5) => { const L = Math.hypot(bx - ax, bz - az); pathSeg(ax - ((bx - ax) / L) * d, az - ((bz - az) / L) * d, bx, bz, w); };
+    inSeg(-13.5, SGL.plaza.z - 20.5, H.x + 2, stairZ + 1.5, 5.0);
     pathSeg(H.x, stairZ + 3.5, H.x, stairZ - 0.2, 7.6);
-    pathSeg(13.5, SGL.plaza.z - 20.5, SGL.grove.x - 10, SGL.grove.z + 18, 5.0);
+    inSeg(13.5, SGL.plaza.z - 20.5, SGL.grove.x - 10, SGL.grove.z + 18, 5.0);
     pathSeg(SGL.grove.x - 10, SGL.grove.z + 18, SGL.lotus.x + 4, SGL.lotus.z + 8, 4.0);
     pathSeg(H.x - 26, stairZ - 6, SGL.cloud.x + 2, SGL.cloud.z + SGL.cloud.R + 2.5, 4.0);
     pathSeg(SGL.cloud.x + SGL.cloud.R + 1, SGL.cloud.z, -L.rx - L.prom - 1, L.z + 2, 4.0);
-    pathSeg(-20, L.z - L.rz - 3, SGL.durian[0][0] + 7, SGL.durian[0][1] + 6, 4.4);
-    pathSeg(20, L.z - L.rz - 3, SGL.orchid.x - 3, SGL.orchid.z + 6, 4.4);
+    inSeg(-20, L.z - L.rz - 3, SGL.durian[0][0] + 7, SGL.durian[0][1] + 6, 4.4);
+    inSeg(20, L.z - L.rz - 3, SGL.orchid.x - 3, SGL.orchid.z + 6, 4.4);
     pathSeg(L.rx + L.prom + 1, L.z - 2, SGL.wheel.x - 13, SGL.wheel.z, 4.4); // 관람차 서쪽 계단 앞까지 (2026-12-14)
     pathSeg(SGL.wheel.x - 15, SGL.wheel.z + 1, SGL.wheel.x - 10, SGL.wheel.z + 10, 4.0); // 관람차 → 사원 길 잇기
     // 다리 양쪽 접근로
