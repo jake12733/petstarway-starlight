@@ -5795,7 +5795,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (let i = 0; i <= NC; i++) { let show = true;
         if (i < NC) { const s = V * t + i * SPC; posAt(s, pp); if (R) { const d = Math.abs((((s - rs) % LL) + LL) % LL); if (Math.min(d, LL - d) < 2.6) show = false; } } // 탑승 곤돌라와 겹치는 곤돌라는 잠깐 숨김
         else { show = !!R; if (R) Object.assign(pp, rp); }
-        dum.position.set(pp.x, pp.y, pp.z); dum.rotation.set(0, Math.atan2(-pp.tz, pp.tx), Math.sin(t * 0.9 + i * 1.7) * 0.025); dum.scale.setScalar(show ? 1 : 0); dum.updateMatrix();
+        dum.position.set(pp.x, pp.y, pp.z); dum.rotation.set(0, Math.atan2(-pp.tz, pp.tx), i < NC ? Math.sin(t * 0.9 + i * 1.7) * 0.025 : 0); /* 탄 캐빈은 흔들지 않음: 카메라가 따라 기울지 않아 벽이 출렁여 보임 */ dum.scale.setScalar(show ? 1 : 0); dum.updateMatrix();
         for (const m of CABS) m.setMatrixAt(i, dum.matrix); }
       for (const m of CABS) m.instanceMatrix.needsUpdate = true;
       if (R && R.ph === 'wait' && t >= R.tDep) R.ph = 'go';
@@ -5825,7 +5825,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       // 전망 광장: 둥근 포장 (가운데가 아주 조금 높음) + 테 연석
       { const NA = 40; for (let i = 0; i < NA; i++) { const a0 = (i / NA) * Math.PI * 2, a1 = ((i + 1) / NA) * Math.PI * 2, P = (r, a) => { const x = PL[0] + Math.cos(a) * r, z = PL[1] + Math.sin(a) * r; return [x, yP(x, z) + 0.02, z]; };
           pav.tri3(P(0, 0), P(PR, a0), P(PR, a1), [0, 1, 0]); const [x0, , z0] = P(PR + 0.07, a0), [x1, , z1] = P(PR + 0.07, a1), L = Math.hypot(x1 - x0, z1 - z0); crb.box([(x0 + x1) / 2, 0, (z0 + z1) / 2], [(x1 - x0) / L, (z1 - z0) / L], L + 0.06, 0.16, 0.2, yAt((x0 + x1) / 2, (z0 + z1) / 2) - 0.03); } }
-      { const pm = M.plazaFloor.clone(); pm.color.setHex(0xf2e2c6); pm.emissive = new T.Color(0x3a3024); pm.emissiveIntensity = 0.7; lmAdd(pav, pm, 't7-sentosa-path', G, false); } // 불빛 없는 섬이라 길이 어둡게 묻히지 않게 lmAdd(crb, M.sgCurb || M.granite, 't7-sentosa-curb', G, false);
+      { const pm = M.plazaFloor.clone(); pm.color.setHex(0xf2e2c6); pm.emissive = new T.Color(0x3a3024); pm.emissiveIntensity = 0.7; lmAdd(pav, pm, 't7-sentosa-path', G, false); } /* 불빛 없는 섬이라 길이 어둡게 묻히지 않게 */ lmAdd(crb, M.sgCurb || M.granite, 't7-sentosa-curb', G, false);
       const PY = yAt(PL[0], PL[1]) + 0.08;
       FLORA.push({ k: 'ring', zone: 'plaza', x: PL[0], z: PL[1], y: PY, r0: 0.7, r1: 1.9, mix: 'plazaB' });
       treeLists.broad.push([PL[0], PY - 0.05, PL[1], 1.15]); circ(PL[0], PL[1], 0.5, PY + 7, PY - 1);
@@ -7949,7 +7949,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const h = HY - (2.4 + HH / 2) * HS - (lvl + 0.2), cg = new T.CylinderGeometry(HR * HS * 0.98, 1.6, h, 64, 1, true); cg.translate(0, h / 2, 0);
       const cm = new T.ShaderMaterial({ uniforms: { ...U, uCol: { value: holoCol } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
         vertexShader: `varying float vY; varying vec3 vN, vV; void main() { vY = uv.y; vec4 wp = modelMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
-        fragmentShader: `uniform vec3 uCol; uniform float uT; varying float vY; varying vec3 vN, vV; void main() { float e = abs(dot(normalize(vN), normalize(vV))); float a = .08 * pow(e, 1.5) * (.4 + .6 * vY); // 위로 흐르는 고리 무늬 없앰 (깔끔하게) gl_FragColor = vec4(uCol * a, a); }` });
+        fragmentShader: `uniform vec3 uCol; uniform float uT; varying float vY; varying vec3 vN, vV; void main() { float e = abs(dot(normalize(vN), normalize(vV))); float a = .08 * pow(e, 1.5) * (.4 + .6 * vY); /* 위로 흐르는 고리 무늬 없앰 (2026-12-25) */ gl_FragColor = vec4(uCol * a, a); }` });
       const cone = new T.Mesh(cg, cm); cone.position.set(X, lvl + 0.2, Z); cone.name = 't7-show-holo-cone'; cone.renderOrder = 7; scene.add(cone);
       const sp2 = []; const r = sgRng(55); for (let k = 0; k < 90; k++) { const t = r(), a = r() * 6.28, rr = (1.6 + (HR * HS - 1.6) * t) * (0.3 + 0.7 * r()); sp2.push(X + Math.cos(a) * rr, lvl + 0.3 + t * h, Z + Math.sin(a) * rr); }
       const spk = glowPoints(sp2, 0.45, scene, 't7-show-holo-sparks'); if (spk) { spk.material.color.copy(holoCol); spk.material.opacity = 0.75; SGT.holoSparks = spk; } }
@@ -9382,7 +9382,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     }
     if (SGT.ride?.car && SGT.car) { // 케이블카 캐빈 안 1인칭 (2026-12-25): 가는 쪽을 보고 시작, 끌어서 둘러보기
-      const r = SGT.ride, c = SGT.car, p = c.posAt(c.rideS(r, c.t || 0), cTmp), yw = Math.atan2(-p.tx, -p.tz) + (input.yaw - r.yaw0), el = T.MathUtils.clamp(input.pitch - r.pitch0 - 0.1, -0.9, 0.7);
+      const r = SGT.ride, c = SGT.car, p = c.posAt(c.rideS(r, t), cTmp), /* (2026-12-25 흔들림) 지난 프레임 시각(c.t) 대신 이번 프레임 t: 캐빈은 같은 프레임 뒤(ambientTick)에 이번 t 로 옮겨져, 프레임 간격이 들쭉날쭉할 때(화면 돌릴 때) 카메라와 캐빈이 어긋나 흔들렸음 */ yw = Math.atan2(-p.tx, -p.tz) + (input.yaw - r.yaw0), el = T.MathUtils.clamp(input.pitch - r.pitch0 - 0.1, -0.9, 0.7);
       const fx = -Math.sin(yw), fz = -Math.cos(yw), ex = p.x - p.tx * 0.35, ey = p.y - 1.7, ez = p.z - p.tz * 0.35;
       camera.position.set(ex, ey, ez); camera.up.set(0, 1, 0); camera.lookAt(ex + fx * Math.cos(el) * 40, ey + Math.sin(el) * 40, ez + fz * Math.cos(el) * 40);
       const fov = 2 * Math.atan(Math.tan(72 * Math.PI / 360) * Math.max(1, 0.75 / camera.aspect)) * 180 / Math.PI;
