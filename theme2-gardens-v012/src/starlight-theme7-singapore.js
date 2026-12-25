@@ -5,6 +5,7 @@
 //       봉안당 = 세 타워 + 배 모양 하늘 정원(마리나 베이풍, 로고 없음) · 북동쪽 별빛 유산 박물관 · 바다 건너 도심 스카이라인. 시간: 열대의 밤 (반딧불 · 야자수 · 따뜻한 가로등)
 // 실제 상표 · 로고 · 글자 그림 없음 (머라이언 등 상표 캐릭터 제외). 좌표: x 동쪽, y 위, z 남쪽(+z = 입구 쪽). 단위 m.
 // 걷기 · 카메라 · 봉안당 실내 · 안내데스크 지도 보기 · 자리 이동은 테마6과 같은 코드.
+import { deskCut } from './desk-cut.js?v=20261225dk1';
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
 import { MEMORIAL_HALLS, HALL_KEEP } from './memorial-halls-data.js?v=20261222nomf';
@@ -9552,9 +9553,10 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     return ovLbl;
   }
   let ovCutSave = null; const OV_CLIP = [new T.Plane(new T.Vector3(0, -1, 0), 0)];
+  // (2026-12-25 대표 "전 테마 안내데스크 렉") 지붕 자르기를 renderer.clippingPlanes 대신 카메라 가까운 면을 기울여서(desk-cut.js): 예전엔 처음 열 때 모든 재질 셰이더를 새로 만들어 몇 초 멈췄음
   function ovCut(on) {
-    if (on && !ovCutSave) { OV_CLIP[0].constant = LAY.FY + 4.5; ovCutSave = { clip: renderer.clippingPlanes, exp: renderer.toneMappingExposure }; renderer.clippingPlanes = OV_CLIP; renderer.toneMappingExposure = 1.3; }
-    else if (!on && ovCutSave) { renderer.clippingPlanes = ovCutSave.clip || []; renderer.toneMappingExposure = ovCutSave.exp; ovCutSave = null; }
+    if (on && !ovCutSave) { OV_CLIP[0].constant = LAY.FY + 4.5; ovCutSave = { clip: renderer.clippingPlanes, exp: renderer.toneMappingExposure }; deskCut(scene, camera, OV_CLIP[0]); renderer.toneMappingExposure = 1.3; }
+    else if (!on && ovCutSave) { deskCut(scene, camera, null); renderer.toneMappingExposure = ovCutSave.exp; ovCutSave = null; }
   }
   const W3 = (lx, y, lz) => { const [x, z] = fWorld(lx, lz); return [x, LAY.FY + y, z]; };
   const WALL_VIEW = { W: [-1, 0], N: [0, -1], E: [1, 0], S: [0, 1] };
