@@ -5806,25 +5806,45 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const UV = (u, v) => [S.x + u * S.rx, S.z + v * S.rz], GX = S.x - 0.55 * S.rx, GZ = S.z - 0.45 * S.rz, PL = UV(-0.22, -0.05), PR = 4.6;
       const stIn = (x, z, p = 0) => { const dx = x - B.o[0], dz = z - B.o[1]; return Math.abs(dx * B.f[0] + dz * B.f[1]) < 7.2 + p && Math.abs(dx * B.s[0] + dz * B.s[1]) < 5 + p; };
       const vilIn = (x, z, p = 0) => VIL.some(([dx, dz, w, d]) => Math.abs(x - S.x - dx * S.rx) < w / 2 + 0.8 + p && Math.abs(z - S.z - dz * S.rz) < d / 2 + 1.6 + p);
-      const pav = lmGB(2.1), crb = lmGB(0.8), SEG = [], seat = lmGB(1), cush = lmGB(1);
+      // 길 · 광장 (2026-12-25 마감 정리: 대표 "길쪽 마감을 깔끔하게")
+      //   길 = 꼭짓점마다 꺾인 각의 가운데 법선으로 이어 붙인 띠(굽은 곳에 틈 · 겹침 없음). 연석 = 길 양옆 테를 0.4m 조각으로 나눠 놓고,
+      //   다른 길 · 광장 바닥 위에 오는 조각은 빼서 이음새(T자 · 광장 입구)가 열려 보이게. 길 끝은 역 기단 · 광장 테에 정확히 맞춰 자름.
+      const pav = lmGB(2.1), crb = lmGB(0.8), SEG = [], SURF = [], CP = [], seat = lmGB(1), cush = lmGB(1);
       const segD = (x, z, s) => { const [ax, az, bx, bz] = s, vx = bx - ax, vz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(x - ax - vx * t, z - az - vz * t); };
-      const onPath = (x, z, p = 0) => SEG.some((s) => segD(x, z, s) < s[4] + p) || Math.hypot(x - PL[0], z - PL[1]) < PR + 0.3 + p;
+      const GR0 = 4.3, GR1 = 6.6; // 지구본 못 둘레 둥근 광장 (안 = 못 받침 밑)
+      const onPath = (x, z, p = 0) => SEG.some((s) => segD(x, z, s) < s[4] + p) || Math.hypot(x - PL[0], z - PL[1]) < PR + 0.3 + p || Math.hypot(x - GX, z - GZ) < GR1 + p;
       const yP = (x, z) => yAt(x, z) + 0.05;
-      const rib = (pts, w) => { for (let i = 0; i + 1 < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / L, tz = (bz - az) / L, nx = -tz * w / 2, nz = tx * w / 2;
-        pav.quad([ax - nx, yP(ax - nx, az - nz), az - nz], [bx - nx, yP(bx - nx, bz - nz), bz - nz], [bx + nx, yP(bx + nx, bz + nz), bz + nz], [ax + nx, yP(ax + nx, az + nz), az + nz], [0, 1, 0]);
-        for (const sd of [-1, 1]) { const cx = (ax + bx) / 2 + nx * sd * 1.03, cz = (az + bz) / 2 + nz * sd * 1.03; crb.box([cx, 0, cz], [tx, tz], L + 0.1, 0.14, 0.17, yAt(cx, cz) - 0.04); }
-        SEG.push([ax, az, bx, bz, w / 2]); } };
-      // 둘레 산책로 (역 · 지구본 못 자리는 비움)
-      { let run = []; const flush = () => { if (run.length > 1) rib(run, 2.6); run = []; };
-        for (let k = 0; k <= 96; k++) { const a = (k / 96) * Math.PI * 2, x = S.x + Math.cos(a) * S.rx * 0.72, z = S.z + Math.sin(a) * S.rz * 0.72; if (stIn(x, z, 0.3) || Math.hypot(x - GX, z - GZ) < 4.1) flush(); else run.push([x, z]); } flush(); }
-      // 광장 → 서쪽 산책로 · 광장 → 큰 빌라 앞 · 동쪽 산책로 → 작은 빌라
-      const line = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * (i / n), a[1] + (b[1] - a[1]) * (i / n)]);
-      { const dx = PL[0] - S.x, dz = PL[1] - S.z, l = Math.hypot(dx / S.rx, dz / S.rz), ux = dx / l, uz = dz / l, e = 0.72 / l; rib(line([PL[0] + (dx / Math.hypot(dx, dz)) * (PR - 0.4), PL[1] + (dz / Math.hypot(dx, dz)) * (PR - 0.4)], [S.x + ux * 0.72, S.z + uz * 0.72], 12), 2.2); void e; }
-      rib(line([PL[0] + PR - 0.4, PL[1] + 0.3], UV(0.15, 0.2 - 0.136 - 0.06), 10), 2.2);
-      rib(line(UV(0.72, 0.02), UV(0.52, 0.0), 6), 2.0);
-      // 전망 광장: 둥근 포장 (가운데가 아주 조금 높음) + 테 연석
-      { const NA = 40; for (let i = 0; i < NA; i++) { const a0 = (i / NA) * Math.PI * 2, a1 = ((i + 1) / NA) * Math.PI * 2, P = (r, a) => { const x = PL[0] + Math.cos(a) * r, z = PL[1] + Math.sin(a) * r; return [x, yP(x, z) + 0.02, z]; };
-          pav.tri3(P(0, 0), P(PR, a0), P(PR, a1), [0, 1, 0]); const [x0, , z0] = P(PR + 0.07, a0), [x1, , z1] = P(PR + 0.07, a1), L = Math.hypot(x1 - x0, z1 - z0); crb.box([(x0 + x1) / 2, 0, (z0 + z1) / 2], [(x1 - x0) / L, (z1 - z0) / L], L + 0.06, 0.16, 0.2, yAt((x0 + x1) / 2, (z0 + z1) / 2) - 0.03); } }
+      const inSurf = (x, z, id, m = 0.03) => SURF.some((s) => s.id !== id && (s.c ? Math.hypot(x - s.x, z - s.z) < s.r - m : s.segs.some((q) => segD(x, z, q) < s.hw - m)));
+      const curbLine = (pts, id, h = 0.17) => { for (let i = 0; i + 1 < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < 1e-3) continue; const n = Math.max(1, Math.round(L / 0.4)); for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n; CP.push({ x: ax + (bx - ax) * (t0 + t1) / 2, z: az + (bz - az) * (t0 + t1) / 2, tx: (bx - ax) / L, tz: (bz - az) / L, len: L / n + 0.03, id, h }); } } };
+      // 두 점 사이에서 ok 가 처음 바뀌는 곳 (이분법)
+      const edgeOf = (a, b, ok) => { let lo = 0, hi = 1; const oa = ok(a[0], a[1]); for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2, p = [a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m]; if (ok(p[0], p[1]) === oa) lo = m; else hi = m; } const m = (lo + hi) / 2; return [a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m]; };
+      let RID = 0;
+      const rib = (pts, w) => { const id = 'p' + (RID++), hw = w / 2, N = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; });
+        const Lp = pts.map((p, i) => [p[0] + N[i][0] * hw, p[1] + N[i][1] * hw]), Rp = pts.map((p, i) => [p[0] - N[i][0] * hw, p[1] - N[i][1] * hw]);
+        for (let i = 0; i + 1 < pts.length; i++) { const A = Rp[i], B = Rp[i + 1], C2 = Lp[i + 1], D = Lp[i]; pav.quad([A[0], yP(A[0], A[1]), A[1]], [B[0], yP(B[0], B[1]), B[1]], [C2[0], yP(C2[0], C2[1]), C2[1]], [D[0], yP(D[0], D[1]), D[1]], [0, 1, 0]); SEG.push([pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], hw]); }
+        const segs = SEG.slice(SEG.length - (pts.length - 1)); SURF.push({ id, segs, hw });
+        curbLine(pts.map((p, i) => [p[0] + N[i][0] * (hw + 0.06), p[1] + N[i][1] * (hw + 0.06)]), id); curbLine(pts.map((p, i) => [p[0] - N[i][0] * (hw + 0.06), p[1] - N[i][1] * (hw + 0.06)]), id); return id; };
+      const disc = (cx, cz, r0, r1, id, NA = 48, dy = 0.02) => { const P = (r, a) => { const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; return [x, yP(x, z) + dy, z]; };
+        for (let i = 0; i < NA; i++) { const a0 = (i / NA) * Math.PI * 2, a1 = ((i + 1) / NA) * Math.PI * 2; if (r0 > 0) pav.quad(P(r0, a0), P(r1, a0), P(r1, a1), P(r0, a1), [0, 1, 0]); else pav.tri3(P(0, 0), P(r1, a0), P(r1, a1), [0, 1, 0]); }
+        SURF.push({ id, c: true, x: cx, z: cz, r: r1 }); const ring = []; for (let i = 0; i <= NA * 2; i++) { const a = (i / (NA * 2)) * Math.PI * 2; ring.push([cx + Math.cos(a) * (r1 + 0.07), cz + Math.sin(a) * (r1 + 0.07)]); } curbLine(ring, id, 0.2); };
+      // 둘레 산책로: 역 기단 · 지구본 광장에서 끊되 끊는 점을 테에 정확히 맞춤
+      { const blk = (x, z) => stIn(x, z) || Math.hypot(x - GX, z - GZ) < GR1 - 0.15;
+        const Q = []; for (let k = 0; k < 160; k++) { const a = (k / 160) * Math.PI * 2; Q.push([S.x + Math.cos(a) * S.rx * 0.72, S.z + Math.sin(a) * S.rz * 0.72]); } const k0 = Math.max(0, Q.findIndex((p) => blk(p[0], p[1]))), P = Q.slice(k0).concat(Q.slice(0, k0 + 1)); /* 막힌 점에서 시작해 한 바퀴: 고리 시작점에 이음새가 안 생김 */
+        let run = []; for (let k = 0; k < P.length; k++) { const p = P[k], b = blk(p[0], p[1]);
+          if (k && b !== blk(P[k - 1][0], P[k - 1][1])) { const e = edgeOf(P[k - 1], p, blk); if (b) { run.push(e); if (run.length > 1) rib(run, 2.6); run = []; } else run = [e]; }
+          if (!b) run.push(p); }
+        if (run.length > 1) rib(run, 2.6); }
+      disc(GX, GZ, GR0, GR1, 'globe');
+      // 언덕 위 전망 광장 (가운데가 아주 조금 높음)
+      disc(PL[0], PL[1], 0, PR, 'plaza', 40);
+      // 광장 → 서쪽 산책로: 광장 테에서 시작해 산책로 안쪽 테에서 끝 (겹친 바닥이 깜빡이지 않게)
+      const ringIn = (x, z) => SEG.slice(0, SEG.length).some((s) => segD(x, z, s) < 1.3 - 0.05);
+      { const dx = PL[0] - S.x, dz = PL[1] - S.z, dl = Math.hypot(dx, dz), l = Math.hypot(dx / S.rx, dz / S.rz), a = [PL[0] + (dx / dl) * (PR - 0.05), PL[1] + (dz / dl) * (PR - 0.05)], far = [S.x + (dx / l) * 0.72, S.z + (dz / l) * 0.72];
+        const e = edgeOf(a, far, ringIn); const n = Math.max(2, Math.round(Math.hypot(e[0] - a[0], e[1] - a[1]) / 1.1)); rib(Array.from({ length: n + 1 }, (_, i) => [a[0] + (e[0] - a[0]) * (i / n), a[1] + (e[1] - a[1]) * (i / n)]), 2.2); }
+      // 광장 → 큰 빌라 테라스 앞
+      { const a = [PL[0] + PR - 0.05, PL[1] + 0.3], b = UV(0.15, 0.2 - 0.136 - 0.04), n = 9; rib(Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * (i / n), a[1] + (b[1] - a[1]) * (i / n)]), 2.2); }
+      // 연석: 다른 길 · 광장 바닥 위 조각은 뺌
+      for (const c of CP) { if (inSurf(c.x, c.z, c.id)) continue; crb.box([c.x, 0, c.z], [c.tx, c.tz], c.len, 0.14, c.h, yAt(c.x, c.z) - 0.04); }
       { const pm = M.plazaFloor.clone(); pm.color.setHex(0xf2e2c6); pm.emissive = new T.Color(0x3a3024); pm.emissiveIntensity = 0.7; lmAdd(pav, pm, 't7-sentosa-path', G, false); } /* 불빛 없는 섬이라 길이 어둡게 묻히지 않게 */ lmAdd(crb, M.sgCurb || M.granite, 't7-sentosa-curb', G, false);
       const PY = yAt(PL[0], PL[1]) + 0.08;
       FLORA.push({ k: 'ring', zone: 'plaza', x: PL[0], z: PL[1], y: PY, r0: 0.7, r1: 1.9, mix: 'plazaB' });
