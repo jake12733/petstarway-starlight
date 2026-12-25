@@ -23,5 +23,7 @@ export async function requirePrelaunchLogin(options={}){
  for(const [doc,label]of [['terms','이용약관'],['privacy','개인정보처리방침']]){const a=document.createElement('a');const ko=new URL('../'+doc+'/index.html',import.meta.url).href,en=new URL('../'+doc+'/en/index.html',import.meta.url).href;const pick=()=>{a.href=String(document.documentElement.lang||'ko').startsWith('ko')?ko:en;};pick();a.addEventListener('pointerdown',pick);a.addEventListener('focus',pick);a.addEventListener('click',pick);a.textContent=label;links.append(a);}
  main.append(links);
  appendBusinessInfo(main);main.append(add('style','.mp-business{margin-top:16px;font-size:13px;line-height:1.6;color:#5b6573}.mp-business h3{margin:0 0 4px;font-size:14px;color:#24303d}.mp-business dl{display:grid;grid-template-columns:auto 1fr;gap:0 12px;margin:0}.mp-business dd{margin:0;overflow-wrap:anywhere}'));
+ // (2026-12-26) 휴대폰에서 관문 아래(정책 링크 · 사업자 정보)까지 내려 볼 수 있게: 3D 화면용 html · body 스크롤 잠금(style.css · home-legal-footer.css 의 height:100% · overflow:hidden)을 관문일 때만 풂
+ for(const el of [document.documentElement,document.body]){el.classList.remove('has-home-legal');el.style.height='auto';el.style.minHeight='100%';el.style.overflowY='auto';}
  document.body.replaceChildren(main);try{await (await legal()).startI18n(document);}catch{}return false;
 }
