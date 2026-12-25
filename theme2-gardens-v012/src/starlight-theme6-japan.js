@@ -4372,7 +4372,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const hid = []; for (const o of skipList) if (o.visible) { o.visible = false; hid.push(o); }
       try { ob0.apply(this, a); } finally { for (const o of hid) o.visible = true; }
     };
-    if (mob) { const ob = w.onBeforeRender; let f = 0; w.onBeforeRender = function (...a) { if ((f++ & 1) === 0) ob.apply(this, a); }; }
+    if (mob) { const ob = w.onBeforeRender, lastM = new T.Matrix4(); let f = 0; w.onBeforeRender = function (...a) { const moved = !lastM.equals(camera.matrixWorld); if (moved || (f++ & 1) === 0) { lastM.copy(camera.matrixWorld); ob.apply(this, a); } }; } // (2026-12-25 깜빡임) 움직일 때 반사가 어긋나 깜빡이던 것: 멈췄을 때만 건너뜀
     best.parent.remove(best); scene.add(w);
     (AMB.water ||= []).push(w); LAY.lake = true;
   }
@@ -4449,14 +4449,30 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     scene.add(sun, sun.target); placeSun(0, 0);
     try { const es = new T.Scene(); const ek = sk.clone(); ek.material = sk.material.clone(); ek.material.uniforms.boost.value = 1.0; es.add(ek); const pm = new T.PMREMGenerator(renderer); envRT = pm.fromScene(es, 0.02); scene.environment = envRT.texture; scene.environmentIntensity = 0.9; pm.dispose(); ek.material.dispose(); } catch (e) { console.warn('[theme6] env', e); }
     visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
-    visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    // (2026-12-25 깜빡임) 캐릭터는 그림자 지도에서 빼고 발밑 둥근 그림자로(테마5와 같게): 걸을 때 그림자 지도를 두 프레임에 한 번 다시 그려 캐릭터 그림자가 떨리던 것 없앰
+    visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    visitor.g.add(footShadow(visitor.g));
     if (nickname) { playerTag = nameSprite(nickname); visitor.g.add(playerTag); }
     // 세계는 다음 틱에 지음 (로딩창이 먼저 뜨게)
     setTimeout(() => { if (disposed) return; try { buildWorld(); } catch (e) { terrainErr = e; console.warn('[theme6] build', e); mapReady = true; } }, 30);
   }
   // 빛 방향은 하늘의 해보다 조금 높게
   const LIGHT_DIR = new T.Vector3(0.48, 0.62, 0.62).normalize();
-  function placeSun(px, pz) { const sx = Math.round(px / 4) * 4, sz = Math.round(pz / 4) * 4, sy = Math.round(player.y / 4) * 4; sun.target.position.set(sx, sy, sz); sun.position.set(sx + LIGHT_DIR.x * 180, sy + LIGHT_DIR.y * 180, sz + LIGHT_DIR.z * 180); sun.target.updateMatrixWorld(); }
+  // (2026-12-25 깜빡임) 그림자 카메라를 그림자 텍셀 단위로 맞춰 옮김: 4m마다 해를 옮길 때 성 전체 그림자 가장자리가 출렁이던 것 없앰 (테마5와 같은 방식)
+  const SH_X = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), LIGHT_DIR).normalize(), SH_Y = new T.Vector3().crossVectors(LIGHT_DIR, SH_X), SH_TX = 96 / (MOB ? 1024 : 1536);
+  let sunKey = '';
+  function footShadow(g) { // 발밑 둥근 그림자
+    const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 64; const x = cv2.getContext('2d'); const gr = x.createRadialGradient(32, 32, 2, 32, 32, 31);
+    gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    const tx = new T.CanvasTexture(cv2); tx.colorSpace = T.SRGBColorSpace;
+    const m = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false }));
+    const sc = (avatarHeight * 0.72) / (g.scale.x || 1); m.scale.set(sc, 1, sc); m.position.y = 0.03 / (g.scale.y || 1); m.renderOrder = 1; m.name = 't6-foot-shadow'; m.userData.noBatch = true; m.raycast = () => {};
+    return m;
+  }
+  function placeSun(px, pz) { const sx = Math.round(px / 4) * 4, sz = Math.round(pz / 4) * 4, sy = Math.round(player.y / 4) * 4; sunKey = sx + ',' + sy + ',' + sz;
+    const p = new T.Vector3(sx, sy, sz), a = Math.round(p.dot(SH_X) / SH_TX) * SH_TX, b = Math.round(p.dot(SH_Y) / SH_TX) * SH_TX, c = p.dot(LIGHT_DIR);
+    p.copy(SH_X).multiplyScalar(a).addScaledVector(SH_Y, b).addScaledVector(LIGHT_DIR, c);
+    sun.target.position.copy(p); sun.position.copy(p).addScaledVector(LIGHT_DIR, 180); sun.target.updateMatrixWorld(); }
 
   // ================= 천수각 2~6층 전시관 · 계단 (2026-12-12, 태현님 요청) =================
   // 봉안당 안은 엘리베이터 대신 계단. 층마다 일본 대표 그림(퍼블릭 도메인 원화) · 유물(재현 모형)을 전시.
@@ -5160,7 +5176,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   };
 
   // ---------- 그리기 ----------
-  let shadowTick = 0, shX = 0, shZ = 0, shY = 0, camBack = 3.725;
+  let shadowTick = 0, camBack = 3.725;
   const SLIDE_A = [0.26, -0.26, 0.52, -0.52, 0.79, -0.79, 1.05, -1.05, 1.31, -1.31];
   let skyMesh = null, insideNow = false, lastLang = -1;
   function render(dt, now) {
@@ -5231,9 +5247,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     facBarSet(inRoom ? '' : facNear()); if (inRoom) roomBarText();
     showTick();
     { const li = langIdx(); if (li !== lastLang) { if (lastLang >= 0) for (const f of LANG_REDRAW) { try { f(); } catch (e) { void e; } } lastLang = li; } }
-    if (!inRoom && sun.target.position.x !== Math.round(player.x / 4) * 4 || sun.target.position.z !== Math.round(player.z / 4) * 4 || sun.target.position.y !== Math.round(player.y / 4) * 4) placeSun(player.x, player.z);
-    { shadowTick++; const mv = Math.abs(player.x - shX) + Math.abs(player.z - shZ) + Math.abs(player.y - shY) > 0.005;
-      if (!inRoom && (mv ? shadowTick % 2 === 0 : shadowTick % 30 === 0)) { renderer.shadowMap.needsUpdate = true; shX = player.x; shZ = player.z; shY = player.y; } }
+    // 그림자 지도: 해를 옮길 때(4m마다) · 반 초에 한 번(사슴 · 깃발처럼 움직이는 것)만 다시 그림. 캐릭터는 발밑 그림자라 걸을 때 매번 그릴 필요 없음
+    if (!inRoom && sunKey !== Math.round(player.x / 4) * 4 + ',' + Math.round(player.y / 4) * 4 + ',' + Math.round(player.z / 4) * 4) { placeSun(player.x, player.z); renderer.shadowMap.needsUpdate = true; }
+    if (!inRoom && ++shadowTick % 30 === 0) renderer.shadowMap.needsUpdate = true;
     renderer.render(inRoom && !ov && roomScene ? roomScene : scene, camera);
   }
 
@@ -5720,7 +5736,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const xWall = (z0, z1, x0, x1, gap, outZ) => {
       const zc = (z0 + z1) / 2, d = z1 - z0, segs = gap == null ? [[x0, x1]] : [[x0, gap - GD.door], [gap + GD.door, x1]];
       for (const [a, b] of segs) { plB.box([(a + b) / 2, 0, zc], T0, b - a, d, wallH, 0); blB.box([(a + b) / 2, 0, zc], T0, b - a, d + 0.06, 1.0, 0); for (let x = a + 0.11; x < b; x += 3.6) blB.box([x, 0, outZ], T0, 0.22, 0.1, wallH, 0); }
-      if (gap != null) { plB.box([gap, 0, zc], T0, 2 * GD.door, d, wallH - GD.doorH, GD.doorH); hiB.box([gap, 0, zc], T0, 2 * GD.door + 0.5, d + 0.1, 0.2, GD.doorH); for (const s of [-1, 1]) hiB.box([gap + s * (GD.door + 0.08), 0, zc], T0, 0.16, d + 0.1, GD.doorH, 0); }
+      if (gap != null) { plB.box([gap, 0, zc], T0, 2 * GD.door, d, wallH - GD.doorH, GD.doorH); hiB.box([gap, 0, zc], T0, 2 * GD.door + 0.5, d + 0.1, 0.22, GD.doorH - 0.02); for (const s of [-1, 1]) hiB.box([gap + s * (GD.door + 0.07), 0, zc], T0, 0.18, d + 0.1, GD.doorH - 0.02, 0); } // (2026-12-25 깜빡임) 문틀 안쪽 면 · 아랫면이 벽 끝면과 같은 면이던 것을 2cm 안으로
     };
     // 안쪽 금박 미닫이 (문 구멍은 비움): a → b 선, 법선 n
     const fus = (ax, az, bx, bz, n, gap, alongX) => {
@@ -5732,10 +5748,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       flB.box([cx, 0, H.cz], T0, GD_W + 2 * WT, H.D + 2 * WT, 0.08, -0.08);
       xWall(H.s, H.s + WT, x0 - WT, x1 + WT, H.dS, H.s + WT); xWall(H.n - WT, H.n, x0 - WT, x1 + WT, H.dN, H.n - WT);
       for (const [xa, xb, xo] of [[x0 - WT, x0, x0 - WT], [x1, x1 + WT, x1 + WT]]) { plB.box([(xa + xb) / 2, 0, H.cz], T1, H.D, xb - xa, wallH, 0); blB.box([(xa + xb) / 2, 0, H.cz], T1, H.D, xb - xa + 0.06, 1.0, 0); for (let z = H.n + 0.11; z < H.s; z += 3.6) blB.box([xo, 0, z], T0, 0.1, 0.22, wallH, 0); }
-      fus(x0, H.s - 0.01, x1, H.s - 0.01, [0, 0, -1], H.dS, true); fus(x0, H.n + 0.01, x1, H.n + 0.01, [0, 0, 1], H.dN, true);
-      fus(x0 + 0.01, H.n, x0 + 0.01, H.s, [1, 0, 0], null, false); fus(x1 - 0.01, H.n, x1 - 0.01, H.s, [-1, 0, 0], null, false);
+      fus(x0, H.s - 0.03, x1, H.s - 0.03, [0, 0, -1], H.dS, true); fus(x0, H.n + 0.03, x1, H.n + 0.03, [0, 0, 1], H.dN, true); // (2026-12-25) 벽에서 1cm → 3cm: 멀리서 · 휴대폰에서 회벽과 겹쳐 깜빡임
+      fus(x0 + 0.03, H.n, x0 + 0.03, H.s, [1, 0, 0], null, false); fus(x1 - 0.03, H.n, x1 - 0.03, H.s, [-1, 0, 0], null, false);
       for (const [px, pz, t, L] of [[cx, H.s - 0.05, T0, GD_W], [cx, H.n + 0.05, T0, GD_W], [x0 + 0.05, H.cz, T1, H.D], [x1 - 0.05, H.cz, T1, H.D]]) { hiB.box([px, 0, pz], t, L, 0.1, 0.14, fusH); suB.box([px, 0, pz], t, L, 0.1, 0.1, 0); hiB.box([px, 0, pz], t, L, 0.14, 0.12, GD.ceil - 0.12); } // 나게시 · 걸레받이 · 천장 테
       ceB.quad([x0, GD.ceil, H.s], [x1, GD.ceil, H.s], [x1, GD.ceil, H.n], [x0, GD.ceil, H.n], [0, -1, 0]);
+      ROOF_HIDE.push([GD.x + x0 - WT - 1.3, GD.x + x1 + WT + 1.3, GD.z + H.n - WT - 1.3, GD.z + H.s + WT + 1.3, wallH + 6]); // (2026-12-25 대표 지시) 어전 안에는 눈 · 꽃잎이 들어오지 않게
       roofT(roofs, GD_W + 2 * WT + 2.6, H.D + 2 * WT + 2.6, 5.2, { ridge: GD_W - H.D + 2, lift: 0.5 }, cx, wallH, H.cz, 0, 'roofK', 0.35, 'soffitD', null);
       plaque(G, GD_HALL_NAME[i], H.dS, GD.doorH + 0.6, H.s + WT + 0.03, 0, 3.0, { bg: '#1e1712' }); plaque(G, GD_HALL_NAME[i], H.dS, GD.doorH + 0.6, H.s - 0.04, Math.PI, 3.0, { bg: '#1e1712' });
       // 통로마다 매달린 초롱 (벝에 가까운 통로 포함)
@@ -5744,6 +5761,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       if (H.dN != null) { // 복도: 마루 · 기둥 · 난간 · 들보 · 기와 지붕 · 초롱
         const za = GD_HALLS[i + 1].s + WT, zb = H.n - WT, zc = (za + zb) / 2, len = zb - za, x = H.dN, cw = GD.corrW + 0.15;
         flB.box([x, 0, zc], T0, 2 * GD.corrW + 0.6, len + 0.2, 0.08, -0.08);
+        ROOF_HIDE.push([GD.x + x - GD.corrW - 1.2, GD.x + x + GD.corrW + 1.2, GD.z + za - 0.5, GD.z + zb + 0.5, GD.corrH + 1.5]); // 지붕 덮인 복도
         for (const s of [-1, 1]) { for (let j = 0; j <= 4; j++) hiB.box([x + s * cw, 0, za + (j * len) / 4], T0, 0.2, 0.2, GD.corrH, 0); for (const y of [0.15, 0.85]) hiB.box([x + s * cw, 0, zc], T1, len, 0.1, 0.08, y); hiB.box([x + s * cw, 0, zc], T1, len, 0.2, 0.22, GD.corrH - 0.22); }
         roofT(roofs, len + 1.0, 2 * GD.corrW + 2.0, 1.2, { ridge: len - 0.2, lift: 0.15 }, x, GD.corrH, zc, Math.PI / 2, 'roofK', 0.2, 'soffitD', null);
         for (const dz of [-3, 3]) { lan.push({ x, y: 2.7, z: zc + dz, s: 0.7 }); glw.push(x, 2.7, zc + dz); }
@@ -5754,7 +5772,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (let h = 1; h <= nH; h++) {
       const I = gdSeg(h), P = [I.mx, 0, I.mz];
       suB.box(P, T0, GD_LEN, 2 * (GD.half - C6.dep), nTop, 0); hiB.box(P, T0, GD_LEN + 0.6, 2 * GD.half, GD.top - nTop, nTop); suB.box(P, T0, GD_LEN + 0.6, 2 * GD.half + 0.04, base, 0); suB.box(P, T0, GD_LEN + 0.8, 2 * GD.half + 0.16, 0.1, GD.top);
-      for (const s of [-1, 1]) hiB.box([I.mx + s * (GD_LEN / 2 + 0.15), 0, I.mz], T0, 0.3, 2 * GD.half + 0.06, GD.top + 0.12, 0);
+      for (const s of [-1, 1]) hiB.box([I.mx + s * (GD_LEN / 2 + 0.15), 0, I.mz], T0, 0.34, 2 * GD.half + 0.12, GD.top + 0.12, 0); // (2026-12-25 깜빡임) 바깥면이 검은 단 끝면과 같은 면이라 걸을 때 깜빡여서 2cm 크게
     }
     // 앞뜰: 자갈 · 양옆 흰 토담 · 남쪽 담 + 문(안쪽에서 보면 '성으로') · 석등
     { const ze = -GD.entry + WT, zc = ze / 2, c = GD.court;
