@@ -8,7 +8,7 @@ import {bakedMaterial,lanternField} from './lantern-bake.js';
 import {neutralInterior} from './bouquet.js';
 import {Batch,roundedBox} from './materials.js';
 import {t as tr,registerI18n,drawFittedCanvasText} from './starlight-i18n.js?v=20261215bh1506';
-import {EXTRA_KO_MAP} from './starlight-extra-i18n.js?v=20261225ug1';
+import {EXTRA_KO_MAP} from './starlight-extra-i18n.js?v=20261225mp1';
 import {planT1x,T1X} from './t1x-plan.js?v=20261222sb1';
 import {stonePavers} from './pavers.js';
 import {addCloisterTrim} from './t1x-cloister-trim.js?v=20261222ct1';
@@ -338,7 +338,7 @@ export function mountT1x({ scene, c, materials, plants, blockout = false, notify
   };
   const where = (x, z) => { const w = P.where(x, z); return !w ? null : w.kind === 'garden' ? tr('signGarden', String(w.num)) : tr('signCloister'); };
   const spot = (j) => { const g = P.gardens[j] || P.gardens[0], to = (lx, lz) => P.toW(g, lx, lz), p = to(0, -6.0), t = to(0, 6.0); return { x: p.x, z: p.z, look: { x: t.x, y: 2.2, z: t.z }, message: `✨ ${tr('t1xTeleport', tr('signGarden', String(g.num)))}` }; }; // 화면 언어로(한국어는 받침 따라 로/으로)
-  const cloisterSpot = () => { const a = (T1X.cloister.gate + 2.5) / CL.center, b = a + 10 / CL.center; return { x: Math.sin(a) * CL.center, z: Math.cos(a) * CL.center, look: { x: Math.sin(b) * CL.center, y: 1.6, z: Math.cos(b) * CL.center }, message: `✨ ${tr('t1xTeleport', tr('signCloister'))}` }; };
+  const cloisterSpot = (a0) => { const a = a0 ?? (T1X.cloister.gate + 2.5) / CL.center, /* a0: 회랑 구간 가운데 각도 (2026-12-25 안내 지도) */ b = a + 10 / CL.center; return { x: Math.sin(a) * CL.center, z: Math.cos(a) * CL.center, look: { x: Math.sin(b) * CL.center, y: 1.6, z: Math.cos(b) * CL.center }, message: `✨ ${tr('t1xTeleport', tr('signCloister'))}` }; };
   window.__t1x = { P, counts: P.counts, bays: () => bayMeshes[0]?.count ?? 0, force: () => update(null, true) };
   return {
     root, labelSprites, plan: P, counts: P.counts, gardens: P.gardens, slotById, open, sales, label, update, where, spot, cloisterSpot, pickAt,
