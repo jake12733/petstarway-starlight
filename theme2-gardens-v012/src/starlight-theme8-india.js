@@ -8651,7 +8651,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (let px = x0 + 2; px < x1 - 2; px += 2.6) if (!skipX.some((q) => Math.abs(px - q) < (q === -109 ? 7.8 : 3.6))) panel(px, z1 + 0.02, 0);
       for (let pz = z0 + 10.5; pz < z1 - 2; pz += 2.6) if (!skipZ.some((q) => Math.abs(pz - q) < 3.6)) panel(x1 + 0.02, pz, Math.PI / 2); }
     obs(x0, x1 + 1.2, z0, z1 + 1.2, H + 12);
-    sign('agra', -86.5, -94.4, -0.6, { y: 1.9 });
+    sign('agra', -86.5, -94.4, 0.8, { y: 1.9 }); /* (2026-12-26 점검) 도착 자리(-84,-92)를 마주 보게: 예전엔 옆면만 보였음 */
     infoBox('agra', (x0 + x1) / 2, 8, (z0 + z1) / 2, x1 - x0, 18, z1 - z0);
     for (const [x, z] of [[-73, -113], [-70, -104]]) ROUND.push([x, z, 1.1, 'neem']);
   }
@@ -8815,7 +8815,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const [w, h, y] of tiers) { const rows = Math.max(1, Math.floor(h / 2)); for (let r = 0; r < rows; r++) { const n = Math.floor(w / 1.35); for (let k = 0; k < n; k++) jar(y + 0.6 + r * 2.0, cz - (n - 1) * 1.35 / 2 + k * 1.35, 0.95); } }
     for (const dz of [-8, 0, 8]) put(batch('hwm-doorGlow', M.doorGlow, { uvS: 0, shadow: false, parent: HG }), archSolid(2.6, 2.2, 3.9, 0.05), x0 + 0.04, 0, cz + dz, Math.PI / 2);
     real8('hawa', HG, x0 - 8, cz, 0, Math.PI / 2, 70, { pbr: true, v: '20261215x9', w: W, frontX: x0 + 0.6 });
-    sign('palace', -52, 60.5, -Math.PI / 2 + 0.5, { y: 1.9 });
+    sign('palace', -52, 60.5, -Math.PI / 2, { y: 1.9 }); /* (2026-12-26 점검) 궁전 정면과 나란히 */
     infoBox('palace', x0 - 2, 10, cz, 6, 20, W);
     for (const z of [58, 86]) ROUND.push([-62, z, 1.1, 'neem']);
     for (let z = 60; z <= 84; z += 6) DIYAS.push([-73.2, 0.05, z]);
@@ -8857,11 +8857,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const wmesh = waterPlane(new T.PlaneGeometry(RIVER.x1 - RIVER.x0 + 12, RIVER.z1 - RIVER.z0), RIVER.y, wm, 't8-water-river'); wmesh.position.set((RIVER.x0 + RIVER.x1) / 2 + 6, RIVER.y, (RIVER.z0 + RIVER.z1) / 2);
     addW({ x0: RIVER.x0, x1: RIVER.x1, z0: RIVER.z0, z1: RIVER.z1 });
     put(bd, new T.BoxGeometry(31, 0.4, RIVER.z1 - RIVER.z0 + 2), -106.5, -3.2, (RIVER.z0 + RIVER.z1) / 2);
-    for (const zz of [RIVER.z0 - 0.4, RIVER.z1 + 0.4]) put(bd, new T.BoxGeometry(31, 3.4, 0.8), -106.5, -1.5, zz);
+    for (const zz of [RIVER.z0 - 0.4, RIVER.z1 + 0.4]) { const eg = new T.BoxGeometry(31, 3.4, 0.8); eg.userData.r8skip = 1; put(bd, eg, -106.5, -1.74, zz); } /* (2026-12-26 점검) 강 끝 돌턱 윗면을 잔디(-0.02) 아래로, 윗단 장식 띠 없음: 예전엔 돌턱과 띠가 둑 잔디 위로 붉은 줄처럼 보임 */
     const gz0 = -40, gz1 = 36, st = 6, gx0 = -92, gx1 = RIVER.x1, y1 = -1.0;
     for (let i = 0; i < st; i++) { const t1 = (i + 1) / st, xa = gx0 + (gx1 - gx0) * i / st, xb = gx0 + (gx1 - gx0) * t1, top = y1 * t1, hh = 3 + top; put(bs, new T.BoxGeometry(Math.abs(xb - xa) + 0.02, hh, gz1 - gz0), (xa + xb) / 2, -3 + hh / 2, (gz0 + gz1) / 2); put(bd, new T.BoxGeometry(0.12, 0.06, gz1 - gz0), xa - 0.06, top + 0.01, (gz0 + gz1) / 2); }
     FLOORS.push({ k: 'rampX', x0: gx0, x1: gx1, z0: gz0, z1: gz1, y0: 0, y1, st, sc: 1, neg: true }); // (2026-12-15 점검) 내려가는 계단: neg = 땅(0)보다 낮아도 바닥으로 씀 (surfaceAt)
-    for (const [za, zb] of [[RIVER.z0 - 0.8, gz0], [gz1, RIVER.z1 + 0.8]]) { put(batch('bank', M.grass, { uvS: 4 }), new T.BoxGeometry(gx0 - gx1, 3, zb - za), (gx0 + gx1) / 2, -1.52, (za + zb) / 2); obs(gx1 - 0.5, gx0, za, zb); }
+    for (const [za, zb] of [[RIVER.z0 - 0.8, gz0], [gz1, RIVER.z1 + 0.8]]) { put(batch('bank', M.grass, { uvS: 4 }), new T.BoxGeometry(gx0 - gx1 + 0.3, 3, zb - za), (gx0 + gx1) / 2 + 0.15, -1.52, (za + zb) / 2); obs(gx1 - 0.5, gx0, za, zb); }
     put(bd, new T.BoxGeometry(1.2, 2.0, RIVER.z1 - RIVER.z0 + 2), RIVER.x0 - 0.2, -1.6, (RIVER.z0 + RIVER.z1) / 2);
     pave(-92, -82, gz0 - 4, gz1 + 4); pave(-82, -G.half - G.ring, 0, 4); NOCURB.push([-93, -91, gz0 - 1, gz1 + 1]);
     const temple = (tx, tz, k, hk = 1) => { put(bs, new T.BoxGeometry(5 * k, 1.0, 5 * k), tx, 0.5, tz); put(bs, new T.BoxGeometry(3.6 * k, 3.2 * k, 3.6 * k), tx, 1.0 + 1.6 * k, tz); let y = 1.0 + 3.2 * k;
@@ -8984,7 +8984,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { const fx = x; put(bd, new T.CylinderGeometry(0.8, 0.95, 0.9, 16), fx, 0.8 + 0.45, z + 2.2); put(bg, new T.CylinderGeometry(0.55, 0.4, 0.25, 16), fx, 0.8 + 0.95, z + 2.2); CDL.out.push({ p: [fx, 0.8 + 1.07, z + 2.2], h: 0.62, ph: 1.1, px: 3 }, { p: [fx + 0.14, 0.8 + 1.07, z + 2.26], h: 0.42, ph: 2.9, px: 2 }, { p: [fx - 0.12, 0.8 + 1.07, z + 2.12], h: 0.48, ph: 4.7, px: 2 }); /* 추모 불꽃 (셰이더 불꽃 세 갈래) */ LAMP_PTS.push([fx, 3.0, z + 2.2]); circ(fx, z + 2.2, 1.1, 3); }
     HOLE_EXTRA.push([x - 8, x + 8, z - 4, z + 4]);
     { const kx = x + 15; put(bd, new T.BoxGeometry(6, 0.8, 6), kx, 0.4, z); chhatri(bs, bg, kx, 0.8, z, 2.5, { n: 4, ph: 5.2 }); circ(kx, z, 3.2, 10); }
-    sign('arch', 70.2, z + 3.4, Math.PI / 2, { y: 1.9 });
+    sign('arch', 69.25, z + 3.9, Math.PI / 2, { y: 1.9 }); /* (2026-12-26 점검) 가로등 두 개 사이 가운데, 산책로에서 한 뼘 떨어지게 */
     infoBox('arch', x, 12, z, 8, 24, 15);
     for (const zz of [z - 14, z + 14]) for (let xx = 51; xx <= 69; xx += 6) ROUND.push([xx, zz, 0.95, 'neem']);
   }
