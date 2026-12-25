@@ -12,6 +12,7 @@ import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemo
 import { MEMORIAL_HALLS, HALL_KEEP } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험
 import { createChinaExperiences, CHINA_EXP_MAP, chinaExpBlocks } from './china-exp.js?v=20261222s1'; // (2026-12-22) 추모관 사이사이 체험: 노란 리본 추모나무 · 연꽃 등 · 물에 녹는 편지 (719S)
+import { createChinaYardExperiences, CN_YARD_MAP, cnYardBlocks } from './china-yard-exp.js?v=20261226cy1'; // (2026-12-26) 성곽 체험 아홉 가지: 제기 · 물 붓글씨 · 돌탁자 차 · 설탕 그림 · 공죽 · 편종 · 제비 연 · 새장 · 까치 다리
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { SZ, SZ_CELL, SZ_LEN, SZ_COLS, SZ_RE, SZ_NAME, SZ_DESK, szText, seats as szPlanSeats, segInfo as szSeg, vertex as szVertex, pavSpots as szPav, bridgeRects as szBridge, szWalk, seatStand as szStand, seatLabel as szSeatLabel, hallName as szHallName } from './t5x-plan.js?v=20261223sz2'; // (2026-12-23 F안) 소주 원림 별빛 회랑 9,500석
 import { Water } from '../vendor/jsm/objects/Water.js';
@@ -132,7 +133,7 @@ export function createChinaWall({ T, renderer, canvas: cv, notify = () => {}, ge
   const texUrl3 = (f) => (globalThis.__glbMap || {})[f] || `${assetBase}theme3/tex/${f}`;
   const pickables = [];
   let vegRes = () => {}; const vegReady = new Promise((r) => { vegRes = r; }); // veg-v2.glb 부품(PM) · 체험 vegPart 용 (2026-12-22)
-  let MH = null, MINI = null, CX = null, cxT0 = null; // 별빛 추모관 7곳 (memorial-halls.js) · 미니맵 · 체험 묶음 (china-exp.js)
+  let MH = null, MINI = null, CX = null, cxT0 = null, CY = null, cyHid = false; // 별빛 추모관 7곳 (memorial-halls.js) · 미니맵 · 체험 묶음 (china-exp.js)
   const rnd = (() => { let s = 20261210; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const LANG_REDRAW = [];
   // ---------- 글꼴 (2026-12-12): 언어별 고급 명조체 (Noto Serif · 웹 글꼴, 필요한 글자만 내려받음) ----------
@@ -3771,8 +3772,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     try { roadCurbs(); } catch (e) { console.warn('[theme5] curbs', e); }
     // (2026-12-21) 추모 칸 1만 개: 지도 곳곳 명소 건물 7곳 입구에 금빛 대문 → 고급 실내 홀 (사이사이 체험 지점)
     try { MH = createMemorialField({ T, scene, prefix: 'CN', halls: MEMORIAL_HALLS.CN, palette: 'china', obs, notify, langIdx }); } catch (e) { console.warn('[theme5] halls', e); MH = null; }
-    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '중국 명소 성곽', halls: MEMORIAL_HALLS.CN, spots: CHINA_SPOTS.filter((q) => q.x != null && !q.fort).concat([{ id: 'garden', label: CHINA_SPOTS.find((q) => q.id === 'garden').label, x: SZ.gate.x - 3, z: SZ.gate.z }]), extras: CHINA_EXP_MAP.map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[0], x: e.x, z: e.z, ry: e.ry })), onGo: miniGo, aerial: { T, renderer, scene: () => scene }, isOn: () => active && !disposed && !MH?.inHall && !ov && !inside && !SZG.on, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
+    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '중국 명소 성곽', halls: MEMORIAL_HALLS.CN, spots: CHINA_SPOTS.filter((q) => q.x != null && !q.fort).concat([{ id: 'garden', label: CHINA_SPOTS.find((q) => q.id === 'garden').label, x: SZ.gate.x - 3, z: SZ.gate.z }]), extras: CHINA_EXP_MAP.concat(CN_YARD_MAP).map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[0], x: e.x, z: e.z, ry: e.ry })), onGo: miniGo, aerial: { T, renderer, scene: () => scene }, isOn: () => active && !disposed && !MH?.inHall && !ov && !inside && !SZG.on, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
     for (const [x, z, r] of chinaExpBlocks()) circ(x, z, r); // 체험 충돌: 리본 난간 · 등 받침 · 돌 탁자 · 우체통
+    for (const [x, z, r] of cnYardBlocks()) circ(x, z, r); // (2026-12-26) 성곽 체험: 제기 받침 · 물통 · 돌탁자 · 수레 · 공죽 · 편종 · 연 말뚝 · 새장 기둥
     try { szGateOut(); } catch (e) { console.warn('[theme5] suzhou gate', e); }
     gridBuild();
     for (const sp of CHINA_SPOTS) if (sp.fort === 'in') { const [x, z] = fWorld(0, 7.6); const [lx, lz] = fWorld(0, ALTAR.z); sp.x = x; sp.z = z; sp.look = [lx, lz]; }
@@ -5821,6 +5823,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, (inside ? 0.8 : 0.65) / camera.aspect)) * 180 / Math.PI; // 실내 세로 화면: 양옆 유리관이 보이게 조금 더 넓게
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     }
+    { const sv = !!(CY && !ov && !MH?.inHall && !inside && !SZG.on && CY.camera(camera)); if (sv !== cyHid) { cyHid = sv; if (visitor?.g) visitor.g.visible = !sv; } if (sv && playerTag) playerTag.visible = false; } // (2026-12-26) 돌탁자에 앉았을 때 시점 · 내 캐릭터 숨김
     if (ov) { // 안내데스크 지도 보기: 화면 카메라만 목표 위치로 부드럽게 이동
       ovT = Math.min(1, ovT + dt * 1.25); const k = 1 - Math.pow(1 - ovT, 3);
       const pk = ov.mode === 'all' && camera.aspect < 1.2 ? Math.min(2.0, 1.2 / camera.aspect) : 1; ovDir.copy(ov.p).sub(ov.l).multiplyScalar(pk).add(ov.l);
@@ -5967,7 +5970,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   function cxTick(t, dt) { // 체험 3곳: 입장 4초 뒤 만듦(첫 화면을 늦추지 않게), 추모관 안에서는 멈춤
     if (MH?.inHall) return; if (cxT0 === null) cxT0 = t;
     if (!CX && t - cxT0 > 4) { const b0 = new Set(scene.children); try { CX = createChinaExperiences({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, refreshShadow: () => { renderer.shadowMap.needsUpdate = true; }, onDone: cxDone, vegPart: (n) => vegReady.then((PM) => PM && PM[n]) }); pickables.push(...CX.pickables); } catch (e) { console.warn('[theme5] exp', e); CX = { update() {}, pickables: [], dispose() {} }; } warmLate(b0); }
-    CX?.update(t, dt);
+    if (!CY && t - cxT0 > 6) { const b0 = new Set(scene.children); try { CY = createChinaYardExperiences({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, player: () => player, onDone: cxDone }); pickables.push(...CY.pickables.map((p) => ({ mesh: p.mesh, kind: 'cy-' + p.kind, onPick: (h) => (h && h.distance > 16 ? false : p.onPick(h)) }))); } catch (e) { console.warn('[theme5] yard', e); CY = { update() {}, pickables: [], camera() { return false; }, dispose() {} }; } warmLate(b0); } // (2026-12-26) 성곽 체험 아홉 가지(16m 안에서만 눌림)
+    CX?.update(t, dt); CY?.update(t, dt);
   }
   function cxDone() { // 체험 하나를 마치면 가장 가까운 추모관 문 안내
     let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.CN) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
@@ -6014,7 +6018,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     try { showClear(); } catch (e) { void e; }
     disposed = true; active = false; mapReady = false;
     SZG.fd?.remove(); SZG.fd = null;
-    try { MH?.dispose(); } catch (e) { void e; } MH = null; try { MINI?.dispose(); } catch (e) { void e; } MINI = null; try { CX?.dispose(); } catch (e) { void e; } CX = null;
+    try { MH?.dispose(); } catch (e) { void e; } MH = null; try { MINI?.dispose(); } catch (e) { void e; } MINI = null; try { CX?.dispose(); } catch (e) { void e; } CX = null; try { CY?.dispose(); } catch (e) { void e; } CY = null; cyHid = false;
     window.removeEventListener('keydown', zoomEscKey, true);
     window.removeEventListener('petstarway-account-ready', onAcctReady);
     window.removeEventListener('petstarway-account-clear', onAcctClear);
