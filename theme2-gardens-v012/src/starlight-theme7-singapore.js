@@ -13,6 +13,7 @@ import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1';
 import { GH, GH_CELL, GH_LEN, GH_COLS, GH_RE, GH_NAME, GH_DESK, ghText, seats as ghPlanSeats, segInfo as ghSeg, vertex as ghVertex, ringA, pavSpots as ghPav, potSpots as ghPots, bedRects as ghBeds, bridgeRects as ghBridge, ghWalk, seatStand as ghStand, seatLabel as ghSeatLabel, hallName as ghHallName } from './t7x-plan.js?v=20261224gh1'; // (2026-12-24 G안) 난초 정원 별빛 온실 회랑 (지도 밖, 걸어서 지나는 유리문) // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
 import { createSingaporeExperiences, SG_EXP_MAP, singaporeExpBlocks } from './singapore-exp.js?v=20261222s1'; // (2026-12-22) 추모관 사이사이 체험: 베이 소원 구슬 · 난초 이름 붙이기 · 중추절 등 회랑 (719S)
 import { createSingaporeLandmarkExperiences, SG_LM_EXP_MAP } from './singapore-landmark-exp.js?v=20261222mh6'; // (2026-12-22) 추모관 없는 명소 4곳 체험: 머라이언 공원 기념 액자 벽 · 클락 키 종이배 선착장 · 이중나선 다리 불빛 메시지 · 센토사 별 찾는 망원경 (U8A1)
+import { createSingaporeYardExperiences, SG_YARD_MAP, sgYardBlocks } from './singapore-yard-exp.js?v=20261226sy1'; // (2026-12-26) 명소 정원 체험 아홉 가지: 카야 토스트 · 수레 아이스크림 · 페라나칸 타일 · 테 타릭 · 수달 가족 · 용 놀이터 · 다섯 돌 · 바틱 · 가든 랩소디
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
@@ -400,7 +401,7 @@ export function createSingaporeGarden({ T, renderer, canvas: cv, notify = () => 
   const ghSeatList = () => GHG.list || (GHG.list = ghPlanSeats());
   const ghById = (id) => { if (!GHG.byId) GHG.byId = new Map(ghSeatList().map((s) => [s.id, s])); return GHG.byId.get(id); };
   let palmKit = null; // 섬 야자수 모양 · 재질 (온실 안에서 같이 씀)
-  let MH = null, MINI = null, SX = null, sxT0 = null, LMX = null; // 별빛 추모관 7곳 (memorial-halls.js) · 미니맵 · 체험 묶음 (singapore-exp.js) · 명소 체험 4곳 (singapore-landmark-exp.js)
+  let MH = null, MINI = null, SX = null, sxT0 = null, LMX = null, SYX = null, syHid = false; // SYX: 명소 정원 체험 아홉 가지 (singapore-yard-exp.js) · 별빛 추모관 7곳 (memorial-halls.js) · 미니맵 · 체험 묶음 (singapore-exp.js) · 명소 체험 4곳 (singapore-landmark-exp.js)
   const rnd = (() => { let s = 20261211; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const LANG_REDRAW = [];
 
@@ -8132,7 +8133,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     mist();
     // (2026-12-21) 추모 칸 1만 개: 지도 곳곳 명소 건물 7곳 입구에 금빛 대문 → 고급 실내 홀 (사이사이 체험 지점)
     try { MH = createMemorialField({ T, scene, prefix: 'SG', halls: MEMORIAL_HALLS.SG, palette: 'singapore', obs, notify, langIdx }); } catch (e) { console.warn('[theme7] halls', e); MH = null; }
-    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '싱가포르 명소 정원', halls: MEMORIAL_HALLS.SG, spots: SINGAPORE_SPOTS.filter((q) => q.x != null && !q.fort).concat([{ id: 'glasshouse', label: SINGAPORE_SPOTS.find((q) => q.id === 'glasshouse').label, x: GH.gate.x, z: GH.gate.z - 1.5 }]), extras: [...SG_EXP_MAP, ...SG_LM_EXP_MAP].map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[0], x: e.x, z: e.z, ry: e.ry })), onGo: miniGo, aerial: { T, renderer, scene: () => scene }, isOn: () => active && !disposed && !MH?.inHall && !ov && !roomIn && !keepFl && !GHG.on, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
+    try { MINI = createThemeMinimap({ bounds: C.bounds, title: '싱가포르 명소 정원', halls: MEMORIAL_HALLS.SG, spots: SINGAPORE_SPOTS.filter((q) => q.x != null && !q.fort).concat([{ id: 'glasshouse', label: SINGAPORE_SPOTS.find((q) => q.id === 'glasshouse').label, x: GH.gate.x, z: GH.gate.z - 1.5 }]), extras: [...SG_EXP_MAP, ...SG_LM_EXP_MAP, ...SG_YARD_MAP].map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[0], x: e.x, z: e.z, ry: e.ry })), onGo: miniGo, aerial: { T, renderer, scene: () => scene }, isOn: () => active && !disposed && !MH?.inHall && !ov && !roomIn && !keepFl && !GHG.on, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
+    for (const [x, z, r] of sgYardBlocks()) circ(x, z, r); // (2026-12-26) 정원 체험: 코피 탁자 · 아이스크림 수레 · 타일 벽 · 차 수레 · 표지판 · 용 놀이터 · 돌탁자 · 바틱 틀
     for (const [x, z, r] of singaporeExpBlocks()) circ(x, z, r); // 체험 충돌: 구슬 받침 · 난초 작업대 · 등 회랑 기둥
     TICKS.push((t, dt) => sxTick(t, dt));
     gridBuild();
@@ -9502,6 +9504,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
       if (playerTag) playerTag.visible = false;
     }
+    { const sv = !!(SYX && !ov && !MH?.inHall && !roomIn && !keepFl && !GHG.on && !SGT.ride && SYX.camera(camera)); if (sv !== syHid) { syHid = sv; if (visitor?.g) visitor.g.visible = !sv; } if (sv) { if (visitor?.g) visitor.g.visible = false; if (playerTag) playerTag.visible = false; } } // (2026-12-26) 코피티암 탁자에 앉았을 때 시점 · 내 캐릭터 숨김
     if (ov) { // 안내데스크 지도 보기: 화면 카메라만 목표 위치로 부드럽게 이동
       ovT = Math.min(1, ovT + dt * 1.25); const k = 1 - Math.pow(1 - ovT, 3);
       const pk = ov.mode === 'all' && camera.aspect < 1.2 ? Math.min(2.0, 1.2 / camera.aspect) : 1; ovDir.copy(ov.p).sub(ov.l).multiplyScalar(pk).add(ov.l);
@@ -9950,7 +9953,8 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     if (MH?.inHall) return; if (sxT0 === null) sxT0 = t;
     if (!SX && t - sxT0 > 4) { const b0 = new Set(scene.children); try { SX = createSingaporeExperiences({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, refreshShadow: () => { renderer.shadowMap.needsUpdate = true; }, onDone: sxDone }); pickables.push(...SX.pickables); } catch (e) { console.warn('[theme7] exp', e); SX = { update() {}, pickables: [], dispose() {} }; } warmLate(b0); }
     else if (SX && !LMX && !roomIn) { const b0 = new Set(scene.children); try { LMX = createSingaporeLandmarkExperiences({ T, parent: scene, blocked: (x, z) => blocked(x, z, surfaceAt(x, z)), surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, player, bridge: SGL.bridge, onDone: sxDone }); pickables.push(...LMX.pickables); } catch (e) { console.warn('[theme7] lm-exp', e); LMX = { blocked: () => false, update() {}, pickables: [], dispose() {} }; } warmLate(b0); } // 명소 4곳은 다음 프레임에 (한 프레임에 몰리지 않게)
-    SX?.update(t, dt); LMX?.update(t, dt);
+    else if (LMX && !SYX && !roomIn && t - sxT0 > 6) { const b0 = new Set(scene.children); try { SYX = createSingaporeYardExperiences({ T, parent: scene, surfaceAt: (x, z) => surfaceAt(x, z), notify, langIdx, player: () => player, onDone: sxDone, canopies: SGT.canopies }); pickables.push(...SYX.pickables.map((p) => ({ mesh: p.mesh, kind: 'sy-' + p.kind, onPick: (h) => (h && h.distance > 16 ? false : p.onPick(h)) }))); } catch (e) { console.warn('[theme7] yard', e); SYX = { update() {}, pickables: [], camera: () => false, dispose() {} }; } warmLate(b0); } // (2026-12-26) 정원 체험 아홉 가지는 그다음 (6초 뒤)
+    SX?.update(t, dt); LMX?.update(t, dt); SYX?.update(t, dt);
   }
   function sxDone() { // 체험 하나를 마치면 가장 가까운 추모관 문 안내 (번호 없이 이름만)
     let best = null, bd = 1e9; for (const h of MEMORIAL_HALLS.SG) { const d = Math.hypot(player.x - h.door[0], player.z - h.door[1]); if (d < bd) { bd = d; best = h; } }
@@ -10018,7 +10022,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     try { if (active) setActive(false); } catch (e) { console.warn('[theme7] dispose leave', e); }
     disposed = true; active = false; holdRender = true; mapReady = false;
     GHG.fd?.remove(); GHG.fd = null; GHG.root = null; GHG.on = GHG.vis = false; GHG.hidden.length = 0;
-    try { MH?.dispose(); } catch (e) { void e; } MH = null; try { MINI?.dispose(); } catch (e) { void e; } MINI = null; try { SX?.dispose(); } catch (e) { void e; } SX = null; try { LMX?.dispose(); } catch (e) { void e; } LMX = null;
+    try { MH?.dispose(); } catch (e) { void e; } MH = null; try { MINI?.dispose(); } catch (e) { void e; } MINI = null; try { SX?.dispose(); } catch (e) { void e; } SX = null; try { LMX?.dispose(); } catch (e) { void e; } LMX = null; try { SYX?.dispose(); } catch (e) { void e; } SYX = null; syHid = false;
     window.removeEventListener('petstarway-account-ready', onAcctReady); window.removeEventListener('petstarway-account-clear', onAcctClear);
     for (const el of [facBar, roomBar, keepFade, keepZoomEl, ...DOM_ADDED]) try { el?.remove(); } catch (e) { void e; }
     facBar = roomBar = keepFade = keepZoomEl = null; DOM_ADDED.length = 0;

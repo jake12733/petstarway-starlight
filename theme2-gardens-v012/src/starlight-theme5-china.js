@@ -5823,7 +5823,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const fov = 2 * Math.atan(Math.tan(zf * Math.PI / 360) * Math.max(1, (inside ? 0.8 : 0.65) / camera.aspect)) * 180 / Math.PI; // 실내 세로 화면: 양옆 유리관이 보이게 조금 더 넓게
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     }
-    { const sv = !!(CY && !ov && !MH?.inHall && !inside && !SZG.on && CY.camera(camera)); if (sv !== cyHid) { cyHid = sv; if (visitor?.g) visitor.g.visible = !sv; } if (sv && playerTag) playerTag.visible = false; } // (2026-12-26) 돌탁자에 앉았을 때 시점 · 내 캐릭터 숨김
+    { const sv = !!(CY && !ov && !MH?.inHall && !inside && !SZG.on && CY.camera(camera)); if (sv !== cyHid) { cyHid = sv; if (visitor?.g) visitor.g.visible = !sv; } if (sv) { if (visitor?.g) visitor.g.visible = false; if (playerTag) playerTag.visible = false; } } // (2026-12-26) 돌탁자에 앉았을 때 시점 · 내 캐릭터 숨김
     if (ov) { // 안내데스크 지도 보기: 화면 카메라만 목표 위치로 부드럽게 이동
       ovT = Math.min(1, ovT + dt * 1.25); const k = 1 - Math.pow(1 - ovT, 3);
       const pk = ov.mode === 'all' && camera.aspect < 1.2 ? Math.min(2.0, 1.2 / camera.aspect) : 1; ovDir.copy(ov.p).sub(ov.l).multiplyScalar(pk).add(ov.l);
