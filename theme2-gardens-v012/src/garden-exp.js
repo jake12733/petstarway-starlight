@@ -9,11 +9,14 @@
 //   G. 비눗방울         (12-22 만든 것) 방울이 바람 따라 떠다니고, 누르면 톡. 하루 10번
 //   H. 정각 빛 분수     동쪽. 매시 정각부터 5분 동안 음악에 맞춰 빛 물줄기 쇼. 그 밖에는 가운데 물줄기만 잔잔히
 //   I. 저녁 유성우      북쪽 별 보는 벤치. 매일 밤 9시부터 10분 동안 하늘에 별똥별. 그 밖에도 가끔 하나씩
-// 첫 화면 테마라 휴대폰을 아낌: 멈춘 몸체는 한 덩어리(그리기 1번), 반복되는 것은 InstancedMesh · Points, 점광원 · 모델 파일 없음. 소리는 사이트 음소거를 따름.
+// 첫 화면 테마라 휴대폰을 아낌: 반복되는 것은 InstancedMesh · Points, 점광원 없음. 소리는 사이트 음소거를 따름.
+// 실사(2026-12-26 대표 지시 "체험하는 공간은 퀄리티를 실사급으로"): 분수 · 벤치 · 탁자 · 반딧불 기둥 · 비눗방울 받침 · 기억 나무 · 디딤돌 · 민들레 · 물가 바위는
+//   Tripo 사진→3D 모델(assets/garden-exp/gx-*-v1.glb, meshopt + WebP). 가까이(45m) 와야 받고, 받기 전 · 못 받으면 코드 모양이 그대로 보임. 물은 물결 무늬가 흐름.
 // 기록은 이 기기(localStorage psw-t1-* · 옛 psw-t2-firefly/bubble)에만. 글은 한국어 · 영어(나머지 말은 영어로 보임, D · G 는 다섯 말).
 // 넣는 법(app.js): 입장 4초 뒤 createGardenExperiences({ T, parent: scene, surfaceAt: groundAt, notify, langIdx, player: () => camera.position })
 //   → 매 프레임 GX.update(t, dt), 누르기 GX.pick(raycaster, 최대거리), 충돌 GARDEN_EXP_BLOCK.
 import { daily, load, save, pickLang, fill, rng, canvasTex, radialTex, disposeTree, sfx, part, merge, siteMuted } from './exp-kit.js?v=20261222s1';
+import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 const noPick = (m) => { m.raycast = () => {}; return m; };
 const P = (deg, r) => [Math.sin((deg * Math.PI) / 180) * r, Math.cos((deg * Math.PI) / 180) * r]; // 0° = +z(입구 쪽), 정원 배치와 같은 각도
 const face = ([x, z]) => ({ x, z, ry: Math.atan2(-x, -z) }); // 앞면이 가운데 벚나무를 봄
@@ -109,7 +112,8 @@ export function createGardenExperiences(o) {
   const V = (x, y, z) => new T.Vector3(x, y, z), E = (rx, ry, rz) => new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz));
   const M4 = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new T.Matrix4().compose(V(x, y, z), E(rx, ry, rz), V(sx, sy, sz));
   const base = (s) => M4(s.x, surfaceAt(s.x, s.z), s.z, 0, s.ry); // 자리 → 세계 행렬
-  const parts = [], put = (s, geo, color, m) => parts.push(part(T, geo, color, base(s).multiply(m || new T.Matrix4())));
+  const keyOf = new Map(Object.entries(SP).map(([k, v]) => [v, k])), partsBy = {};
+  const put = (s, geo, color, m, tag) => (partsBy[tag || keyOf.get(s) || 'misc'] ||= []).push(part(T, geo, color, base(s).multiply(m || new T.Matrix4())));
   const local = (s, x, y, z) => V(x, y, z).applyMatrix4(base(s)); // 자리 기준 점 → 세계
   const hit = (s, w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), HIT); m.applyMatrix4(base(s).multiply(M4(x, y, z))); group.add(m); return m; };
   const add = (m, pickable = true) => { if (!pickable) noPick(m); m.frustumCulled = false; group.add(m); return m; };
@@ -147,7 +151,9 @@ export function createGardenExperiences(o) {
   const ST = SP.stream, stY = surfaceAt(ST.x, ST.z);
   const capsule = (hl, hw) => { const s = new T.Shape(); s.moveTo(-hw, -hl); s.lineTo(hw, -hl); s.absarc(0, hl, hw, 0, Math.PI, false); s.lineTo(-hw, -hl); s.absarc(0, -hl, hw, Math.PI, Math.PI * 2, false); return s; };
   put(ST, new T.ShapeGeometry(capsule(4.55, 1.08), 12), STONE, M4(0, 0.03, 0, -Math.PI / 2)); /* 돌 테두리 판, 물은 그 위 */
-  const water = add(new T.Mesh(new T.ShapeGeometry(capsule(4.55, 0.88), 12), new T.MeshStandardMaterial({ color: 0x1b3850, roughness: 0.35, metalness: 0, emissive: 0x0a1c2c, emissiveIntensity: 0.8 })), false);
+  const waveTex = new T.TextureLoader().load(new URL('../assets/theme3/tex/waternormals.webp', import.meta.url).href); waveTex.wrapS = waveTex.wrapT = T.RepeatWrapping; waveTex.repeat.set(0.6, 0.6);
+  const waterMat = (emi, k) => new T.MeshStandardMaterial({ color: 0x1b3d4a, roughness: 0.16, metalness: 0, emissive: emi, emissiveIntensity: k * 0.6, normalMap: waveTex, normalScale: new T.Vector2(0.5, 0.5) });
+  const water = add(new T.Mesh(new T.ShapeGeometry(capsule(4.55, 0.88), 12), waterMat(0x0a1c2c, 0.8)), false);
   water.applyMatrix4(base(ST).multiply(M4(0, 0.05, 0, -Math.PI / 2)));
   const stoneW = Array.from({ length: STONES }, (_, i) => local(ST, i % 2 ? 0.24 : -0.24, 0.07, -3.85 + i * 1.283));
   const stones = add(new T.InstancedMesh(new T.CylinderGeometry(0.34, 0.39, 0.09, 14), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), STONES));
@@ -221,7 +227,7 @@ export function createGardenExperiences(o) {
 
   // ---------- E. 민들레 홀씨 ----------
   const DS = SP.dandelion, puffAt = Array.from({ length: PUFFS }, (_, i) => { const a = i * 2.4 + 0.3, r = 0.35 + (i % 3) * 0.5; const h = 0.42 + ((i * 37) % 10) * 0.025; return local(DS, Math.cos(a) * r, h, Math.sin(a) * r); });
-  puffAt.forEach((p) => { const gy = surfaceAt(p.x, p.z); parts.push(part(T, new T.CylinderGeometry(0.008, 0.011, p.y - gy, 5), 0x6c8a4a, M4(p.x, gy + (p.y - gy) / 2, p.z))); for (let k = 0; k < 3; k++) parts.push(part(T, new T.ConeGeometry(0.05, 0.22, 4), 0x5f7f3e, M4(p.x + Math.cos(k * 2.1) * 0.07, gy + 0.03, p.z + Math.sin(k * 2.1) * 0.07, Math.PI / 2 - 0.25, -k * 2.1 + Math.PI / 2, 0))); });
+  puffAt.forEach((p) => { const gy = surfaceAt(p.x, p.z); (partsBy.dandelion ||= []).push(part(T, new T.CylinderGeometry(0.008, 0.011, p.y - gy, 5), 0x6c8a4a, M4(p.x, gy + (p.y - gy) / 2, p.z))); for (let k = 0; k < 3; k++) partsBy.dandelion.push(part(T, new T.ConeGeometry(0.05, 0.22, 4), 0x5f7f3e, M4(p.x + Math.cos(k * 2.1) * 0.07, gy + 0.03, p.z + Math.sin(k * 2.1) * 0.07, Math.PI / 2 - 0.25, -k * 2.1 + Math.PI / 2, 0))); });
   const seeds = points(PUFFS * SEEDS, new T.PointsMaterial({ size: 0.045, color: 0xffffff, vertexColors: true, transparent: true, depthWrite: false, map: radialTex(T, '255,255,255', 1, 0.6) }));
   const seedOff = Array.from({ length: SEEDS }, (_, k) => { const y = 1 - (2 * (k + 0.5)) / SEEDS, rr = Math.sqrt(1 - y * y), a = k * 2.39996; return [Math.cos(a) * rr * 0.085, y * 0.085, Math.sin(a) * rr * 0.085]; });
   const puff = puffAt.map(() => ({ blown: -99, vel: Array.from({ length: SEEDS }, () => V(0, 0, 0)) }));
@@ -306,7 +312,9 @@ export function createGardenExperiences(o) {
   put(FT, new T.CylinderGeometry(0.2, 0.28, 0.95, 12), PALE, M4(0, 0.85, 0));
   put(FT, new T.CylinderGeometry(0.56, 0.3, 0.16, 18), 0xe9e4d8, M4(0, 1.36, 0));
   for (let k = 0; k < JETS; k++) { const a = (k / JETS) * Math.PI * 2; put(FT, new T.CylinderGeometry(0.06, 0.08, 0.1, 8), 0x8d8a80, M4(Math.cos(a) * 1.25, 0.47, Math.sin(a) * 1.25)); }
-  const ftWater = add(new T.Mesh(new T.CircleGeometry(1.8, 32).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x1b3850, roughness: 0.35, metalness: 0, emissive: 0x0f2436, emissiveIntensity: 0.6 })), false);
+  const ftWater = add(new T.Mesh(new T.CircleGeometry(1.8, 32).rotateX(-Math.PI / 2), waterMat(0x0f2436, 0.6)), false);
+  // 가운데 물줄기 나오는 높이 · 둘레 물줄기(물 표면) 높이. 모델이 오면 모델에 맞춤
+  let ftTop = 1.45, ftRing = 0.5;
   ftWater.position.set(FT.x, ftY + 0.44, FT.z);
   const drops = points(DROPS, glowMat('255,255,255', 0.17));
   const dropS = Array.from({ length: DROPS }, (_, i) => ({ jet: i < 60 ? -1 : (i - 60) % (JETS + 1), t0: -9, life: 1, p: V(0, -99, 0), v: V(0, 0, 0) }));
@@ -324,9 +332,9 @@ export function createGardenExperiences(o) {
   put(MS, new T.BoxGeometry(1.7, 0.07, 0.48), WOOD, M4(0, 0.46, 0));
   put(MS, new T.BoxGeometry(1.7, 0.42, 0.06), WOOD, M4(0, 0.78, -0.24, -0.35));
   for (const x of [-0.72, 0.72]) { put(MS, new T.BoxGeometry(0.08, 0.44, 0.44), DARK, M4(x, 0.22, 0)); }
-  put(MS, new T.CylinderGeometry(0.035, 0.04, 1.3, 6), DARK, M4(1.15, 0.65, 0.05));
-  put(MS, new T.BoxGeometry(0.46, 0.34, 0.04), 0x2c3550, M4(1.15, 1.32, 0.05));
-  for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k * 2 * Math.PI) / 5; put(MS, new T.BoxGeometry(0.03, 0.12, 0.012), 0xffe9a8, M4(1.15 + Math.cos(a) * 0.06, 1.32 - Math.sin(a) * 0.06, 0.075, 0, 0, a + Math.PI / 2)); }
+  put(MS, new T.CylinderGeometry(0.035, 0.04, 1.3, 6), DARK, M4(1.15, 0.65, 0.05), 'sign');
+  put(MS, new T.BoxGeometry(0.46, 0.34, 0.04), 0x2c3550, M4(1.15, 1.32, 0.05), 'sign');
+  for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k * 2 * Math.PI) / 5; put(MS, new T.BoxGeometry(0.03, 0.12, 0.012), 0xffe9a8, M4(1.15 + Math.cos(a) * 0.06, 1.32 - Math.sin(a) * 0.06, 0.075, 0, 0, a + Math.PI / 2), 'sign'); }
   const meteorTex = canvasTex(T, 128, 8, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.15, 'rgba(210,225,255,.7)'); gr.addColorStop(1, 'rgba(160,190,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   const meteors = add(new T.InstancedMesh(new T.PlaneGeometry(1, 1).translate(0.5, 0, 0), new T.MeshBasicMaterial({ map: meteorTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false }), METEORS), false);
   const mt = Array.from({ length: METEORS }, () => ({ t0: -99, life: 1, p: V(0, 0, 0), d: V(0, 0, 0), sp: 60, len: 18 }));
@@ -342,7 +350,78 @@ export function createGardenExperiences(o) {
   function tapBench() { const d = new Date(); if (meteorOn(d)) return say(tx('meteor', 'now', {})), true; let mins = (21 * 60 - (d.getHours() * 60 + d.getMinutes()) + 1440) % 1440; say(tx('meteor', 'idle', { h: Math.floor(mins / 60), m: mins % 60 })); return true; }
 
   // ---------- 멈춘 몸체 한 덩어리 ----------
-  const body = new T.Mesh(merge(T, parts), solid); body.castShadow = body.receiveShadow = true; group.add(body); noPick(body);
+  const bodies = {};
+  for (const [k, ps] of Object.entries(partsBy)) { const b = new T.Mesh(merge(T, ps), solid); b.receiveShadow = true; noPick(b); group.add(b); bodies[k] = b; }
+
+  // ---------- 실사 모델 ----------
+  // 모델 하나 = 그물 하나(그리기 1번). 위치 · 크기는 여기서 맞추고(fit: h 높이 · w 가로 · sy 높이 배율 · ry 돌림 · dx/dz 중심 옮김), 자리 행렬로 놓음
+  const loader = new GLTFLoader(), MDL = (k) => new URL(`../assets/garden-exp/gx-${k}-v1.glb`, import.meta.url).href;
+  const GET = ['getX', 'getY', 'getZ', 'getW'];
+  const flat = (src) => { const idx = src.index, n = idx ? idx.count : src.attributes.position.count, g = new T.BufferGeometry(); for (const [name, a] of Object.entries(src.attributes)) { const k = a.itemSize, arr = new Float32Array(n * k); for (let i = 0; i < n; i++) { const v = idx ? idx.getX(i) : i; for (let c = 0; c < k; c++) arr[i * k + c] = a[GET[c]](v); } g.setAttribute(name, new T.BufferAttribute(arr, k)); } return g; };
+  function model(k, fit, done) {
+    loader.load(MDL(k), (g) => {
+      if (disposed) return;
+      let mesh = null; g.scene.updateMatrixWorld(true); g.scene.traverse((m) => { if (m.isMesh && !mesh) mesh = m; });
+      if (!mesh) return;
+      const geo = flat(mesh.geometry).applyMatrix4(mesh.matrixWorld); geo.computeBoundingBox();
+      const bb = geo.boundingBox, sz = bb.getSize(V(0, 0, 0)), sc0 = fit.h ? fit.h / sz.y : fit.w / Math.max(sz.x, sz.z);
+      geo.translate(-(bb.min.x + bb.max.x) / 2 - (fit.dx || 0), -bb.min.y, -(bb.min.z + bb.max.z) / 2 - (fit.dz || 0)).scale(sc0, sc0 * (fit.sy || 1), sc0);
+      if (fit.ry) geo.rotateY(fit.ry);
+      geo.computeBoundingBox(); geo.computeBoundingSphere();
+      const mat = mesh.material; mat.metalness = 0; mat.roughness = fit.rough ?? 0.85;
+      done(geo, mat);
+    }, undefined, () => {});
+  }
+  const dropBits = (geo, minFrac) => {
+    const pa = geo.attributes.position, n = pa.count, par = new Int32Array(n), key = new Map();
+    const find = (a) => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; };
+    for (let i = 0; i < n; i++) { const kk = Math.round(pa.getX(i) * 1e3) + ',' + Math.round(pa.getY(i) * 1e3) + ',' + Math.round(pa.getZ(i) * 1e3); const o = key.get(kk); par[i] = i; if (o !== undefined) par[find(i)] = find(o); else key.set(kk, i); }
+    for (let i = 0; i < n; i += 3) { const a = find(i); par[find(i + 1)] = a; par[find(i + 2)] = a; }
+    const size = new Map(); for (let i = 0; i < n; i += 3) { const r = find(i); size.set(r, (size.get(r) || 0) + 1); }
+    const keep = []; for (let i = 0; i < n; i += 3) if (size.get(find(i)) >= (n / 3) * minFrac) keep.push(i);
+    if (keep.length * 3 === n) return geo;
+    const g2 = new T.BufferGeometry(); for (const [name, a] of Object.entries(geo.attributes)) { const k = a.itemSize, arr = new Float32Array(keep.length * 3 * k); keep.forEach((v, j) => arr.set(a.array.subarray(v * k, (v + 3) * k), j * 3 * k)); g2.setAttribute(name, new T.BufferAttribute(arr, k)); }
+    geo.dispose(); g2.computeBoundingBox(); g2.computeBoundingSphere(); return g2;
+  };
+  const place = (k, s, fit, after) => model(k, fit, (geo, mat) => { if (fit.clean) geo = dropBits(geo, fit.clean); const m = new T.Mesh(geo, mat); m.applyMatrix4(base(s)); m.receiveShadow = true; noPick(m); group.add(m); if (bodies[k]) bodies[k].visible = false; if (after) after(m, geo); });
+  // 가까이 와야 받음(휴대폰 첫 화면 무게를 아낌). 징검다리는 입구 바로 옆이라 바로 받음
+  const pend = [];
+  const want = (s, go) => pend.push({ s, go });
+  want(SP.fountain, () => place('fountain', FT, { w: 4.1, sy: 0.6, rough: 0.9 }, (m, geo) => {
+    const pa = geo.attributes.position, top = geo.boundingBox.max.y; let rim = 0;
+    for (let i = 0; i < pa.count; i++) if (Math.hypot(pa.getX(i), pa.getZ(i)) > 1.75) rim = Math.max(rim, pa.getY(i));
+    ftRing = Math.max(0.3, rim - 0.07); ftTop = top - 0.08;
+    ftWater.position.y = ftY + ftRing; ftWater.scale.setScalar(0.95); ftGlow.position.y = ftY + top;
+  }));
+  want(SP.meteor, () => place('bench', MS, { w: 1.75, ry: -Math.PI / 2 }));
+  want(SP.plane, () => place('table', PS, { h: 1.0 }));
+  want(SP.firefly, () => place('lantern', FS, { h: 1.35, dx: 0.025, ry: Math.PI / 2 }, () => {
+    jarW.copy(local(FS, 0, 0.945, 0.17)); jar.position.copy(jarW); jar.scale.setScalar(0.6); jar.material.opacity = 0.18; glow.position.copy(jarW); glow.scale.setScalar(0.55);
+  }));
+  want(SP.bubble, () => place('bubble', BS, { h: 0.62 }, () => wandW.copy(local(BS, 0, 0.6, 0))));
+  want(SP.tree, () => place('tree', TR, { h: 3.8, clean: 0.004 }, () => { dimLeaves.visible = false; }));
+  want(SP.dandelion, () => model('dandelion', { h: 1, dz: 0.04 }, (geo, mat) => {
+    // 동그란 홀씨 머리는 빼고(홀씨는 점으로 날아감) 잎과 줄기만
+    const pa = geo.attributes.position, keep = []; for (let i = 0; i < pa.count; i += 3) if (Math.min(pa.getY(i), pa.getY(i + 1), pa.getY(i + 2)) < 0.74) keep.push(i);
+    const g2 = new T.BufferGeometry(); for (const [name, a] of Object.entries(geo.attributes)) { const k = a.itemSize, arr = new Float32Array(keep.length * 3 * k); keep.forEach((v, j) => arr.set(a.array.subarray(v * k, (v + 3) * k), j * 3 * k)); g2.setAttribute(name, new T.BufferAttribute(arr, k)); }
+    geo.dispose(); mat.side = T.DoubleSide;
+    const dm = add(new T.InstancedMesh(g2, mat, PUFFS), false);
+    puffAt.forEach((p, i) => { const gy = surfaceAt(p.x, p.z), k = (p.y - gy) / 0.88; dm.setMatrixAt(i, M4(p.x, gy, p.z, 0, i * 2.4, 0, k * 0.8, k, k * 0.8)); });
+    dm.instanceMatrix.needsUpdate = true; if (bodies.dandelion) bodies.dandelion.visible = false;
+  }));
+  // 징검다리: 돌 7개를 진짜 돌판으로, 물가에 둥근 바위를 빙 둘러 놓음
+  model('stone', { w: 0.78 }, (geo, mat) => {
+    stones.geometry.dispose(); stones.geometry = geo; mat.color.setHex(0xffffff); stones.material = mat; stones.boundingSphere = null;
+    stoneBase.setHex(0x726d66); stoneW.forEach((p, i) => { stones.setMatrixAt(i, M4(p.x, stY + 0.02, p.z, 0, i * 1.7)); stones.setColorAt(i, stoneBase); });
+    stones.instanceMatrix.needsUpdate = true; stones.instanceColor.needsUpdate = true;
+  });
+  model('rock', { w: 1 }, (geo, mat) => {
+    const pts = [], hw = 0.99, hl = 4.55, per = 4 * hl + 2 * Math.PI * hw, N = 40, rr = rng(77);
+    for (let i = 0; i < N; i++) { let d = (i + rr() * 0.4) / N * per, x, z; if (d < 2 * hl) { x = hw; z = -hl + d; } else if ((d -= 2 * hl) < Math.PI * hw) { x = hw * Math.cos(d / hw); z = hl + hw * Math.sin(d / hw); } else if ((d -= Math.PI * hw) < 2 * hl) { x = -hw; z = hl - d; } else { d -= 2 * hl; x = -hw * Math.cos(d / hw); z = -hl - hw * Math.sin(d / hw); } pts.push(local(ST, x, 0, z)); }
+    mat.color.setHex(0xffffff); const rk = new T.InstancedMesh(geo, mat, N);
+    pts.forEach((p, i) => { const k = 0.26 + rr() * 0.26, g = 0.11 + rr() * 0.08; rk.setMatrixAt(i, M4(p.x, stY - 0.03, p.z, 0, rr() * 6.3, 0, k, k * (0.8 + rr() * 0.6), k * (0.75 + rr() * 0.4))); rk.setColorAt(i, col.setRGB(g, g * 0.97, g * 0.92)); });
+    add(rk, false); /* 색을 정한 뒤 넣어야 색이 먹음 */
+  });
   for (const m of [stones, leaves, dimLeaves, gems]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   bubbles.count = 0; bubbles.instanceColor.needsUpdate = true;
 
@@ -366,6 +445,8 @@ export function createGardenExperiences(o) {
   function update(t, dt) {
     clock = t; dt = Math.min(Math.max(dt || 0.016, 0), 0.05);
     const p = me(), date = new Date();
+    waveTex.offset.x = t * 0.012; waveTex.offset.y = t * 0.02;
+    if (pend.length && p) for (let i = pend.length - 1; i >= 0; i--) if (Math.hypot(p.x - pend[i].s.x, p.z - pend[i].s.z) < 45) pend.splice(i, 1)[0].go();
     // A. 별 조각: 천천히 돌며 오르내림, 가까이 오면 주움
     for (let i = 0; i < SHARDS; i++) {
       const s = shardAt[i], on = !got.has(i);
@@ -452,14 +533,14 @@ export function createGardenExperiences(o) {
       if (t - d.t0 > d.life) {
         if (!active) { d.p.y = -99; } else {
           d.t0 = t + R() * 0.15; d.life = 0.9 + R() * 0.7;
-          if (d.jet < 0 || d.jet === JETS) { d.p.set(FT.x, ftY + 1.45, FT.z); const pw = d.jet < 0 ? 3.4 : 6 + ftPulse * 3.5; d.v.set((R() - 0.5) * 0.5, pw * (0.85 + R() * 0.2), (R() - 0.5) * 0.5); }
-          else { const a = (d.jet / JETS) * Math.PI * 2; d.p.set(FT.x + Math.cos(a) * 1.25, ftY + 0.5, FT.z + Math.sin(a) * 1.25); const pw = 4.6 + ftPulse * 2.8 * (d.jet % 2 ? 1 : 0.55); d.v.set(-Math.cos(a) * 0.32 + (R() - 0.5) * 0.12, pw, -Math.sin(a) * 0.32 + (R() - 0.5) * 0.12); }
+          if (d.jet < 0 || d.jet === JETS) { d.p.set(FT.x, ftY + ftTop, FT.z); const pw = d.jet < 0 ? 3.4 : 6 + ftPulse * 3.5; d.v.set((R() - 0.5) * 0.5, pw * (0.85 + R() * 0.2), (R() - 0.5) * 0.5); }
+          else { const a = (d.jet / JETS) * Math.PI * 2; d.p.set(FT.x + Math.cos(a) * 1.25, ftY + ftRing, FT.z + Math.sin(a) * 1.25); const pw = 4.6 + ftPulse * 2.8 * (d.jet % 2 ? 1 : 0.55); d.v.set(-Math.cos(a) * 0.32 + (R() - 0.5) * 0.12, pw, -Math.sin(a) * 0.32 + (R() - 0.5) * 0.12); }
         }
       }
       const age = t - d.t0;
       if (d.p.y < -50 || age < 0) { drops.pos.set([0, -99, 0], j); drops.col.set([0, 0, 0], j); continue; }
       drops.pos.set([d.p.x + d.v.x * age, d.p.y + d.v.y * age - 4.9 * age * age, d.p.z + d.v.z * age], j);
-      if (drops.pos[j + 1] < ftY + 0.42) { drops.pos[j + 1] = -99; }
+      if (drops.pos[j + 1] < ftY + ftRing - 0.08) { drops.pos[j + 1] = -99; }
       if (show) col.setHSL((hue + (d.jet + 1) * 0.09) % 1, 0.75, 0.62); else col.setRGB(0.55, 0.68, 0.8);
       const b = show ? 0.9 : 0.75; drops.col.set([col.r * b, col.g * b, col.b * b], j);
     }
