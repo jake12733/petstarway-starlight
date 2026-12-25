@@ -42,15 +42,15 @@ const TXT = {
   phone: {
     sign: ['바람 전화', 'Wind Phone', '風の電話', '风之电话', '風之電話'],
     signSub: ['선 없는 전화 · 2010 일본 오쓰치에서 시작', 'A phone with no line · from Otsuchi, Japan, 2010', '線のない電話 · 2010年 岩手県大槌町から', '没有电话线的电话 · 2010年始于日本大槌町', '沒有電話線的電話 · 2010年始於日本大槌町'],
-    ask: ['수화기를 들었어요. 아이에게 하고 싶은 한마디 (40자까지)', 'You lift the receiver. One line for your little one (up to 40 characters)', '受話器を取りました。あの子に伝えたいひとこと(40文字まで)', '拿起了听筒。想对毛孩子说的一句话(最多40字)', '拿起了聽筒。想對毛孩子說的一句話(最多40字)'],
+    ask: ['수화기를 들었어요. 아이에게 하고 싶은 한마디 (50자까지)', 'You lift the receiver. One line for your little one (up to 50 characters)', '受話器を取りました。あの子に伝えたいひとこと(50文字まで)', '拿起了听筒。想对毛孩子说的一句话(最多50字)', '拿起了聽筒。想對毛孩子說的一句話(最多50字)'],
     last: ['\n(지난번에 남긴 말: {text})', '\n(Last time you said: {text})', '\n(前回のことば: {text})', '\n(上次说的话:{text})', '\n(上次說的話:{text})'],
-    first: ['☎️ 바람이 대신 전해 줄 거예요. 이 전화는 선이 없어요. 2010년 일본 이와테현 오쓰치의 바닷가 언덕에 사사키 이타루 씨가 놓은 "바람 전화"에서 왔고, 지금은 17개 나라 400곳이 넘어요. 적은 말은 이 기기에만 남고 아무에게도 보이지 않아요. (모두 {total}번째 통화)', '☎️ The wind will carry it for you. This phone has no line. It comes from the "wind phone" Itaru Sasaki placed on a seaside hill in Otsuchi, Japan, in 2010; there are now over 400 in 17 countries. What you write stays only on this device, unseen by anyone. (Call #{total})', '☎️ 風が代わりに届けてくれます。この電話は線がつながっていません。2010年に佐々木格さんが岩手県大槌町の海辺の丘に置いた「風の電話」から来ていて、今は17か国400か所を超えます。書いた言葉はこの端末にだけ残り、誰にも見えません。(通算{total}回目)', '☎️ 风会替你传达。这部电话没有线。它来自2010年佐佐木格先生放在日本岩手县大槌町海边山丘上的“风之电话”,如今已遍布17个国家400多处。写下的话只留在这台设备上,任何人都看不到。(第{total}次通话)', '☎️ 風會替你傳達。這部電話沒有線。它來自2010年佐佐木格先生放在日本岩手縣大槌町海邊山丘上的「風之電話」,如今已遍布17個國家400多處。寫下的話只留在這台裝置上,任何人都看不到。(第{total}次通話)'],
+    first: ['☎️ 바람이 대신 전해 줄 거예요. 이 전화는 선이 없어요. 2010년 일본 이와테현 오쓰치의 바닷가 언덕에 사사키 이타루 씨가 놓은 "바람 전화"에서 왔고, 지금은 여러 나라 수백 곳으로 퍼졌어요. 적은 말은 이 기기에만 남고 아무에게도 보이지 않아요. (모두 {total}번째 통화)', '☎️ The wind will carry it for you. This phone has no line. It comes from the "wind phone" Itaru Sasaki placed on a seaside hill in Otsuchi, Japan, in 2010; there are now hundreds around the world. What you write stays only on this device, unseen by anyone. (Call #{total})', '☎️ 風が代わりに届けてくれます。この電話は線がつながっていません。2010年に佐々木格さんが岩手県大槌町の海辺の丘に置いた「風の電話」から来ていて、今は世界の数百か所に広がっています。書いた言葉はこの端末にだけ残り、誰にも見えません。(通算{total}回目)', '☎️ 风会替你传达。这部电话没有线。它来自2010年佐佐木格先生放在日本岩手县大槌町海边山丘上的“风之电话”,如今已遍布世界各地数百处。写下的话只留在这台设备上,任何人都看不到。(第{total}次通话)', '☎️ 風會替你傳達。這部電話沒有線。它來自2010年佐佐木格先生放在日本岩手縣大槌町海邊山丘上的「風之電話」,如今已遍布世界各地數百處。寫下的話只留在這台裝置上,任何人都看不到。(第{total}次通話)'],
     more: ['☎️ {total}번째 통화예요. 바람이 대신 전해 줄 거예요. 적은 말은 이 기기에만 남아요.', '☎️ Call #{total}. The wind will carry it. Your words stay only on this device.', '☎️ 通算{total}回目の電話です。風が代わりに届けてくれます。言葉はこの端末にだけ残ります。', '☎️ 第{total}次通话。风会替你传达。写下的话只留在这台设备上。', '☎️ 第{total}次通話。風會替你傳達。寫下的話只留在這台裝置上。'],
     limit: ['☎️ 오늘은 {max}번 통화했어요. 수화기를 내려놓고 잠시 바다를 바라봐요. 내일 다시 걸어 주세요.', "☎️ You've made {max} calls today. Hang up and look at the sea for a while. Call again tomorrow.", '☎️ 今日は{max}回電話しました。受話器を置いて、しばらく海を眺めましょう。また明日かけてください。', '☎️ 今天已经通话{max}次了。放下听筒,看一会儿大海吧。明天再打来。', '☎️ 今天已經通話{max}次了。放下聽筒,看一會兒大海吧。明天再打來。'],
   },
   sand: {
     ask: ['유목 막대로 모래에 쓸 이름 (10자까지)', 'Name to write in the sand with driftwood (up to 10 characters)', '流木で砂に書く名前(10文字まで)', '用浮木写在沙滩上的名字(最多10个字)', '用浮木寫在沙灘上的名字(最多10個字)'],
-    first: ["🏖️ 유목 막대로 모래에 '{name}' 이름을 썼어요. 모래 위 이름은 24시간 뒤 밀물이 지워요. 내일 또 와서 다시 써 주세요.", "🏖️ You wrote '{name}' in the sand with driftwood. The tide will wash it away in 24 hours, so come back and write it again tomorrow.", '🏖️ 流木で砂に「{name}」と書きました。砂の名前は24時間後に満ち潮が消していきます。また明日書きに来てね。', '🏖️ 用浮木在沙滩上写下了「{name}」。24小时后潮水会把它抹去,明天再来写吧。', '🏖️ 用浮木在沙灘上寫下了「{name}」。24小時後潮水會把它抹去,明天再來寫吧。'],
+    first: ["🏖️ 유목 막대로 모래에 '{name}' 이름을 썼어요. 모래 위 이름은 하루가 지나면 밀물이 지워요. 내일 또 와서 다시 써 주세요.", "🏖️ You wrote '{name}' in the sand with driftwood. The tide will wash it away after a day, so come back and write it again tomorrow.", '🏖️ 流木で砂に「{name}」と書きました。砂の名前は一日たつと満ち潮が消していきます。また明日書きに来てね。', '🏖️ 用浮木在沙滩上写下了「{name}」。一天后潮水会把它抹去,明天再来写吧。', '🏖️ 用浮木在沙灘上寫下了「{name}」。一天後潮水會把它抹去,明天再來寫吧。'],
     more: ["🏖️ '{name}' 이름도 썼어요. 오늘 {left}개 더 쓸 수 있어요.", "🏖️ You also wrote '{name}'. {left} more today.", '🏖️ 「{name}」も書きました。今日はあと{left}つ書けます。', '🏖️ 也写下了「{name}」。今天还能再写{left}个。', '🏖️ 也寫下了「{name}」。今天還能再寫{left}個。'],
     last: ["🏖️ '{name}' 이름까지 오늘 {max}개를 다 썼어요. 밀물이 지우면 내일 다시 써 주세요.", "🏖️ With '{name}' you've written all {max} today. When the tide clears them, write again tomorrow.", '🏖️ 「{name}」で今日の{max}つを書き終えました。潮が消したら、また明日。', '🏖️ 写完「{name}」,今天的{max}个都写好了。潮水抹去后明天再来写吧。', '🏖️ 寫完「{name}」,今天的{max}個都寫好了。潮水抹去後明天再來寫吧。'],
     limit: ['🏖️ 오늘은 이름을 {max}개 썼어요. 밀물이 지우면 내일 다시 쓸 수 있어요.', "🏖️ You've written {max} names today. Write again tomorrow after the tide.", '🏖️ 今日は名前を{max}つ書きました。潮が消したら、また明日書けます。', '🏖️ 今天已经写了{max}个名字。潮水抹去后明天再写吧。', '🏖️ 今天已經寫了{max}個名字。潮水抹去後明天再寫吧。'],
@@ -117,8 +117,8 @@ export function createLighthouseExperiences(o) {
     if (pDay.n >= P_MAX) { say(L(TXT.phone.limit, { max: P_MAX })); return; }
     calling = true; callT = lastT; sfx('clack', { vol: 0.22 }); // 수화기 드는 소리만(신호음 없음)
     try {
-      const v = load(pKey, []), log = Array.isArray(v) ? v : [], prev = clean(log.at(-1)?.text, 40);
-      const text = await askText(ask, pickLang(TXT.phone.ask, li()) + (prev ? L(TXT.phone.last, { text: prev }) : ''), '', 40); if (!text) return;
+      const v = load(pKey, []), log = Array.isArray(v) ? v : [], prev = clean(log.at(-1)?.text, 50);
+      const text = await askText(ask, pickLang(TXT.phone.ask, li()) + (prev ? L(TXT.phone.last, { text: prev }) : ''), '', 50); if (!text) return;
       save(pKey, [...log, { text, at: Date.now() }].slice(-30)); pDay.add();
       const total = (+load('psw-lh-phone-total', 0) || 0) + 1; save('psw-lh-phone-total', total);
       say(L(total === 1 ? TXT.phone.first : TXT.phone.more, { total })); onDone?.({ kind: 'phone', x: SP.phone.x, z: SP.phone.z });

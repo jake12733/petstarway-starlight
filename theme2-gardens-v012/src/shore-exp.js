@@ -374,7 +374,7 @@ export function createShoreExperiences(o) {
     if (!ov) {
       ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:40;pointer-events:none;display:none';
       ovBtn = document.createElement('button'); ovBtn.type = 'button';
-      ovBtn.style.cssText = 'position:absolute;left:50%;bottom:28px;transform:translateX(-50%);pointer-events:auto;padding:9px 20px;border-radius:999px;border:1px solid rgba(255,230,180,.6);background:rgba(20,22,40,.78);color:#ffe9c0;font:700 14px system-ui;cursor:pointer';
+      ovBtn.style.cssText = 'position:absolute;left:50%;bottom:96px;transform:translateX(-50%);pointer-events:auto;padding:9px 20px;border-radius:999px;border:1px solid rgba(255,230,180,.6);background:rgba(20,22,40,.78);color:#ffe9c0;font:700 14px system-ui;cursor:pointer';
       ovBtn.addEventListener('click', (e) => { e.stopPropagation(); endView(); });
       ov.append(ovBtn); document.body.append(ov);
     }
@@ -382,6 +382,9 @@ export function createShoreExperiences(o) {
     ovBtn.textContent = pickLang(kind === 'scope' ? TXT.scope.close : TXT.swing.off, L());
     ov.style.display = 'block';
   }
+  // 그네에 앉으면 머리 위 소나무 줄기 · 잎이 바다 노을을 가려 잠시 숨김
+  let swTreeM = null;
+  const treeHide = (h) => { if (swTreeM) swTreeM.visible = !h; else if (bodies.swingTree) bodies.swingTree.visible = !h; };
   function startView(kind) {
     if (view) { endView(); return; }
     const p = me(); view = { kind, t0: clock, dur: kind === 'scope' ? 14 : 24, px: p ? p.x : 0, pz: p ? p.z : 0 };
@@ -393,11 +396,11 @@ export function createShoreExperiences(o) {
       else if (R() < 0.5) { farSpoutT = clock + 2.5; say(tx('scope', 'spout', {})); }
       else say(tx('scope', 'boat', {}));
       sfx('clack', { vol: 0.06 });
-    } else { swingAmp = 0.36; say(tx('swing', 'sit', {})); }
+    } else { swingAmp = 0.36; treeHide(true); say(tx('swing', 'sit', {})); }
   }
   function endView() {
     if (!view) return;
-    if (view.kind === 'swing') { swingAmp = 0.05; onDone?.({ kind: 'swing' }); }
+    treeHide(false); if (view.kind === 'swing') { swingAmp = 0.05; onDone?.({ kind: 'swing' }); }
     view = null; rainbow.visible = false; if (ov) ov.style.display = 'none';
   }
   const scopeEye = local(SC, 0, 1.5, 0.35), camLook = new T.Vector3();
@@ -408,8 +411,9 @@ export function createShoreExperiences(o) {
     if ((p && Math.hypot(p.x - view.px, p.z - view.pz) > 1.0) || clock - view.t0 > view.dur) { endView(); return false; }
     const k = clock - view.t0;
     if (view.kind === 'scope') {
-      cam.position.copy(scopeEye);
       const show = whales[0].g.visible;
+      // 고래 볼 때는 울타리 · 그네 소나무 너머로 (처음엔 고래가 그네 쪽에서 옴)
+      cam.position.copy(scopeEye); if (show) { cam.position.addScaledVector(scDir, 1.4); cam.position.y += 1.0; } treeHide(show);
       if (show) camLook.copy(whales[0].g.position).setY(seaY + 0.3);
       else { const sw = Math.sin(k * 0.25) * 5; camLook.set(SC.x + scDir.x * 300 + scDir.z * sw, seaY + 6 + Math.sin(k * 0.4), SC.z + scDir.z * 300 - scDir.x * sw); } // 섬 7 · 8 사이 틈으로 트인 먼바다
       cam.lookAt(camLook);
@@ -468,7 +472,7 @@ export function createShoreExperiences(o) {
     if (tn) { geo.translate(-tx / tn, 0, -tz / tn); maxZ -= tz / tn; }
     let py = 9, px = 0, pn = 0; const z0 = maxZ * 0.45, z1 = maxZ * 0.75;
     for (let i = 0; i < n; i++) { const z = pa.getZ(i), y = pa.getY(i); if (z > z0 && z < z1 && y > 1.9) { py = Math.min(py, y); px += pa.getX(i); pn++; } }
-    real(geo, mat, base(SW), 'swingTree');
+    swTreeM = real(geo, mat, base(SW), 'swingTree');
     if (pn && py < 9) { const pz = (z0 + z1) / 2; swPivot.copy(local(SW, px / pn, py - 0.05, pz)); swing.position.copy(swPivot); const gy = groundY(swPivot.x, swPivot.z); swLen = Math.max(1.2, swPivot.y - gy - 0.5); buildSwing(); }
   }));
   want(combs[0], () => model('shell', { w: 0.19, rough: 0.55 }, (geo, mat) => combs.forEach((c, i) => { if (c.glass) return; const m = combMesh[i].m; m.geometry.dispose(); m.geometry = geo; m.material = mat; })), 999);
