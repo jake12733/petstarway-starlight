@@ -12,10 +12,10 @@ import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { makeBedKit } from './flowerbed-kit.js'; // 2026-12-14 화단 실사화 공통 키트
 import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
-import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261224gh1';
+import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261225fl1';
 import { createPalaceCourtyard, PALACE_SPOTS } from './starlight-theme3-palace.js?v=20261224st1';
 import { createUsaPlaza, USA_SPOTS } from './starlight-theme4-usa.js?v=20261223t4p2';
-import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261224pf2';
+import { createChinaWall, CHINA_SPOTS } from './starlight-theme5-china.js?v=20261225fl1';
 import { createJapanCastle, JAPAN_SPOTS } from './starlight-theme6-japan.js?v=20261224qa6';
 import { createSingaporeGarden, SINGAPORE_SPOTS } from './starlight-theme7-singapore.js?v=20261224gh1'; // 테마7 싱가포르 명소 정원 (2026-12-13)
 import { createIndiaGarden, INDIA_SPOTS } from './starlight-theme8-india.js?v=20261223mm1'; // 테마8 인도 명소 정원 (2026-12-13)
@@ -2378,6 +2378,8 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
   }
   // 장소 이동 목록: 테마마다 있는 건물 · 장소를 모두 넘김 (2026-12-22 태현님 요청, 예전 '테마당 4곳만'(12-09) 대신). 창은 지금 테마만 펼쳐 보여 줌(starlight-addons.js)
   // 이름에 숫자 4가 든 곳(정원 04 · 펜타곤 봉안당 4관)은 목록에서만 뺌: 보이는 글에 4 금기(12-22 대표 승인), 옆 장소에서 걸어서 감
+  // (2026-12-25 대표 지시) 추모관(봉안 자리가 있는 곳)은 이름 뒤에 '(추모관)'을 붙이고 테마마다 '추모관' 묶음으로 맨 앞에 보여 줌(starlight-addons.js)
+  const TP_MEMO = /^(t1-(g\d+|cloister)|t2-(library|isle\d+)|t3-(ossuary\d?|vault|shrine)|u4-(phall|pcol\d|arc\d)|c5-(ossuary|garden)|j6-(ossuary|goten)|s7-(ossuary|glasshouse)|i8-ossuary)$/;
   window.__slTeleport = {
     groups: () => {
       const hill = inSunsetHill(), pal = palaceOn && !hill, us = usaOn && !hill, cn = chinaOn && !hill, jp = japanOn && !hill, sgp = sgOn && !hill, inp = inOn && !hill;
@@ -2391,7 +2393,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
         ...(T7_ON ? [{ key: 's7', title: '🌴 테마7 · 싱가포르 명소 정원', here: sgp, spots: SINGAPORE_SPOTS.map((s) => ({ id: 's7-' + s.id, label: s.label })) }] : []),
         ...(T8_ON ? [{ key: 'i8', title: '🪔 테마8 · 인도 명소 정원', here: inp, spots: INDIA_SPOTS.map((s) => ({ id: 'i8-' + s.id, label: s.label })) }] : []),
         { key: 't4', title: '🌅 노을 언덕', here: hill, spots: [{ id: 't4-hill', label: '🌅 노을 언덕 열기' }] },
-      ].map((g) => ({ ...g, spots: g.spots.filter((s) => !/4/.test(s.label)).map(({ id, label, chip }) => ({ id, label, chip: !!chip })) }));
+      ].map((g) => ({ ...g, spots: g.spots.filter((s) => !/4/.test(s.label)).map(({ id, label, chip }) => ({ id, label, chip: !!chip, memo: TP_MEMO.test(id) })) }));
     },
     go: tpGo,
   };
