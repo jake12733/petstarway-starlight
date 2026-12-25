@@ -114,17 +114,17 @@ function build(T, kind) {
   return merge(T, P);
 }
 
-// 2026-12-25 대표 "Tripo로 실사급 퀄리티로 만들어서 다시 올려": Tripo 실사 모델(assets/theme2/pets, 면 2만여 · 색 1024 · 요철 512 WebP, meshopt).
-// 섬에 가까이 가면 받아서 아래 코드 모형과 바꿈. 못 받으면 코드 모형 그대로. 앞 = +z (금붕어만 옆을 보고 있어 돌림)
-const REAL = ['dog', 'cat', 'rabbit', 'hamster', 'parrot', 'tortoise', 'hedgehog', 'goldfish', 'guineapig'];
-export const islePetUrl = (i) => new URL(`../assets/theme2/pets/isle-pet-${REAL[i % REAL.length]}-v1.glb`, import.meta.url).href;
+// 2026-12-25 대표 "주인이랑 노는 버전, 노을언덕에 있는 것처럼": 노을언덕 포옹 조각상 그림체(살구빛 채색 조각)로 주인과 노는 조각상 9개.
+// 시안 그림(Tripo 이미지, 포옹 조각상 그림을 참고로) → Tripo H3.5 이미지→3D → 면 2만 6천 · 색 1024 · 요철 512 WebP, meshopt (assets/theme2/pets/isle-play-*.glb).
+// 섬에 가까이 가면 받아서 아래 코드 동물 모형과 바꿈. 못 받으면 코드 모형 그대로. 섬 순서: 섬2 시바견 · 3 고양이 · 5 토끼 · 6 햄스터 · 7 앵무새 · 8 거북이 · 9 고슴도치 · 10 리트리버 · 11 기니피그
+const REAL = ['dog', 'cat', 'rabbit', 'hamster', 'parrot', 'tortoise', 'hedgehog', 'retriever', 'guineapig'];
+const ROT = [0, 0, 0, 0, 0, 0, 0, 0, 0]; // 조각상마다 섬 입구(+z) 쪽을 보게 돌리는 각도(rad)
+export const islePetUrl = (i) => new URL(`../assets/theme2/pets/isle-play-${REAL[i % REAL.length]}-v1.glb`, import.meta.url).href;
 export function fitIslePet(T, root, i, { maxH = 3.2, maxR = 1.9 } = {}) {
-  const k = i % REAL.length, fish = k === 7, b = new T.Box3().setFromObject(root), c = b.getCenter(new T.Vector3());
+  const b = new T.Box3().setFromObject(root), c = b.getCenter(new T.Vector3());
   root.position.set(-c.x, -b.min.y, -c.z);
-  const s = Math.min((fish ? 2.4 : maxH) / (b.max.y - b.min.y), maxR / (Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2));
-  const g = new T.Group(), inner = new T.Group(); inner.add(root); inner.scale.setScalar(s); g.add(inner); g.name = 'lh-isle-pet-real-' + i;
-  inner.rotation.y = [0, 0, 0, 0, 0, 0.55, 0, -0.45, 0][k]; // 거북이 · 금붕어는 옆모습이 보이게
-  if (fish) { inner.position.y = 0.95; const wa = new T.MeshStandardMaterial({ color: 0x8fd3ea, roughness: 0.15, metalness: 0, transparent: true, opacity: 0.85 }); const pool = new T.Mesh(new T.CylinderGeometry(0.9, 1.0, 0.3, 32), wa); pool.position.y = 0.15; const jet = new T.Mesh(new T.CylinderGeometry(0.08, 0.22, 0.85, 16), wa); jet.position.y = 0.7; g.add(pool, jet); } // 물보라 받침 위에 뜬 금붕어
+  const s = Math.min(maxH / (b.max.y - b.min.y), maxR / (Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2));
+  const g = new T.Group(), inner = new T.Group(); inner.add(root); inner.scale.setScalar(s); inner.rotation.y = ROT[i % REAL.length]; g.add(inner); g.name = 'lh-isle-play-' + i;
   g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   return g;
 }
