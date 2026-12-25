@@ -26,7 +26,7 @@ import { ensureDeskCss, liveMode } from './theme4-desk.js?v=20261224gh1';
 import { openIntlCheckout } from './intl-checkout.js?v=20261223qa3';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
-import { createIslePet } from './isle-pets.js?v=20261225ip1'; // (2026-12-25) 등대섬 9곳 안뜰: 꽃나무 대신 섬마다 다른 반려동물 모형
+import { createIslePet, islePetUrl, fitIslePet } from './isle-pets.js?v=20261225ip2'; // (2026-12-25) 등대섬 9곳 안뜰: 꽃나무 대신 섬마다 다른 반려동물 모형
 import { createLighthouseExperiences, LH_EXP_MAP, lhExpBlocked } from './lighthouse-exp.js?v=20261225nb1'; // (2026-12-22) 등대 섬 체험: 바람 전화 · 모래에 이름 쓰기 (U8A1, 등대 점등은 12-25 없앰)
 
 // 자리 등록 · 공방 화면이 열려 있는 동안에는 평소 화면 요소(별빛 기능 · 방향키 · 아래 탭 · 확대 · 마이페이지 등)를 숨기고
@@ -467,7 +467,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   installExtraI18n(); // 언어를 바꾸면 2층·엘리베이터·결제 등 나중에 추가된 화면 글자도 함께 번역
   let built = false;
   let active = false;
-  let towerLights = [], isleTowers = [], pawSky = null; // 등대섬: 본섬 등대 안 불빛(지금 보는 섬으로 옮김) · 섬 등대 9개
+  let towerLights = [], isleTowers = [], islePets = [], pawSky = null; // 등대섬: 본섬 등대 안 불빛(지금 보는 섬으로 옮김) · 섬 등대 9개
   let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, seaU = null, bedKitT2 = null, seaMat = null, modelReady = false, sunShadow = null;
   let prevShadow = null, shadowFrame = 0;
   let ferris = null; // 대관람차 (천천히 회전, 곤돌라는 늘 똑바로)
@@ -1199,7 +1199,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
         const tm = new T.Matrix4();
         for (const [ii, I] of ISLES.entries()) {
           const g = new T.Group(), IM = isleMatrix(T, I); g.name = 'lh-isle-tower-' + I.num;
-          try { const pet = createIslePet(T, ii); pet.matrixAutoUpdate = false; pet.matrix.multiplyMatrices(IM, new T.Matrix4().makeTranslation(0, 1.3, 0)); g.add(pet); } catch (e) { console.warn('[theme2] isle pet', e); } // 화분 흙 위
+          try { const pet = createIslePet(T, ii); pet.matrixAutoUpdate = false; pet.matrix.multiplyMatrices(IM, new T.Matrix4().makeTranslation(0, 1.3, 0)); g.add(pet); islePets.push({ g, pet, I, ii }); } catch (e) { console.warn('[theme2] isle pet', e); } // 화분 흙 위 (가까이 가면 Tripo 실사 모델로 바꿈: islePetTick)
           for (const list of towerGroups.values()) {
             const f = list[0]; let m;
             if (list.length === 1) { m = new T.Mesh(f.geometry, f.material); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(IM, f.matrixWorld); }
@@ -1608,6 +1608,16 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     if (frames) { frames.matrixAutoUpdate = false; frames.matrix.copy(I ? isleMatrix(T, I) : new T.Matrix4()); frames.updateMatrixWorld(true); }
     for (const pl of towerLights) { const [x, z] = I ? isleWorld(I, 0, -2) : [0, -2]; pl.position.set(x, pl.position.y, z); }
     clearSelection(); applySeats(); if (pick2.open) renderPicker2();
+  }
+  function islePetTick() { // 섬 중심 75m 안에 들어오면 그 섬 동물의 Tripo 실사 모델을 받아 코드 모형과 바꿈 (2026-12-25)
+    for (const p of islePets) {
+      if (p.load || Math.hypot(player.x - p.I.x, player.z - p.I.z) > 75) continue;
+      p.load = true;
+      new GLTFLoader().load(islePetUrl(p.ii), (gltf) => {
+        const real = fitIslePet(T, gltf.scene, p.ii); real.matrixAutoUpdate = false; real.matrix.copy(p.pet.matrix);
+        p.g.remove(p.pet); p.pet.geometry.dispose(); p.pet.material.dispose(); p.g.add(real); p.pet = real;
+      }, undefined, (e) => console.warn('[theme2] isle pet glb', e));
+    }
   }
   function isleTick() { // 섬 땅에 올라서면 그 섬 서가로, 본섬으로 돌아오면 본섬 서가로 (다리 위에서는 그대로)
     if (inside || ride || GH?.inHall || player.y < -30 || pick2.open) return;
@@ -3155,7 +3165,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
       // 오를 때는 한 칸씩 살짝 밀어 올리듯 (계단 느낌), 내려갈 때는 기존처럼
       player.y = gy > player.y ? Math.min(gy, player.y + Math.max(2.6, (gy - player.y) * 16) * dt) : Math.max(gy, player.y - 9 * dt);
     }
-    isleTick();
+    isleTick(); islePetTick();
     if (inside) {
       const r = ROOMS[inside];
       const dz = player.z - r.cz, dx = player.x - r.cx;
