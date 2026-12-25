@@ -7601,29 +7601,72 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const s of [-1, 1]) pathSeg(s * 12, SGL.bridge.z, s * 26, SGL.bridge.z + 12, 4.4);
   }
   // ---------- 이중나선 다리 (라군 입구 수로를 건넘) ----------
+  // (2026-12-25 대표 "이중나선 다리를 실사급으로") 실제 마리나 베이 헬릭스 브리지(Arup · Cox, 2010) 구조를 줄여서 그대로:
+  //   바깥 큰 나선 = 스테인리스 관 6줄, 안쪽 작은 나선 = 5줄(반대 방향으로 감김, 지름 비 약 0.89), 1.55m마다 두 나선을 잇는 버팀대 고리, 갑판 양옆 가로 관,
+  //   안쪽 나선 사이 지붕(프릿 유리 · 타공 철판 번갈아, 사이사이는 열림), 관에 박힌 작은 LED(바깥 = 색이 바뀜, 안쪽 = 흰 길 빛), 밤에 빨강 · 초록 c-g · a-t 글자,
+  //   물속 말뚝머리 위 거꾸로 선 세 다리 기둥(양 끝이 가늚), 양쪽 콘크리트 받침. 갑판 = 밝은 프리캐스트 콘크리트판. 관은 한 메시로 합쳐 그리는 수를 줄임
   function sgBridge() {
-    const B = SGL.bridge, Z = B.z, t0 = [1, 0], yAt = (x) => (x <= B.x0 || x >= B.x1 ? 0.04 : B.h * Math.sin(Math.PI * (x - B.x0) / (B.x1 - B.x0)) + 0.04);
+    const B = SGL.bridge, Z = B.z, yAt = (x) => (x <= B.x0 || x >= B.x1 ? 0.04 : B.h * Math.sin(Math.PI * (x - B.x0) / (B.x1 - B.x0)) + 0.04);
     FLOORS.push({ k: 'archX', x0: B.x0, x1: B.x1, z0: Z - B.w / 2, z1: Z + B.w / 2, h: B.h });
     PASS.push([B.x0, B.x1, Z - B.w / 2 - 0.2, Z + B.w / 2 + 0.2]);
-    const n = 28;
-    for (let k = 0; k < n; k++) { const xa = B.x0 + ((B.x1 - B.x0) * k) / n, xb = B.x0 + ((B.x1 - B.x0) * (k + 1)) / n; const ya = yAt(xa), yb = yAt(xb);
-      woodB.quad([xa, ya, Z - B.w / 2], [xb, yb, Z - B.w / 2], [xb, yb, Z + B.w / 2], [xa, ya, Z + B.w / 2], [0, 1, 0]);
-      steelB.quad([xa, ya - 0.35, Z - B.w / 2], [xb, yb - 0.35, Z - B.w / 2], [xb, yb - 0.02, Z - B.w / 2], [xa, ya - 0.02, Z - B.w / 2], [0, 0, -1]);
-      steelB.quad([xa, ya - 0.35, Z + B.w / 2], [xb, yb - 0.35, Z + B.w / 2], [xb, yb - 0.02, Z + B.w / 2], [xa, ya - 0.02, Z + B.w / 2], [0, 0, 1]);
-      steelB.quad([xa, ya - 0.35, Z - B.w / 2], [xb, yb - 0.35, Z - B.w / 2], [xb, yb - 0.35, Z + B.w / 2], [xa, ya - 0.35, Z + B.w / 2], [0, -1, 0]);
-      for (const s of [-1, 1]) { glassRail.push([xa, ya, Z + s * (B.w / 2 - 0.1), xb, yb]); }
-    }
+    const mob = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    const own = (s) => { const g = new GB(s); GBS.splice(GBS.indexOf(g), 1); return g; };
+    const put = (g, m, shadow = false) => { if (g.empty) return null; const o = new T.Mesh(g.geo(), m); o.castShadow = shadow; o.receiveShadow = true; scene.add(o); return o; };
+    const deckB = own(1.5), faceB = own(1), tubeB = own(1), barB = own(1), concX = own(2), canG = own(1), canM = own(1);
+    const hw = B.w / 2, n = 28, TAU = Math.PI * 2;
+    // 갑판: 윗면 + 비스듬한 옆판(아래가 좁아 안쪽 나선에 안 닿음) + 밑면
+    for (let k = 0; k < n; k++) { const xa = B.x0 + ((B.x1 - B.x0) * k) / n, xb = B.x0 + ((B.x1 - B.x0) * (k + 1)) / n, ya = yAt(xa), yb = yAt(xb), bw = hw - 0.4;
+      deckB.quad([xa, ya, Z - hw], [xb, yb, Z - hw], [xb, yb, Z + hw], [xa, ya, Z + hw], [0, 1, 0]);
+      for (const s of [-1, 1]) { faceB.quad([xa, ya, Z + s * hw], [xb, yb, Z + s * hw], [xb, yb - 0.35, Z + s * bw], [xa, ya - 0.35, Z + s * bw], [0, -0.3, s]); glassRail.push([xa, ya, Z + s * (hw - 0.1), xb, yb]); }
+      faceB.quad([xa, ya - 0.35, Z - bw], [xb, yb - 0.35, Z - bw], [xb, yb - 0.35, Z + bw], [xa, ya - 0.35, Z + bw], [0, -1, 0]); }
     for (const s of [-1, 1]) { obs(-SGL.lag.ch, SGL.lag.ch, Z + s * (B.w / 2 + 0.05) - 0.12, Z + s * (B.w / 2 + 0.05) + 0.12, 2.2, -3); }
-    // 두 줄 나선 (흰 강관) + 가로대 + 불빛
-    const R = 3.4, cy = 2.9, k2 = (Math.PI * 2) / 9.5, helix = [[], []], led = [];
-    for (let x = B.x0 - 1.5; x <= B.x1 + 1.5; x += 0.35) { for (let h = 0; h < 2; h++) { const th = x * k2 + h * Math.PI; const p = new T.Vector3(x, yAt(x) + cy + Math.cos(th) * R, Z + Math.sin(th) * R); helix[h].push(p); if (Math.abs(Math.round(x / 0.35) % 3) === 0) led.push(p.x, p.y, p.z); } }
-    for (const h of helix) { const tb = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(h), 260, 0.13, 6), M.steelW); tb.castShadow = true; tb.name = 't7-helix'; scene.add(tb); }
-    for (let i = 0; i < helix[0].length; i += 5) { const a = helix[0][i], b = helix[1][i]; beam(steelB, [a.x, a.y, a.z], [b.x, b.y, b.z], 0.06); }
-    for (let x = B.x0; x <= B.x1 + 0.01; x += (B.x1 - B.x0) / 8) { const th = 0; void th; const ring = new T.Mesh(new T.TorusGeometry(R + 0.15, 0.06, 5, 40), M.steelW); ring.rotation.y = Math.PI / 2; ring.position.set(x, yAt(x) + cy, Z); scene.add(ring); }
-    SGT.helixLed = glowPoints(led, 0.85, scene, 't7-helix-led'); if (SGT.helixLed) SGT.helixLed.material.color.setHex(0xff9ad8);
-    // 교각
-    for (const x of [-6, 6]) { meshAdd(new T.CylinderGeometry(0.5, 0.6, 3.2, 12), M.concrete, x, -1.9 + yAt(x) / 2, Z); }
-    signPost(-B.x1 - 4, Z + 4.4, 0, 'bridge');
+    // 두 나선: 축은 갑판 2.6m 위(갑판 아치를 따라 휨). 안쪽 나선 반지름 3.55 = 갑판 모서리(2.3m)에 안 닿는 가장 작은 값
+    const RA = 4.0, RB = 3.55, CY = 2.6, PA = 34, PB = 27, xs = B.x0 - 1.2, xe = B.x1 + 1.2, ax = (x) => yAt(x) + CY;
+    const thA = (x, j) => (j / 6) * TAU - (TAU * x) / PA, thB = (x, j) => (j / 5) * TAU + (TAU * x) / PB + 0.3;
+    const at = (x, th, r) => [x, ax(x) + Math.cos(th) * r, Z + Math.sin(th) * r];
+    const tube = (pts, r, segs) => { const g = new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))), segs, r, mob ? 6 : 8).toNonIndexed(), P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv.array; for (let i = 0; i < P.length; i++) { tubeB.p.push(P[i]); tubeB.n.push(N[i]); } for (let i = 0; i < U.length; i++) tubeB.u.push(U[i]); g.dispose(); };
+    const ledA = [], ledB = [];
+    for (let j = 0; j < 6; j++) { const pts = []; for (let x = xs; x <= xe + 1e-6; x += 0.5) pts.push(at(x, thA(x, j), RA)); tube(pts, 0.085, mob ? 70 : 140); for (let x = xs + 0.3; x < xe; x += 1.1) ledA.push(...at(x, thA(x, j), RA + 0.1)); }
+    for (let j = 0; j < 5; j++) { const pts = []; for (let x = xs; x <= xe + 1e-6; x += 0.5) pts.push(at(x, thB(x, j), RB)); tube(pts, 0.075, mob ? 70 : 140); for (let x = xs + 0.6; x < xe; x += 1.3) { const p = at(x, thB(x, j), RB - 0.1); if (p[1] > yAt(x) + 0.4) ledB.push(...p); } }
+    for (const s of [-1, 1]) tube([[B.x0, yAt(B.x0) - 0.12, Z + s * (hw + 0.12)], [B.x0 * 0.5, yAt(B.x0 * 0.5) - 0.12, Z + s * (hw + 0.12)], [0, yAt(0) - 0.12, Z + s * (hw + 0.12)], [B.x1 * 0.5, yAt(B.x1 * 0.5) - 0.12, Z + s * (hw + 0.12)], [B.x1, yAt(B.x1) - 0.12, Z + s * (hw + 0.12)]], 0.09, 40); // 갑판 양옆 가로 관
+    for (const x of [xs, xe]) for (const r of [RA, RB]) { const pts = []; for (let k = 0; k <= 48; k++) pts.push(at(x, (k / 48) * TAU, r)); tube(pts, 0.07, 48); } // 양 끝 고리
+    // 버팀대 고리: 안쪽 관 마디마다 가장 가까운 바깥 관 둘에 이음(1.55m마다)
+    const fx = []; for (let x = xs + 0.5; x <= xe - 0.4; x += 1.55) fx.push(x);
+    for (const x of fx) for (let j = 0; j < 5; j++) { const tb = thB(x, j), b = at(x, tb, RB); const d = [0, 1, 2, 3, 4, 5].map((i) => [Math.abs(Math.atan2(Math.sin(thA(x, i) - tb), Math.cos(thA(x, i) - tb))), i]).sort((p, q) => p[0] - q[0]);
+      for (const [, i] of d.slice(0, 2)) beam(barB, b, at(x, thA(x, i), RA), 0.03); }
+    // 지붕: 안쪽 관 두 줄 사이를 덮는 휜 판(위쪽만). 구간 셋 중 둘은 덮고(유리 · 철판 번갈아) 하나는 열어 하늘이 보임
+    for (let i = 0; i + 1 < fx.length; i++) { if (i % 3 === 2) continue; const xa = fx[i], xb = fx[i + 1], C = i % 2 ? canM : canG;
+      for (let j = 0; j < 5; j++) { const xm = (xa + xb) / 2, t0 = thB(xm, j), t1 = t0 + TAU / 5; if (Math.cos((t0 + t1) / 2) < 0.55) continue;
+        const S = 4, R = RB - 0.1, P = (u, v) => { const x = xa + (xb - xa) * u, th = thB(x, j) + (TAU / 5) * v; return at(x, th, R); };
+        for (let a = 0; a < S; a++) for (let c = 0; c < S; c++) { const u0 = a / S, u1 = (a + 1) / S, v0 = c / S, v1 = (c + 1) / S, L = (TAU / 5) * R / 0.6, W = (xb - xa) / 0.6;
+          C.quad(P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1), null, [[u0 * W, v0 * L], [u1 * W, v0 * L], [u1 * W, v1 * L], [u0 * W, v1 * L]]); } } }
+    // 기둥: 물속 말뚝머리 + 거꾸로 선 세 다리(양 끝이 가늘고 가운데가 굵은 스테인리스)
+    const leg = (a, b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+      for (const [p, q, r0, r1] of [[a, m, 0.06, 0.14], [m, b, 0.14, 0.07]]) { const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], L = Math.hypot(...d), dn = d.map((v) => v / L), u0 = Math.abs(dn[1]) < 0.9 ? [dn[2], 0, -dn[0]] : [1, 0, 0], ul = Math.hypot(...u0), u = u0.map((v) => v / ul), v = [dn[1] * u[2] - dn[2] * u[1], dn[2] * u[0] - dn[0] * u[2], dn[0] * u[1] - dn[1] * u[0]];
+        const ring = (c, r, k) => { const s = (k / 10) * TAU; return [c[0] + (u[0] * Math.cos(s) + v[0] * Math.sin(s)) * r, c[1] + (u[1] * Math.cos(s) + v[1] * Math.sin(s)) * r, c[2] + (u[2] * Math.cos(s) + v[2] * Math.sin(s)) * r]; };
+        for (let k = 0; k < 10; k++) { const nm = [(u[0] * Math.cos(((k + 0.5) / 10) * TAU) + v[0] * Math.sin(((k + 0.5) / 10) * TAU)), (u[1] * Math.cos(((k + 0.5) / 10) * TAU) + v[1] * Math.sin(((k + 0.5) / 10) * TAU)), (u[2] * Math.cos(((k + 0.5) / 10) * TAU) + v[2] * Math.sin(((k + 0.5) / 10) * TAU))];
+          barB.quad(ring(p, r0, k), ring(p, r0, k + 1), ring(q, r1, k + 1), ring(q, r1, k), nm); } } };
+    for (const x of [-6, 6]) { const top = yAt(x) - 0.36; concX.cyl(x, Z, 1.15, 1.05, 0.55, -1.2, 18); for (const p of [[x - 0.9, Z - 1.5], [x - 0.9, Z + 1.5], [x + 1.25, Z]]) leg([x, -0.65, Z], [p[0], top, p[1]]); }
+    for (const s of [-1, 1]) concX.box([s * 13.2, 0, Z], [1, 0], 7.2, 2 * RA + 0.8, 1.4, -1.6); // 양쪽 콘크리트 받침(나선 아래쪽이 묻힘)
+    // 재질: 프리캐스트 갑판 · 듀플렉스 스테인리스 · 프릿 유리 · 타공 철판
+    const deckTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#cdc8bf'; g.fillRect(0, 0, w, h); let sd = 77; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 2600; k++) { const c = 150 + R() * 80; g.fillStyle = `rgba(${c},${c - 4},${c - 10},.35)`; g.fillRect(R() * w, R() * h, 1.5, 1.5); } g.fillStyle = 'rgba(70,66,60,.75)'; g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, 3, w, 1); });
+    const stain = new T.MeshStandardMaterial({ color: 0xdfe3e6, metalness: 0.85, roughness: 0.26, emissive: 0x161a1e, emissiveIntensity: 0.45 });
+    const frit = canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.9)'; for (let y = 4; y < h; y += 8) for (let x = (y / 8) % 2 ? 8 : 4; x < w; x += 8) { g.beginPath(); g.arc(x, y, 2.2, 0, TAU); g.fill(); } });
+    const perf = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#c9ced2'; g.fillRect(0, 0, w, h); g.fillStyle = '#3a4048'; for (let y = 4; y < h; y += 8) for (let x = (y / 8) % 2 ? 8 : 4; x < w; x += 8) { g.beginPath(); g.arc(x, y, 2.4, 0, TAU); g.fill(); } });
+    put(deckB, new T.MeshStandardMaterial({ map: deckTex, roughness: 0.82 })).name = 't7-helix-deck';
+    put(faceB, stain).name = 't7-helix-fascia';
+    put(tubeB, stain, true).name = 't7-helix';
+    put(barB, stain, true).name = 't7-helix-struts';
+    put(concX, M.concrete).name = 't7-helix-piers';
+    const cg = put(canG, new T.MeshStandardMaterial({ color: 0xe6f2ff, map: frit, transparent: true, opacity: 0.5, roughness: 0.12, metalness: 0.1, side: T.DoubleSide, depthWrite: false, emissive: 0x7088b8, emissiveMap: frit, emissiveIntensity: 0.4 })); if (cg) { cg.name = 't7-helix-canopy-glass'; cg.renderOrder = 2; }
+    const cm = put(canM, new T.MeshStandardMaterial({ map: perf, transparent: true, opacity: 0.88, roughness: 0.4, metalness: 0.6, side: T.DoubleSide, depthWrite: false, emissive: 0x2a3040, emissiveIntensity: 0.35 })); if (cm) { cm.name = 't7-helix-canopy-mesh'; cm.renderOrder = 2; }
+    SGT.helixLed = glowPoints(ledA, 0.7, scene, 't7-helix-led'); if (SGT.helixLed) SGT.helixLed.material.color.setHex(0xff9ad8);
+    const lb = glowPoints(ledB, 0.45, scene, 't7-helix-led-path'); if (lb) lb.material.color.setHex(0xf4f8ff);
+    // 밤에 켜지는 DNA 글자 쌍(c-g · a-t, 빨강 · 초록): 안쪽 나선 옆에 붙은 작은 빛 글씨, 앞뒤 두 장이라 어느 쪽에서도 바로 읽힘
+    const glyph = (ch, col) => canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.font = 'bold 96px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = col; g.shadowBlur = 18; g.fillStyle = col; g.fillText(ch, w / 2, h / 2 + 4); g.shadowBlur = 0; g.fillStyle = '#fff'; g.globalAlpha = 0.55; g.fillText(ch, w / 2, h / 2 + 4); });
+    const PAIRS = [['c', 'g'], ['a', 't'], ['g', 'c'], ['t', 'a']], gm = {};
+    PAIRS.forEach(([p, q], i) => { const x = -10.5 + i * 7; [[p, -1, '#ff3b3b'], [q, 1, '#39ff6a']].forEach(([ch, s, col]) => { const key = ch + col; const mat = gm[key] || (gm[key] = new T.MeshBasicMaterial({ map: glyph(ch, col), transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+      for (const f of [0, Math.PI]) { const m = new T.Mesh(new T.PlaneGeometry(0.75, 0.75), mat); m.position.set(x, ax(x) + 1.2, Z + s * (Math.sqrt(RB * RB - 1.44) + (f ? -0.03 : 0.03) * s)); m.rotation.y = (s > 0 ? 0 : Math.PI) + f; m.name = 't7-helix-dna'; scene.add(m); } }); });    signPost(-B.x1 - 4, Z + 4.4, 0, 'bridge');
     infoBox('bridge', 0, 3, Z, B.x1 - B.x0, 7, B.w + 6);
   }
   const glassRail = [];
