@@ -75,7 +75,7 @@ function blit(g, img, sx, sy, sw, sh, dx, dy, dw, dh) {
 }
 // 위에서 내려다본 장면 한 장: 직교 카메라 · 안개 끔 · 하늘 바탕 뺌 → 반정밀 렌더 타깃 → 톤매핑 · sRGB 를 따로 한 번 더 그려 맞춤 → 어두운 밤 테마는 밝기를 올림
 // (2026-12-22 실사급) 큰 화면은 긴 변 2048px · 깊이 텍스처로 높이 지도(직교라 깊이가 선형) → 해 그림자 · 주변 가림 · 약한 선명하게 · 대비/채도 조금 = 위성 사진 느낌
-function snapAerial(A, b) {
+async function snapAerial(A, b, alive = () => true) {
   const { T, renderer: R } = A, S = typeof A.scene === 'function' ? A.scene() : A.scene, top = A.top ?? 160; if (!S) throw new Error('no scene');
   const big = Math.min(innerWidth, innerHeight) > 760 && !(navigator.deviceMemory <= 4); // 폰은 작게 · 다중 표본 없이 (GPU 메모리)
   const w = b.x1 - b.x0, h = b.z1 - b.z0, k = big ? Math.min(10, 2048 / Math.max(w, h)) : Math.min(8, 768 / Math.max(w, h)), W = Math.max(64, Math.round(w * k)), H = Math.max(64, Math.round(h * k));
@@ -111,6 +111,11 @@ void main() {
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat), qs = new T.Scene(); quad.frustumCulled = false; qs.add(quad);
   const fog = S.fog, fx = fog && ('density' in fog), fd = fog && (fx ? fog.density : [fog.near, fog.far]), bg = S.background, cc = R.getClearColor(new T.Color()), ca = R.getClearAlpha(), prev = R.getRenderTarget();
   const hid = (A.hide?.() || []).filter((o) => o && o.visible), px = new Uint8Array(W * H * 4);
+  if (R.compileAsync?.perfSafe) { // (2026-12-25 렉) 위에서 보면 멀어서 숨겨 둔 것까지 보여 그 셰이더를 찍는 순간 동기로 컴파일했음 → 먼저 비동기 예열
+    let p = null; try { A.before?.(); for (const o of hid) o.visible = false; R.setRenderTarget(rt); p = R.compileAsync(S, cam); } catch (e) { void e; } finally { R.setRenderTarget(prev); for (const o of hid) o.visible = true; A.after?.(); }
+    try { await p; } catch (e) { void e; }
+    if (!alive()) { rt.dispose(); out.dispose(); mat.dispose(); quad.geometry.dispose(); throw new Error('gone'); }
+  }
   try {
     A.before?.(); for (const o of hid) o.visible = false;
     if (fog) { if (fx) fog.density = 0; else { fog.near = 1e7; fog.far = 2e7; } } // 안개를 null 로 바꾸면 모든 재질 셰이더를 다시 만듦 → 값만 바꿈
@@ -228,12 +233,13 @@ ${halls.length ? `<div class="psw-map-l" aria-label="기억의 정원 바로 가
     const it = h.item; tip.innerHTML = it.type === 'hall' ? `<b>${esc(it.ko)} 기억의 정원</b><small>등불 정원 · 누르면 그 앞으로</small>` : it.type === 'extra' ? `<b>${esc(`${it.icon || ''} ${clean(it.label)}`.trim())}</b><small>체험 지점 · 누르면 그 앞으로</small>` : `<b>${esc(clean(it.label))}</b><small>누르면 그 앞으로</small>`;
     tip.style.left = `${h.x}px`; tip.style.top = `${h.y}px`; tip.hidden = false;
   }
-  function ensureAir(maxAge) {
+  let dead = false;
+  async function ensureAir(maxAge) {
     if (!aerial || airBusy || airTries >= 4 || el.hidden) return;
     if (air && performance.now() - airAt < maxAge) return;
     airBusy = true; airTries++;
-    try { air = snapAerial(aerial, { x0: x0 - VR, x1: x1 + VR, z0: z0 - VR, z1: z1 + VR }); /* 둥근 지도가 가장자리에서도 비지 않게 반지름만큼 넓게 */ airAt = performance.now(); if (again) { again = false; later(20000, 15000); } } catch (e) { console.warn('[minimap] aerial', e); } // 첫 장 20초 뒤 한 번 더 (늦게 오는 모델)
-    airBusy = false; drawMini(); if (!ov.hidden) drawBig();
+    try { air = await snapAerial(aerial, { x0: x0 - VR, x1: x1 + VR, z0: z0 - VR, z1: z1 + VR }, () => !dead); /* 둥근 지도가 가장자리에서도 비지 않게 반지름만큼 넓게 */ airAt = performance.now(); if (again) { again = false; later(20000, 15000); } } catch (e) { console.warn('[minimap] aerial', e); } // 첫 장 20초 뒤 한 번 더 (늦게 오는 모델)
+    airBusy = false; if (dead) return; drawMini(); if (!ov.hidden) drawBig();
   }
   const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
   function open() {
@@ -269,7 +275,7 @@ ${halls.length ? `<div class="psw-map-l" aria-label="기억의 정원 바로 가
       drawMini();
       if (aerial && !air && !pend) later(3500, 0); // 장면이 자리 잡은 뒤 위에서 한 장
     },
-    dispose() { clearInterval(timer); clearTimeout(pend); close(); window.removeEventListener('resize', onResize); el.remove(); ov.remove(); air = null; },
+    dispose() { dead = true; clearInterval(timer); clearTimeout(pend); close(); window.removeEventListener('resize', onResize); el.remove(); ov.remove(); air = null; },
   };
   if (isOn && getMe) timer = setInterval(() => { let on = false; try { on = !!isOn(); } catch { on = false; } api.show(on); if (on) { const m = getMe(); api.update(m.x, m.z, m.yaw); } }, 200);
   return api;

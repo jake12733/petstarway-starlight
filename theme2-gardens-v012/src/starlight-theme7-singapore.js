@@ -9,14 +9,14 @@ import { deskCut } from './desk-cut.js?v=20261225dk1';
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
 import { MEMORIAL_HALLS, HALL_KEEP } from './memorial-halls-data.js?v=20261222nomf';
-import { createThemeMinimap } from './theme-minimap.js?v=20261223mm1';
+import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1';
 import { GH, GH_CELL, GH_LEN, GH_COLS, GH_RE, GH_NAME, GH_DESK, ghText, seats as ghPlanSeats, segInfo as ghSeg, vertex as ghVertex, ringA, pavSpots as ghPav, potSpots as ghPots, bedRects as ghBeds, bridgeRects as ghBridge, ghWalk, seatStand as ghStand, seatLabel as ghSeatLabel, hallName as ghHallName } from './t7x-plan.js?v=20261224gh1'; // (2026-12-24 G안) 난초 정원 별빛 온실 회랑 (지도 밖, 걸어서 지나는 유리문) // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
 import { createSingaporeExperiences, SG_EXP_MAP, singaporeExpBlocks } from './singapore-exp.js?v=20261222s1'; // (2026-12-22) 추모관 사이사이 체험: 베이 소원 구슬 · 난초 이름 붙이기 · 중추절 등 회랑 (719S)
 import { createSingaporeLandmarkExperiences, SG_LM_EXP_MAP } from './singapore-landmark-exp.js?v=20261222mh6'; // (2026-12-22) 추모관 없는 명소 4곳 체험: 머라이언 공원 기념 액자 벽 · 클락 키 종이배 선착장 · 이중나선 다리 불빛 메시지 · 센토사 별 찾는 망원경 (U8A1)
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
-import { placeProps } from './real-props.js?v=20261222rail2'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
+import { placeProps } from './real-props.js?v=20261225pf1'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
 
 export const SINGAPORE = {
   ver: 'v2-island',
@@ -3898,9 +3898,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const skip = new Set(); for (const p of pickables) p.mesh?.traverse?.((o) => skip.add(o)); for (const m of roomHits) skip.add(m); visitor?.g?.traverse((o) => skip.add(o)); GHG.root?.traverse((o) => skip.add(o));
     const list = [], small = [];
     scene.updateMatrixWorld();
+    const me = new Set(); visitor?.g?.traverse((o) => me.add(o));
+    scene.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || !o.geometry || me.has(o)) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); cullSph.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+      if (cullSph.radius < 4) small.push(o); }); // (2026-12-25 렉) 반사 전용 목록: 0.9m → 4m, 누르는 물체도 포함(반사 그릴 때만 잠깐 숨김). 일렁이는 호수 반사에선 안 보이는데 그리기가 500번 넘게 들어 PC 30프레임이던 것
     scene.traverse((o) => { if (!(o.isMesh || o.isPoints || o.isSprite) || o.isInstancedMesh || o.frustumCulled === false || !o.geometry || skip.has(o)) return;
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); cullSph.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
-      if (!(cullSph.radius <= 6)) return; list.push(o); if (cullSph.radius < 0.9 && o.isMesh) small.push(o); });
+      if (!(cullSph.radius <= 6)) return; list.push(o); });
     CULL.list = list; CULL.small = small;
   }
   function cullTick() {

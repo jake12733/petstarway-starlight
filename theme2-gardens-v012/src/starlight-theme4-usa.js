@@ -7,7 +7,7 @@ import { deskCut } from './desk-cut.js?v=20261225dk1';
 import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
-import { createThemeMinimap } from './theme-minimap.js?v=20261223mm1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
+import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
 import { createUsaExperiences, USA_EXP_MAP, usaExpBlocked } from './usa-exp.js?v=20261223t4q1'; // (2026-12-22) 추모관 사이사이 체험: 세 촛불 밤샘 · 사진·리본 나무 · 컨페티 소원 벽
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { ARC, ARC_CELL, ARC_LEN, ARC_RE, ARC_NAME, seats as arcSeats, hallInfo as arcHall, seatLabel as arcLabel, arcWalk, floorName as arcFloorName, hallName as arcHallName } from './t4x-plan.js?v=20261223t4q2'; // (2026-12-23 1만 칸 D안) 펜타곤 지하 별빛 기록관 5~40관
@@ -499,7 +499,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
     mm.name = 't4-moon'; mm.renderOrder = -9; mm.frustumCulled = false;
     mm.onBeforeRender = (r, sc, cam) => { mm.position.copy(cam.position).addScaledVector(USA_MOON, 1200); mm.lookAt(cam.position); mm.rotateY(-Math.PI / 2); mm.updateMatrixWorld(); };
     scene.add(mm); skyU.moon = mm;
-    if (typeof window !== 'undefined') window.__t4sky = skyU;
+    if (typeof window !== 'undefined' && /[?&](lhdev|debug)=1\b/.test(location.search)) window.__t4sky = skyU; // (2026-12-25 메모리) 점검 주소에서만: 늘 두면 달 물체가 테마4 전체를 붙잡아 떠난 뒤에도 안 풀림
   }
   function mob4() { return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches; }
   function bay() {
