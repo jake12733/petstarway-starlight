@@ -1459,8 +1459,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       g.fillStyle = gold; for (const yy of [Math.max(T0 + 14, h / 2 - fs * 0.68), Math.min(h - T0 - 14, h / 2 + fs * 0.72)]) { const L = Math.min(maxW * 0.3, 150); g.fillRect(w / 2 - L, yy - 1, L * 2, 2); g.beginPath(); g.moveTo(w / 2, yy - 7); g.lineTo(w / 2 + 7, yy); g.lineTo(w / 2, yy + 7); g.lineTo(w / 2 - 7, yy); g.fill(); }
     });
   }
-  function signPost(x, z, ry, key) {
-    for (const [dx, dz, dry] of HALL_KEEP.SG) { const c = Math.cos(dry), s = Math.sin(dry), u = (x - dx) * c - (z - dz) * s, w = (x - dx) * s + (z - dz) * c; if (Math.abs(u) < 5.5 && w > -2 && w < 7) { const du = (u < 0 ? -5.5 : 5.5) - u; x += c * du; z -= s * du; } } // (2026-12-22) 추모관 금빛 대문 앞이면 간판을 옆으로 비킴 (두리안 극장 · 슈퍼트리 숲 간판이 문 기둥과 겹치던 것)
+  function signPost(x, z, ry, key, face) { // face = [x, z] 설명하는 명소 가운데: 주면 판이 그 명소를 등지고 바깥(오는 길)을 마주 봄 (2026-12-26 대표 "표지판이 건물에 맞지 않고 비스듬")
+    for (const [dx, dz, dry] of HALL_KEEP.SG) { const c = Math.cos(dry), s = Math.sin(dry), u = (x - dx) * c - (z - dz) * s, w = (x - dx) * s + (z - dz) * c; if (Math.abs(u) < 5.5 && w > -2 && w < 7) { const du = (u < 0 ? -5.5 : 5.5) - u; x += c * du; z -= s * du; } }
+    if (face) ry = Math.atan2(x - face[0], z - face[1]); // 비킨 뒤 자리 기준 // (2026-12-22) 추모관 금빛 대문 앞이면 간판을 옆으로 비킴 (두리안 극장 · 슈퍼트리 숲 간판이 문 기둥과 겹치던 것)
     if (XF.on) { XF.signs.push([x, z, ry, key]); return; }
     const t = [Math.cos(ry), -Math.sin(ry)], nx = -t[1], nz = t[0], BW = 2.6, BH = BW * 300 / 1024, BY = 2.05, PX = BW / 2 + 0.16, y0 = BY - BH / 2, y1 = BY + BH / 2;
     const P = (a, y, b = 0) => [x + t[0] * a + nx * b, y, z + t[1] * a + nz * b]; // 판 가로 a · 높이 y · 앞쪽 b
@@ -4717,7 +4718,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 공중 산책로 (가장 큰 두 나무 사이 · 장식)
     for (const [a, b] of [[[GX, GZ], [GX + 10, GZ - 12]], [[GX, GZ], [GX + 12, GZ + 10]]]) { const y = 11.5, n = 10;
       for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n, sag = (t) => Math.sin(t * Math.PI) * -0.5; const pa = [a[0] + (b[0] - a[0]) * t0, y + sag(t0), a[1] + (b[1] - a[1]) * t0], pb = [a[0] + (b[0] - a[0]) * t1, y + sag(t1), a[1] + (b[1] - a[1]) * t1]; beam(steelB, pa, pb, 0.55); LAY.keepOut.push([pa[0], pa[2], 1.4]); for (const s of [-1, 1]) beam(steelB, [pa[0] + s * 0.75, pa[1] + 1.1, pa[2]], [pb[0] + s * 0.75, pb[1] + 1.1, pb[2]], 0.04); glowPts.push(pa[0], pa[1] - 0.4, pa[2]); } }
-    signPost(GX - 14, GZ + 20, 0, 'pagoda');
+    signPost(GX - 14, GZ + 20, 0, 'pagoda', [GX, GZ]);
     infoBox('pagoda', GX + 6, 10, GZ, 34, 22, 36);
   }
 
@@ -4923,7 +4924,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   function sgTheatre() {
     LAY.durianFins = SGL.durian.reduce((n, [x, z, r, sz, ry]) => n + durianDome(x, z, r, sz, ry), 0);
-    signPost(-30, -74, 0, 'daibutsu');
+    signPost(-30, -74, 0, 'daibutsu', SGL.durian[0]);
     infoBox('daibutsu', -36, 6, -90, 34, 12, 30);
   }
 
@@ -4950,7 +4951,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (let k = 0; k < 220; k++) { const a = rnd() * 6.283, h = rnd() * 7.5, rr = 4.0 * (1 - h / 8.4) + 0.15; _fpCloud.push(X - 0.6 + Math.cos(a) * rr, 0.6 + h, Z - 0.4 + Math.sin(a) * rr, rnd() < 0.5 ? 1 : 0); }
     FLORA.push({ k: 'pts', zone: 'cloud', sp: 'epi', pts: _fpCloud, cx: X - 0.6, cz: Z - 0.4 }); // (2026-12-17) 산 착생 식물 (sgFlora)
     for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2; glowPts.push(X + Math.cos(a) * (R + 0.9), 0.55, Z + Math.sin(a) * (R + 0.9)); }
-    signPost(X + R + 4, Z + R + 2, 0, 'onsen');
+    signPost(X + R + 4, Z + R + 2, 0, 'onsen', [X, Z]);
     infoBox('onsen', X, 5, Z, R * 2, 10, R * 2);
   }
 
@@ -5622,7 +5623,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     // 조명 (아래에서 비춤)
     const up = glowPoints([1.6, 1.9, 1.2, 1.6, 1.9, -1.2, -1.5, 1.9, 0], 2.6, G, 't7-merlion-uplight'); if (up) up.material.color.setHex(0xfff0d0);
     // 바라보는 자리: 산책로 바깥 쪽 작은 전망 데크 (난간)
-    signPost(P.view[0] - 3, P.view[1] + 2.5, 0.55, 'merlion');
+    signPost(P.view[0] - 3, P.view[1] + 2.5, 0, 'merlion', [P.x, P.z]); // (2026-12-26) 판이 멀라이언 · 바닷가 난간과 나란히 (전 0.55 는 반대로 기울어 있었음)
     infoBox('merlion', P.x, 4, P.z, 7, 8, 7);
   }
 
@@ -5671,7 +5672,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       const fr = new T.MeshStandardMaterial({ color: 0xeef2f4, roughness: 0.4, metalness: 0.4 }), gl2 = new T.MeshStandardMaterial({ color: 0x14202a, roughness: 0.05, metalness: 0.6, emissive: 0xffe2b0, emissiveIntensity: 0.22 });
       const add2 = (g, m, x, y, z) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); dg.add(o); };
       add2(new T.BoxGeometry(4.2, 0.25, 2.4), fr, 0, 2.9, 0.4); for (const s of [-1, 1]) add2(new T.BoxGeometry(0.2, 2.9, 0.2), fr, s * 2.0, 1.45, 1.4); add2(new T.BoxGeometry(3.6, 2.6, 0.08), gl2, 0, 1.3, -0.4); add2(new T.BoxGeometry(0.06, 2.6, 0.1), fr, 0, 1.3, -0.35); glowPts.push(dg.position.x, 2.6, dg.position.z); }
-    signPost(46, 58.2, 0.52, 'jewel');
+    signPost(46, 58.2, 0, 'jewel', [J.x, J.z]); // (2026-12-26) 돔 입구로 가는 길을 마주 보게 (전 0.52 는 20도쯤 비스듬)
     infoBox('jewel', J.x, 5, J.z, R * 1.6, 10, R * 1.6);
   }
 
@@ -5934,7 +5935,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
           cush.box([x + nx * 0.18, 0, z + nz * 0.18], [nx, nz], 1.22, 0.6, 0.07, y + 0.3); cush.box([x - nx * 0.72, 0, z - nz * 0.72], [nx, nz], 0.36, 0.56, 0.08, y + 0.72); } }
       lmAdd(seat, M.sgTeakD || lmStd(0x6b4a30), 't7-sentosa-lounger', G); lmAdd(cush, lmStd(0xf4efe6, { roughness: 0.9 }), 't7-sentosa-cushion', G);
     }
-    { const [x, z] = A.L(3.2, -7.4); signPost(x, z, 0.6, 'sentosa'); }
+    { const [x, z] = A.L(3.2, -7.4); signPost(x, z, Math.atan2(-A.f[1], A.f[0]), 'sentosa'); } // (2026-12-26) 역 옆벽과 나란히
     infoBox('sentosa', CA.a[0], 8, CA.a[1], 6, 16, 6);
   }
 
@@ -7948,7 +7949,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     FLORA.push({ k: 'pts', zone: 'orchid', sp: 'vine', pts: _fpArch }); // (2026-12-17) 아치 덩굴 부겐빌레아 (sgFlora)
     for (let k = 0; k < 520; k++) { const a = rnd() * 6.283, r = 6.5 + rnd() * 7; const x = X + Math.cos(a) * r, z = Z + Math.sin(a) * r * 0.8; if (!onIsland(x, z, 7)) continue; _fpX.push(x, 0.32, z, rnd() < 0.55 ? 1 : 0); }
     FLORA.push({ k: 'bands', zone: 'orchid', X, Z, y: 0.06, bands: [[6.9, 8.9, 'orchidA', 0.8, 0], [11.7, 13.5, 'orchidB', 0.8, 0]] }); // (2026-12-17) 잔디 위 점 꽃 대신 연석 두른 띠 화단 두 줄 (sgFlora)
-    signPost(X - 9, Z + 9, 0, 'orchid');
+    signPost(X - 9, Z + 9, 0, 'orchid', [X, Z]); // (2026-12-26) 둥근 난초 정원 가운데를 등지고 길을 마주 보게
     infoBox('orchid', X, 2.5, Z, 14, 5, 12);
   }
   // ---------- 라군 빛의 분수 (2026-12-14 태현님 요청: 실사급 물줄기 · 빛 기둥 + 위에 PETSTARWAY 홀로그램) ----------
