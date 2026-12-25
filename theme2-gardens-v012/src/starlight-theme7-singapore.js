@@ -3975,6 +3975,19 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const t of SAKURA) PALMS.push([t[0], t[1], t[2], t[3] * 1.1]);
     L.pine.length = 0; L.cypress.length = 0; SAKURA.length = 0;
     for (const t of L.willow) L.broad.push(t); L.willow.length = 0;
+    // (2026-12-25 대표 "오브젝트 겹치는 부분 깔끔하게") 줄기가 1~2m 붙어 잎이 한 덩어리로 겹치던 나무 · 구름숲 유리 돔과 관람차 바퀴에 잎이 파고들던 나무 정리
+    //   수관 반지름 ≈ 2.75 × 크기(작은 나무 × 0.55). 큰 나무부터 남기고, 이미 남긴 나무와 줄기 거리가 두 반지름 합의 60% 안이면 뺌
+    { const KO = [[SGL.cloud.x, SGL.cloud.z, SGL.cloud.R + 0.8]], W = SGL.wheel, all = [];
+      for (const [list, k] of [[L.broad, 1], [L.small, 0.55]]) for (const t of list) all.push({ t, list, r: 2.75 * t[3] * k });
+      const kept = new Set(), out = [];
+      for (const q of all.slice().sort((a, b) => b.r - a.r)) { const [x, , z] = q.t;
+        if (KO.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) < kr + q.r * 0.85)) continue;
+        if (Math.abs(x - W.x) < 18 + q.r * 0.6 && Math.abs(z - W.z) < 3.5 + q.r * 0.6) continue;
+        if (out.some((o) => Math.hypot(x - o.t[0], z - o.t[2]) < 0.6 * (q.r + o.r))) continue;
+        out.push(q); kept.add(q.t); }
+      LAY.treeTidy = [all.length, out.length];
+      for (const list of [L.broad, L.small]) { const keep = list.filter((t) => kept.has(t)); list.length = 0; list.push(...keep); }
+      SG_TREES.push(...out.map((q) => [q.t[0], q.t[2], q.r])); }
     const mat = treeMat(), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3(), c = new T.Color();
     let total = 0;
     for (const [list, geo, hue] of [[L.pine, pineGeo(), 0.27], [L.broad, broadGeo(), 0.25], [L.cypress, cypressGeo(), 0.3], [L.willow, willowGeo(), 0.2], [L.small, broadGeo(), 0.26], [L.outer, lowTreeGeo(), 0.25]]) {
@@ -6889,6 +6902,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (let i = CIRC.length - 1; i >= 0; i--) { const c = CIRC[i]; if (c[2] === 0.35 && c[3] === 3 && mhK.some(([kx, kz, kr]) => Math.hypot(c[0] - kx, c[1] - kz) < kr + 2)) CIRC.splice(i, 1); } // 빼는 나무의 줄기 충돌(circ 0.35)도 지움
     pf.computeBoundingBox(); const bb = pf.boundingBox, rP = Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z) * 0.8;
     if (LAY.keepOut) for (let i = PALMS.length - 1; i >= 0; i--) { const [x, , z] = PALMS[i]; if (LAY.keepOut.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) < kr + rP * 0.85)) PALMS.splice(i, 1); }
+    // (2026-12-25) 야자끼리 줄기가 붙은 것 · 넓은잎 나무 수관 안에 박힌 야자 · 길 포장 위에 선 야자 정리 (앞에 넣은 것 = 광장 · 길가에 일부러 심은 것을 먼저 남김)
+    { const out = [], segIn = (x, z) => SG_SEGS.some((sg) => segDist(x, z, sg) < sg[4] / 2 - 0.2);
+      for (const p of PALMS) { const [x, , z, s] = p;
+        if (segIn(x, z)) continue;
+        if (SG_TREES.some(([tx, tz, tr]) => Math.hypot(x - tx, z - tz) < tr * 0.9 + 0.4)) continue;
+        if (out.some((o) => Math.hypot(x - o[0], z - o[2]) < 1.2 * (s + o[3]))) continue;
+        out.push(p); }
+      LAY.palmTidy = [PALMS.length, out.length]; PALMS.length = 0; PALMS.push(...out); }
     { const res = treeClear(PALMS.map((t) => t.slice()), rP, 3.5, 9); LAY.palmClear = [PALMS.length, res.shr, res.drop, res.mv]; PALMS.length = 0; for (const t of res.out) PALMS.push(t); }
     const mats = PALMS.map(([x, y, z, s]) => { e.set(0, rnd() * 6.283, 0); q.setFromEuler(e); v.set(x, y, z); const k = s * (0.85 + rnd() * 0.3); sc.set(k, k * (0.85 + rnd() * 0.35), k); return new T.Matrix4().compose(v, q, sc); });
     const bt = palmBarkTex(); bt.repeat.set(1, 4);
@@ -7345,10 +7366,12 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     return P;
   }
   // 포장된 곳 (나무 안 심음)
-  const SG_SEGS = [], SG_POLYS = []; // SG_POLYS: (2026-12-17 마감) 비스듬한 이음 포장 [{ pts, edges }]
+  const SG_SEGS = [], SG_POLYS = [], SG_TREES = []; // SG_TREES: 정리 뒤 남은 넓은잎 나무 [x, z, 수관 반지름] (야자 정리용) // SG_POLYS: (2026-12-17 마감) 비스듬한 이음 포장 [{ pts, edges }]
   function sgPolyPave(pts, edges, y = 0.05) { SG_POLYS.push({ pts, edges, y }); for (let i = 1; i + 1 < pts.length; i++) pavB.tri3([pts[0][0], y, pts[0][1]], [pts[i][0], y, pts[i][1]], [pts[i + 1][0], y, pts[i + 1][1]], [0, 1, 0]); }
   const sgInPolyM = (x, z, p, m) => { if (!sgInPoly(x, z, p.pts)) return false; const q = p.pts; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; if (segDist(x, z, [a[0], a[1], b[0], b[1]]) < m) return false; } return true; };
   const segDist = (x, z, s) => { const [ax, az, bx, bz] = s, dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
+  // 선분 a→b(연장 포함) 위에서 중심 c 로부터 거리 r 인 첫 점 (길 끝을 둥근 테에 맞출 때)
+  const sgToRing = (ax, az, bx, bz, cx, cz, r) => { const dx = bx - ax, dz = bz - az, fx = ax - cx, fz = az - cz, A = dx * dx + dz * dz || 1, B = 2 * (fx * dx + fz * dz), D = B * B - 4 * A * (fx * fx + fz * fz - r * r); if (D < 0) return [bx, bz]; const t = (-B - Math.sqrt(D)) / (2 * A); return [ax + dx * t, az + dz * t]; };
   function sgPaved(x, z, p = 0) {
     const P = SGL.plaza;
     if (Math.hypot(x - P.x, z - P.z) < P.Rf + 5 + p) return true;
@@ -7774,15 +7797,25 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     inSeg(-13.5, SGL.plaza.z - 20.5, H.x + 2, stairZ + 1.5, 5.0);
     pathSeg(H.x, stairZ + 3.5, H.x, stairZ - 0.2, 7.6);
     inSeg(13.5, SGL.plaza.z - 20.5, SGL.grove.x - 10, SGL.grove.z + 18, 5.0);
-    pathSeg(SGL.grove.x - 10, SGL.grove.z + 18, SGL.lotus.x + 4, SGL.lotus.z + 8, 4.0);
-    pathSeg(H.x - 26, stairZ - 6, SGL.cloud.x + 2, SGL.cloud.z + SGL.cloud.R + 2.5, 4.0);
-    pathSeg(SGL.cloud.x + SGL.cloud.R + 1, SGL.cloud.z, -L.rx - L.prom - 1, L.z + 2, 4.0);
+    // (2026-12-25 대표 "길을 매끄럽게 이어지게") 연꽃 연못 · 구름숲 돔 앞 1~2m 잔디에서 끊기던 길 끝 → 연못 테 · 돔 받침 밑까지
+    { const ax = SGL.grove.x - 10, az = SGL.grove.z + 18, [ex, ez] = sgToRing(ax, az, SGL.lotus.x + 4, SGL.lotus.z + 8, SGL.lotus.x, SGL.lotus.z, 7.3); pathSeg(ax, az, ex, ez, 4.0); }
+    pathSeg(H.x - 26, stairZ - 7.8, SGL.cloud.x + 2, SGL.cloud.z + SGL.cloud.R - 0.2, 4.0);
+    pathSeg(SGL.cloud.x + SGL.cloud.R + 0.3, SGL.cloud.z, -L.rx - L.prom - 1, L.z + 2, 4.0);
+    // 구름숲 → 남쪽 길이 래플스 호텔 뒷벽 앞 잔디에서 막혀 끝나던 것 → 호텔 동쪽으로 돌아 현관 길(z 45.6) 모퉁이에 붙임
+    pathSeg(H.x - 26, stairZ - 7.8, H.x - 14, stairZ - 4.8, 4.0); pathSeg(H.x - 14, stairZ - 4.8, H.x - 12, 45.6, 4.0);
     inSeg(-20, L.z - L.rz - 3, SGL.durian[0][0] + 7, SGL.durian[0][1] + 6, 4.4);
     inSeg(20, L.z - L.rz - 3, SGL.orchid.x - 3, SGL.orchid.z + 6, 4.4);
     pathSeg(L.rx + L.prom + 1, L.z - 2, SGL.wheel.x - 13, SGL.wheel.z, 4.4); // 관람차 서쪽 계단 앞까지 (2026-12-14)
     pathSeg(SGL.wheel.x - 15, SGL.wheel.z + 1, SGL.wheel.x - 10, SGL.wheel.z + 10, 4.0); // 관람차 → 사원 길 잇기
     // 다리 양쪽 접근로
     for (const s of [-1, 1]) pathSeg(s * 12, SGL.bridge.z, s * 26, SGL.bridge.z + 12, 4.4);
+    // (2026-12-25) 길 없이 잔디 위에 떠 있던 곳 잇기: 케이블카 본섬 역 양옆 계단 · 강변 식당 데크 → 바닷가 산책로, 온실 유리문 밑 · 앞 포장
+    const toIsl = (x, z, dx, dz) => { for (let t = 0; t < 40; t += 0.25) if (sgAreaPave(x + dx * t, z + dz * t, 1.2)) return [x + dx * t, z + dz * t]; return null; };
+    { const CA = LMK.car, l = Math.hypot(CA.m[0] - CA.a[0], CA.m[1] - CA.a[1]), f = [(CA.m[0] - CA.a[0]) / l, (CA.m[1] - CA.a[1]) / l], s = [-f[1], f[0]], P = (lx, lz) => [CA.a[0] + f[0] * lx + s[0] * lz, CA.a[1] + f[1] * lx + s[1] * lz];
+      const [ax, az] = P(0, -4.3), e1 = toIsl(ax, az, -s[0], -s[1]); if (e1) pathSeg(ax, az, e1[0], e1[1], 3.0);
+      const [bx, bz] = P(0, 4.3), [cx, cz] = P(0, 6.6), e2 = toIsl(cx, cz, f[0], f[1]); if (e2) { pathSeg(bx, bz, cx, cz, 3.0); pathSeg(cx, cz, e2[0], e2[1], 3.0); } }
+    { const Q = LMK.quay, x = (Q.x0 + 4 + Q.x1) / 2, z = Q.zf + 5.0, e = toIsl(x, z, 0, 1); if (e) pathSeg(x, z, e[0], e[1], 3.6); }
+    { const g = GH.gate; pathSeg(g.x, g.z - g.depth - 0.2, g.x, g.z + 2.6, g.w + 0.8); }
   }
   // ---------- 이중나선 다리 (라군 입구 수로를 건넘) ----------
   // (2026-12-25 대표 "이중나선 다리를 실사급으로") 실제 마리나 베이 헬릭스 브리지(Arup · Cox, 2010) 구조를 줄여서 그대로:
