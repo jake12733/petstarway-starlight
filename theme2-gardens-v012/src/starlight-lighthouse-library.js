@@ -1097,6 +1097,8 @@ try { pawSky = createPawSky(T, scene); } catch (e) { console.warn('[theme2] paw 
           } }
         if (hideRock(o, T)) return; if (o.name === 'Rope_M') cutRope(o, T);
 // v35 에서 정자 3곳을 지울 때 남은 나무 기둥 12개(4개씩, 지붕 없음): 바다 위 · 바람 전화 부스를 뚫고 서 있어 그리지 않음 (2026-12-23 마감 점검)
+// (2026-12-25 대표 지시) 서쪽 추모관 옆에 잎 없이 줄기만 선 나무 기둥 1개는 그리지 않음 (가로수 줄기 묶음에 넣기 전에 뺌)
+if (!o.isInstancedMesh && o.material?.name === 'WoodDark' && Math.hypot(o.matrixWorld.elements[12] + 22.6, o.matrixWorld.elements[14] - 25.9) < 1.5) return;
 if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const m4 = new T.Matrix4(); let old = 0; for (let i = 0; i < 12; i++) { o.getMatrixAt(i, m4); const x = m4.elements[12], z = m4.elements[14]; if ([[18, -42], [-31.8, -23.3], [40, -5]].some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 3.5)) old++; } if (old === 12) return; } // 등대섬 다리 입구: 겹치는 바위 빼고 밧줄 한 칸 자름
         const key = o.geometry.uuid + '|' + o.material.uuid;
         if (!groups.has(key)) groups.set(key, []);
