@@ -149,7 +149,9 @@ export async function addFilesToPetAlbum(petOrSlotId, files, petName = '우리 �
 
   // 최대 15장까지 보관 (localStorage 용량 보호)
   map[key] = existing.slice(0, 15);
-  writeAllAlbums(map);
+  if (!writeAllAlbums(map)) {
+    return { added: 0, list: loadSavedPetAlbum(petOrSlotId), error: '저장 공간이 부족해 사진을 저장하지 못했어요.' };
+  }
   return { added, list: loadSavedPetAlbum(petOrSlotId) };
 }
 
@@ -230,7 +232,7 @@ export async function savePetVideo(key, blob) {
     db.close();
     return true;
   } catch {
-    return true;
+    return false;
   }
 }
 
