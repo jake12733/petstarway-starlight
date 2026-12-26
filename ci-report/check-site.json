@@ -1,0 +1,13 @@
+{
+ "errors": [],
+ "warns": [
+  {
+   "kind": "디버그 훅",
+   "file": "-",
+   "msg": "window.__ 로 시작하는 훅 45개: __petstarwayAppearanceHub, __petstarwayAppearance, __movementReport, __isSprinting, __renderFrameCount, __lastRenderCPU, __firstFrameMs, __worldCameraReport, __openDemoSessionErr, __petstarwayGhPagesBackend, __petstarwaySiteStats, __nicheDetailReport, __pswPerf, __shopToyReport, __petstarwayMuted, __bgmState, __ambientLanternStats, __lhRideElevator, __slSunsetHill, __pswBillboard …"
+  }
+ ],
+ "js": 233,
+ "html": 20,
+ "refs": 697
+}
