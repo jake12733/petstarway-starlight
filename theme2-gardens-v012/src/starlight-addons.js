@@ -12,7 +12,7 @@
 
 import { josaOnly } from './ko-josa.js?v=20261212k3';
 import { mountStarlightSocial } from './starlight-social.js?v=20261222lo1';
-import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261222bb1';
+import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261226lw1';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261222usd1';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261222lo1';
 // 화면에 넣는 저장값·이름은 HTML로 해석되지 않게 바꿔 넣는다 (CodeQL js/xss).
@@ -1697,29 +1697,32 @@ export function mountStarlightAddons({
   const closeTeleport = () => teleportPanel.classList.remove('is-on');
   let tpOpen = ''; // 펼친 테마 (창을 열 때마다 지금 테마)
   const tpSync = () => { for (const sec of teleportPanel.querySelectorAll('.tp-sec')) { const on = sec.dataset.key === tpOpen; sec.classList.toggle('is-open', on); sec.querySelector('.tp-h').setAttribute('aria-expanded', String(on)); } };
-  function openTeleport() {
+  function openTeleport(keep) {
     const all = window.__slTeleport?.groups?.() || [], here = all.find((g) => g.here) || all[0];
     const groups = here ? [here, ...all.filter((g) => g !== here)] : all; // 지금 테마를 맨 위로
-    tpOpen = here ? here.key : '';
+    if (!keep) tpOpen = here ? here.key : '';
     const btn = (s) => `<button type="button" class="tp-spot${s.chip ? ' is-chip' : ''}${s.memo ? ' is-memo' : ''}" data-tp="${tpEsc(s.id)}"><span>${tpEsc(s.chip ? s.label.replace(/^\S+\s/, '') : s.label)}</span>${s.memo ? '<span class="tp-memo">(추모관)</span>' : ''}</button>`; // 이름과 '(추모관)'은 따로 번역되게 글 덩어리를 나눔
     const body = groups.length ? groups.map((g) => {
       // (2026-12-25 대표 지시) 추모관 묶음을 맨 앞에, 그다음 다른 장소. 추모관이 없는 묶음(노을 언덕)은 제목 없이 그대로
       const part = (list) => { const big = list.filter((s) => !s.chip), chips = list.filter((s) => s.chip); return (big.length ? `<div class="tp-grid">${big.map(btn).join('')}</div>` : '') + (chips.length ? `<div class="tp-grid is-chips">${chips.map(btn).join('')}</div>` : ''); };
       const memo = g.spots.filter((s) => s.memo), rest = g.spots.filter((s) => !s.memo);
-      return `<section class="tp-sec" data-key="${tpEsc(g.key)}"><button type="button" class="tp-h" data-tp-open="${tpEsc(g.key)}"><span class="tp-t">${tpEsc(g.title)}</span>${g.here ? '<span class="tp-here">지금 여기</span>' : ''}${/4/.test(g.spots.length) ? '' : '<span class="tp-n">' + g.spots.length + '</span>'}</button><div class="tp-list">`
-        + (memo.length ? `<p class="tp-cat">🕯️ 추모관</p>${part(memo)}` + (rest.length ? `<p class="tp-cat">📍 다른 장소</p>${part(rest)}` : '') : part(rest)) + '</div></section>';
+      return `<section class="tp-sec" data-key="${tpEsc(g.key)}"><button type="button" class="tp-h" data-tp-open="${tpEsc(g.key)}"><span class="tp-t">${tpEsc(g.title)}</span>${g.here ? '<span class="tp-here">지금 여기</span>' : ''}${g.loading || /4/.test(g.spots.length) ? '' : '<span class="tp-n">' + g.spots.length + '</span>'}</button><div class="tp-list">`
+        + (g.loading ? '<p class="tp-sub">장소 이동을 준비하고 있어요. 잠시 후 다시 눌러 주세요.</p>' : memo.length ? `<p class="tp-cat">🕯️ 추모관</p>${part(memo)}` + (rest.length ? `<p class="tp-cat">📍 다른 장소</p>${part(rest)}` : '') : part(rest)) + '</div></section>';
     }).join('') : '<p class="tp-sub">장소 이동을 준비하고 있어요. 잠시 후 다시 눌러 주세요.</p>';
     teleportPanel.innerHTML = `<div class="tp-head"><h2>🌀 장소 이동</h2><button type="button" class="tp-close" data-tp-close="1">닫기</button></div>
       <p class="tp-sub">가고 싶은 곳을 누르면 바로 순간이동해요. 다른 층이면 그 층으로 먼저 옮겨 드려요.</p>${body}`;
     tpSync();
+    if (keep) return;
     closeSeats();
     teleportPanel.classList.add('is-on');
     teleportPanel.scrollTop = 0;
   }
+  // 다른 테마의 장소 목록은 그 테마 코드를 받아야 알 수 있어서 펼칠 때 받아 다시 그림 (2026-12-26 경량화). 못 받으면 다시 펼칠 때 또 시도
+  const tpLoad = (key) => { if (window.__slTeleport?.groups?.().find((g) => g.key === key)?.loading) window.__slTeleport.load(key).then(() => { if (teleportPanel.classList.contains('is-on') && tpOpen === key) openTeleport(true); }, () => {}); };
   teleportPanel.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tpClose) return closeTeleport();
-    if (b.dataset.tpOpen) { tpOpen = tpOpen === b.dataset.tpOpen ? '' : b.dataset.tpOpen; tpSync(); if (tpOpen) teleportPanel.scrollTop = b.parentElement.offsetTop - teleportPanel.querySelector('.tp-head').offsetHeight; return; } // 펼친 테마 제목을 맨 위(제목 줄 아래)로
+    if (b.dataset.tpOpen) { tpOpen = tpOpen === b.dataset.tpOpen ? '' : b.dataset.tpOpen; tpSync(); if (tpOpen) { teleportPanel.scrollTop = b.parentElement.offsetTop - teleportPanel.querySelector('.tp-head').offsetHeight; tpLoad(tpOpen); } return; } // 펼친 테마 제목을 맨 위(제목 줄 아래)로
     if (b.dataset.tp) { closeTeleport(); window.__slTeleport?.go?.(b.dataset.tp); }
   });
   teleportBtn.addEventListener('click', (e) => { e.stopPropagation(); if (teleportPanel.classList.contains('is-on')) closeTeleport(); else openTeleport(); });
