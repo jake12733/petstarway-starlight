@@ -31,7 +31,7 @@ export function loadProp(T, kind) {
     });
     if (!parts.length) throw new Error('empty prop ' + kind);
     return parts;
-  }));
+  }).catch((e) => { delete cache[kind]; throw e; }));
 }
 
 // 강변 난간(2026-12-22): 네모 상자 기둥 + 각진 난간대 → 돌려 깎은 둥근 기둥(받침 · 띠 · 꼭지) + 둥근 난간대 2줄. 텍스처 0, 그리기 2~3
