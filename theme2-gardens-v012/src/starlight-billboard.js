@@ -152,7 +152,7 @@ export function createSkyPurposeBillboard({
     const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     const startVideo = () => {
       if (bgVideo.getAttribute('src')) return;
-      bgVideo.src = 'assets/billboard-empathy-v2.mp4';
+      bgVideo.src = 'assets/billboard-empathy-v3.mp4'; // v3: v2 와 같은 영상을 다시 압축 (3.9MB → 1.3MB, 2026-12-26 경량화)
       bgVideo.preload = 'auto';
       bgVideo.play().catch(() => {});
     };
