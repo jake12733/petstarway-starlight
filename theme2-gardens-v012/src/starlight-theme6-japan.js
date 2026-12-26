@@ -18,7 +18,7 @@ import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // (2026-
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
-import { placeProps, railing } from './real-props.js?v=20261225pf1'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
+import { placeProps, railing } from './real-props.js?v=20261227bf1'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
 import { GD, GD_CELL, GD_LEN, GD_W, GD_RE, GD_NAME, GD_DESK, HALL_NAME as GD_HALL_NAME, HALLS as GD_HALLS, gdText, seats as gdPlanSeats, segInfo as gdSeg, gdWalk, gdCam, seatStand as gdStand, seatLabel as gdSeatLabel, hallName as gdHallName, whereAt as gdWhereAt } from './t6x-plan.js?v=20261224gd1'; // (2026-12-24 B안) 혼마루 어전 별빛 회랑 9,500석
 
 export const JAPAN = {

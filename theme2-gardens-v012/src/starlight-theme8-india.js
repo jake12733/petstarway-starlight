@@ -19,7 +19,7 @@ import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // (2026-
 import { createPrayerSpace } from './india-puja.js?v=20261222mf1'; // 기도 공간 만다파 (종 · 디야 108 · 정각 아르티)
 import { createIndiaLandmarkExperiences, IN_LM_MAP, indiaLandmarkBlocks } from './india-landmarks-exp.js?v=20261222il3'; // (2026-12-22) 명소 체험: 인디아 게이트 연(패탕) 날리기 · 찬드 바오리 계단 우물 디야 · 황금 사원 옆 새 물그릇 나무 · 마하보디 옆 조용한 1분 벤치 (719S)
 import { createIndiaYardExperiences, IN_YARD_MAP, inYardBlocks } from './india-yard-exp.js?v=20261226xc1'; // (2026-12-26) 명소 정원 체험 아홉 가지: 차르파이 차이 · 오토릭샤 한 바퀴 · 공작 · 캐롬 · 카트푸틀리 인형극 · 물레 흙잔 · 크리켓 · 타블라 · 연꽃 물길
-import { placeProps } from './real-props.js?v=20261225pf1'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
+import { placeProps } from './real-props.js?v=20261227bf1'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
 
 export const INDIA = {
   ver: 'i16-fix', // (2026-12-15 점검 수정: 기단 가로등 · 문 안 · 가트 계단 · 장소 이동 · 언어 갱신)

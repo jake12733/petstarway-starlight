@@ -323,6 +323,6 @@ export function createUsaGallery({ T, scene, canvasTex, langIdx, url, LM, pickab
       + `<button data-close="1" style="margin-top:16px;padding:9px 28px;border-radius:22px;border:1px solid #d6ab52;background:linear-gradient(180deg,#e2bd68,#a87a2c);color:#1e1408;font-weight:700;font-size:15px;cursor:pointer">${esc(L(TXT.close, li))}</button></div>`;
     zoomEl.style.display = 'flex';
   }
-  const dispose = () => { zoomEl?.remove(); zoomEl = null; scene.remove(root); };
+  const dispose = () => { zoomEl?.remove(); zoomEl = null; scene.remove(root); const mats = new Set(); root.traverse((o) => { o.geometry?.dispose(); for (const m of (Array.isArray(o.material) ? o.material : o.material ? [o.material] : [])) mats.add(m); }); for (const m of mats) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose(); } };
   return { root, zoom, dispose };
 }

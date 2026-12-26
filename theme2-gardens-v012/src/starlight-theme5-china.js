@@ -19,7 +19,7 @@ import { Water } from '../vendor/jsm/objects/Water.js';
 import { PERF_TIER } from './perf-tuner.js?v=20261211pf2'; // (2026-12-24 랙 줄이기) 휴대폰 등급 high / mid / low
 import { mergeStatic } from './static-merge.js?v=20261224pf2';
 import { GAL_I18N } from './starlight-theme5-gallery-i18n.js?v=20261212i1';
-import { placeProps, railing } from './real-props.js?v=20261225pf1'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
+import { placeProps, railing } from './real-props.js?v=20261227bf1'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
 
 export const CHINA = {
   ver: 'v2',
