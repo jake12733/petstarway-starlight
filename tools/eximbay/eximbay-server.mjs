@@ -2,7 +2,7 @@
 // 환경 분리: EXIMBAY_ENV=test|production, EXIMBAY_API_KEY, EXIMBAY_MID 를 서버 환경변수로만 받음. 시험 키↔운영 서버 섞이면 시작부터 거절.
 // 하는 일: 주문 준비(fgkey) · 결제 확인(status_url 위변조 검증 + 엑심베이 조회 + 금액 확인) · 중복 결제 자동 환불 · 부분/전체 환불.
 // 시험: node tools/eximbay/eximbay-server.mjs --selftest   (가짜 엑심베이로)   /   --live   (엑심베이 시험 서버로 주문 준비 · 조회만)
-import { PRICES, TEST_ACCOUNT, checkConfig, readyBody, paidCheck, eximbayApi } from '../../theme2-gardens-v012/src/eximbay-core.js';
+import { PRICES, TEST_ACCOUNT, checkConfig, readyBody, paidCheck, eximbayApi } from '../../theme2-gardens-v012/src/eximbay-core.js?v=20261223exb1';
 
 // store: { get(key), put(key, value) } 비동기. 운영은 DynamoDB 등.
 // shortcut: get→put 사이 동시 호출 경합은 막지 않음, 운영 저장소에 붙일 때 조건부 쓰기(ConditionExpression)로 바꿀 것.

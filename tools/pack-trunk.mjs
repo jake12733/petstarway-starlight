@@ -2,7 +2,7 @@
 // node tools/pack-trunk.mjs → theme2-gardens-v012/assets/cherry-trunk.q1.bin.gz, cherry-trunk-lo.q1.bin.gz
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { unpackTrunk } from '../theme2-gardens-v012/src/trunk-pack.js';
+import { unpackTrunk } from '../theme2-gardens-v012/src/trunk-pack.js?v=20261226lw1';
 const A = new URL('../theme2-gardens-v012/assets/', import.meta.url);
 for (const name of ['cherry-trunk', 'cherry-trunk-lo']) {
   const meta = JSON.parse(fs.readFileSync(new URL(name + '.json', A), 'utf8'));
