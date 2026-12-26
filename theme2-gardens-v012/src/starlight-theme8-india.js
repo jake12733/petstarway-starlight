@@ -39,7 +39,7 @@ export const INDIA = {
 };
 const NICHE = { cw: 1.3, ch: 0.59, pitch: 1.36, rp: 0.65, y0: 0.85, rows: 5, D: 0.26, bayGap: 0.44 };
 // 2026-12-14 연꽃 만다라 배치: 가운데 둥근 연꽃 연못에서 휘어진 꽃잎 벽 8장이 퍼지고, 꽃잎 사이 8개 정원(남쪽 = 입구 길) · 서/북/동 정원 끝에 육각 별빛 등탑
-const LOTUS = { r0: 4.6, r1: 13.0, h: 0.6, H: 4.15, pitch: 1.33, tower: 10.2, Rt: 1.15 };
+const LOTUS = { r0: 4.9, r1: 13.0, h: 0.3, H: 4.15, pitch: 1.33, tower: 10.2, Rt: 1.15, shrine: 8.51 }; // (2026-12-26 통로 넓힘) 꽃잎 벽 얇게 · 0.3m 바깥으로, shrine = 등탑 바로 앞 참배상
 // 정원 방향 (각도 = atan2(z, x), 도 · 남쪽 +z = 문) · 자리 키는 예전과 같음 (W/N/E/S/I · 열 번호 그대로)
 const GARDENS = [{ k: 'E', a: 0, tower: true, bays: [1, 2] }, { k: 'S', a: 90, bays: [1, 2] }, { k: 'W', a: 180, tower: true, bays: [1, 2] }, { k: 'N', a: 270, tower: true, bays: [1, 2] }, { k: 'I', a: 225, bays: [1, 2] }, { k: 'I', a: 135, bays: [3, 4] }, { k: 'I', a: 315, bays: [5, 6] }, { k: 'I', a: 45, bays: [7, 8] }];
 const ALTAR = { x: 0, z: 0, r: 2.1 };
@@ -3900,14 +3900,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (let u = 0.25; u < PL; u += 0.45) fortCircles.push([dx * (LO.r0 + u), dz * (LO.r0 + u), sv(u) + nb.D + 0.06]);
     }
     // 육각 별빛 등탑 (서 · 북 · 동 정원 끝): 6면 × 5단 = 30칸 · 위에 황동 연꽃 봉오리 + 빛나는 유리 구슬
-    const shrine = (th) => { const a = rad(th), fx = Math.cos(a), fz = Math.sin(a), px = -fz, pz = fx, tx = fx * 7.7, tz = fz * 7.7, mx = fx * 7.25, mz = fz * 7.25;
-      const rug = new T.Mesh(new T.CircleGeometry(1.2, 40), new T.MeshStandardMaterial({ map: sgInMatTex(), roughness: 0.92 })); rug.rotation.x = -Math.PI / 2; rug.position.set(mx, 0.045, mz); rug.receiveShadow = true; FG.add(rug);
-      gBr.push(new T.TorusGeometry(1.2, 0.035, 6, 48).rotateX(Math.PI / 2).translate(mx, 0.05, mz));
+    const shrine = (th) => { const a = rad(th), fx = Math.cos(a), fz = Math.sin(a), px = -fz, pz = fx, tx = fx * LO.shrine, tz = fz * LO.shrine, mx = fx * (LO.shrine - 0.6), mz = fz * (LO.shrine - 0.6); // (2026-12-26) 상은 등탑 바로 앞 · 벤치 뺌
+      const rug = new T.Mesh(new T.CircleGeometry(1.0, 40), new T.MeshStandardMaterial({ map: sgInMatTex(), roughness: 0.92 })); rug.rotation.x = -Math.PI / 2; rug.position.set(mx, 0.045, mz); rug.receiveShadow = true; FG.add(rug);
+      gBr.push(new T.TorusGeometry(1.0, 0.035, 6, 48).rotateX(Math.PI / 2).translate(mx, 0.05, mz));
       iDark.box([tx, 0, tz], [px, pz], 1.3, 0.46, 0.4, 0);
       burnerSet(tx, tz, 0.4); orinSet(tx + px * 0.42, tz + pz * 0.42, 0.4); offerSet(tx - px * 0.42, tz - pz * 0.42, 0.4, Math.atan2(fx, fz) + Math.PI);
       fortCircles.push([tx, tz, 0.6]);
-      const cushM = new T.MeshStandardMaterial({ color: 0x8e2f3c, roughness: 0.92 });
-      void cushM; { const bx = fx * 6.85, bz = fz * 6.85; iHin.box([bx, 0, bz], [px, pz], 1.3, 0.42, 0.08, 0.36); for (const sd of [-0.5, 0.5]) iHin.box([bx + px * sd, 0, bz + pz * sd], [px, pz], 0.14, 0.36, 0.36, 0); iKey.box([bx, 0, bz], [px, pz], 1.32, 0.44, 0.015, 0.352); fortCircles.push([bx + px * 0.4, bz + pz * 0.4, 0.3], [bx - px * 0.4, bz - pz * 0.4, 0.3]); } };
+    };
     for (const G of GARDENS) if (G.tower) {
       const a = rad(G.a), cx = Math.cos(a) * LO.tower, cz = Math.sin(a) * LO.tower, Rc = LO.Rt / Math.cos(Math.PI / 6), rot = -(a + Math.PI - Math.PI / 3);
       const hex = (r, y0, hh) => new T.CylinderGeometry(r, r, hh, 6).rotateY(rot).translate(cx, y0 + hh / 2, cz);
@@ -3963,7 +3962,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     selMarker = new T.Mesh(new T.BoxGeometry(nb.cw + 0.08, nb.ch + 0.08, 0.16), new T.MeshBasicMaterial({ color: 0xffd890, transparent: true, opacity: 0.2, depthWrite: false })); selMarker.visible = false; FG.add(selMarker);
     // 가운데 (2026-12-13 v8 인도식, 태현님 요청): 팔각 대리석 기단 + 잘리 스크린(격자 울타리) + 꽃 상감 기념 기단(종교 상징 · 글자 없음) · 앞 대리석 상(향 · 종 · 헌화) · 대리석 벤치 · 꽃잎 접시
     {
-      const Rp = 2.8, Rj = 2.5, Hj = 1.5, y0 = 0.22, o8 = Math.PI / 8, gz1 = 2.6;
+      const Rp = 2.5, Rj = 1.8, Hj = 1.5, y0 = 0.22, o8 = Math.PI / 8, gz1 = Rj * Math.cos(o8) + 0.36; // (2026-12-26 통로 넓힘) 단 · 잘리 줄임, gz1 = 단 위 잘리 앞 참배상
       const oct = (r, yb, hh) => new T.CylinderGeometry(r, r, hh, 8).rotateY(o8).translate(0, yb + hh / 2, 0);
       OSS_MG.push(oct(Rp, 0, 0.16), oct(Rp - 0.14, 0.16, 0.06));
       const corner = (k) => { const a = o8 + (k * Math.PI) / 4; return [Rj * Math.sin(a), Rj * Math.cos(a)]; };
@@ -3993,11 +3992,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (let k = 0; k < 18; k++) { const a = fr() * 6.283, rr = Math.sqrt(fr()) * 0.15; FLW.push([Math.cos(a) * rr, y0 + 0.94, 0.3 + Math.sin(a) * rr, 0.035 + fr() * 0.015, [0xb0182a, 0xf08a14, 0xf6b81f, 0xd2384a][k % 4], 1]); }
       for (const sx of [-1.0, 1.0]) { GK.push(new T.LatheGeometry(VPROF, 16).scale(0.55, 0.55, 0.55).translate(sx, y0, 0)); for (let k = 0; k < 16; k++) { const a = fr() * 6.283, rr = Math.sqrt(fr()) * 0.24; FLW.push([sx + Math.cos(a) * rr, y0 + 0.6 + (0.24 - rr) * 0.4 + fr() * 0.05, Math.sin(a) * rr, 0.05 + fr() * 0.02, k % 3 === 2 ? 0xfbf8ee : (k % 2 ? 0xf08a14 : 0xf6b81f), 0]); } }
       fortCircles.push([0, 0, Rp + 0.08]);
-      // 앞 대리석 상 (향 · 종 · 헌화 그대로) + 대리석 벤치
-      iHin.box([0, 0, gz1 + 0.6], t0, 1.5, 0.55, 0.42, 0); iKey.box([0, 0, gz1 + 0.6], t0, 1.52, 0.57, 0.02, 0.385);
-      burnerSet(0, gz1 + 0.6, 0.42); orinSet(0.5, gz1 + 0.6, 0.42); offerSet(-0.5, gz1 + 0.6, 0.42, Math.PI);
-      fortRects.push([-0.8, 0.8, gz1 + 0.3, gz1 + 0.9]);
-      { const bz = 3.92; iHin.box([0, 0, bz], t0, 1.3, 0.4, 0.08, 0.36); for (const sx of [-0.5, 0.5]) iHin.box([sx, 0, bz], t0, 0.14, 0.34, 0.36, 0); iKey.box([0, 0, bz], t0, 1.32, 0.42, 0.015, 0.352); fortRects.push([-0.68, 0.68, bz - 0.22, bz + 0.22]); }
+      // 앞 대리석 상 (향 · 종 · 헌화 그대로): 단 위 잘리 앞 (2026-12-26 입구 아치를 막던 벤치는 뺌)
+      iHin.box([0, 0, gz1], t0, 1.5, 0.55, 0.42, y0); iKey.box([0, 0, gz1], t0, 1.52, 0.57, 0.02, y0 + 0.385);
+      burnerSet(0, gz1, y0 + 0.42); orinSet(0.5, gz1, y0 + 0.42); offerSet(-0.5, gz1, y0 + 0.42, Math.PI);
       // 가운데 큰 놋 구멍 등 (돔 천창에서 늘어뜨린 사슬)
       iLanterns.push({ x: 0, y: 5.7, z: 0, s: 1.9, sy: 1.35 }); fGlow.push(0, 5.7, 0, 0, 4.9, 0); iKey.box([0, 0, 0], t0, 0.04, 0.04, LAY.ossDome.ocY - 6.5, 6.5);
       // 꽃 (금잔화 · 재스민 · 꽃잎) 한 번에
@@ -6541,7 +6538,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (const y of [h * 0.25, h * 0.75]) { ossDia(g, w / 2, y, 24, '#d9a02a'); ossDia(g, w / 2, y, 12, '#26305a'); ossDia(g, w / 2, y, 4, '#e9d9b6'); }
       g.fillStyle = '#e9d9b6'; for (const y of [0, h / 2]) g.fillRect(w * 0.3, y, w * 0.4, 2); });
     const gs = [];
-    for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, r0 = 4.45, r1 = [0, 4, 6].includes(k) ? 5.95 : k === 2 ? I - 0.05 : k % 2 ? 15.2 : 12.9, rw = k === 2 ? 1.5 : 1.1, L = r1 - r0, rm = (r0 + r1) / 2;
+    for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, r0 = 4.45, r1 = [0, 4, 6].includes(k) ? LOTUS.shrine - 1.7 : k === 2 ? I - 0.05 : k % 2 ? 15.2 : 12.9, rw = k === 2 ? 1.5 : 1.1, L = r1 - r0, rm = (r0 + r1) / 2;
       const p = new T.PlaneGeometry(rw, L); { const u = p.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, (u.getY(i) * L) / (rw * 2)); } p.rotateX(-Math.PI / 2); p.rotateY(Math.atan2(Math.cos(a), Math.sin(a))); p.translate(Math.cos(a) * rm, 0.036, Math.sin(a) * rm); gs.push(p.toNonIndexed()); }
     const rm8 = new T.Mesh(mergeUV(gs), new T.MeshStandardMaterial({ map: rt, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })); rm8.name = 't8-oss-runners'; rm8.receiveShadow = true; FG.add(rm8);
     const ct = canvasTex(512, 512, (g, w, h) => { const S = w / 9.6, X = w / 2; g.clearRect(0, 0, w, h);
