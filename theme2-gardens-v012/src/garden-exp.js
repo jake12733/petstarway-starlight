@@ -57,7 +57,7 @@ const TXT = {
     season: [['봄', '여름', '가을', '겨울'], ['spring', 'summer', 'autumn', 'winter']],
   },
   tree: {
-    tap: ['🌱 기억 나무에 오늘의 잎이 돋았어요. 지금까지 {n}번 찾아왔어요. 100번째 날에는 꽃이 펴요({d}번 남음).', "🌱 Today's leaf has sprouted on the memory tree. You've visited {n} times. It blossoms on your 100th visit ({d} to go)."],
+    tap: ['🌱 기억 나무에 오늘의 잎이 돋았어요. 지금까지 {n}번 찾아왔어요. 100번째 날에는 꽃이 펴요({d}번 남음).', "🌱 Today's leaf has sprouted on the memory tree. Visits so far: {n}. It blossoms on your 100th visit ({d} to go)."],
     bloom: ['🌸 오늘은 기억 나무에 꽃이 폈어요. {n}번째로 찾아온 날이에요. 다시 와 줘서 고마워요.', '🌸 The memory tree is in bloom today: visit #{n}. Thank you for coming back.'],
     year: ['🌸 처음 찾아온 지 1년 되는 날이라 기억 나무에 꽃이 폈어요.', '🌸 It has been a year since your first visit, so the memory tree is in bloom.'],
   },

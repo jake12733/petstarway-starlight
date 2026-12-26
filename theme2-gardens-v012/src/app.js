@@ -1,6 +1,6 @@
 import {registrationAccessMessage} from './registration-messages.js';
 import {createPerfTuner} from './perf-tuner.js?v=20261211pf2';
-import {t as trText,drawFittedCanvasText,getLang,SUPPORTED_LANGUAGES} from './starlight-i18n.js?v=20261215bh1506';import {createGardenExperiences,GARDEN_EXP_BLOCK} from './garden-exp.js?v=20261226lt1';
+import {t as trText,drawFittedCanvasText,getLang,SUPPORTED_LANGUAGES} from './starlight-i18n.js?v=20261215bh1506';import {createGardenExperiences,GARDEN_EXP_BLOCK} from './garden-exp.js?v=20261226xc1';
 import {startupAsset} from './startup-assets.js';
 /* 2026-12-12 대표 제안 1-4: 미리보기(github.io) 주소는 검색엔진에 노출되지 않게 (본섭 petstarway.com 은 그대로) */if(/\.github\.io$/.test(location.hostname)&&!document.querySelector('meta[name="robots"]')){const rb=document.createElement('meta');rb.name='robots';rb.content='noindex,nofollow';document.head.append(rb);}
 const startupStage=detail=>window.dispatchEvent(new CustomEvent('petstarway-startup-stage',{detail}));
@@ -9,7 +9,7 @@ import {mountSurfaceProbe} from './surface-probe.js';
 import {seatArrivalMessage,seatBlockedMessage} from './owned-toy-controls.js';
 import {mountMyPage} from './my-page.js?v=20261225fr1';
 import {mountStarlightAddons} from './starlight-addons.js?v=20261226lw1';
-import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261226ia1';
+import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261226xc1';
 import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.js?v=20261215bh1506';
 import {PORTAL_POS} from './starlight-heaven-portal.js?v=20261222sec1';
 import {WORLD_CHARACTER_SCALE} from './world-character-units.js';

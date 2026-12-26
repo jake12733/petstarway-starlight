@@ -14,11 +14,11 @@ import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText }
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
 import { LP, LP_CELL, LP_LEN, LP_COLS, LP_RE, LP_NAME, LP_DESK, PAL_NAME, lpText, seats as lpPlanSeats, segInfo as lpSeg, palTrees as lpTrees, palBeds as lpBeds, courtTrees as lpCourtTrees, bankPosts as lpBankPosts, lpWalk, lpCam, seatStand as lpStand, seatLabel as lpSeatLabel, hallName as lpHallName, whereAt as lpWhereAt } from './t8x-plan.js?v=20261225ip1'; // (2026-12-25 I안) 별빛 호수 궁전 1만 칸 배치표
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
-import { createCowHerd } from './india-cows.js?v=20261222q1'; // (2026-12-21) 추모관 사이사이 체험: 차르바그 소 무리
+import { createCowHerd } from './india-cows.js?v=20261226xc1'; // (2026-12-21) 추모관 사이사이 체험: 차르바그 소 무리
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // (2026-12-21) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험 지점
 import { createPrayerSpace } from './india-puja.js?v=20261222mf1'; // 기도 공간 만다파 (종 · 디야 108 · 정각 아르티)
 import { createIndiaLandmarkExperiences, IN_LM_MAP, indiaLandmarkBlocks } from './india-landmarks-exp.js?v=20261222il3'; // (2026-12-22) 명소 체험: 인디아 게이트 연(패탕) 날리기 · 찬드 바오리 계단 우물 디야 · 황금 사원 옆 새 물그릇 나무 · 마하보디 옆 조용한 1분 벤치 (719S)
-import { createIndiaYardExperiences, IN_YARD_MAP, inYardBlocks } from './india-yard-exp.js?v=20261226iy1'; // (2026-12-26) 명소 정원 체험 아홉 가지: 차르파이 차이 · 오토릭샤 한 바퀴 · 공작 · 캐롬 · 카트푸틀리 인형극 · 물레 흙잔 · 크리켓 · 타블라 · 연꽃 물길
+import { createIndiaYardExperiences, IN_YARD_MAP, inYardBlocks } from './india-yard-exp.js?v=20261226xc1'; // (2026-12-26) 명소 정원 체험 아홉 가지: 차르파이 차이 · 오토릭샤 한 바퀴 · 공작 · 캐롬 · 카트푸틀리 인형극 · 물레 흙잔 · 크리켓 · 타블라 · 연꽃 물길
 import { placeProps } from './real-props.js?v=20261225pf1'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
 
 export const INDIA = {

@@ -59,6 +59,7 @@ export function inYardBlocks(S = IN_YARD_SPOTS) {
 const TXT = {
   chai: {
     sit: ['🫖 차르파이(밧줄을 엮어 만든 인도 침상)에 앉아 흙잔(쿨하드)에 담긴 따끈한 마살라 차이를 받았어요. 앞의 나무 받침에는 아이 몫 작은 잔도 하나 놓았어요. 인도 골목에서는 이렇게 흙으로 구운 잔에 차이를 마셔요. 걸으면 일어나요.', '🫖 You sit on a charpai, a woven rope cot, with hot masala chai in a clay kulhad cup. On the wooden stand in front of you is a small cup for your little one too. In Indian lanes, chai is served in cups of baked clay like this. Walk to stand up.'],
+    again: ['🫖 차르파이에 다시 앉아 따끈한 마살라 차이를 받았어요. 앞 받침의 아이 몫 잔도 그대로 있어요. 걸으면 일어나요.', "🫖 You sit on the charpai again with hot masala chai. Your little one's cup is still on the stand in front of you. Walk to stand up."],
     more: ['🫖 아이 몫 차이를 한 잔 더 따랐어요. 생강과 카다멈 향이 은은하게 퍼져요.', '🫖 You pour one more cup of chai for your little one. The scent of ginger and cardamom drifts softly.'],
     full: ['🫖 오늘 아이 몫 흙잔 세 잔이 나란히 놓였어요. 천천히 광장 너머 타지마할 쪽을 바라봐요.', "🫖 Today's three little cups for your little one are lined up. Take your time gazing toward the Taj Mahal beyond the plaza."],
     off: ['자리에서 일어나기', 'Stand up'],
@@ -170,7 +171,7 @@ export function createIndiaYardExperiences(o) {
     }
     let added = false;
     if (chaiN < 3 && (seated || chaiN === 0)) { kidCups[chaiN].visible = true; chaiN++; save('psw-t8y-chai', { d: S.day, n: chaiN }); sfx('plop', { vol: 0.02 }); added = true; }
-    S.say(S.tx('chai', !seated ? 'sit' : added ? 'more' : 'full'));
+    S.say(S.tx('chai', !seated ? (added ? 'sit' : 'again') : added ? 'more' : 'full'));
     return true;
   });
   function chaiTick(t) {

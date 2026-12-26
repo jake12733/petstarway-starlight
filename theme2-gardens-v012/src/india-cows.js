@@ -198,7 +198,7 @@ export function createCowHerd({ T, parent, blocked = () => false, surfaceAt = ()
     else for (let o = hit && hit.object; o; o = o.parent) if (o.userData.cowIdx != null) { i = o.userData.cowIdx; break; }
     const c = cows[i]; if (!c) return;
     const ok = restOk(c.x, c.z); c.st = ok ? 'graze' : 'stand'; c.t = ok ? 4 : 2.5; c.happy = 2.5; // 길 위에서 받으면 인사만 하고 잔디로 감
-    const day = new Date().toISOString().slice(0, 10); let n = 1;
+    const day = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10); let n = 1; // 이 기기 시각 기준 날짜(UTC 로 세면 한국은 오전 9시에 바뀜)
     try { const o = JSON.parse(localStorage.getItem('psw-t8-cowfeed') || '{}'); n = o.d === day ? (o.n || 0) + 1 : 1; localStorage.setItem('psw-t8-cowfeed', JSON.stringify({ d: day, n })); } catch { /* 저장 못 해도 체험은 됨 */ }
     const L = lang(); notify(n === 1 ? TXT.first[L] : TXT.more[L].replace('{n}', n));
   }
