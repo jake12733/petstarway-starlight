@@ -15,23 +15,24 @@ const LANGS = ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'];
 const TX = {
   btn: ['응원하기', 'Support', '応援する', '支持我们', '支持我們', 'Apoyar', 'Soutenir', 'Unterstützen', 'Ủng hộ'],
   title: ['♡ 펫스타웨이 응원하기', '♡ Support PetStarway', '♡ PetStarwayを応援する', '♡ 支持 PetStarway', '♡ 支持 PetStarway', '♡ Apoya a PetStarway', '♡ Soutenir PetStarway', '♡ PetStarway unterstützen', '♡ Ủng hộ PetStarway'],
-  lead1: ['우리 아이에게 밥을 챙겨주던 그 마음이', "May the love that once filled your little one's bowl", 'うちの子にごはんを用意していたその気持ちが', '愿曾经为我家孩子准备饭菜的那份心意，', '願曾經為我家孩子準備飯菜的那份心意，', 'Que el cariño con el que alimentabas a tu pequeño', "Que l'amour avec lequel vous nourrissiez votre compagnon", 'Möge die Liebe, mit der du deinen Liebling gefüttert hast,', 'Mong tấm lòng từng chăm lo bữa ăn cho bé nhà mình'],
-  lead2: ['보호소 아이들의 따뜻한 한 끼로 이어지기를.', 'become a warm meal for shelter animals.', '保護施設の子たちの温かい一食につながりますように。', '化作收容所孩子们温暖的一餐。', '化作收容所孩子們溫暖的一餐。', 'se convierta en una comida cálida para los animales del refugio.', 'devienne un repas chaleureux pour les animaux des refuges.', 'zu einer warmen Mahlzeit für Tiere im Tierheim werden.', 'sẽ trở thành bữa ăn ấm áp cho các bé ở trại cứu hộ.'],
+  lead1: ['우리 아이에게 밥을 챙겨주던 그 마음이', "May the love that once filled your little one's bowl", 'うちの子にごはんを用意していたその気持ちが', '愿曾经为我家毛孩子准备饭菜的那份心意，', '願曾經為我家毛孩子準備飯菜的那份心意，', 'Que el cariño con el que alimentabas a tu pequeño', "Que l'amour avec lequel vous nourrissiez votre compagnon", 'Möge die Liebe, mit der du deinen Liebling gefüttert hast,', 'Mong tấm lòng từng chăm lo bữa ăn cho bé nhà mình'],
+  lead2: ['보호소 아이들의 따뜻한 한 끼로 이어지기를.', 'become a warm meal for shelter animals.', '保護施設の子たちの温かい一食につながりますように。', '化作收容所毛孩子们温暖的一餐。', '化作收容所毛孩子們溫暖的一餐。', 'se convierta en una comida cálida para los animales del refugio.', 'devienne un repas chaleureux pour les animaux des refuges.', 'zu einer warmen Mahlzeit für Tiere im Tierheim werden.', 'sẽ trở thành bữa ăn ấm áp cho các bé ở trại cứu hộ.'],
   body: ['보내주신 응원은 펫스타웨이 운영과 개발에 사용되며, 순이익의 일부는 동물보호단체에 기부됩니다.', 'Your support goes toward running and developing PetStarway, and part of our net profit is donated to animal welfare organizations.', 'いただいた応援はPetStarwayの運営と開発に使われ、純利益の一部は動物保護団体に寄付されます。', '您的支持将用于 PetStarway 的运营与开发，部分净利润将捐赠给动物保护组织。', '您的支持將用於 PetStarway 的營運與開發，部分淨利將捐贈給動物保護團體。', 'Tu apoyo se destina al funcionamiento y desarrollo de PetStarway, y parte de los beneficios netos se dona a organizaciones de protección animal.', 'Votre soutien finance le fonctionnement et le développement de PetStarway, et une partie du bénéfice net est reversée à des associations de protection animale.', 'Deine Unterstützung fließt in Betrieb und Entwicklung von PetStarway, und ein Teil des Reingewinns wird an Tierschutzorganisationen gespendet.', 'Sự ủng hộ của bạn được dùng để vận hành và phát triển PetStarway, và một phần lợi nhuận ròng sẽ được quyên góp cho các tổ chức bảo vệ động vật.'],
-  go: ['응원하러 가기 ↗', 'Go support ↗', '応援しに行く ↗', '去支持 ↗', '去支持 ↗', 'Ir a apoyar ↗', 'Aller soutenir ↗', 'Zur Unterstützung ↗', 'Đi ủng hộ ↗'],
+  go: ['응원하러 가기 ↗', 'Support now ↗', '応援しに行く ↗', '去支持 ↗', '去支持 ↗', 'Ir a apoyar ↗', 'Aller soutenir ↗', 'Zur Unterstützung ↗', 'Đi ủng hộ ↗'],
   note: ['후원은 선택사항이며 모든 서비스는 무료로 이용하실 수 있습니다.', 'Support is optional, and every service remains free to use.', '応援は任意です。すべてのサービスは無料でご利用いただけます。', '支持完全自愿，所有服务均可免费使用。', '支持完全自願，所有服務皆可免費使用。', 'El apoyo es opcional y todos los servicios son gratuitos.', 'Le soutien est facultatif et tous les services restent gratuits.', 'Die Unterstützung ist freiwillig, alle Dienste bleiben kostenlos.', 'Ủng hộ là tùy chọn, mọi dịch vụ đều miễn phí.'],
   close: ['닫기', 'Close', '閉じる', '关闭', '關閉', 'Cerrar', 'Fermer', 'Schließen', 'Đóng'],
   loading: ['응원 페이지를 여는 중이에요…', 'Opening the support page…', '応援ページを開いています…', '正在打开支持页面…', '正在開啟支持頁面…', 'Abriendo la página de apoyo…', 'Ouverture de la page de soutien…', 'Unterstützungsseite wird geöffnet…', 'Đang mở trang ủng hộ…'],
-  helpQ: ['결제 화면이 보이지 않으면', 'Payment window not showing?', '決済画面が表示されない場合は', '看不到支付页面？', '看不到付款頁面？', '¿No ves la ventana de pago?', 'La fenêtre de paiement ne s’affiche pas ?', 'Zahlungsfenster wird nicht angezeigt?', 'Không thấy cửa sổ thanh toán?'],
+  helpQ: ['결제 화면이 보이지 않으면', 'Payment window not showing?', '決済画面が表示されない場合は', '看不到支付页面？', '看不到付款頁面？', '¿No ves la ventana de pago?', 'La fenêtre de paiement ne s’affiche pas\u00a0?', 'Zahlungsfenster wird nicht angezeigt?', 'Không thấy cửa sổ thanh toán?'],
   newTab: ['새 창에서 열기 ↗', 'Open in a new tab ↗', '新しいタブで開く ↗', '在新标签页打开 ↗', '在新分頁開啟 ↗', 'Abrir en una pestaña nueva ↗', 'Ouvrir dans un nouvel onglet ↗', 'In neuem Tab öffnen ↗', 'Mở trong tab mới ↗'],
-  fail: ['응원 페이지를 열지 못했어요. 기본 브라우저에서 열어 주세요.', "Couldn't open the support page. Please open it in your default browser.", '応援ページを開けませんでした。標準のブラウザで開いてください。', '无法打开支持页面，请在默认浏览器中打开。', '無法開啟支持頁面，請在預設瀏覽器中開啟。', 'No se pudo abrir la página de apoyo. Ábrela en tu navegador predeterminado.', 'Impossible d’ouvrir la page de soutien. Ouvrez-la dans votre navigateur par défaut.', 'Die Unterstützungsseite konnte nicht geöffnet werden. Bitte öffne sie im Standardbrowser.', 'Không mở được trang ủng hộ. Vui lòng mở bằng trình duyệt mặc định.'],
+  // 실패는 일반 브라우저(광고 차단 · 회사망)에서도 나므로 '기본 브라우저로' 대신 아래 버튼(새 창 · 기본 브라우저)을 가리킴
+  fail: ['응원 페이지를 여기서 열지 못했어요. 아래 버튼으로 열어 주세요.', "Couldn't load the support page here. Please use the button below.", '応援ページをここで開けませんでした。下のボタンから開いてください。', '无法在此打开支持页面，请点击下方按钮打开。', '無法在此開啟支持頁面，請點選下方按鈕開啟。', 'No se pudo abrir la página de apoyo aquí. Usa el botón de abajo.', 'Impossible d’ouvrir la page de soutien ici. Utilisez le bouton ci-dessous.', 'Die Unterstützungsseite konnte hier nicht geöffnet werden. Bitte nutze die Schaltfläche unten.', 'Không mở được trang ủng hộ tại đây. Vui lòng dùng nút bên dưới.'],
   inapp: ['앱 안의 브라우저에서는 결제가 안 될 수 있어요. 기본 브라우저로 열어 주세요.', "Payments may not work in this app's browser. Please open it in your default browser.", 'アプリ内ブラウザでは決済できない場合があります。標準のブラウザで開いてください。', '应用内浏览器可能无法完成支付，请用默认浏览器打开。', 'App 內建瀏覽器可能無法完成付款，請用預設瀏覽器開啟。', 'Es posible que el pago no funcione en el navegador de esta app. Ábrelo en tu navegador predeterminado.', 'Le paiement peut échouer dans le navigateur de cette appli. Ouvrez-le dans votre navigateur par défaut.', 'Im App-Browser funktioniert die Zahlung eventuell nicht. Bitte öffne die Seite im Standardbrowser.', 'Thanh toán có thể không hoạt động trong trình duyệt của ứng dụng. Vui lòng mở bằng trình duyệt mặc định.'],
-  menu: ['화면의 ⋯ 메뉴에서 ‘브라우저로 열기’를 눌러 주세요.', 'Tap the ⋯ menu and choose ‘Open in browser’.', '画面の ⋯ メニューから「ブラウザで開く」を選んでください。', '请点击页面上的 ⋯ 菜单，选择“在浏览器中打开”。', '請點選畫面上的 ⋯ 選單，選擇「在瀏覽器中開啟」。', 'Toca el menú ⋯ y elige «Abrir en el navegador».', 'Touchez le menu ⋯ puis « Ouvrir dans le navigateur ».', 'Tippe auf das ⋯-Menü und wähle „Im Browser öffnen“.', 'Chạm vào menu ⋯ và chọn “Mở bằng trình duyệt”.'],
+  menu: ['화면의 ⋯ 메뉴에서 ‘브라우저로 열기’를 눌러 주세요.', 'Tap the ⋯ menu and choose ‘Open in browser’.', '画面の ⋯ メニューから「ブラウザで開く」を選んでください。', '请点击页面上的 ⋯ 菜单，选择“在浏览器中打开”。', '請點選畫面上的 ⋯ 選單，選擇「在瀏覽器中開啟」。', 'Toca el menú ⋯ y elige «Abrir en el navegador».', 'Touchez le menu ⋯ puis «\u00a0Ouvrir dans le navigateur\u00a0».', 'Tippe auf das ⋯-Menü und wähle „Im Browser öffnen“.', 'Chạm vào menu ⋯ và chọn “Mở bằng trình duyệt”.'],
   openBrowser: ['기본 브라우저로 열기 ↗', 'Open in browser ↗', 'ブラウザで開く ↗', '用浏览器打开 ↗', '用瀏覽器開啟 ↗', 'Abrir en el navegador ↗', 'Ouvrir dans le navigateur ↗', 'Im Browser öffnen ↗', 'Mở bằng trình duyệt ↗'],
   copy: ['주소 복사', 'Copy link', 'リンクをコピー', '复制链接', '複製連結', 'Copiar enlace', 'Copier le lien', 'Link kopieren', 'Sao chép liên kết'],
   copied: ['주소를 복사했어요', 'Link copied', 'リンクをコピーしました', '已复制链接', '已複製連結', 'Enlace copiado', 'Lien copié', 'Link kopiert', 'Đã sao chép liên kết'],
-  thanks1: ['그리운 우리 아이를 보러 오신 길에', 'On your way to visit the little one you miss,', '恋しいうちの子に会いに来てくださった道すがら、', '在来看望思念的孩子的路上，', '在來看望思念的孩子的路上，', 'Al venir a visitar a tu pequeño que tanto extrañas,', 'En venant rendre visite à votre compagnon tant regretté,', 'Danke, dass du auf dem Weg zu deinem vermissten Liebling', 'Trên đường đến thăm bé yêu mà bạn nhớ thương,'],
-  thanks2: ['다른 아이들까지 사랑해 주셔서 감사합니다.', 'thank you for loving other animals, too.', 'ほかの子たちまで愛してくださり、ありがとうございます。', '感谢您也关爱其他的孩子们。', '感謝您也關愛其他的孩子們。', 'gracias por querer también a otros animales.', 'merci d’aimer aussi les autres animaux.', 'auch an andere Tiere denkst.', 'cảm ơn bạn đã yêu thương cả những bé khác.'],
+  thanks1: ['그리운 우리 아이를 보러 오신 길에', 'On your way to visit the little one you miss,', '恋しいうちの子に会いに来てくださった道すがら、', '在来看望思念的毛孩子的路上，', '在來看望思念的毛孩子的路上，', 'Al venir a visitar a tu pequeño que tanto extrañas,', 'En venant rendre visite à votre compagnon qui vous manque tant,', 'Danke, dass du beim Besuch deines Lieblings, den du so vermisst,', 'Trên đường đến thăm bé yêu mà bạn nhớ thương,'],
+  thanks2: ['다른 아이들까지 사랑해 주셔서 감사합니다.', 'thank you for loving other animals, too.', 'ほかの子たちまで愛してくださり、ありがとうございます。', '感谢您也关爱其他毛孩子。', '感謝您也關愛其他毛孩子。', 'gracias por querer también a otros animales.', 'merci d’aimer aussi les autres animaux.', 'auch an andere Tiere denkst.', 'cảm ơn bạn đã yêu thương cả những bé khác.'],
 };
 const PAGE = 'https://buymeacoffee.com/petstarway';
 const WIDGET = 'https://www.buymeacoffee.com/widget/page/petstarway?description=' + encodeURIComponent('Support PetStarway') + '&color=' + encodeURIComponent('#FFDD00'); // 공식 위젯 스크립트와 같은 주소 · 속성
@@ -146,6 +147,8 @@ body:not(.scene-ready) #slCheerOpen,body.sl-photo-mode #slCheerOpen,#slCheerOpen
 @keyframes slCheerGlow{0%{opacity:0}20%{opacity:1}75%{opacity:1}100%{opacity:0}}
 @keyframes slCheerMsg{0%{opacity:0;transform:translate(-50%,8px)}12%{opacity:1;transform:translate(-50%,0)}82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
 @keyframes slCheerTwinkle{0%,100%{opacity:0}30%,70%{opacity:1}}
+/* keep-all 은 한국어 띄어쓰기용: 띄어쓰기가 없는 일본어 · 중국어는 줄을 못 바꿔 화면 밖으로 넘침 */
+:root:not(:lang(ko)) #slCheerSheet *,:root:not(:lang(ko)) .sl-cheer-fx *{word-break:normal}
 @media (prefers-reduced-motion:reduce){#slCheerSheet[open]{animation:none}.sl-cheer-fx i{animation-name:slCheerTwinkle}}
 `;
 document.head.append(css);
@@ -246,7 +249,8 @@ function mountFrame() {
   cur.frame = f; cur.frameSid = cur.sid;
   cur.loadT = setTimeout(() => { if (!pay.classList.contains('is-ready')) fail(false); }, 15000); // 늦게라도 뜨면 위젯을 다시 보여 줌
   // 오프라인 · 차단(광고 차단 · 회사망)이면 브라우저가 iframe 에 오류 화면을 띄우고도 load 를 알림 → 같은 주소에 가벼운 요청을 한 번 보내 닿는지 확인
-  fetch(WIDGET, { method: 'HEAD', mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: timeout(12000) }).catch(() => fail(true));
+  // 느린 망에서 12초를 넘긴 것(시간 초과)은 막힘으로 보지 않음 → 위젯이 늦게라도 뜨면 그대로 보여 줌
+  fetch(WIDGET, { method: 'HEAD', mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: timeout(12000) }).catch((e) => fail(!/^(TimeoutError|AbortError)$/.test(e?.name || '')));
   paintHelp();
 }
 function go() {
@@ -255,7 +259,7 @@ function go() {
   writeBack(rec);
   send('go');
   showPane('pay');
-  if (!cur.frame || cur.frameSid !== cur.sid) mountFrame(); else paintHelp();
+  if (!cur.frame || cur.frameSid !== cur.sid || pay.classList.contains('is-fail')) mountFrame(); else paintHelp(); // 지난번에 못 열었으면 다시 시도
   poll(rec);
 }
 function closeSheet() {
@@ -290,7 +294,7 @@ copyB.addEventListener('click', async () => {
 });
 
 // 아래로 끌어 닫기: 손잡이 · 별 · 제목 · 위젯 머리줄에서 (위젯 안은 결제 화면이 손가락을 받음)
-let drag = null;
+let drag = null, dragEnd = 0;
 sheet.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || sheet.classList.contains('is-closing') || !e.target.closest('.sc-grab, .sc-star, #slCheerTitle, .sc-head')) return;
   drag = { id: e.pointerId, y0: e.clientY, t0: performance.now(), dy: 0 };
@@ -306,12 +310,19 @@ function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
   const { dy, t0 } = drag;
   drag = null;
+  dragEnd = performance.now();
   sheet.classList.remove('is-dragging');
   sheet.style.transform = '';
   if (dy > Math.min(140, sheet.offsetHeight * 0.28) || (dy > 40 && dy / Math.max(1, performance.now() - t0) > 0.6)) closeSheet();
 }
 sheet.addEventListener('pointerup', endDrag);
 sheet.addEventListener('pointercancel', endDrag);
+// 바깥(어두운 배경) 누르기: 모달 dialog 는 배경 클릭도 자기 자신으로 받음 → 시트 상자 밖 좌표일 때만 닫음 (끌기 직후 클릭은 무시)
+sheet.addEventListener('click', (e) => {
+  if (e.target !== sheet || performance.now() - dragEnd < 400) return;
+  const r = sheet.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeSheet();
+});
 
 // ---------- 결제 확인 뒤 감사 연출 (황금빛 별 약 3초 + 감사 문구) ----------
 function celebrate() {
