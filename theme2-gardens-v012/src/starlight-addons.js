@@ -1828,20 +1828,26 @@ export function mountStarlightAddons({
       const hdr = document.querySelector('body > header');
       const legal = document.querySelector('.home-legal-jump');
       const myp = document.getElementById('myPageOpen');
-      for (const el of [hdr, legal, myp]) if (el && !seen.has(el)) { seen.add(el); hudRO?.observe(el); }
+      const cheer = document.getElementById('slCheerOpen'); // 응원하기 버튼 (cheer-support.js, 2026-12-27)
+      for (const el of [hdr, legal, myp, cheer]) if (el && !seen.has(el)) { seen.add(el); hudRO?.observe(el); }
       const w = window.innerWidth || document.documentElement.clientWidth;
       if (hdr) { const r = hdr.getBoundingClientRect(); if (r.height) setVar('--sl-hdr-bottom', Math.round(r.bottom) + 'px'); }
       let left = w;
-      for (const el of [legal, myp]) { if (!el) continue; const r = el.getBoundingClientRect(); if (r.width && r.right > w * 0.5) left = Math.min(left, r.left); }
+      let rowBottom = 0; // 오른쪽 버튼 줄(마이페이지 · 사업자 정보) 아래 끝 → 응원하기 버튼은 그 바로 아래
+      for (const el of [legal, myp]) { if (!el) continue; const r = el.getBoundingClientRect(); if (r.width && r.right > w * 0.5) { left = Math.min(left, r.left); rowBottom = Math.max(rowBottom, r.bottom); } }
+      if (rowBottom) setVar('--sl-cheer-top', Math.round(rowBottom + 8) + 'px');
       if (left < w) setVar('--sl-right-col', Math.max(0, Math.round(w - left)) + 'px');
       if (myp) { const r = myp.getBoundingClientRect(); if (r.width) setVar('--sl-mypage-w', Math.round(r.width) + 'px'); }
       const sb = statusBar.getBoundingClientRect();
       const lb = legal ? legal.getBoundingClientRect().bottom : 0;
-      setVar('--sl-hud-bottom', Math.round(Math.max(sb.height ? sb.bottom : 0, lb)) + 'px');
+      const cr = cheer && cheer.offsetWidth ? cheer.getBoundingClientRect() : null, cb = cr && cr.right > w * 0.5 ? cr.bottom : 0;
+      setVar('--sl-hud-bottom', Math.round(Math.max(sb.height ? sb.bottom : 0, lb, cb)) + 'px');
       // 별빛 기능 패널은 오른쪽 버튼 줄(사업자 정보) 아래에서 시작 → 패널을 화면 폭만큼 넓게 써도 안 겹침
       let above = 0;
       for (const el of statusBar.children) { if (el === dock) continue; const r = el.getBoundingClientRect(); if (r.height) above = Math.max(above, r.bottom); }
-      if (above) setVar('--sl-dock-mt', Math.max(2, Math.round(lb + 6 - above - 5)) + 'px');
+      // 펼친 별빛 기능 패널(넓음)은 응원하기 버튼 아래에서 시작, 접힌 줄은 버튼과 옆으로 겹칠 때만(아주 좁은 휴대폰) 내려감
+      const db = cb && (!dockCollapsed || dock.getBoundingClientRect().right > cr.left - 6) ? Math.max(lb, cb) : lb;
+      if (above) setVar('--sl-dock-mt', Math.max(2, Math.round(db + 6 - above - 5)) + 'px');
     };
     // requestAnimationFrame은 배경 탭에서 멈추므로 setTimeout
     const hudQueue = () => { if (!hudTimer) hudTimer = setTimeout(hudSync, 30); };

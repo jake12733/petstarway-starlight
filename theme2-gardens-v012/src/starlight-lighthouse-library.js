@@ -40,7 +40,7 @@ import { createShoreExperiences, SHORE_EXP_MAP, shoreExpBlocked } from './shore-
 (() => {
   if (typeof document === 'undefined' || document.getElementById('pswFocusUiCss')) return;
   const open = 'body:has(.psw-desk.on, #lhPicker.is-on, #t3MinePick, #guideDialog[open], #menuDialog[open], #mineDialog[open], #mapDialog[open], #pickerDialog[open], #registration[open], #registrationLogin[open], #accountDialog[open], dialog.workshop-dialog[open], dialog.atelier-panel[open], dialog.my-page[open])';
-  const hide = ["header","#pad","footer",".home-legal-jump",".home-legal-strip","#myPageOpen","#slZoomControl","#t5Zoom","#slStatusBar","#slLiveToast",".sl-live-toast","#slAudioPopover","#occupancyStatus","#where","#slTodayBanner","#slNichePillWrap","#slBillboardPillWrap","#lhRoomBar","#t3RoomBar","#t4FacBar","#t5FacBar","#t6FacBar",".lh-enter-pill","#connectionStatus","#t3MapCredit","#t5RoomBar","#t6RoomBar","#t7RoomBar","#t8RoomBar","#t8FacBar"];
+  const hide = ["header","#pad","footer",".home-legal-jump",".home-legal-strip","#myPageOpen","#slCheerOpen","#slZoomControl","#t5Zoom","#slStatusBar","#slLiveToast",".sl-live-toast","#slAudioPopover","#occupancyStatus","#where","#slTodayBanner","#slNichePillWrap","#slBillboardPillWrap","#lhRoomBar","#t3RoomBar","#t4FacBar","#t5FacBar","#t6FacBar",".lh-enter-pill","#connectionStatus","#t3MapCredit","#t5RoomBar","#t6RoomBar","#t7RoomBar","#t8RoomBar","#t8FacBar"];
   const st = document.createElement('style'); st.id = 'pswFocusUiCss';
   st.textContent = hide.map((h) => open + ' ' + (h === 'header' || h === 'footer' ? '> ' + h : h)).join(',\n') + '{visibility:hidden!important;pointer-events:none!important;opacity:0!important;transition:none!important}';
   // 2층 자리 카드(이 자리 등록하기)는 자리 선택 창(#lhPicker)이 열려 있을 때도 보여야 함 → 다른 창이 열렸을 때만 숨김 (2026-12-15 점검)
@@ -2364,6 +2364,49 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     };
     if (restoring) setTimeout(() => { restoring = false; }, 65000);
     setInterval(() => { try { syncThemeTitle(); } catch (e) {} if (restoring || evBusy) return; try { sessionStorage.setItem(TKEY, String(nowTheme())); } catch (e) {} }, 1000);
+    // 응원하기(후원) 복귀 (2026-12-27 대표 요청, cheer-support.js 가 부름): 결제 위젯을 열기 전 테마 · 위치 · 시선을 읽어 두고,
+    // 휴대폰이 페이지를 새로 불러오면 위의 '보던 테마로' 복원이 끝난 뒤 같은 자리 · 같은 방향으로. 방 · 층(성 안 · 전시관)은 들어가는 함수가 있을 때만
+    const poseMod = (n) => ({ 3: palace, 4: usa, 5: china, 6: japan, 7: sg, 8: ind })[n] || null;
+    window.__slPose = {
+      get() {
+        const n = nowTheme(), L = getLook(), o = { theme: n, yaw: L.yaw, pitch: L.pitch };
+        if (inSunsetHill()) return o;
+        if (n === 1) { o.t1 = window.petstarwayT1Tp?.pose?.() || null; return o; }
+        const m = poseMod(n), p = n === 2 ? player : m?.player;
+        if (p) o.p = { x: p.x, y: p.y, z: p.z };
+        if (n === 2) o.room = inside || null;
+        else if (m) { o.room = m.inside ?? m.room ?? null; o.keep = m.keepFloor ?? null; o.gal = m.galFloor ?? null; }
+        return o;
+      },
+      restore(o) {
+        return new Promise((done) => {
+          if (!o || !(o.theme >= 1 && o.theme <= 8)) { done(false); return; }
+          const n = o.theme, fin = (r = true) => done(r);
+          const ready = () => document.body.classList.contains('scene-ready') && !evBusy && !inSunsetHill() && nowTheme() === n && (n === 1 || (n === 2 ? modelReady : !!poseMod(n)?.active && poseMod(n).ready !== false));
+          const look = () => { if (Number.isFinite(o.yaw)) setLook(o.yaw, Number.isFinite(o.pitch) ? o.pitch : 0); };
+          const put = (pl) => { if (pl && o.p && [o.p.x, o.p.y, o.p.z].every(Number.isFinite)) { pl.x = o.p.x; pl.y = o.p.y; pl.z = o.p.z; } look(); };
+          setTimeout(() => done(false), 95000);
+          tpWait(ready, () => setTimeout(() => {
+            try {
+              if (n === 1) { fin(o.t1 ? !!window.petstarwayT1Tp?.setPose?.(o.t1) : false); return; }
+              if (n === 2) {
+                const at = () => { put(player); camInit = false; visitor?.restoreState?.({ heading: (o.yaw || 0) + Math.PI, phase: 0 }, player); fin(); };
+                if (o.room && inside !== o.room) { if (inside) exitBuilding(); enterBuilding(o.room); tpWait(() => inside === o.room, () => setTimeout(at, 300), 8000); setTimeout(() => { if (inside !== o.room) { look(); fin(false); } }, 8600); return; }
+                if (!o.room && inside) exitBuilding();
+                at(); return;
+              }
+              // 방 · 층은 먼저 들어가고, 정말 들어간 것을 확인한 뒤 자리를 놓음 (못 들어가면 자리는 테마 입구 그대로, 방향만)
+              const m = poseMod(n), roomNow = () => m.inside ?? m.room ?? null;
+              const step = (want, go, has) => { if (!want || has()) return false; go(); tpWait(has, () => setTimeout(() => { put(m.player); fin(); }, 400), 8000); setTimeout(() => { if (!has()) { look(); fin(false); } }, 8600); return true; };
+              if (step(o.room && m.enterRoom, () => m.enterRoom(o.room), () => roomNow() === o.room)) return;
+              if (step(o.keep != null && m.keepSet, () => m.keepSet(o.keep), () => m.keepFloor === o.keep)) return;
+              if (step(o.gal && m.galGo, () => m.galGo(o.gal), () => m.galFloor === o.gal)) return;
+              put(m.player); fin();
+            } catch (e) { console.warn('[cheer] restore', e); fin(false); }
+          }, 700), 90000);
+        });
+      },
+    };
   }
   const tpName = (label) => label.replace(/^\S+\s/, '');
   const TP_MOD = { t3: 'palace', u4: 'usa', c5: 'china', j6: 'japan', s7: 'sg', i8: 'in' };
