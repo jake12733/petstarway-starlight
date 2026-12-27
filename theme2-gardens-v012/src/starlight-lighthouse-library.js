@@ -15,7 +15,7 @@ import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261225mp1';
 // 테마3~8 코드는 그 층에 처음 갈 때 받음: 첫 화면에서 JS 약 2MB(35개 파일)를 덜 받게 (2026-12-26 경량화)
 const THEME_LOAD = {
-  palace: () => import('./starlight-theme3-palace.js?v=20261227bf1'),
+  palace: () => import('./starlight-theme3-palace.js?v=20261228bf1'),
   usa: () => import('./starlight-theme4-usa.js?v=20261227bf1'),
   china: () => import('./starlight-theme5-china.js?v=20261227bf1'),
   japan: () => import('./starlight-theme6-japan.js?v=20261227bf1'),
