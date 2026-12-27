@@ -65,9 +65,9 @@ function capture() { // 시트가 열리기 전 모습: 테마 · 위치 · 시�
 let apiP = null;
 function api() {
   if (apiP) return apiP;
-  const devQ = PROD ? '' : new URLSearchParams(location.search).get('cheerApi') || ''; // 로컬 점검용 가짜 서버 포트 (숫자만 받음 · 본섭 주소에서는 무시)
+  const devQ = PROD ? '' : new URLSearchParams(location.search).get('cheerApi') || ''; // 로컬 점검용 가짜 서버 포트 (숫자만 받음 · 본섭 주소에서는 무시 · 지금 열린 주소의 호스트로 접속)
   const devPort = /^\d{2,5}$/.test(devQ) ? Number(devQ) : 0;
-  if (devPort > 0 && devPort < 65536) return (apiP = Promise.resolve('http://127.0.0.1:' + devPort + '/api/cheer'));
+  if (devPort > 0 && devPort < 65536) return (apiP = Promise.resolve('http://' + location.hostname + ':' + devPort + '/api/cheer'));
   return (apiP = import('./account-auth.js').then(({ deployment: d }) => (d?.mode === 'cognito' && d.features?.cheer !== false && typeof d.apiBase === 'string' && d.apiBase ? d.apiBase.replace(/\/$/, '') + '/api/cheer' : null)).catch(() => null));
 }
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } };
