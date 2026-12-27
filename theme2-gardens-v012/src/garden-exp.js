@@ -35,6 +35,18 @@ export const GARDEN_EXP_SPOTS = {
   lotus: face(P(212, 34)), // 연못 가운데. 안쪽 정원 196° · 228° 사이 넓은 모래(반지름 3.3m 빈 곳, 2026-12-26 점검)
   lotusStand: face(P(212, 30.55)), // 연등 돌 탁자: 연못에서 가운데 벚나무 쪽 물가
 };
+// 공용 미니맵(theme-minimap.js) extras 용 (2026-12-27): 별 조각(A)은 날마다 숨는 자리가 바뀌어 뺌. ry = 앞면이 보는 방향(0 = +z), 이름 순서 ko en ja zh-CN zh-TW es fr de vi
+export const GARDEN_EXP_MAP = [
+  ['stream', '🎵', '소리 징검다리', 'Singing stepping stones', '音の飛び石', '音乐踏石', '音樂踏石', 'Piedras musicales', 'Pas japonais chantants', 'Klingende Trittsteine', 'Đá bước biết hát'],
+  ['tree', '🌱', '기억 나무', 'Memory tree', '思い出の木', '记忆之树', '記憶之樹', 'Árbol de los recuerdos', 'Arbre des souvenirs', 'Erinnerungsbaum', 'Cây ký ức'],
+  ['firefly', '✨', '반딧불 병', 'Firefly jar', 'ホタルの瓶', '萤火虫瓶', '螢火蟲瓶', 'Frasco de luciérnagas', 'Bocal de lucioles', 'Glühwürmchenglas', 'Lọ đom đóm'],
+  ['dandelion', '🌼', '민들레 홀씨', 'Dandelion seeds', 'たんぽぽの綿毛', '蒲公英种子', '蒲公英種子', 'Semillas de diente de león', 'Graines de pissenlit', 'Pusteblume', 'Hạt bồ công anh'],
+  ['plane', '✈️', '종이비행기', 'Paper planes', '紙飛行機', '纸飞机', '紙飛機', 'Aviones de papel', 'Avions en papier', 'Papierflieger', 'Máy bay giấy'],
+  ['bubble', '🫧', '비눗방울', 'Soap bubbles', 'シャボン玉', '肥皂泡', '肥皂泡', 'Pompas de jabón', 'Bulles de savon', 'Seifenblasen', 'Bong bóng xà phòng'],
+  ['fountain', '⛲', '정각 빛 분수', 'Hourly light fountain', '正時の光の噴水', '整点光之喷泉', '整點光之噴泉', 'Fuente de luz de cada hora', 'Fontaine lumineuse de chaque heure', 'Lichtbrunnen zur vollen Stunde', 'Đài phun nước ánh sáng mỗi giờ'],
+  ['lotusStand', '🏮', '연등 띄우기', 'Floating lanterns', '灯籠を浮かべる', '放莲灯', '放蓮燈', 'Farolillos flotantes', 'Lanternes flottantes', 'Schwimmende Laternen', 'Thả đèn lồng'],
+  ['meteor', '🌠', '저녁 유성우', 'Evening meteor shower', '夕べの流星群', '傍晚流星雨', '傍晚流星雨', 'Lluvia de estrellas al anochecer', "Pluie d'étoiles filantes du soir", 'Abendlicher Sternschnuppenregen', 'Mưa sao băng buổi tối'],
+].map(([id, icon, ...label]) => ({ id, icon, label, ...GARDEN_EXP_SPOTS[id] }));
 // 별 조각이 숨을 수 있는 곳: 바깥 정원 10곳 안 · 안쪽 정원 10곳 안 · 정원 사이 틈 7곳 (모두 막힘 검사 통과)
 const SHARD_POOL = [
   ...Array.from({ length: 10 }, (_, k) => P(40 + k * 31.111, 50)),
