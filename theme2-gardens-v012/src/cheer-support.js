@@ -105,7 +105,8 @@ css.textContent = `
 #slCheerOpen:hover{filter:brightness(1.12)}
 #slCheerOpen:focus-visible{outline:2px solid #f6d58e;outline-offset:2px}
 body:not(.scene-ready) #slCheerOpen,body.sl-photo-mode #slCheerOpen,#slCheerOpen.is-off{opacity:0!important;pointer-events:none!important}
-#slCheerSheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,460px);max-width:100%;max-height:94vh;max-height:94svh;box-sizing:border-box;padding:0;border:1px solid rgba(255,226,170,.28);border-bottom:0;border-radius:22px 22px 0 0;background:linear-gradient(180deg,rgba(30,38,70,.97),rgba(15,20,42,.985));color:#f7efe2;box-shadow:0 -14px 44px rgba(0,0,0,.42);overflow:hidden auto;overscroll-behavior:contain;font-family:var(--font-sans,'Pretendard',sans-serif);transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+#slCheerSheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,460px);max-width:100%;max-height:94vh;max-height:94svh;box-sizing:border-box;padding:0;border:1px solid rgba(255,255,255,.1);border-bottom:0;border-radius:20px 20px 0 0;background:#161d36;color:#f4efe6;box-shadow:0 -10px 36px rgba(0,0,0,.38);overflow:hidden auto;overscroll-behavior:contain;font-family:var(--font-sans,'Pretendard',sans-serif);transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+#slCheerSheet *{font-family:inherit;letter-spacing:-.01em} /* 본문과 같은 글꼴 하나로 (제목은 사이트 공통 'dialog h2 명조체 !important' 를 아래에서 덮음) */
 #slCheerSheet[open]{display:flex;flex-direction:column;animation:slCheerUp .32s cubic-bezier(.2,.8,.2,1)}
 #slCheerSheet::backdrop{background:rgba(6,10,24,.38);animation:slCheerDim .3s ease}
 #slCheerSheet.is-closing{transform:translateY(102%)}
@@ -114,20 +115,19 @@ body:not(.scene-ready) #slCheerOpen,body.sl-photo-mode #slCheerOpen,#slCheerOpen
 @keyframes slCheerDim{from{opacity:0}to{opacity:1}}
 #slCheerSheet .sc-grab{flex:none;display:flex;justify-content:center;padding:9px 0 4px;touch-action:none;cursor:grab}
 #slCheerSheet .sc-grab span{width:42px;height:4px;border-radius:4px;background:rgba(255,240,220,.38)}
-#slCheerSheet .sc-x{position:absolute;top:10px;right:10px;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#f2e6d2;font:400 22px/1 sans-serif;cursor:pointer}
-#slCheerSheet .sc-info{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:4px 24px calc(18px + env(safe-area-inset-bottom,0px));min-height:calc(40vh - 17px);min-height:calc(40svh - 17px);box-sizing:border-box}
-#slCheerSheet .sc-star{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,rgba(255,226,150,.32),rgba(255,205,110,.08) 70%);border:1px solid rgba(255,214,140,.5);touch-action:none}
-#slCheerSheet .sc-star svg{width:24px;height:24px}
-#slCheerSheet h2{margin:0;font-size:18px;font-weight:700;line-height:1.35;color:#ffe3a8;touch-action:none}
-#slCheerSheet .sc-lead{margin:0;font-size:15px;line-height:1.6;font-weight:600;color:#fff7ea;word-break:keep-all}
-#slCheerSheet .sc-rule{width:64px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,214,140,.7),transparent)}
-#slCheerSheet .sc-body{margin:0;max-width:34em;font-size:13px;line-height:1.6;color:rgba(246,236,220,.84);word-break:keep-all}
-#slCheerSheet .sc-go{margin-top:4px;width:100%;max-width:340px;min-height:48px;border:0;border-radius:14px;background:linear-gradient(180deg,#f9dc9c,#ecbb63);color:#3b2810;font:800 16px/1.2 var(--font-sans,'Pretendard',sans-serif);cursor:pointer;box-shadow:0 6px 18px rgba(236,187,99,.28)}
+#slCheerSheet .sc-x{position:absolute;top:10px;right:10px;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:transparent;color:rgba(244,239,230,.6);font-size:24px;font-weight:300;line-height:1;cursor:pointer}
+#slCheerSheet .sc-info{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:12px 24px calc(20px + env(safe-area-inset-bottom,0px));min-height:calc(40vh - 17px);min-height:calc(40svh - 17px);box-sizing:border-box}
+#slCheerSheet h2{margin:0;font-family:inherit!important;font-size:18px;font-weight:700;line-height:1.4;color:#ffe2a6;touch-action:none}
+#slCheerSheet .sc-lead{margin:0;font-size:15px;line-height:1.6;font-weight:500;color:#fffaf2;word-break:keep-all}
+#slCheerSheet .sc-body{margin:0;max-width:34em;font-size:13px;font-weight:400;line-height:1.65;color:rgba(244,239,230,.7);word-break:keep-all}
+#slCheerSheet .sc-go{margin-top:8px;width:100%;max-width:320px;min-height:48px;border:0;border-radius:12px;background:#f2cd7c;color:#2b200f;font-size:15px;font-weight:700;line-height:1.2;cursor:pointer}
+#slCheerSheet .sc-go:hover{background:#f6d792}
 #slCheerSheet .sc-go:focus-visible,#slCheerSheet .sc-x:focus-visible,#slCheerSheet .sc-help a:focus-visible,#slCheerSheet .sc-help button:focus-visible{outline:2px solid #fff0c4;outline-offset:2px}
-#slCheerSheet .sc-note{margin:0;font-size:11.5px;line-height:1.5;color:rgba(240,228,210,.64);word-break:keep-all}
+#slCheerSheet .sc-note{margin:0;font-size:11.5px;font-weight:400;line-height:1.5;color:rgba(244,239,230,.5);word-break:keep-all}
 #slCheerSheet .sc-pay{display:flex;flex-direction:column;gap:8px;padding:0 12px calc(12px + env(safe-area-inset-bottom,0px))}
+#slCheerSheet .sc-info:focus{outline:none}
 #slCheerSheet .sc-info[hidden],#slCheerSheet .sc-pay[hidden],#slCheerSheet [hidden]{display:none}
-#slCheerSheet .sc-head{display:flex;align-items:center;gap:8px;min-height:30px;padding:0 44px 0 6px;font-size:14px;font-weight:700;color:#ffe3a8;touch-action:none}
+#slCheerSheet .sc-head{display:flex;align-items:center;gap:8px;min-height:30px;padding:0 44px 0 6px;font-size:14px;font-weight:600;color:#ffe2a6;touch-action:none}
 #slCheerSheet .sc-frame{position:relative;height:min(70vh,640px);height:min(70svh,640px);border-radius:14px;overflow:hidden;background:#fff}
 #slCheerSheet .sc-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #slCheerSheet .sc-load{position:absolute;inset:0;display:grid;place-items:center;color:#5a5f6e;font-size:13px;background:#fff}
@@ -136,7 +136,7 @@ body:not(.scene-ready) #slCheerOpen,body.sl-photo-mode #slCheerOpen,#slCheerOpen
 #slCheerSheet .sc-help p{margin:0;flex-basis:100%}
 #slCheerSheet .sc-pay.is-fail .sc-help{padding:18px 8px 6px}
 #slCheerSheet .sc-pay.is-fail .sc-msg{font-size:14px;color:#fff1d6}
-#slCheerSheet .sc-help a,#slCheerSheet .sc-help button{display:inline-flex;align-items:center;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,214,140,.45);background:rgba(255,255,255,.06);color:#ffe3a8;font:600 12.5px var(--font-sans,'Pretendard',sans-serif);text-decoration:none;cursor:pointer}
+#slCheerSheet .sc-help a,#slCheerSheet .sc-help button{display:inline-flex;align-items:center;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,214,140,.45);background:rgba(255,255,255,.06);color:#ffe2a6;font-size:12.5px;font-weight:600;text-decoration:none;cursor:pointer}
 .sl-cheer-fx{position:fixed;inset:0;z-index:70;pointer-events:none;overflow:hidden}
 .sl-cheer-fx .sc-glow{position:absolute;left:50%;top:54%;width:min(72vw,340px);height:min(72vw,340px);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,214,120,.34),rgba(255,190,90,.12) 45%,transparent 70%);animation:slCheerGlow 3.2s ease forwards}
 .sl-cheer-fx i{position:absolute;left:calc(50% + var(--x));top:15%;width:var(--s);height:var(--s);background:radial-gradient(circle at 50% 45%,#fff6cf,#ffd36e 55%,#f0a83a);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);filter:drop-shadow(0 0 6px rgba(255,210,110,.95));opacity:0;animation:slCheerFall var(--d) cubic-bezier(.3,.6,.4,1) var(--t) forwards}
@@ -163,11 +163,9 @@ sheet.id = 'slCheerSheet';
 sheet.setAttribute('aria-labelledby', 'slCheerTitle');
 sheet.innerHTML = `<div class="sc-grab" aria-hidden="true"><span></span></div>
 <button class="sc-x" type="button">×</button>
-<section class="sc-info">
-  <div class="sc-star">${STAR}</div>
+<section class="sc-info" tabindex="-1" autofocus>
   <h2 id="slCheerTitle" data-k="title"></h2>
   <p class="sc-lead"><span data-k="lead1"></span><br><span data-k="lead2"></span></p>
-  <div class="sc-rule" aria-hidden="true"></div>
   <p class="sc-body" data-k="body"></p>
   <button class="sc-go" type="button" data-k="go"></button>
   <p class="sc-note" data-k="note"></p>
@@ -293,10 +291,10 @@ copyB.addEventListener('click', async () => {
   setTimeout(paintHelp, 2400);
 });
 
-// 아래로 끌어 닫기: 손잡이 · 별 · 제목 · 위젯 머리줄에서 (위젯 안은 결제 화면이 손가락을 받음)
+// 아래로 끌어 닫기: 손잡이 · 제목 · 위젯 머리줄에서 (위젯 안은 결제 화면이 손가락을 받음)
 let drag = null, dragEnd = 0;
 sheet.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 || sheet.classList.contains('is-closing') || !e.target.closest('.sc-grab, .sc-star, #slCheerTitle, .sc-head')) return;
+  if (e.button !== 0 || sheet.classList.contains('is-closing') || !e.target.closest('.sc-grab, #slCheerTitle, .sc-head')) return;
   drag = { id: e.pointerId, y0: e.clientY, t0: performance.now(), dy: 0 };
   try { sheet.setPointerCapture(e.pointerId); } catch (err) { /* 그대로 */ }
   sheet.classList.add('is-dragging');
