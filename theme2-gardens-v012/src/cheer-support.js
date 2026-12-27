@@ -147,8 +147,8 @@ body:not(.scene-ready) #slCheerOpen,body.sl-photo-mode #slCheerOpen,#slCheerOpen
 @keyframes slCheerGlow{0%{opacity:0}20%{opacity:1}75%{opacity:1}100%{opacity:0}}
 @keyframes slCheerMsg{0%{opacity:0;transform:translate(-50%,8px)}12%{opacity:1;transform:translate(-50%,0)}82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
 @keyframes slCheerTwinkle{0%,100%{opacity:0}30%,70%{opacity:1}}
-/* keep-all 은 한국어 띄어쓰기용: 띄어쓰기가 없는 일본어 · 중국어는 줄을 못 바꿔 화면 밖으로 넘침 */
-:root:not(:lang(ko)) #slCheerSheet *,:root:not(:lang(ko)) .sl-cheer-fx *{word-break:normal}
+/* keep-all 은 한국어 띄어쓰기용: 띄어쓰기가 없는 일본어 · 중국어는 줄을 못 바꿔 화면 밖으로 넘침. auto-phrase 는 일본어를 구절 단위로 끊음(크롬, 안 되는 브라우저는 normal) */
+:root:not(:lang(ko)) #slCheerSheet *,:root:not(:lang(ko)) .sl-cheer-fx *{word-break:normal;word-break:auto-phrase}
 @media (prefers-reduced-motion:reduce){#slCheerSheet[open]{animation:none}.sl-cheer-fx i{animation-name:slCheerTwinkle}}
 `;
 document.head.append(css);
