@@ -1383,6 +1383,8 @@ export function mountStarlightAddons({
     // 최대 12개 유지 (초과 시 가장 오래된 3D 오브젝트 정리)
     while (state.placedTributes.length > 12) {
       const oldest = state.placedTributes.pop();
+      state.todayCandles = Math.max(0, state.todayCandles - 1);
+      if (oldest.kind === 'candle') state.myCandles = Math.max(0, state.myCandles - 1);
       const idx = activeTributes.findIndex((t) => t.id === oldest.id);
       if (idx >= 0) {
         fxGroup.remove(activeTributes[idx].group);
@@ -2251,7 +2253,8 @@ export function mountStarlightAddons({
 
   // 하루 2회 '함께 기도하기' 제한 (SQLite DB 연동 + 오프라인 일별 로컬 폴백)
   const MAX_DAILY_PRAYERS = 2;
-  let prayerGuestId = localStorage.getItem('petstarway.prayerGuestId');
+  let prayerGuestId = null;
+  try { prayerGuestId = localStorage.getItem('petstarway.prayerGuestId'); } catch {}
   if (!prayerGuestId) {
     prayerGuestId = `g-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     try { localStorage.setItem('petstarway.prayerGuestId', prayerGuestId); } catch {}

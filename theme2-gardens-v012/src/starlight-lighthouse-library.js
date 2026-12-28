@@ -15,7 +15,7 @@ import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261225mp1';
 // 테마3~8 코드는 그 층에 처음 갈 때 받음: 첫 화면에서 JS 약 2MB(35개 파일)를 덜 받게 (2026-12-26 경량화)
 const THEME_LOAD = {
-  palace: () => import('./starlight-theme3-palace.js?v=20261227bf1'),
+  palace: () => import('./starlight-theme3-palace.js?v=20261228bf3'),
   usa: () => import('./starlight-theme4-usa.js?v=20261227bf1'),
   china: () => import('./starlight-theme5-china.js?v=20261227bf1'),
   japan: () => import('./starlight-theme6-japan.js?v=20261227bf1'),
@@ -474,7 +474,7 @@ export function createLighthouseLibrary({ T, renderer, canvas: cv, notify = () =
   let built = false;
   let active = false;
   let towerLights = [], isleTowers = [], islePets = [], pawSky = null; // 등대섬: 본섬 등대 안 불빛(지금 보는 섬으로 옮김) · 섬 등대 9개
-  let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, seaU = null, bedKitT2 = null, seaMat = null, modelReady = false, sunShadow = null;
+  let scene, camera, frames, selectMesh, beamPivot, lanternMat, sunHalo, seaMap, seaU = null, bedKitT2 = null, seaMat = null, modelReady = false, modelFailed = false, sunShadow = null;
   let prevShadow = null, shadowFrame = 0;
   let ferris = null; // 대관람차 (천천히 회전, 곤돌라는 늘 똑바로)
   let modelRoot = null, sunParts = []; // 클릭 가림 검사용 모델 / Blender로 만든 노을 해
@@ -1351,7 +1351,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     }, (xhr) => { if (xhr && xhr.total) loaderSet(0.05 + 0.8 * (xhr.loaded / xhr.total), `등대와 바다를 불러오고 있어요… ${Math.round(100 * xhr.loaded / xhr.total)}%`); }, (err) => {
       console.warn('[theme2] model load failed', err);
       notify('2층 모델을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.');
-      loaderSet(1, '불러오지 못했어요. 새로고침 후 다시 시도해 주세요.'); setTimeout(loaderHide, 3500);
+      modelFailed = true; loaderSet(1, '불러오지 못했어요. 새로고침 후 다시 시도해 주세요.'); setTimeout(loaderHide, 3500);
     });
 
     // 1층과 같은 3D 이름표 (내 닉네임 · 이웃 보호자)
@@ -1848,7 +1848,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
   function openPalaceDesk(seat, area) {
     const go = () => (seat && palaceDesk.openSeat ? palaceDesk.openSeat(seat) : palaceDesk.open(area));
     if (palaceDesk) return go();
-    import('./theme3-desk.js?v=20261225ip1').then((m) => { palaceDesk = palaceDesk || m.createPalaceDesk({ palace: getPalace(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme3] desk', e); guide(); });
+    import('./theme3-desk.js?v=20261225ip1').then((m) => { if (!palaceDesk && !palaceOn) return; palaceDesk = palaceDesk || m.createPalaceDesk({ palace: getPalace(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme3] desk', e); guide(); });
   }
   if (/[?&]debug=1/.test(location.search)) window.__lhPalace =() => ({ palace, desk: openPalaceDesk, shop: () => openWorkshop() });
   // ---------- (2026-12-12 대표 제안 3-2) 테마3 '아이 보러 가기' · 공유 링크 · 로그인 후 이어서 결제 ----------
@@ -1967,7 +1967,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     const go = () => (seat && chinaDesk.openSeat ? chinaDesk.openSeat(seat) : chinaDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (chinaDesk) return go();
-    import('./theme5-desk.js?v=20261225ip1').then((m) => { chinaDesk = chinaDesk || m.createChinaDesk({ china: getChina(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme5] desk', e); guide(); });
+    import('./theme5-desk.js?v=20261225ip1').then((m) => { if (!chinaDesk && !chinaOn) return; chinaDesk = chinaDesk || m.createChinaDesk({ china: getChina(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme5] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마5 안내데스크 · 추억 공방 열기)
   if (/[?&]debug=1/.test(location.search)) window.__lhChina =() => ({ china, desk: openChinaDesk, shop: () => openWorkshop() });
@@ -1987,7 +1987,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     const go = () => (seat && japanDesk.openSeat ? japanDesk.openSeat(seat) : japanDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (japanDesk) return go();
-    import('./theme6-desk.js?v=20261225ip1').then((m) => { japanDesk = japanDesk || m.createJapanDesk({ japan: getJapan(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme6] desk', e); guide(); });
+    import('./theme6-desk.js?v=20261225ip1').then((m) => { if (!japanDesk && !japanOn) return; japanDesk = japanDesk || m.createJapanDesk({ japan: getJapan(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme6] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마6 안내데스크 · 추억 공방 열기)
   if (/[?&]debug=1/.test(location.search)) window.__lhJapan =() => ({ japan, desk: openJapanDesk, shop: () => openWorkshop() });
@@ -2007,7 +2007,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     const go = () => (seat && sgDesk.openSeat ? sgDesk.openSeat(seat) : sgDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (sgDesk) return go();
-    import('./theme7-desk.js?v=20261225ip1').then((m) => { sgDesk = sgDesk || m.createSingaporeDesk({ garden: getSg(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme7] desk', e); guide(); });
+    import('./theme7-desk.js?v=20261225ip1').then((m) => { if (!sgDesk && !sgOn) return; sgDesk = sgDesk || m.createSingaporeDesk({ garden: getSg(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme7] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마7 안내데스크 · 추억 공방 열기) · 본섭 배포 전 제거
   if (/[?&]debug=1/.test(location.search)) window.__lhSingapore =() => ({ sg, desk: openSgDesk, shop: () => openWorkshop() });
@@ -2027,7 +2027,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     const go = () => (seat && inDesk.openSeat ? inDesk.openSeat(seat) : inDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (inDesk) return go();
-    import('./theme8-desk.js?v=20261225ip1').then((m) => { inDesk = inDesk || m.createIndiaDesk({ garden: getIn(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme8] desk', e); guide(); });
+    import('./theme8-desk.js?v=20261225ip1').then((m) => { if (!inDesk && !inOn) return; inDesk = inDesk || m.createIndiaDesk({ garden: getIn(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme8] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마8 안내데스크 · 추억 공방 열기) · 본섭 배포 전 제거
   if (/[?&]debug=1/.test(location.search)) window.__lhIndia =() => ({ ind, desk: openInDesk, shop: () => openWorkshop() });
@@ -2785,7 +2785,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     }
     if (!on) { closePicker2(); closeCheckout(); if (ride) endRide(); if (sitting) standUp(); loaderHide(); try { actPill.classList.remove('is-on'); } catch (e) { /* 아직 안 만들어짐 */ } } // 테마를 떠나면 '관람차 타기' 같은 말풍선도 숨김
     if (on && !built) build();
-    if (on && !active && !modelReady) loaderShow(); // 첫 입장: 그래픽 준비될 때까지 로딩 화면
+    if (on && !active && !modelReady && !modelFailed) loaderShow(); // 첫 입장: 그래픽 준비될 때까지 로딩 화면
     if (on && !active) {
       saved1F = getLook(); pawSky?.replay();
       Object.assign(player, SPAWN);
@@ -3055,6 +3055,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     if (!active || inside || ride) return;
     if (sitting) standUp();
     loadInteriors(() => {
+      if (!active || inside || ride) return;
       const r = ROOMS[id];
       inside = id;
       player.x = r.spawn.x; player.z = r.spawn.z; player.y = ROOM_Y;
