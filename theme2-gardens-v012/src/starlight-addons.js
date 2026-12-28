@@ -767,7 +767,7 @@ export function mountStarlightAddons({
   renderZoomLabel();
   zoomControl.querySelector('#slZoomInBtn').addEventListener('click', () => renderZoomLabel(nudgeZoom(0.2)));
   zoomControl.querySelector('#slZoomOutBtn').addEventListener('click', () => renderZoomLabel(nudgeZoom(-0.2)));
-  zoomValBtn.addEventListener('click', () => renderZoomLabel(setZoom(1.0)));
+  zoomValBtn.addEventListener('click', () => renderZoomLabel(setZoom()));
   window.addEventListener('petstarway-zoom-change', (e) => renderZoomLabel(e.detail?.zoom ?? getZoom()));
   window.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -775,7 +775,7 @@ export function mountStarlightAddons({
     if (document.querySelector('dialog[open]')) return;
     if (e.code === 'Equal' || e.code === 'NumpadAdd') renderZoomLabel(nudgeZoom(0.18));
     else if (e.code === 'Minus' || e.code === 'NumpadSubtract') renderZoomLabel(nudgeZoom(-0.18));
-    else if (e.code === 'Digit0') renderZoomLabel(setZoom(1.0));
+    else if (e.code === 'Digit0') renderZoomLabel(setZoom());
   });
 
   // 한지 풍등 내부 그라데이션 텍스처 생성 (색상당 1회만 생성해 공유)
