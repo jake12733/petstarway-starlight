@@ -8,7 +8,7 @@ import {readLaunchAccess,launchPeriodText} from './launch-access.js';
 import {mountSurfaceProbe} from './surface-probe.js';
 import {seatArrivalMessage,seatBlockedMessage} from './owned-toy-controls.js';
 import {mountMyPage} from './my-page.js?v=20261225fr1';
-import {mountStarlightAddons} from './starlight-addons.js?v=20261228bf3';
+import {mountStarlightAddons} from './starlight-addons.js?v=20261228ui1';
 import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20261228bf3';
 import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.js?v=20261215bh1506';
 import {PORTAL_POS} from './starlight-heaven-portal.js?v=20261222sec1';
@@ -57,8 +57,10 @@ let groundCache=null;function groundAt(x,z){if(Math.hypot(x,z+240)<29)return 0;i
 const signColliders=layout.gardens.map(g=>toWorld(g,signLocal(c).x,signLocal(c).z));
 const portalPillars=[{x:PORTAL_POS.x-1.18,z:PORTAL_POS.z},{x:PORTAL_POS.x+1.18,z:PORTAL_POS.z}];
 let blocked0=makeCollision(layout,legacySource,forest,lanterns);function blocked(x,z){for(const b of GARDEN_EXP_BLOCK)if(Math.hypot(x-b.x,z-b.z)<b.r+c.avatar.radius)return true;if(blocked0(x,z)||facilityBlock(c,shop,desk,x,z)||t1x.blocked(x,z))return true;for(const p of signColliders)if(Math.hypot(x-p.x,z-p.z)<.52+c.avatar.radius)return true;for(const pp of portalPillars)if(Math.hypot(x-pp.x,z-pp.z)<.36+c.avatar.radius)return true;return false;}
-let yaw=0,pitch=0,viewName='entry',baseFov=c.camera.fov,targetZoom=1,currentZoom=1,selected=null,saved=null,animation=null,route=null,keys=new Set(),joystick=null,worldLook=null,returnError=null,last=performance.now(),fps=60,samples=[],cpuSamples=[],resource=null,timing=null,frame=0,activeGarden=1,completedCircuits=0,pickReport='not clicked';const raycaster=new T.Raycaster(),pointerPos=new T.Vector2(),vec=new T.Vector3();
-function setZoom(next){targetZoom=Math.max(.65,Math.min(2.2,Number(next)||1));window.dispatchEvent(new CustomEvent('petstarway-zoom-change',{detail:{zoom:targetZoom}}));return targetZoom;}
+// 휴대폰은 처음 화면을 조금 넓게(0.8배) · 대표 2026-12-28 '모바일은 기본값이 너무 확대되지 않게'. 1:1 버튼 · 0 키도 이 값으로 되돌림
+const DEFAULT_ZOOM=matchMedia('(max-width:600px),(max-height:500px) and (pointer:coarse)').matches?.8:1;
+let yaw=0,pitch=0,viewName='entry',baseFov=c.camera.fov,targetZoom=DEFAULT_ZOOM,currentZoom=DEFAULT_ZOOM,selected=null,saved=null,animation=null,route=null,keys=new Set(),joystick=null,worldLook=null,returnError=null,last=performance.now(),fps=60,samples=[],cpuSamples=[],resource=null,timing=null,frame=0,activeGarden=1,completedCircuits=0,pickReport='not clicked';const raycaster=new T.Raycaster(),pointerPos=new T.Vector2(),vec=new T.Vector3();
+function setZoom(next){targetZoom=Math.max(.65,Math.min(2.2,Number(next)||DEFAULT_ZOOM));window.dispatchEvent(new CustomEvent('petstarway-zoom-change',{detail:{zoom:targetZoom}}));return targetZoom;}
 function nudgeZoom(delta){return setZoom(targetZoom+delta);}
 canvas.addEventListener('wheel',e=>{if(movementBlocked()||nicheDetail?.active||workshopStudio?.active||window.scrollY>=40)return;e.preventDefault();nudgeZoom(e.deltaY<0?.12:-.12);},{passive:false});
 let pinchDist=null;canvas.addEventListener('touchstart',e=>{if(e.touches.length===2&&!movementBlocked()&&!nicheDetail?.active){pinchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);}},{passive:true});
