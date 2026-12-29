@@ -9,7 +9,7 @@ export async function dobjImage(blob){const bm=await createImageBitmap(blob),k=M
 export async function makeDobjToy(images,onStage=()=>{}){
  const c=dobjCfg();if(!c)throw Error('이 기기에 도미니온 오브젝트 연결이 없어요.');
  const rp=async(p,body)=>{const r=await fetch(API+c.endpoint+p,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});if(!r.ok)throw Error('3D 서버 응답 '+r.status+(r.status===401?' (도미니온 오브젝트 키 확인)':''));return r.json();};
- const {id}=await rp('/run',{input:{mode:'model',image:images[0],views:images.slice(1),quality:'fast',pack:'meshopt'}}),t0=Date.now(),parts=[];let info=null,miss=0;
+ const {id}=await rp('/run',{input:{mode:'model',image:images[0],views:images.slice(1),quality:'fast',faces:50000,pack:'meshopt'}}),t0=Date.now(),parts=[];let info=null,miss=0;
  for(;;){
   if(Date.now()-t0>15*60e3){rp('/cancel/'+id,{}).catch(()=>{});throw Error('3D 제작이 15분을 넘겨 멈췄어요.');}
   let s;try{s=await rp('/stream/'+id);miss=0;}catch(e){if(++miss>5)throw e;await 쉬기(1500*miss);continue;}   // 망이 잠깐 끊겨도 몇 번 다시 물음
@@ -21,6 +21,8 @@ export async function makeDobjToy(images,onStage=()=>{}){
  if(!info||parts.filter(Boolean).length!==info.parts)throw Error('3D 모델을 다 받지 못했어요. 다시 시도해 주세요.');
  return new Blob([Uint8Array.from(atob(parts.join('')),ch=>ch.charCodeAt(0))],{type:'model/gltf-binary'});
 }
+// 사진을 고르는 순간 3D 서버를 미리 깨움(처음 켜지는 30초~1분을 사진 고르는 동안 보냄). 2분에 한 번만
+let warmAt=0;export function dobjWarm(){const c=dobjCfg();if(!c||Date.now()-warmAt<120e3)return;warmAt=Date.now();fetch(API+c.endpoint+'/run',{method:'POST',headers:{Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:JSON.stringify({input:{mode:'warm'}})}).catch(()=>{});}
 const open=()=>new Promise((ok,no)=>{const r=indexedDB.open('petstarway-dobj-toys',1);r.onupgradeneeded=()=>r.result.createObjectStore('toys',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
 // op: 'all' | 'get'(id) | 'put'(기록)
 export async function dobjToys(op='all',arg){const d=await open();return new Promise((ok,no)=>{const st=d.transaction('toys',op==='put'?'readwrite':'readonly').objectStore('toys'),q=op==='put'?st.put(arg):op==='get'?st.get(arg):st.getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
