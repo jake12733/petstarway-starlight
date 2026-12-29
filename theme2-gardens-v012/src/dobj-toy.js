@@ -1,0 +1,26 @@
+// 2026-12-29 대표: 장난감 만들기를 도미니온 오브젝트(우리 RunPod 3D 서버)로 바로 (미리보기 전용, 본섭은 서버가 만듦)
+// 연결 정보는 이 기기의 도미니온 오브젝트 앱이 저장한 것만 읽음(localStorage dobj.cfg, 같은 jake12733.github.io). 키는 파일에 넣지 않음
+// 만든 장난감은 이 브라우저 IndexedDB 에만 둠
+const API='https://api.runpod.ai/v2/',쉬기=ms=>new Promise(r=>setTimeout(r,ms));
+export const dobjCfg=()=>{try{const c=JSON.parse(localStorage.getItem('dobj.cfg')||'{}');return c.endpoint&&c.key?c:null;}catch{return null;}};
+// 사진(Blob) → 1024px JPEG base64 (오브젝트 앱과 같게)
+export async function dobjImage(blob){const bm=await createImageBitmap(blob),k=Math.min(1,1024/Math.max(bm.width,bm.height)),c=Object.assign(document.createElement('canvas'),{width:Math.round(bm.width*k),height:Math.round(bm.height*k)});c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.92).split(',')[1];}
+// images[0] 앞 사진, 나머지는 같은 장난감의 옆·뒤. 돌려줌: GLB Blob
+export async function makeDobjToy(images,onStage=()=>{}){
+ const c=dobjCfg();if(!c)throw Error('이 기기에 도미니온 오브젝트 연결이 없어요.');
+ const rp=async(p,body)=>{const r=await fetch(API+c.endpoint+p,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});if(!r.ok)throw Error('3D 서버 응답 '+r.status+(r.status===401?' (도미니온 오브젝트 키 확인)':''));return r.json();};
+ const {id}=await rp('/run',{input:{mode:'model',image:images[0],views:images.slice(1),quality:'fast',pack:'meshopt'}}),t0=Date.now(),parts=[];let info=null,miss=0;
+ for(;;){
+  if(Date.now()-t0>15*60e3){rp('/cancel/'+id,{}).catch(()=>{});throw Error('3D 제작이 15분을 넘겨 멈췄어요.');}
+  let s;try{s=await rp('/stream/'+id);miss=0;}catch(e){if(++miss>5)throw e;await 쉬기(1500*miss);continue;}   // 망이 잠깐 끊겨도 몇 번 다시 물음
+  if(s.status==='IN_QUEUE')onStage(Date.now()-t0>8000?'3D 서버 깨우는 중 (처음 30초~1분)':'차례 기다리는 중');
+  for(const it of s.stream||[]){const o=it.output;if(o?.type==='error')throw Error(o.message);if(o?.type==='stage')onStage(o.name+(o.p!=null?' '+Math.round(o.p*100)+'%':''));if(o?.type==='info')info=o;if(o?.type==='glb')parts[o.i]=o.data;}
+  if(['COMPLETED','FAILED','CANCELLED','TIMED_OUT'].includes(s.status)){if(s.status!=='COMPLETED')throw Error('3D 제작이 멈췄어요: '+s.status);break;}
+  if(!(s.stream||[]).length)await 쉬기(1200);
+ }
+ if(!info||parts.filter(Boolean).length!==info.parts)throw Error('3D 모델을 다 받지 못했어요. 다시 시도해 주세요.');
+ return new Blob([Uint8Array.from(atob(parts.join('')),ch=>ch.charCodeAt(0))],{type:'model/gltf-binary'});
+}
+const open=()=>new Promise((ok,no)=>{const r=indexedDB.open('petstarway-dobj-toys',1);r.onupgradeneeded=()=>r.result.createObjectStore('toys',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+// op: 'all' | 'get'(id) | 'put'(기록)
+export async function dobjToys(op='all',arg){const d=await open();return new Promise((ok,no)=>{const st=d.transaction('toys',op==='put'?'readwrite':'readonly').objectStore('toys'),q=op==='put'?st.put(arg):op==='get'?st.get(arg):st.getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
