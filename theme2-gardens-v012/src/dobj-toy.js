@@ -4,7 +4,7 @@
 const API='https://api.runpod.ai/v2/',쉬기=ms=>new Promise(r=>setTimeout(r,ms));
 export const dobjCfg=()=>{try{const c=JSON.parse(localStorage.getItem('dobj.cfg')||'{}');return c.endpoint&&c.key?c:null;}catch{return null;}};
 // 사진(Blob) → 긴 변 2048px JPEG base64 (오브젝트 앱과 같게). 2026-12-30: 1024 → 2048, 장난감이 사진의 절반만 차지해도 글씨·결이 살아남음(시간은 같음)
-export async function dobjImage(blob){const bm=await createImageBitmap(blob),k=Math.min(1,2048/Math.max(bm.width,bm.height)),c=Object.assign(document.createElement('canvas'),{width:Math.round(bm.width*k),height:Math.round(bm.height*k)});x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.92).split(',')[1];}
+export async function dobjImage(blob){const bm=await createImageBitmap(blob),k=Math.min(1,2048/Math.max(bm.width,bm.height)),c=Object.assign(document.createElement('canvas'),{width:Math.round(bm.width*k),height:Math.round(bm.height*k)}),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.92).split(',')[1];}
 // images[0] 앞 사진, 나머지는 같은 장난감의 옆·뒤. 돌려줌: GLB Blob
 export async function makeDobjToy(images,onStage=()=>{}){
  const c=dobjCfg();if(!c)throw Error('이 기기에 도미니온 오브젝트 연결이 없어요.');

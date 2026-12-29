@@ -11,7 +11,7 @@ import {productionJobsForView,previousCompletedRequest} from './production-view.
 import {requestId} from './request-id.js';
 import {prepareWorkshopImage,validateWorkshopImage} from './workshop-images.js';
 import {client,connection,development} from './local-demo.js';
-import {dobjCfg,dobjImage,makeDobjToy,dobjToys,dobjWarm} from './dobj-toy.js?v=20261230dobj3';
+import {dobjCfg,dobjImage,makeDobjToy,dobjToys,dobjWarm} from './dobj-toy.js?v=20261230dobj4';
 const photoOriginals=new Map();   // 2026-12-30: 사진 번호 → 고른 원본(이 화면을 닫을 때까지). 저장본은 1000px 라 3D 만들 때는 원본을 씀, 새로고침 뒤에는 저장본
 const previewNote=()=>dobjCfg()?'미리보기: 시험 결제 뒤 도미니온 오브젝트로 실제 3D 장난감을 만들어 아이 자리에 놓아요.':'미리보기: 만들기를 누르면 접수 시험을 해요. 이 기기에서 도미니온 오브젝트를 연결해 두면 실제 3D 장난감까지 만들어요.';
 const shopIcon='<svg class="ws-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M6 15v21h28V15M3 13l5-9h24l5 9" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M3 13h34v5c-4 3-7 1-9-1-3 3-5 3-8 0-3 3-6 3-8 0-3 3-6 3-9 0z" fill="currentColor" opacity=".75"/><circle cx="20" cy="27" r="3" fill="currentColor"/><circle cx="14" cy="23" r="1.6" fill="currentColor"/><circle cx="19" cy="21" r="1.6" fill="currentColor"/><circle cx="24" cy="23" r="1.6" fill="currentColor"/></svg>';
