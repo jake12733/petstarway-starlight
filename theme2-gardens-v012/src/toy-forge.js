@@ -1,21 +1,21 @@
 // 2026-12-30 대표: 추억공방 '장난감 만들기'를 누르면 도미니온 오브젝트의 만드는 중 화면(홀로그램·단계·초·막대)을 펫스타웨이 색으로 보여줌.
 // 홀로그램은 도미니온 오브젝트 docs/holo.js 를 옮겨 금색 → 펫스타웨이 라벤더·별빛으로 바꾼 것. 캔버스 2D 하나, 따로 받을 것 없음.
 // 쓰기: const f = toyForge(사진Blob); 어딘가.before(f.el); f.stage('모양 만드는 중 40%'); await f.done(); 또는 f.stop();
-const CSS = `.ws-forge{margin:4px 0 14px;padding:16px 16px 14px;border-radius:20px;color:#efeaff;background:radial-gradient(ellipse at 50% 85%,rgba(165,139,230,.28),transparent 60%),linear-gradient(165deg,#1b1f45,#2a2559 58%,#3a2d6b);box-shadow:inset 0 0 0 1px rgba(201,184,255,.22),0 12px 34px #20234330}
+const CSS = `.workshop-dialog .ws-forge{margin:4px 0 14px;padding:16px 16px 14px;border-radius:20px;color:#efeaff;background:radial-gradient(ellipse at 50% 85%,rgba(165,139,230,.28),transparent 60%),linear-gradient(165deg,#1b1f45,#2a2559 58%,#3a2d6b);box-shadow:inset 0 0 0 1px rgba(201,184,255,.22),0 12px 34px #20234330}
 .ws-forge canvas{display:block;width:100%;height:min(38vh,280px);border-radius:14px}
-.ws-forge-title{margin:6px 0 2px;font:700 19px/1.35 var(--font-display,'Gowun Batang',serif);letter-spacing:-.02em;color:#fff}
-.ws-forge-line{margin:0;font-size:13.5px;color:#d9ceff}.ws-forge-secs{color:#a9a0d6;margin-left:4px}
+.workshop-dialog .ws-forge-title{margin:6px 0 2px;font:700 19px/1.35 var(--font-display,'Gowun Batang',serif);letter-spacing:-.02em;color:#fff}
+.workshop-dialog .ws-forge-line{margin:0;font-size:13.5px;color:#d9ceff}.workshop-dialog .ws-forge-secs{color:#a9a0d6;margin-left:4px}
 .ws-forge-bar{height:6px;margin:10px 0 8px;border-radius:3px;overflow:hidden;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(201,184,255,.2)}
 .ws-forge-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8f78e0,#c9b8ff 45%,#ffc6e0 75%,#a58be6);transition:width .4s}
-.ws-forge-note{margin:0;font-size:12px;color:#a9a0d6}
-@media(max-width:365px){.ws-forge{padding:12px}.ws-forge-title{font-size:17px}}`;
+.workshop-dialog .ws-forge-note{margin:0;font-size:12px;color:#a9a0d6}
+@media(max-width:365px){.workshop-dialog .ws-forge{padding:12px}.workshop-dialog .ws-forge-title{font-size:17px}}`;
 
-// 서버가 보내는 단계 글('이름 40%')로 막대 값을 셈. 오브젝트 앱과 같은 식: 단계가 하나 지날 때마다 0.16씩, 최대 0.88
+// 서버가 보내는 단계 글('이름 40%')로 막대 값을 셈. 실제 단계가 9~10개(12-30 실측)라 하나 지날 때마다 0.09씩, 최대 0.94
 export function forgeProgress(seen, text) {
   if (/깨우는|기다리는|켜는/.test(text)) return .05;
   const m = /^(.*?)\s(\d+)%$/.exec(text), name = m ? m[1] : text;
   if (!seen.includes(name)) seen.push(name);
-  return Math.min(.88, .1 + .16 * (seen.length - 1 + (m ? m[2] / 100 : .5)));
+  return Math.min(.94, .06 + .09 * (seen.length - 1 + (m ? m[2] / 100 : .5)));
 }
 
 function holo(cv) {
