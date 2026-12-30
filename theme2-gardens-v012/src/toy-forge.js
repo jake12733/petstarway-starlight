@@ -107,7 +107,7 @@ export function toyForge(photo) {
   const stop = () => { clearInterval(tick); h.stop(); if (url) URL.revokeObjectURL(url); el.remove(); };
   return {
     el, stop,
-    stage(text) { $('.ws-forge-stage').textContent = text; bar(forgeProgress(seen, text)); },
+    stage(text, p) { $('.ws-forge-stage').textContent = text; bar(p ?? forgeProgress(seen, text)); },   // p: 본섭 서버 제작처럼 단계별 값을 아는 곳은 직접 줌
     done() { clearInterval(tick); bar(1); $('.ws-forge-title').textContent = '장난감이 완성됐어요'; $('.ws-forge-stage').textContent = '아이의 자리에 놓는 중'; return new Promise((ok) => setTimeout(() => { stop(); ok(); }, 1800)); },
   };
 }
