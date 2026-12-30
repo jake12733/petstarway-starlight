@@ -10,12 +10,11 @@ const CSS = `.workshop-dialog .ws-forge{margin:4px 0 14px;padding:16px 16px 14px
 .workshop-dialog .ws-forge-note{margin:0;font-size:12px;color:#a9a0d6}
 @media(max-width:365px){.workshop-dialog .ws-forge{padding:12px}.workshop-dialog .ws-forge-title{font-size:17px}}`;
 
-// 서버가 보내는 단계 글('이름 40%')로 막대 값을 셈. 실제 단계가 9~10개(12-30 실측)라 하나 지날 때마다 0.09씩, 최대 0.94
-export function forgeProgress(seen, text) {
-  if (/깨우는|기다리는|켜는/.test(text)) return .05;
-  const m = /^(.*?)\s(\d+)%$/.exec(text), name = m ? m[1] : text;
-  if (!seen.includes(name)) seen.push(name);
-  return Math.min(.94, .06 + .09 * (seen.length - 1 + (m ? m[2] / 100 : .5)));
+// 서버가 보내는 단계 글('이름 40%')로 막대 값을 셈. 숫자는 단계가 시작하는 자리(12-30 서버에서 잰 시간 비율). 단계 수로 똑같이 나누면 끝에서 10초 넘게 멈춰 보였음
+const AT = { '배경 지우는 중': .05, '모양 파악 중': .1, '뼈대 만드는 중': .14, '형태 만드는 중': .28, '세밀하게 다듬는 중': .36, '면 정리 중': .5, '펼치는 중': .53, '요철 굽는 중': .56, '색 입히는 중': .57, '텍스처 굽는 중': .72, '저장 중': .8, '사진 색 입히는 중': .82, '장난감 가져오는 중': .9 };
+export function forgeProgress(text) {
+  const m = /^(.*?)\s(\d+)%$/.exec(text), a = AT[m ? m[1] : text];
+  return a ? a + ((Object.values(AT).find((x) => x > a) ?? .98) - a) * (m ? m[2] / 100 : 0) : .05;   // 모르는 글·기다리는 중은 앞자리 (막대는 뒤로 가지 않음)
 }
 
 function holo(cv) {
@@ -100,14 +99,14 @@ export function toyForge(photo) {
   if (!document.getElementById('wsForgeCss')) document.head.append(Object.assign(document.createElement('style'), { id: 'wsForgeCss', textContent: CSS }));
   const el = document.createElement('div'); el.className = 'ws-forge'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
   el.innerHTML = '<canvas aria-hidden="true"></canvas><p class="ws-forge-title">장난감이 만들어지는 중이에요</p><p class="ws-forge-line"><span class="ws-forge-stage">사진 보내는 중</span><span class="ws-forge-secs"></span></p><div class="ws-forge-bar"><i></i></div><p class="ws-forge-note">이 창을 닫지 말고 잠시 기다려 주세요 · 보통 30초~1분 남짓</p>';
-  const $ = (s) => el.querySelector(s), h = holo($('canvas')), url = photo ? URL.createObjectURL(photo) : null, seen = [], t0 = Date.now();
+  const $ = (s) => el.querySelector(s), h = holo($('canvas')), url = photo ? URL.createObjectURL(photo) : null, t0 = Date.now();
   const bar = (v) => { h.set(v); $('.ws-forge-bar i').style.width = Math.round(Math.max(parseFloat($('.ws-forge-bar i').style.width) / 100 || 0, v) * 100) + '%'; };
   const tick = setInterval(() => { $('.ws-forge-secs').textContent = ' · ' + Math.round((Date.now() - t0) / 1000) + '초'; }, 1000);
   h.start(url); bar(.03);
   const stop = () => { clearInterval(tick); h.stop(); if (url) URL.revokeObjectURL(url); el.remove(); };
   return {
     el, stop,
-    stage(text, p) { $('.ws-forge-stage').textContent = text; bar(p ?? forgeProgress(seen, text)); },   // p: 본섭 서버 제작처럼 단계별 값을 아는 곳은 직접 줌
+    stage(text, p) { $('.ws-forge-stage').textContent = text; bar(p ?? forgeProgress(text)); },   // p: 본섭 서버 제작처럼 단계별 값을 아는 곳은 직접 줌
     done() { clearInterval(tick); bar(1); $('.ws-forge-title').textContent = '장난감이 완성됐어요'; $('.ws-forge-stage').textContent = '아이의 자리에 놓는 중'; return new Promise((ok) => setTimeout(() => { stop(); ok(); }, 1800)); },
   };
 }
