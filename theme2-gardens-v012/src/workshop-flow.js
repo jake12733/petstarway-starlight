@@ -11,7 +11,7 @@ import {productionJobsForView,previousCompletedRequest} from './production-view.
 import {requestId} from './request-id.js';
 import {prepareWorkshopImage,validateWorkshopImage} from './workshop-images.js';
 import {client,connection,development} from './local-demo.js';
-import {dobjCfg,dobjImage,makeDobjToy,dobjToys,dobjWarm} from './dobj-toy.js?v=20261230dobj4';
+import {dobjCfg,makeDobjToy,dobjToys,dobjWarm} from './dobj-toy.js?v=20261230dobj5';
 const photoOriginals=new Map();   // 2026-12-30: 사진 번호 → 고른 원본(이 화면을 닫을 때까지). 저장본은 1000px 라 3D 만들 때는 원본을 씀, 새로고침 뒤에는 저장본
 const previewNote=()=>dobjCfg()?'미리보기: 시험 결제 뒤 도미니온 오브젝트로 실제 3D 장난감을 만들어 아이 자리에 놓아요.':'미리보기: 만들기를 누르면 접수 시험을 해요. 이 기기에서 도미니온 오브젝트를 연결해 두면 실제 3D 장난감까지 만들어요.';
 const shopIcon='<svg class="ws-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M6 15v21h28V15M3 13l5-9h24l5 9" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M3 13h34v5c-4 3-7 1-9-1-3 3-5 3-8 0-3 3-6 3-8 0-3 3-6 3-9 0z" fill="currentColor" opacity=".75"/><circle cx="20" cy="27" r="3" fill="currentColor"/><circle cx="14" cy="23" r="1.6" fill="currentColor"/><circle cx="19" cy="21" r="1.6" fill="currentColor"/><circle cx="24" cy="23" r="1.6" fill="currentColor"/></svg>';
@@ -83,7 +83,7 @@ const localTestSeats=()=>{if(!previewPay)return[];const rd=(k,re)=>{try{const a=
  if(previewPay)el('wsPay').onclick=async()=>{if(productionSubmitting||!state)return;const say=(m,err)=>{checkoutStatus.hidden=false;checkoutStatus.textContent=m;checkoutStatus.style.color=err?'#9b2841':'#343b69';};
   if(!el('wsName').value.trim()){say('장난감 이름을 입력해 주세요.',true);return;}if(!state.photoSlots.some(Boolean)){say('장난감 사진을 한 장 이상 저장해 주세요.',true);return;}
   productionSubmitting=true;productionControls();try{await save().catch(()=>{});await openIntlCheckout({orderId:'psw_toy_preview_'+Date.now().toString(36),orderName:'Custom 3D toy · 1 item'});if(!dobjCfg()){say('접수 시험이 끝났어요. 이 기기에서 도미니온 오브젝트를 연결해 두면 실제 3D 장난감까지 만들어 자리에 놓아요.');return;}
-   try{const work='도미니온 오브젝트로 3D 장난감을 만들고 있어요 (1~3분)';say(work);const imgs=[];for(const id of state.photoSlots.filter(Boolean)){let b=photoOriginals.get(id);if(!b){const r=await client.api('/api/shop/photos/'+id,{timeoutMs:15000});if(!r.ok)throw Error('올린 사진을 다시 찾지 못했어요. 사진을 다시 골라 주세요.');b=await r.blob();}imgs.push(await dobjImage(b));}   // 2026-12-29: 대표 사진이 앞, 나머지는 옆·뒤
+   try{const work='도미니온 오브젝트로 3D 장난감을 만들고 있어요 (1~3분)';say(work);const imgs=[];for(const id of state.photoSlots.filter(Boolean)){let b=photoOriginals.get(id);if(!b){const r=await client.api('/api/shop/photos/'+id,{timeoutMs:15000});if(!r.ok)throw Error('올린 사진을 다시 찾지 못했어요. 사진을 다시 골라 주세요.');b=await r.blob();}imgs.push(b);}   // 2026-12-29: 대표 사진이 앞, 나머지는 옆·뒤
     const glb=await makeDobjToy(imgs,s=>say(work+' · '+s)),t=targets.find(x=>x.memorialId===state.memorialId),name=el('wsName').value.trim();
     await dobjToys('put',{id:'dobj_'+Date.now().toString(36),owner:client.sub,name,seatId:t?.seatId||t?.id||'',memorialId:state.memorialId||'',glb,created:new Date().toISOString()});window.dispatchEvent(new Event('petstarway-toys-change'));
     say('3D 장난감 “'+name+'”이 완성됐어요'+(t?' · '+(t.name||'아이 자리')+'에 놓았어요':'')+'. 내 장난감에서도 볼 수 있어요.');}catch(e){say('3D 장난감을 만들지 못했어요: '+(e?.message||e)+' 사진과 입력은 보존됩니다.',true);}}
