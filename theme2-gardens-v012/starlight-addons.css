@@ -6808,7 +6808,10 @@ body > header, #slStatusBar { scale: .84; transform-origin: 0 0; }
 #pad, body > footer { scale: .84; transform-origin: 0 100%; }
 #notice { scale: .84; transform-origin: 0 0; }
 #slZoomControl, .psw-mini { scale: .84; transform-origin: 100% 100%; }
+/* 12-30: 연결이 끊겼을 때 뜨는 '자리 상태 미확인' 안내가 응원하기 버튼에 가려지던 것 → 응원하기 버튼 바로 아래 (--sl-cheer-top 은 starlight-addons.js hudSync 가 잼) */
+#occupancyStatus { top: calc(var(--sl-cheer-top, 98px) + 34px) !important; }
 /* 휴대폰은 사업자 정보가 마이페이지 아래 줄 → 기준점을 마이페이지 윗변(top 이 마이페이지 + 44px) */
 @media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
   .home-legal-jump { transform-origin: 100% -44px; }
+  #occupancyStatus { top: calc(var(--sl-hud-bottom, 150px) + 6px) !important; } /* 휴대폰은 별빛 기능 줄 · 응원하기 버튼 모두 아래 (--sl-hud-bottom 도 hudSync 가 잼) */
 }
