@@ -6800,14 +6800,15 @@ dialog#pickerDialog #slotGrid .t1x-row { align-self: center; padding-right: 2px;
 #mapDialog #mapInfo:empty { display: none; }
 #mapDialog #mapInfo b { font-size: 14px; }
 
-/* 2026-12-28 대표 '펫스타웨이 ui를 모바일은 너무 큰데 이런 느낌으로(작고 깔끔하게)': 휴대폰에서 늘 떠 있는 버튼 · 패널을 0.84배로.
-   scale 은 자리 계산(transform · top 변수)을 건드리지 않음. 기준점은 붙어 있는 화면 모서리 쪽(사업자 정보는 마이페이지 윗변 기준 = top 이 마이페이지 + 44px),
-   아래 버튼 줄은 left:50% + translateX(-50%) 라 왼쪽 아래가 화면 가운데 */
+/* 2026-12-28 대표 '펫스타웨이 ui를 모바일은 너무 큰데 이런 느낌으로(작고 깔끔하게)' + 12-30 'pc버전에도 적용': 늘 떠 있는 버튼 · 패널을 0.84배로 (PC · 휴대폰 모두).
+   scale 은 자리 계산(transform · top 변수)을 건드리지 않음. 기준점은 붙어 있는 화면 모서리 쪽.
+   아래 버튼 줄 · 안내 문구는 left:50% + translateX(-50%) 라 왼쪽 끝이 화면 가운데 */
+body > header, #slStatusBar { scale: .84; transform-origin: 0 0; }
+#myPageOpen, #slCheerOpen, #t3MapCredit, .home-legal-jump { scale: .84; transform-origin: 100% 0; }
+#pad, body > footer { scale: .84; transform-origin: 0 100%; }
+#notice { scale: .84; transform-origin: 0 0; }
+#slZoomControl, .psw-mini { scale: .84; transform-origin: 100% 100%; }
+/* 휴대폰은 사업자 정보가 마이페이지 아래 줄 → 기준점을 마이페이지 윗변(top 이 마이페이지 + 44px) */
 @media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
-  body > header, #slStatusBar { scale: .84; transform-origin: 0 0; }
-  #myPageOpen, #slCheerOpen, #t3MapCredit { scale: .84; transform-origin: 100% 0; }
-  .home-legal-jump { scale: .84; transform-origin: 100% -44px; }
-  #pad, body > footer { scale: .84; transform-origin: 0 100%; }
-  #notice { scale: .84; transform-origin: 0 0; } /* left:50% + translateX(-50%) → 왼쪽 위가 화면 가운데 */
-  #slZoomControl, .psw-mini { scale: .84; transform-origin: 100% 100%; }
+  .home-legal-jump { transform-origin: 100% -44px; }
 }
