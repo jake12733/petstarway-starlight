@@ -30,11 +30,14 @@ function holo(cv) {
     const x = c.getContext('2d', { willReadFrequently: true }), k = N / Math.max(im.width, im.height), w = im.width * k, h = im.height * k;
     x.drawImage(im, (N - w) / 2, (N - h) / 2, w, h);
     const d = x.getImageData(0, 0, N, N).data, i0 = Math.ceil((N - w) / 2), j0 = Math.ceil((N - h) / 2), i1 = Math.floor((N + w) / 2) - 1, j1 = Math.floor((N + h) / 2) - 1;
-    const bg = [0, 1, 2].map((ch) => [[i0, j0], [i1, j0], [i0, j1], [i1, j1]].reduce((s, [i, j]) => s + d[(j * N + i) * 4 + ch], 0) / 4);   // 네 귀퉁이 = 바탕색
+    // 실제 장난감 사진은 벽·바닥처럼 바탕이 여러 색이라(12-30 오리 사진에서 네모로 모임) 네 귀퉁이 대신 테두리 한 바퀴의 색을 모두 바탕으로 봄
+    const ring = []; for (let i = i0; i <= i1; i += 2) ring.push(j0 * N + i, j1 * N + i); for (let j = j0; j <= j1; j += 2) ring.push(j * N + i0, j * N + i1);
     let n = 0, all = 0; const lum = new Float32Array(N * N), fg = new Uint8Array(N * N);
-    for (let q = 0; q < N * N; q++) { const o = q * 4; if (d[o + 3] < 30) continue; all++; lum[q] = (d[o] * .3 + d[o + 1] * .59 + d[o + 2] * .11) / 255; if (Math.hypot(d[o] - bg[0], d[o + 1] - bg[1], d[o + 2] - bg[2]) > 40) { fg[q] = 1; n++; } }
-    const plain = n > all * .03 && n < all * .92;   // 바탕이 고르지 않은 사진이면 그림 전체를 판으로
-    for (let q = 0; q < N * N; q++) if (d[q * 4 + 3] >= 30 && (fg[q] || !plain)) m[q] = lum[q];
+    for (let q = 0; q < N * N; q++) { const o = q * 4; if (d[o + 3] < 30) continue; all++; lum[q] = (d[o] * .3 + d[o + 1] * .59 + d[o + 2] * .11) / 255;
+      let near = 1e9; for (const b of ring) { near = Math.min(near, Math.hypot(d[o] - d[b * 4], d[o + 1] - d[b * 4 + 1], d[o + 2] - d[b * 4 + 2])); if (near <= 40) break; }
+      if (near > 40) { fg[q] = 1; n++; } }
+    if (n < all * .03 || n > all * .92) return mask(null);   // 장난감을 못 가려내면 둥근 덩어리
+    for (let q = 0; q < N * N; q++) if (fg[q]) m[q] = lum[q];
     return m;
   }
   function build(m) {   // 가장자리까지 거리(두 번 훑기)로 볼록함
