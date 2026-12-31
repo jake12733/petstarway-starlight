@@ -12,7 +12,7 @@ import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
-import { LP, LP_CELL, LP_LEN, LP_COLS, LP_RE, LP_NAME, LP_DESK, PAL_NAME, lpText, seats as lpPlanSeats, segInfo as lpSeg, palTrees as lpTrees, palBeds as lpBeds, courtTrees as lpCourtTrees, bankPosts as lpBankPosts, lpWalk, lpCam, seatStand as lpStand, seatLabel as lpSeatLabel, hallName as lpHallName, whereAt as lpWhereAt } from './t8x-plan.js?v=20261225ip1'; // (2026-12-25 I안) 별빛 호수 궁전 1만 칸 배치표
+import { LP, LP_CELL, LP_LEN, LP_COLS, LP_RE, LP_NAME, LP_DESK, PAL_NAME, lpText, seats as lpPlanSeats, segInfo as lpSeg, palTrees as lpTrees, palBeds as lpBeds, courtTrees as lpCourtTrees, bankPosts as lpBankPosts, lpWalk, lpCam, seatStand as lpStand, seatLabel as lpSeatLabel, hallName as lpHallName, whereAt as lpWhereAt } from './t8x-plan.js?v=20261231wk1'; // (2026-12-25 I안) 별빛 호수 궁전 1만 칸 배치표
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createCowHerd } from './india-cows.js?v=20261226xc1'; // (2026-12-21) 추모관 사이사이 체험: 차르바그 소 무리
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // (2026-12-21) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험 지점

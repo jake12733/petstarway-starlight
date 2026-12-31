@@ -11,7 +11,7 @@
 // 좌표: 호수 기준 (x 동쪽+, z 남쪽+), 호수 기준점은 세계 (LP.x, LP.z). 궁전 가운데 = (LP.pal[p], 0). 둑 문(나가는 문) = (0, LP.door.z).
 export const LP_CELL = { w: 1.3, h: 0.59, pitch: 1.36, rp: 0.65, y0: 0.85, rows: 5, cols: 25, dep: 0.26 };
 export const LP = {
-  x: 2000, z: 0, pal: [-92, 92], half: 0.36, walk: 2.95, colR: 0.17, roofW: 3.35, wallTop: 4.45, colH: 4.5, roofY: 4.5,
+  x: 2000, z: 0, pal: [-92, 92], half: 0.36, walk: 3.7, colR: 0.17, roofW: 4.1, /* 2026-12-31 대표 지시: 칸 그대로, 회랑 칸 앞 길 2.4m → 3.15m (기둥 줄 · 지붕만 바깥으로) */ wallTop: 4.45, colH: 4.5, roofY: 4.5,
   rings: [{ a: 42, c: [-20, 20], n: 8 }, { a: 65, c: [-41, 0, 41], n: 11 }],
   plat: 73.7, edge: 74.4, pool: 9, beds: [21, 6], tower: { o: 71, r: 2.2, h: 8.4 }, mahal: { x: 11, z0: -34, z1: -22, tier: 4 }, /* 안뜰 북쪽 3층 누각(들어가지 않음) */
   gate: { r: 2.4, w: 5.6, z0: 72, z1: 76.2 }, cause: 3.2,
@@ -247,7 +247,7 @@ if (typeof process !== 'undefined' && process.argv?.includes('--selftest')) {
   for (let h = 1; h <= 38; h++) for (const wall of ['L', 'R']) { const us = L.filter((s) => s.hall === h && s.wall === wall && s.row === 1).map((s) => s.u).sort((a, b) => a - b); ok(us.length === 25 && us.every((u, i) => !i || u - us[i - 1] > LP_CELL.w + 0.04), `${h}관 ${wall} 칸 겹침`); }
   { const s = L.find((q) => q.id === 'IN-1-01-1'), e = L.find((q) => q.id === 'IN-1-25-1'), I = segInfo(1), lx = -s.nz, lz = s.nx; ok((s.x - e.x) * lx + (s.z - e.z) * lz > 30, '1열 = 보는 사람 왼쪽'); ok(s.nx * I.ox + s.nz * I.oz < 0, '앞면 = 궁전 안쪽'); ok(I.side === 0 && I.lx < 0, '1관 = 남쪽 문 서쪽'); }
   ok(segInfo(9).ring === 1 && segInfo(9).side === 0 && segInfo(9).lx < 0 && segInfo(19).side === 0 && segInfo(19).lx > 0 && segInfo(20).pal === 1, '관 순서');
-  ok(LP.rings[1].a - LP.roofW - (LP.rings[0].a + LP.roofW) > 15, '고리 사이 정원'); ok(LP.rings[0].a - LP.roofW - LP.beds[0] - LP.beds[1] > 5 && LP.beds[0] - LP.beds[1] - LP.pool > 4, '안뜰 길');
+  ok(LP.rings[1].a - LP.roofW - (LP.rings[0].a + LP.roofW) > 14, '고리 사이 정원'); ok(LP.rings[0].a - LP.roofW - LP.beds[0] - LP.beds[1] > 5 && LP.beds[0] - LP.beds[1] - LP.pool > 4, '안뜰 길');
   ok(LP.plat - (LP.rings[1].a + LP.roofW) > 4, '테라스 길'); ok(LP.pal[1] - LP.pal[0] - 2 * LP.edge > 30, '궁전 사이 물길');
   const W = (x, z) => lpWalk(x, z, 0.32);
   for (const p of LP.pal) for (let z = LP.bank.z0 + 2; z > LP.pool + 0.5; z -= 0.5) ok(W(p, z), '둑에서 안뜰까지 곧은 길 ' + p + ',' + z);
