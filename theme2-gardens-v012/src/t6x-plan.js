@@ -8,8 +8,8 @@
 // 좌표: 어전 문(남쪽 끝) 기준 (x 동쪽+, z 남쪽+). 어전은 -z(북쪽)로 이어짐. 문 = (0, 0), 세계 (GD.x, GD.z).
 export const GD_CELL = { w: 1.3, h: 0.59, pitch: 1.36, rp: 0.65, y0: 0.85, rows: 5, cols: 25, dep: 0.26 };
 export const GD = {
-  x: 2000, z: 0, half: 0.36, top: 4.15, ceil: 5.6, wallT: 0.4, endA: 3.4, wallA: 2.7, aisle: 2.9,
-  entry: 16, corr: 12, corrW: 1.3, corrH: 3.2, door: 1.3, doorH: 2.9, court: 9, gateR: 1.5, gateH: 3.6, tunnel: 1.4,
+  x: 2000, z: 0, half: 0.36, top: 4.15, ceil: 5.6, wallT: 0.4, endA: 4.4, wallA: 3.4, aisle: 3.8, // (2026-12-31 대표 지시 '모든 추모관 공간 키워') endA 3.4 → 4.4, wallA 2.7 → 3.4, aisle 2.9 → 3.8
+  entry: 16, corr: 12, corrW: 2.0, corrH: 3.2, door: 2.0, doorH: 2.9, court: 9, gateR: 1.5, gateH: 3.6, tunnel: 1.4, // (12-31) 복도 · 문 반폭 1.3 → 2.0
   halls: [{ n: 8, h0: 1, cx: 0 }, { n: 8, h0: 9, cx: 12 }, { n: 8, h0: 17, cx: 0 }, { n: 7, h0: 25, cx: -12 }, { n: 7, h0: 32, cx: 0 }],
   gate: { x: 104.2, z: -10, depth: 2.1, r: 1.5 }, // 성곽 동쪽 성벽 안쪽 면의 어전 문 (세계 좌표, 성 안뜰 동쪽 옆문과 같은 줄)
 };
@@ -160,7 +160,7 @@ if (typeof process !== 'undefined' && process.argv?.includes('--selftest')) {
   ok(HALLS.slice(0, -1).every((H) => W(H.dN, H.n - GD.wallT - GD.corr / 2) && !W(H.dN + 2, H.n - GD.wallT - GD.corr / 2)), '복도');
   let bad = 0; for (const s of L) if (s.row === 1) { const st = seatStand(s); if (!W(st.x, st.z)) bad++; } ok(!bad, '칸 앞 설 자리 막힘 ' + bad);
   // 문에서 걸어서 모든 칸 앞에 닿는지 (0.25m 칸 채우기)
-  { const S = 0.25, x0 = -36, z0 = -230, nx = Math.round(72 / S), nz = Math.round(232 / S), seen = new Uint8Array(nx * nz), idx = (x, z) => Math.round((z - z0) / S) * nx + Math.round((x - x0) / S);
+  { const S = 0.25, x0 = -36, z0 = -290, nx = Math.round(72 / S), nz = Math.round(292 / S), seen = new Uint8Array(nx * nz), idx = (x, z) => Math.round((z - z0) / S) * nx + Math.round((x - x0) / S);
     const q = [idx(0, -1)]; seen[q[0]] = 1;
     while (q.length) { const c = q.pop(), cx = x0 + (c % nx) * S, cz = z0 + Math.floor(c / nx) * S; for (const [dx, dz] of [[S, 0], [-S, 0], [0, S], [0, -S]]) { const x = cx + dx, z = cz + dz, k = idx(x, z); if (k < 0 || k >= seen.length || seen[k] || x < x0 || x > x0 + 72) continue; if (W(x, z)) { seen[k] = 1; q.push(k); } } }
     let un = 0; for (const s of L) if (s.row === 1) { const st = seatStand(s); if (!seen[idx(st.x, st.z)]) un++; } ok(!un, '걸어서 못 닿는 칸 ' + un); }

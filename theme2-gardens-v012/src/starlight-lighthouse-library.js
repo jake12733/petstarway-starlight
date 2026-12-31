@@ -18,7 +18,7 @@ const THEME_LOAD = {
   palace: () => import('./starlight-theme3-palace.js?v=20261228bf3'),
   usa: () => import('./starlight-theme4-usa.js?v=20261227bf1'),
   china: () => import('./starlight-theme5-china.js?v=20261227bf1'),
-  japan: () => import('./starlight-theme6-japan.js?v=20261227bf1'),
+  japan: () => import('./starlight-theme6-japan.js?v=20261231jp1'),
   sg: () => import('./starlight-theme7-singapore.js?v=20261231sg1'),
   in: () => import('./starlight-theme8-india.js?v=20261231fk2'),
 };
@@ -1987,7 +1987,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     const go = () => (seat && japanDesk.openSeat ? japanDesk.openSeat(seat) : japanDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (japanDesk) return go();
-    import('./theme6-desk.js?v=20261225ip1').then((m) => { if (!japanDesk && !japanOn) return; japanDesk = japanDesk || m.createJapanDesk({ japan: getJapan(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme6] desk', e); guide(); });
+    import('./theme6-desk.js?v=20261231jp1').then((m) => { if (!japanDesk && !japanOn) return; japanDesk = japanDesk || m.createJapanDesk({ japan: getJapan(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme6] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마6 안내데스크 · 추억 공방 열기)
   if (/[?&]debug=1/.test(location.search)) window.__lhJapan =() => ({ japan, desk: openJapanDesk, shop: () => openWorkshop() });
