@@ -12,7 +12,7 @@ import { createUsaExperiences, USA_EXP_MAP, usaExpBlocked } from './usa-exp.js?v
 import { createPlazaExperiences, PLAZA_EXP_MAP, plazaExpBlocked } from './plaza-exp.js?v=20261226px1'; // (2026-12-26) 광장 체험 아홉 가지: 원반 · 농구 골대 · 주크박스 · 레모네이드 · 흔들의자 · 스노볼 · 분필 · 회전목마 · 기러기
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { USG, usgAt, usgFloor, usgExit, usgBlocked, USG_IN, USG_LIGHTS, USG_NAME, USG_HELLO, createUsaGallery, createUsaGalleryDoor } from './usa-gallery.js?v=20261227bf1'; // (2026-12-25) 백악관 홀 계단 위 → 미국 유물 · 미술 전시관
-import { ARC, ARC_CELL, ARC_LEN, ARC_RE, ARC_NAME, seats as arcSeats, hallInfo as arcHall, seatLabel as arcLabel, arcWalk, floorName as arcFloorName, hallName as arcHallName } from './t4x-plan.js?v=20261223t4q2'; // (2026-12-23 1만 칸 D안) 펜타곤 지하 별빛 기록관 5~40관
+import { ARC, ARC_CELL, ARC_LEN, ARC_RE, ARC_NAME, seats as arcSeats, hallInfo as arcHall, seatLabel as arcLabel, arcWalk, floorName as arcFloorName, hallName as arcHallName } from './t4x-plan.js?v=20261231w4'; // (2026-12-23 1만 칸 D안) 펜타곤 지하 별빛 기록관 5~40관
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { mergeGeometries } from '../vendor/jsm/utils/BufferGeometryUtils.js';
 
@@ -130,7 +130,7 @@ export function createUsaPlaza({ T, renderer, canvas: cv, notify = () => {}, get
   // (2026-12-23 1만 칸 D안) 회랑 양쪽 벽 가운데(원형홀에서 8m) 지하 기록관 계단 문 · 기록관 층 판정 · 실내등 6개 자리 · 샹들리에 줄
   const PH_ARC_DOOR = { z: PH_DIM.cz + PH_DIM.a + 8, w: 2.6, h: 3.4 };
   const arcAt = (x, z) => { for (const f of ARC.floors) if (Math.abs(x - f.x) < ARC.W / 2 + 6 && Math.abs(z - f.z) < ARC.D / 2 + 6) return f.n; return 0; };
-  const ARC_LIGHTS = [[-20, 5.2, 12], [20, 5.2, 12], [-20, 5.2, -8], [20, 5.2, -8], [0, 5.2, 19], [0, 5.2, -14]], ARC_CHAND = [17, 6, -5, -16];
+  const ARC_LIGHTS = [[-21.5, 5.9, 15.4], [21.5, 5.9, 15.4], [-21.5, 5.9, -10.2], [21.5, 5.9, -10.2], [0, 5.9, 24.3], [0, 5.9, -17.9]], ARC_CHAND = [21.8, 7.7, -6.4, -20.5]; // (2026-12-31) 기록관을 키워 자리도 같은 비율로 (D 50→64)
   const ARC_HELLO = [(n) => `🕯️ 펜타곤 지하 별빛 기록관 ${arcFloorName(n, 0)}이에요. 장 하나가 한 관(250석)이에요. 칸을 누르면 자리를 볼 수 있어요.`, (n) => `🕯️ Pentagon Underground Starlight Archive · ${arcFloorName(n, 1)}. Each case is one hall of 250 places. Tap a niche to see it.`, (n) => `🕯️ ペンタゴン地下 星明かり記録館 ${arcFloorName(n, 2)}です。棚ひとつが一館(250席)です。`, (n) => `🕯️ 五角大楼地下星光档案馆 ${arcFloorName(n, 3)}。每个柜子是一馆（250个位置）。`, (n) => `🕯️ 五角大廈地下星光檔案館 ${arcFloorName(n, 4)}。每個櫃子是一館（250個位置）。`, (n) => `🕯️ Archivo Estelar Subterráneo · ${arcFloorName(n, 5)}. Cada vitrina es una sala de 250 lugares.`, (n) => `🕯️ Archives étoilées souterraines · ${arcFloorName(n, 6)}. Chaque vitrine est une salle de 250 places.`, (n) => `🕯️ Unterirdisches Sternenarchiv · ${arcFloorName(n, 7)}. Jeder Schrank ist eine Halle mit 250 Plätzen.`, (n) => `🕯️ Kho lưu trữ Ánh sao · ${arcFloorName(n, 8)}. Mỗi tủ là một nhà 250 chỗ.`];
   // 펜타곤 정문: 다리 → 광장 → 북서쪽 면 포르티코. 빛 커튼 앞(PD)에 닿으면 명예의 전당으로
   const PD = (() => { const B = PBR, x = B.E[0] + B.nx * (BR_OFF + 0.7), z = B.E[1] + B.nz * (BR_OFF + 0.7); return { x, z, nx: B.nx, nz: B.nz }; })(); // 펜타곤 정문 빛 문 바로 앞
@@ -1957,7 +1957,7 @@ const SIGNS = {
     // 분수: Tripo 모델(fountain-v1.glb) 대신 fountain()에서 직접 깎은 대리석 분수 (2026-12-09)
     // 샹들리에: 코드로 깎은 크리스털 샹들리에 (2026-12-23, 전엔 Tripo chandelier-v2.glb). 펜타곤 명예의 전당(phGroup)은 build() 안에서 이 뒤에 생겨서 한 박자 늦게 붙임
     modelState.chandelier = 'loading';
-    queueMicrotask(() => { try { const base = makeChandelier(); base.scale.setScalar(2.2 * WS); for (const [x, z] of U.chandeliers) { const c = base.clone(); c.position.set(x, H.top - 2.6, z); scene.add(c); } for (const [x, y, z, k] of PH_CHAND) { const c = base.clone(); c.scale.multiplyScalar(k); c.position.set(x, y, z); phGroup && phGroup.add(c); } for (const G of arcRoot ? arcRoot.children : []) for (const z of ARC_CHAND) { const c = base.clone(); c.scale.multiplyScalar(0.8); c.position.set(0, 4.3, z); G.add(c); } modelState.chandelier = 'ok'; } catch (e) { console.warn('[theme4] chandelier', e); modelState.chandelier = 'fail'; } });
+    queueMicrotask(() => { try { const base = makeChandelier(); base.scale.setScalar(2.2 * WS); for (const [x, z] of U.chandeliers) { const c = base.clone(); c.position.set(x, H.top - 2.6, z); scene.add(c); } for (const [x, y, z, k] of PH_CHAND) { const c = base.clone(); c.scale.multiplyScalar(k); c.position.set(x, y, z); phGroup && phGroup.add(c); } for (const G of arcRoot ? arcRoot.children : []) for (const z of ARC_CHAND) { const c = base.clone(); c.scale.multiplyScalar(0.8); c.position.set(0, ARC.H - 1.9, z); G.add(c); } modelState.chandelier = 'ok'; } catch (e) { console.warn('[theme4] chandelier', e); modelState.chandelier = 'fail'; } });
     loadModel('taxi', 'taxi-v1.glb', (s) => { const base = fitModel(s, 4.8, 'len'); const bb = new T.Box3().setFromObject(base).getSize(new T.Vector3()); const along = bb.x >= bb.z ? 0 : Math.PI / 2; for (const [x, z, r] of U.taxis) { const c = base.clone(); c.position.set(x, 0, z); c.rotation.y = r + along + Math.PI / 2; scene.add(c); } });
     trees(); parkProps();  }
 
@@ -2755,7 +2755,7 @@ const SIGNS = {
       // 옆벽 대리석 붙임기둥 + 벽등
       for (let z = -D2 + 4; z <= D2 - 4; z += 6) for (const s of [-1, 1]) { box(0.32, H - 0.5, 0.62, MM.marble, s * (W2 - 0.16), (H - 0.5) / 2, z); box(0.42, 0.3, 0.8, MM.gold, s * (W2 - 0.2), H - 0.5, z); const g = add(new T.Sprite(lampM)); g.position.set(s * (W2 - 0.45), 3.9, z); g.scale.set(1.3, 1.3, 1); }
       // 가운데 붉은 길 + 금 테
-      { const z1 = zS, z0 = f.n === 1 ? hz + 0.4 : -D2 + 1.2, L = z1 - z0, zc = (z0 + z1) / 2; box(2.6, 0.03, L, MM.carpet, 0, 0.016, zc); for (const s of [-1, 1]) box(0.12, 0.035, L, MM.gold, s * 1.36, 0.018, zc); }
+      { const z1 = zS, z0 = f.n === 1 ? hz + 0.4 : -D2 + 1.2, L = z1 - z0, zc = (z0 + z1) / 2; const cw = A.gap + 0.2; box(cw, 0.03, L, MM.carpet, 0, 0.016, zc); for (const s of [-1, 1]) box(0.12, 0.035, L, MM.gold, s * (cw / 2 + 0.06), 0.018, zc); } // 가운데 길이 넓어진 만큼 붉은 길도 (2.6→3.6m)
       // 남쪽: 올라가는 대리석 계단 (밟으면 지하 1층은 회랑, 지하 2층은 지하 1층으로) · 금 아치 · 계단 위 빛나는 문
       for (let i = 0; i < 8; i++) box(A.stairW, (i + 1) * 0.3, 0.6, MM.marble, 0, (i + 1) * 0.15, zS + (i + 0.5) * 0.6);
       for (const s of [-1, 1]) { const st = add(new T.Mesh(box1, MM.marble)); st.scale.set(0.24, 0.5, Math.hypot(A.stairL, 2.4)); st.rotation.x = -Math.atan2(2.4, A.stairL); st.position.set(s * (A.stairW / 2 + 0.12), 1.2 + 0.25, zS + A.stairL / 2); const hr = add(new T.Mesh(box1, MM.gold)); hr.scale.set(0.09, 0.09, Math.hypot(A.stairL, 2.4)); hr.rotation.x = st.rotation.x; hr.position.set(s * (A.stairW / 2 + 0.12), 1.2 + 1.05, zS + A.stairL / 2); box(0.3, 1.2, 0.3, MM.marble, s * (A.stairW / 2 + 0.12), 0.6, zS + 0.15); }
@@ -3460,7 +3460,7 @@ const SIGNS = {
     else if (v.mode === 'seat' && ARC_RE.test(v.id)) { const s = arcList?.find((q) => q.id === v.id); if (!s) return false; const f = ARC.floors[s.floor - 1]; to = { p: [f.x + s.x, s.y + 0.5, f.z + s.z + s.nz * 3.4], l: [f.x + s.x, s.y - 0.05, f.z + s.z], fov: 54, inside: true, arc: s.floor }; arcMark(s); }
     else if ((v.mode === 'all' || v.mode === 'hall') && +v.hall >= 5) { // 지하 기록관: 층 전체를 위에서 (천장 걷고) / 관(장) 끝에서 장을 따라 봄
       const I = arcHall(v.hall); if (!I) return false; const f = I.f, sx = Math.sign(I.xc);
-      to = v.mode === 'all' ? { p: [f.x, 92, f.z + 34], l: [f.x, 0, f.z - 1], fov: 50, inside: true, cut: true, arc: I.floor } : { p: [f.x + I.xc + sx * (ARC_LEN / 2 + 2.2), 2.4, f.z + I.zc + 1.9], l: [f.x + I.xc - sx * 6, 1.6, f.z + I.zc + 0.3], fov: 64, inside: true, arc: I.floor };
+      to = v.mode === 'all' ? { p: [f.x, 110, f.z + 42], l: [f.x, 0, f.z - 1], fov: 50, inside: true, cut: true, arc: I.floor } : { p: [f.x + I.xc + sx * (ARC_LEN / 2 + 2.2), 2.4, f.z + I.zc - ARC.dz / 2], l: [f.x + I.xc - sx * 6, 1.6, f.z + I.zc - ARC.dz * 0.08], fov: 64, inside: true, arc: I.floor };
     }
     else if (v.mode === 'all') to = { p: [P.x, 128, P.z + 26], l: [P.x, 0, P.z - 29], fov: 50, inside: true, cut: true };
     else if (v.mode === 'hall') { const w = PH_WINGS.find((q) => q.side === String(v.hall)) || PH_WINGS[0], a = phW2L(w, 0, 0.4), b = phW2L(w, 0, 26); to = { p: [P.x + a[0], 4.6, P.z + a[1]], l: [P.x + b[0], 1.4, P.z + b[1]], fov: 64, inside: true }; }
