@@ -1160,12 +1160,12 @@ window.fetch = async function patchedGhFetch(input, init = {}) {
   }
   // 2026-12-29: 도미니온 오브젝트로 만든 장난감(이 브라우저 IndexedDB)을 내 장난감·자리·테마 진열장에 보여 줌
   if (route === '/api/shop/mine') {
-    const { dobjToys } = await import('./dobj-toy.js?v=20261230dobj6');
+    const { dobjToys } = await import('./dobj-toy.js?v=20261231dobj7');
     const toys = db.sessionUser ? (await dobjToys().catch(() => [])).filter((t) => t.owner === db.sessionUser.id).map((t) => ({ id: t.id, name: t.name, kind: 'tripo-dobj', glb: true, dobj: true, placement: { status: t.seatId ? 'PLACED' : 'STORED', seatId: t.seatId, memorialId: t.memorialId, x: 0, z: -0.09, rotation: 0, scale: 0.5, version: 1 } })) : [];
     return jsonResp(200, { items: [], assets: [], toys });
   }
   if (route.startsWith('/api/shop/assets/') && route.endsWith('/glb')) {
-    const { dobjToys } = await import('./dobj-toy.js?v=20261230dobj6');
+    const { dobjToys } = await import('./dobj-toy.js?v=20261231dobj7');
     const t = db.sessionUser && (await dobjToys('get', route.split('/')[4]).catch(() => null));
     if (!t || t.owner !== db.sessionUser.id) return jsonResp(404, {});
     return new Response(t.glb, { status: 200, headers: { 'Content-Type': 'model/gltf-binary' } });

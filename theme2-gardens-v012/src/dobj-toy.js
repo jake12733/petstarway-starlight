@@ -12,19 +12,41 @@ export async function lens35(blob){try{const v=new DataView(await blob.slice(0,1
 // blobs[0] 앞 사진, 나머지는 같은 장난감의 옆·뒤. 돌려줌: GLB Blob
 export async function makeDobjToy(blobs,onStage=()=>{}){
  const c=dobjCfg();if(!c)throw Error('이 기기에 도미니온 오브젝트 연결이 없어요.');
- const rp=async(p,body)=>{const r=await fetch(API+c.endpoint+p,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});if(!r.ok)throw Error('3D 서버 응답 '+r.status+(r.status===401?' (도미니온 오브젝트 키 확인)':''));return r.json();};
+ const rp=async(p,body,signal)=>{const r=await fetch(API+c.endpoint+p,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:body&&JSON.stringify(body),signal});if(!r.ok)throw Error('3D 서버 응답 '+r.status+(r.status===401?' (도미니온 오브젝트 키 확인)':''));return r.json();};
  const images=[];for(const b of blobs)images.push(await dobjImage(b));
- const {id}=await rp('/run',{input:{mode:'model',image:images[0],views:images.slice(1),f35:await lens35(blobs[0]),quality:'fast',faces:50000,pack:'meshopt'}}),t0=Date.now(),parts=[];let info=null,n=1;   // n: 한 번에 몇 개씩 묻나. 결과가 나오면(info) 조각(1MB)을 한꺼번에 받음: 차례로 받으면 하나에 2초씩
- const ask=async()=>{for(let k=0;;k++)try{return await rp('/stream/'+id);}catch(e){if(k>=5)throw e;await 쉬기(1500*(k+1));}};   // 망이 잠깐 끊겨도 몇 번 다시 물음
- for(;;){
-  if(Date.now()-t0>15*60e3){rp('/cancel/'+id,{}).catch(()=>{});throw Error('3D 제작이 15분을 넘겨 멈췄어요.');}
-  const rs=await Promise.all(Array.from({length:n},ask)),got=rs.flatMap(s=>s.stream||[]),end=rs.map(s=>s.status).find(s=>['COMPLETED','FAILED','CANCELLED','TIMED_OUT'].includes(s));
-  if(rs[0].status==='IN_QUEUE')onStage(Date.now()-t0>8000?'3D 서버 깨우는 중 (처음 30초~1분)':'차례 기다리는 중');
-  for(const it of got){const o=it.output;if(o?.type==='error')throw Error(o.message);if(o?.type==='stage')onStage(o.name+(o.p!=null?' '+Math.round(o.p*100)+'%':''));if(o?.type==='info'){info=o;n=Math.min(8,o.parts||8);onStage('장난감 가져오는 중');}if(o?.type==='glb')parts[o.i]=o.data;}
+ const {id}=await rp('/run',{input:{mode:'model',image:images[0],views:images.slice(1),f35:await lens35(blobs[0]),quality:'fast',faces:50000,pack:'meshopt',near:1}}),t0=Date.now(),parts=[],cut=new AbortController();
+ // 조각은 두 길로 받아 먼저 온 것을 씀 (오브젝트 앱 job() 과 같은 방식): 서버가 연 문에서 바로(near, 가끔 막혀서 세 줄로) + RunPod 을 거치는 길(/stream, 1~3초 늦음).
+ // 줄 것이 없으면 RunPod 이 대답을 10초쯤 붙잡고 있으므로 손끼리 기다리지 않고, 다 모이면 남은 연결은 바로 끊음 (한꺼번에 물어 다 기다리면 받는 데만 11초)
+ let info=null,end='',bad=null,hands=0,want=1,direct=0;
+ const take=(o,near)=>{
+  if(o?.type==='error')bad=Error(o.message);
+  if(o?.type==='near')for(const k of[0,1,2])line(o.url+'?'+k);
+  if(o?.type==='stage')onStage(o.name+(o.p!=null?' '+Math.round(o.p*100)+'%':''));
+  if(o?.type==='info'&&!info){info=o;onStage('장난감 가져오는 중');}
+  if(o?.type==='glb')parts[o.i]=o.data;
+  if(!near&&(o?.type==='glb'||o?.type==='info'||o?.type==='stage'&&!direct&&/색|텍스처/.test(o.name)))want=12;   // 바로 받기가 없거나 늦음
+ };
+ const ask=async()=>{for(let k=0;;k++)try{return await rp('/stream/'+id,undefined,cut.signal);}catch(e){if(k>=5||cut.signal.aborted)throw e;await 쉬기(1500*(k+1));}};   // 망이 잠깐 끊겨도 몇 번 다시 물음
+ const hand=async()=>{try{for(;;){
+  const s=await ask(),got=s.stream||[];
+  if(s.status==='IN_QUEUE')onStage(Date.now()-t0>8000?'3D 서버 깨우는 중 (처음 30초~1분)':'차례 기다리는 중');
+  if(['COMPLETED','FAILED','CANCELLED','TIMED_OUT'].includes(s.status))end=s.status;
+  got.forEach(x=>take(x.output));
+  if(!got.length){if(end)return;await 쉬기(s.status==='IN_QUEUE'?1200:300);}
+ }}catch(e){bad||=e;}finally{hands--;}};
+ const line=async url=>{let ok=0,rest='';try{
+  const r=await fetch(url,{signal:cut.signal,cache:'no-store'});direct+=ok=+r.ok;const rd=r.body.pipeThrough(new TextDecoderStream()).getReader();
+  for(let v;ok&&!(v=await rd.read()).done;){const l=(rest+v.value).split('\n');rest=l.pop();l.forEach(x=>take(JSON.parse(x),1));}
+ }catch{}finally{direct-=ok;}};   // 막히거나 끊겨도 RunPod 을 거치는 길이 같은 조각을 가져옴
+ try{for(;;){
   if(info&&parts.filter(Boolean).length===info.parts)break;   // 조각이 다 모이면 끝 표시를 기다리지 않음
+  if(bad)throw bad;
   if(end&&end!=='COMPLETED')throw Error('3D 제작이 멈췄어요: '+end);
-  if(!got.length){if(end)break;await 쉬기(n>1?300:1200);}
- }
+  if(end&&!hands)break;
+  if(Date.now()-t0>15*60e3){rp('/cancel/'+id,{}).catch(()=>{});throw Error('3D 제작이 15분을 넘겨 멈췄어요.');}
+  while(hands<want&&!end){hands++;hand();}
+  await 쉬기(100);
+ }}finally{cut.abort();}
  if(!info||parts.filter(Boolean).length!==info.parts)throw Error('3D 모델을 다 받지 못했어요. 다시 시도해 주세요.');
  return new Blob([Uint8Array.from(atob(parts.join('')),ch=>ch.charCodeAt(0))],{type:'model/gltf-binary'});
 }
