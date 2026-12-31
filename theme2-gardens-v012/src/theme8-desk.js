@@ -6,7 +6,7 @@
 import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261225ip1';
 import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261225fr1'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
-import { LP_RE, PAL_NAME, FACE as LP_FACE, lpText, seatLabel as lpLabel, hallName as lpHall, flowerName, bayLetter, langIdx as lpLi } from './t8x-plan.js?v=20261231wk1'; // (2026-12-25 I안) 별빛 호수 궁전 9,500석: 궁전 → 회랑 → 면 · 구역 → 칸
+import { LP_RE, PAL_NAME, FACE as LP_FACE, lpText, seatLabel as lpLabel, hallName as lpHall, flowerName, bayLetter, langIdx as lpLi } from './t8x-plan.js?v=20261231fk1'; // (2026-12-25 I안) 별빛 호수 궁전 9,500석: 궁전 → 회랑 → 면 · 구역 → 칸
 
 // 테마8 자리 (IN-벽-열-단). theme4-desk.js 의 SEAT_RE 에 IN- 가 없어서(수정 금지) 공용 목록에서 빠지므로, 테마8 전용 키에도 따로 적어 둠
 export const IN_SEAT_RE = /^IN-(?:[WNESI]-\d{2}-[1-5]|(?:[1-9]|[12]\d|3[0-8])-(?:0[1-9]|[1-4]\d|50)-[1-5]|M0[1-7]-(?:0[1-9]|1[0-2])[AB]-(?:0[1-9]|10)-[1-6])$/; // 2026-12-21: 별빛 추모관 IN-M홀-벽면-칸-단

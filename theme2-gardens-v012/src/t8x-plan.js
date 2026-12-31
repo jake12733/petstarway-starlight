@@ -14,7 +14,7 @@ export const LP = {
   x: 2000, z: 0, pal: [-92, 92], half: 0.36, walk: 3.7, colR: 0.17, roofW: 4.1, /* 2026-12-31 대표 지시: 칸 그대로, 회랑 칸 앞 길 2.4m → 3.15m (기둥 줄 · 지붕만 바깥으로) */ wallTop: 4.45, colH: 4.5, roofY: 4.5,
   rings: [{ a: 42, c: [-20, 20], n: 8 }, { a: 65, c: [-41, 0, 41], n: 11 }],
   plat: 73.7, edge: 74.4, pool: 9, beds: [21, 6], tower: { o: 71, r: 2.2, h: 8.4 }, mahal: { x: 11, z0: -34, z1: -22, tier: 4 }, /* 안뜰 북쪽 3층 누각(들어가지 않음) */
-  gate: { r: 2.4, w: 5.6, z0: 72, z1: 76.2 }, cause: 3.2,
+  gate: { r: 2.4, w: 5.6, z0: 72, z1: 76.2 }, cause: 3.2, fork: { w: 2, jz: 50, lz: 20.5 }, /* fork: 둑 가운데 → 두 궁전 안쪽 면 Y자 다리 (걷는 반폭 · 갈림 z · 닿는 z = 바깥 고리 틈 앞) */
   bank: { z0: 92, z1: 114.6, x: 170 }, door: { z: 115, r: 1.8, depth: 3 }, arrive: { x: 0, z: 109.5 },
   mapGate: { x: -117.4, z: 78, r: 1.7, w: 7.6, h: 5.6, depth: 3.4 }, // 인도 지도 서남쪽 잔디 성벽의 흰 문 (세계 좌표, 앞면 +x = 동쪽을 봄, 깊이 -x)
 };
@@ -187,7 +187,20 @@ function wallHit(x, z, r, pad = 0) {
 }
 const onCause = (x, r) => LP.pal.some((p) => Math.abs(x - p) < LP.cause - r);
 // 걸을 수 있는지 (호수 좌표, r = 몸 반지름). 둑 남쪽 문 터널은 열어 둠(밟으면 인도 정원으로)
+// Y자 다리 가운데 선 [x0, z0, x1, z1] (호수 좌표): 둑 → 갈림 → 서쪽 · 동쪽 궁전 테라스 안까지
+export function forkSegs() { const F = LP.fork, lx = LP.pal[1] - LP.plat + 1.2; return [[0, LP.bank.z0 + 0.6, 0, F.jz], [0, F.jz, -lx, F.lz], [0, F.jz, lx, F.lz]]; }
+const FORK = forkSegs();
+export const onFork = (x, z, r) => FORK.some(([x0, z0, x1, z1]) => { const dx = x1 - x0, dz = z1 - z0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - x0 - dx * t, z - z0 - dz * t) < LP.fork.w - r; });
+// 다리 테두리 점 (반폭 w, 둑 쪽 z0, 궁전 쪽 끝 x = ±xe): 그림 · 난간용. S0 둑 끝 · P 줄기와 갈래 바깥선 만남 · C 갈래 안쪽선 만남 · O/I 궁전 쪽 바깥 · 안쪽
+export function forkOutline(w, z0, xe) {
+  const [, [jx, jz, ax, az]] = FORK, L = Math.hypot(ax - jx, az - jz), dx = (ax - jx) / L, dz = (az - jz) / L, nx = dz, nz = -dx;
+  const hit = (px, pz, x) => [x, pz + ((x - px) / dx) * dz];
+  const PL = hit(jx + nx * w, jz + nz * w, -w), LO = hit(jx + nx * w, jz + nz * w, -xe), C = hit(jx - nx * w, jz - nz * w, 0), LI = hit(jx - nx * w, jz - nz * w, -xe);
+  const m = ([x, z]) => [-x, z];
+  return { S0L: [-w, z0], S0R: [w, z0], PL, PR: m(PL), C, LO, LI, RO: m(LO), RI: m(LI) };
+}
 export function lpWalk(x, z, r, noBed = false) {
+  if (onFork(x, z, r)) return true;
   const B = LP.bank;
   if (z > B.z0 - 0.4) {
     if (z > B.z1 - r) return Math.abs(x) < LP.door.r - 0.45 - r && z < LP.door.z + LP.door.depth;
@@ -228,6 +241,7 @@ export function lpCam(x, z, y) {
 export function seatStand(s, d = 1.65) { return { x: s.x + s.nx * d, z: s.z + s.nz * d, yaw: Math.atan2(s.nx, s.nz) }; }
 // 지금 서 있는 곳 이름 (호수 좌표) → { pal, hall, part } (part: bank · causeway · court · terrace · garden · corridor)
 export function whereAt(x, z) {
+  if (onFork(x, z, 0)) return { pal: x < 0 ? 0 : 1, part: 'causeway' };
   if (z > LP.bank.z0 - 0.4) return { part: 'bank' };
   const p = x < 0 ? 0 : 1, dx = x - LP.pal[p];
   if (z > LP.plat) return { pal: p, part: 'causeway' };
@@ -253,9 +267,10 @@ if (typeof process !== 'undefined' && process.argv?.includes('--selftest')) {
   for (const p of LP.pal) for (let z = LP.bank.z0 + 2; z > LP.pool + 0.5; z -= 0.5) ok(W(p, z), '둑에서 안뜰까지 곧은 길 ' + p + ',' + z);
   for (let x = -160; x <= 160; x += 0.5) ok(W(x, LP.arrive.z), '둑 길 ' + x);
   ok(W(LP.pal[0], 100) && W(LP.pal[1], 85) && W(LP.pal[0], 75) && W(LP.pal[1], 60), '둑길 · 정문');
-  ok(!W(0, 60) && !W(-92, -80) && !W(LP.pal[0] + 20, 85), '물 막힘'); ok(!W(LP.pal[0], 0) && !W(LP.pal[1] + 5, -5), '연못 막힘'); ok(W(0, LP.door.z + 0.6), '둑 문 터널'); ok(!W(5, LP.door.z + 0.6), '둑 담');
+  ok(!W(8, 60) && !W(-92, -80) && !W(LP.pal[0] + 20, 85), '물 막힘'); ok(!W(LP.pal[0], 0) && !W(LP.pal[1] + 5, -5), '연못 막힘'); ok(W(0, LP.door.z + 0.6), '둑 문 터널'); ok(!W(5, LP.door.z + 0.6), '둑 담');
   { const I = segInfo(12); ok(!W(I.mx, I.mz) && !W(I.mx + I.ox * 0.5, I.mz + I.oz * 0.5), '회랑 벽'); }
   let bad = 0; for (const s of L) if (s.row === 1) { const st = seatStand(s); if (!W(st.x, st.z)) bad++; } ok(!bad, '칸 앞 설 자리 막힘 ' + bad);
+  { const o = forkOutline(2.3, LP.bank.z0, LP.pal[1] - LP.edge); ok(W(0, 70) && W(-9, 36) && W(9, 36) && W(-19, LP.fork.lz) && W(19, LP.fork.lz) && !W(0, 40) && !W(6, 70), 'Y자 다리 걷기 · 갈래 사이 물'); ok(o.C[1] < o.PL[1] && o.LI[1] < o.LO[1] && o.PL[1] < LP.fork.jz + 2, 'Y자 다리 테두리'); }
   ok(Array.from({ length: 38 }, (_, h) => [0, 1, 2, 5, 8].map((li) => hallName(h + 1, li))).flat().every((t) => !/\d/.test(t)), '회랑 이름 숫자 없음');
   ok(new Set(Array.from({ length: 38 }, (_, h) => hallName(h + 1, 0))).size === 38 && new Set(Array.from({ length: 38 }, (_, h) => hallName(h + 1, 1))).size === 38, '회랑 이름 겹침');
   // 둑에서 걸어서 모든 칸 앞에 닿는지 (0.5m 칸 채우기)
