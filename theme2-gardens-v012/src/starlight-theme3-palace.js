@@ -13,7 +13,7 @@ import { createCourtExperiences, COURT_EXP_MAP, courtExpBoxes } from './court-ex
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { placeProps } from './real-props.js?v=20261227bf1'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
-import { CELL, VAULT, SHRINE, T3X_RE, RUNS, seats as t3xSeats, seatLabel as t3xLabel, lineName as t3xLine, groupName as t3xGroup } from './t3x-plan.js?v=20261231w3'; // (2026-12-23 1만 칸 J안) 지하 별빛궁 · 별빛 신실 칸 배치표
+import { CELL, VAULT, SHRINE, T3X_RE, RUNS, seats as t3xSeats, seatLabel as t3xLabel, lineName as t3xLine, groupName as t3xGroup } from './t3x-plan.js?v=20261231h1'; // (2026-12-23 1만 칸 J안) 지하 별빛궁 · 별빛 신실 칸 배치표
 
 // Tripo AI로 만든 3D 모델 (assets/theme3/models/<이름>-v1.glb). fit = 자리에 맞출 크기(m), rot = 모델 앞면 보정(라디안)
 export const PALACE_MODELS = {
@@ -70,10 +70,10 @@ export const PALACE = {
   corridor: { xIn: 21, xWall: 24, xOut: 27, zS: 32, zN: -18, floorY: 0.45, bays: 12 }, // 행각 회랑
   niche: { cols: 5, rows: 4, w: 0.7, h: 0.56, y0: 0.95 }, // 칸 하나 크기, 한 칸(기둥 사이)마다 5×4
   island: { x: 0, z: 6, w: 10, d: 6, h: 0.5 },             // 가운데 소나무 화단
-  terrace1: { x: 17, zS: -23, zN: -44.8, y: 1.2 },           // 하월대
-  terrace2: { x: 13.5, zS: -29, zN: -44, y: 2.4 },         // 상월대
+  terrace1: { x: 17, zS: -23, zN: -46.7, y: 1.2 },           // 하월대 (2026-12-31 별빛전 1.2배: 북쪽 -44.8 → -46.7, 뒤 화계 -47.0 앞까지)
+  terrace2: { x: 15, zS: -29, zN: -46.3, y: 2.4 },         // 상월대 (2026-12-31 별빛전 1.2배: 폭 13.5 → 15, 북쪽 -44 → -46.3)
   stairs: { w: 3, s1: [-20, -23], s2: [-26, -29] },        // 가운데 계단 (각 6단)
-  hall: { w: 22, d: 11, zC: -36.5, h1: 6.0, hp: 0.45, plinth: 1.1, xs: [-11, -7, -2.6, 2.6, 7, 11], ys: [-5.5, -2.7, 2.7, 5.5], zc1: 6.45, zc2: 12.42, floors: [0.456, 4.85, 9.45] }, // 정전 (3층, 안은 봉안당). ys = 모델 안 앞(-)·뒤(+) 기둥 줄 → 화면 z = zC - y                 // 정전
+  hall: { k: 1.2, w: 22, d: 11, zC: -38, h1: 6.0, hp: 0.45, plinth: 1.1, xs: [-11, -7, -2.6, 2.6, 7, 11], ys: [-5.5, -2.7, 2.7, 5.5], zc1: 6.45, zc2: 12.42, floors: [0.456, 4.85, 9.45] }, // 정전 (3층, 안은 봉안당). ys = 모델 안 앞(-)·뒤(+) 기둥 줄 → 화면 z = zC - y                 // 정전
   annex: [{ x: -22, z: -34, w: 8, d: 7 }, { x: 22, z: -34, w: 8, d: 7 }], // 부속 전각
   spawn: { x: 0, z: 31, yaw: 0 },                          // 대문 안쪽 (대문은 닫힘, 2026-12-08)
   // ── 원형 한옥마을 (테마2 섬처럼 둥근 맵, 바다 대신 산): 가운데 궁궐(납골당 행각), 둘레길, 바깥 마을 띠, 그 밖은 Blender 산 ──
@@ -90,6 +90,9 @@ export const PALACE = {
   map: 'map-v3.glb',                                        // Blender 지형 v3: 낮은 숲 산자락 + 큰 산 자리표 (큰 산 모양은 Tripo 모델) (tmp/scripts/t3_map.py base)
 };
 
+// (2026-12-31 별빛전 넓힘) 별빛전은 모델 · 실내를 가로 · 세로(x · z)만 k배 (높이 y 그대로). 모델 안 좌표(x, ly) → 화면 좌표
+const hallL = (x, ly) => [x * PALACE.hall.k, PALACE.hall.zC - ly * PALACE.hall.k];
+const hallXZ = (x, ly) => { const [hx, hz] = hallL(x, ly); return { x: hx, z: hz }; };
 // 별빛 기능 '🌀 텔레포트' 목적지 (원래 설계 좌표 · look = 바라볼 곳). goSpot()이 축소 지도(cmap)로 옮겨서 이동 (2026-12-08)
 export const PALACE_SPOTS = [
   { id: 'gate', label: '🏯 대문 안 (처음 자리)', x: 0, z: 31, look: [0, 0] },
@@ -101,9 +104,10 @@ export const PALACE_SPOTS = [
   { id: 'west', label: '🖼️ 서쪽 행각 · 한국 명화', x: -17, z: 5, look: [-25, 5] },
   { id: 'east', label: '🖼️ 동쪽 행각 · 한국 명화', x: 17, z: 5, look: [25, 5] },
   { id: 'hall', label: '🏛️ 정전 앞', x: 0, z: -15, look: [0, -35] },
-  { id: 'ossuary', label: '🕯️ 별빛전 1층 · 추모홀', x: 0, z: -33.2, look: [0, -42] },
-  { id: 'ossuary2', label: '🗄️ 별빛전 2층 · 봉안실', x: -3, z: -36.5, look: [-3, -45], floor: 2 },
-  { id: 'ossuary3', label: '✨ 별빛전 3층 · 별빛 가족실', x: 0, z: -34.9, look: [8, -36.5], floor: 3 },
+  // (2026-12-31) 별빛전 안 자리는 모델 안 좌표(x, ly)로 적고 배율 k · 가운데 zC 로 옮김
+  { id: 'ossuary', label: '🕯️ 별빛전 1층 · 추모홀', ...hallXZ(0, -3.3), look: hallL(0, 5.5) },
+  { id: 'ossuary2', label: '🗄️ 별빛전 2층 · 봉안실', ...hallXZ(-3, 0), look: hallL(-3, 8.5), floor: 2 },
+  { id: 'ossuary3', label: '✨ 별빛전 3층 · 별빛 가족실', ...hallXZ(0, -1.6), look: hallL(8, 0), floor: 3 },
   // (2026-12-23 QA) 1만 칸 J안 두 구역. room = 입구 앞에 선 뒤 그 칸 방으로 바로 들어감
   { id: 'vault', label: '🌌 지하 별빛궁', x: -11.5, z: -23.6, look: [-11.5, -27], room: 'vault' },
   { id: 'shrine', label: '🏯 별빛 신실', x: -11, z: -47.6, look: [-11, -50], room: 'shrine' },
@@ -231,8 +235,8 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const u = (zLow - z) / (zLow - zHigh); if (u <= 0) return y0; if (u >= 1) return y1;
     return y0 + (y1 - y0) * Math.min(1, Math.ceil(u * 6) / 6);
   };
-  function hallLevel(x, z, y) { // 정전 안: 내 발 높이(y)에서 0.5m 안쪽으로 올라설 수 있는 가장 높은 바닥 (층 · 계단)
-    if (!hallWalk) return null; const H = P.hall, ly = H.zC - z; if (Math.abs(x) > H.xs[5] - 0.05 || Math.abs(ly) > H.ys[3] - 0.05) return null;
+  function hallLevel(wx, z, y) { // 정전 안: 내 발 높이(y)에서 0.5m 안쪽으로 올라설 수 있는 가장 높은 바닥 (층 · 계단)
+    if (!hallWalk) return null; const H = P.hall, x = wx / H.k, ly = (H.zC - z) / H.k; /* 화면 좌표 → 모델 안 좌표 (k배 되돌림) */ if (Math.abs(x) > H.xs[5] - 0.05 || Math.abs(ly) > H.ys[3] - 0.05) return null;
     const c = []; for (const f of hallWalk.floors) if (f.rects.some((r) => x >= r[0] && x <= r[1] && ly >= r[2] && ly <= r[3])) c.push(f.y);
     for (const s of hallWalk.stairs) if (ly >= s.ly0 && ly <= s.ly1 && x >= s.x0 && x <= s.x0 + s.n * s.run) c.push(s.yb + (Math.min(s.n - 1, Math.floor((x - s.x0) / s.run)) + 1) * s.rise);
     let best = -Infinity; for (const v of c) if (v <= y + 0.5 && v > best) best = v; return best > -Infinity ? best : Math.min(...c);
@@ -244,9 +248,9 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     if (!baked && Math.abs(x - B.x) <= B.w + 0.2 && z <= B.z0 + 1.2 && z >= B.z1 - 0.2) { const u = Math.min(1, Math.max(0, (B.z0 + 1.2 - z) / (B.z0 + 1.2 - B.z1 + 0.2))); return Math.max(u > 0.5 ? I.y : 0, B.top * Math.min(1, u / 0.18, (1 - u) / 0.18)); }
     if (Math.hypot(x - I.x, z - I.z) <= I.r) return I.y;
     const ax = Math.abs(x), S = P.stairs;
-    { const Hh = P.hall, ex = Hh.xs[5] + Hh.plinth, ez = Hh.ys[3] + Hh.plinth; // 정전 기단(안쪽 마루 포함) · 앞 가운데 3단 계단
+    { const Hh = P.hall, ex = (Hh.xs[5] + Hh.plinth) * Hh.k, ez = (Hh.ys[3] + Hh.plinth) * Hh.k, sd = 0.9 * Hh.k; // 정전 기단(안쪽 마루 포함) · 앞 가운데 3단 계단 (k배)
       if (ax <= ex && z <= Hh.zC + ez && z >= Hh.zC - ez) return P.terrace2.y + Hh.hp + 0.006;
-      if (ax <= 2.6 && z > Hh.zC + ez && z <= Hh.zC + ez + 0.9) return P.terrace2.y + Hh.hp * Math.min(1, Math.ceil((Hh.zC + ez + 0.9 - z) / 0.3) / 3); }
+      if (ax <= 2.6 * Hh.k && z > Hh.zC + ez && z <= Hh.zC + ez + sd) return P.terrace2.y + Hh.hp * Math.min(1, Math.ceil((Hh.zC + ez + sd - z) / (sd / 3)) / 3); }
     if (ax <= P.terrace2.x && z <= P.terrace2.zS && z >= P.terrace2.zN) return P.terrace2.y;
     if (ax < S.w && z <= S.s2[0] && z > S.s2[1]) return stepY(z, S.s2[0], S.s2[1], P.terrace1.y, P.terrace2.y);
     if (ax <= P.terrace1.x && z <= P.terrace1.zS && z >= P.terrace1.zN) return P.terrace1.y;
@@ -1238,14 +1242,16 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     // 월대 위 큰 꽃 화분 (시안의 분홍 화분)
     for (const sx of [-1, 1]) { const x = sx * 6.5, z = -25.8; /* (2026-12-14 화단 실사화) GLB 화분 대신 돌 화분(돋을새김 테) + 모란. 예전 꽃 난수 개수만큼 rnd() 소모 */ for (let i = 0; i < 600; i++) rnd(); fbPlanter(x, T1.y, z, sx < 0 ? FBC.moPink : [FBC.moPink[0], FBC.moWhite[0], FBC.jakPink[0]], 5200 + sx, sx); addBox(x - 0.7, x + 0.7, z - 0.7, z + 0.7, T1.y + 0.9); } // 정전이 커져 상월대 앞이 기단에 덮임 → 하월대로
   }
-  function hall() { place('hall', { x: 0, y: P.terrace2.y, z: P.hall.zC, s: 1, ry: 0 }); inCat('hall', hallBody); hallOssuary(); }
+  function hall() { const H = P.hall; place('hall', { x: 0, y: P.terrace2.y, z: H.zC, s: 1, ry: 0, kx: H.k, kz: H.k }); inCat('hall', hallBody); { const g = cat('hall'); g.scale.set(H.k, 1, H.k); g.position.z = H.zC * (1 - H.k); } hallOssuary(); } // (2026-12-31) 모델 · 코드 모형 모두 가운데(zC) 기준 x · z k배
   // ── 별빛전 봉안당 (정전 안, 2026-12-08 태현님 요청) ──
   //   모델(hall-v4): 1층 둘레 통로(천장 4.75m 위 = 2층 회랑 난간) + 가운데 3층까지 트인 우물 공간(천장 10.7m). 앞 가운데 칸이 열린 출입구.
   //   여기서는 벽마다 봉안함(번호 자리 NICHES) · 북쪽 가운데 추모단 · 연등 · 실내 조명 · 충돌을 코드로 넣음.
   function hallOssuary() {
     const H = P.hall, y0 = P.terrace2.y, zC = H.zC, xs = H.xs, ys = H.ys;
     const F1 = y0 + H.floors[0], F2 = y0 + H.floors[1], F3 = y0 + H.floors[2], C1 = y0 + 4.6, C2 = y0 + 8.2, C2c = y0 + 9.2, C3 = y0 + 12.38;
-    const Z = (ly) => zC - ly, P0 = P_();
+    // (2026-12-31 별빛전 넓힘) 실내는 모델 안 좌표 그대로 만들고, 담는 묶음(P0)을 zC 기준 x · z k배. 충돌(hbox) · 자리(NICHES)만 화면 좌표로 바꿈
+    const K = H.k, WZ = (z) => zC + (z - zC) * K, hbox = (x0, x1, z0, z1, top, bot) => addBox(x0 * K, x1 * K, WZ(z0), WZ(z1), top, bot);
+    const Z = (ly) => zC - ly, P0 = new T.Group(); P0.name = 'hall-inside'; P0.scale.set(K, 1, K); P0.position.z = zC * (1 - K); P_().add(P0);
     hallCut = { F: [F1, F2, F3], C: [C1 - 0.06, C2 - 0.06, F3 + 2.5], zC }; hallCeil = [C1, C2, C3]; // 안내데스크 위에서 보기: 층마다 이 높이 위(천장 · 윗층)를 잘라 냄
     // ---------- 재질: 모던 + 우드 (한옥 박물관 느낌) ----------
     const oakTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#c9a47a'; g.fillRect(0, 0, w, h); let sd = 3; const rn = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
@@ -1258,7 +1264,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const glass = new T.MeshStandardMaterial({ color: 0xd6ecf2, transparent: true, opacity: 0.22, roughness: 0.08, metalness: 0, depthWrite: false });
     const brass = new T.MeshStandardMaterial({ color: 0xc9a04a, metalness: 0.7, roughness: 0.35, emissive: 0x2a1c06, emissiveIntensity: 0.3 });
     const B = (x0, x1, ly0, ly1, ya, yb, mat, sh = false) => box(Math.abs(x1 - x0), yb - ya, Math.abs(ly1 - ly0), mat, (x0 + x1) / 2, (ya + yb) / 2, Z((ly0 + ly1) / 2), P0, sh);
-    const CB = (x0, x1, ly0, ly1, bot = -Infinity, top = Infinity) => addBox(x0, x1, Z(ly1), Z(ly0), top, bot);
+    const CB = (x0, x1, ly0, ly1, bot = -Infinity, top = Infinity) => hbox(x0, x1, Z(ly1), Z(ly0), top, bot);
     const hP = (x0, x1, ly0, ly1, y, mat, down = false) => { const m = new T.Mesh(new T.PlaneGeometry(x1 - x0, ly1 - ly0), mat); m.rotation.x = down ? Math.PI / 2 : -Math.PI / 2; m.position.set((x0 + x1) / 2, y, Z((ly0 + ly1) / 2)); m.receiveShadow = true; P0.add(m); return m; };
     const minus = (o, h) => [[o[0], o[1], h[3], o[3]], [o[0], o[1], o[2], h[2]], [o[0], h[0], h[2], h[3]], [h[1], o[1], h[2], h[3]]].filter((r) => r[1] - r[0] > 0.01 && r[3] - r[2] > 0.01); // [x0,x1,ly0,ly1]
     const vPlane = (tex, w, h, x, y, ly, face) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: tex, roughness: 0.7, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.12 })); m.position.set(x, y, Z(ly)); m.rotation.y = face; P0.add(m); return m; }; // face: 0 = 남쪽(+z)을 봄, π = 북쪽, ±π/2 = 동·서
@@ -1405,13 +1411,13 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       for (let r = 0; r < o.rows; r++) for (let c = 0; c < cols; c++) {
         const t = (c - (cols - 1) / 2) * cw, y = o.fy + o.y0 + r * o.ch + o.ch / 2, x = o.cx + tx * t + nx * dep, z = cz + tz * t + nz * dep;
         m4.compose(pv.set(x, y, z), q, one); im.setMatrixAt(k, m4);
-        NICHES.push({ id: 'T3-H' + o.floorNo + o.tag + o.bay + '-' + (r + 1) + '-' + (c + 1), side: o.wall, bay: o.bay, row: r + 1, col: c + 1, x, y, z, nx, nz, w: cw, h: o.ch, back: d, floor: o.floorNo, inst: k, mesh: im, label: '별빛전 ' + o.floorName + ' ' + o.wall + ' ' + o.bay + '칸 · ' + (r + 1) + '단 ' + (c + 1) + '번 자리' });
+        NICHES.push({ id: 'T3-H' + o.floorNo + o.tag + o.bay + '-' + (r + 1) + '-' + (c + 1), side: o.wall, bay: o.bay, row: r + 1, col: c + 1, x: x * K, y, z: WZ(z), nx, nz, w: cw * K, h: o.ch, back: d * K, floor: o.floorNo, inst: k, mesh: im, label: '별빛전 ' + o.floorName + ' ' + o.wall + ' ' + o.bay + '칸 · ' + (r + 1) + '단 ' + (c + 1) + '번 자리' });
         k++;
       }
       im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = false; P0.add(im); nicheMeshes.push(im);
       const dd = dep + 0.08;
-      if (alongX) addBox(o.cx - o.len / 2, o.cx + o.len / 2, Math.min(cz, cz + nz * dd), Math.max(cz, cz + nz * dd), o.top ?? Infinity, o.bot ?? -Infinity);
-      else addBox(Math.min(o.cx, o.cx + nx * dd), Math.max(o.cx, o.cx + nx * dd), cz - o.len / 2, cz + o.len / 2, o.top ?? Infinity, o.bot ?? -Infinity);
+      if (alongX) hbox(o.cx - o.len / 2, o.cx + o.len / 2, Math.min(cz, cz + nz * dd), Math.max(cz, cz + nz * dd), o.top ?? Infinity, o.bot ?? -Infinity);
+      else hbox(Math.min(o.cx, o.cx + nx * dd), Math.max(o.cx, o.cx + nx * dd), cz - o.len / 2, cz + o.len / 2, o.top ?? Infinity, o.bot ?? -Infinity);
       return cols * o.rows;
     }
     const S1 = { rows: 6, cw: 1.3, ch: 0.59, y0: 0.3, dep: 0.36, floorNo: 1, floorName: '1층 추모홀', fy: F1, top: F2 - 0.3 };
@@ -1608,16 +1614,16 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     let lastLv = -1;
     hallLightTick = () => {
       // 층별 안내판: 6m 안으로 오면 보는 쪽으로 천천히 돌아섬 (±70°)
-      if (guideSign && camera) { const dx = camera.position.x - guideSign.position.x, dz = camera.position.z - guideSign.position.z, d = Math.hypot(dx, dz); const want = d < 6 && Math.abs(camera.position.y - guideSign.position.y - 1.2) < 3 ? Math.max(-1.2, Math.min(1.2, Math.atan2(dx, dz))) : 0.35; guideSign.rotation.y += (want - guideSign.rotation.y) * 0.08; }
-      const ly = zC - player.z, inside = Math.abs(player.x) < xs[5] + 3 && Math.abs(ly) < ys[3] + 3; const lv = ovLv != null ? ovLv : !inside ? 0 : player.y > F3 - 0.6 ? 2 : player.y > F2 - 0.6 ? 1 : 0; if (lv === lastLv) return; lastLv = lv;
+      if (guideSign && camera) { const gp = guideSign.getWorldPosition(new T.Vector3()), dx = camera.position.x - gp.x, dz = camera.position.z - gp.z, d = Math.hypot(dx, dz); const want = d < 6 && Math.abs(camera.position.y - gp.y - 1.2) < 3 ? Math.max(-1.2, Math.min(1.2, Math.atan2(dx, dz))) : 0.35; guideSign.rotation.y += (want - guideSign.rotation.y) * 0.08; }
+      const ly = (zC - player.z) / K, inside = Math.abs(player.x) / K < xs[5] + 3 && Math.abs(ly) < ys[3] + 3; const lv = ovLv != null ? ovLv : !inside ? 0 : player.y > F3 - 0.6 ? 2 : player.y > F2 - 0.6 ? 1 : 0; if (lv === lastLv) return; lastLv = lv;
       lights.forEach((L, i) => { const p = LP[lv][i]; L.position.set(p[0], p[1], Z(p[2])); L.intensity = p[3] * (mob && i === 0 ? 1.6 : 1); }); };
     hallLightTick();
     // ---------- 충돌: 바깥 벽 · 출입구(2·3층은 막음) · 높은 기둥 · 3층 벽 ----------
     const zF = Z(ys[0]), zB = Z(ys[3]);
-    addBox(xs[0] - 0.3, -2.3, zF - 0.25, zF + 0.25); addBox(2.3, xs[5] + 0.3, zF - 0.25, zF + 0.25); addBox(-2.3, 2.3, zF - 0.25, zF + 0.25, Infinity, F1 + 1.0);
-    addBox(xs[0] - 0.3, xs[5] + 0.3, zB - 0.25, zB + 0.25);
-    for (const sx of [-1, 1]) addBox(sx * xs[5] - 0.25, sx * xs[5] + 0.25, zB - 0.3, zF + 0.3);
-    for (const x of xs.slice(1, -1)) for (const y of [ys[1], ys[2]]) addBox(x - 0.34, x + 0.34, Z(y) - 0.34, Z(y) + 0.34);
+    hbox(xs[0] - 0.3, -2.3, zF - 0.25, zF + 0.25); hbox(2.3, xs[5] + 0.3, zF - 0.25, zF + 0.25); hbox(-2.3, 2.3, zF - 0.25, zF + 0.25, Infinity, F1 + 1.0);
+    hbox(xs[0] - 0.3, xs[5] + 0.3, zB - 0.25, zB + 0.25);
+    for (const sx of [-1, 1]) hbox(sx * xs[5] - 0.25, sx * xs[5] + 0.25, zB - 0.3, zF + 0.3);
+    for (const x of xs.slice(1, -1)) for (const y of [ys[1], ys[2]]) hbox(x - 0.34, x + 0.34, Z(y) - 0.34, Z(y) + 0.34);
     CB(-7.3, 7.3, -2.95, -2.65, F3 - 0.3); CB(-7.3, 7.3, 2.65, 2.95, F3 - 0.3); CB(-7.3, -6.95, -2.95, 2.95, F3 - 0.3); CB(6.95, 7.3, -2.95, 2.95, F3 - 0.3);
     console.log('[theme3] 별빛전 봉안당 칸', cnt, cnt[0] + cnt[1] + cnt[2]);
   }
@@ -1723,7 +1729,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     /* (2026-12-14 초 실사화) 석등 · 회랑 등 빛을 한 번에 */
     cdFinish();
     for (const [x, z] of [[-26, -44], [26, -44], [-16, -47.5], [16, -47.5]]) { cherry(x, z, 1.1); addBox(x - 0.4, x + 0.4, z - 0.4, z + 0.4); }
-    for (const [x, z, s] of [[-27, 35], [27, 35], [-8, -46], [8, -46], [-36, -42], [38, -30], [-36, 46], [36, 44], [0, -58], [-24, -57], [24, -57]]) { pine(x, z, s ?? 1.3); addBox(x - 0.5, x + 0.5, z - 0.5, z + 0.5); }
+    for (const [x, z, s] of [[-27, 35], [27, 35], [-7.6, -48.6], [7.6, -48.6] /* (2026-12-31) -46 → -48.6: 넓힌 월대 뒤 · 화계 옆 */, [-36, -42], [38, -30], [-36, 46], [36, 44], [0, -58], [-24, -57], [24, -57]]) { pine(x, z, s ?? 1.3); addBox(x - 0.5, x + 0.5, z - 0.5, z + 0.5); }
     // 고른 자리 표시
     selMarker = new T.Mesh(new T.BoxGeometry(0.08, P.niche.h - 0.02, P.niche.w - 0.02), new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.55, depthWrite: false })); selMarker.visible = false; P_().add(selMarker);
     // (2026-12-21) 추모 칸 1만 개: 명소 건물 7곳 입구에 금빛 대문 → 고급 실내 홀
@@ -1879,7 +1885,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       if (cfg.free) { sx = (p.w ? p.w + 0.2 : cfg.fit.x) / size.x; sz = (p.d ? p.d + 0.2 : cfg.fit.z) / size.z; sy = cfg.fit.y ? cfg.fit.y / size.y : Math.min(sx, sz); }
       else { const f = cfg.fit.y ? cfg.fit.y / size.y : cfg.fit.x ? cfg.fit.x / size.x : cfg.fit.z / size.z; sx = sy = sz = f; }
       const s = p.s || 1;
-      return new T.Matrix4().compose(new T.Vector3(p.x, p.y || 0, p.z), new T.Quaternion().setFromAxisAngle(UP, p.ry || 0), new T.Vector3(sx * s, sy * s, sz * s)).multiply(base);
+      return new T.Matrix4().compose(new T.Vector3(p.x, p.y || 0, p.z), new T.Quaternion().setFromAxisAngle(UP, p.ry || 0), new T.Vector3(sx * s * (p.kx || 1), sy * s, sz * s * (p.kz || 1))).multiply(base); // kx · kz = 가로 · 세로만 키움 (별빛전)
     });
     const cull = list.length > 1 ? instRegister(k, cfg, list, mats4, bb.getBoundingSphere(new T.Sphere())) : null; // 2그루(채) 넘는 모델만
     for (const mesh of meshes) {
@@ -1995,12 +2001,12 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
   function muralSplit(im, g) {
     const pos = g.getAttribute('position'), nor = g.getAttribute('normal'), M = new T.Matrix4(); im.getMatrixAt(0, M); M.premultiply(im.matrixWorld);
     const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), n = new T.Vector3(), e = new T.Vector3();
-    const zW = PALACE.hall.zC - PALACE.hall.ys[0], halves = { w: { x0: -10.7, x1: -2.9, p: [], n: [], u: [] }, e: { x0: 2.9, x1: 10.7, p: [], n: [], u: [] } };
+    const HK = PALACE.hall.k, zW = PALACE.hall.zC - PALACE.hall.ys[0] * HK, halves = { w: { x0: -10.7 * HK, x1: -2.9 * HK, p: [], n: [], u: [] }, e: { x0: 2.9 * HK, x1: 10.7 * HK, p: [], n: [], u: [] } }; // (2026-12-31) 별빛전 k배
     for (let t = 0; t < pos.count; t += 3) {
       a.fromBufferAttribute(pos, t).applyMatrix4(M); b.fromBufferAttribute(pos, t + 1).applyMatrix4(M); c.fromBufferAttribute(pos, t + 2).applyMatrix4(M);
       n.subVectors(b, a).cross(e.subVectors(c, a)).normalize();
       const cx = (a.x + b.x + c.x) / 3, cy = (a.y + b.y + c.y) / 3, cz = (a.z + b.z + c.z) / 3;
-      if (n.z > -0.9 || Math.abs(cz - zW) > 0.25 || cy > 7.5 || cy < 3.0 || Math.abs(cx) < 2.6) continue;
+      if (n.z > -0.9 || Math.abs(cz - zW) > 0.25 || cy > 7.5 || cy < 3.0 || Math.abs(cx) < 2.6 * HK) continue;
       const H = cx < 0 ? halves.w : halves.e;
       for (const [q, v] of [[0, a], [1, b], [2, c]]) { H.p.push(pos.getX(t + q), pos.getY(t + q), pos.getZ(t + q)); if (nor) H.n.push(nor.getX(t + q), nor.getY(t + q), nor.getZ(t + q)); H.u.push(cx < 0 ? (-2.9 - v.x) / 7.8 : (10.7 - v.x) / 7.8, (7.15 - v.y) / 3.75); pos.setXYZ(t + q, 0, 0, 0); }
     }
@@ -2218,7 +2224,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     }
   }
   function facilitySigns() {
-    { const tag = signSprite('🏯 별빛전 · 눌러서 들어가기', 5.2); tag.position.set(0, 23.6, P.hall.zC + P.hall.d / 2 - 2); tag.userData.facility = 'hall'; scene.add(tag); facilityHits.push(tag); }
+    { const tag = signSprite('🏯 별빛전 · 눌러서 들어가기', 5.2); tag.position.set(0, 23.6, P.hall.zC + P.hall.d / 2 * P.hall.k - 2); tag.userData.facility = 'hall'; scene.add(tag); facilityHits.push(tag); }
     for (const f of FACILITIES) {
       if (!f.noPlaque) { const s = new T.Mesh(new T.PlaneGeometry(2.7, 0.95), new T.MeshStandardMaterial({ map: plaque(f.name, f.name.length > 4 ? 380 : 320), roughness: 0.6 }));
       s.position.set(f.x, 3.3, f.z + f.d / 2 + 0.55); scene.add(s); }
@@ -2689,7 +2695,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     const x = player.x, z = player.z, ax = Math.abs(x), C = P.corridor, W = wherePrefix, Pd = P.pond, B = P.bridge;
     if (z > P.gate.z - P.gate.d / 2 - 2.5) return `${W} · 별빛문`;
     if (ax >= C.xIn - 0.3 && z <= C.zS && z >= C.zN) { const bay = Math.min(C.bays, Math.max(1, Math.ceil((C.zS - z) / ((C.zS - C.zN) / C.bays)))); const ar = ART[x < 0 ? 'W' : 'E'][bay - 1]; return `${W} · ${x < 0 ? '서' : '동'}행각 ${bay}칸${ar ? ' · ' + ar[1] : ''}`; }
-    if (Math.abs(x) < P.hall.xs[5] && Math.abs(z - P.hall.zC) < P.hall.ys[3]) { const fy = P.terrace2.y + 0; return player.y > fy + P.hall.floors[2] - 0.6 ? `${W} · 별빛전 3층 별빛 가족실` : player.y > fy + P.hall.floors[1] - 0.6 ? `${W} · 별빛전 2층 봉안실` : `${W} · 별빛전 1층 추모홀`; }
+    if (Math.abs(x) < P.hall.xs[5] * P.hall.k && Math.abs(z - P.hall.zC) < P.hall.ys[3] * P.hall.k) { const fy = P.terrace2.y + 0; return player.y > fy + P.hall.floors[2] - 0.6 ? `${W} · 별빛전 3층 별빛 가족실` : player.y > fy + P.hall.floors[1] - 0.6 ? `${W} · 별빛전 2층 봉안실` : `${W} · 별빛전 1층 추모홀`; }
     if (player.y > P.terrace2.y - 0.1) return `${W} · 별빛전 상월대`;
     if (player.y > P.terrace1.y - 0.1) return `${W} · 하월대`;
     if (Math.hypot(x - P.isle.x, z - P.isle.z) < P.isle.r + 0.5 || (Math.abs(x - B.x) < 1.6 && z < B.z0 + 1 && z > B.z1 - 0.5)) return `${W} · 연못 정자`;
@@ -3208,7 +3214,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     { // 카메라 (테마2와 같은 공식)
       const yaw = input.yaw, pitch = input.pitch;
       // (2026-12-12 대표 제안 4-6) 실내(별빛전 · 한옥 방)는 카메라를 따로: 조금 낮고 가깝게, 머리 높이도 벽 검사, 천장 아래로 제한
-      const PH = P.hall, inHall = !!hallCeil && Math.abs(player.x) < PH.xs[5] && Math.abs(PH.zC - player.z) < PH.ys[3] && player.y > hallCut.F[0] - 0.5;
+      const PH = P.hall, inHall = !!hallCeil && Math.abs(player.x) < PH.xs[5] * PH.k && Math.abs(PH.zC - player.z) < PH.ys[3] * PH.k && player.y > hallCut.F[0] - 0.5;
       const indoor = inHall || !!inside;
       const h0 = indoor ? 1.5 + T.MathUtils.clamp(-pitch * 0.6, -0.15, 0.25) : 1.965 + T.MathUtils.clamp(-pitch * 0.8, -0.2, 0.35);
       let back = indoor ? 2.9 : 3.725, side = indoor ? 0.45 : 0.65;
@@ -3363,11 +3369,11 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     else if (v.mode === 'mhall') to = MH?.hallView(v.k) || null; // 별빛 추모관 하나를 위에서 (천장 걷고)
     else if (v.mode === 'seat' && HALL_RE.test(v.id)) to = MH?.viewFor(v.id) || null;
     else if (!hallCut) return false;
-    else if (v.mode === 'floor') { const f = Math.min(3, Math.max(1, v.floor | 0)), F = hallCut.F[f - 1]; to = { p: f === 3 ? [0, F + 12.5, zC + 7.5] : [0, F + 25, zC + 14.5], l: [0, F, zC - 0.6], fov: 50, cut: hallCut.C[f - 1], lv: f - 1, floor: f }; if (selMarker) selMarker.visible = false; }
+    else if (v.mode === 'floor') { const f = Math.min(3, Math.max(1, v.floor | 0)), F = hallCut.F[f - 1]; const k = P.hall.k; to = { p: f === 3 ? [0, F + 12.5 * k, zC + 7.5 * k] : [0, F + 25 * k, zC + 14.5 * k], l: [0, F, zC - 0.6 * k], fov: 50, cut: hallCut.C[f - 1], lv: f - 1, floor: f }; if (selMarker) selMarker.visible = false; }
     else if (v.mode === 'seat') { const n = NICHES.find((q) => q.id === v.id); if (!n) return false; const nz = n.nz || 0; to = { p: [n.x + n.nx * 3.4, Math.min(n.y + 0.75, (hallCeil?.[n.floor - 1] ?? 1e3) - 0.55), n.z + nz * 3.4], l: [n.x, n.y, n.z], fov: 56, cut: null, lv: n.floor - 1, floor: n.floor }; ovMark(n);
       // (2026-12-15) 칸과 카메라 사이에 기둥 · 난간이 끼면(3층 등) 그 앞까지 당겨 칸이 가리지 않게
       try { const o = new T.Vector3(n.x + n.nx * 0.12, n.y, n.z + nz * 0.12), dir = new T.Vector3(...to.p).sub(o), full = dir.length(); dir.normalize();
-        const rc = new T.Raycaster(o, dir, 0.05, full); const hit = rc.intersectObjects(scene.children.filter((c) => c.visible && c !== ovLbl && c !== selMarker && c !== visitor?.g), true).find((h) => h.object.visible && !h.object.isSprite && h.object !== selMarker && !(h.object.material?.transparent && h.object.material.opacity < 0.5));
+        const rc = new T.Raycaster(o, dir, 0.05, full); rc.camera = camera; /* (2026-12-31) 이름표(Sprite)에 닿으면 콘솔 오류 나던 것 */ const hit = rc.intersectObjects(scene.children.filter((c) => c.visible && c !== ovLbl && c !== selMarker && c !== visitor?.g), true).find((h) => h.object.visible && !h.object.isSprite && h.object !== selMarker && !(h.object.material?.transparent && h.object.material.opacity < 0.5));
         if (hit && hit.distance < full) { const d = Math.max(1.3, hit.distance - 0.3); to.p = [o.x + dir.x * d, o.y + dir.y * d, o.z + dir.z * d]; } } catch (e) {} }
     if (!to) return false;
     const jump = (ovRoom || 'out') !== (to.x || 'out') || (!ov && inside !== (to.x || null)); // 다른 곳(방 ↔ 바깥)으로 넘어갈 때는 날아가지 않고 가까이에서 시작
