@@ -10,11 +10,11 @@ export async function lens35(blob){try{const v=new DataView(await blob.slice(0,1
  const t=i+10,le=v.getUint16(t)===0x4949,u16=o=>v.getUint16(o,le),u32=o=>v.getUint32(o,le),at=(d,id)=>{for(let k=0;k<u16(d);k++)if(u16(d+2+k*12)===id)return d+10+k*12;return 0;};
  const e=at(t+u32(t+4),0x8769),d=e&&t+u32(e),f=d&&at(d,0xA405),z=d&&at(d,0xA404),r=z&&t+u32(z);return f&&!(r&&u32(r)>u32(r+4)*1.05)?u16(f):0;}}catch{}return 0;}
 // blobs[0] 앞 사진, 나머지는 같은 장난감의 옆·뒤. 돌려줌: GLB Blob
-export async function makeDobjToy(blobs,onStage=()=>{}){
+export async function makeDobjToy(blobs,onStage=()=>{},more={}){
  const c=dobjCfg();if(!c)throw Error('이 기기에 도미니온 오브젝트 연결이 없어요.');
  const rp=async(p,body,signal)=>{const r=await fetch(API+c.endpoint+p,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:body&&JSON.stringify(body),signal});if(!r.ok)throw Error('3D 서버 응답 '+r.status+(r.status===401?' (도미니온 오브젝트 키 확인)':''));return r.json();};
  const images=[];for(const b of blobs)images.push(await dobjImage(b));
- const {id}=await rp('/run',{input:{mode:'model',image:images[0],views:images.slice(1),f35:await lens35(blobs[0]),quality:'fast',faces:50000,pack:'meshopt',near:1}}),t0=Date.now(),parts=[],cut=new AbortController();
+ const {id}=await rp('/run',{input:{mode:'model',image:images[0],views:images.slice(1),f35:await lens35(blobs[0]),quality:'fast',faces:50000,pack:'meshopt',near:1,...more}}),t0=Date.now(),parts=[],cut=new AbortController();
  // 조각은 두 길로 받아 먼저 온 것을 씀 (오브젝트 앱 job() 과 같은 방식): 서버가 연 문에서 바로(near, 가끔 막혀서 세 줄로) + RunPod 을 거치는 길(/stream, 1~3초 늦음).
  // 줄 것이 없으면 RunPod 이 대답을 10초쯤 붙잡고 있으므로 손끼리 기다리지 않고, 다 모이면 남은 연결은 바로 끊음 (한꺼번에 물어 다 기다리면 받는 데만 11초)
  let info=null,end='',bad=null,hands=0,want=1,direct=0;

@@ -1,12 +1,23 @@
 // 2026-12-31 대표: 자리 등록이 끝나는 즉시 등록 사진을 도미니온 오브젝트(우리 RunPod 3D 서버)에 보내 아이 3D 모습을 만들고, 노을 언덕에 들어가면 그 모습으로 나오게
 // 연결 정보는 장난감 만들기와 같은 것(이 기기의 dobj.cfg)만 씀. 만든 모델은 이 브라우저 IndexedDB 에만 둠
 // shortcut: 서버(본섭 Lambda)가 대신 만드는 길은 아직 없음. 본섭 손님 모두에게 주려면 서버에 같은 요청을 붙이고 S3 에 저장해야 함
-import {dobjCfg,makeDobjToy} from './dobj-toy.js?v=20261231dobj7';
+import {dobjCfg,makeDobjToy} from './dobj-toy.js?v=20261231dobj8';
 const EV='petstarway-pet3d',jobs=new Map();
 const open=()=>new Promise((ok,no)=>{const r=indexedDB.open('petstarway-dobj-pets',1);r.onupgradeneeded=()=>r.result.createObjectStore('pets',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
 async function db(op,arg){const d=await open();return new Promise((ok,no)=>{const st=d.transaction('pets',op==='put'?'readwrite':'readonly').objectStore('pets'),q=op==='put'?st.put(arg):st.getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
 const tell=(rec,stage='')=>window.dispatchEvent(new CustomEvent(EV,{detail:{id:rec.id,name:rec.name,state:rec.state,stage}}));
 let client=null;
+// 잘린 사진(가슴·다리에서 잘림)으로 만든 3D 는 바닥이 칼로 자른 듯 평평함: 아래 4% 안의 아래 보는 면 넓이 / 바닥 넓이 (TRELLIS 로 잰 값: 가슴에서 잘린 사진 0.94, 채운 전신 0.06)
+async function cutBottom(glb){
+ const {GLTFLoader}=await import('./gltf-loader.js?v=20261211pf2'),g=await new Promise(async(ok,no)=>new GLTFLoader().parse(await glb.arrayBuffer(),'',ok,no));
+ g.scene.updateMatrixWorld(true);const tris=[];let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
+ g.scene.traverse((o)=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,ix=o.geometry.index,e=o.matrixWorld.elements,n=ix?ix.count:p.count,v=[];
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),w=[e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]];v.push(w);for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],w[k]);hi[k]=Math.max(hi[k],w[k]);}}
+  for(let i=0;i<n;i+=3)tris.push([v[ix?ix.getX(i):i],v[ix?ix.getX(i+1):i+1],v[ix?ix.getX(i+2):i+2]]);});
+ const y0=lo[1]+(hi[1]-lo[1])*0.04;let down=0;
+ for(const [a,b,c] of tris){if(a[1]>y0||b[1]>y0||c[1]>y0)continue;const ny=(c[0]-a[0])*(b[2]-a[2])-(c[2]-a[2])*(b[0]-a[0]);if(ny<0)down-=ny/2;}   // (b-a)x(c-a) 의 y
+ return down/Math.max(1e-6,(hi[0]-lo[0])*(hi[2]-lo[2]));
+}
 // 등록 사진 → 도미니온 오브젝트 → GLB. 같은 아이를 두 번 동시에 만들지 않음
 export function requestPetModel(card){
  if(!client||!card?.memorialId||!card.photoKey||!dobjCfg()||jobs.has(card.memorialId))return jobs.get(card?.memorialId)||null;
@@ -15,8 +26,11 @@ export function requestPetModel(card){
   try{
    await db('put',{...base,state:'making'});tell({...base,state:'making'});
    const item=await client.photo(card.id,{high:true});if(!item?.photo)throw Error('등록 사진을 받지 못했어요.');
-   const glb=await makeDobjToy([await(await fetch(item.photo)).blob()],(s)=>tell({...base,state:'making'},s));
-   const rec={...base,state:'done',glb,doneAt:Date.now()};await db('put',rec);tell(rec);return rec;
+   const photo=await(await fetch(item.photo)).blob(),stage=(s)=>tell({...base,state:'making'},s);const T3={faces:100000,tune:{engine:'trellis'}};let glb=await makeDobjToy([photo],stage,T3),cut=0,filled=false;
+   // 2026-12-31 대표 '사진이 잘려 있으면 자연스럽게 만들어서 넣어': 잘렸으면 서버가 아래쪽(몸·다리)을 원 사진에 이어 그린 뒤 다시 만듦. 원 사진 부분은 그대로. 실패하면 처음 것을 씀.
+   // 3D 는 TRELLIS 로: 사진 1장용 Pixal3D 는 앞 사진만으로 깊이를 짐작해 몸이 짧고 굽었음(대표 '기형아 같음'). TRELLIS 는 몸 비율이 자연스럽고 앞이 +Z 라 yaw 0
+   try{cut=await cutBottom(glb);if(cut>=0.15){stage('잘린 사진 이어 그리는 중');glb=await makeDobjToy([photo],stage,{...T3,fill:{bottom:0.8},fill_pet:'pet'});filled=true;}}catch(e){console.warn('[pet3d] fill',e);}
+   const rec={...base,state:'done',glb,yaw:0,cut:Math.round(cut*1000)/1000,filled,doneAt:Date.now()};await db('put',rec);tell(rec);return rec;
   }catch(e){const rec={...base,state:'failed',err:String(e?.message||e)};await db('put',rec).catch(()=>{});tell(rec);console.warn('[pet3d]',e);return rec;}
   finally{jobs.delete(card.memorialId);}
  })();
@@ -32,7 +46,7 @@ export async function myPetModel(name=''){
  const nm=String(name).trim(),all=(await db('all').catch(()=>[])).filter((r)=>r.state!=='failed'||jobs.has(r.id));
  const pick=(rs)=>rs.find((r)=>nm&&r.name===nm)||rs.sort((a,b)=>(b.doneAt||b.at)-(a.doneAt||a.at))[0];
  const done=pick(all.filter((r)=>r.state==='done'&&r.glb)),making=pick(all.filter((r)=>r.state==='making'&&jobs.has(r.id)));
- if(done&&!(making&&nm&&making.name===nm&&done.name!==nm))return{state:'done',id:done.id,name:done.name,url:URL.createObjectURL(done.glb)};
+ if(done&&!(making&&nm&&making.name===nm&&done.name!==nm))return{state:'done',id:done.id,name:done.name,url:URL.createObjectURL(done.glb),yaw:done.yaw??Math.PI/2};
  if(making)return{state:'making',id:making.id,name:making.name};
  const failedNow=new Set((await db('all').catch(()=>[])).filter((r)=>r.state==='failed'&&Date.now()-r.at<10*60e3).map((r)=>r.id));   // 막 실패한 아이는 10분 동안 다시 맡기지 않음(헛돈 방지)
  const mine=client?[...client.records.values()].filter((c)=>c.owner&&c.photoKey&&!failedNow.has(c.memorialId)):[],card=mine.find((c)=>nm&&c.name===nm)||mine[0];
