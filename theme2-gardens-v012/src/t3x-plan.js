@@ -3,8 +3,10 @@
 // 자리 번호: 지하 T3-B1-03A-25-2 (줄 01~10 · 면 A 북쪽/B 남쪽 · 칸 01~50 · 단 1~5), 신실 T3-S1-02-063-2 (면 01~08 · 칸 001~125 · 단 1~5).
 // 칸 번호는 그 면을 바라보는 사람의 왼쪽부터. 구간 = 칸 25개씩 (데스크에서 나눠 보여 줌). 시험: node src/t3x-plan.js --selftest
 export const CELL = { w: 0.7, h: 0.56, y0: 0.45, rows: 5, dep: 0.36, seg: 25 };
-export const VAULT = { cx: 0, cz: -36.5, /* 별빛전(정전 zC -36.5) 바로 밑 (대표 요청) */ W: 42, D: 56, H: 4.8, lines: 10, z0: -24, dz: 5, gap: 1.5 };
-export const SHRINE = { cx: 0, cz: -63.5, W: 102, D: 15, H: 5.4, lineZ: [-3.6, 0, 3.6], segGap: 2.2, door: 1.5 };
+// (2026-12-31 대표 '한국테마도 지하뿐만 아니라 기존 추모관도 내부크기를 키워줘') 칸 · 번호 그대로, 줄 사이 길 4.2→5.7m · 가운데 길 3→4.4m · 옆 길 2→3.3m, 방 42×56 → 46×70
+export const VAULT = { cx: 0, cz: -36.5, /* 별빛전(정전 zC -36.5) 바로 밑 (대표 요청) */ W: 46, D: 70, H: 4.8, lines: 10, z0: -31, dz: 6.5, gap: 2.2 };
+// (2026-12-31) 신실도: 장 사이 길 2.8→4.2m · 구간 사이 2.2→3m · 남쪽 벽 문 앞 3→4m, 방 102×15 → 108×20
+export const SHRINE = { cx: 0, cz: -63.5, W: 108, D: 20, H: 5.4, lineZ: [-5, 0, 5], segGap: 3, door: 2 };
 export const T3X_RE = /^T3-(?:B1-(?:0[1-9]|10)[AB]-(?:0[1-9]|[1-4]\d|50)-[1-5]|S1-0[1-8]-(?:0\d\d|1[01]\d|12[0-5])-[1-5])$/;
 const LANGS = ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'];
 export const LINE_KO = ['가', '나', '다', '라', '마', '바', '사', '아', '자', '차'];
@@ -92,14 +94,14 @@ if (typeof process !== 'undefined' && process.argv?.includes('--selftest')) {
     // 같은 면 칸끼리 x 간격 = 칸 폭 이상 (겹치지 않음)
     for (const g of groups(area)) { const xs = L.filter((s) => s.key === g && s.row === 1).map((s) => s.x).sort((a, b) => a - b); ok(xs.every((x, i) => !i || x - xs[i - 1] > CELL.w - 1e-6), area + ' ' + g + ' 칸 겹침'); }
   }
-  // 지하: 줄 사이 길 ≥ 3.5m, 맨 앞 줄과 앞벽 사이(들어오는 곳) ≥ 5m, 가운데 길 3m
+  // 지하: 줄 사이 길 ≥ 5.5m, 맨 앞 줄과 앞벽 사이(들어오는 곳) ≥ 5m, 가운데 길 4.4m (2026-12-31 넓힘)
   const vz = Array.from({ length: VAULT.lines }, (_, i) => VAULT.z0 + i * VAULT.dz);
-  ok(VAULT.dz - 2 * (CELL.dep + 0.08) >= 3.5, '지하 줄 사이 길'); ok(VAULT.D / 2 - (vz.at(-1) + 0.5) >= 5, '지하 들어오는 곳'); ok(vz[0] - 0.5 + VAULT.D / 2 >= 3, '지하 뒤 길');
-  ok(VAULT.W / 2 - (VAULT.gap + 25 * CELL.w) >= 1.8, '지하 옆 길');
-  // 신실: 장 사이 길 ≥ 2.5m, 옆 길 ≥ 2m, 들어오는 곳(남쪽 벽 장 앞 ~ 셋째 장 남면) ≥ 2.5m
+  ok(VAULT.dz - 2 * (CELL.dep + 0.08) >= 5.5, '지하 줄 사이 길'); ok(2 * VAULT.gap >= 4.4, '지하 가운데 길'); ok(VAULT.D / 2 - (vz.at(-1) + 0.5) >= 5, '지하 들어오는 곳'); ok(vz[0] - 0.5 + VAULT.D / 2 >= 3, '지하 뒤 길');
+  ok(VAULT.W / 2 - (VAULT.gap + 25 * CELL.w) >= 3, '지하 옆 길');
+  // 신실: 장 사이 길 ≥ 4m, 옆 길 ≥ 3m, 들어오는 곳(남쪽 벽 장 앞 ~ 셋째 장 남면) ≥ 3.5m (2026-12-31 넓힘)
   const zw = SHRINE.D / 2 - 0.42 - CELL.dep - 0.04;
-  ok(SHRINE.lineZ[1] - SHRINE.lineZ[0] - 2 * (CELL.dep + 0.08) >= 2.5, '신실 장 사이 길'); ok(zw - (SHRINE.lineZ[2] + 0.44) >= 2.5, '신실 들어오는 곳');
-  ok(SHRINE.W / 2 - (2 * (25 * CELL.w + SHRINE.segGap) + 12.5 * CELL.w) >= 2, '신실 옆 길');
+  ok(SHRINE.lineZ[1] - SHRINE.lineZ[0] - 2 * (CELL.dep + 0.08) >= 4, '신실 장 사이 길'); ok(zw - (SHRINE.lineZ[2] + 0.44) >= 3.5, '신실 들어오는 곳'); ok(-zw - (SHRINE.lineZ[0] - 0.44) <= -3.5, '신실 북쪽 벽 앞 길');
+  ok(SHRINE.W / 2 - (2 * (25 * CELL.w + SHRINE.segGap) + 12.5 * CELL.w) >= 3, '신실 옆 길');
   ok(parseId('T3-B1-03A-25-2')?.col === 25 && !parseId('T3-B1-11A-01-1') && !parseId('T3-S1-02-126-1') && parseId('T3-S1-08-125-5'), 'parseId');
   console.log(process.exitCode ? 'selftest FAIL' : 'selftest ok', seats('vault').length + seats('shrine').length);
 }

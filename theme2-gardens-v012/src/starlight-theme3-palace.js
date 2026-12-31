@@ -13,7 +13,7 @@ import { createCourtExperiences, COURT_EXP_MAP, courtExpBoxes } from './court-ex
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { placeProps } from './real-props.js?v=20261227bf1'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
-import { CELL, VAULT, SHRINE, T3X_RE, RUNS, seats as t3xSeats, seatLabel as t3xLabel, lineName as t3xLine, groupName as t3xGroup } from './t3x-plan.js?v=20261223t3x2'; // (2026-12-23 1만 칸 J안) 지하 별빛궁 · 별빛 신실 칸 배치표
+import { CELL, VAULT, SHRINE, T3X_RE, RUNS, seats as t3xSeats, seatLabel as t3xLabel, lineName as t3xLine, groupName as t3xGroup } from './t3x-plan.js?v=20261231w3'; // (2026-12-23 1만 칸 J안) 지하 별빛궁 · 별빛 신실 칸 배치표
 
 // Tripo AI로 만든 3D 모델 (assets/theme3/models/<이름>-v1.glb). fit = 자리에 맞출 크기(m), rot = 모델 앞면 보정(라디안)
 export const PALACE_MODELS = {
@@ -2707,7 +2707,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     shop: { cx: 14, cz: 0, W: 16, D: 12, H: 4.6, name: '추억 공방', rects: [], main: '🧸 장난감 만들기', hello: '🧸 추억 공방에 들어왔어요. 작업대나 진열장을 누르면 장난감을 만들 수 있어요.' },
     // (2026-12-23 1만 칸 J안) 칸 5,000개씩 든 큰 방 2개. 다른 방과 겹치지 않게 높이(y)를 따로 둠. x: 칸 방(장에 카메라도 막힘)
     vault: { cx: VAULT.cx, cz: VAULT.cz, y: -90, W: VAULT.W, D: VAULT.D, H: VAULT.H, spawn: VAULT.D / 2 - 3.1, x: true, name: '지하 별빛궁', rects: [], main: '🗺️ 자리 고르기', hello: '🌌 지하 별빛궁에 내려왔어요. 칸을 누르면 아이 자리를 등록할 수 있어요.' },
-    shrine: { cx: SHRINE.cx, cz: SHRINE.cz, y: -120, W: SHRINE.W, D: SHRINE.D, H: SHRINE.H, spawn: 5.6, yaw: Math.PI / 2, x: true, name: '별빛 신실', rects: [], main: '🗺️ 자리 고르기', hello: '🏯 별빛 신실에 들어왔어요. 칸을 누르면 아이 자리를 등록할 수 있어요.' },
+    shrine: { cx: SHRINE.cx, cz: SHRINE.cz, y: -120, W: SHRINE.W, D: SHRINE.D, H: SHRINE.H, spawn: SHRINE.D / 2 - 1.9, yaw: Math.PI / 2, x: true, name: '별빛 신실', rects: [], main: '🗺️ 자리 고르기', hello: '🏯 별빛 신실에 들어왔어요. 칸을 누르면 아이 자리를 등록할 수 있어요.' },
   };
   const RY = (r) => r?.y ?? ROOM_Y; // 방 바닥 높이
   const XP = {}, XL = {}, xList = (a) => XL[a] || (XL[a] = t3xSeats(a)); let xMarker = null, xFrom = null; // 칸 방: 누르는 칸 메시 · 고른 칸 테두리 · 들어온 문(나갈 때 그 문 앞으로)
@@ -2958,7 +2958,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       const { G, rug } = shell('vault', [-W / 2 + 0.12, -W / 4, -2.4, 2.4, W / 4, W / 2 - 0.12], [-D / 3, 0, D / 3], { wall: [stoneW, 0.35], floor: [std({ map: floorT, roughness: 0.35, metalness: 0.1 }), 0.25], ceil: starT, ceilM: 1.1, ceilGlow: 0.55, noSpot: true, hemi: [0xe8ecff, 0x40364a, 1.3] });
       rug.visible = false; dirL(G, H);
       const top = xCab('vault', 0x4a2a1a, 0x2a1810);
-      { const c = new T.Mesh(new T.PlaneGeometry(2.4, D - 1.2), std({ color: 0x6a1f1f, roughness: 0.95 })); c.rotation.x = -Math.PI / 2; c.position.set(0, 0.008, 0); c.receiveShadow = true; G.add(c); } // 가운데 길 카펫
+      { const c = new T.Mesh(new T.PlaneGeometry(2 * VAULT.gap - 0.6, D - 1.2), std({ color: 0x6a1f1f, roughness: 0.95 })); /* 가운데 길 폭을 따라감 (2026-12-31) */ c.rotation.x = -Math.PI / 2; c.position.set(0, 0.008, 0); c.receiveShadow = true; G.add(c); } // 가운데 길 카펫
       for (let i = 0; i < VAULT.lines; i++) { const zc = VAULT.z0 + i * VAULT.dz, sp = signSprite(t3xLine('vault', i, 0), 1.7); sp.position.set(0, top + 0.75, zc); G.add(sp); }
       const lampM = std({ color: 0xffe2b0, emissive: 0xffc070, emissiveIntensity: 1.2, roughness: 0.8 });
       for (let i = 0; i < VAULT.lines; i++) { const z = VAULT.z0 + i * VAULT.dz + VAULT.dz / 2; const lp = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.42, 12), lampM); lp.position.set(0, H - 1.0, z); G.add(lp); ub(0.012, 0.75, 0.012, K.dark, 0, H - 0.42, z, G, false); }
@@ -2966,13 +2966,13 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     }
     // 별빛 신실: 한옥 방(회벽 · 마루 · 연꽃 우물반자) 안에 주칠 장 3줄 + 북쪽 · 남쪽 벽 장
     { const r = ROOMS.shrine, { W, D, H } = r, ct = coffT.clone(); ct.needsUpdate = true;
-      const { G, rug } = shell('shrine', [-W / 2 + 0.12, -46.6, 46.6, W / 2 - 0.12], [-2.4, 2.4], { ceil: ct, noSpot: true, hemi: [0xfff2de, 0x6a4a30, 1.2] });
+      const { G, rug } = shell('shrine', [-W / 2 + 0.12, -W / 2 + 4.4, W / 2 - 4.4, W / 2 - 0.12], [-D / 6, D / 6], { ceil: ct, noSpot: true, hemi: [0xfff2de, 0x6a4a30, 1.2] });
       rug.visible = false; dirL(G, H);
       const top = xCab('shrine', 0x7a2318, 0x2a1a12);
-      SHRINE.lineZ.forEach((zc, i) => { for (const x of [-30, 0, 30]) { const sp = signSprite(t3xLine('shrine', i, 0), 1.7); sp.position.set(x, top + 0.8, zc); G.add(sp); } });
+      SHRINE.lineZ.forEach((zc, i) => { for (const x of [-31.5, 0, 31.5]) { const sp = signSprite(t3xLine('shrine', i, 0), 1.7); sp.position.set(x, top + 0.8, zc); G.add(sp); } });
       for (const [k, z] of [['01', -D / 2 + 1.0], ['08', D / 2 - 1.0]]) for (const x of [-24, 24]) { const sp = signSprite(t3xGroup('shrine', k, 0), 1.7); sp.position.set(x, top + 0.8, z); G.add(sp); }
       { const pl = new T.Mesh(new T.PlaneGeometry(3.2, 0.88), std({ map: plaque('별빛 신실', 380, 104, 52), roughness: 0.5 })); pl.position.set(0, top + 0.82, -D / 2 + 0.22); G.add(pl); }
-      for (const x of [-50.2, 50.2]) for (const z of [-6.2, 6.2]) { planter(x, z, G); r.rects.push([x - 0.35, x + 0.35, z - 0.35, z + 0.35]); }
+      for (const x of [-W / 2 + 0.8, W / 2 - 0.8]) for (const z of [-D / 2 + 1.3, D / 2 - 1.3]) { planter(x, z, G); r.rects.push([x - 0.35, x + 0.35, z - 0.35, z + 0.35]); }
     }
   }
   function roomBarEl() {
@@ -3339,7 +3339,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     let area = v.area, s = null;
     if (v.mode === 'seat') { const f = xFind(v.id); if (!f) return null; area = f.area; s = f.s; }
     const r = ROOMS[area]; if (!r?.x) return null; if (!roomsBuilt) buildRooms();
-    const y0 = RY(r), ox = r.cx, oz = r.cz, aisle = area === 'vault' ? 1.9 : 1.35;
+    const y0 = RY(r), ox = r.cx, oz = r.cz, aisle = area === 'vault' ? (VAULT.dz - 0.8) / 2 - 0.2 : (SHRINE.lineZ[1] - SHRINE.lineZ[0] - 0.8) / 2 - 0.05; // 통로 폭을 따라감 (2026-12-31 넓힘: 1.9 → 2.65, 1.35 → 2.05)
     if (s) { xMark(area, s); return { p: [ox + s.x, y0 + Math.min(Math.max(s.y + 0.35, 1.2), 2.5), oz + s.z + s.nz * (aisle + 0.5)], l: [ox + s.x, y0 + s.y, oz + s.z], fov: 56, x: area }; }
     if (xMarker) xMarker.visible = false;
     if (v.mode === 'xgroup') {
@@ -3347,7 +3347,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       const a = L.reduce((m, q) => (q.col < m.col ? q : m)), b = L.reduce((m, q) => (q.col > m.col ? q : m)), dx = Math.sign(b.x - a.x) || 1, len = Math.abs(b.x - a.x);
       return { p: [ox + a.x - dx * 0.6, y0 + 2.3, oz + a.z + a.nz * aisle * 1.6], l: [ox + a.x + dx * Math.min(len * 0.32, 5.5), y0 + 1.45, oz + a.z], fov: 64, x: area };
     }
-    return area === 'vault' ? { p: [ox, y0 + 3.0, oz + r.D / 2 - 1.2], l: [ox, y0 + 0.8, oz - r.D / 4], fov: 62, x: area } : { p: [ox - r.W / 2 + 1.4, y0 + r.H - 0.6, oz + 5.9], l: [ox + r.W / 6, y0 + 1.0, oz - 1], fov: 62, x: area };
+    return area === 'vault' ? { p: [ox, y0 + 3.0, oz + r.D / 2 - 1.2], l: [ox, y0 + 0.8, oz - r.D / 4], fov: 62, x: area } : { p: [ox - r.W / 2 + 1.4, y0 + r.H - 0.6, oz + r.D / 2 - 1.6], l: [ox + r.W / 6, y0 + 1.0, oz - 1], fov: 62, x: area };
   }
   // v: null(닫기) | {mode:'floor', floor, wall} | {mode:'seat', id}. opt: {onPick(key), inset() => {r, b}}
   function deskView(v, opt = {}) {
