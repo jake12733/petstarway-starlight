@@ -2132,15 +2132,27 @@ export function createSunsetHillTheme({
   // 이용자별로 만들어진 GLB 주소가 있으면 그 아이로 등장. 지금은 ?photoPet=주소 (또는 sample-beagle) 로 미리보기 가능
   const PHOTO_PET_SAMPLES = { 'sample-beagle': 'assets/sunset/photo-pet-sample-beagle-v1.glb' };
   let photoPetUrl = (() => { try { const q = new URLSearchParams(location.search).get('photoPet'); if (!q) return ''; if (PHOTO_PET_SAMPLES[q]) return PHOTO_PET_SAMPLES[q]; return /^(assets\/|https:\/\/[\w.-]+\.(amazonaws\.com|cloudfront\.net)\/)[\w\/.%-]+\.glb$/i.test(q) ? q : ''; } catch { return ''; } })();
-  function applyPhotoPet(url) {
+  function applyPhotoPet(url, yaw = 0) {
     new GLTFLoader().load(url, (g) => {
       const vis = myPet.grp.visible, pos = myPet.grp.position.clone(), rot = myPet.grp.quaternion.clone();
       root.remove(myPet.grp);
-      myPet = buildPhotoPet(T, g, { targetHeight: 0.62, emotionalFace: myPet.emotionalFace, tears: myPet.tears || [] });
+      myPet = buildPhotoPet(T, g, { targetHeight: 0.62, yaw, emotionalFace: myPet.emotionalFace, tears: myPet.tears || [] });
       myPet.grp.visible = vis; myPet.grp.position.copy(pos); myPet.grp.quaternion.copy(rot);
       lastPetPosForAnim.copy(pos);
       root.add(myPet.grp);
     }, undefined, (e) => console.warn('[sunset] photo pet load failed', e));
+  }
+  // (2026-12-31 대표) 자리 등록 때 도미니온 오브젝트가 만든 아이 3D 모습(pet-dobj.js)이 있으면 그 아이로. 아직 만드는 중이면 우선 지금 모습으로 들어가고 다 되면 바꿈
+  let pet3dWait = null;
+  async function useRegisteredPet(fallback) {
+    let m = null; try { m = await (await import('./pet-dobj.js?v=20261231pd1')).myPetModel(petName); } catch (e) { console.warn('[sunset] pet3d', e); }
+    if (m?.state === 'done') { applyPhotoPet(m.url, Math.PI / 2); notify?.('🐾 자리 등록 사진으로 만든 ' + m.name + '의 3D 모습이에요'); return; }
+    fallback();
+    if (m?.state !== 'making') return;
+    notify?.('🐾 ' + m.name + '의 3D 모습을 만들고 있어요. 다 되면 바로 바뀌어요');
+    if (pet3dWait) window.removeEventListener('petstarway-pet3d', pet3dWait);
+    pet3dWait = (e) => { if (e.detail?.id !== m.id || e.detail.state === 'making') return; window.removeEventListener('petstarway-pet3d', pet3dWait); pet3dWait = null; if (active && e.detail.state === 'done') void useRegisteredPet(() => {}); };
+    window.addEventListener('petstarway-pet3d', pet3dWait);
   }
   const petPhotoPreview = setupDialog.querySelector('#slSunsetPetPhotoPreview');
   setupDialog.querySelector('#slSunsetPetPhotoInput').addEventListener('change', async (e) => {
@@ -2267,8 +2279,7 @@ export function createSunsetHillTheme({
     // 사진과 똑같이 만든 3D 아이가 있으면 그 아이로, 없으면 사진 분석으로 맞춤 조립한 아이로
     pendingCustomPlan = null;
     const custSrc = petPhotoUrl || '';
-    if (photoPetUrl) applyPhotoPet(photoPetUrl);
-    else if (custSrc && petSpecies !== 'rabbit') {
+    const custom = () => { if (!(custSrc && petSpecies !== 'rabbit')) return;
       const species = CUSTOM_PET_SPECIES.includes(petSpecies) ? petSpecies : 'maltese';
       const go = (an) => {
         const plan = resolvePetPlan(an, { species, text: petPromptText });
@@ -2277,7 +2288,9 @@ export function createSunsetHillTheme({
         notify?.(`🐾 사진을 분석해 ${petName}의 모습(${d.pattern} · ${d.ear})으로 맞춤 제작했어요`);
       };
       if (petPhotoAnalysis) go(petPhotoAnalysis); else analyzePetPhoto(custSrc).then(go).catch((err) => console.warn('[sunset] custom pet', err));
-    }
+    };
+    if (photoPetUrl) applyPhotoPet(photoPetUrl);
+    else void useRegisteredPet(custom);
     // 노을 언덕 입장 시 테마 곡이 노을 언덕 곡(assets/bgm/sunset-hill.mp3)으로 크로스페이드됨 (theme-bgm.js · body.is-sunset-hill)
     if (stopPianoSong) { stopPianoSong(); stopPianoSong = null; }
     void prefetchFarewellSong('');
