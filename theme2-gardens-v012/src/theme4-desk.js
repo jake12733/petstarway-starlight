@@ -12,7 +12,7 @@ export const SEAT_RE = /^(PT-(?:[1-9]|[1-3]\d|40)-(?:0[1-9]|[1-4]\d|50)-[1-5]|T3
 import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261225fr1'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
 import { openIntlCheckout } from './intl-checkout.js?v=20261225fr1';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
-import { ARC_RE, seatLabel as arcLabel, hallName as arcHallName, floorName as arcFloorName, deskText as dt, langIdx as arcLi, FACE } from './t4x-plan.js?v=20261223t4q2'; // (2026-12-23 1만 칸 D안) 펜타곤 지하 별빛 기록관 5~40관
+import { ARC_RE, seatLabel as arcLabel, hallName as arcHallName, floorName as arcFloorName, deskText as dt, langIdx as arcLi, FACE } from './t4x-plan.js?v=20270101t4x'; // (2026-12-23 1만 칸 D안) 펜타곤 지하 별빛 기록관 5~40관
 
 export function readUsaSeats() {
   try { const a = JSON.parse(localStorage.getItem(REG_KEY) || '[]'); return Array.isArray(a) ? a.filter((r) => SEAT_RE.test(r?.seat || '')) : []; } catch { return []; }
