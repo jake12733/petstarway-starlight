@@ -20,7 +20,7 @@ const THEME_LOAD = {
   china: () => import('./starlight-theme5-china.js?v=20261227bf1'),
   japan: () => import('./starlight-theme6-japan.js?v=20261227bf1'),
   sg: () => import('./starlight-theme7-singapore.js?v=20261227bf1'),
-  in: () => import('./starlight-theme8-india.js?v=20261231fk1'),
+  in: () => import('./starlight-theme8-india.js?v=20261231fk2'),
 };
 const themeMods = {};
 const loadTheme = (k) => (themeMods[k] ? Promise.resolve(themeMods[k]) : THEME_LOAD[k]().then((m) => (themeMods[k] = m)));
