@@ -423,7 +423,7 @@ export function buildPhotoPet(T, gltf, { targetHeight = 0.62, yaw = 0, scale = 1
   model.traverse((o) => {
     if (!o.isMesh) return; o.castShadow = false; o.frustumCulled = false;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
-    for (const m of mats) { if (!m) continue; m.fog = true; if (m.map && m.emissive) { m.emissiveMap = m.map; m.emissive.setHex(0xffffff); m.emissiveIntensity = 0.22; } m.needsUpdate = true; } // 노을빛에서도 사진 색 그대로
+    for (const m of mats) { if (!m) continue; m.fog = true; if (m.metalness !== undefined) { m.metalness = 0; m.metalnessMap = null; } if (m.map) m.map.anisotropy = 8; if (m.map && m.emissive) { m.emissiveMap = m.map; m.emissive.setHex(0xffffff); m.emissiveIntensity = 0.12; } m.needsUpdate = true; } // 노을빛에서도 사진 색 그대로. 털은 금속이 아님(3D 서버 모델은 금속 값이 1 로 와서 어둡고 탁해 보였음, 2026-12-31). 비스듬히 봐도 털 무늬가 뭉개지지 않게 anisotropy
   });
   const holder = new T.Group(); holder.add(model); holder.rotation.y = yaw;
   const box = new T.Box3().setFromObject(holder); const size = box.getSize(new T.Vector3());

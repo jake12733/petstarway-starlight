@@ -11,7 +11,7 @@ import { t, drawFittedCanvasText, applyKoMapToTree, getLang, I18N_FONT_STACK } f
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
 import { shText } from './starlight-sunset-i18n.js?v=20261215bh1506';
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
-import { analyzePetPhoto, resolvePetPlan, buildCustomPet, describePlan, CUSTOM_PET_SPECIES, buildPhotoPet } from './starlight-custom-pet.js?v=20261207cp3';
+import { analyzePetPhoto, resolvePetPlan, buildCustomPet, describePlan, CUSTOM_PET_SPECIES, buildPhotoPet } from './starlight-custom-pet.js?v=20261231pf1';
 
 const HILL_CENTER = Object.freeze({ x: 0, y: 0, z: -240 });
 const PLANET_POS = Object.freeze({ x: 0, y: 22, z: -316 });
@@ -2145,8 +2145,8 @@ export function createSunsetHillTheme({
   // (2026-12-31 대표) 자리 등록 때 도미니온 오브젝트가 만든 아이 3D 모습(pet-dobj.js)이 있으면 그 아이로. 아직 만드는 중이면 우선 지금 모습으로 들어가고 다 되면 바꿈
   let pet3dWait = null;
   async function useRegisteredPet(fallback) {
-    let m = null; try { m = await (await import('./pet-dobj.js?v=20261231pd1')).myPetModel(petName); } catch (e) { console.warn('[sunset] pet3d', e); }
-    if (m?.state === 'done') { applyPhotoPet(m.url, Math.PI / 2); notify?.('🐾 자리 등록 사진으로 만든 ' + m.name + '의 3D 모습이에요'); return; }
+    let m = null; try { m = await (await import('./pet-dobj.js?v=20261231pd2')).myPetModel(petName); } catch (e) { console.warn('[sunset] pet3d', e); }
+    if (m?.state === 'done') { applyPhotoPet(m.url, m.yaw ?? Math.PI / 2); notify?.('🐾 자리 등록 사진으로 만든 ' + (m.name || '우리 아이') + '의 3D 모습이에요'); return; }
     fallback();
     if (m?.state !== 'making') return;
     notify?.('🐾 ' + m.name + '의 3D 모습을 만들고 있어요. 다 되면 바로 바뀌어요');
