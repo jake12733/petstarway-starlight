@@ -12,7 +12,7 @@ import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
-import { LP, LP_CELL, LP_LEN, LP_COLS, LP_RE, LP_NAME, LP_DESK, PAL_NAME, lpText, seats as lpPlanSeats, segInfo as lpSeg, palTrees as lpTrees, palBeds as lpBeds, courtTrees as lpCourtTrees, bankPosts as lpBankPosts, lpWalk, lpCam, seatStand as lpStand, seatLabel as lpSeatLabel, hallName as lpHallName, whereAt as lpWhereAt } from './t8x-plan.js?v=20261231wk1'; // (2026-12-25 I안) 별빛 호수 궁전 1만 칸 배치표
+import { LP, LP_CELL, LP_LEN, LP_COLS, LP_RE, LP_NAME, LP_DESK, PAL_NAME, lpText, seats as lpPlanSeats, segInfo as lpSeg, palTrees as lpTrees, palBeds as lpBeds, courtTrees as lpCourtTrees, bankPosts as lpBankPosts, forkOutline as lpForkOutline, lpWalk, lpCam, seatStand as lpStand, seatLabel as lpSeatLabel, hallName as lpHallName, whereAt as lpWhereAt } from './t8x-plan.js?v=20261231fk1'; // (2026-12-25 I안) 별빛 호수 궁전 1만 칸 배치표
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createCowHerd } from './india-cows.js?v=20261226xc1'; // (2026-12-21) 추모관 사이사이 체험: 차르바그 소 무리
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // (2026-12-21) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험 지점
@@ -33,13 +33,13 @@ export const INDIA = {
   pav: { w: 9, d: 7, base: 0.3 },
   garden: { half: 40, ring: 4.5, basin: 4.6, deck: 8.2, ch: 1.3, chN: 1.9 },
   wallH: 7, half: 2.6, para: 0.6,
-  fort: { half: 15, wall: 1.2, inner: 13.8, door: 1.8, h1: 10, ceil: 7.9 },
+  fort: { half: 18, wall: 1.2, inner: 16.8, door: 1.8, h1: 10, ceil: 7.9 }, // (2026-12-31 대표 지시) 실내 넓힘: half 15 → 18, inner 13.8 → 16.8
   hall: { x: 0, z: -92, y: 4.2 },
   spawn: { x: 0, z: 91 }, // i11: 라호르 문을 잠가서 문 안쪽(바자르 입구)에서 시작
 };
 const NICHE = { cw: 1.3, ch: 0.59, pitch: 1.36, rp: 0.65, y0: 0.85, rows: 5, D: 0.26, bayGap: 0.44 };
 // 2026-12-14 연꽃 만다라 배치: 가운데 둥근 연꽃 연못에서 휘어진 꽃잎 벽 8장이 퍼지고, 꽃잎 사이 8개 정원(남쪽 = 입구 길) · 서/북/동 정원 끝에 육각 별빛 등탑
-const LOTUS = { r0: 4.9, r1: 13.0, h: 0.3, H: 4.15, pitch: 1.33, tower: 10.2, Rt: 1.15, shrine: 8.51 }; // (2026-12-26 통로 넓힘) 꽃잎 벽 얇게 · 0.3m 바깥으로, shrine = 등탑 바로 앞 참배상
+const LOTUS = { r0: 6.9, r1: 15.0, h: 0.3, H: 4.15, pitch: 1.33, tower: 12.2, Rt: 1.15, shrine: 10.51 }; // (2026-12-31 대표 지시) 꽃잎 벽 · 등탑 2m 바깥으로: 꽃잎 사이 길 · 가운데 홀 · 둘레 길 넓힘 // (2026-12-26 통로 넓힘) 꽃잎 벽 얇게 · 0.3m 바깥으로, shrine = 등탑 바로 앞 참배상
 // 정원 방향 (각도 = atan2(z, x), 도 · 남쪽 +z = 문) · 자리 키는 예전과 같음 (W/N/E/S/I · 열 번호 그대로)
 const GARDENS = [{ k: 'E', a: 0, tower: true, bays: [1, 2] }, { k: 'S', a: 90, bays: [1, 2] }, { k: 'W', a: 180, tower: true, bays: [1, 2] }, { k: 'N', a: 270, tower: true, bays: [1, 2] }, { k: 'I', a: 225, bays: [1, 2] }, { k: 'I', a: 135, bays: [3, 4] }, { k: 'I', a: 315, bays: [5, 6] }, { k: 'I', a: 45, bays: [7, 8] }];
 const ALTAR = { x: 0, z: 0, r: 2.1 };
@@ -3863,7 +3863,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     }
     // 네 모퉁이 (v8 인도식): 놋 화병 + 금잔화 · 흰 재스민
     { const fr = (() => { let q = 31; return () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296); })();
-      for (const [x, z] of [[-11.3, -11.3], [11.3, -11.3], [-11.3, 11.3], [11.3, 11.3]]) { GK.push(new T.LatheGeometry(VPROF, 20).translate(x, 0, z)); fortCircles.push([x, z, 0.62]);
+      for (const [x, z] of [[-14.3, -14.3], [14.3, -14.3], [-14.3, 14.3], [14.3, 14.3]]) { GK.push(new T.LatheGeometry(VPROF, 20).translate(x, 0, z)); fortCircles.push([x, z, 0.62]);
         for (let k = 0; k < 30; k++) { const a = fr() * 6.283, rr = Math.sqrt(fr()) * 0.44, yy = 1.08 + (0.44 - rr) * 0.5 + fr() * 0.1; FLW.push([x + Math.cos(a) * rr, yy, z + Math.sin(a) * rr, 0.075 + fr() * 0.035, k % 3 === 2 ? 0xfbf8ee : (k % 2 ? 0xf08a14 : 0xf6b81f), 0]); } } }
     // 문짝 (안쪽으로 활짝) + 금 못
     for (const s of [-1, 1]) { iHin.box([s * (dw + 0.9), 0, I - 0.12], t0, 1.8, 0.12, dh - 0.3, 0); for (let k = 0; k < 3; k++) iDark.box([s * (dw + 0.9), 0, I - 0.19], t0, 1.8, 0.03, 0.06, 0.9 + k * 1.3); iDark.box([s * (dw + 0.9), 0, I - 0.19], t0, 0.06, 0.03, dh - 0.4, 0.05); }
@@ -11823,7 +11823,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     { const R2 = lpRng(4242), fl = []; for (let k = 0, N = mob ? 140 : 260; k < N; k++) { const x = (R2() - 0.5) * 340, z = -110 + R2() * 200; if (z > B.z0 - 2) continue; if (LP.pal.some((p) => Math.abs(x - p) < LP.edge + 2 && z < LP.edge + 2) || LP.pal.some((p) => Math.abs(x - p) < LP.cause + 2)) continue; fl.push(x, -0.98, z); } glowPoints(fl, 0.9, G, 't8-lp-floating-diyas', 0xffc070); }
     // ---- 남쪽 둑 ----
     { const zb = LP.door.z + LP.door.depth + 0.6; pbox(-B.x - 2, B.x + 2, B.z0, zb);
-      rail(-B.x - 2, B.z0 - 0.12, LP.pal[0] - LP.cause - 0.3, B.z0 - 0.12); rail(LP.pal[0] + LP.cause + 0.3, B.z0 - 0.12, LP.pal[1] - LP.cause - 0.3, B.z0 - 0.12); rail(LP.pal[1] + LP.cause + 0.3, B.z0 - 0.12, B.x + 2, B.z0 - 0.12);
+      rail(-B.x - 2, B.z0 - 0.12, LP.pal[0] - LP.cause - 0.3, B.z0 - 0.12); rail(LP.pal[0] + LP.cause + 0.3, B.z0 - 0.12, -LP.fork.w - 0.15, B.z0 - 0.12); rail(LP.fork.w + 0.15, B.z0 - 0.12, LP.pal[1] - LP.cause - 0.3, B.z0 - 0.12); rail(LP.pal[1] + LP.cause + 0.3, B.z0 - 0.12, B.x + 2, B.z0 - 0.12);
       const dz = LP.door.z + 0.3, dw = LP.mapGate.w / 2;
       for (const s of [-1, 1]) { const xa = s * dw, xb2 = s * (B.x + 2); wallB.box([(xa + xb2) / 2, 0, dz], [1, 0], Math.abs(xb2 - xa), 0.6, 3.0, 0); wallB.box([(xa + xb2) / 2, 0, dz], [1, 0], Math.abs(xb2 - xa) + 0.2, 0.8, 0.14, 3.0); wallB.box([s * (B.x + 1.7), 0, (B.z0 + dz) / 2], [0, 1], dz - B.z0, 0.6, 3.0, 0); }
       lpGateMesh(G, 0, LP.door.z, 0, LP_DESK.exitSign, { glow: M.lpGlowOut });
@@ -11840,7 +11840,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
         wallB.quad([px - P0, -0.42, -P0], [px + P0, -0.42, -P0], [px + P0, 0, -P0], [px - P0, 0, -P0], [0, 0, 1]); wallB.quad([px - P0, -0.42, P0], [px + P0, -0.42, P0], [px + P0, 0, P0], [px - P0, 0, P0], [0, 0, -1]); wallB.quad([px - P0, -0.42, -P0], [px - P0, -0.42, P0], [px - P0, 0, P0], [px - P0, 0, -P0], [1, 0, 0]); wallB.quad([px + P0, -0.42, -P0], [px + P0, -0.42, P0], [px + P0, 0, P0], [px + P0, 0, -P0], [-1, 0, 0]); }
       // 기단 둘레 잘리 난간 (남쪽 문 자리는 비움)
       const Q = LP.plat + 0.35;
-      rail(px - Q, -Q, px + Q, -Q); rail(px - Q, -Q, px - Q, Q); rail(px + Q, -Q, px + Q, Q); rail(px - Q, Q, px - LP.gate.w, Q); rail(px + LP.gate.w, Q, px + Q, Q);
+      { const fr = lpForkOutline(LP.fork.w + 0.15, B.z0 - 0.12, LP.pal[1] - Q), xi = p ? px - Q : px + Q, xo = p ? px + Q : px - Q; rail(px - Q, -Q, px + Q, -Q); rail(xo, -Q, xo, Q); rail(xi, -Q, xi, fr.LI[1]); rail(xi, fr.LO[1], xi, Q); } rail(px - Q, Q, px - LP.gate.w, Q); rail(px + LP.gate.w, Q, px + Q, Q);
       // 남쪽 정문 (궁전 이름판)
       lpGateMesh(G, px, LP.gate.z1, Math.PI, PAL_NAME[p], { w: 2 * LP.gate.w, h: 8.2, d: LP.gate.z1 - LP.gate.z0, r: LP.gate.r, sp: 3.6, rise: 2.0, chh: 1.7 });
       // 기단 모서리 탑 (팔각 몸통 · 띠 · 차트리 돔)
@@ -11870,6 +11870,15 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
       // 고리 모서리 차트리 정자: 지붕판 + 큰 돔
       for (const R0 of LP.rings) for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const cx = px + sx * R0.a, cz = sz * R0.a, S = LP.walk; wallB.box([cx, 0, cz], [1, 0], 2 * S + 0.8, 2 * S + 0.8, 0.22, WT); wallB.box([cx, 0, cz], [1, 0], 2 * S + 1.5, 2 * S + 1.5, 0.08, WT - 0.06); { const e2 = S + 0.75, yc = WT - 0.066; ceilB.quad([cx - e2, yc, cz - e2], [cx + e2, yc, cz - e2], [cx + e2, yc, cz + e2], [cx - e2, yc, cz + e2], [0, -1, 0]); } domes.push({ x: cx, y: WT + 0.22, z: cz, R: 2.25 }); lamps.push([cx, 3.6, cz]); glw.push(cx, 3.6, cz); }
     }
+    // ---- (2026-12-31) 둑 가운데 → 두 궁전 Y자 다리: 바닥 · 물 위 옆면 · 잘리 난간 · 가로등 ----
+    { const o = lpForkOutline(LP.fork.w + 0.3, B.z0, LP.pal[1] - LP.edge), r = lpForkOutline(LP.fork.w + 0.15, B.z0 - 0.12, LP.pal[1] - LP.plat - 0.35), P3 = (q) => [q[0], 0, q[1]];
+      const fq = (a, b, c, d) => { const v = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) < 0 ? [a, b, c, d] : [d, c, b, a]; floorB.quad(P3(v[0]), P3(v[1]), P3(v[2]), P3(v[3]), [0, 1, 0]); };
+      fq(o.S0R, o.S0L, o.PL, o.PR); fq(o.PL, o.C, o.PR, o.PR); fq(o.PL, o.LO, o.LI, o.C); fq(o.PR, o.C, o.RI, o.RO);
+      let ring = [o.S0R, o.S0L, o.PL, o.LO, o.LI, o.C, o.RI, o.RO, o.PR]; const skip = [[o.S0R, o.S0L], [o.LO, o.LI], [o.RI, o.RO]];
+      if (ring.reduce((s, q, i) => { const n = ring[(i + 1) % ring.length]; return s + q[0] * n[1] - n[0] * q[1]; }, 0) > 0) ring = ring.reverse();
+      ring.forEach((q, i) => { const n = ring[(i + 1) % ring.length]; if (!skip.some(([a, b]) => (a === q && b === n) || (a === n && b === q))) pside(q[0], q[1], n[0], n[1]); });
+      for (const [a, b] of [[r.S0L, r.PL], [r.PL, r.LO], [r.LI, r.C], [r.C, r.RI], [r.RO, r.PR], [r.PR, r.S0R]]) { rail(a[0], a[1], b[0], b[1]);
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(L / 8); for (let k = 1; k <= n; k++) { const x = a[0] + ((b[0] - a[0]) * k) / (n + 1), z = a[1] + ((b[1] - a[1]) * k) / (n + 1); cols.push([x, 0, z, 0.6]); lamps.push([x, 2.85, z]); glw.push(x, 2.85, z); } } }
     // ---- 회랑 38구간: 벽(칸 뒤 심벽 · 칸 위 흰 띠 · 아래 돌 단) · 끝 기둥 · 평지붕 · 처마 · 지붕 난간 · 작은 돔 · 아치 기둥 · 매단 등 · 꽃줄 · 디야 ----
     for (let h = 1; h <= 38; h++) {
       const I = lpSeg(h), t = [I.tx, I.tz], P = (u, w, y = 0) => [I.mx + I.tx * u + I.ox * w, y, I.mz + I.tz * u + I.oz * w];
@@ -12095,7 +12104,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     if (lpT) to = lpView(v);
     else if (v.mode === 'mhall') to = MH?.hallView(v.k) || null; // 별빛 추모관 하나를 위에서 (천장 걷고)
     else if (v.mode === 'seat' && HALL_RE.test(v.id)) to = MH?.viewFor(v.id) || null;
-    else if (v.mode === 'all') to = { p: W3(0, 46, 25), l: W3(0, 0, -1.5), fov: 50, cut: true };
+    else if (v.mode === 'all') to = { p: W3(0, 55, 30), l: W3(0, 0, -1.5), fov: 50, cut: true }; // 12-31 실내 넓힘에 맞춰 1.2배 멀리
     else if (v.mode === 'wall') {
       const list = NICHES.filter((n) => n.wall === v.wall && n.bay === (v.bay || 1) && n.row === 3); if (!list.length) return false;
       const n0 = list[0];

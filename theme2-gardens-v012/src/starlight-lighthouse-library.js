@@ -20,7 +20,7 @@ const THEME_LOAD = {
   china: () => import('./starlight-theme5-china.js?v=20261227bf1'),
   japan: () => import('./starlight-theme6-japan.js?v=20261227bf1'),
   sg: () => import('./starlight-theme7-singapore.js?v=20261227bf1'),
-  in: () => import('./starlight-theme8-india.js?v=20261231wk1'),
+  in: () => import('./starlight-theme8-india.js?v=20261231fk1'),
 };
 const themeMods = {};
 const loadTheme = (k) => (themeMods[k] ? Promise.resolve(themeMods[k]) : THEME_LOAD[k]().then((m) => (themeMods[k] = m)));
@@ -1933,7 +1933,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
   else if (/[?&]t4pay=/.test(location.search)) {
     // 2026-12-15: 휴대폰 결제창에서 취소하고 돌아와도 테마1 입구가 아니라 그 자리 앞 + 안내데스크(그 자리 선택)로 돌려보냄
     let pendSeat = ''; try { pendSeat = JSON.parse(sessionStorage.getItem('petstarway.t4.testpay') || 'null')?.seat || ''; } catch {}
-    import('./theme8-desk.js?v=20261231wk1').then((m8) => m8.finishIndiaPay(notify), () => undefined).then((s8) => {
+    import('./theme8-desk.js?v=20261231fk1').then((m8) => m8.finishIndiaPay(notify), () => undefined).then((s8) => {
       if (s8 !== undefined) { if (s8) backToSeatTheme(s8); else if (/^IN-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); return; } // 테마8 자리 (2026-12-13)
       return import('./theme4-desk.js?v=20261225ip1').then((m) => { const seat = m.finishUsaPay(notify); if (seat) backToSeatTheme(seat); else if (/^(T3|PT|CN|JP|SG|IN)-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); });
     }).catch(() => {});
@@ -2027,7 +2027,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     const go = () => (seat && inDesk.openSeat ? inDesk.openSeat(seat) : inDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (inDesk) return go();
-    import('./theme8-desk.js?v=20261231wk1').then((m) => { if (!inDesk && !inOn) return; inDesk = inDesk || m.createIndiaDesk({ garden: getIn(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme8] desk', e); guide(); });
+    import('./theme8-desk.js?v=20261231fk1').then((m) => { if (!inDesk && !inOn) return; inDesk = inDesk || m.createIndiaDesk({ garden: getIn(), notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme8] desk', e); guide(); });
   }
   // 미리보기 점검용 (테마8 안내데스크 · 추억 공방 열기) · 본섭 배포 전 제거
   if (/[?&]debug=1/.test(location.search)) window.__lhIndia =() => ({ ind, desk: openInDesk, shop: () => openWorkshop() });
@@ -2464,7 +2464,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
   // 장소 이동 목록: 테마마다 있는 건물 · 장소를 모두 넘김 (2026-12-22 태현님 요청, 예전 '테마당 4곳만'(12-09) 대신). 창은 지금 테마만 펼쳐 보여 줌(starlight-addons.js)
   // 이름에 숫자 4가 든 곳(정원 04 · 펜타곤 봉안당 4관)은 목록에서만 뺌: 보이는 글에 4 금기(12-22 대표 승인), 옆 장소에서 걸어서 감
   // (2026-12-25 대표 지시) 추모관(봉안 자리가 있는 곳)은 이름 뒤에 '(추모관)'을 붙이고 테마마다 '추모관' 묶음으로 맨 앞에 보여 줌(starlight-addons.js)
-  const TP_MEMO = /^(t1-(g\d+|cloister)|t2-(library|isle\d+)|t3-(ossuary\d?|vault|shrine)|u4-(phall|pcol\d|arc\d)|c5-(ossuary|garden)|j6-(ossuary|goten)|s7-(ossuary|glasshouse)|i8-ossuary)$/;
+  const TP_MEMO = /^(t1-(g\d+|cloister)|t2-(library|isle\d+)|t3-(ossuary\d?|vault|shrine)|u4-(phall|pcol\d|arc\d)|c5-(ossuary|garden)|j6-(ossuary|goten)|s7-(ossuary|glasshouse)|i8-(ossuary|lakepalace))$/; // 12-31: 별빛 호수 궁전도 추모관
   window.__slTeleport = {
     groups: () => {
       const hill = inSunsetHill(), pal = palaceOn && !hill, us = usaOn && !hill, cn = chinaOn && !hill, jp = japanOn && !hill, sgp = sgOn && !hill, inp = inOn && !hill;
