@@ -19,7 +19,7 @@ import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
 import { placeProps, railing } from './real-props.js?v=20261227bf1'; // (2026-12-22) 실사 소품(벤치 · 가로등 등, Poly Haven CC0)
-import { GD, GD_CELL, GD_LEN, GD_W, GD_RE, GD_NAME, GD_DESK, HALL_NAME as GD_HALL_NAME, HALLS as GD_HALLS, gdText, seats as gdPlanSeats, segInfo as gdSeg, gdWalk, gdCam, seatStand as gdStand, seatLabel as gdSeatLabel, hallName as gdHallName, whereAt as gdWhereAt } from './t6x-plan.js?v=20261231jp1'; // (2026-12-24 B안) 혼마루 어전 별빛 회랑 9,500석
+import { GD, GD_CELL, GD_LEN, GD_W, GD_RE, GD_NAME, GD_DESK, HALL_NAME as GD_HALL_NAME, HALLS as GD_HALLS, gdText, seats as gdPlanSeats, segInfo as gdSeg, gdWalk, gdCam, seatStand as gdStand, seatLabel as gdSeatLabel, hallName as gdHallName, whereAt as gdWhereAt } from './t6x-plan.js?v=20261231dr1'; // (2026-12-24 B안) 혼마루 어전 별빛 회랑 9,500석
 
 export const JAPAN = {
   ver: 'v1',
@@ -30,7 +30,7 @@ export const JAPAN = {
   burner: { x: 0, z: 70, r: 1.5 },
   pav: { w: 9, d: 6.4, base: 0.35 },
   wallH: 7, half: 2.6, para: 0.6,
-  fort: { half: 18, wall: 1.2, inner: 16.8, door: 1.8, h1: 10, ceil: 7.9 }, // (2026-12-31 대표 지시 '일본 모든 추모관 공간 키워') half 15 → 18, inner 13.8 → 16.8
+  fort: { half: 18, wall: 1.2, inner: 16.8, door: 2.8, h1: 10, ceil: 7.9 }, // (2026-12-31 대표 지시 '입구도 넓혀') 정면 문 반폭 1.8 → 2.8 (3.6m → 5.6m) / (2026-12-31 대표 지시 '일본 모든 추모관 공간 키워') half 15 → 18, inner 13.8 → 16.8
   hall: { x: 0, z: -62, y: 4.8 },
   spawn: { x: 0, z: 103.5 },
 };
@@ -3410,7 +3410,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { const ri = I - 0.1, ro = hf + 0.2, wr = ro - ri, rc = (ro + ri) / 2; fDark.box([0, 0, -rc], t0, ro * 2, wr, 0.535, -0.505); fDark.box([0, 0, rc], t0, ro * 2, wr, 0.535, -0.505); fDark.box([-rc, 0, 0], t0, wr, ri * 2, 0.535, -0.505); fDark.box([rc, 0, 0], t0, wr, ri * 2, 0.535, -0.505); }
     fPlaster.box([0, 0, -(hf + I) / 2], t0, hf * 2, hf - I, h1, 0); fPlaster.box([-(hf + I) / 2, 0, 0], t0, hf - I, I * 2, h1, 0); fPlaster.box([(hf + I) / 2, 0, 0], t0, hf - I, I * 2, h1, 0);
     const dw = F.door, dh = 4.6, zf = (hf + I) / 2;
-    for (const s of [-1, 1]) fPlaster.box([(s * (dw + (hf - dw))) / 2, 0, zf], t0, hf - dw, hf - I, h1, 0);
+    for (const s of [-1, 1]) fPlaster.box([(s * (dw + hf)) / 2, 0, zf], t0, hf - dw, hf - I, h1, 0); // (12-31) 가운데 x = (문 끝 + 벽 끝) / 2: 전에는 hf / 2 라 벽이 문 안으로 0.9m 씩 들어와 보이는 문이 좁았음
     fPlaster.box([0, 0, zf], t0, dw * 2, hf - I, h1 - dh, dh);
     fBlack.box([0, 0, hf + 0.05], t0, dw * 2 + 0.7, 0.14, 0.34, dh);
     for (const s of [-1, 1]) fBlack.box([s * (dw + 0.1), 0, hf + 0.05], t0, 0.26, 0.14, dh, 0);
@@ -3424,10 +3424,11 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     winRow(fWin, 0, -hf - 0.11, 'x', -1, hf * 2 - 3, 5.4, 7, 1.2, 1.1);
     for (const s of [-1, 1]) winRow(fWin, s * (hf + 0.11), 0, 'z', s, hf * 2 - 3, 5.4, 7, 1.2, 1.1);
     // 문 위 현관 지붕 (기둥 2 + 작은 박공)
-    for (const s of [-1, 1]) { fBlack.box([s * 2.8, 0, hf + 2.6], t0, 0.4, 0.4, 5.2, 0); circ(LAY.FX + s * 2.8, LAY.FZ + hf + 2.6, 0.32, Y + 6, Y - 0.5); }
-    fBlack.box([0, 0, hf + 2.6], t0, 6.2, 0.4, 0.5, 4.8);
-    fRoofs.push({ geo: roofGeo(8.4, 4.8, 1.6, { ridge: 5, lift: 0.4 }), x: 0, y: 5.3, z: hf + 2.0, ry: 0, mat: 'roofK' });
-    hafu(0, 5.75, hf + 3.95, 0, 6.6, 1.9, 2.2, fKawara, fPlaster, fGold);
+    const pw = dw + 1; // 현관 기둥 x (문 반폭 따라감, 문 1.8 일 때 2.8)
+    for (const s of [-1, 1]) { fBlack.box([s * pw, 0, hf + 2.6], t0, 0.4, 0.4, 5.2, 0); circ(LAY.FX + s * pw, LAY.FZ + hf + 2.6, 0.32, Y + 6, Y - 0.5); }
+    fBlack.box([0, 0, hf + 2.6], t0, 2 * pw + 0.6, 0.4, 0.5, 4.8);
+    fRoofs.push({ geo: roofGeo(2 * pw + 2.8, 4.8, 1.6, { ridge: 2 * pw - 0.6, lift: 0.4 }), x: 0, y: 5.3, z: hf + 2.0, ry: 0, mat: 'roofK' });
+    hafu(0, 5.75, hf + 3.95, 0, 2 * pw + 1, 1.9, 2.2, fKawara, fPlaster, fGold);
     // 현판
     { const pl = plaque(FG, TXT.fort, 0, 8.45, hf + 0.13, 0, 6.4, { w: 1024, h: 230, bg: '#1c1a18' }); pickables.push({ mesh: pl, kind: 'info', key: 'hall' }); }
     // 1층 처마 + 박공
@@ -3477,7 +3478,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     });
     // 처마 끝 · 현관 등
     for (const [x, z] of [[-hf - 2.6, -hf - 2.6], [hf + 2.6, -hf - 2.6], [-hf - 2.6, hf + 2.6], [hf + 2.6, hf + 2.6]]) { fLanterns.push({ x, y: h1 - 1.6, z, s: 0.9 }); fGlow.push(x, h1 - 1.65, z); }
-    for (const s of [-1, 1]) { fLanterns.push({ x: s * 2.8, y: 4.3, z: hf + 2.6, s: 0.85 }); fGlow.push(s * 2.8, 4.25, hf + 2.6); }
+    for (const s of [-1, 1]) { fLanterns.push({ x: s * pw, y: 4.3, z: hf + 2.6, s: 0.85 }); fGlow.push(s * pw, 4.25, hf + 2.6); }
     // 밤 조명: 흰 벽을 아래에서 비추는 빛 점
     for (let a = -hf; a <= hf; a += 3) for (const [x, z] of [[a, hf + 4.6], [a, -hf - 4.6], [hf + 4.6, a], [-hf - 4.6, a]]) if (!(z > hf && Math.abs(x) < 3.6)) fGlow.push(x, 0.35, z);
     // 실내 천장 판 + 우물반자
@@ -5724,10 +5725,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const g = GD.gate, x0 = g.x - g.depth;
     gdGateMesh(scene, 7, 5, g.depth, Math.PI / 2, x0, g.z, GD_NAME);
     for (const s of [-1, 1]) obs(x0 - 0.05, g.x + 0.4, s > 0 ? g.z + g.r - 0.5 : g.z - 3.8, s > 0 ? g.z + 3.8 : g.z - g.r + 0.5, 5.6);
-    const x1 = FC.x + FC.th, L = x0 - x1, pg = new T.PlaneGeometry(L, 2.4); pg.rotateX(-Math.PI / 2);
+    const x1 = FC.x + FC.th, L = x0 - x1, pg = new T.PlaneGeometry(L, 2 * GD.gateR); // (12-31) 돌길 폭 2.4 → 문 폭 pg.rotateX(-Math.PI / 2);
     { const uv = pg.attributes.uv, pp = pg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, pp.getX(i) / 2.4, pp.getZ(i) / 2.4); }
     const path = new T.Mesh(pg, M.plazaFloor); path.position.set(x1 + L / 2, 0.025, g.z); path.receiveShadow = true; path.name = 't6-gd-path'; scene.add(path);
-    const lan = [], glw = []; for (const s of [-1, 1]) { lan.push({ x: x0 - 0.45, y: 3.3, z: g.z + s * 2.6, s: 1 }); glw.push(x0 - 0.45, 3.3, g.z + s * 2.6); }
+    const lan = [], glw = []; for (const s of [-1, 1]) { lan.push({ x: x0 - 0.45, y: 3.3, z: g.z + s * (GD.gateR + 1.0), s: 1 }); glw.push(x0 - 0.45, 3.3, g.z + s * (GD.gateR + 1.0)); }
     lanternMeshes(lan, scene); glowPoints(glw, 2.2, scene, 't6-gd-gate-glow');
   }
   function gdBuild() {

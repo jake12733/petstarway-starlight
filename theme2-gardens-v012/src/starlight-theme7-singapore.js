@@ -10,7 +10,7 @@ import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
 import { MEMORIAL_HALLS, HALL_KEEP } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1';
-import { GH, GH_CELL, GH_LEN, GH_COLS, GH_RE, GH_NAME, GH_DESK, ghText, seats as ghPlanSeats, segInfo as ghSeg, vertex as ghVertex, ringA, pavSpots as ghPav, potSpots as ghPots, bedRects as ghBeds, bridgeRects as ghBridge, ghWalk, seatStand as ghStand, seatLabel as ghSeatLabel, hallName as ghHallName } from './t7x-plan.js?v=20261224gh1'; // (2026-12-24 G안) 난초 정원 별빛 온실 회랑 (지도 밖, 걸어서 지나는 유리문) // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
+import { GH, GH_CELL, GH_LEN, GH_COLS, GH_RE, GH_NAME, GH_DESK, ghText, seats as ghPlanSeats, segInfo as ghSeg, vertex as ghVertex, ringA, pavSpots as ghPav, potSpots as ghPots, bedRects as ghBeds, bridgeRects as ghBridge, ghWalk, seatStand as ghStand, seatLabel as ghSeatLabel, hallName as ghHallName } from './t7x-plan.js?v=20261231dr1'; // (2026-12-24 G안) 난초 정원 별빛 온실 회랑 (지도 밖, 걸어서 지나는 유리문) // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
 import { createSingaporeExperiences, SG_EXP_MAP, singaporeExpBlocks } from './singapore-exp.js?v=20261222s1'; // (2026-12-22) 추모관 사이사이 체험: 베이 소원 구슬 · 난초 이름 붙이기 · 중추절 등 회랑 (719S)
 import { createSingaporeLandmarkExperiences, SG_LM_EXP_MAP } from './singapore-landmark-exp.js?v=20261222mh6'; // (2026-12-22) 추모관 없는 명소 4곳 체험: 머라이언 공원 기념 액자 벽 · 클락 키 종이배 선착장 · 이중나선 다리 불빛 메시지 · 센토사 별 찾는 망원경 (U8A1)
 import { createSingaporeYardExperiences, SG_YARD_MAP, sgYardBlocks } from './singapore-yard-exp.js?v=20261226sy1'; // (2026-12-26) 명소 정원 체험 아홉 가지: 카야 토스트 · 수레 아이스크림 · 페라나칸 타일 · 테 타릭 · 수달 가족 · 용 놀이터 · 다섯 돌 · 바틱 · 가든 랩소디
@@ -28,7 +28,7 @@ export const SINGAPORE = {
   burner: { x: 0, z: 80, r: 5.6 },
   pav: { w: 9, d: 6.4, base: 0.35 },
   wallH: 7, half: 2.6, para: 0.6,
-  fort: { half: 18, wall: 1.2, inner: 16.8, door: 1.8, h1: 10, ceil: 7.9 }, // (2026-12-31 대표 지시 "인도처럼 넓혀") half 15 → 18, inner 13.8 → 16.8
+  fort: { half: 18, wall: 1.2, inner: 16.8, door: 2.8, h1: 10, ceil: 7.9 }, // (2026-12-31 대표 지시 '입구도 넓혀') 정면 문 반폭 1.8 → 2.8 / (2026-12-31 대표 지시 "인도처럼 넓혀") half 15 → 18, inner 13.8 → 16.8
   hall: { x: -50, z: 10, y: 4.8 },
   spawn: { x: 0, z: 114 },
 };
@@ -4664,7 +4664,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const t0 = [1, 0], hf = F.half, I = F.inner, h1 = F.h1, dw = F.door, dh = 4.6;
     fGlassW.box([0, 0, -(hf + I) / 2], t0, hf * 2, hf - I, h1, 0); fGlassW.box([-(hf + I) / 2, 0, 0], t0, hf - I, I * 2, h1, 0); fGlassW.box([(hf + I) / 2, 0, 0], t0, hf - I, I * 2, h1, 0);
     const zf = (hf + I) / 2;
-    for (const s of [-1, 1]) fGlassW.box([(s * (dw + (hf - dw))) / 2, 0, zf], t0, hf - dw, hf - I, h1, 0);
+    for (const s of [-1, 1]) fGlassW.box([(s * (dw + hf)) / 2, 0, zf], t0, hf - dw, hf - I, h1, 0); // (12-31) 가운데 x = (문 끝 + 벽 끝) / 2 (전에는 벽이 문 안으로 0.9m 씩 들어옴)
     fGlassW.box([0, 0, zf], t0, dw * 2, hf - I, h1 - dh, dh);
     // 기단 (화강암) · 멀리언 · 가로대 · 윗 테
     for (const [cx, cz, t, L] of [[0, -hf - 0.2, t0, hf * 2 + 0.8], [-hf - 0.2, 0, [0, 1], hf * 2 + 0.8], [hf - 0.2 + 0.4, 0, [0, 1], hf * 2 + 0.8]]) fStone.box([cx, 0, cz], t, L, 0.5, 0.8, 0);
@@ -4677,16 +4677,17 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const [t, ox, oz] of faces) fSteel.box([ox, 0, oz], t, hf * 2 + 0.4, 0.5, 0.5, h1 - 0.3);
     fSteel.box([0, 0, hf + 0.1], t0, dw * 2 + 0.6, 0.3, 0.3, dh); for (const s of [-1, 1]) fSteel.box([s * (dw + 0.15), 0, hf + 0.1], t0, 0.3, 0.3, dh, 0);
     // 현관 유리 차양 (흰 기둥 2)
-    for (const s of [-1, 1]) { fSteel.box([s * 2.8, 0, hf + 2.6], t0, 0.3, 0.3, 4.9, 0); circ(LAY.FX + s * 2.8, LAY.FZ + hf + 2.6, 0.3, Y + 6, Y - 0.5); }
-    fSteel.box([0, 0, hf + 1.4], t0, 6.6, 3.0, 0.22, 4.9);
-    { const cg = new T.Mesh(new T.BoxGeometry(6.2, 0.06, 2.8), M.domeGlass); cg.position.set(0, 5.16, hf + 1.4); FG.add(cg); }
+    const pw = dw + 1; // 차양 기둥 x (문 반폭 따라감, 문 1.8 일 때 2.8)
+    for (const s of [-1, 1]) { fSteel.box([s * pw, 0, hf + 2.6], t0, 0.3, 0.3, 4.9, 0); circ(LAY.FX + s * pw, LAY.FZ + hf + 2.6, 0.3, Y + 6, Y - 0.5); }
+    fSteel.box([0, 0, hf + 1.4], t0, 2 * pw + 1, 3.0, 0.22, 4.9);
+    { const cg = new T.Mesh(new T.BoxGeometry(2 * pw + 0.6, 0.06, 2.8), M.domeGlass); cg.position.set(0, 5.16, hf + 1.4); FG.add(cg); }
     // 지붕 정원 (포디움 위) + 세 타워 · 하늘 정원 (마리나 베이풍, 2026-12-13)
     { const rf = new T.Mesh(new T.PlaneGeometry(hf * 2, hf * 2), M.hedge); rf.rotation.x = -Math.PI / 2; rf.position.y = h1 + 0.03; FG.add(rf); }
     for (let a = -hf + 1; a <= hf - 1; a += 2.5) for (const [x, z] of [[a, hf - 0.4], [a, -hf + 0.4], [hf - 0.4, a], [-hf + 0.4, a]]) fGlow.push(x, h1 + 0.35, z);
     const mbsTop = sgMBS(F, Y);
     // 바닥 조명 · 현관 등
-    for (let a = -hf; a <= hf; a += 3) for (const [x, z] of [[a, hf + 1.2], [a, -hf - 1.2], [hf + 1.2, a], [-hf - 1.2, a]]) if (!(z > hf && Math.abs(x) < 3.6)) fGlow.push(x, 0.5, z);
-    for (const s of [-1, 1]) fGlow.push(s * 2.8, 4.7, hf + 2.6);
+    for (let a = -hf; a <= hf; a += 3) for (const [x, z] of [[a, hf + 1.2], [a, -hf - 1.2], [hf + 1.2, a], [-hf - 1.2, a]]) if (!(z > hf && Math.abs(x) < pw + 0.8)) fGlow.push(x, 0.5, z);
+    for (const s of [-1, 1]) fGlow.push(s * pw, 4.7, hf + 2.6);
     LAY.keepTop = Y + mbsTop + 1;
   }
 
@@ -9694,7 +9695,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
       add(deckB, dm).name = 't7-gh-bridge-deck'; add(woodB, wm).name = 't7-gh-bridge-rail';
       const gp = glowPoints(glowA, 0.55, G, 't7-gh-bridge-glow'); if (gp) gp.material.color.setHex(0xffd9a0); }
     // 남쪽 유리문에서 연못까지 곧은 돌길 (꼭짓점 정자 세 곳을 지남)
-    floorB.box([0, 0, (GH.wallR + GH.pond + 0.9) / 2], [0, 1], GH.wallR - GH.pond - 0.9, 2.6, 0.07, -0.055);
+    floorB.box([0, 0, (GH.wallR + GH.pond + 0.9) / 2], [0, 1], GH.wallR - GH.pond - 0.9, 2 * GH.gate.r - 0.4, 0.07, -0.055);
     // 회랑 38구간: 바닥 · 가운데 흰 벽(칸 뒤 심벽 · 칸 위 흰 띠 · 아래 돌 단) · 흰 철골 기둥 11개씩 · 처마 들보 · 반원 유리 볼트 · 갈비뼈 · 매단 등
     const C7 = GH_CELL, top = C7.y0 - C7.rp / 2 + C7.rows * C7.rp, base = C7.y0 - C7.rp / 2, nH = GH.rings.reduce((s, r) => s + r.n, 0);
     const VW = GH.walk + 0.12, VY = 3.3, VR = 1.45, VL = GH_LEN + 1.4, WT = 4.45, NA = 10, ends = [];

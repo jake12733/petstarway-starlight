@@ -9,9 +9,9 @@
 export const GD_CELL = { w: 1.3, h: 0.59, pitch: 1.36, rp: 0.65, y0: 0.85, rows: 5, cols: 25, dep: 0.26 };
 export const GD = {
   x: 2000, z: 0, half: 0.36, top: 4.15, ceil: 5.6, wallT: 0.4, endA: 4.4, wallA: 3.4, aisle: 3.8, // (2026-12-31 대표 지시 '모든 추모관 공간 키워') endA 3.4 → 4.4, wallA 2.7 → 3.4, aisle 2.9 → 3.8
-  entry: 16, corr: 12, corrW: 2.0, corrH: 3.2, door: 2.0, doorH: 2.9, court: 9, gateR: 1.5, gateH: 3.6, tunnel: 1.4, // (12-31) 복도 · 문 반폭 1.3 → 2.0
+  entry: 16, corr: 12, corrW: 2.0, corrH: 3.2, door: 2.0, doorH: 2.9, court: 9, gateR: 2.2, gateH: 3.6, tunnel: 1.4, // (12-31) 복도 · 문 반폭 1.3 → 2.0, 어전 문 반폭 1.5 → 2.2
   halls: [{ n: 8, h0: 1, cx: 0 }, { n: 8, h0: 9, cx: 12 }, { n: 8, h0: 17, cx: 0 }, { n: 7, h0: 25, cx: -12 }, { n: 7, h0: 32, cx: 0 }],
-  gate: { x: 104.2, z: -10, depth: 2.1, r: 1.5 }, // 성곽 동쪽 성벽 안쪽 면의 어전 문 (세계 좌표, 성 안뜰 동쪽 옆문과 같은 줄)
+  gate: { x: 104.2, z: -10, depth: 2.1, r: 2.2 }, // 성곽 동쪽 성벽 안쪽 면의 어전 문 (세계 좌표, 성 안뜰 동쪽 옆문과 같은 줄)
 };
 export const GD_LEN = GD_CELL.cols * GD_CELL.pitch; // 칸 줄 길이 34m
 export const GD_W = GD_LEN + 0.6 + 2 * GD.endA; // 어전 안 너비 41.4m
