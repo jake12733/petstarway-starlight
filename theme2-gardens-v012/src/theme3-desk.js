@@ -5,7 +5,7 @@
 import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261225ip1';
 import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, hallCard, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261225fr1'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
-import { T3X_RE, seatLabel as t3xLabel, groupName as t3xGroup, groups as t3xGroups } from './t3x-plan.js?v=20261223t3x2'; // (2026-12-23 1만 칸 J안) 지하 별빛궁 · 별빛 신실
+import { T3X_RE, seatLabel as t3xLabel, groupName as t3xGroup, groups as t3xGroups } from './t3x-plan.js?v=20261231h1'; // (2026-12-23 1만 칸 J안) 지하 별빛궁 · 별빛 신실
 
 const FLOORS = [
   { n: 1, name: '1층 추모홀' },

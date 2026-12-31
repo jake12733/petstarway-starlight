@@ -6,7 +6,8 @@
 // 앞면 = 남쪽(계단 쪽)을 보는 면 1~25열, 뒷면 = 북쪽을 보는 면 26~50열. 열 번호는 그 면을 보는 사람의 왼쪽부터.
 export const ARC_CELL = { w: 1.36, h: 0.65, y0: 0.85, rows: 5, cols: 25, dep: 0.3 };
 export const ARC = {
-  W: 80, D: 50, H: 6.2, lines: 9, z0: 15.8, dz: -3.8, gap: 2.4, half: 0.36, stairW: 2.6, stairL: 4.8, holeW: 2.6, holeL: 6.5,
+  // (2026-12-31 대표 '테마 4 지하 추모관들의 내부크기를 늘려줘') 칸 수 그대로 방만 키움: W 80→86 · D 50→64 · H 6.2→7, 장 사이 길 3.1→4.5m(dz 3.8→5.2), 가운데 길 4.8→6.8m(gap 2.4→3.4), 옆 길 3.3→5.3m
+  W: 86, D: 64, H: 7, lines: 9, z0: 21.6, dz: -5.2, gap: 3.4, half: 0.36, stairW: 2.6, stairL: 4.8, holeW: 2.6, holeL: 6.5,
   floors: [{ n: 1, x: -650, z: 780, h0: 5 }, { n: 2, x: -540, z: 780, h0: 23 }],
 };
 export const ARC_LEN = ARC_CELL.cols * ARC_CELL.w; // 장 길이 34m
