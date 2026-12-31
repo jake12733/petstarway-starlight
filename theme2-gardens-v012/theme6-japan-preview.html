@@ -55,7 +55,7 @@ const notify = (m) => { const nar = innerWidth <= 760; let base = 0; for (const 
 const q = new URLSearchParams(location.search);
 const cn = createJapanCastle({ T, renderer, canvas: cv, notify, getZoom: () => zoom, getLook: () => ({ yaw, pitch }), setLook: (y, p) => { yaw = y; pitch = p; }, setWhere: (t) => { const w = document.getElementById('where'); if (w.textContent !== t) w.textContent = t; }, onFacility: (id) => (id === 'shop' ? notify(PV_SHOP[PV_LI] || PV_SHOP[0]) : openDesk()) });
 let desk = null, deskMod = null;
-const deskLoad = () => deskMod || (deskMod = import('./src/theme6-desk.js?v=20261231dr1'));
+const deskLoad = () => deskMod || (deskMod = import('./src/theme6-desk.js?v=20270101t4y'));
 function openDesk() { deskLoad().then((m) => { desk = desk || m.createJapanDesk({ japan: cn, notify }); desk.open(); }).catch((e) => notify((PV_DESK_ERR[PV_LI] || PV_DESK_ERR[0]) + (e?.message || e))); }
 if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20270101t4x').then((m) => m.finishUsaPay(notify));
 cn.setActive(true);

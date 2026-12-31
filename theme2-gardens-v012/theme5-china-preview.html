@@ -49,7 +49,7 @@ const notify = (m) => { toast.textContent = m; toast.classList.add('on'); clearT
 const q = new URLSearchParams(location.search);
 const cn = createChinaWall({ T, renderer, canvas: cv, notify, getZoom: () => zoom, getLook: () => ({ yaw, pitch }), setLook: (y, p) => { yaw = y; pitch = p; }, setWhere: (t) => { const w = document.getElementById('where'); if (w.textContent !== t) w.textContent = t; }, onFacility: (id) => (id === 'shop' ? notify('🧸 추억 공방: 장난감 만들기는 본 사이트(테마 엘리베이터 5층)에서 열려요.') : openDesk()) });
 let desk = null, deskMod = null;
-const deskLoad = () => deskMod || (deskMod = import('./src/theme5-desk.js?v=20261231wd1'));
+const deskLoad = () => deskMod || (deskMod = import('./src/theme5-desk.js?v=20270101t4y'));
 function openDesk() { deskLoad().then((m) => { desk = desk || m.createChinaDesk({ china: cn, notify }); desk.open(); }).catch((e) => notify('안내데스크를 열지 못했어요: ' + (e?.message || e))); }
 if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20270101t4x').then((m) => m.finishUsaPay(notify));
 cn.setActive(true);

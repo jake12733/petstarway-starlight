@@ -1,6 +1,6 @@
 # 사이트 정적 검사
 
-JS 234개 · HTML 20개 · 참조 701개 · 기준 origin/main
+JS 237개 · HTML 20개 · 참조 714개 · 기준 origin/main
 
 ## 오류 0건
 
