@@ -6,7 +6,7 @@
 import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261225ip1';
 import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261225fr1'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
-import { GH, GH_RE, FACE as GH_FACE, RING_NAME as GH_RING, ghText, seatLabel as ghLabel, hallName as ghHall, segLetter, bayLetter, langIdx as ghLi } from './t7x-plan.js?v=20261224gh1'; // (2026-12-24 G안) 난초 정원 온실 회랑: 회랑 → 구간 → 면 · 구역 → 칸 (글자는 지금 언어로 바로)
+import { GH, GH_RE, FACE as GH_FACE, RING_NAME as GH_RING, ghText, seatLabel as ghLabel, hallName as ghHall, segLetter, bayLetter, langIdx as ghLi } from './t7x-plan.js?v=20261231dr1'; // (2026-12-24 G안) 난초 정원 온실 회랑: 회랑 → 구간 → 면 · 구역 → 칸 (글자는 지금 언어로 바로)
 
 // 2026-12-14 연꽃 만다라 배치: 연못에서 퍼지는 꽃잎 벽 8장 사이 정원 · 서/북/동 정원 끝 육각 별빛 등탑 (자리 번호는 예전 그대로)
 const WALLS = [

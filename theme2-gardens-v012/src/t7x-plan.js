@@ -14,7 +14,7 @@ export const GH = {
   rings: [{ n: 8, h0: 1 }, { n: 13, h0: 9 }, { n: 17, h0: 22 }],
   pond: 36, isl: 7.5, islPost: 2.4, wallR: 122, node: 3.1, pav: { r: 68, half: 2.3 },
   bridge: [[0, 37.6], [0, 31], [4.5, 31], [4.5, 24], [-4.5, 24], [-4.5, 17], [0, 17], [0, 6.8]], bridgeW: 2.2,
-  gate: { x: 20, z: -103, depth: 3, r: 1.7, w: 7.4, h: 4.3 }, // 난초 정원 북쪽 물가 잔디의 유리문 (세계 좌표, 앞면 z = 남쪽을 봄, 깊이 -z)
+  gate: { x: 20, z: -103, depth: 3, r: 2.5, w: 7.4, h: 4.3 }, // (12-31 '입구도 넓혀') 문 반폭 1.7 → 2.5 // 난초 정원 북쪽 물가 잔디의 유리문 (세계 좌표, 앞면 z = 남쪽을 봄, 깊이 -z)
 };
 export const GH_LEN = GH_CELL.cols * GH_CELL.pitch; // 칸 줄 길이 34m
 export const GH_SEG = GH_LEN / 2 + 0.3; // 구간 가운데 → 벽 끝 기둥 바깥

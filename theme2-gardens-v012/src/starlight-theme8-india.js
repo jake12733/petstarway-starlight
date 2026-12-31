@@ -12,7 +12,7 @@ import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { KEEP_ITEMS, KEEP_FLOOR_NAMES, KEEP_TXT, KEEP_AR, artistName, yearText } from './starlight-theme6-gallery.js?v=20261212g1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
-import { LP, LP_CELL, LP_LEN, LP_COLS, LP_RE, LP_NAME, LP_DESK, PAL_NAME, lpText, seats as lpPlanSeats, segInfo as lpSeg, palTrees as lpTrees, palBeds as lpBeds, courtTrees as lpCourtTrees, bankPosts as lpBankPosts, forkOutline as lpForkOutline, lpWalk, lpCam, seatStand as lpStand, seatLabel as lpSeatLabel, hallName as lpHallName, whereAt as lpWhereAt } from './t8x-plan.js?v=20261231fk1'; // (2026-12-25 I안) 별빛 호수 궁전 1만 칸 배치표
+import { LP, LP_CELL, LP_LEN, LP_COLS, LP_RE, LP_NAME, LP_DESK, PAL_NAME, lpText, seats as lpPlanSeats, segInfo as lpSeg, palTrees as lpTrees, palBeds as lpBeds, courtTrees as lpCourtTrees, bankPosts as lpBankPosts, forkOutline as lpForkOutline, lpWalk, lpCam, seatStand as lpStand, seatLabel as lpSeatLabel, hallName as lpHallName, whereAt as lpWhereAt } from './t8x-plan.js?v=20261231dr1'; // (2026-12-25 I안) 별빛 호수 궁전 1만 칸 배치표
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createCowHerd } from './india-cows.js?v=20261226xc1'; // (2026-12-21) 추모관 사이사이 체험: 차르바그 소 무리
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // (2026-12-21) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험 지점
@@ -33,7 +33,7 @@ export const INDIA = {
   pav: { w: 9, d: 7, base: 0.3 },
   garden: { half: 40, ring: 4.5, basin: 4.6, deck: 8.2, ch: 1.3, chN: 1.9 },
   wallH: 7, half: 2.6, para: 0.6,
-  fort: { half: 22, wall: 1.2, inner: 20.8, door: 1.8, h1: 10, ceil: 7.9 }, // (2026-12-31 대표 지시) 실내 넓힘: half 15 → 18 → 22, inner 13.8 → 16.8 → 20.8 (기단 hx 28 안, 미나렛과 2.8m)
+  fort: { half: 22, wall: 1.2, inner: 20.8, door: 2.8, h1: 10, ceil: 7.9 }, // (12-31 '입구도 넓혀') 남쪽 아치 반폭 1.8 → 2.8 (3.6m → 5.6m) // (2026-12-31 대표 지시) 실내 넓힘: half 15 → 18 → 22, inner 13.8 → 16.8 → 20.8 (기단 hx 28 안, 미나렛과 2.8m)
   hall: { x: 0, z: -92, y: 4.2 },
   spawn: { x: 0, z: 91 }, // i11: 라호르 문을 잠가서 문 안쪽(바자르 입구)에서 시작
 };

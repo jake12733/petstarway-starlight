@@ -15,8 +15,8 @@ export const LP = {
   rings: [{ a: 42, c: [-20, 20], n: 8 }, { a: 65, c: [-41, 0, 41], n: 11 }],
   plat: 73.7, edge: 74.4, pool: 9, beds: [21, 6], tower: { o: 71, r: 2.2, h: 8.4 }, mahal: { x: 11, z0: -34, z1: -22, tier: 4 }, /* 안뜰 북쪽 3층 누각(들어가지 않음) */
   gate: { r: 2.4, w: 5.6, z0: 72, z1: 76.2 }, cause: 3.2, fork: { w: 2, jz: 50, lz: 20.5 }, /* fork: 둑 가운데 → 두 궁전 안쪽 면 Y자 다리 (걷는 반폭 · 갈림 z · 닿는 z = 바깥 고리 틈 앞) */
-  bank: { z0: 92, z1: 114.6, x: 170 }, door: { z: 115, r: 1.8, depth: 3 }, arrive: { x: 0, z: 109.5 },
-  mapGate: { x: -117.4, z: 78, r: 1.7, w: 7.6, h: 5.6, depth: 3.4 }, // 인도 지도 서남쪽 잔디 성벽의 흰 문 (세계 좌표, 앞면 +x = 동쪽을 봄, 깊이 -x)
+  bank: { z0: 92, z1: 114.6, x: 170 }, door: { z: 115, r: 2.5, depth: 3 }, arrive: { x: 0, z: 109.5 },
+  mapGate: { x: -117.4, z: 78, r: 2.5, w: 7.6, h: 5.6, depth: 3.4 }, // (12-31 '입구도 넓혀') 흰 문 · 둑 문 반폭 1.7 · 1.8 → 2.5 // 인도 지도 서남쪽 잔디 성벽의 흰 문 (세계 좌표, 앞면 +x = 동쪽을 봄, 깊이 -x)
 };
 export const LP_LEN = LP_CELL.cols * LP_CELL.pitch; // 칸 줄 길이 34m
 export const LP_SEG = LP_LEN / 2 + 0.3; // 구간 가운데 → 벽 끝

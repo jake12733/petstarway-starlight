@@ -6,7 +6,7 @@
 import { SEAT_RE, readUsaSeats, payTest, liveMode, ensureDeskCss } from './theme4-desk.js?v=20261225ip1';
 import { hallAreaRow, hallPickHtml, hallClick, hallView, hallOpenSeat, HALL_RE, hallSeatLabel } from './memorial-hall-desk.js?v=20261225fr1'; // (2026-12-22) 기억의 정원 · 별빛 등불(지도 곳곳 등불 묶음 · 구역 → 묶음 → 등불)
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
-import { GD, GD_RE, FACE as GD_FACE, HALL_NAME as GD_HALL, gdText, seatLabel as gdLabel, hallName as gdHall, segLetter, bayLetter, langIdx as gdLi } from './t6x-plan.js?v=20261231jp1'; // (2026-12-24 B안) 혼마루 어전 별빛 회랑: 어전 → 장 → 면 · 구역 → 칸 (글자는 지금 언어로 바로)
+import { GD, GD_RE, FACE as GD_FACE, HALL_NAME as GD_HALL, gdText, seatLabel as gdLabel, hallName as gdHall, segLetter, bayLetter, langIdx as gdLi } from './t6x-plan.js?v=20261231dr1'; // (2026-12-24 B안) 혼마루 어전 별빛 회랑: 어전 → 장 → 면 · 구역 → 칸 (글자는 지금 언어로 바로)
 
 const WALLS = [
   { k: 'W', name: '서쪽 벽', bays: 3 },
