@@ -14,7 +14,7 @@ import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // (2026-
 import { createChinaExperiences, CHINA_EXP_MAP, chinaExpBlocks } from './china-exp.js?v=20261222s1'; // (2026-12-22) 추모관 사이사이 체험: 노란 리본 추모나무 · 연꽃 등 · 물에 녹는 편지 (719S)
 import { createChinaYardExperiences, CN_YARD_MAP, cnYardBlocks } from './china-yard-exp.js?v=20261226cy1'; // (2026-12-26) 성곽 체험 아홉 가지: 제기 · 물 붓글씨 · 돌탁자 차 · 설탕 그림 · 공죽 · 편종 · 제비 연 · 새장 · 까치 다리
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
-import { SZ, SZ_CELL, SZ_LEN, SZ_COLS, SZ_RE, SZ_NAME, SZ_DESK, szText, seats as szPlanSeats, segInfo as szSeg, vertex as szVertex, pavSpots as szPav, bridgeRects as szBridge, szWalk, seatStand as szStand, seatLabel as szSeatLabel, hallName as szHallName } from './t5x-plan.js?v=20261223sz2'; // (2026-12-23 F안) 소주 원림 별빛 회랑 9,500석
+import { SZ, SZ_CELL, SZ_LEN, SZ_COLS, SZ_RE, SZ_NAME, SZ_DESK, szText, seats as szPlanSeats, segInfo as szSeg, vertex as szVertex, pavSpots as szPav, bridgeRects as szBridge, szWalk, seatStand as szStand, seatLabel as szSeatLabel, hallName as szHallName } from './t5x-plan.js?v=20261231w5'; // (2026-12-23 F안) 소주 원림 별빛 회랑 9,500석
 import { Water } from '../vendor/jsm/objects/Water.js';
 import { PERF_TIER } from './perf-tuner.js?v=20261211pf2'; // (2026-12-24 랙 줄이기) 휴대폰 등급 high / mid / low
 import { mergeStatic } from './static-merge.js?v=20261224pf2';
@@ -30,16 +30,17 @@ export const CHINA = {
   pav: { w: 9, d: 6.4, base: 0.35 },
   burner: { x: 84, z: -16, r: 1.5 }, // (2026-12-22) 천안문 광장 한가운데(0, 70)에서 동쪽 잔디 숲 빈터로 옮김(광장 안 향 · 불 피하기, 종교 건물 앞 아님)
   wallH: 7, half: 2.6, para: 0.6,
-  fort: { half: 15, wall: 1.2, inner: 13.8, door: 1.8, h1: 10, ceil: 7.9 },
+  fort: { half: 17.2, wall: 1.0, inner: 16.2, door: 1.8, h1: 10, ceil: 7.9 }, // (2026-12-31 대표 지시 '중국테마 기존 추모관도 내부크기 키워') half 15 → 17.2, inner 13.8 → 16.2 (벽 1.2 → 1.0). 동쪽 연못 · 서쪽 천단 때문에 기단 바깥 끝(±18.8)은 그대로
   hall: { x: 0, z: -62, y: 4.8 },
   spawn: { x: 0, z: 98 },
 };
 const NICHE = { cw: 1.3, ch: 0.59, pitch: 1.36, rp: 0.65, y0: 0.85, rows: 5, D: 0.26, bayGap: 0.44 };
 // 봉안장(가운데 섬) 4개: 문(남쪽, +z)에서 볼 때 왼쪽 앞 · 왼쪽 뒤 · 오른쪽 앞 · 오른쪽 뒤
-const ISLANDS = [[-7, -6.0], [-7, 4.2], [7, -6.0], [7, 4.2]];
+const KS = 16.2 / 13.8; // (12-31) 실내 넓힘 비율: 기둥 · 등 · 남쪽 벽 칸 · 참배 자리를 같이 벌림
+const ISLANDS = [[-7.6, -6.0 * KS], [-7.6, 4.2 * KS], [7.6, -6.0 * KS], [7.6, 4.2 * KS]]; // (12-31) 가운데 길은 거의 그대로(x 7 → 7.6), 옆 · 앞 · 뒤 통로가 넓어짐
 const ISL = { L: 8.6, D: 0.9, H: 4.15 };
 const ALTAR = { x: 0, z: -1, r: 2.1 };
-const COLS_IN = [[-10.6, -10.6], [10.6, -10.6], [-10.6, 10.6], [10.6, 10.6]];
+const COLS_IN = [[-10.6, -10.6], [10.6, -10.6], [-10.6, 10.6], [10.6, 10.6]].map(([x, z]) => [x * KS, z * KS]);
 
 const LANGS = ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'de', 'vi'];
 const langIdx = () => { try { const i = LANGS.indexOf(localStorage.getItem('petstarway_lang_v1') || 'ko'); return i < 0 ? 0 : i; } catch (e) { return 0; } };
@@ -2607,7 +2608,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   let FG = null, nicheMesh = null, selMarker = null, starMesh = null, fortInfo = null;
   const NICHES = [], fortRects = [], fortCircles = [];
   const fStone = new GB(2.4), fFloor = new GB(1.6), fRed = new GB(1.2), fGold = new GB(1), fWood = new GB(1.4), fDark = new GB(2.4), fPlaster = new GB(2.2), fMarble = new GB(1.6), fDanc = new GB(4), fLat = new GB(2.2), fRoofs = [], fLanterns = [], fGlow = [];
-  const HT = { tiers: [[18.8, 18.8, 21.3], [17.8, 17.8, 20.3], [16.8, 16.8, 19.3]], th: 1.6, stairW: 3.6, stairL: 12 };
+  const HT = { tiers: [[18.8, 18.8, 22.5], [18.4, 18.4, 22.1], [18.0, 18.0, 21.7]], th: 1.6, stairW: 3.6, stairL: 12 }; // (12-31) 몸체 넓힘: 옆 · 뒤 바깥 끝(18.8)은 그대로, 단 사이 1 → 0.4, 앞은 회랑 따라 1.2m 앞으로
   function hallTerrace() {
     const X = LAY.FX, Z = LAY.FZ, t0 = [1, 0];
     HT.tiers.forEach(([hx, zb, zf], k) => {
@@ -2630,7 +2631,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     FLOORS.push({ k: 'rampZ', x0: X - sw + 0.2, x1: X + sw - 0.2, z0: zf, z1: zf + L, y0: top, y1: 0 });
     // 기단 앞 청동 향로 · 해시계 느낌 받침 · 청동 거북 · 학
     for (const s of [-1, 1]) {
-      const x = X + s * 13, z = zf - 1.6;
+      const x = X + s * 14.1, z = zf - 1.6; // (12-31) 13 → 14.1: 앞 회랑 기둥(12 · 16.2) 사이
       marbleB.box([x, 0, z], t0, 1.4, 1.4, 1.2, top); meshAdd(new T.SphereGeometry(0.55, 14, 10), M.bronze, x, top + 1.6, z); meshAdd(new T.ConeGeometry(0.3, 0.6, 8), M.bronze, x, top + 2.3, z);
       circ(x, z, 0.8, top + 3, top - 0.5);
     }
@@ -2934,7 +2935,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const pz = hf + 3.4;
     // 가운데 4개 = 용이 감아 오르는 반룡주 (Tripo dragonpillar.glb, 2026-12-11). 모델이 오기 전 · 실패 시엔 붉은 기둥
     const DP = [-6.5, -3.1, 3.1, 6.5], dpFall = new T.Group(); dpFall.name = 't5-dragonpillar-fallback'; FG.add(dpFall);
-    for (const x of [-13.5, -10, -6.5, -3.1, 3.1, 6.5, 10, 13.5]) {
+    for (const x of [-16.2, -12, -6.5, -3.1, 3.1, 6.5, 12, 16.2]) { // (12-31) 바깥 기둥 ±10 · ±13.5 → ±12 · ±16.2 (몸체 폭 따라)
       circ(LAY.FX + x, LAY.FZ + pz, 0.42, Y + h1, Y - 0.5);
       if (DP.includes(x)) { const m = new T.Mesh(new T.BoxGeometry(0.64, h1 - 0.3, 0.64), M.red); m.position.set(x, (h1 - 0.3) / 2, pz); dpFall.add(m); continue; }
       fRed.box([x, 0, pz], t0, 0.64, 0.64, h1 - 0.3, 0); fGold.box([x, 0, pz], t0, 0.86, 0.86, 0.2, 0);
@@ -2950,7 +2951,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     }, undefined, () => {});
     fDanc.box([0, 0, pz], t0, hf * 2 - 2.4, 0.7, 1.0, h1 - 1.3);
     fDark.box([0, 0, hf + 1.8], t0, hf * 2 - 2, 3.8, 0.3, h1 - 0.3);
-    for (const x of [-9, -3, 3, 9]) { fLanterns.push({ x, y: h1 - 2.3, z: hf + 1.9, s: 1.25 }); fGlow.push(x, h1 - 2.35, hf + 1.9); fGold.box([x, 0, hf + 1.9], t0, 0.03, 0.03, 1.0, h1 - 1.6); }
+    for (const x of [-10.8, -3, 3, 10.8]) { fLanterns.push({ x, y: h1 - 2.3, z: hf + 1.9, s: 1.25 }); fGlow.push(x, h1 - 2.35, hf + 1.9); fGold.box([x, 0, hf + 1.9], t0, 0.03, 0.03, 1.0, h1 - 1.6); }
     // 현판
     { const pl = plaque(FG, TXT.fort, 0, 7.3, hf + 0.06, 0, 6.4, { w: 1024, h: 230, bg: '#1f2a52' }); pickables.push({ mesh: pl, kind: 'info', key: 'hall' }); }
     // 지붕 + 위층 (2026-12-11 태현님 요청: 5층 누각으로) — 1층(봉안당) 위에 4개 층
@@ -3035,7 +3036,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     };
     const wb = I - 0.02;
     addRun('W', -wb, 0, 1, 0, 18, 1, 6); addRun('N', 0, -wb, 0, 1, 18, 1, 6); addRun('E', wb, 0, -1, 0, 18, 1, 6);
-    addRun('S', 8.2, wb, 0, -1, 6, 1, 0); addRun('S', -8.2, wb, 0, -1, 6, 7, 0);
+    addRun('S', 8.2 * KS, wb, 0, -1, 6, 1, 0); addRun('S', -8.2 * KS, wb, 0, -1, 6, 7, 0);
     ISLANDS.forEach(([ix, iz], ci) => {
       const out = ix < 0 ? -1 : 1, d = ISL.D / 2;
       addRun('I', ix + out * d, iz, out, 0, 6, ci * 12 + 1, 0); addRun('I', ix - out * d, iz, -out, 0, 6, ci * 12 + 7, 0);
@@ -3066,7 +3067,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (let r = 0; r <= nb.rows; r++) {
       const y = nb.y0 - nb.rp / 2 + r * nb.rp;
       fGold.box([-wb + 0.14, 0, 0], [0, 1], span, 0.28, 0.035, y); fGold.box([wb - 0.14, 0, 0], [0, 1], span, 0.28, 0.035, y); fGold.box([0, 0, -wb + 0.14], [1, 0], span, 0.28, 0.035, y);
-      for (const s of [-1, 1]) fGold.box([s * 8.2, 0, wb - 0.14], [1, 0], 6 * nb.pitch, 0.28, 0.035, y);
+      for (const s of [-1, 1]) fGold.box([s * 8.2 * KS, 0, wb - 0.14], [1, 0], 6 * nb.pitch, 0.28, 0.035, y);
     }
     selMarker = new T.Mesh(new T.BoxGeometry(nb.cw + 0.08, nb.ch + 0.08, 0.16), new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.5, depthWrite: false })); selMarker.visible = false; FG.add(selMarker);
     // 가운데 제단: 둥근 돌 단 + 청동 향로 + 별빛 등(돌며 빛남) + 방석
@@ -3087,7 +3088,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
  (I + ALTAR.z + ALTAR.r + 1.6) / 2); rm.receiveShadow = true; FG.add(rm);
     }
     // 매다는 큰 등불 8개
-    for (const x of [-8, 0, 8]) for (const z of [-8, 0, 8]) { if (!x && !z) continue; fLanterns.push({ x, y: 6.1, z, s: 1.35 }); fGlow.push(x, 6.05, z); fGold.box([x, 0, z], t0, 0.03, 0.03, F.ceil - 6.7, 6.7); }
+    for (const x of [-8, 0, 8].map((v) => v * KS)) for (const z of [-8, 0, 8].map((v) => v * KS)) { if (!x && !z) continue; fLanterns.push({ x, y: 6.1, z, s: 1.35 }); fGlow.push(x, 6.05, z); fGold.box([x, 0, z], t0, 0.03, 0.03, F.ceil - 6.7, 6.7); }
     fortInfo = { g };
   }
   const fFlags = [];
@@ -3777,7 +3778,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const [x, z, r] of cnYardBlocks()) circ(x, z, r); // (2026-12-26) 성곽 체험: 제기 받침 · 물통 · 돌탁자 · 수레 · 공죽 · 편종 · 연 말뚝 · 새장 기둥
     try { szGateOut(); } catch (e) { console.warn('[theme5] suzhou gate', e); }
     gridBuild();
-    for (const sp of CHINA_SPOTS) if (sp.fort === 'in') { const [x, z] = fWorld(0, 7.6); const [lx, lz] = fWorld(0, ALTAR.z); sp.x = x; sp.z = z; sp.look = [lx, lz]; }
+    for (const sp of CHINA_SPOTS) if (sp.fort === 'in') { const [x, z] = fWorld(0, 7.6 * KS); const [lx, lz] = fWorld(0, ALTAR.z); sp.x = x; sp.z = z; sp.look = [lx, lz]; }
     // 불빛 (점광원은 적게: 광장 1 · 봉안당 문 1 · 실내 2 · 별 1)
     const pl = (col, I, d, x, y, z, parent = scene) => { const l = new T.PointLight(col, I, d, 1.6); l.position.set(x, y, z); parent.add(l); return l; };
     lights.plaza = pl(0xffb070, 34, 30, 0, 5, 74);
@@ -5696,9 +5697,9 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     roofOf(roofs, G, { soffitC: 'szUnder', goldD: 'szTrim' });
     lanternMeshes(lan, G); glowPoints(glw, 1.9, G, 't5-sz-glow', 1);
     // 버드나무: 연못 둘레 · 회랑 사이 띠 (길 · 회랑 · 정자는 피함)
-    { const list = [], free = (x, z) => szWalk(x, z, 1.6) && !(Math.abs(x) < 4 && z > 0) && SZ.rings.every((r, i) => Math.abs(Math.hypot(x, z) - (SZ.s / (2 * Math.tan(Math.PI / r.n)))) > 6.5) && szPav().every(([px, pz]) => Math.hypot(x - px, z - pz) > 5.5);
+    { const list = [], free = (x, z) => szWalk(x, z, 1.6) && !(Math.abs(x) < 4 && z > 0) && SZ.rings.every((r, i) => Math.abs(Math.hypot(x, z) - (SZ.s / (2 * Math.tan(Math.PI / r.n)))) > SZ.roofW + 3.15) && szPav().every(([px, pz]) => Math.hypot(x - px, z - pz) > 5.5);
       let sd = 7331; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-      for (const [rad, n0] of [[40.6, 26], [61, 30], [75.5, 34], [99, 44], [117.5, 40]]) for (let k = 0, n = PERF_TIER === 'high' ? n0 : Math.round(n0 / 2); k < n; k++) { /* 폰은 버드나무 절반(잎이 정원 삼각형의 절반 가량) */ const a = ((k + rr() * 0.6) / n) * Math.PI * 2, d = rad + (rr() - 0.5) * 2.4, x = Math.cos(a) * d, z = Math.sin(a) * d; if (free(x, z)) list.push([x, 0, z, 0.75 + rr() * 0.35]); }
+      for (const [rad, n0] of [[40.6, 26], [61, 30], [75.5, 34], [99, 44], [120.5, 40]]) for (let k = 0, n = PERF_TIER === 'high' ? n0 : Math.round(n0 / 2); k < n; k++) { /* 폰은 버드나무 절반(잎이 정원 삼각형의 절반 가량) */ const a = ((k + rr() * 0.6) / n) * Math.PI * 2, d = rad + (rr() - 0.5) * 2.4, x = Math.cos(a) * d, z = Math.sin(a) * d; if (free(x, z)) list.push([x, 0, z, 0.75 + rr() * 0.35]); }
       for (const m of willowMeshes(list)) G.add(m); }
     // 구간 이름판: 칸 위 흰 띠 가운데 양면 (글자판 한 장, 언어 바뀌면 다시 그림)
     { const cv2 = document.createElement('canvas'); cv2.width = 512; cv2.height = 64 * nH; const g2 = cv2.getContext('2d'), tex = new T.CanvasTexture(cv2); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = maxAni();
@@ -5746,7 +5747,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   }
   // 카메라 막힘 (정원 안): 벽 · 기둥 · 담만 (연못 위는 열어 둠)
   function szCam(lx, lz, y) {
-    if (y > 5.0) return false; if (y < 0.2) return true;
+    if (y > 5.8) return false; if (y < 0.2) return true; // (12-31) 처마 3.85 + 용마루 1.9: 지붕 속은 막힘
     const d = Math.hypot(lx, lz); if (d > SZ.wallR - 0.3) return y < 4 && !(lz > 0 && Math.abs(lx) < SZ.gate.r - 0.3);
     if (d < SZ.pond + 0.5) return false;
     return !szWalk(lx, lz, 0.08);
@@ -5901,7 +5902,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (ovLbl) return ovLbl;
     ovLbl = new T.Group(); ovLbl.visible = false; FG.add(ovLbl);
     const L = (k, x, z, s = 7.5) => ovLbl.add(ovLabel(k, () => OV_TXT[k][langIdx()], x, 4.2, z, s));
-    L('W', -10.4, 0); L('N', 0, -10.6); L('E', 10.4, 0); L('S', 0, 11.6); L('I', 0, 6.6, 7); L('star', 0, -3.6, 6.5);
+    L('W', -10.4 * KS, 0); L('N', 0, -10.6 * KS); L('E', 10.4 * KS, 0); L('S', 0, 11.6 * KS); L('I', 0, 6.6 * KS, 7); L('star', 0, -3.6, 6.5);
     return ovLbl;
   }
   // 금룡 아우라 · 물결 셰이더는 잘라내기 평면을 안 따라서 위에서 보기 지도를 덮음 → 지도 보기 동안 숨김 (2026-12-15)
@@ -5930,7 +5931,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     if (szT) to = szView(v);
     else if (v.mode === 'mhall') to = MH?.hallView(v.k) || null; // 별빛 추모관 하나를 위에서 (천장 걷고)
     else if (v.mode === 'seat' && HALL_RE.test(v.id)) to = MH?.viewFor(v.id) || null;
-    else if (v.mode === 'all') to = { p: W3(0, 46, 25), l: W3(0, 0, -1.5), fov: 50, cut: true };
+    else if (v.mode === 'all') to = { p: W3(0, 52, 28), l: W3(0, 0, -1.5), fov: 50, cut: true }; // (12-31) 넓어진 만큼 46,25 → 52,28
     else if (v.mode === 'wall') {
       const list = NICHES.filter((n) => n.wall === v.wall && n.bay === (v.bay || 1) && n.row === 3); if (!list.length) return false;
       const cx = list.reduce((a, n) => a + n.lx, 0) / list.length, cz = list.reduce((a, n) => a + n.lz, 0) / list.length, n0 = list[0];
