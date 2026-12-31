@@ -41,7 +41,7 @@ const palace = createPalaceCourtyard({ T, renderer, canvas: cv, notify, getZoom:
 let desk = null, deskMod = null;
 const deskLoad = () => deskMod || (deskMod = import('./src/theme3-desk.js?v=20261231h1'));
 function openDesk() { deskLoad().then((m) => { desk = desk || m.createPalaceDesk({ palace, notify }); desk.open(); }).catch((e) => notify('안내데스크를 열지 못했어요: ' + (e?.message || e))); }
-if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20261225ip1').then((m) => m.finishUsaPay(notify));
+if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20270101t4x').then((m) => m.finishUsaPay(notify));
 palace.setActive(true);
 if (q.has('x')) { palace.player.x = +q.get('x'); palace.player.z = +q.get('z'); yaw = +(q.get('yaw') || 0); pitch = +(q.get('pitch') || 0); }
 const keys = new Set();

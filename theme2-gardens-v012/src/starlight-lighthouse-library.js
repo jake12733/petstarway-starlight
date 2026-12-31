@@ -16,7 +16,7 @@ import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18
 // 테마3~8 코드는 그 층에 처음 갈 때 받음: 첫 화면에서 JS 약 2MB(35개 파일)를 덜 받게 (2026-12-26 경량화)
 const THEME_LOAD = {
   palace: () => import('./starlight-theme3-palace.js?v=20261231wd1'),
-  usa: () => import('./starlight-theme4-usa.js?v=20261231wd1'),
+  usa: () => import('./starlight-theme4-usa.js?v=20270101t4x'),
   china: () => import('./starlight-theme5-china.js?v=20261231wd1'),
   japan: () => import('./starlight-theme6-japan.js?v=20261231dr1'),
   sg: () => import('./starlight-theme7-singapore.js?v=20261231dr1'),
@@ -27,7 +27,7 @@ const loadTheme = (k) => (themeMods[k] ? Promise.resolve(themeMods[k]) : THEME_L
 import { LHX, ISLES, TOWER_RE, isleName, isleNameIn, isleSeatId, SEAT_RE, seatIsle, onBridge, isleAt, isleWalk, isleLocal, isleWorld, isleMatrix, isleFront, hideRock, cutRope, buildIsles } from './lhx.js?v=20261223qa1'; // 1만 칸 B안: 등대섬 9곳, 섬마다 본섬과 같은 등대 (2026-12-23)
 import { mountGardenHalls } from './garden-halls.js?v=20261225ip1';
 import { createPawSky } from './lh-paw-sky.js?v=20261223paw2'; // (2026-12-23 F안) 본섬 등대 위 하늘에 발바닥 빛 + PetStarway (레이저 없음)
-import { ensureDeskCss, liveMode } from './theme4-desk.js?v=20261225ip1';
+import { ensureDeskCss, liveMode } from './theme4-desk.js?v=20270101t4x';
 import { openIntlCheckout } from './intl-checkout.js?v=20261225fr1';
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // 2026-12-21 등대 섬 사이사이 별빛 추모관 7곳 (LH-M, 1곳 1,440칸 · 모두 10,080칸)
@@ -1855,7 +1855,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
   // 내 별빛 궁궐 자리 목록: 서버(로그인) + 이 기기 테스트 결제 기록
   async function myPalaceSeats() {
     const out = new Map(), api = window.petstarwaySeats;
-    try { const m = await import('./theme4-desk.js?v=20261225ip1'); for (const r of m.readUsaSeats()) if (/^T3-(?:H|B1-|S1-)/.test(r.seat)) out.set(r.seat, r.name || r.pet || ''); } catch (e) {}
+    try { const m = await import('./theme4-desk.js?v=20270101t4x'); for (const r of m.readUsaSeats()) if (/^T3-(?:H|B1-|S1-)/.test(r.seat)) out.set(r.seat, r.name || r.pet || ''); } catch (e) {}
     if (api?.signedIn?.() && api.mine) { try { for (const r of (await api.mine()) || []) { const id = r?.seatId || r?.id || ''; if (/^T3-(?:H|B1-|S1-)/.test(id)) out.set(id, r?.name || r?.petName || out.get(id) || ''); } } catch (e) {} }
     return [...out].map(([id, name]) => ({ id, name }));
   }
@@ -1927,7 +1927,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     const go = () => (seat && usaDesk.openSeat ? usaDesk.openSeat(seat) : usaDesk.open());
     if (!seat) { lobbyStaff?.nod?.(); deskStaff?.nod?.(); }
     if (usaDesk) return go();
-    import('./theme4-desk.js?v=20261225ip1').then((m) => { usaDesk = usaDesk || m.createUsaDesk({ usa: usaProxy, notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme4] desk', e); guide(); });
+    import('./theme4-desk.js?v=20270101t4x').then((m) => { usaDesk = usaDesk || m.createUsaDesk({ usa: usaProxy, notify, openLegacyGuide: () => openGuide() }); go(); }).catch((e) => { console.warn('[theme4] desk', e); guide(); });
   }
   if (LIVE_HOST && /[?&]t4pay=/.test(location.search)) { const u = new URL(location.href); for (const k of ['t4pay', 'paymentKey', 'orderId', 'amount', 'paymentType', 'code', 'message']) u.searchParams.delete(k); history.replaceState(null, '', u.toString()); }
   else if (/[?&]t4pay=/.test(location.search)) {
@@ -1935,7 +1935,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     let pendSeat = ''; try { pendSeat = JSON.parse(sessionStorage.getItem('petstarway.t4.testpay') || 'null')?.seat || ''; } catch {}
     import('./theme8-desk.js?v=20261231dr1').then((m8) => m8.finishIndiaPay(notify), () => undefined).then((s8) => {
       if (s8 !== undefined) { if (s8) backToSeatTheme(s8); else if (/^IN-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); return; } // 테마8 자리 (2026-12-13)
-      return import('./theme4-desk.js?v=20261225ip1').then((m) => { const seat = m.finishUsaPay(notify); if (seat) backToSeatTheme(seat); else if (/^(T3|PT|CN|JP|SG|IN)-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); });
+      return import('./theme4-desk.js?v=20270101t4x').then((m) => { const seat = m.finishUsaPay(notify); if (seat) backToSeatTheme(seat); else if (/^(T3|PT|CN|JP|SG|IN)-[A-Z0-9-]+$/.test(pendSeat)) backToSeatTheme(pendSeat, true); });
     }).catch(() => {});
   }
   // 휴대폰 결제창에서 돌아오면 페이지가 새로 열려 테마1 입구에서 시작함 → 결제한 자리의 테마로 다시 데려가서 그 자리 앞에 세움

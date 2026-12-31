@@ -49,7 +49,7 @@ const cn = createSingaporeGarden({ T, renderer, canvas: cv, notify, getZoom: () 
 let desk = null, deskMod = null;
 const deskLoad = () => deskMod || (deskMod = import('./src/theme7-desk.js?v=20261231dr1'));
 function openDesk() { deskLoad().then((m) => { desk = desk || m.createSingaporeDesk({ garden: cn, notify }); desk.open(); }).catch((e) => notify('안내데스크를 열지 못했어요: ' + (e?.message || e))); }
-if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20261225ip1').then((m) => m.finishUsaPay(notify));
+if (/[?&]t4pay=/.test(location.search)) import('./src/theme4-desk.js?v=20270101t4x').then((m) => m.finishUsaPay(notify));
 cn.setActive(true);
 let ready = false;
 cn.whenReady((f) => { document.getElementById('where').textContent = PV_LOAD[PV_LI] + ' ' + Math.round(f * 100) + '%'; }).then(() => { ready = true; cn.setActive(false); cn.setActive(true); if (q.has('spot')) cn.goSpot(q.get('spot')); if (q.get('desk') === '1') openDesk(); if (q.has('x')) { cn.player.x = +q.get('x'); cn.player.z = +q.get('z'); cn.player.y = cn.surfaceAt(cn.player.x, cn.player.z); yaw = +(q.get('yaw') || 0); pitch = +(q.get('pitch') || 0); } });
