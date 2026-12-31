@@ -28,13 +28,13 @@ export const SINGAPORE = {
   burner: { x: 0, z: 80, r: 5.6 },
   pav: { w: 9, d: 6.4, base: 0.35 },
   wallH: 7, half: 2.6, para: 0.6,
-  fort: { half: 15, wall: 1.2, inner: 13.8, door: 1.8, h1: 10, ceil: 7.9 },
+  fort: { half: 18, wall: 1.2, inner: 16.8, door: 1.8, h1: 10, ceil: 7.9 }, // (2026-12-31 대표 지시 "인도처럼 넓혀") half 15 → 18, inner 13.8 → 16.8
   hall: { x: -50, z: 10, y: 4.8 },
   spawn: { x: 0, z: 114 },
 };
 const NICHE = { cw: 1.3, ch: 0.59, pitch: 1.36, rp: 0.65, y0: 0.85, rows: 5, D: 0.26, bayGap: 0.44 };
 // 2026-12-14 연꽃 만다라 배치: 가운데 둥근 연꽃 연못에서 휘어진 꽃잎 벽 8장이 퍼지고, 꽃잎 사이 8개 정원(남쪽 = 입구 길) · 서/북/동 정원 끝에 육각 별빛 등탑
-const LOTUS = { r0: 4.6, r1: 13.0, h: 0.6, H: 4.15, pitch: 1.33, tower: 10.2, Rt: 1.15 };
+const LOTUS = { r0: 7.6, r1: 16.0, h: 0.6, H: 4.15, pitch: 1.33, tower: 13.2, Rt: 1.15 }; // (2026-12-31) 꽃잎 벽 · 등탑 3m 바깥: 연못 둘레 · 꽃잎 사이 · 둘레 길 넓힘
 // 정원 방향 (각도 = atan2(z, x), 도 · 남쪽 +z = 문) · 자리 키는 예전과 같음 (W/N/E/S/I · 열 번호 그대로)
 const GARDENS = [{ k: 'E', a: 0, tower: true, bays: [1, 2] }, { k: 'S', a: 90, bays: [1, 2] }, { k: 'W', a: 180, tower: true, bays: [1, 2] }, { k: 'N', a: 270, tower: true, bays: [1, 2] }, { k: 'I', a: 225, bays: [1, 2] }, { k: 'I', a: 135, bays: [3, 4] }, { k: 'I', a: 315, bays: [5, 6] }, { k: 'I', a: 45, bays: [7, 8] }];
 const ALTAR = { x: 0, z: 0, r: 2.1 };
@@ -3337,7 +3337,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
   const NICHES = [], fortRects = [], fortCircles = [];
   const fStone = new GB(2.4), fFloor = new GB(1.6), fRed = new GB(1.2), fGold = new GB(1), fWood = new GB(1.4), fDark = new GB(2.4), fPlaster = new GB(2.2), fMarble = new GB(1.6), fDanc = new GB(4), fLat = new GB(2.2), fRoofs = [], fLanterns = [], fGlow = [], iLanterns = [];
   const iHin = new GB(1.2), iDark = new GB(1.2), iKey = new GB(1.6);
-  const HT = { top: C.hall.y, bat: 3.0, hx: 18.8, zb: 18.8, zf: 21.3, stairW: 3.6, stairL: 12 };
+  const HT = { top: C.hall.y, bat: 1.5, hx: 21.3, zb: 21.3, zf: 24.3, stairW: 3.6, stairL: 12 }; // (2026-12-31) 몸체 넓힘에 맞춤: 화단 3 → 1.5 (북동 모퉁이가 라군 산책로에 닿지 않게)
   // 천수각 돌 기단 (이시가키): 위는 자갈 마당, 앞 가운데 돌계단
   // 2026-12-14 태현님 요청: 봉안당 기단 · 계단을 남색 + 금색으로 고급스럽게 (돌담 · 시멘트 느낌 없앰)
   // 기단 = 금맥 든 남색 대리석 수직 벽 + 금 띠 · 금 기둥선 + 밑 화단(생울타리 · 위로 비추는 등) / 계단 = 남색 대리석 디딤 + 금 모서리 + 디딤 아래 빛 줄 + 금 난간
@@ -3537,7 +3537,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         g.restore(); arch(16); g.strokeStyle = '#8a6a2a'; g.lineWidth = 3; g.stroke();
       });
       const AW = 2.5, AH = 5.0, ag = [];
-      for (const [x, z, ry] of [[0, -I + 0.05, 0], [-8.6, -I + 0.05, 0], [8.6, -I + 0.05, 0], [-I + 0.05, 0, Math.PI / 2], [-I + 0.05, -8.6, Math.PI / 2], [-I + 0.05, 8.6, Math.PI / 2], [I - 0.05, 0, -Math.PI / 2], [I - 0.05, -8.6, -Math.PI / 2], [I - 0.05, 8.6, -Math.PI / 2], [-8.6, I - 0.05, Math.PI], [8.6, I - 0.05, Math.PI]]) { const p = new T.PlaneGeometry(AW, AH); p.rotateY(ry); p.translate(x, 1.4 + AH / 2, z); ag.push(p.toNonIndexed()); }
+      for (const [x, z, ry] of [[0, -I + 0.05, 0], [-1, -I + 0.05, 0], [1, -I + 0.05, 0], [-I + 0.05, 0, Math.PI / 2], [-I + 0.05, -1, Math.PI / 2], [-I + 0.05, 1, Math.PI / 2], [I - 0.05, 0, -Math.PI / 2], [I - 0.05, -1, -Math.PI / 2], [I - 0.05, 1, -Math.PI / 2], [-1, I - 0.05, Math.PI], [1, I - 0.05, Math.PI]].map(([x, z, ry]) => [Math.abs(x) === 1 ? x * 8.6 * I / 13.8 : x, Math.abs(z) === 1 ? z * 8.6 * I / 13.8 : z, ry])) { const p = new T.PlaneGeometry(AW, AH); p.rotateY(ry); p.translate(x, 1.4 + AH / 2, z); ag.push(p.toNonIndexed()); }
       const am = new T.Mesh(mergeUV(ag), new T.MeshStandardMaterial({ map: at, emissiveMap: at, emissive: 0xffffff, emissiveIntensity: 0.85, roughness: 0.3, metalness: 0.2, transparent: true, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 })); am.name = 't7-star-arches'; FG.add(am);
     }
     // 기둥 4개 → 와시(창호지)로 감싼 빛 기둥: 칸을 가리던 검은 기둥 대신 은은한 빛
@@ -3545,7 +3545,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     { const pots = [], lf = new T.Shape(); lf.moveTo(0, 0); lf.bezierCurveTo(0.2, 0.25, 0.22, 1.1, 0, 1.6); lf.bezierCurveTo(-0.22, 1.1, -0.2, 0.25, 0, 0); const lg = new T.ShapeGeometry(lf, 8); lg.rotateX(-Math.PI / 2);
       const lu = lg.attributes.uv, lpp = lg.attributes.position; for (let i = 0; i < lu.count; i++) lu.setXY(i, lpp.getX(i) / 0.46 + 0.5, -lpp.getZ(i) / 1.6);
       const ltx = canvasTex(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, '#1f5a2a'); gr.addColorStop(1, '#3f8a3c'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = '#a6cf86'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2, 0); g.stroke(); g.lineWidth = 1; g.strokeStyle = 'rgba(166,207,134,.6)'; for (let y = 10; y < h; y += 10) { g.beginPath(); g.moveTo(w / 2, y + 7); g.lineTo(2, y); g.moveTo(w / 2, y + 7); g.lineTo(w - 2, y); g.stroke(); } });
-      const CN = [[-11.3, -11.3], [11.3, -11.3], [-11.3, 11.3], [11.3, 11.3]], NL = 14, lv = new T.InstancedMesh(lg, new T.MeshStandardMaterial({ map: ltx, side: T.DoubleSide, roughness: 0.55, emissive: 0x0c1a08, emissiveIntensity: 0.5 }), CN.length * NL);
+      const CN = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [a * (I - 2.5), b * (I - 2.5)]), NL = 14, lv = new T.InstancedMesh(lg, new T.MeshStandardMaterial({ map: ltx, side: T.DoubleSide, roughness: 0.55, emissive: 0x0c1a08, emissiveIntensity: 0.5 }), CN.length * NL);
       const m4 = new T.Matrix4(), q4 = new T.Quaternion(), e4 = new T.Euler(), v4 = new T.Vector3(), s4 = new T.Vector3(); let li = 0;
       for (const [x, z] of CN) { const pg = new T.CylinderGeometry(0.62, 0.48, 0.8, 20); pg.translate(x, 0.4, z); pots.push(pg); fortCircles.push([x, z, 0.75]);
         const soil = new T.Mesh(new T.CircleGeometry(0.58, 20), new T.MeshStandardMaterial({ color: 0x2a1c12, roughness: 1 })); soil.rotation.x = -Math.PI / 2; soil.position.set(x, 0.76, z); FG.add(soil);
@@ -3587,14 +3587,14 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (let u = 0.25; u < PL; u += 0.45) fortCircles.push([dx * (LO.r0 + u), dz * (LO.r0 + u), sv(u) + nb.D + 0.06]);
     }
     // 육각 별빛 등탑 (서 · 북 · 동 정원 끝): 6면 × 5단 = 30칸 · 위에 황동 연꽃 봉오리 + 빛나는 유리 구슬
-    const shrine = (th) => { const a = rad(th), fx = Math.cos(a), fz = Math.sin(a), px = -fz, pz = fx, tx = fx * 7.7, tz = fz * 7.7, mx = fx * 7.25, mz = fz * 7.25;
+    const shrine = (th) => { const a = rad(th), fx = Math.cos(a), fz = Math.sin(a), px = -fz, pz = fx, tx = fx * (LO.tower - 2.5), tz = fz * (LO.tower - 2.5), mx = fx * (LO.tower - 2.95), mz = fz * (LO.tower - 2.95);
       const rug = new T.Mesh(new T.CircleGeometry(1.2, 40), new T.MeshStandardMaterial({ map: sgInMatTex(), roughness: 0.92 })); rug.rotation.x = -Math.PI / 2; rug.position.set(mx, 0.045, mz); rug.receiveShadow = true; FG.add(rug);
       gBr.push(new T.TorusGeometry(1.2, 0.035, 6, 48).rotateX(Math.PI / 2).translate(mx, 0.05, mz));
       iDark.box([tx, 0, tz], [px, pz], 1.3, 0.46, 0.4, 0);
       burnerSet(tx, tz, 0.4); orinSet(tx + px * 0.42, tz + pz * 0.42, 0.4); offerSet(tx - px * 0.42, tz - pz * 0.42, 0.4, Math.atan2(fx, fz) + Math.PI);
       fortCircles.push([tx, tz, 0.6]);
       const cushM = new T.MeshStandardMaterial({ color: 0x1f7a78, roughness: 0.92 });
-      for (const sd of [-0.42, 0.42]) { const c = new T.Mesh(new T.BoxGeometry(0.6, 0.09, 0.64), cushM); c.position.set(fx * 6.95 + px * sd, 0.1, fz * 6.95 + pz * sd); c.rotation.y = Math.atan2(fx, fz); FG.add(c); } };
+      for (const sd of [-0.42, 0.42]) { const c = new T.Mesh(new T.BoxGeometry(0.6, 0.09, 0.64), cushM); c.position.set(fx * (LO.tower - 3.25) + px * sd, 0.1, fz * (LO.tower - 3.25) + pz * sd); c.rotation.y = Math.atan2(fx, fz); FG.add(c); } };
     for (const G of GARDENS) if (G.tower) {
       const a = rad(G.a), cx = Math.cos(a) * LO.tower, cz = Math.sin(a) * LO.tower, Rc = LO.Rt / Math.cos(Math.PI / 6), rot = -(a + Math.PI - Math.PI / 3);
       const hex = (r, y0, hh) => new T.CylinderGeometry(r, r, hh, 6).rotateY(rot).translate(cx, y0 + hh / 2, cz);
@@ -3720,7 +3720,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (const sx of [-1.14, 1.14]) iDark.box([sx, 0, L0 + Lp / 2], [0, 1], Lp, 0.08, 0.06, 0);
     }
     // 매다는 흰 종이 등(초친) 8개 + 가는 검은 줄
-    for (const x of [-8, 0, 8]) for (const z of [-8, 0, 8]) { if (!x && !z) continue; iLanterns.push({ x, y: 6.1, z, s: 1.25, sy: 1.45 }); fGlow.push(x, 6.05, z); iDark.box([x, 0, z], t0, 0.03, 0.03, F.ceil - 6.75, 6.75); }
+    for (const x of [-8, 0, 8].map((v) => v * I / 13.8)) for (const z of [-8, 0, 8].map((v) => v * I / 13.8)) { if (!x && !z) continue; iLanterns.push({ x, y: 6.1, z, s: 1.25, sy: 1.45 }); fGlow.push(x, 6.05, z); iDark.box([x, 0, z], t0, 0.03, 0.03, F.ceil - 6.75, 6.75); }
     // 테마7: 종이학 줄 · 쓰쿠바이 없음
     // 바닥 가장자리 작은 행등(안돈)
     // (2026-12-14) 바닥 행등 없음: 꽃잎 벽 양끝 연꽃 등이 대신 밝힘
@@ -6328,13 +6328,13 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       g.fillStyle = P[1]; for (let i = 0; i < 4; i++) { const an = (i * Math.PI) / 2 + Math.PI / 4; g.beginPath(); g.ellipse(x + s / 2 + Math.cos(an) * s * 0.2, y + s / 2 + Math.sin(an) * s * 0.2, s * 0.18, s * 0.08, an, 0, Math.PI * 2); g.fill(); }
       g.fillStyle = P[2]; g.beginPath(); g.arc(x + s / 2, y + s / 2, s * 0.1, 0, Math.PI * 2); g.fill(); g.strokeStyle = P[3]; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, s - 1, s - 1); g.restore(); };
     // 정원 축 타일 길 (남쪽 = 나무 마루 길이라 빼고)
-    for (let k = 0; k < 8; k++) { if (k === 2) continue; const a = (k * Math.PI) / 4; g.save(); g.translate(X(0), X(0)); g.rotate(a); const tw = 1.0 * S, ts = tw / 3, r0 = 5.0 * S, r1 = (k % 2 ? 14.2 : 12.4) * S;
+    for (let k = 0; k < 8; k++) { if (k === 2) continue; const a = (k * Math.PI) / 4; g.save(); g.translate(X(0), X(0)); g.rotate(a); const LD = LOTUS.r0 - 4.6, tw = 1.0 * S, ts = tw / 3, r0 = (5.0 + LD) * S, r1 = ((k % 2 ? 14.2 : 12.4) + LD) * S;
       g.fillStyle = '#1d4f6e'; g.fillRect(r0 - 6, -tw / 2 - 6, r1 - r0 + 12, tw + 12); g.fillStyle = '#c9a24a'; g.fillRect(r0 - 3, -tw / 2 - 3, r1 - r0 + 6, tw + 6);
       for (let i = 0; r0 + i * ts < r1 - 1; i++) for (let j = 0; j < 3; j++) tile(r0 + i * ts, -tw / 2 + j * ts, ts, (i + j) % 2);
       g.restore(); }
     // 연못 둘레 청록 띠 + 꽃잎 끝 황동 원 + 바깥 원
     const ring = (rr, lw, col) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.arc(X(0), X(0), rr * S, 0, Math.PI * 2); g.stroke(); };
-    ring(3.25, 0.32 * S, '#1d4f6e'); ring(3.25, 0.2 * S, '#2f8f8a'); ring(3.48, 4, '#c9a24a'); ring(3.02, 4, '#c9a24a'); ring(4.45, 5, '#c9a24a'); ring(4.6, 2, 'rgba(201,162,74,.6)'); ring(13.2, 4, 'rgba(201,162,74,.7)');
+    ring(3.25, 0.32 * S, '#1d4f6e'); ring(3.25, 0.2 * S, '#2f8f8a'); ring(3.48, 4, '#c9a24a'); ring(3.02, 4, '#c9a24a'); ring(LOTUS.r0 - 0.15, 5, '#c9a24a'); ring(LOTUS.r0, 2, 'rgba(201,162,74,.6)'); ring(LOTUS.tower, 4, 'rgba(201,162,74,.7)');
     // 연못 둘레 작은 연꽃 무늬 16개
     for (let k = 0; k < 16; k++) { const a = (k * Math.PI) / 8 + Math.PI / 16, cx = X(Math.cos(a) * 3.95), cy = X(Math.sin(a) * 3.95); g.save(); g.translate(cx, cy); g.rotate(a + Math.PI / 2); g.fillStyle = 'rgba(216,102,138,.55)'; for (let p = -2; p <= 2; p++) { g.save(); g.rotate(p * 0.42); g.beginPath(); g.ellipse(0, -10, 5, 12, 0, 0, Math.PI * 2); g.fill(); g.restore(); } g.restore(); }
   });
@@ -7840,7 +7840,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     pathSeg(0, SGL.plaza.z - SGL.plaza.Rf + 0.5, 0, zS - 0.5, 7.0);
     for (let z = zS + 5; z < SGL.plaza.z - SGL.plaza.Rf - 2; z += 8) for (const s of [-1, 1]) PALMS.push([s * 5.4, 0, z, 1.15]);
     for (let z = zS + 9; z < SGL.plaza.z - SGL.plaza.Rf - 2; z += 16) for (const s of [-1, 1]) sgLamp(s * 4.4, z, 1.0, 0, true);
-    const H = C.hall, stairZ = H.z + 21.3 + 12;
+    const H = C.hall, stairZ = H.z + HT.zf + HT.stairL, cwX = H.x - HT.hx - HT.bat - 5.2, cwZ = H.z + HT.zf + HT.bat + 1.2; // (2026-12-31) 기단 크기 따라감
     // (2026-12-25 대표 요청: 싱가포르 튀어나온 길) 광장 · 라군 산책로에서 나가는 비스듬한 길 4개: 네모난 시작 끝이 넓은 포장 가장자리에 걸쳐 한쪽 모서리가 잔디로 삐죽 나오고 연석이 Z자로 돌던 것 → 시작을 2.5m 안쪽으로 밀어 모서리를 포장 안에 묻음
     const inSeg = (ax, az, bx, bz, w, d = 2.5) => { const L = Math.hypot(bx - ax, bz - az); pathSeg(ax - ((bx - ax) / L) * d, az - ((bz - az) / L) * d, bx, bz, w); };
     inSeg(-13.5, SGL.plaza.z - 20.5, H.x + 2, stairZ + 1.5, 5.0);
@@ -7848,10 +7848,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     inSeg(13.5, SGL.plaza.z - 20.5, SGL.grove.x - 10, SGL.grove.z + 18, 5.0);
     // (2026-12-25 대표 "길을 매끄럽게 이어지게") 연꽃 연못 · 구름숲 돔 앞 1~2m 잔디에서 끊기던 길 끝 → 연못 테 · 돔 받침 밑까지
     { const ax = SGL.grove.x - 10, az = SGL.grove.z + 18, [ex, ez] = sgToRing(ax, az, SGL.lotus.x + 4, SGL.lotus.z + 8, SGL.lotus.x, SGL.lotus.z, 7.3); pathSeg(ax, az, ex, ez, 4.0); }
-    pathSeg(H.x - 26, stairZ - 7.8, SGL.cloud.x + 2, SGL.cloud.z + SGL.cloud.R - 0.2, 4.0);
+    pathSeg(cwX, cwZ, SGL.cloud.x + 2, SGL.cloud.z + SGL.cloud.R - 0.2, 4.0);
     pathSeg(SGL.cloud.x + SGL.cloud.R + 0.3, SGL.cloud.z, -L.rx - L.prom - 1, L.z + 2, 4.0);
     // 구름숲 → 남쪽 길이 래플스 호텔 뒷벽 앞 잔디에서 막혀 끝나던 것 → 호텔 동쪽으로 돌아 현관 길(z 45.6) 모퉁이에 붙임
-    pathSeg(H.x - 26, stairZ - 7.8, H.x - 14, stairZ - 4.8, 4.0); pathSeg(H.x - 14, stairZ - 4.8, H.x - 12, 45.6, 4.0);
+    pathSeg(cwX, cwZ, H.x - 14, cwZ + 3, 4.0); pathSeg(H.x - 14, cwZ + 3, H.x - 12, 45.6, 4.0);
     inSeg(-20, L.z - L.rz - 3, SGL.durian[0][0] + 7, SGL.durian[0][1] + 6, 4.4);
     inSeg(20, L.z - L.rz - 3, SGL.orchid.x - 3, SGL.orchid.z + 6, 4.4);
     pathSeg(L.rx + L.prom + 1, L.z - 2, SGL.wheel.x - 13, SGL.wheel.z, 4.4); // 관람차 서쪽 계단 앞까지 (2026-12-14)
@@ -9911,7 +9911,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
     if (ghT) to = ghView(v);
     else if (v.mode === 'mhall') to = MH?.hallView(v.k) || null; // 별빛 추모관 하나를 위에서 (천장 걷고)
     else if (v.mode === 'seat' && HALL_RE.test(v.id)) to = MH?.viewFor(v.id) || null;
-    else if (v.mode === 'all') to = { p: W3(0, 46, 25), l: W3(0, 0, -1.5), fov: 50, cut: true };
+    else if (v.mode === 'all') to = { p: W3(0, 55, 30), l: W3(0, 0, -1.5), fov: 50, cut: true };
     else if (v.mode === 'wall') {
       const list = NICHES.filter((n) => n.wall === v.wall && n.bay === (v.bay || 1) && n.row === 3); if (!list.length) return false;
       const n0 = list[0];
