@@ -9,9 +9,9 @@
 // 좌표: 정원 가운데 기준 (x 동쪽+, z 남쪽+), 정원 가운데는 세계 (SZ.x, SZ.z). 달문(들어오는 문) = 남쪽 (0, SZ.wallR).
 export const SZ_CELL = { w: 1.3, h: 0.59, pitch: 1.36, rp: 0.65, y0: 0.85, rows: 5, cols: 25, dep: 0.26 };
 export const SZ = {
-  x: 2000, z: 0, s: 41.8, half: 0.36, walk: 2.95, colR: 0.16, roofW: 3.35, wallTop: 4.7, eave: 3.45, ridge: 1.6,
+  x: 2000, z: 0, s: 41.8, half: 0.36, walk: 4.1, colR: 0.16, roofW: 4.5, wallTop: 4.7, eave: 3.85, ridge: 1.9, // (2026-12-31 대표 지시 '중국테마도 내부크기 키워') 회랑 걷는 폭 한쪽 약 2.2m → 3.3m: walk 2.95 → 4.1 · roofW 3.35 → 4.5 · 처마 3.45 → 3.85 · 용마루 1.6 → 1.9
   rings: [{ n: 8, h0: 1 }, { n: 13, h0: 9 }, { n: 17, h0: 22 }],
-  pond: 36, isl: 7.5, islPost: 2.4, wallR: 122, node: 3.1, pav: { r: 68, half: 2.3 },
+  pond: 36, isl: 7.5, islPost: 2.4, wallR: 126, node: 3.9, pav: { r: 68, half: 2.3 }, // (12-31) 꼭짓점 정자 node 3.1 → 3.9(회랑 폭 따라, 4.25 는 안쪽 고리 칸 앞 설 자리를 막음), 담 wallR 122 → 126(바깥 회랑 뒤 길 유지)
   bridge: [[0, 37.6], [0, 31], [4.5, 31], [4.5, 24], [-4.5, 24], [-4.5, 17], [0, 17], [0, 6.8]], bridgeW: 2.2,
   gate: { z: 88, x: 104.2, depth: 2.1, r: 1.7 }, // 성곽 동쪽 성벽 안쪽 면의 달문 (세계 좌표)
 };
@@ -149,7 +149,7 @@ if (typeof process !== 'undefined' && process.argv?.includes('--selftest')) {
   const W = (x, z) => szWalk(x, z, 0.32);
   for (let z = 6; z <= SZ.wallR + 1; z += 0.5) { const onB = z < SZ.pond + 1; if (!onB) ok(W(0, z), '입구 길 ' + z); }
   for (const [x, z] of [[0, 33], [2, 31], [4.5, 27], [-4.5, 20], [0, 10], [0, 0]]) ok(W(x, z), '다리 · 섬 ' + x + ',' + z);
-  ok(!W(10, 20) && !W(-20, 0), '연못 막힘'); ok(!W(70, 100), '담 막힘'); ok(W(0, SZ.wallR + 0.6), '달문 터널');
+  ok(!W(10, 20) && !W(-20, 0), '연못 막힘'); ok(!W(74, 104), '담 막힘'); ok(W(0, SZ.wallR + 0.6), '달문 터널');
   SZ.rings.forEach((r, i) => { for (let k = 0; k < r.n; k++) { const [vx, vz] = vertex(i, k), l = Math.hypot(vx, vz); ok(W(vx, vz) && W(vx - vx / l * 2.2, vz - vz / l * 2.2) && W(vx + vx / l * 2.2, vz + vz / l * 2.2), `꼭짓점 건너기 ${i}-${k}`); } });
   { const I = segInfo(12); ok(!W(I.mx, I.mz) && !W(I.mx + I.ox * 0.5, I.mz + I.oz * 0.5), '회랑 벽'); }
   let bad = 0; for (const s of L) if (s.row === 1) { const st = seatStand(s); if (!W(st.x, st.z)) bad++; } ok(!bad, '칸 앞 설 자리 막힘 ' + bad);
