@@ -609,7 +609,7 @@ if (uHoleOn > 0.5) {
   // 자리: 앞쪽 트인 곳 오른쪽 끝(0번 벽 앞 모서리 옆). 1층 벤치 사이 빈 곳이고, 맨 위 발코니에도 닿지 않음. 층마다 다리로 0번 벽 발코니와 이음.
   // 좌표는 등대 기준, 등대섬 9곳은 isleMatrix 로 옮김.
   const capMats = {};
-  const CAP_SR = 1.05, CAP_X = Math.sin(70 * Math.PI / 180) * 4.6, CAP_Z = Math.cos(70 * Math.PI / 180) * 4.6; // 유리 원통 반지름 · 가운데 (2027-01-01 밖에서 좁아 보임 → 0.85에서 넓힘. 1층 벤치를 피해 바깥으로 0.1, 맨 위층은 발코니 끝에 살짝 걸쳐 문이 바로 발코니로 열림)
+  const CAP_SR = 1.25, CAP_X = Math.sin(70 * Math.PI / 180) * 4.3, CAP_Z = Math.cos(70 * Math.PI / 180) * 4.3; // 유리 원통 반지름 · 가운데 (2027-01-01 대표 '밖에서 보는 크기를 키워' → 0.85, 1.05 에서 1.25. 가운데 화분(반지름 2.4)과 맨 위 발코니 사이 최대. 닿는 1층 둥근 벤치 끝만 capCutBench 로 조금 잘라냄. 맨 위층은 발코니 끝에 살짝 걸쳐 문이 바로 발코니로 열림)
   const CAP_T = -CAP_Z, CAP_D1 = CAP_X + CAP_SR - 0.05, CAP_BW = 0.75;   // 0번 벽 좌표(t, 다리 시작 d, 다리 반폭)
   const capFloor = (l) => (l ? floorY(l) : BASE_Y + 0.05);
   const cap = { y: BASE_Y + 0.05, want: 0, ride: null, I: null, g: null, ui: null, near: false, tw: [], fp: false, bob: 0, shake: 0 };
@@ -627,6 +627,16 @@ if (uHoleOn > 0.5) {
       c.set(0, 0, 0); for (let k = 0; k < 3; k++) c.add(v.fromBufferAttribute(p, ix[i + k]).applyMatrix4(o.matrixWorld)); c.multiplyScalar(1 / 3);
       const [d, t] = octProj(c.x, c.z, 0);
       if (!(c.y > y0 && c.y < y0 + 1.3 && octWall(angN(c.x, c.z)) === 0 && d < e + 0.25 && Math.abs(t) < h - 0.06)) keep.push(ix[i], ix[i + 1], ix[i + 2]);
+    }
+    g.setIndex(keep);
+  }
+  function capCutBench(o) { // 1층 둥근 벤치(HallBench) 중 엘리베이터 원통에 닿는 끝부분만 지움 (앉는 자리 12곳은 그대로)
+    const g = o.geometry; if (!g?.index || g.userData.capCut) return; g.userData.capCut = true;
+    const p = g.attributes.position, ix = g.index.array, keep = [], v = new T.Vector3(), c = new T.Vector3();
+    for (let i = 0; i < ix.length; i += 3) {
+      c.set(0, 0, 0); for (let k = 0; k < 3; k++) c.add(v.fromBufferAttribute(p, ix[i + k]).applyMatrix4(o.matrixWorld)); c.multiplyScalar(1 / 3);
+      const L = isleLocal(c.x, c.z), lx = L ? L.lx : c.x, lz = L ? L.lz : c.z;
+      if (Math.hypot(lx - CAP_X, lz - CAP_Z) > CAP_SR + 0.2) keep.push(ix[i], ix[i + 1], ix[i + 2]);
     }
     g.setIndex(keep);
   }
@@ -1304,7 +1314,7 @@ try { pawSky = createPawSky(T, scene); } catch (e) { console.warn('[theme2] paw 
         if (hideRock(o, T)) return; if (o.name === 'Rope_M') cutRope(o, T);
         for (let p = o; p; p = p.parent) if (/^Oct(Stair|Land|Newel)/.test(p.name || '')) return; // (2027-01-01 대표 지시) 등대 안 계단 · 계단참을 없애고 별빛 엘리베이터로 오르내림
         if (/^(Wood|WoodDark|Trim)$/.test(o.material?.name || '')) capMats[o.material.name] ||= o.material;
-        for (let p = o; p; p = p.parent) if (/^Oct(Rails|Balusters)$/.test(p.name || '')) { capCut10(o); break; }
+        for (let p = o; p; p = p.parent) if (/^Oct(Rails|Balusters)$/.test(p.name || '')) { capCut10(o); break; } else if (/^HallBench/.test(p.name || '')) { capCutBench(o); break; }
 // v35 에서 정자 3곳을 지울 때 남은 나무 기둥 12개(4개씩, 지붕 없음): 바다 위 · 바람 전화 부스를 뚫고 서 있어 그리지 않음 (2026-12-23 마감 점검)
 // (2026-12-25 대표 지시) 서쪽 추모관 옆에 잎 없이 줄기만 선 나무 기둥 1개는 그리지 않음 (가로수 줄기 묶음에 넣기 전에 뺌)
 if (!o.isInstancedMesh && o.material?.name === 'WoodDark' && Math.hypot(o.matrixWorld.elements[12] + 22.6, o.matrixWorld.elements[14] - 25.9) < 1.5) return;
