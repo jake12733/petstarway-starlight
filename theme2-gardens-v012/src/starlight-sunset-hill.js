@@ -2172,7 +2172,7 @@ export function createSunsetHillTheme({
   // (2026-12-31 대표) 자리 등록 때 도미니온 오브젝트가 만든 아이 3D 모습(pet-dobj.js)이 있으면 그 아이로. 아직 만드는 중이면 우선 지금 모습으로 들어가고 다 되면 바꿈
   let pet3dWait = null;
   async function useRegisteredPet(fallback) {
-    let m = null; try { m = await (await import('./pet-dobj.js?v=20270101pd4')).myPetModel(petName); } catch (e) { console.warn('[sunset] pet3d', e); }
+    let m = null; try { m = await (await import('./pet-dobj.js?v=20270101pd5')).myPetModel(petName); } catch (e) { console.warn('[sunset] pet3d', e); }
     if (m?.state === 'done') { applyPhotoPet(m.url, m.yaw ?? Math.PI / 2); notify?.('🐾 자리 등록 사진으로 만든 ' + (m.name || '우리 아이') + '의 3D 모습이에요'); return; }
     fallback();
     if (m?.state !== 'making') return;

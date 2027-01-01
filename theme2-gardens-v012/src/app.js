@@ -8,7 +8,7 @@ import {readLaunchAccess,launchPeriodText} from './launch-access.js';
 import {mountSurfaceProbe} from './surface-probe.js';
 import {seatArrivalMessage,seatBlockedMessage} from './owned-toy-controls.js';
 import {mountMyPage} from './my-page.js?v=20261225fr1';
-import {mountStarlightAddons} from './starlight-addons.js?v=20270101sv1';
+import {mountStarlightAddons} from './starlight-addons.js?v=20270101ty1';
 import {createLighthouseLibrary} from './starlight-lighthouse-library.js?v=20270101nh1';
 import {getCurrentFloor,getFloorSpec,setCurrentFloor} from './starlight-floors.js?v=20261215bh1506';
 import {PORTAL_POS} from './starlight-heaven-portal.js?v=20261222sec1';
@@ -20,7 +20,7 @@ import {worldDetailViews} from './world-detail-views.js';
 
 import {mapGardenPlacements,signLocal,restoreWorldPose} from './world-scale.js';
 
-import {makeWorkshopFlow} from './workshop-flow.js?v=20261231dobj8';import {makeWorkshopStaff} from './workshop-staff.js?v=20261211ap1';
+import {makeWorkshopFlow} from './workshop-flow.js?v=20270101dobj9';import {makeWorkshopStaff} from './workshop-staff.js?v=20261211ap1';
 import {mountShopToys} from './shop-toys.js';
 import {readRegistrationIntent,validRegistrationNavigation} from './registration-auth.js';
 import {createJoystick} from './touch-joystick.js?v=joy1';
