@@ -17,7 +17,7 @@ import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261222u
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261222lo1';
 // 화면에 넣는 저장값·이름은 HTML로 해석되지 않게 바꿔 넣는다 (CodeQL js/xss).
 const escH = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20270101rg1';
+import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20270101sv1';
 import { shText } from './starlight-sunset-i18n.js?v=20261215bh1506';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261215bh1506';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
@@ -1880,7 +1880,7 @@ export function mountStarlightAddons({
   // 노을 언덕은 처음 열 때 만듦 (모바일 경량화: 테마1 첫 입장 때 노을 언덕 3D 모델·사진 약 30MB를 미리 받지 않음)
   let sunsetHillReal = null;
   const sunsetHillGet = () => (sunsetHillReal ||= makeSunsetHill());
-  import('./pet-dobj.js?v=20270101pd3').then((m) => m.installPetModelHook()).catch((e) => console.warn('[pet3d] hook', e)); // (12-31) 자리 등록 즉시 도미니온 오브젝트로 아이 3D 모습 만들기
+  import('./pet-dobj.js?v=20270101pd4').then((m) => m.installPetModelHook()).catch((e) => console.warn('[pet3d] hook', e)); // (12-31) 자리 등록 즉시 도미니온 오브젝트로 아이 3D 모습 만들기
   const sunsetHill = {
     openSetup: (o) => sunsetHillGet().openSetup(o),
     enterSunsetHill: (...a) => sunsetHillGet().enterSunsetHill(...a),
