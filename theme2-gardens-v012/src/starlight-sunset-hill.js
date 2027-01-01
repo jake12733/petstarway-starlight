@@ -14,7 +14,7 @@ import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { analyzePetPhoto, resolvePetPlan, buildCustomPet, describePlan, CUSTOM_PET_SPECIES, buildPhotoPet } from './starlight-custom-pet.js?v=20270101rg1';
 import { CALL_NAMES, FAV_KINDS, loadStory, saveStory, swapWho, callOut, memoryLines, composeLetter, photoDate, dayCaptions, letterPng, recordCanvas, storyClip, shareOrSave, createSunsetFx } from './sunset-story.js?v=20270101ss1';
 import { josa } from './ko-josa.js?v=20261212k3';
-import { buildTopiaryAvenue } from './sunset-topiary.js?v=20270101tp1';
+import { buildTopiaryAvenue } from './sunset-topiary.js?v=20270102qp1';
 
 const HILL_CENTER = Object.freeze({ x: 0, y: 0, z: -240 });
 const PLANET_POS = Object.freeze({ x: 0, y: 22, z: -316 });
@@ -1755,7 +1755,7 @@ export function createSunsetHillTheme({
       add(new T.CylinderGeometry(0.03, 0.03, 0.04, 12), M(0xe0b040, 0.3), 0.16, 0.03, 0);
     }
     const glow = new T.Sprite(new T.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.75 }));
-    glow.scale.setScalar(1.3); glow.position.y = 0.2; favThing.add(glow);
+    glow.scale.setScalar(0.78); glow.position.y = 0.36; glow.material.opacity = 0.55; favThing.add(glow); // (2027-01-02) 크게 띄우면 아래 반이 땅에 잘리고 흰 대리석 위에서 하얀 네모로 번졌음
     const lc = document.createElement('canvas'); lc.width = 512; lc.height = 96; const lx = lc.getContext('2d');
     lx.fillStyle = 'rgba(40,22,44,0.7)'; lx.beginPath(); lx.roundRect(6, 10, 500, 76, 38); lx.fill();
     lx.fillStyle = '#fff1dc'; lx.textAlign = 'center'; lx.textBaseline = 'middle';
@@ -2779,6 +2779,9 @@ export function createSunsetHillTheme({
     letterDialog.querySelector('#slLetterFrom').textContent = letter.from;
     letterDialog.querySelector('#slLetterFrom').style.setProperty('--i', letter.paras.length);
     letterDialog.showModal();
+    // (2027-01-02) 휴대폰은 종이가 짧아 뒤 줄 · 서명이 보이지 않은 채 나타났음: 새 줄이 나타날 때마다 종이를 그 줄까지 내림(직접 올려 보는 중이면 안 내림)
+    const paper = letterDialog.querySelector('#slSunsetLetterPaper'); paper.scrollTop = 0; let lastTop = 0;
+    paper.onanimationstart = (ev) => { if (paper.scrollTop + 4 < lastTop) return; const el = ev.target; const want = el.offsetTop + el.offsetHeight + 24 - paper.clientHeight; if (want > paper.scrollTop) paper.scrollTo({ top: want, behavior: 'smooth' }); lastTop = Math.max(lastTop, want); };
   }
   letterDialog.querySelector('#slLetterSaveBtn').addEventListener('click', async () => {
     const png = await letterPng(letter);
