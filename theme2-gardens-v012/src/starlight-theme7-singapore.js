@@ -9424,7 +9424,7 @@ if (uHoleOn > 0.01 && vSgW.y > uHoleFeet) {
   }
   function holeTick(hdt = 0.016) {
     if ((holeScan++ % 120) === 0) holePatchAll();
-    const want = !ov && !SGT.ride && !seatCam && camInit && !keepBusy && !roomIn && camera.position.distanceTo(player) < 7 && camera.up.y > 0.5 && inHoleZone(player.x, player.z);
+    const want = false; // (2027-01-01 대표 지시 '계단이나 어디 지나갈 때 그래픽이 사라지는 현상 전부 수정') 가림 구멍(점점이 비쳐 보이기) 끔. 카메라는 벽 · 천장에 막히면 앞으로 당겨짐(blocked forCam)
     holeAmt = want ? Math.min(1, holeAmt + hdt * 4) : (camInit && !ov && !roomIn ? Math.max(0, holeAmt - hdt * 4) : 0);
     holeU.uHoleOn.value = holeAmt;
     if (holeAmt <= 0) return;
