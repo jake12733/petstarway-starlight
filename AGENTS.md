@@ -19,6 +19,7 @@
 | 코드 고치기 (캐시 태그, 압축본, 번역, 가림 투명화, 성능 예산) | [docs/ai/fixing.md](docs/ai/fixing.md) |
 | 고치기 전·후 점검 (중복 정의, 하드코딩, 실패 처리 등 AI 흔한 실수) | [docs/ai/common-mistakes.md](docs/ai/common-mistakes.md) |
 | 고친 뒤 확인 (check-site, smoke, CI, 결과 표기) | [docs/ai/checks.md](docs/ai/checks.md) |
+| 본섭 반영 전 핵심 시험 (실패 기준 16개), 결제·로그인 숨은 상태 표 | [docs/받아들임기준.md](docs/받아들임기준.md), [docs/숨은상태-점검.md](docs/숨은상태-점검.md) |
 | 버그·수정 보고서 쓰기 | [docs/ai/report.md](docs/ai/report.md) |
 
 코드를 고치는 작업이면 `fixing.md`, `common-mistakes.md`, `checks.md` 세 개는 꼭 읽습니다.

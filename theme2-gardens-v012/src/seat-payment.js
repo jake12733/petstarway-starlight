@@ -83,7 +83,7 @@ export async function resumePendingSeatPayment(client){
  if(busy)throw Error('같은 자리 주문을 처리 중입니다.');busy=true;
  try{
   const who=client.sub;if(!who)throw Error('로그인 후 이용해주세요.');
-  const res=await(await client.api('/api/seat-payments/pending')).json();
+  const r0=await client.api('/api/seat-payments/pending');if(!r0.ok)throw Error('진행중인 자리 주문을 확인하지 못했습니다.');const res=await r0.json();
   if(!res?.order)return{state:'NONE'};
   const o=res.order;
   if(o.state==='REGISTERED'){clearSeatPayment();await client.refresh();return{state:'REGISTERED',seatId:o.seatId};}
