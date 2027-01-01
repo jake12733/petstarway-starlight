@@ -14,6 +14,7 @@ import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { analyzePetPhoto, resolvePetPlan, buildCustomPet, describePlan, CUSTOM_PET_SPECIES, buildPhotoPet } from './starlight-custom-pet.js?v=20261231pf1';
 import { CALL_NAMES, FAV_KINDS, loadStory, saveStory, swapWho, callOut, memoryLines, composeLetter, photoDate, dayCaptions, letterPng, recordCanvas, storyClip, shareOrSave, createSunsetFx } from './sunset-story.js?v=20270101ss1';
 import { josa } from './ko-josa.js?v=20261212k3';
+import { upgradeSunsetTrees } from './sunset-trees.js?v=20270101tr1';
 
 const HILL_CENTER = Object.freeze({ x: 0, y: 0, z: -240 });
 const PLANET_POS = Object.freeze({ x: 0, y: 22, z: -316 });
@@ -1131,6 +1132,7 @@ export function createSunsetHillTheme({
   } catch (e) { console.warn('[sunset] hill model', e); }
 
   // ===== 산책로 동물 머리 토피어리 나무 (매끈한 버전, 나무마다 다른 동물·표정 — 말티즈·고양이·코기·토끼·푸들·페르시안·시바·햄스터·비글·곰·여우·강아지, Blender 모델) — 2026-12-07 =====
+  let sunsetTrees = null; // (2027-01-01) 나무 그래픽 업그레이드: 벨벳 머리 · 그늘 · 노을 테두리 · 살랑 · 빛 알갱이 · 꽃잎
   try {
     new GLTFLoader().load('assets/sunset/sunset-animal-trees-v3.glb', (g) => {
       g.scene.traverse((o) => {
@@ -1140,12 +1142,15 @@ export function createSunsetHillTheme({
         if (m.emissive && !/AT_(Eye|Nose|Bark)/.test(n)) { m.emissive.copy(m.color); m.emissiveIntensity = /AT_Shine/.test(n) ? 0.6 : 0.16; } // 노을빛에 분홍이 탁해지지 않게
         m.needsUpdate = true;
       });
+      const atGroups = [];
       for (const [nm, parent] of [['AT_Avenue', avenueGroup], ['AT_PreGate', preGateAvenueGroup]]) {
         const grp = g.scene.getObjectByName(nm);
         if (!grp) continue;
+        atGroups.push(grp);
         grp.position.set(HILL_CENTER.x, 0, HILL_CENTER.z);
         parent.add(grp);
       }
+      try { sunsetTrees = upgradeSunsetTrees(T, atGroups, { mobile: matchMedia('(pointer: coarse)').matches }); } catch (e) { console.warn('[sunset] tree upgrade', e); }
       animalTreesReady = true;
       applyAnimalTrees();
     }, undefined, (e) => console.warn('[sunset] animal trees load failed', e));
@@ -1740,7 +1745,7 @@ export function createSunsetHillTheme({
   const skyBase = new T.Color(0xffffff), skyDusk = new T.Color(0x6f5f9e), bgBase = new T.Color('#c86878'), bgDusk = new T.Color('#2e2347'), fogBase = new T.Color('#d88078');
   const sunBaseY = sunSprite.position.y;
   function duskApply(k) {
-    fx.dusk(k);
+    fx.dusk(k); sunsetTrees?.dusk(k);
     skyDome.material.color.copy(skyBase).lerp(skyDusk, k);
     if (active && scene.background?.isColor) scene.background.copy(bgBase).lerp(bgDusk, k);
     if (active && scene.fog?.color) scene.fog.color.copy(fogBase).lerp(bgDusk, k * 0.8);
@@ -2876,6 +2881,7 @@ export function createSunsetHillTheme({
     const t = now * 0.001;
     lastT = t;
     fx.update(dt, t);
+    sunsetTrees?.update(dt, t);
     if (favThing.visible) favThing.rotation.y += dt * 0.5;
 
     // 1) 반려동물 행성 및 로비 천국의 문 스타일 무지개빛 포탈 베일 애니메이션 (15fps 쓰로틀로 GPU 업로드 75% 절감)
