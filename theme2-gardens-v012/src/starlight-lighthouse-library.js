@@ -609,8 +609,8 @@ if (uHoleOn > 0.5) {
   // 자리: 앞쪽 트인 곳 오른쪽 끝(0번 벽 앞 모서리 옆). 1층 벤치 사이 빈 곳이고, 맨 위 발코니에도 닿지 않음. 층마다 다리로 0번 벽 발코니와 이음.
   // 좌표는 등대 기준, 등대섬 9곳은 isleMatrix 로 옮김.
   const capMats = {};
-  const CAP_SR = 0.85, CAP_X = Math.sin(70 * Math.PI / 180) * 4.5, CAP_Z = Math.cos(70 * Math.PI / 180) * 4.5; // 유리 원통 반지름 · 가운데
-  const CAP_T = -CAP_Z, CAP_D1 = CAP_X + CAP_SR - 0.05, CAP_BW = 0.6;   // 0번 벽 좌표(t, 다리 시작 d, 다리 반폭)
+  const CAP_SR = 1.05, CAP_X = Math.sin(70 * Math.PI / 180) * 4.6, CAP_Z = Math.cos(70 * Math.PI / 180) * 4.6; // 유리 원통 반지름 · 가운데 (2027-01-01 밖에서 좁아 보임 → 0.85에서 넓힘. 1층 벤치를 피해 바깥으로 0.1, 맨 위층은 발코니 끝에 살짝 걸쳐 문이 바로 발코니로 열림)
+  const CAP_T = -CAP_Z, CAP_D1 = CAP_X + CAP_SR - 0.05, CAP_BW = 0.75;   // 0번 벽 좌표(t, 다리 시작 d, 다리 반폭)
   const capFloor = (l) => (l ? floorY(l) : BASE_Y + 0.05);
   const cap = { y: BASE_Y + 0.05, want: 0, ride: null, I: null, g: null, ui: null, near: false, tw: [], fp: false, bob: 0, shake: 0 };
   function capBridgeY(x, z, curY) { // 층마다 엘리베이터 ~ 발코니 다리 위 높이 (없으면 -1e9)
@@ -659,6 +659,7 @@ if (uHoleOn > 0.5) {
       rail(fy, W(ed, -h), W(ed, g0)); rail(fy, W(ed, g1), W(ed, h));                                 // 0번 벽: 다리 자리만 비움
       if (l < LEVELS - 1) rail(fy, pt1(ed, -h), pt1(ed, 1.27 + (l - 1) * 0.1325));                   // 1번 벽: 옛 계단참 자리 (기존 난간이 시작하는 곳까지)
       const bl = e - CAP_D1 + 0.06, bx = (e + CAP_D1) / 2;                                           // 다리: 크림 돌판 + 양옆 나무 난간
+      if (bl < 0.1) continue;                                                                          // 맨 위층: 원통이 발코니에 바로 붙어 다리 없음
       box('trim', bx, fy - 0.08, CAP_Z, bl, 0.16, CAP_BW * 2);
       for (const s of [-1, 1]) rail(fy, W(CAP_D1 + 0.12, CAP_T + s * (CAP_BW - 0.04)), W(e, CAP_T + s * (CAP_BW - 0.04)));
     }
@@ -901,7 +902,7 @@ if (uHoleOn > 0.5) {
     const IL = isleLocal(x, z); // 등대섬 위: 섬 가장자리 · 입구 문 기둥만 따로 막고, 나머지는 본섬 등대와 같은 식(충돌 지도 포함)을 섬 좌표로
     if (IL) { if (!forCam && !bw) return true; x = IL.lx; z = IL.lz; }
     if (!forCam && (IL ? Math.hypot(x, z) < R_BOTTOM + 3.3 : !bw) && collHit(x, z, y) && !(y < BASE_Y + 1.6 && oldFlight0(x, z)) && !(capBridgeY(x, z, y) > 0)) return true; // 옛 계단 자리의 충돌 칸은 무시 (1층 바닥 · 엘리베이터 다리)
-    if (!forCam && y < BASE_Y + 1.6 && Math.hypot(x - CAP_X, z - CAP_Z) < CAP_SR + 0.4) return true; // 1층: 엘리베이터 유리 원통
+    if (!forCam && Math.hypot(x - CAP_X, z - CAP_Z) < CAP_SR + (y < BASE_Y + 1.6 ? 0.3 : 0.05)) return true; // 엘리베이터 유리 원통 (1층은 둘레 받침까지, 위층은 다리 · 맨 위 발코니 쪽)
     const r = Math.hypot(x, z);
     if (r > 40.73 && !bw && !(forCam && Math.hypot(player.x, player.z) > 40)) return true; // 섬 압축(v35) 후 가장자리 (다리 · 등대섬 위에서는 카메라가 바다 위로 나갈 수 있음)
     const tn = angN(x, z);
