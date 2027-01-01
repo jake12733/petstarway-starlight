@@ -2073,6 +2073,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     roundPavilion(21.4, -53.6, 1.25, 2.0, 0.25, { n: 6, mat: 'roofG', h: 1.3, over: 0.8, door: 0 });
     mistAt(26, -67, 3.2, 20, 0.45); mistAt(26, -44.5, 2.2, 13, 0.32);
     signPost(22.4, -35.6, 0, 'karst');
+    // 남쪽 산책길 → 연못가 돌길 (잔디를 밟고 들어가던 곳 마감 2027-01-02, 경계석은 roadCurbs 가 자동)
+    granB.quad([25, 0.022, -38.6], [27, 0.022, -38.6], [27, 0.022, -32.9], [25, 0.022, -32.9], [0, 1, 0]);
     infoBox('karst', 26, 6, -58, 12, 14, 42);
   }
   let mistMat = null;
@@ -3759,6 +3761,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     fortress();
     // 명소는 모두 자금성 황금 담 안에 축소해서 넣음 (김민찬 대표 피드백 2026-12-11)
     TH.compact = true; xfBuild(templeHeaven, TH.cx, TH.cz, 0.35, -26, -57); templeTrees();
+    granB.quad([-27.2, 0.022, -50.15], [-24.8, 0.022, -50.15], [-24.8, 0.022, -38.1], [-27.2, 0.022, -38.1], [0, 1, 0]); // 마당 → 천단 남쪽 계단 돌길 (12m 잔디 마감 2027-01-02)
     terracotta();
     SP.compact = true; xfBuild(summerPalace, 75, -63, 0.48, 20.85, -9.6);
     karst();
