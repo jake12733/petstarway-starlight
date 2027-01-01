@@ -11,7 +11,7 @@ import { t, drawFittedCanvasText, applyKoMapToTree, getLang, I18N_FONT_STACK } f
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
 import { shText } from './starlight-sunset-i18n.js?v=20261215bh1506';
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
-import { analyzePetPhoto, resolvePetPlan, buildCustomPet, describePlan, CUSTOM_PET_SPECIES, buildPhotoPet } from './starlight-custom-pet.js?v=20261231pf1';
+import { analyzePetPhoto, resolvePetPlan, buildCustomPet, describePlan, CUSTOM_PET_SPECIES, buildPhotoPet } from './starlight-custom-pet.js?v=20270101rg1';
 import { CALL_NAMES, FAV_KINDS, loadStory, saveStory, swapWho, callOut, memoryLines, composeLetter, photoDate, dayCaptions, letterPng, recordCanvas, storyClip, shareOrSave, createSunsetFx } from './sunset-story.js?v=20270101ss1';
 import { josa } from './ko-josa.js?v=20261212k3';
 import { buildTopiaryAvenue } from './sunset-topiary.js?v=20270101tp1';
