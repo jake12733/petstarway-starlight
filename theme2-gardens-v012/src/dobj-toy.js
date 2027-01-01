@@ -10,8 +10,10 @@ export async function lens35(blob){try{const v=new DataView(await blob.slice(0,1
  const t=i+10,le=v.getUint16(t)===0x4949,u16=o=>v.getUint16(o,le),u32=o=>v.getUint32(o,le),at=(d,id)=>{for(let k=0;k<u16(d);k++)if(u16(d+2+k*12)===id)return d+10+k*12;return 0;};
  const e=at(t+u32(t+4),0x8769),d=e&&t+u32(e),f=d&&at(d,0xA405),z=d&&at(d,0xA404),r=z&&t+u32(z);return f&&!(r&&u32(r)>u32(r+4)*1.05)?u16(f):0;}}catch{}return 0;}
 // blobs[0] 앞 사진, 나머지는 같은 장난감의 옆·뒤. 돌려줌: GLB Blob
-export async function makeDobjToy(blobs,onStage=()=>{},more={}){
- const c=dobjCfg();if(!c)throw Error('이 기기에 도미니온 오브젝트 연결이 없어요.');
+// 2027-01-01 대표: 장난감은 H100 엔드포인트(손님이 기다림, c.toyEndpoint), 아이 3D(pet)는 A40 엔드포인트(c.endpoint, 싸고 미리 만듦)
+export const toyCfg=(c,pet)=>!pet&&c.toyEndpoint&&c.toyKey?{endpoint:c.toyEndpoint,key:c.toyKey}:c;
+export async function makeDobjToy(blobs,onStage=()=>{},{pet=false,...more}={}){
+ const c0=dobjCfg();if(!c0)throw Error('이 기기에 도미니온 오브젝트 연결이 없어요.');const c=toyCfg(c0,pet);
  const rp=async(p,body,signal)=>{const r=await fetch(API+c.endpoint+p,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:body&&JSON.stringify(body),signal});if(!r.ok)throw Error('3D 서버 응답 '+r.status+(r.status===401?' (도미니온 오브젝트 키 확인)':''));return r.json();};
  const images=[];for(const b of blobs)images.push(await dobjImage(b));
  const {id}=await rp('/run',{input:{mode:'model',image:images[0],views:images.slice(1),f35:await lens35(blobs[0]),quality:'fast',faces:50000,pack:'meshopt',near:1,...more}}),t0=Date.now(),parts=[],cut=new AbortController();
@@ -51,7 +53,7 @@ export async function makeDobjToy(blobs,onStage=()=>{},more={}){
  return new Blob([Uint8Array.from(atob(parts.join('')),ch=>ch.charCodeAt(0))],{type:'model/gltf-binary'});
 }
 // 사진을 고르는 순간 3D 서버를 미리 깨움(처음 켜지는 30초~1분을 사진 고르는 동안 보냄). 2분에 한 번만
-let warmAt=0;export function dobjWarm(){const c=dobjCfg();if(!c||Date.now()-warmAt<120e3)return;warmAt=Date.now();fetch(API+c.endpoint+'/run',{method:'POST',headers:{Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:JSON.stringify({input:{mode:'warm'}})}).catch(()=>{});}
+let warmAt=0;export function dobjWarm(){const c0=dobjCfg();if(!c0||Date.now()-warmAt<120e3)return;const c=toyCfg(c0,false);warmAt=Date.now();fetch(API+c.endpoint+'/run',{method:'POST',headers:{Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:JSON.stringify({input:{mode:'warm'}})}).catch(()=>{});}
 const open=()=>new Promise((ok,no)=>{const r=indexedDB.open('petstarway-dobj-toys',1);r.onupgradeneeded=()=>r.result.createObjectStore('toys',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
 // op: 'all' | 'get'(id) | 'put'(기록)
 export async function dobjToys(op='all',arg){const d=await open();return new Promise((ok,no)=>{const st=d.transaction('toys',op==='put'?'readwrite':'readonly').objectStore('toys'),q=op==='put'?st.put(arg):op==='get'?st.get(arg):st.getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
