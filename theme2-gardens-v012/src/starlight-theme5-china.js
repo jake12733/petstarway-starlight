@@ -7,7 +7,7 @@
 // 모두 이 파일에서 코드로 만듦(Poly Haven CC0 질감 + 캔버스 그림). 실제 상표 · 로고 · 글자 그림 없음.
 // 좌표: x 동쪽, y 위, z 남쪽(+z = 남쪽, 천안문 광장 쪽). 단위 m.
 import { deskCut } from './desk-cut.js?v=20261225dk1';
-import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
+import { makeVisitor, measuredCharacter } from './actors.js?v=20270102qa1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
 import { MEMORIAL_HALLS, HALL_KEEP } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소 · 체험
@@ -1352,7 +1352,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     hall(0, zc, 46, 10, 6.6, H, { double: true, mat: 'roofY', over: 3.4, h1: 3.6, dh: 3.0, h2: 6.2, lift: 1.5, bay: 5.1, latSides: true });
     // 큰 붉은 등 8개 (처마 밑)
     for (const x of [-20.4, -15.3, -10.2, -5.1, 5.1, 10.2, 15.3, 20.4]) { lanternPts.push({ x, y: H + 5.0, z: zc + 5.6, s: 2.1 }); glowPts.push(x, H + 4.9, zc + 6.3); goldB.box([x, 0, zc + 5.6], t0, 0.05, 0.05, 1.2, H + 5.6); }
-    plaque({ add: (m) => scene.add(m) }, TXT2.tiananmen, 0, H - 3.4, z1 + 0.05, 0, 7.2, { w: 1024, h: 240, bg: '#2a1712' });
+    plaque({ add: (m) => scene.add(m) }, TXT2.tiananmen, 0, H - 3.4, z1 + 0.1, 0, 7.2, { w: 1024, h: 240, bg: '#2a1712' }); // (2027-01-02 점검) z1+0.05 는 가운데 문 위 금띠(z1+0.06까지 나옴) 뒤라 '문' 아래가 가려 '천안무'로 읽혔음
     infoBox('tiananmen', 0, H + 8, zc, 52, 14, 12);
     // 밤 조명: 성벽 아래 노란 투광 느낌 (빛 점)
     for (let xx = -24; xx <= 24; xx += 4) glowPts.push(xx, 0.6, z1 + 0.8);

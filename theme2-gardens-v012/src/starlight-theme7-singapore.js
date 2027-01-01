@@ -6,7 +6,7 @@
 // 실제 상표 · 로고 · 글자 그림 없음 (머라이언 등 상표 캐릭터 제외). 좌표: x 동쪽, y 위, z 남쪽(+z = 입구 쪽). 단위 m.
 // 걷기 · 카메라 · 봉안당 실내 · 안내데스크 지도 보기 · 자리 이동은 테마6과 같은 코드.
 import { deskCut } from './desk-cut.js?v=20261225dk1';
-import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
+import { makeVisitor, measuredCharacter } from './actors.js?v=20270102qa1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
 import { MEMORIAL_HALLS, HALL_KEEP } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1';
@@ -366,7 +366,7 @@ export const SINGAPORE_SPOTS = [
   { id: 'torii', label: '🎡 대관람차', x: 56.6, z: -40, look: [70, -40], pv: [68, -14] }, // (2026-12-15 점검 수정) 사원 향로 앞 → 관람차 승강장 서쪽 계단 앞 (타기 버튼이 바로 뜨는 자리)
   { id: 'onsen', label: '☁️ 구름 숲 폭포 돔', x: -60, z: -18, look: [-76, -30] },
   { id: 'daibutsu', label: '🎭 두리안 극장', x: -24, z: -70, look: [-42, -87] },
-  { id: 'bridge', label: '🌉 이중나선 다리', x: 0, z: -84, look: [-50, 10] },
+  { id: 'bridge', label: '🌉 이중나선 다리', x: -6, z: -84, look: [-28.6, -117] }, // (2027-01-02 점검) 나선 철골 한 줄이 카메라 바로 앞을 가로질렀음 → 다리 가운데 쪽, 강 방향
   { id: 'orchid', label: '🌸 난초 정원', x: 30, z: -70, look: [40, -86] },
   { id: 'glasshouse', label: '🌸 난초 정원 별빛 온실 회랑', fort: 'gh', x: GH.x, z: GH.z + GH.wallR - 4.2, look: [GH.x, GH.z] }, // (2026-12-24 G안) 지도 밖 온실: goSpot 에서 따로 처리
   // 2026-12-13 싱가포르 실제 명소 축소판
@@ -378,7 +378,7 @@ export const SINGAPORE_SPOTS = [
   { id: 'temple', label: '🛕 차이나타운 불교 사원', x: 61, z: -15, look: [80, -15] },
   { id: 'mosque', label: '🕌 캄퐁 글램 모스크 · 하지 레인', x: -45, z: -60, look: [-66, -56] },
   { id: 'museum', label: '🏛️ 별빛 유산 박물관', x: 45, z: -63, look: [64, -66] },
-  { id: 'ship', label: '🛳️ 별빛 크루즈 (실내)', x: 0, z: 133.5, look: [-8, 141.5] },
+  { id: 'ship', label: '🛳️ 별빛 크루즈 (실내)', x: 1, z: 136.5, look: [1, 146] }, // (2027-01-02 점검) 입구 옆 갈색 벽판이 카메라와 내 캐릭터 사이를 가렸음 → 로비 안쪽(샹들리에 · PETSTARWAY 간판 쪽)을 보게
 ];
 
 export function createSingaporeGarden({ T, renderer, canvas: cv, notify = () => {}, getZoom = () => 1, getLook = () => ({ yaw: 0, pitch: 0 }), setLook = () => {}, setWhere = () => {}, avatarHeight = 1.155, assetBase = 'assets/', wherePrefix = '7층', nickname = null, onFacility = () => {}, onSeat = () => false }) {
@@ -8160,7 +8160,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     const sc = sun.shadow.camera; sc.left = -48; sc.right = 48; sc.top = 48; sc.bottom = -48; sc.near = 10; sc.far = 400; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
     scene.add(sun, sun.target); placeSun(0, 0);
     try { const es = new T.Scene(); const ek = sk.clone(); ek.material = sk.material.clone(); ek.material.uniforms.boost.value = 1.0; ek.material.uniforms.stars = sk.material.uniforms.stars; ek.material.uniforms.pole = sk.material.uniforms.pole; /* (2026-12-15) 재질 복제가 아직 안 불러온 별 지도 텍스처를 복제(needsUpdate)해 "Texture marked for update but no image data" 경고 12개가 나던 것 → 원본 공유 */ es.add(ek); const pm = new T.PMREMGenerator(renderer); const pmRt = pm.fromScene(es, 0.02); RTS.push(pmRt); scene.environment = pmRt.texture; /* (2026-12-22 oNR2) 테마 나갈 때 렌더 타깃째 지움 */ scene.environmentIntensity = 1.1; pm.dispose(); } catch (e) { console.warn('[theme7] env', e); }
-    visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
+    visitor = makeVisitor(scene, { avatar: { height: avatarHeight } }); visitor.setNightLift?.(0.18); // (2027-01-02 점검) 밤 장면에서 내 캐릭터가 검게 보였음
     // (2026-12-25 깜빡임) 캐릭터는 그림자 지도에서 빼고 발밑 둥근 그림자로(테마5 · 테마6과 같게): 걸을 때 그림자 지도를 두 프레임에 한 번 다시 그려 캐릭터 그림자가 떨리던 것 없앰
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = false; });
     visitor.g.add(footShadow(visitor.g));

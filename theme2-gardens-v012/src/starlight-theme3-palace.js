@@ -3,7 +3,7 @@
 // 마당 양옆 행각 회랑 벽에 추모 자리(칸)가 줄지어 있음. 지금은 코드로 만든 블록아웃 모형(3D 파일 없음).
 // 좌표: 남(+z)=대문, 북(-z)=정전, 단위 m. 캐릭터 이동·카메라는 테마2(등대)와 같은 방식.
 import { deskCut } from './desk-cut.js?v=20261225dk1';
-import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
+import { makeVisitor, measuredCharacter } from './actors.js?v=20270102qa1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
@@ -106,7 +106,7 @@ export const PALACE_SPOTS = [
   { id: 'hall', label: '🏛️ 정전 앞', x: 0, z: -15, look: [0, -35] },
   // (2026-12-31) 별빛전 안 자리는 모델 안 좌표(x, ly)로 적고 배율 k · 가운데 zC 로 옮김
   { id: 'ossuary', label: '🕯️ 별빛전 1층 · 추모홀', ...hallXZ(0, -3.3), look: hallL(0, 5.5) },
-  { id: 'ossuary2', label: '🗄️ 별빛전 2층 · 봉안실', ...hallXZ(-3, 0), look: hallL(-3, 8.5), floor: 2 },
+  { id: 'ossuary2', label: '🗄️ 별빛전 2층 · 봉안실', ...hallXZ(-3, 2), look: hallL(-3, 8.5), floor: 2 }, // (2027-01-02 점검) ly 0 은 뒤 난간에 딱 붙어 카메라가 머리 위로 밀려 내 캐릭터가 안 보였음 → 2m 앞
   { id: 'ossuary3', label: '✨ 별빛전 3층 · 별빛 가족실', ...hallXZ(0, -1.6), look: hallL(8, 0), floor: 3 },
   // (2026-12-23 QA) 1만 칸 J안 두 구역. room = 입구 앞에 선 뒤 그 칸 방으로 바로 들어감
   { id: 'vault', label: '🌌 지하 별빛궁', x: -11.5, z: -23.6, look: [-11.5, -27], room: 'vault' },
@@ -1404,7 +1404,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
       for (const s of [-1, 1]) bx(0.05, shelfH, d, body, dep - d / 2, yb + shelfH / 2, s * (o.len / 2 - 0.025)); // 양 끝 테
       bx(o.len - 0.04, o.y0 - 0.08, dep - 0.08, walnut, (dep - 0.08) / 2, o.fy + (o.y0 - 0.08) / 2);   // 받침 (안으로 들임)
       bx(o.len, 0.03, 0.03, led, dep + 0.01, yb + shelfH + 0.02);                                       // 위 LED 줄
-      bx(o.len + 0.02, 0.03, dep + 0.02, brass, (dep + 0.02) / 2, yb + shelfH - 0.015);
+      bx(o.len + 0.02, 0.03, dep + 0.01, brass, (dep + 0.01) / 2 + 0.01, yb + shelfH - 0.009); // (2027-01-02 점검) 윗면이 몸체 · 위 테 윗면과 같은 높이, 뒷면이 몸체 뒷면과 같은 면이라 깜빡였음 → 6mm 위로 · 뒤 1cm 띄움
       const cols = Math.max(1, Math.round((o.len - 0.1) / o.cw)), cw = (o.len - 0.1) / cols;
       const im = new T.InstancedMesh(cellGeo(cw, o.ch, d), NM[o.prem ? 1 : 0], cols * o.rows);
       q.setFromAxisAngle(UP, Math.atan2(nx, nz)); let k = 0;

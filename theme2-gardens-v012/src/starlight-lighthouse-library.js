@@ -10,17 +10,17 @@
 import { josa } from './ko-josa.js?v=20261212k3';
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { makeBedKit } from './flowerbed-kit.js'; // 2026-12-14 화단 실사화 공통 키트
-import { measuredCharacter, makeVisitor } from './actors.js?v=20261211ap1';
+import { measuredCharacter, makeVisitor } from './actors.js?v=20270102qa1';
 import { STEP_PHASE_PER_METER, headingYaw } from './ongi/gait.js';
 import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18n.js?v=20261225mp1';
 // 테마3~8 코드는 그 층에 처음 갈 때 받음: 첫 화면에서 JS 약 2MB(35개 파일)를 덜 받게 (2026-12-26 경량화)
 const THEME_LOAD = {
-  palace: () => import('./starlight-theme3-palace.js?v=20261231wd1'),
-  usa: () => import('./starlight-theme4-usa.js?v=20270101t4x'),
-  china: () => import('./starlight-theme5-china.js?v=20261231wd1'),
-  japan: () => import('./starlight-theme6-japan.js?v=20261231dr1'),
-  sg: () => import('./starlight-theme7-singapore.js?v=20270101nh1'),
-  in: () => import('./starlight-theme8-india.js?v=20270101nh1'),
+  palace: () => import('./starlight-theme3-palace.js?v=20270102qa1'),
+  usa: () => import('./starlight-theme4-usa.js?v=20270102qa1'),
+  china: () => import('./starlight-theme5-china.js?v=20270102qa1'),
+  japan: () => import('./starlight-theme6-japan.js?v=20270102qa1'),
+  sg: () => import('./starlight-theme7-singapore.js?v=20270102qa1'),
+  in: () => import('./starlight-theme8-india.js?v=20270102qa1'),
 };
 const themeMods = {};
 const loadTheme = (k) => (themeMods[k] ? Promise.resolve(themeMods[k]) : THEME_LOAD[k]().then((m) => (themeMods[k] = m)));

@@ -8,7 +8,7 @@
 // 실제 상표 · 로고 · 글자 그림 없음. 좌표: x 동쪽, y 위, z 남쪽(+z = 입구 쪽). 단위 m.
 // 걷기 · 카메라 · 봉안당 실내 · 안내데스크 지도 보기 · 자리 이동은 테마5와 같은 방식.
 import { deskCut } from './desk-cut.js?v=20261225dk1';
-import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
+import { makeVisitor, measuredCharacter } from './actors.js?v=20270102qa1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
 import { MEMORIAL_HALLS, HALL_KEEP } from './memorial-halls-data.js?v=20261222nomf';
 import { createJapanExperiences, JAPAN_EXP_SPOTS, JAPAN_EXP_MAP } from './japan-exp.js?v=20261225em1';
@@ -886,7 +886,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
         add(new T.Mesh(new T.BoxGeometry(x1 - x0 + 0.1, hh, 0.08), pl), 0, ry0 + hh / 2, fz + 0.06);
         add(new T.Mesh(new T.BoxGeometry(x1 - x0 + 0.14, 0.1, 0.12), frM), 0, ry0 + 0.03, fz + 0.01);
         // 양 끝 기둥: 바닥 ~ 처마 밑까지 (앞면 끝 마감)
-        for (const s of [-1, 1]) add(new T.Mesh(new T.BoxGeometry(0.16, eaveY + 0.2 - b, 0.18), frM), s * (hw + 0.03), b + (eaveY + 0.2 - b) / 2, fz + 0.01);
+        for (const s of [-1, 1]) add(new T.Mesh(new T.BoxGeometry(0.16, eaveY + 0.2 - b, 0.2), frM), s * (hw + 0.03), b + (eaveY + 0.2 - b) / 2, fz + 0.01); // (2027-01-02 점검) 깊이 0.18 은 뒷면이 머리벽 뒷면(fz+0.10)과 같은 면이라 깜빡 → 0.2
       }
       // 가운데 문: 노렌 3폭 (가운데 두 장 쇼지 앞)
       for (let k = 0; k < 3; k++) { const t = nrT.clone(); t.needsUpdate = true; t.repeat.set(1 / 3, 1); t.offset.x = k / 3; const m = new T.MeshStandardMaterial({ map: t, roughness: 0.95, side: T.DoubleSide }); add(new T.Mesh(new T.PlaneGeometry(0.56, 1.0), m), -0.58 + k * 0.58, b + 0.06 + sh - 0.5, fz - 0.14, Math.PI); }
@@ -5786,7 +5786,10 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       grB.box([0, 0, zc], T0, 2 * c, -ze, 0.06, -0.05);
       for (const s of [-1, 1]) { plB.box([s * (c + 0.25), 0, zc], T1, -ze, 0.5, 3.0, 0); blB.box([s * (c + 0.25), 0, zc], T1, -ze + 0.3, 0.8, 0.2, 3.0); const a = 3.5, b = c + 0.5; plB.box([s * (a + b) / 2, 0, 0.25], T0, b - a, 0.5, 3.0, 0); blB.box([s * (a + b) / 2, 0, 0.25], T0, b - a, 0.8, 0.2, 3.0);
         for (const z of [-5, -11]) { hiB.box([s * 6, 0, z], T0, 0.14, 0.14, 1.0, 0); lan.push({ x: s * 6, y: 1.25, z, s: 0.9 }); glw.push(s * 6, 1.25, z); } }
-      gdGateMesh(G, 7, 5, GD.tunnel, 0, 0, 0, GD_DESK.exitSign); }
+      gdGateMesh(G, 7, 5, GD.tunnel, 0, 0, 0, GD_DESK.exitSign);
+      // (2027-01-02 점검) 앞뜰이 흰 벽 · 자갈뿐인 빈 상자처럼 보였음 → 토담 위 기와(모서리에서 안 겹치게 옆 담은 앞 담 0.5m 앞에서 끊음) + 문에서 첫 어전 문까지 돌길과 검은 연석
+      for (const s of [-1, 1]) { const zl = -ze - 0.5, a = 3.5, b = c + 0.5; roofT(roofs, zl, 1.5, 0.45, { ridge: zl - 0.4, lift: 0.12 }, s * (c + 0.25), 3.2, (ze - 0.5) / 2, Math.PI / 2, 'roofK', 0.1, 'soffitD', null); roofT(roofs, b - a + 0.3, 1.5, 0.45, { ridge: b - a - 0.1, lift: 0.12 }, s * (a + b) / 2, 3.2, 0.25, 0, 'roofK', 0.1, 'soffitD', null); suB.box([s * 1.58, 0, zc], T1, -ze, 0.16, 0.07, 0); }
+      { const L = -ze, pg = new T.PlaneGeometry(3.0, L); pg.rotateX(-Math.PI / 2); const uv = pg.attributes.uv, pp = pg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, pp.getX(i) / 2.4, pp.getZ(i) / 2.4); const pm = new T.Mesh(pg, M.plazaFloor); pm.position.set(0, 0.03, zc); pm.receiveShadow = true; pm.name = 't6-gd-court-path'; G.add(pm); } }
     const plM = add(plB, M.plaster), suM = add(suB, M.sumi), hiM = add(hiB, M.keyaki); add(blB, M.black); add(flB, M.gdFloor, false); add(fuB, M.gdFusuma, false); add(ceB, M.gdCeil, false); add(grB, M.gravel, false); add(snB, M.gdSnow, false);
     roofOf(roofs, G);
     lanternMeshes(lan, G, M.chochin, M.sumi); glowPoints(glw, 1.6, G, 't6-gd-glow');

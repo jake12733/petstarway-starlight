@@ -4,7 +4,7 @@
 // 여신상·분수·샹들리에·택시는 Tripo 3D 모델(assets/theme4/models/<이름>-v1.glb). 없으면 그냥 빼고 보여 줌.
 // 좌표: x 동쪽, y 위, z 남쪽(입구). 캐릭터 이동·카메라는 테마2·3과 같은 방식.
 import { deskCut } from './desk-cut.js?v=20261225dk1';
-import { makeVisitor, measuredCharacter } from './actors.js?v=20261211ap1';
+import { makeVisitor, measuredCharacter } from './actors.js?v=20270102qa1';
 import { HALL_RE } from './memorial-halls.js?v=20261222mf1'; import { createMemorialField } from './memorial-field.js?v=20261222nomf'; // (2026-12-22) 기억의 정원 · 별빛 등불: 포탈문 없이 테마 곳곳 등불 묶음(구역 7곳 · 자리 번호 그대로)
 import { MEMORIAL_HALLS } from './memorial-halls-data.js?v=20261222nomf';
 import { createThemeMinimap } from './theme-minimap.js?v=20261225pf1'; // (2026-12-22) 오른쪽 아래 미니맵: 추모관 7곳 · 명소
@@ -3117,7 +3117,7 @@ const SIGNS = {
     try { MH = createMemorialField({ T, scene, prefix: 'PT', halls: MEMORIAL_HALLS.PT, palette: 'usa', notify, langIdx: typeof langIdx === 'function' ? langIdx : () => 0 }); } catch (e) { console.warn('[theme4] halls', e); MH = null; }
     // (2026-12-23 대표 의견: 미니맵이 엉망) 펜타곤 명예의 전당은 지도 밖(-800, 800) 실내라 안에서는 숨김: 전엔 빈 곳을 비추고, 그때 찍힌 위 사진도 비어서 큰 지도가 남색만 나왔음. 금문교 전망은 바닷가 산책로와 2m 차이라 지도에선 하나로
     try { MINI = createThemeMinimap({ bounds: null, title: '백악관 별빛 기념관', halls: MEMORIAL_HALLS.PT, spots: USA_SPOTS.filter((q) => q.x != null && !q.fort && q.id !== 'bridge'), extras: [...USA_EXP_MAP, ...PLAZA_EXP_MAP].map((e) => ({ icon: e.icon, label: e.label[langIdx()] || e.label[1], x: e.x, z: e.z, ry: e.ry })), onGo: miniGo, aerial: { T, renderer, scene: () => scene }, isOn: () => active && !disposed && !MH?.inHall && !ov && !phInside, getMe: () => ({ x: player.x, z: player.z, yaw: input.yaw }) }); } catch (e) { console.warn('[minimap]', e); MINI = null; }
-    visitor = makeVisitor(scene, { avatar: { height: avatarHeight } });
+    visitor = makeVisitor(scene, { avatar: { height: avatarHeight } }); visitor.setNightLift?.(0.22); // (2027-01-02 점검) 밤 장면에서 내 캐릭터가 검게 보였음
     visitor.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     if (nickname) { playerTag = nameSprite(() => nickname()); visitor.g.add(playerTag); }
   }
