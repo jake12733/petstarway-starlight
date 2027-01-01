@@ -73,11 +73,16 @@ export function buildTopiaryAvenue(T, rows, { center, mobile = false, place = nu
   const cone = new T.ConeGeometry(1, 1, mobile ? 10 : 14, 3);
   // 잎: 끝이 뾰족한 작은 잎에 잎맥 (흰색으로 그려 나무마다 색을 입힘)
   const leafTex = (() => {
-    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-    x.fillStyle = '#fff'; x.beginPath(); x.moveTo(32, 3); x.bezierCurveTo(56, 18, 54, 46, 32, 61); x.bezierCurveTo(10, 46, 8, 18, 32, 3); x.fill();
-    x.strokeStyle = 'rgba(150,150,150,0.55)'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(32, 8); x.lineTo(32, 58); x.stroke();
-    x.lineWidth = 1.2; for (let i = 0; i < 4; i++) { const y = 18 + i * 10; x.beginPath(); x.moveTo(32, y + 4); x.lineTo(20, y - 2); x.moveTo(32, y + 4); x.lineTo(44, y - 2); x.stroke(); }
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+    // (2027-01-02 '디테일 올려') 잎이 종이를 오린 듯 하얀 테두리로 보였음 → 잎맥을 따라 접힌 듯 한쪽은 그늘, 끝은 밝고 밑동 · 가장자리는 어둡게
+    const S = mobile ? 64 : 128, k = S / 64, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'); x.scale(k, k);
+    const leaf = () => { x.beginPath(); x.moveTo(32, 3); x.bezierCurveTo(56, 18, 54, 46, 32, 61); x.bezierCurveTo(10, 46, 8, 18, 32, 3); };
+    const lg = x.createLinearGradient(0, 61, 0, 3); lg.addColorStop(0, '#d2d2d2'); lg.addColorStop(0.55, '#f2f2f2'); lg.addColorStop(1, '#ffffff');
+    leaf(); x.fillStyle = lg; x.fill();
+    x.save(); leaf(); x.clip(); x.fillStyle = 'rgba(0,0,0,0.11)'; x.fillRect(0, 0, 32, 64); // 잎맥 왼쪽은 접혀 그늘
+    x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,0.16)'; leaf(); x.stroke(); x.restore(); // 가장자리 살짝 어둡게(잎끼리 겹친 경계가 보임)
+    x.strokeStyle = 'rgba(255,255,255,0.7)'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(32, 8); x.lineTo(32, 58); x.stroke();
+    x.strokeStyle = 'rgba(120,120,120,0.45)'; x.lineWidth = 1; for (let i = 0; i < 4; i++) { const y = 18 + i * 10; x.beginPath(); x.moveTo(32, y + 4); x.quadraticCurveTo(26, y + 1, 19, y - 3); x.moveTo(32, y + 4); x.quadraticCurveTo(38, y + 1, 45, y - 3); x.stroke(); }
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
   })();
   const barkTex = (() => {
     const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d');
@@ -91,6 +96,13 @@ export function buildTopiaryAvenue(T, rows, { center, mobile = false, place = nu
   const innerMats = new Map(); // 잎 사이로 보이는 속 (잎색을 어둡게)
   const inner = (hex) => { if (!innerMats.has(hex)) innerMats.set(hex, new T.MeshStandardMaterial({ color: new T.Color(hex).multiplyScalar(0.66), roughness: 1 })); return innerMats.get(hex); };
   const leafMat = new T.MeshStandardMaterial({ map: leafTex, alphaTest: 0.5, side: T.DoubleSide, roughness: 0.72 });
+  // 흰 꽃나무 · 크림 잎 사이사이 작은 꽃(다섯 잎, 노란 꽃술): 흰 털 토피어리가 '꽃나무'로 읽히게
+  const flowerMat = new T.MeshStandardMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.translate(32, 32);
+    for (let i = 0; i < 5; i++) { x.rotate(Math.PI * 0.4); const g = x.createRadialGradient(0, -14, 2, 0, -14, 15); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#f3e3ea'); x.fillStyle = g; x.beginPath(); x.ellipse(0, -14, 9, 14, 0, 0, Math.PI * 2); x.fill(); }
+    x.fillStyle = '#f2c14e'; x.beginPath(); x.arc(0, 0, 6, 0, Math.PI * 2); x.fill(); x.fillStyle = '#c98a1e'; for (let i = 0; i < 6; i++) { x.beginPath(); x.arc(Math.cos(i) * 3.5, Math.sin(i) * 3.5, 1.2, 0, 7); x.fill(); }
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })(), alphaTest: 0.5, side: T.DoubleSide, roughness: 0.6 });
+  // 눈 · 코 반짝이: 검은 돌만 있으면 구멍처럼 보였음 → 위쪽에 작은 빛점 두 개
+  const glintMat = new T.MeshBasicMaterial({ color: 0xffffff, fog: true });
   const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(60,30,30,0.5)'); g.addColorStop(0.5, 'rgba(60,30,30,0.22)'); g.addColorStop(1, 'rgba(60,30,30,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
   const shadowMat = new T.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }), shadowGeo = new T.PlaneGeometry(3.4, 3.4);
 
@@ -98,15 +110,15 @@ export function buildTopiaryAvenue(T, rows, { center, mobile = false, place = nu
   const out = []; let treeNo = 0;
   for (const [parent, zs] of rows) {
     const holder = new T.Group(); holder.position.set(center.x, 0, center.z); parent.add(holder);
-    const leaves = []; // [matrix, color]
+    const leaves = [], flowers = []; // [matrix, color]
     for (const z of zs) for (const side of [-1, 1]) {
       const sp = SPECIES[ORDER[treeNo++ % ORDER.length]];
       const spot = place ? place(treeNo - 1, side, z) : { x: side * 3.85, z, yaw: -side * 0.32 };
       const tree = new T.Group(); tree.position.set(spot.x, 0, spot.z); tree.rotation.y = spot.yaw; holder.add(tree);
       // 줄기: 살짝 기운 한 줄기 + 뿌리 퍼짐 + 머리로 드는 가지 셋
       const lean = (rnd() - 0.5) * 0.06;
-      const trunk = new T.Mesh(new T.CylinderGeometry(0.1, 0.17, 2.3, 10, 4), barkMat); trunk.position.y = 1.15; trunk.rotation.z = lean; tree.add(trunk);
-      const flare = new T.Mesh(new T.CylinderGeometry(0.15, 0.27, 0.22, 10), barkMat); flare.position.y = 0.11; tree.add(flare);
+      const trunk = new T.Mesh(new T.CylinderGeometry(0.1, 0.17, 2.3, mobile ? 10 : 16, 4), barkMat); trunk.position.y = 1.15; trunk.rotation.z = lean; tree.add(trunk);
+      const flare = new T.Mesh(new T.CylinderGeometry(0.15, 0.27, 0.22, mobile ? 10 : 16), barkMat); flare.position.y = 0.11; tree.add(flare);
       for (let b = 0; b < 3; b++) { const br = new T.Mesh(new T.CylinderGeometry(0.03, 0.055, 0.8, 6), barkMat); const a = b * 2.1 + rnd(); br.position.set(Math.cos(a) * 0.16, 2.2, Math.sin(a) * 0.16); br.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); tree.add(br); }
       const sh = new T.Mesh(shadowGeo, shadowMat); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.035; sh.renderOrder = -1; tree.add(sh);
       // 머리 틀
@@ -154,6 +166,7 @@ export function buildTopiaryAvenue(T, rows, { center, mobile = false, place = nu
           const top = Math.max(0, N.y) * 0.07; // 위쪽 잎은 햇빛을 받아 연두빛으로 밝게
           const col = base.clone().offsetHSL((rnd() - 0.5) * 0.025, (rnd() - 0.5) * 0.06, (rnd() - 0.5) * 0.09 + top);
           leaves.push([m4.clone(), col]);
+          if ((b.pt.c === 'white' || b.pt.c === 'cream') && rnd() < (mobile ? 0.05 : 0.08)) { const fs = s * 0.62; wp.addScaledVector(v3.copy(N).applyAxisAngle(Y, tree.rotation.y), 0.02); m4.compose(wp, wq, v3.set(fs, fs, fs)); flowers.push(m4.clone()); }
         }
       }
       // 눈 · 코: 윤나는 검은 돌
@@ -161,15 +174,19 @@ export function buildTopiaryAvenue(T, rows, { center, mobile = false, place = nu
       for (const sx of [-1, 1]) {
         const ex = sx * 0.36 * hd[0], ey = 0.16, ez = hd[2] * Math.sqrt(Math.max(0, 1 - (ex / hd[0]) ** 2 - (ey / hd[1]) ** 2)) * face + 0.06;
         const eye = new T.Mesh(ball, stoneMat); eye.scale.setScalar(0.13); eye.position.set(ex, ey, ez); head.add(eye);
+        const g1 = new T.Mesh(ball, glintMat); g1.scale.setScalar(0.034); g1.position.set(ex - 0.035, ey + 0.05, ez + 0.105); head.add(g1);
+        const g2 = new T.Mesh(ball, glintMat); g2.scale.setScalar(0.016); g2.position.set(ex + 0.04, ey - 0.035, ez + 0.115); head.add(g2);
       }
       const np = sp.noseAt || (() => { const mz = sp.parts.find((pt, i) => i > 0 && pt.p && pt.p[2] > 0.7 && Math.abs(pt.p[0]) < 0.05) || sp.parts[0]; const p = mz.p || [0, -0.1, 0]; return [0, p[1] + mz.s[1] * 0.35, p[2] + mz.s[2] * 0.9]; })();
       const nose = new T.Mesh(ball, stoneMat); nose.scale.set(0.15, 0.1, 0.1); nose.position.set(...np); head.add(nose);
+      const ng = new T.Mesh(ball, glintMat); ng.scale.set(0.04, 0.022, 0.02); ng.position.set(np[0] - 0.03, np[1] + 0.05, np[2] + 0.075); head.add(ng);
     }
     // 잎 한 묶음으로 그림 (그루마다 따로 그리지 않아 가벼움)
     const im = new T.InstancedMesh(new T.PlaneGeometry(1, 1), leafMat, leaves.length);
     leaves.forEach(([mm, col], i) => { im.setMatrixAt(i, mm); im.setColorAt(i, col); });
     im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
     holder.add(im);
+    if (flowers.length) { const fm = new T.InstancedMesh(new T.PlaneGeometry(1, 1), flowerMat, flowers.length); flowers.forEach((mm, i) => fm.setMatrixAt(i, mm)); fm.instanceMatrix.needsUpdate = true; holder.add(fm); }
     out.push({ holder, leaves: leaves.length });
   }
   return { trees: treeNo, leaves: out.reduce((s, o) => s + o.leaves, 0) };
