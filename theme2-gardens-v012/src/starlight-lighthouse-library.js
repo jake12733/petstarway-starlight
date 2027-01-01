@@ -604,6 +604,135 @@ if (uHoleOn > 0.5) {
   const readNickname = () => { try { return localStorage.getItem('petstarway_player_nickname_v1') || trX('별빛 보호자'); } catch { return trX('별빛 보호자'); } };
   const npcs = [];
 
+  // ---------- 별빛 엘리베이터 (2027-01-01 대표 지시: 등대 안 계단 대신, 시안 1 '황동 유리 원통', 똑바로 선 일자 원통) ----------
+  // 나만 보이는 개인 엘리베이터: 화면마다 내 칸 1대만 그림(다른 손님의 칸 · 아바타는 그리지 않음) → 50명이 함께 타도 각자 자기만 보임.
+  // 자리: 앞쪽 트인 곳 오른쪽 끝(0번 벽 앞 모서리 옆). 1층 벤치 사이 빈 곳이고, 맨 위 발코니에도 닿지 않음. 층마다 다리로 0번 벽 발코니와 이음.
+  // 좌표는 등대 기준, 등대섬 9곳은 isleMatrix 로 옮김.
+  const capMats = {};
+  const CAP_SR = 0.85, CAP_X = Math.sin(70 * Math.PI / 180) * 4.5, CAP_Z = Math.cos(70 * Math.PI / 180) * 4.5; // 유리 원통 반지름 · 가운데
+  const CAP_T = -CAP_Z, CAP_D1 = CAP_X + CAP_SR - 0.05, CAP_BW = 0.6;   // 0번 벽 좌표(t, 다리 시작 d, 다리 반폭)
+  const capFloor = (l) => (l ? floorY(l) : BASE_Y + 0.05);
+  const cap = { y: BASE_Y + 0.05, want: 0, ride: null, I: null, g: null, ui: null, near: false };
+  function capBridgeY(x, z, curY) { // 층마다 엘리베이터 ~ 발코니 다리 위 높이 (없으면 -1e9)
+    const [d, t] = octProj(x, z, 0);
+    if (Math.abs(t - CAP_T) > CAP_BW || d < CAP_D1 - 0.05) return -1e9;
+    let best = -1e9;
+    for (let l = 1; l < LEVELS; l++) { const y = floorY(l); if (d <= octA(l) - OCT_D + 0.05 && y <= curY + 0.8 && y > best) best = y; }
+    return best;
+  }
+  function capCut10(o) { // 10층(맨 위) 0번 벽 안쪽 난간은 엘리베이터 다리 자리라 지우고, 아래층처럼 다리 자리를 비운 난간으로 다시 놓음
+    const g = o.geometry; if (!g.index || g.userData.capCut) return; g.userData.capCut = true;
+    const p = g.attributes.position, ix = g.index.array, keep = [], v = new T.Vector3(), c = new T.Vector3(), y0 = floorY(LEVELS - 1), e = octA(LEVELS - 1) - OCT_D, h = octHalf(LEVELS - 1);
+    for (let i = 0; i < ix.length; i += 3) {
+      c.set(0, 0, 0); for (let k = 0; k < 3; k++) c.add(v.fromBufferAttribute(p, ix[i + k]).applyMatrix4(o.matrixWorld)); c.multiplyScalar(1 / 3);
+      const [d, t] = octProj(c.x, c.z, 0);
+      if (!(c.y > y0 && c.y < y0 + 1.3 && octWall(angN(c.x, c.z)) === 0 && d < e + 0.25 && Math.abs(t) < h - 0.06)) keep.push(ix[i], ix[i + 1], ix[i + 2]);
+    }
+    g.setIndex(keep);
+  }
+  function capBuild() { // 주변 크림 벽 · 나무 난간 · 금빛 장식과 어울리게
+    const M = {
+      wood: capMats.Wood || new T.MeshStandardMaterial({ color: 0x9a6440, roughness: 0.6 }),
+      dark: capMats.WoodDark || new T.MeshStandardMaterial({ color: 0x5a3a26, roughness: 0.6 }),
+      trim: capMats.Trim || new T.MeshStandardMaterial({ color: 0xf3e6e4, roughness: 0.7 }),
+      gold: new T.MeshStandardMaterial({ color: 0xc9a25a, metalness: 0.8, roughness: 0.32, emissive: 0x3a2a08, emissiveIntensity: 0.35 }),
+      glass: new T.MeshPhysicalMaterial({ color: 0xdff4ff, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.22, depthWrite: false, side: T.DoubleSide }),
+    };
+    const L = { wood: [], dark: [], trim: [], gold: [] }, R = [], up = new T.Vector3(0, 1, 0), q = new T.Quaternion(), one = new T.Vector3();
+    const box = (k, x, y, z, sx, sy, sz, ry = 0) => L[k].push(new T.Matrix4().compose(new T.Vector3(x, y, z), q.setFromAxisAngle(up, ry), one.set(sx, sy, sz)));
+    const y0 = BASE_Y, y1 = floorY(LEVELS - 1) + 2.85, SR = CAP_SR, H = y1 - y0;
+    for (let k = 0; k < 8; k++) { const a = (k + 0.5) * Math.PI / 4; box('gold', CAP_X + Math.cos(a) * SR, y0 + H / 2, CAP_Z + Math.sin(a) * SR, 0.06, H, 0.06); } // 황동 기둥 8개
+    for (let l = 0; l < LEVELS; l++) R.push([capFloor(l) + 0.02, SR + 0.02, 0.05]);                 // 층마다 황동 테
+    R.push([y0 + 0.2, SR + 0.14, 0.06], [y1 - 0.05, SR + 0.1, 0.08]);                               // 1층 받침 · 맨 위 천장 테
+    const W = (d, t) => [d, -t];                                                                      // 0번 벽 좌표 → x, z
+    const rail = (fy, [x0, z0], [x1, z1]) => { // 기존 발코니와 같은 나무 난간 (윗손잡이 · 아랫살 · 난간살 · 끝기둥)
+      const len = Math.hypot(x1 - x0, z1 - z0); if (len < 0.15) return;
+      const ry = Math.atan2(-(z1 - z0), x1 - x0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+      box('wood', mx, fy + 0.99, mz, len + 0.06, 0.06, 0.08, ry); box('wood', mx, fy + 0.22, mz, len, 0.04, 0.05, ry);
+      const n = Math.max(1, Math.round(len / 0.19));
+      for (let i = 1; i < n; i++) box('dark', x0 + (x1 - x0) * i / n, fy + 0.6, z0 + (z1 - z0) * i / n, 0.035, 0.76, 0.035);
+      for (const [x, z] of [[x0, z0], [x1, z1]]) box('wood', x, fy + 0.52, z, 0.09, 1.04, 0.09);
+    };
+    const pt1 = (d, t) => { const c = OCT_C[1]; return [d * Math.sin(c) + t * Math.cos(c), d * Math.cos(c) - t * Math.sin(c)]; };
+    for (let l = 1; l < LEVELS; l++) {
+      const fy = floorY(l), e = octA(l) - OCT_D, h = octHalf(l), ed = e + 0.04, g0 = CAP_T - CAP_BW, g1 = CAP_T + CAP_BW;
+      rail(fy, W(ed, -h), W(ed, g0)); rail(fy, W(ed, g1), W(ed, h));                                 // 0번 벽: 다리 자리만 비움
+      if (l < LEVELS - 1) rail(fy, pt1(ed, -h), pt1(ed, 1.27 + (l - 1) * 0.1325));                   // 1번 벽: 옛 계단참 자리 (기존 난간이 시작하는 곳까지)
+      const bl = e - CAP_D1 + 0.06, bx = (e + CAP_D1) / 2;                                           // 다리: 크림 돌판 + 양옆 나무 난간
+      box('trim', bx, fy - 0.08, CAP_Z, bl, 0.16, CAP_BW * 2);
+      for (const s of [-1, 1]) rail(fy, W(CAP_D1 + 0.12, CAP_T + s * (CAP_BW - 0.04)), W(e, CAP_T + s * (CAP_BW - 0.04)));
+    }
+    const towers = [new T.Matrix4(), ...ISLES.map((I) => isleMatrix(T, I))], tmp = new T.Matrix4();
+    const inst = (geo, mat, list, name) => { const im = new T.InstancedMesh(geo, mat, list.length * towers.length); let n = 0; for (const Wm of towers) for (const m of list) im.setMatrixAt(n++, tmp.multiplyMatrices(Wm, m)); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; im.name = name; scene.add(im); return im; };
+    for (const k of Object.keys(L)) inst(new T.BoxGeometry(1, 1, 1), M[k], L[k], 'lh-elev-' + k);
+    for (const t of [...new Set(R.map((r) => r[2]))]) { // 테: 굵기별로 한 묶음
+      const g2 = new T.TorusGeometry(1, t / (SR + 0.05), 8, 48); g2.rotateX(Math.PI / 2);
+      inst(g2, M.gold, R.filter((r) => r[2] === t).map(([y, r]) => new T.Matrix4().compose(new T.Vector3(CAP_X, y, CAP_Z), new T.Quaternion(), new T.Vector3(r, r, r))), 'lh-elev-ring');
+    }
+    inst(new T.CylinderGeometry(SR + 0.22, SR + 0.3, 0.2, 48), M.trim, [new T.Matrix4().makeTranslation(CAP_X, y0 + 0.1, CAP_Z), new T.Matrix4().makeTranslation(CAP_X, y1 + 0.1, CAP_Z)], 'lh-elev-base'); // 둥근 크림 돌 받침 · 천장 테
+    const gm = inst(new T.CylinderGeometry(SR, SR, H, 48, 1, true), M.glass, [new T.Matrix4().makeTranslation(CAP_X, y0 + H / 2, CAP_Z)], 'lh-elev-glass'); gm.receiveShadow = false; gm.renderOrder = 2; // 유리 원통
+    // 움직이는 칸 (나만 보임): 황동 바닥 · 천장 + 나무 손잡이 + 뒤쪽 기둥 3개 + 따뜻한 등
+    const g = new T.Group(); g.name = 'lh-elevator-car'; g.matrixAutoUpdate = false;
+    const add = (geo, mat, y) => { const o = new T.Mesh(geo, mat); o.position.y = y; g.add(o); return o; };
+    const CR = SR - 0.07;
+    add(new T.CylinderGeometry(CR, CR, 0.12, 40), M.gold, 0.08); add(new T.CylinderGeometry(CR - 0.05, CR - 0.25, 0.18, 40), M.trim, -0.07);
+    add(new T.CylinderGeometry(CR, CR, 0.1, 40), M.gold, 2.45); add(new T.SphereGeometry(0.13, 14, 8), new T.MeshBasicMaterial({ color: 0xffe2a6 }), 2.33);
+    const hr = add(new T.TorusGeometry(CR - 0.08, 0.03, 8, 40, Math.PI * 1.55), M.wood, 0.95); hr.rotation.set(Math.PI / 2, 0, Math.PI * 0.225);
+    for (const a of [2.1, Math.PI, 4.18]) { const o = add(new T.CylinderGeometry(0.03, 0.03, 2.35, 8), M.gold, 1.26); o.position.x = Math.cos(a) * (CR - 0.05); o.position.z = Math.sin(a) * (CR - 0.05); }
+    scene.add(g); cap.g = g;
+    // 층 고르기 (엘리베이터 앞에 서면 오른쪽에 뜸)
+    const ui = document.createElement('div'); ui.id = 'lhCap'; document.body.appendChild(ui); cap.ui = ui;
+    const cs = document.createElement('style');
+    cs.textContent = '#lhCap{position:fixed;right:14px;top:44%;transform:translateY(-50%);z-index:30;display:none;flex-direction:column;gap:6px;width:172px;padding:10px;border-radius:16px;background:rgba(58,36,52,.84);border:1px solid rgba(216,179,106,.7);color:#fff3e4;backdrop-filter:blur(8px);font-family:inherit}#lhCap.is-on{display:flex}#lhCap b{font-size:14px;text-align:center}#lhCap small{font-size:11px;opacity:.8;text-align:center;line-height:1.35}#lhCap .g{display:grid;grid-template-columns:1fr 1fr;gap:6px}#lhCap button{border:1px solid rgba(216,179,106,.6);background:rgba(35,22,30,.6);color:#fff3e4;border-radius:10px;padding:8px 2px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}#lhCap button.on{background:#d8b36a;color:#3a2434;cursor:default}@media (max-width:700px){#lhCap{width:150px;right:8px;top:40%;z-index:40}#lhCap button{padding:7px 2px}}';
+    document.head.appendChild(cs);
+    const draw = () => {
+      const nm = (l) => (l ? trX('서가') + ' ' + String(l + 1).padStart(2, '0') : trX('1층 입구'));
+      ui.innerHTML = `<b>${trX('별빛 엘리베이터')}</b><small>${cap.ride ? nm(cap.ride.l) + ' · ' + trX('가는 중…') : trX('나만 보이는 개인 엘리베이터예요')}</small><div class="g">${Array.from({ length: LEVELS }, (_, l) => `<button type="button" data-l="${l}" class="${l === cap.want && !cap.ride ? 'on' : ''}">${nm(l)}</button>`).join('')}</div>`;
+    };
+    ui.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-l]'); if (b) capGo(Number(b.dataset.l)); });
+    cap.draw = draw; draw(); onLangRedraw(draw);
+  }
+  const capPut = (lx, lz) => (cap.I ? isleWorld(cap.I, lx, lz) : [lx, lz]);
+  function capGo(l) {
+    if (cap.ride || l === cap.want || !cap.near) return;
+    if (sitting) standUp();
+    cap.ride = { l, y0: cap.y, y1: capFloor(l), t0: performance.now(), ms: 1400 + Math.abs(l - cap.want) * 600, px: null, pz: null };
+    setLook(cap.I ? cap.I.rot : 0, 0); // 앞쪽 트인 곳에서 엘리베이터 옆모습을 보며 오르내림
+    cap.draw();
+  }
+  function capTick(dt) {
+    if (!cap.g) return;
+    const here = isleLocal(player.x, player.z), lx = here ? here.lx : player.x, lz = here ? here.lz : player.z;
+    const r = cap.ride;
+    if (r && r.px != null && Math.hypot(player.x - r.px, player.z - r.pz) > 0.5) { cap.ride = null; cap.draw(); } // 타는 중 다른 곳으로 순간이동하면 내림
+    else if (r) {
+      const u = Math.min(1, (performance.now() - r.t0) / r.ms), e = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+      cap.y = r.y0 + (r.y1 - r.y0) * e;
+      [player.x, player.z] = capPut(CAP_X, CAP_Z); player.y = cap.y + 0.19; r.px = player.x; r.pz = player.z;
+      if (u >= 1) { // 내려서 다리 끝 발코니(1층은 바닥)로 한 걸음
+        cap.ride = null; cap.want = r.l;
+        [player.x, player.z] = capPut(r.l ? octA(r.l) - OCT_D + 0.5 : CAP_X + CAP_SR + 0.9, CAP_Z); player.y = capFloor(r.l);
+        const yaw = cap.I ? cap.I.rot : 0; // 발코니를 따라 보게 (카메라가 앞쪽 트인 곳에 섬)
+        setLook(yaw, 0); visitor?.restoreState?.({ heading: yaw + Math.PI, phase: 0 }, player);
+        cap.draw();
+      }
+    }
+    if (!cap.ride) {
+      cap.I = here ? here.I : null;
+      if (!inside && !GH?.inHall && player.y > -30 && Math.hypot(lx, lz) < radiusAt(player.y)) { // 내 엘리베이터는 내가 있는 층으로 와서 기다림
+        const l = Math.max(0, Math.min(LEVELS - 1, Math.round((player.y - BASE_Y) / LEVEL_H)));
+        if (Math.abs(player.y - capFloor(l)) < 0.4 && l !== cap.want) { cap.want = l; cap.draw(); }
+      }
+      const wy = capFloor(cap.want); cap.y += Math.max(-4 * dt, Math.min(4 * dt, wy - cap.y));
+    }
+    const m = new T.Matrix4().makeTranslation(CAP_X, cap.y, CAP_Z);
+    if (cap.I) m.premultiply(isleMatrix(T, cap.I));
+    cap.g.matrix.copy(m); cap.g.matrixWorldNeedsUpdate = true;
+    const [bd, bt] = octProj(lx, lz, 0), onBridge = Math.abs(bt - CAP_T) < CAP_BW + 0.3 && bd < octA(cap.want) - OCT_D + 1.2;
+    const near = !!cap.ride || (!inside && !pick2.open && !GH?.inHall && player.y > -30 && Math.abs(cap.y - capFloor(cap.want)) < 0.05 && Math.abs(player.y - capFloor(cap.want)) < 0.4 && (Math.hypot(lx - CAP_X, lz - CAP_Z) < CAP_SR + 1.6 || (cap.want > 0 && onBridge)));
+    if (near !== cap.near) { cap.near = near; cap.ui.classList.toggle('is-on', near); }
+  }
+
   // ---------- 걸을 수 있는 면 · 벽 충돌 ----------
   const angN = (x, z) => ((Math.atan2(x, z) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
   function surfaceAt(x, z, curY) {
@@ -622,11 +751,7 @@ if (uHoleOn > 0.5) {
         if (d >= A - OCT_D && d <= A + 0.05 && y <= curY + 0.8 && y > best) best = y;   // 팔각 발코니
       }
     }
-    for (let l = 0; l < LEVELS - 1; l++) {                                              // 일자 계단
-      const fy = flightY(l, x, z);
-      if (fy !== null && fy <= curY + 0.8 && fy > best) best = fy;
-    }
-    best = Math.max(best, landingY(x, z, curY));
+    best = Math.max(best, capBridgeY(x, z, curY));                                     // 엘리베이터 다리
     if (r > 13.2 && (!IL || r < 19.3)) { const h = hmAt(x, z); if (h > best && h <= curY + 0.5) best = h; } // 정자 바닥·계단 위 (등대섬: 받침 계단 · 광장 · 경계석 높이도 본섬 높이 지도 그대로)
     return best;
   }
@@ -692,6 +817,7 @@ if (uHoleOn > 0.5) {
     for (const n of npcs) { if (n.px == null) continue; if (Math.abs(n.z.y() - y) < 1.2 && Math.hypot(x - n.px, z - n.pz) < 0.45) return true; }
     return false;
   }
+  const oldFlight0 = (x, z) => { const [d, t] = octProj(x, z, 0); return Math.abs(t - flightTS(0)) < flightTm(0) + 0.4 && Math.abs(d - flightDc(0, t)) < OCT_SW / 2 + 0.4; };
   function blocked(x, z, y, forCam = false) {
     if (GH?.inHall) return GH.MH.blocked(x, z, y, forCam);
     if (!forCam && y > -30 && GH?.MH.outBlocked(x, z)) return true; // 기억의 정원 등불 묶음 · 표지 등
@@ -700,7 +826,8 @@ if (uHoleOn > 0.5) {
     if (!forCam && npcHit(x, z, y)) return true;
     const IL = isleLocal(x, z); // 등대섬 위: 섬 가장자리 · 입구 문 기둥만 따로 막고, 나머지는 본섬 등대와 같은 식(충돌 지도 포함)을 섬 좌표로
     if (IL) { if (!forCam && !bw) return true; x = IL.lx; z = IL.lz; }
-    if (!forCam && (IL ? Math.hypot(x, z) < R_BOTTOM + 3.3 : !bw) && collHit(x, z, y)) return true;
+    if (!forCam && (IL ? Math.hypot(x, z) < R_BOTTOM + 3.3 : !bw) && collHit(x, z, y) && !(y < BASE_Y + 1.6 && oldFlight0(x, z)) && !(capBridgeY(x, z, y) > 0)) return true; // 옛 계단 자리의 충돌 칸은 무시 (1층 바닥 · 엘리베이터 다리)
+    if (!forCam && y < BASE_Y + 1.6 && Math.hypot(x - CAP_X, z - CAP_Z) < CAP_SR + 0.4) return true; // 1층: 엘리베이터 유리 원통
     const r = Math.hypot(x, z);
     if (r > 40.73 && !bw && !(forCam && Math.hypot(player.x, player.z) > 40)) return true; // 섬 압축(v35) 후 가장자리 (다리 · 등대섬 위에서는 카메라가 바다 위로 나갈 수 있음)
     const tn = angN(x, z);
@@ -708,10 +835,6 @@ if (uHoleOn > 0.5) {
     if (tn >= WALL_A0 - 0.03 && tn <= WALL_A1 + 0.03 && r < rw + 1.25) {                 // 팔각 벽
       const lv = Math.max(0, Math.min(LEVELS - 1, Math.floor((y - BASE_Y + 0.3) / LEVEL_H)));
       if (octProj(x, z, octWall(tn))[0] > octA(lv) - 0.35) return true;
-    }
-    if (!forCam) for (let l = 0; l < LEVELS - 1; l++) {                                   // 계단 아래 (머리 닿는 곳) — 카메라는 무시하고 비쳐 보이게 처리
-      const fy = flightY(l, x, z);
-      if (fy !== null && fy - y > 0.6 && fy - y < 2.3) return true;
     }
     if (y < BASE_Y + 0.6 && r < 2.6) return true;
     if (IL) return false; // 건물 · 석판 · 체험 기둥은 본섬에만
@@ -1104,6 +1227,9 @@ try { pawSky = createPawSky(T, scene); } catch (e) { console.warn('[theme2] paw 
             return; // (예전 원판 해는 쓰지 않음 — 아래 Blender 텍스처 해로 교체)
           } }
         if (hideRock(o, T)) return; if (o.name === 'Rope_M') cutRope(o, T);
+        for (let p = o; p; p = p.parent) if (/^Oct(Stair|Land|Newel)/.test(p.name || '')) return; // (2027-01-01 대표 지시) 등대 안 계단 · 계단참을 없애고 별빛 엘리베이터로 오르내림
+        if (/^(Wood|WoodDark|Trim)$/.test(o.material?.name || '')) capMats[o.material.name] ||= o.material;
+        for (let p = o; p; p = p.parent) if (/^Oct(Rails|Balusters)$/.test(p.name || '')) { capCut10(o); break; }
 // v35 에서 정자 3곳을 지울 때 남은 나무 기둥 12개(4개씩, 지붕 없음): 바다 위 · 바람 전화 부스를 뚫고 서 있어 그리지 않음 (2026-12-23 마감 점검)
 // (2026-12-25 대표 지시) 서쪽 추모관 옆에 잎 없이 줄기만 선 나무 기둥 1개는 그리지 않음 (가로수 줄기 묶음에 넣기 전에 뺌)
 if (!o.isInstancedMesh && o.material?.name === 'WoodDark' && Math.hypot(o.matrixWorld.elements[12] + 22.6, o.matrixWorld.elements[14] - 25.9) < 1.5) return;
@@ -1216,6 +1342,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
           scene.add(g); isleTowers.push(g);
         }
       } catch (e) { console.warn('[theme2] isle towers', e); }
+      try { capBuild(); } catch (e) { console.warn('[theme2] capsule', e); }
       for (const s of signQueue) { try { scene.add(makeTextSign(s.o, s.ko)); } catch (e) { console.warn('[theme2] sign', e); } }
       // 대관람차: 바퀴는 허브 축(로컬 X)으로 회전, 곤돌라 12개는 테를 따라 돌되 늘 아래로 매달림
       const hub = root.getObjectByName('FWHub');
@@ -3228,16 +3355,18 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
       const len = Math.hypot(f, s);
       if (len > 1) { f /= len; s /= len; }
       if (sitting && len > 0.3) standUp();
-      if (len > 0.01 && !pick2.open && !sitting && !ride) {
+      if (len > 0.01 && !pick2.open && !sitting && !ride && !cap.ride) {
         const sp = input.speed * dt;
         const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp, dz = (-Math.cos(yaw) * f - Math.sin(yaw) * s) * sp;
         if (!tryMove(player.x + dx, player.z + dz)) { tryMove(player.x + dx, player.z) || tryMove(player.x, player.z + dz); }
       }
-      const gy = surfaceAt(player.x, player.z, player.y);
-      // 오를 때는 한 칸씩 살짝 밀어 올리듯 (계단 느낌), 내려갈 때는 기존처럼
-      player.y = gy > player.y ? Math.min(gy, player.y + Math.max(2.6, (gy - player.y) * 16) * dt) : Math.max(gy, player.y - 9 * dt);
+      if (!cap.ride) { // 엘리베이터를 타는 동안은 capTick 이 높이를 정함
+        const gy = surfaceAt(player.x, player.z, player.y);
+        // 오를 때는 한 칸씩 살짝 밀어 올리듯 (계단 느낌), 내려갈 때는 기존처럼
+        player.y = gy > player.y ? Math.min(gy, player.y + Math.max(2.6, (gy - player.y) * 16) * dt) : Math.max(gy, player.y - 9 * dt);
+      }
     }
-    isleTick(); islePetTick();
+    isleTick(); islePetTick(); capTick(dt);
     if (inside) {
       const r = ROOMS[inside];
       const dz = player.z - r.cz, dx = player.x - r.cx;
@@ -3312,18 +3441,8 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
       rideBar.querySelector('.rb-t').textContent = u < 0.42 ? '🎡 천천히 올라가는 중…' : u < 0.58 ? '🌅 꼭대기 · 노을 바다가 한눈에' : '🎡 내려가는 중…';
     }
     {
-      const inTower = !inside && !pick2.open && !ride && towerR() < radiusAt(player.y) + 0.6;
-      holeU.uHoleOn.value = (inTower || ride) ? 1 : 0;
-      if (ride) { holeU.uHolePD.value = -10; holeU.uHoleY.value = 1e9; } // 탑승 중: 코앞 면만 비침 (캐릭터 둘레·머리 위 구멍 없음)
-      if (inTower) {
-        camera.updateMatrixWorld();
-        holeTmp.set(player.x, player.y + 0.95, player.z).applyMatrix4(camera.matrixWorldInverse);
-        holeU.uHolePD.value = -holeTmp.z;
-        holeU.uHoleY.value = player.y + 1.75;
-        holeTmp.set(player.x, player.y + 0.95, player.z).project(camera);
-        holeU.uHolePC.value.set((holeTmp.x + 1) / 2, (holeTmp.y + 1) / 2);
-        renderer.getDrawingBufferSize(holeRes); holeU.uHoleRes.value.copy(holeRes);
-      }
+      holeU.uHoleOn.value = ride ? 1 : 0; // (2027-01-01) 등대 안 비쳐 보이기 없앰: 계단이 없어져 위를 가리는 것이 없음. 관람차 탑승 중에만 코앞 면을 비춤
+      if (ride) { holeU.uHolePD.value = -10; holeU.uHoleY.value = 1e9; }
     }
     // 상단 위치 표시 (1층과 같은 형식: "2층 · 위치")
     {
