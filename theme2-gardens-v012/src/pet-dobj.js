@@ -1,7 +1,8 @@
 // 2026-12-31 대표: 자리 등록이 끝나는 즉시 등록 사진을 도미니온 오브젝트(우리 RunPod 3D 서버)에 보내 아이 3D 모습을 만들고, 노을 언덕에 들어가면 그 모습으로 나오게
 // 연결 정보는 장난감 만들기와 같은 것(이 기기의 dobj.cfg)만 씀. 만든 모델은 이 브라우저 IndexedDB 에만 둠
-// shortcut: 서버(본섭 Lambda)가 대신 만드는 길은 아직 없음. 본섭 손님 모두에게 주려면 서버에 같은 요청을 붙이고 S3 에 저장해야 함
+// 2027-01-01 대표 '모든 손님': 이 기기에 연결 정보가 없으면 본섭 아이 3D 서버(petstarway-pet3d Lambda)가 대신 만들고 S3 · DB 에 둠. 손님은 로그인만 하면 됨(본섭 화면에서만)
 import {dobjCfg,makeDobjToy} from './dobj-toy.js?v=20261231dobj8';
+const PET3D='https://i734aiuc5wdnjp7pvxm3bvyx4q0aucke.lambda-url.ap-northeast-2.on.aws',viaServer=()=>!dobjCfg()&&location.origin==='https://petstarway.com';
 const EV='petstarway-pet3d',jobs=new Map(),waits=new Map();
 // 2027-01-01 대표 'RunPod 비용 1~4번 적용': 3) 자리 등록 직후 미리 만드는 아이는 10분 칸(정각·10분·20분…)에 모아 보냄 → 그 칸에 온 아이들을 그래픽카드 한 번 켜서 줄줄이 만듦(켜는 값 나눠 냄). 지금 기다리는 사람(노을 언덕 입장)은 바로
 // shortcut: 칸을 기다리는 동안 창을 닫으면 그 요청은 빠짐(노을 언덕에 들어올 때 바로 만듦), 모든 손님에게 주려면 본섭 서버에 같은 칸 모으기를 붙여야 함
@@ -21,9 +22,19 @@ async function cutBottom(glb){
  for(const [a,b,c] of tris){if(a[1]>y0||b[1]>y0||c[1]>y0)continue;const ny=(c[0]-a[0])*(b[2]-a[2])-(c[2]-a[2])*(b[0]-a[0]);if(ny<0)down-=ny/2;}   // (b-a)x(c-a) 의 y
  return down/Math.max(1e-6,(hi[0]-lo[0])*(hi[2]-lo[2]));
 }
+// 서버가 만들 때: 5초마다 물어 다 되면 받음. 같은 사진 한 번만 · 실패 한 번 다시 · 하루 상한은 서버가 지킴. 잘렸으면 이어 그리기를 한 번 더 맡김
+async function serverPet(memorialId,stage){
+ const auth=async()=>({Authorization:'Bearer '+await client.token()});
+ const until=async(body)=>{for(let k=0;k<120;k++){const r=await fetch(PET3D+'/pet3d',{method:'POST',headers:{...await auth(),'Content-Type':'application/json'},body:JSON.stringify(body)}),j=await r.json().catch(()=>({}));
+  if(r.ok&&j.state!=='making')return j;if(r.status===401||r.status===429)throw Object.assign(Error(j.error||'나중에 다시'),{later:true});if(!r.ok&&!j.retryable)throw Error(j.error||'아이 3D 서버 '+r.status);stage(j.progress!=null?'만드는 중 '+j.progress+'%':'만드는 중');await new Promise((ok)=>setTimeout(ok,5000));}throw Error('아이 3D 가 너무 오래 걸려요.');};
+ const get=async()=>{const r=await fetch(PET3D+'/pet3d/glb?memorialId='+memorialId,{headers:await auth()});if(!r.ok)throw Error('아이 3D 를 받지 못했어요.');return r.blob();};
+ let s=await until({memorialId});if(s.state==='failed')throw Error('아이 3D 를 만들지 못했어요.');let glb=await get(),cut=0;
+ if(!s.fillTried){try{cut=await cutBottom(glb);if(cut>=0.15){stage('잘린 사진 이어 그리는 중');s=await until({memorialId,fill:true});if(s.filled)glb=await get();}}catch(e){console.warn('[pet3d] fill',e);}}
+ return{glb,cut:Math.round(cut*1000)/1000,filled:!!s.filled};
+}
 // 등록 사진 → 도미니온 오브젝트 → GLB. 같은 아이를 두 번 동시에 만들지 않음
 export function requestPetModel(card,{now=false}={}){
- if(!client||!card?.memorialId||!card.photoKey||!dobjCfg()||jobs.has(card.memorialId))return jobs.get(card?.memorialId)||null;
+ if(!client||!card?.memorialId||!card.photoKey||!(dobjCfg()||viaServer())||jobs.has(card.memorialId))return jobs.get(card?.memorialId)||null;
  const base={id:card.memorialId,seatId:card.id,name:card.name||'',photoRevision:card.photoRevision||card.photoKey||'',at:Date.now()};
  const job=(async()=>{
   try{
@@ -31,6 +42,7 @@ export function requestPetModel(card,{now=false}={}){
    if(old){tell(old);return old;}
    await db('put',{...base,state:'making'});tell({...base,state:'making'});
    if(!now)await slotWait(base.id);
+   if(viaServer()){const rec={...base,...await serverPet(card.memorialId,(s)=>tell({...base,state:'making'},s)),state:'done',yaw:0,doneAt:Date.now()};await db('put',rec);tell(rec);return rec;}
    const item=await client.photo(card.id,{high:true});if(!item?.photo)throw Error('등록 사진을 받지 못했어요.');
    const photo=await(await fetch(item.photo)).blob(),stage=(s)=>tell({...base,state:'making'},s);const T3={faces:100000,tune:{engine:'trellis'}};let glb,cut=0,filled=false;
    try{glb=await makeDobjToy([photo],stage,T3);}catch(e){console.warn('[pet3d] retry',e);stage('한 번 더 만드는 중');glb=await makeDobjToy([photo],stage,T3);}   // 4) 실패하면 딱 한 번만 다시
@@ -38,7 +50,7 @@ export function requestPetModel(card,{now=false}={}){
    // 3D 는 TRELLIS 로: 사진 1장용 Pixal3D 는 앞 사진만으로 깊이를 짐작해 몸이 짧고 굽었음(대표 '기형아 같음'). TRELLIS 는 몸 비율이 자연스럽고 앞이 +Z 라 yaw 0
    try{cut=await cutBottom(glb);if(cut>=0.15){stage('잘린 사진 이어 그리는 중');glb=await makeDobjToy([photo],stage,{...T3,fill:{bottom:0.8},fill_pet:'pet'});filled=true;}}catch(e){console.warn('[pet3d] fill',e);}
    const rec={...base,state:'done',glb,yaw:0,cut:Math.round(cut*1000)/1000,filled,doneAt:Date.now()};await db('put',rec);tell(rec);return rec;
-  }catch(e){const rec={...base,state:'failed',err:String(e?.message||e)};await db('put',rec).catch(()=>{});tell(rec);console.warn('[pet3d]',e);return rec;}
+  }catch(e){const rec={...base,state:'failed',err:String(e?.message||e)};if(!e?.later)await db('put',rec).catch(()=>{});tell(rec);console.warn('[pet3d]',e);return rec;}   // 로그인 만료 · 하루 상한은 실패로 남기지 않음(다음에 다시)
   finally{jobs.delete(card.memorialId);}
  })();
  jobs.set(card.memorialId,job);return job;
