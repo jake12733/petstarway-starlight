@@ -1948,6 +1948,13 @@ export function createSunsetHillTheme({
     </div>
   `;
   document.body.append(hud);
+  // 2027-01-01 휴대폰 겹침: 아래 교감 바 높이 · 위 안내 띠 아래 끝을 CSS 변수로 (조이스틱 · 확대 단추 · 알림이 피해 감, starlight-addons.css 맨 아래)
+  const bubbleSafe = { top: 0, dockTop: 1e9 }; // 말풍선이 위 안내 띠 · 알림 · 아래 교감 바에 겹치지 않게 (projectBubble)
+  if (typeof ResizeObserver === 'function') {
+    const dockEl = hud.querySelector('#slSunsetActionBar'), pillEl = hud.querySelector('.sl-sunset-top-pill'), rs = document.documentElement.style;
+    const sync = () => { if (hud.hidden) return; const d = dockEl.getBoundingClientRect(), p = pillEl.getBoundingClientRect(); if (d.height) { bubbleSafe.dockTop = d.top; rs.setProperty('--sl-sunset-dock-h', Math.round(window.innerHeight - d.top) + 'px'); } if (p.height) { bubbleSafe.top = p.bottom; rs.setProperty('--sl-sunset-pill-bottom', Math.round(p.bottom) + 'px'); } };
+    const ro = new ResizeObserver(sync); ro.observe(dockEl); ro.observe(pillEl); window.addEventListener('resize', sync);
+  }
 
   // 3-C. 무지개다리 완공 시 선택 모달 ("오늘은 돌아갈게요" / "마지막 인사하기")
   const choiceDialog = document.createElement('dialog');
@@ -3258,7 +3265,9 @@ export function createSunsetHillTheme({
       }
       el.hidden = false;
       const sx = Math.max(120, Math.min(vw - 120, (projVec.x * 0.5 + 0.5) * vw));
-      const sy = Math.max(92, Math.min(vh - 180, (-projVec.y * 0.5 + 0.5) * vh));
+      const noticeEl = document.getElementById('notice'), nb = noticeEl && !noticeEl.hidden ? noticeEl.getBoundingClientRect().bottom : 0; // 알림이 떠 있으면 그 아래로
+      const lo = Math.max(92, bubbleSafe.top + 56, nb + 44), hi = Math.min(vh - 180, bubbleSafe.dockTop - 8);
+      const sy = lo > hi ? hi : Math.max(lo, Math.min(hi, (-projVec.y * 0.5 + 0.5) * vh));
       el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
     }
     const vx = visitor?.g?.position?.x ?? HILL_CENTER.x;
