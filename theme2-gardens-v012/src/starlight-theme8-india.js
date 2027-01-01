@@ -8593,7 +8593,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       infoBox('mosque', cx, 7, cz, D, 14, W);
       for (const zz of [-24, 24]) for (const xx of [-6, 6]) CYP.push([cx + xx, cz + zz, 1.0]);
     }
-    sign('mosque', -38.4, LAY.FZ + 20.4, 0, { y: 1.9 });
+    sign('mosque', -41.6, LAY.FZ + 20.4, 0, { y: 1.9 }); // (2027-01-02) 새 길 옆으로 비킴
   }
 
   // ---- 야무나 강 (타지마할 뒤 · 걷기 경계 밖) · 강가 테라스 ----
@@ -8650,6 +8650,8 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
       for (let px = x0 + 2; px < x1 - 2; px += 2.6) if (!skipX.some((q) => Math.abs(px - q) < (q === -109 ? 7.8 : 3.6))) panel(px, z1 + 0.02, 0);
       for (let pz = z0 + 10.5; pz < z1 - 2; pz += 2.6) if (!skipZ.some((q) => Math.abs(pz - q) < 3.6)) panel(x1 + 0.02, pz, Math.PI / 2); }
     obs(x0, x1 + 1.2, z0, z1 + 1.2, H + 12);
+    // (2027-01-02 길 마감) 잔디밭 한가운데 있던 성: 라호르 문 앞 → 성 앞 길 → 황금 사원 대리석 둘레길까지 이음
+    pave(-111.2, -106.8, -97.8, -95.6); pave(-111.2, -88.5, -95.6, -93); pave(-92.5, -88.5, -93, -74.5);
     sign('agra', -86.5, -94.4, 0.8, { y: 1.9 }); /* (2026-12-26 점검) 도착 자리(-84,-92)를 마주 보게: 예전엔 옆면만 보였음 */
     infoBox('agra', (x0 + x1) / 2, 8, (z0 + z1) / 2, x1 - x0, 18, z1 - z0);
     for (const [x, z] of [[-73, -113], [-70, -104]]) ROUND.push([x, z, 1.1, 'neem']);
@@ -10145,6 +10147,7 @@ float crown(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;for(int y=-1;y<=1;y++)
     for (const [nm2, fn] of [['mosque', mosqueBuild], ['yamuna', yamunaBuild], ['agra', agraBuild], ['golden', goldenBuild], ['mahabodhi', mahabodhiBuild], ['palace', palaceBuild], ['stepwell', stepwellBuild], ['ghat', ghatBuild], ['minar', minarBuild], ['arch', archBuild], ['amber', amberBuild], ['mysore', mysoreBuild], ['gateway', gatewayBuild]]) { try { fn(); } catch (e) { console.warn('[theme8] ' + nm2, e); } }
     // 영묘 계단 ↔ 정원 북쪽 둘레길 잇는 포장 · 계단 옆 등
     pave(-57, 57, LAY.FZ + HT.zf + HT.bat, -G.half - G.ring); // 타지마할 앞마당 (기단 화단 ~ 정원 둘레길)
+    for (const sd of [-1, 1]) pave(sd * 35.4, sd * 38.6, LAY.FZ + 19, LAY.FZ + HT.zf + HT.bat, 'red'); // (2027-01-02 길 마감) 모스크 · 자와브 문 앞 붉은 포장 → 앞마당 (13m 잔디 건너던 곳)
     sign('mausoleum', -7.6, -46.2, 0, { y: 1.9 });
     infoBox('mausoleum', LAY.FX, LAY.FY + 22, LAY.FZ, 40, 48, 40);
     for (const sd of [-1, 1]) for (const xx of [12, 17, 22, 27]) CYP.push([sd * xx, -52.5, 1.05]);

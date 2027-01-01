@@ -17,14 +17,17 @@ import { installExtraI18n, tx as trX, onLangRedraw } from './starlight-extra-i18
 const THEME_LOAD = {
   palace: () => import('./starlight-theme3-palace.js?v=20270102qa2'),
   usa: () => import('./starlight-theme4-usa.js?v=20270102qa1'),
-  china: () => import('./starlight-theme5-china.js?v=20270102qa1'),
+  china: () => import('./starlight-theme5-china.js?v=20270102ph1'),
   japan: () => import('./starlight-theme6-japan.js?v=20270102qa1'),
   sg: () => import('./starlight-theme7-singapore.js?v=20270102qa1'),
-  in: () => import('./starlight-theme8-india.js?v=20270102qa1'),
+  in: () => import('./starlight-theme8-india.js?v=20270102ph1'),
 };
 const themeMods = {};
 const loadTheme = (k) => (themeMods[k] ? Promise.resolve(themeMods[k]) : THEME_LOAD[k]().then((m) => (themeMods[k] = m)));
 import { LHX, ISLES, TOWER_RE, isleName, isleNameIn, isleSeatId, SEAT_RE, seatIsle, onBridge, isleAt, isleWalk, isleLocal, isleWorld, isleMatrix, isleFront, hideRock, cutRope, buildIsles } from './lhx.js?v=20261223qa1'; // 1만 칸 B안: 등대섬 9곳, 섬마다 본섬과 같은 등대 (2026-12-23)
+// (2027-01-02 길 마감 점검) 등대섬 다리 9개가 본섬 잔디 끝(다리 시작 r 40.2)에서 끝나 고리길(경계석 r 30.2)까지 길이 없었음 → 다리마다 잇는 길(보도블록 · 양옆 경계석). LANE_HW: 길 반폭(다리 2.2m 보다 조금 넓게)
+const LANE_HW = 1.2;
+const laneOf = (x, z, pad = 0) => { for (const I of ISLES) { const r = x * I.ux + z * I.uz, s = x * I.uz - z * I.ux; if (r > 29.9 && r < LHX.edge + 0.4 && Math.abs(s) < LANE_HW + pad) return { I, r, s }; } return null; };
 import { mountGardenHalls } from './garden-halls.js?v=20270101t4y';
 import { createPawSky } from './lh-paw-sky.js?v=20261223paw2'; // (2026-12-23 F안) 본섬 등대 위 하늘에 발바닥 빛 + PetStarway (레이저 없음)
 import { ensureDeskCss, liveMode } from './theme4-desk.js?v=20270101t4x';
@@ -1484,7 +1487,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
           bedMesh.visible = false;
           for (const f of flowerMeshes) { let ch = false; for (let i = 0; i < f.count; i++) { f.getMatrixAt(i, m4); p.setFromMatrixPosition(m4).applyMatrix4(f.matrixWorld); if (p.y > 1.2) continue; for (const b of beds) { const dx = p.x - b.x, dz = p.z - b.z, c = Math.cos(b.yaw), sn = Math.sin(b.yaw), lx = dx * c - dz * sn, lz = dx * sn + dz * c; if ((lx / (b.rx * 1.15)) ** 2 + (lz / (b.rz * 1.15)) ** 2 < 1) { m4.makeScale(0, 0, 0); f.setMatrixAt(i, m4); ch = true; break; } } } if (ch) f.instanceMatrix.needsUpdate = true; }
           bedKitT2 = makeBedKit(T, { mobile: window.innerWidth < 900 });
-          scene.add(bedKitT2.build(beds, { species: ['lavender', 'daisy', 'cosmos', 'rose', 'hydrangea'], curbColor: 0xe3cfc2, density: 15 }));
+          scene.add(bedKitT2.build(beds.filter((b) => !laneOf(b.x, b.z, Math.max(b.rx, b.rz) + 0.25)) /* 다리 잇는 길 자리의 화단은 뺌(꽃은 위에서 이미 숨김) */, { species: ['lavender', 'daisy', 'cosmos', 'rose', 'hydrangea'], curbColor: 0xe3cfc2, density: 15 }));
         }
       } catch (e) { console.warn('[theme2] flower beds', e); }
       // 2026-12-14 마감 정리: 남쪽 진입로(곧은 판석 길)와 양옆 건물 앞 짧은 길은 링 길과 달리 경계석이 없어
@@ -1500,7 +1503,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
         if (trimMat) {
           const R0 = 19.0, R1 = 24.8, R2 = 30.235; // 링 경계석 중심 반지름
           const PROF = [[-0.07, -0.096], [0.07, -0.096], [0.14, 0.06], [0.07, 0.216], [-0.07, 0.216], [-0.14, 0.06]];
-          const P = [], I = []; let built = 0;
+          const P = [], I = []; let built = 0, mainEnd = 0;
           const inPoly = (x, z, pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, zi] = pts[i], [xj, zj] = pts[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
           // 2D 폴리라인(밖으로 offset된 중심선)을 따라 단면을 밀어 만듦, 꺾이는 곳은 연귀(mitre)
           const extrude = (line) => { const n = line.length; const dirs = []; for (let i = 0; i < n - 1; i++) { const dx = line[i + 1][0] - line[i][0], dz = line[i + 1][1] - line[i][1], l = Math.hypot(dx, dz); dirs.push([dx / l, dz / l]); }
@@ -1527,15 +1530,48 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
               const segL = sideLine(left.a, left.b, left.out, R2, 99).sort((p1, p2) => p2[1] - p1[1]);
               const eR = endPts[0], eL = endPts[endPts.length - 1];
               const cornR = [eR[0] + right.out[0] * 0.07, eR[1] + 0.07], cornL = [eL[0] + left.out[0] * 0.07, eL[1] + 0.07];
-              const line = [...segR.filter((q) => q[1] < cornR[1] - 0.3), cornR, cornL, ...segL.filter((q) => q[1] < cornL[1] - 0.3)];
-              if (line.length > 3) extrude(line);
+              const CW = LANE_HW + 0.07, BE = LHX.edge + 0.05; // (2027-01-02 길 마감) 끝을 가로막던 경계석을 가운데만 비우고 섬2 다리까지 꺾어 이음
+              const lineR = [...segR.filter((q) => q[1] < cornR[1] - 0.3), cornR, [CW, cornR[1]], [CW, BE]], lineL = [[-CW, BE], [-CW, cornL[1]], cornL, ...segL.filter((q) => q[1] < cornL[1] - 0.3)];
+              if (lineR.length > 3) extrude(lineR); if (lineL.length > 3) extrude(lineL); mainEnd = zEnd;
             } else if (rs.some((r) => r > 31) && rs.some((r) => r < R2)) { // 건물 앞 짧은 길: 링 바깥 ~ 건물 단까지
               for (const e of edges) { const l1 = sideLine(e.a, e.b, e.out, R2, 99, stop); if (l1.length > 1) { const last = l1[l1.length - 1], prev = l1[l1.length - 2], dx = last[0] - prev[0], dz = last[1] - prev[1], ll = Math.hypot(dx, dz); l1.push([last[0] + dx / ll * 0.12, last[1] + dz / ll * 0.12]); extrude(l1); } }
             } }
+          for (const IS of ISLES) { if (IS.a === 0 && mainEnd) continue; const tx = IS.uz, tz = -IS.ux; for (const sd of [-1, 1]) { const o = sd * (LANE_HW + 0.07); extrude([[IS.ux * (R2 - 0.15) + tx * o, IS.uz * (R2 - 0.15) + tz * o], [IS.ux * (LHX.edge + 0.05) + tx * o, IS.uz * (LHX.edge + 0.05) + tz * o]]); } }
           if (I.length) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); const g2 = g.toNonIndexed(); g.dispose(); g2.computeVertexNormals();
             const curbs = new T.Mesh(g2, trimMat); curbs.name = 'Theme2 path edging (finish)'; curbs.castShadow = !!trimRef.castShadow; curbs.receiveShadow = true; curbs.userData.visualOnly = true; out.add(curbs); curbs.userData.stats = { runs: built, tris: g2.attributes.position.count / 3 }; }
         }
       } catch (e) { console.warn('[theme2] path edging', e); }
+      // (2027-01-02 길 마감) 다리 잇는 길 바닥: 고리길과 같은 보도블록(같은 재질 · 같은 무늬 크기). 길 자리의 나무 · 등 · 벤치는 옆으로 비키고 작은 풀 · 꽃은 숨김
+      try {
+        let pav = null; out.traverse((o) => { const m = o.isMesh && [].concat(o.material)[0]; if (!pav && m?.name === 'Pavers' && m.map) pav = m; });
+        if (pav) {
+          const P = [], U = [], N = [];
+          for (const IS of ISLES) { const r0 = IS.a === 0 ? 35.7 : 29.95, r1 = LHX.edge + 0.02, tx = IS.uz, tz = -IS.ux, c = [[-LANE_HW, r0], [LANE_HW, r0], [LANE_HW, r1], [-LANE_HW, r1]].map(([s, r]) => [IS.ux * r + tx * s, 0.04, IS.uz * r + tz * s, s * 0.24, r * 0.24]);
+            for (const k of [0, 2, 1, 0, 3, 2]) { P.push(c[k][0], c[k][1], c[k][2]); U.push(c[k][3], c[k][4]); N.push(0, 1, 0); } }
+          const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+          const lane = new T.Mesh(g, pav); lane.name = 'Theme2 bridge lanes (finish)'; lane.receiveShadow = true; lane.userData.visualOnly = true; out.add(lane);
+        }
+        // 고리길 경계석(링)이 길 입구를 가로막아 턱처럼 보였음 → 길 자리만 잘라 냄(잘린 끝은 길 양옆 경계석 속에 묻힘)
+        out.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || o.userData.visualOnly || [].concat(o.material)[0]?.name !== 'Trim') return; const g = o.geometry, p = g.attributes.position, idx = g.index ? g.index.array : null, n = idx ? idx.length : p.count, keep = [], a = new T.Vector3(); let cut = 0;
+          for (let k = 0; k < n; k += 3) { a.set(0, 0, 0); for (let j = 0; j < 3; j++) a.add(new T.Vector3().fromBufferAttribute(p, idx ? idx[k + j] : k + j)); a.multiplyScalar(1 / 3).applyMatrix4(o.matrixWorld); const L = a.y < 0.4 && laneOf(a.x, a.z, -0.02); if (L && L.r < 30.7) cut++; else for (let j = 0; j < 3; j++) keep.push(idx ? idx[k + j] : k + j); }
+          if (cut) g.setIndex(keep); });
+        const m4 = new T.Matrix4(), v = new T.Vector3(), seen = new Set(), inst = [], plain = [];
+        const walk = (o) => { if (seen.has(o) || o.name === 'lh-isles' || o.userData?.visualOnly) return; seen.add(o); if (o.isInstancedMesh) inst.push(o); else if (o.isMesh) plain.push(o); for (const ch of o.children) walk(ch); };
+        walk(out); walk(scene);
+        const mn = (o) => [].concat(o.material)[0]?.name || '';
+        const anchors = []; // 나무 줄기 · 등 받침 · 벤치: 길 밖으로 옮길 거리(dx, dz)와 같이 움직일 반경
+        const addA = (x, z, pad, to, rad) => { const L = laneOf(x, z, pad); if (!L || L.r < 30.2) return; const want = (L.s >= 0 ? 1 : -1) * to, d = want - L.s; anchors.push({ x, z, dx: L.I.uz * d, dz: -L.I.ux * d, rad }); };
+        for (const o of inst) { const n = mn(o); if (!/^(WoodDark|LampStone)$/.test(n)) continue; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); v.setFromMatrixPosition(m4).applyMatrix4(o.matrixWorld); if (v.y > 3) continue; n === 'WoodDark' ? addA(v.x, v.z, 1.3, LANE_HW + 1.6, 2.6) : addA(v.x, v.z, 0.5, LANE_HW + 0.7, 0.45); } }
+        for (const o of plain) { if (mn(o) !== 'BenchIron') continue; const b = new T.Box3().setFromObject(o), c = b.getCenter(new T.Vector3()); addA(c.x, c.z, 0.9, LANE_HW + 1.1, 1.3); }
+        const near = (x, z) => anchors.find((a) => Math.hypot(x - a.x, z - a.z) < a.rad);
+        for (const o of inst) { let ch = false; const inv = new T.Matrix4().copy(o.matrixWorld).invert(), w = new T.Matrix4();
+          for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); v.setFromMatrixPosition(m4).applyMatrix4(o.matrixWorld); if (v.y > 10) continue; const a = near(v.x, v.z);
+            if (a) { w.multiplyMatrices(o.matrixWorld, m4); w.elements[12] += a.dx; w.elements[14] += a.dz; m4.multiplyMatrices(inv, w); o.setMatrixAt(i, m4); ch = true; }
+            else if (v.y < 2.6 && laneOf(v.x, v.z, 0.15) && laneOf(v.x, v.z, 0.15).r > 30.4) { m4.makeScale(0, 0, 0); o.setMatrixAt(i, m4); ch = true; } }
+          if (ch) { o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere?.(); } }
+        for (const o of plain) { if (!/^(BenchIron|Wood)$/.test(mn(o))) continue; const b = new T.Box3().setFromObject(o); if (b.getSize(v).x > 3 || b.max.y > 2) continue; const c = b.getCenter(new T.Vector3()), a = near(c.x, c.z); if (!a) continue; o.position.x += a.dx; o.position.z += a.dz; o.updateMatrix(); o.updateMatrixWorld(true); }
+        if (typeof renderer !== 'undefined' && renderer?.shadowMap) renderer.shadowMap.needsUpdate = true;
+      } catch (e) { console.warn('[theme2] bridge lanes', e); }
       if (sunHalo) sunHalo.visible = false;
       // Blender에서 만든 사실적인 노을 해 (주연 감광 원판 + 3겹 빛무리 + 가로 빛줄기), 늘 카메라를 향함, 아래쪽은 바다 뒤로 잠김
       new T.TextureLoader().load('assets/theme2/sun-v2.png', (st) => {
