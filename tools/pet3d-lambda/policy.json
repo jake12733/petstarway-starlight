@@ -1,0 +1,9 @@
+{"Version":"2012-10-17","Statement":[
+{"Sid":"Logs","Effect":"Allow","Action":["logs:CreateLogGroup","logs:CreateLogStream","logs:PutLogEvents"],"Resource":"arn:aws:logs:ap-northeast-2:859061920511:log-group:/aws/lambda/petstarway-pet3d*"},
+{"Sid":"ReadMemorials","Effect":"Allow","Action":["dynamodb:GetItem"],"Resource":"arn:aws:dynamodb:ap-northeast-2:859061920511:table/petstarway-main","Condition":{"ForAllValues:StringEquals":{"dynamodb:LeadingKeys":["THEME2#PRODUCTION#MEMORIALS","PET3D#PRODUCTION"]}}},
+{"Sid":"OwnRows","Effect":"Allow","Action":["dynamodb:PutItem","dynamodb:DeleteItem","dynamodb:UpdateItem","dynamodb:Query"],"Resource":"arn:aws:dynamodb:ap-northeast-2:859061920511:table/petstarway-main","Condition":{"ForAllValues:StringEquals":{"dynamodb:LeadingKeys":["PET3D#PRODUCTION"]}}},
+{"Sid":"ReadPhotos","Effect":"Allow","Action":["s3:GetObject"],"Resource":"arn:aws:s3:::petstarway-media-859061920511/theme2-production/v1/*"},
+{"Sid":"OwnFiles","Effect":"Allow","Action":["s3:GetObject","s3:PutObject","s3:DeleteObject"],"Resource":"arn:aws:s3:::petstarway-media-859061920511/pet3d-production/v1/*"},
+{"Sid":"ListTmp","Effect":"Allow","Action":["s3:ListBucket"],"Resource":"arn:aws:s3:::petstarway-media-859061920511","Condition":{"StringLike":{"s3:prefix":["pet3d-production/v1/tmp/*"]}}},
+{"Sid":"RunPodKey","Effect":"Allow","Action":["secretsmanager:GetSecretValue"],"Resource":"arn:aws:secretsmanager:ap-northeast-2:859061920511:secret:petstarway/company/dominion-object-MpjLLl"}
+]}
