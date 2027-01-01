@@ -612,7 +612,7 @@ if (uHoleOn > 0.5) {
   const CAP_SR = 0.85, CAP_X = Math.sin(70 * Math.PI / 180) * 4.5, CAP_Z = Math.cos(70 * Math.PI / 180) * 4.5; // 유리 원통 반지름 · 가운데
   const CAP_T = -CAP_Z, CAP_D1 = CAP_X + CAP_SR - 0.05, CAP_BW = 0.6;   // 0번 벽 좌표(t, 다리 시작 d, 다리 반폭)
   const capFloor = (l) => (l ? floorY(l) : BASE_Y + 0.05);
-  const cap = { y: BASE_Y + 0.05, want: 0, ride: null, I: null, g: null, ui: null, near: false };
+  const cap = { y: BASE_Y + 0.05, want: 0, ride: null, I: null, g: null, ui: null, near: false, tw: [], fp: false, bob: 0, shake: 0 };
   function capBridgeY(x, z, curY) { // 층마다 엘리베이터 ~ 발코니 다리 위 높이 (없으면 -1e9)
     const [d, t] = octProj(x, z, 0);
     if (Math.abs(t - CAP_T) > CAP_BW || d < CAP_D1 - 0.05) return -1e9;
@@ -638,10 +638,10 @@ if (uHoleOn > 0.5) {
       gold: new T.MeshStandardMaterial({ color: 0xc9a25a, metalness: 0.8, roughness: 0.32, emissive: 0x3a2a08, emissiveIntensity: 0.35 }),
       glass: new T.MeshPhysicalMaterial({ color: 0xdff4ff, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.22, depthWrite: false, side: T.DoubleSide }),
     };
-    const L = { wood: [], dark: [], trim: [], gold: [] }, R = [], up = new T.Vector3(0, 1, 0), q = new T.Quaternion(), one = new T.Vector3();
+    const L = { wood: [], dark: [], trim: [], gold: [], post: [] }, R = [], up = new T.Vector3(0, 1, 0), q = new T.Quaternion(), one = new T.Vector3();
     const box = (k, x, y, z, sx, sy, sz, ry = 0) => L[k].push(new T.Matrix4().compose(new T.Vector3(x, y, z), q.setFromAxisAngle(up, ry), one.set(sx, sy, sz)));
     const y0 = BASE_Y, y1 = floorY(LEVELS - 1) + 2.85, SR = CAP_SR, H = y1 - y0;
-    for (let k = 0; k < 8; k++) { const a = (k + 0.5) * Math.PI / 4; box('gold', CAP_X + Math.cos(a) * SR, y0 + H / 2, CAP_Z + Math.sin(a) * SR, 0.06, H, 0.06); } // 황동 기둥 8개
+    for (let k = 0; k < 8; k++) { const a = (k + 0.5) * Math.PI / 4; box('post', CAP_X + Math.cos(a) * SR, y0 + H / 2, CAP_Z + Math.sin(a) * SR, 0.045, H, 0.045); } // 황동 기둥 8개 (칸 안 1인칭일 때는 숨김: 앞이 잘 보이게)
     for (let l = 0; l < LEVELS; l++) R.push([capFloor(l) + 0.02, SR + 0.02, 0.05]);                 // 층마다 황동 테
     R.push([y0 + 0.2, SR + 0.14, 0.06], [y1 - 0.05, SR + 0.1, 0.08]);                               // 1층 받침 · 맨 위 천장 테
     const W = (d, t) => [d, -t];                                                                      // 0번 벽 좌표 → x, z
@@ -664,7 +664,7 @@ if (uHoleOn > 0.5) {
     }
     const towers = [new T.Matrix4(), ...ISLES.map((I) => isleMatrix(T, I))], tmp = new T.Matrix4();
     const inst = (geo, mat, list, name) => { const im = new T.InstancedMesh(geo, mat, list.length * towers.length); let n = 0; for (const Wm of towers) for (const m of list) im.setMatrixAt(n++, tmp.multiplyMatrices(Wm, m)); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; im.name = name; scene.add(im); return im; };
-    for (const k of Object.keys(L)) inst(new T.BoxGeometry(1, 1, 1), M[k], L[k], 'lh-elev-' + k);
+    for (const k of Object.keys(L)) { const im = inst(new T.BoxGeometry(1, 1, 1), M[k === 'post' ? 'gold' : k], L[k], 'lh-elev-' + k); if (k === 'post') cap.posts = im; }
     for (const t of [...new Set(R.map((r) => r[2]))]) { // 테: 굵기별로 한 묶음
       const g2 = new T.TorusGeometry(1, t / (SR + 0.05), 8, 48); g2.rotateX(Math.PI / 2);
       inst(g2, M.gold, R.filter((r) => r[2] === t).map(([y, r]) => new T.Matrix4().compose(new T.Vector3(CAP_X, y, CAP_Z), new T.Quaternion(), new T.Vector3(r, r, r))), 'lh-elev-ring');
@@ -678,59 +678,133 @@ if (uHoleOn > 0.5) {
     add(new T.CylinderGeometry(CR, CR, 0.12, 40), M.gold, 0.08); add(new T.CylinderGeometry(CR - 0.05, CR - 0.25, 0.18, 40), M.trim, -0.07);
     add(new T.CylinderGeometry(CR, CR, 0.1, 40), M.gold, 2.45); add(new T.SphereGeometry(0.13, 14, 8), new T.MeshBasicMaterial({ color: 0xffe2a6 }), 2.33);
     const hr = add(new T.TorusGeometry(CR - 0.08, 0.03, 8, 40, Math.PI * 1.55), M.wood, 0.95); hr.rotation.set(Math.PI / 2, 0, Math.PI * 0.225);
-    for (const a of [2.1, Math.PI, 4.18]) { const o = add(new T.CylinderGeometry(0.03, 0.03, 2.35, 8), M.gold, 1.26); o.position.x = Math.cos(a) * (CR - 0.05); o.position.z = Math.sin(a) * (CR - 0.05); }
+    cap.carPosts = []; for (const a of [2.1, Math.PI, 4.18]) { const o = add(new T.CylinderGeometry(0.03, 0.03, 2.35, 8), M.gold, 1.26); o.position.x = Math.cos(a) * (CR - 0.05); o.position.z = Math.sin(a) * (CR - 0.05); cap.carPosts.push(o); }
+    // 칸 문 (문 쪽 +x, 유리 두 짝 + 황동 테): 열림 k 0~1 → 양옆으로 돌아 열림
+    const doorG = (s) => { const d = new T.Group(); const a0 = s < 0 ? Math.PI / 2 - 0.7 : Math.PI / 2;
+      const gl = new T.Mesh(new T.CylinderGeometry(CR - 0.02, CR - 0.02, 2.26, 16, 1, true, a0, 0.7), M.glass); gl.position.y = 1.27; d.add(gl);
+      for (const y of [0.16, 2.38]) { const tr = new T.Mesh(new T.TorusGeometry(CR - 0.02, 0.018, 6, 12, 0.7), M.gold); tr.rotation.set(-Math.PI / 2, 0, a0 - Math.PI / 2); tr.position.y = y; d.add(tr); }
+      g.add(d); return d; };
+    const doors = [doorG(-1), doorG(1)];
+    // 1인칭 전용 문틀 2개: 칸 안에서는 바깥 기둥을 숨기고 이것만 남겨 앞이 트이게
+    cap.fpPosts = []; for (const a of [Math.PI / 2 - 0.7, Math.PI / 2 + 0.7]) { const o = add(new T.CylinderGeometry(0.022, 0.022, 2.3, 8), M.gold, 1.27); o.position.x = Math.sin(a) * (CR - 0.03); o.position.z = Math.cos(a) * (CR - 0.03); o.visible = false; cap.fpPosts.push(o); }
+    cap.door = (k) => { doors[0].rotation.y = -0.78 * k; doors[1].rotation.y = 0.78 * k; };
+    cap.door(1);
+    // 층 표시 (문 위 안쪽): 층 이름 + 화살표
+    const ic = document.createElement('canvas'); ic.width = 512; ic.height = 128; const itx = new T.CanvasTexture(ic); itx.colorSpace = T.SRGBColorSpace;
+    cap.ind = (l, dir) => {
+      const x = ic.getContext('2d'), w = 512, h = 128; x.fillStyle = '#1b120c'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d8b36a'; x.lineWidth = 6; x.strokeRect(5, 5, w - 10, h - 10);
+      x.fillStyle = '#ffe2a6'; x.shadowColor = 'rgba(255,190,90,.9)'; x.shadowBlur = 14;
+      if (dir) { x.beginPath(); const ax = 64, ay = h / 2; if (dir > 0) { x.moveTo(ax, ay - 26); x.lineTo(ax + 22, ay + 10); x.lineTo(ax - 22, ay + 10); } else { x.moveTo(ax, ay + 26); x.lineTo(ax + 22, ay - 10); x.lineTo(ax - 22, ay - 10); } x.fill(); }
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 60px ${SIGN_FONT}`; x.fillText(capName(l), w / 2 + 24, h / 2 + 3); x.shadowBlur = 0; itx.needsUpdate = true;
+    };
+    { const p = new T.Mesh(new T.PlaneGeometry(0.46, 0.115), new T.MeshBasicMaterial({ map: itx, toneMapped: false })); p.position.set(CR - 0.1, 2.24, 0); p.rotation.y = -Math.PI / 2; g.add(p); }
     scene.add(g); cap.g = g;
-    // 층 고르기 (엘리베이터 앞에 서면 오른쪽에 뜸)
+    // 화면: 엘리베이터 앞 = 타기 · 안 = 층 버튼 + 내리기 (중국 테마 승강기와 같은 흐름)
     const ui = document.createElement('div'); ui.id = 'lhCap'; document.body.appendChild(ui); cap.ui = ui;
+    const fd = document.createElement('div'); fd.id = 'lhCapFade'; document.body.appendChild(fd); cap.fade = fd;
     const cs = document.createElement('style');
-    cs.textContent = '#lhCap{position:fixed;right:14px;top:44%;transform:translateY(-50%);z-index:30;display:none;flex-direction:column;gap:6px;width:172px;padding:10px;border-radius:16px;background:rgba(58,36,52,.84);border:1px solid rgba(216,179,106,.7);color:#fff3e4;backdrop-filter:blur(8px);font-family:inherit}#lhCap.is-on{display:flex}#lhCap b{font-size:14px;text-align:center}#lhCap small{font-size:11px;opacity:.8;text-align:center;line-height:1.35}#lhCap .g{display:grid;grid-template-columns:1fr 1fr;gap:6px}#lhCap button{border:1px solid rgba(216,179,106,.6);background:rgba(35,22,30,.6);color:#fff3e4;border-radius:10px;padding:8px 2px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}#lhCap button.on{background:#d8b36a;color:#3a2434;cursor:default}@media (max-width:700px){#lhCap{width:150px;right:8px;top:40%;z-index:40}#lhCap button{padding:7px 2px}}';
+    cs.textContent = '#lhCap{position:fixed;right:14px;top:44%;transform:translateY(-50%);z-index:30;display:none;flex-direction:column;gap:6px;width:172px;padding:10px;border-radius:16px;background:rgba(58,36,52,.84);border:1px solid rgba(216,179,106,.7);color:#fff3e4;backdrop-filter:blur(8px);font-family:inherit}#lhCap.is-on{display:flex}#lhCap b{font-size:14px;text-align:center}#lhCap small{font-size:11px;opacity:.8;text-align:center;line-height:1.35}#lhCap .g{display:grid;grid-template-columns:1fr 1fr;gap:6px}#lhCap button{border:1px solid rgba(216,179,106,.6);background:rgba(35,22,30,.6);color:#fff3e4;border-radius:10px;padding:8px 2px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}#lhCap button.on{background:#d8b36a;color:#3a2434;cursor:default}#lhCap button.go{background:#d8b36a;color:#3a2434;padding:10px 4px;font-size:13px}#lhCap button:disabled{opacity:.55;cursor:default}#lhCap button.on:disabled{opacity:1}#lhCapFade{position:fixed;inset:0;background:#0a0604;opacity:0;pointer-events:none;z-index:2147482900;transition:opacity .35s ease}@media (max-width:700px){#lhCap{width:150px;right:8px;top:40%;z-index:40}#lhCap button{padding:7px 2px}#lhCap.in-car{top:auto;bottom:calc(86px + env(safe-area-inset-bottom));left:8px;right:8px;width:auto;transform:none}#lhCap.in-car .g{grid-template-columns:repeat(5,1fr)}}';
     document.head.appendChild(cs);
     const draw = () => {
-      const nm = (l) => (l ? trX('서가') + ' ' + String(l + 1).padStart(2, '0') : trX('1층 입구'));
-      ui.innerHTML = `<b>${trX('별빛 엘리베이터')}</b><small>${cap.ride ? nm(cap.ride.l) + ' · ' + trX('가는 중…') : trX('나만 보이는 개인 엘리베이터예요')}</small><div class="g">${Array.from({ length: LEVELS }, (_, l) => `<button type="button" data-l="${l}" class="${l === cap.want && !cap.ride ? 'on' : ''}">${nm(l)}</button>`).join('')}</div>`;
+      const r = cap.ride, inCar = r && r.phase === 'wait', moving = r && r.phase === 'move';
+      ui.classList.toggle('in-car', !!r); // 폰: 칸 안에서는 층 버튼을 아래로 (층 표시를 가리지 않게)
+      if (!r) ui.innerHTML = `<b>${trX('별빛 엘리베이터')}</b><small>${trX('나만 보이는 개인 엘리베이터예요')}</small><button type="button" class="go" data-go="1">🛗 ${trX('타기')}</button>`;
+      else ui.innerHTML = `<b>${moving ? capName(r.to) + ' · ' + trX('가는 중…') : inCar ? '🛗 ' + trX('가실 층을 눌러 주세요') : trX('별빛 엘리베이터')}</b><div class="g">${Array.from({ length: LEVELS }, (_, l) => `<button type="button" data-l="${l}" class="${l === (moving ? r.to : cap.want) ? 'on' : ''}" ${inCar && l !== cap.want ? '' : 'disabled'}>${capName(l)}</button>`).join('')}</div><button type="button" data-l="${cap.want}" ${inCar ? '' : 'disabled'}>🚪 ${trX('내리기')}</button>`;
     };
-    ui.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-l]'); if (b) capGo(Number(b.dataset.l)); });
-    cap.draw = draw; draw(); onLangRedraw(draw);
+    ui.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.go) capBoard(); else if (b.dataset.l != null) cap.pick?.(Number(b.dataset.l)); });
+    cap.draw = draw; draw(); onLangRedraw(() => { draw(); cap.ind(cap.want, 0); }); cap.ind(0, 0);
   }
+  const capName = (l) => (l ? trX('서가') + ' ' + String(l + 1).padStart(2, '0') : trX('1층 입구'));
   const capPut = (lx, lz) => (cap.I ? isleWorld(cap.I, lx, lz) : [lx, lz]);
-  function capGo(l) {
-    if (cap.ride || l === cap.want || !cap.near) return;
+  const capEase = (u) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
+  const capTween = (d, fn) => new Promise((res) => cap.tw.push({ t: 0, d: Math.max(0.001, d), fn, res }));
+  const capSleep = (d) => capTween(d, () => {});
+  const capFade = (on, d = 0.32) => { cap.fade.style.transition = `opacity ${d}s ease`; cap.fade.style.opacity = on ? '1' : '0'; return capSleep(d + 0.02); };
+  function capHud(on) { // 1인칭 동안 다른 화면 글자를 잠시 숨김 (중국 테마 승강기와 같음)
+    if (on) { cap.hid = []; for (const el of document.body.children) { if (el === cap.ui || el === cap.fade || el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.contains(renderer.domElement)) continue; if (getComputedStyle(el).visibility === 'hidden') continue; cap.hid.push([el, el.style.visibility]); el.style.visibility = 'hidden'; } }
+    else if (cap.hid) { for (const [el, v] of cap.hid) el.style.visibility = v; cap.hid = null; }
+  }
+  function capAudio() { if (globalThis.__petstarwayMuted) return null; try { if (!cap.au) { const A = window.AudioContext || window.webkitAudioContext; cap.au = A ? new A() : null; } if (cap.au?.state === 'suspended') cap.au.resume(); } catch { cap.au = null; } return cap.au; }
+  function capDing() { const a = capAudio(); if (!a) return; const t = a.currentTime; for (const [f, dt] of [[1318.5, 0], [1046.5, 0.42]]) { const o = a.createOscillator(), gn = a.createGain(); o.type = 'sine'; o.frequency.value = f; gn.gain.setValueAtTime(0, t + dt); gn.gain.linearRampToValueAtTime(0.08, t + dt + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t + dt + 1.2); o.connect(gn).connect(a.destination); o.start(t + dt); o.stop(t + dt + 1.3); } }
+  function capHum(on) { const a = capAudio(); if (!a && on) return; const t = a?.currentTime || 0;
+    if (on && !cap.hum) { const o = a.createOscillator(), f = a.createBiquadFilter(), gn = a.createGain(); o.type = 'sawtooth'; o.frequency.value = 52; f.type = 'lowpass'; f.frequency.value = 220; gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(0.035, t + 0.6); o.connect(f).connect(gn).connect(a.destination); o.start(t); cap.hum = { o, gn }; }
+    else if (!on && cap.hum) { const h = cap.hum; cap.hum = null; try { const tt = h.o.context.currentTime; h.gn.gain.cancelScheduledValues(tt); h.gn.gain.setValueAtTime(h.gn.gain.value, tt); h.gn.gain.linearRampToValueAtTime(0, tt + 0.5); h.o.stop(tt + 0.6); } catch {} } }
+  function capView(fp) { cap.fp = fp; if (cap.posts) cap.posts.visible = !fp; for (const o of cap.carPosts || []) o.visible = !fp; for (const o of cap.fpPosts || []) o.visible = fp; capHud(fp); } // 1인칭 켜고 끄기
+  function capEnd() { // 끝 · 중단: 1인칭 · 화면 · 소리 원래대로
+    cap.tw.forEach((w) => w.res()); cap.tw = []; capView(false); capHum(false); cap.bob = cap.shake = 0; cap.pick = null; cap.ride = null;
+    cap.fade.style.transition = 'opacity .35s ease'; cap.fade.style.opacity = '0'; cap.draw();
+  }
+  async function capBoard() { // 1) 걸어 들어감 → 2) 어두워졌다가 칸 안 1인칭 · 문 닫힘 → 3) 층 고르기 → 4) 흔들림 · 층 표시 · 도착 종 → 5) 문 열림 · 걸어 나옴
+    if (cap.ride || !cap.near) return;
     if (sitting) standUp();
-    cap.ride = { l, y0: cap.y, y1: capFloor(l), t0: performance.now(), ms: 1400 + Math.abs(l - cap.want) * 600, px: null, pz: null };
-    setLook(cap.I ? cap.I.rot : 0, 0); // 앞쪽 트인 곳에서 엘리베이터 옆모습을 보며 오르내림
-    cap.draw();
+    const here = isleLocal(player.x, player.z), sx = here ? here.lx : player.x, sz = here ? here.lz : player.z, y0 = cap.y;
+    const r = cap.ride = { phase: 'in', to: cap.want, px: null, pz: null, yaw0: input.yaw, p0: input.pitch };
+    const at = (x, z, y) => { [player.x, player.z] = capPut(x, z); player.y = y; r.px = player.x; r.pz = player.z; };
+    cap.draw(); cap.door(1);
+    const bx = CAP_X - 0.28, tA = 0.35 + Math.hypot(bx - sx, CAP_Z - sz) / 1.5;
+    await capTween(tA, (k) => at(sx + (bx - sx) * k, sz + (CAP_Z - sz) * k, y0 + 0.19 * k)); if (cap.ride !== r) return;
+    await capTween(0.35, (k) => at(bx + (CAP_X - bx) * k, CAP_Z, y0 + 0.19)); if (cap.ride !== r) return; // 한 걸음 앞으로: 문 쪽으로 돌아섬
+    await capFade(true); if (cap.ride !== r) return;
+    capView(true); r.yaw0 = input.yaw; r.p0 = input.pitch; cap.ind(cap.want, 0);
+    await capFade(false, 0.45); if (cap.ride !== r) return;
+    await capTween(1.0, (k) => cap.door(1 - k)); if (cap.ride !== r) return;
+    let to = cap.want;
+    for (;;) {
+      r.phase = 'wait'; cap.draw();
+      to = await new Promise((res) => { cap.pick = res; }); cap.pick = null; if (cap.ride !== r) return;
+      if (to === cap.want) break;                                                                    // 내리기
+      r.phase = 'move'; r.to = to; cap.draw(); await capSleep(0.35); if (cap.ride !== r) return;
+      const from = cap.want, dir = Math.sign(to - from), n = Math.abs(to - from), per = 0.7, total = 0.8 + n * per, ya = cap.y, yb = capFloor(to); let last = from;
+      capHum(true); cap.ind(from, dir);
+      await capTween(total, (k, lin) => {
+        cap.y = ya + (yb - ya) * k; at(CAP_X, CAP_Z, cap.y + 0.19);
+        const fl = Math.max(0, Math.min(LEVELS - 1, Math.round((cap.y - BASE_Y) / LEVEL_H))); if (fl !== last) { last = fl; cap.ind(fl, dir); }
+        const a = lin < 0.15 ? Math.sin((lin / 0.15) * Math.PI) : lin > 0.85 ? -Math.sin(((lin - 0.85) / 0.15) * Math.PI) : 0;
+        cap.bob = -a * 0.035 * dir; cap.shake = lin > 0.05 && lin < 0.95 ? 0.0025 : 0;
+      });
+      capHum(false); cap.bob = cap.shake = 0; if (cap.ride !== r) return;
+      cap.want = to; cap.y = yb; cap.ind(to, 0); capDing(); await capSleep(0.5); break;
+    }
+    if (cap.ride !== r) return;
+    r.phase = 'out'; cap.draw();
+    await capTween(1.0, (k) => cap.door(k)); await capSleep(0.15); if (cap.ride !== r) return;
+    await capFade(true); if (cap.ride !== r) return;
+    capView(false);
+    const yaw = (cap.I ? cap.I.rot : 0) - Math.PI / 2; setLook(yaw + Math.PI, 0); camInit = false;          // 걸어 나가는 등 뒤에서 보는 카메라
+    capFade(false, 0.45);
+    const ex = to ? octA(to) - OCT_D + 0.5 : CAP_X + CAP_SR + 0.9, fy = capFloor(to);
+    await capTween(0.3 + (ex - CAP_X) / 1.8, (k) => at(CAP_X + (ex - CAP_X) * k, CAP_Z, fy + 0.19 * Math.max(0, 1 - k * 3))); if (cap.ride !== r) return;
+    at(ex, CAP_Z, fy); capEnd();
   }
   function capTick(dt) {
     if (!cap.g) return;
+    { const r = cap.ride; if (r && r.px != null && Math.hypot(player.x - r.px, player.z - r.pz) > 0.5) capEnd(); } // 타는 중 다른 곳으로 순간이동하면 그만둠
+    if (cap.tw.length) for (const w of cap.tw.slice()) { w.t = Math.min(w.d, w.t + dt); w.fn(capEase(w.t / w.d), w.t / w.d); if (w.t >= w.d) { cap.tw.splice(cap.tw.indexOf(w), 1); w.res(); } }
     const here = isleLocal(player.x, player.z), lx = here ? here.lx : player.x, lz = here ? here.lz : player.z;
-    const r = cap.ride;
-    if (r && r.px != null && Math.hypot(player.x - r.px, player.z - r.pz) > 0.5) { cap.ride = null; cap.draw(); } // 타는 중 다른 곳으로 순간이동하면 내림
-    else if (r) {
-      const u = Math.min(1, (performance.now() - r.t0) / r.ms), e = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
-      cap.y = r.y0 + (r.y1 - r.y0) * e;
-      [player.x, player.z] = capPut(CAP_X, CAP_Z); player.y = cap.y + 0.19; r.px = player.x; r.pz = player.z;
-      if (u >= 1) { // 내려서 다리 끝 발코니(1층은 바닥)로 한 걸음
-        cap.ride = null; cap.want = r.l;
-        [player.x, player.z] = capPut(r.l ? octA(r.l) - OCT_D + 0.5 : CAP_X + CAP_SR + 0.9, CAP_Z); player.y = capFloor(r.l);
-        const yaw = cap.I ? cap.I.rot : 0; // 발코니를 따라 보게 (카메라가 앞쪽 트인 곳에 섬)
-        setLook(yaw, 0); visitor?.restoreState?.({ heading: yaw + Math.PI, phase: 0 }, player);
-        cap.draw();
-      }
-    }
     if (!cap.ride) {
       cap.I = here ? here.I : null;
       if (!inside && !GH?.inHall && player.y > -30 && Math.hypot(lx, lz) < radiusAt(player.y)) { // 내 엘리베이터는 내가 있는 층으로 와서 기다림
         const l = Math.max(0, Math.min(LEVELS - 1, Math.round((player.y - BASE_Y) / LEVEL_H)));
-        if (Math.abs(player.y - capFloor(l)) < 0.4 && l !== cap.want) { cap.want = l; cap.draw(); }
+        if (Math.abs(player.y - capFloor(l)) < 0.4 && l !== cap.want) { cap.want = l; cap.ind(l, 0); }
       }
       const wy = capFloor(cap.want); cap.y += Math.max(-4 * dt, Math.min(4 * dt, wy - cap.y));
     }
     const m = new T.Matrix4().makeTranslation(CAP_X, cap.y, CAP_Z);
     if (cap.I) m.premultiply(isleMatrix(T, cap.I));
     cap.g.matrix.copy(m); cap.g.matrixWorldNeedsUpdate = true;
-    const [bd, bt] = octProj(lx, lz, 0), onBridge = Math.abs(bt - CAP_T) < CAP_BW + 0.3 && bd < octA(cap.want) - OCT_D + 1.2;
-    const near = !!cap.ride || (!inside && !pick2.open && !GH?.inHall && player.y > -30 && Math.abs(cap.y - capFloor(cap.want)) < 0.05 && Math.abs(player.y - capFloor(cap.want)) < 0.4 && (Math.hypot(lx - CAP_X, lz - CAP_Z) < CAP_SR + 1.6 || (cap.want > 0 && onBridge)));
+    const [bd, bt] = octProj(lx, lz, 0), onBr = Math.abs(bt - CAP_T) < CAP_BW + 0.3 && bd < octA(cap.want) - OCT_D + 1.2;
+    const near = !!cap.ride || (!inside && !pick2.open && !GH?.inHall && player.y > -30 && Math.abs(cap.y - capFloor(cap.want)) < 0.05 && Math.abs(player.y - capFloor(cap.want)) < 0.4 && (Math.hypot(lx - CAP_X, lz - CAP_Z) < CAP_SR + 1.6 || (cap.want > 0 && onBr)));
     if (near !== cap.near) { cap.near = near; cap.ui.classList.toggle('is-on', near); }
+  }
+  function capCamera() { // 칸 안 1인칭: 문 쪽을 보고 서며, 끌면 둘러봄 (유리 너머로 등대 안이 지나감)
+    const r = cap.ride, t = performance.now() * 0.001, sh = cap.shake;
+    // 중국 테마처럼 칸 뒤쪽 한옆에 서서 문 · 층 표시를 비스듬히 봄
+    const [exw, ezw] = capPut(CAP_X - 0.42, CAP_Z + 0.2), yaw = (cap.I ? cap.I.rot : 0) + Math.atan2(-1.12, 0.25) + (input.yaw - r.yaw0), p = T.MathUtils.clamp((camera.aspect < 1 ? -0.04 : 0.08) + input.pitch - r.p0, -0.7, 0.8);
+    const ey = cap.y + 0.19 + 1.42 + cap.bob + Math.sin(t * 53) * sh;
+    camera.position.set(exw + Math.sin(t * 37) * sh, ey, ezw);
+    camera.lookAt(exw - Math.sin(yaw) * Math.cos(p) * 4, ey + Math.sin(p) * 4, ezw - Math.cos(yaw) * Math.cos(p) * 4);
+    const a = camera.aspect, fov = a < 0.8 ? 86 : a < 1.2 ? 74 : 66; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    if (playerTag) playerTag.visible = false;
   }
 
   // ---------- 걸을 수 있는 면 · 벽 충돌 ----------
@@ -3384,7 +3458,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
         const fwd = Math.max(0, frontEdge - 0.06 * sc);
         visitor.place(sp.p[0] + sp.f[0] * fwd, sp.p[1] + 0.14 * sc + visitor.dimensions.minY - 0.68 * sc, sp.p[2] + sp.f[2] * fwd);
         visitor.update(dt, 0, 0, t);
-      } else visitor.updatePose(player, input.yaw, dt, t, player.y, false);
+      } else visitor.updatePose(player, input.yaw, dt, t, player.y, cap.fp); // 칸 안 1인칭일 때는 내 캐릭터를 숨김
     }
     updateNpcs(dt, t);
     {
@@ -3422,6 +3496,7 @@ if (o.isInstancedMesh && o.material?.name === 'Wood' && o.count === 12) { const 
     if (GH && !inside && !ride) { const tp = GH.update(player.x, player.z, dt, t); void tp; } // 문을 지나면 들어가고 나옴 (jump 로 순간이동)
     GH?.camera(camera, dt);
     if (pick2.open) pickerCamera(dt);
+    if (cap.fp && !pick2.open) capCamera(); // 엘리베이터 칸 안: 1인칭 (중국 테마 승강기처럼)
     if (SHX && !ride && !pick2.open && !GH?.inHall && !inside) SHX.camera(camera); // 망원경 · 그네에 앉았을 때만 카메라를 잠시 빌림
     if (ride && ferris && ridePath) {
       const u = (((performance.now() - ride.t0) / 1000 / RIDE_TIME) % 1 + 1) % 1; // 계속 돌며 탑승 유지
