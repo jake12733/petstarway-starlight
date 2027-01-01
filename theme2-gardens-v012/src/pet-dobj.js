@@ -2,7 +2,10 @@
 // 연결 정보는 장난감 만들기와 같은 것(이 기기의 dobj.cfg)만 씀. 만든 모델은 이 브라우저 IndexedDB 에만 둠
 // shortcut: 서버(본섭 Lambda)가 대신 만드는 길은 아직 없음. 본섭 손님 모두에게 주려면 서버에 같은 요청을 붙이고 S3 에 저장해야 함
 import {dobjCfg,makeDobjToy} from './dobj-toy.js?v=20261231dobj8';
-const EV='petstarway-pet3d',jobs=new Map();
+const EV='petstarway-pet3d',jobs=new Map(),waits=new Map();
+// 2027-01-01 대표 'RunPod 비용 1~4번 적용': 3) 자리 등록 직후 미리 만드는 아이는 10분 칸(정각·10분·20분…)에 모아 보냄 → 그 칸에 온 아이들을 그래픽카드 한 번 켜서 줄줄이 만듦(켜는 값 나눠 냄). 지금 기다리는 사람(노을 언덕 입장)은 바로
+// shortcut: 칸을 기다리는 동안 창을 닫으면 그 요청은 빠짐(노을 언덕에 들어올 때 바로 만듦), 모든 손님에게 주려면 본섭 서버에 같은 칸 모으기를 붙여야 함
+const SLOT=10*60e3,slotWait=(id)=>new Promise((ok)=>{const go=()=>{clearTimeout(tm);waits.delete(id);ok();},tm=setTimeout(go,SLOT-Date.now()%SLOT+Math.random()*3e3);waits.set(id,go);});
 const open=()=>new Promise((ok,no)=>{const r=indexedDB.open('petstarway-dobj-pets',1);r.onupgradeneeded=()=>r.result.createObjectStore('pets',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
 async function db(op,arg){const d=await open();return new Promise((ok,no)=>{const st=d.transaction('pets',op==='put'?'readwrite':'readonly').objectStore('pets'),q=op==='put'?st.put(arg):st.getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
 const tell=(rec,stage='')=>window.dispatchEvent(new CustomEvent(EV,{detail:{id:rec.id,name:rec.name,state:rec.state,stage}}));
@@ -19,14 +22,18 @@ async function cutBottom(glb){
  return down/Math.max(1e-6,(hi[0]-lo[0])*(hi[2]-lo[2]));
 }
 // 등록 사진 → 도미니온 오브젝트 → GLB. 같은 아이를 두 번 동시에 만들지 않음
-export function requestPetModel(card){
+export function requestPetModel(card,{now=false}={}){
  if(!client||!card?.memorialId||!card.photoKey||!dobjCfg()||jobs.has(card.memorialId))return jobs.get(card?.memorialId)||null;
- const base={id:card.memorialId,seatId:card.id,name:card.name||'',photoRevision:card.photoRevision||'',at:Date.now()};
+ const base={id:card.memorialId,seatId:card.id,name:card.name||'',photoRevision:card.photoRevision||card.photoKey||'',at:Date.now()};
  const job=(async()=>{
   try{
+   const old=(await db('all').catch(()=>[])).find((r)=>r.id===base.id&&r.photoRevision===base.photoRevision&&(r.state==='done'&&r.glb||r.state==='failed'));   // 4) 같은 사진은 한 번만(헛돈 방지)
+   if(old){tell(old);return old;}
    await db('put',{...base,state:'making'});tell({...base,state:'making'});
+   if(!now)await slotWait(base.id);
    const item=await client.photo(card.id,{high:true});if(!item?.photo)throw Error('등록 사진을 받지 못했어요.');
-   const photo=await(await fetch(item.photo)).blob(),stage=(s)=>tell({...base,state:'making'},s);const T3={faces:100000,tune:{engine:'trellis'}};let glb=await makeDobjToy([photo],stage,T3),cut=0,filled=false;
+   const photo=await(await fetch(item.photo)).blob(),stage=(s)=>tell({...base,state:'making'},s);const T3={faces:100000,tune:{engine:'trellis'}};let glb,cut=0,filled=false;
+   try{glb=await makeDobjToy([photo],stage,T3);}catch(e){console.warn('[pet3d] retry',e);stage('한 번 더 만드는 중');glb=await makeDobjToy([photo],stage,T3);}   // 4) 실패하면 딱 한 번만 다시
    // 2026-12-31 대표 '사진이 잘려 있으면 자연스럽게 만들어서 넣어': 잘렸으면 서버가 아래쪽(몸·다리)을 원 사진에 이어 그린 뒤 다시 만듦. 원 사진 부분은 그대로. 실패하면 처음 것을 씀.
    // 3D 는 TRELLIS 로: 사진 1장용 Pixal3D 는 앞 사진만으로 깊이를 짐작해 몸이 짧고 굽었음(대표 '기형아 같음'). TRELLIS 는 몸 비율이 자연스럽고 앞이 +Z 라 yaw 0
    try{cut=await cutBottom(glb);if(cut>=0.15){stage('잘린 사진 이어 그리는 중');glb=await makeDobjToy([photo],stage,{...T3,fill:{bottom:0.8},fill_pet:'pet'});filled=true;}}catch(e){console.warn('[pet3d] fill',e);}
@@ -47,10 +54,10 @@ export async function myPetModel(name=''){
  const pick=(rs)=>rs.find((r)=>nm&&r.name===nm)||rs.sort((a,b)=>(b.doneAt||b.at)-(a.doneAt||a.at))[0];
  const done=pick(all.filter((r)=>r.state==='done'&&r.glb)),making=pick(all.filter((r)=>r.state==='making'&&jobs.has(r.id)));
  if(done&&!(making&&nm&&making.name===nm&&done.name!==nm))return{state:'done',id:done.id,name:done.name,url:URL.createObjectURL(done.glb),yaw:done.yaw??Math.PI/2};
- if(making)return{state:'making',id:making.id,name:making.name};
- const failedNow=new Set((await db('all').catch(()=>[])).filter((r)=>r.state==='failed'&&Date.now()-r.at<10*60e3).map((r)=>r.id));   // 막 실패한 아이는 10분 동안 다시 맡기지 않음(헛돈 방지)
- const mine=client?[...client.records.values()].filter((c)=>c.owner&&c.photoKey&&!failedNow.has(c.memorialId)):[],card=mine.find((c)=>nm&&c.name===nm)||mine[0];
- if(card&&requestPetModel(card))return{state:'making',id:card.memorialId,name:card.name};
+ if(making){waits.get(making.id)?.();return{state:'making',id:making.id,name:making.name};}   // 노을 언덕에서 기다리는 중이면 칸을 기다리지 않고 바로
+ const failedNow=new Set((await db('all').catch(()=>[])).filter((r)=>r.state==='failed').map((r)=>r.id+'|'+r.photoRevision));   // 두 번 실패한 사진은 다시 맡기지 않음(사진을 바꾸면 다시)
+ const mine=client?[...client.records.values()].filter((c)=>c.owner&&c.photoKey&&!failedNow.has(c.memorialId+'|'+(c.photoRevision||c.photoKey||''))):[],card=mine.find((c)=>nm&&c.name===nm)||mine[0];
+ if(card&&requestPetModel(card,{now:true}))return{state:'making',id:card.memorialId,name:card.name};
  return null;
 }
 export const PET3D_EVENT=EV;
