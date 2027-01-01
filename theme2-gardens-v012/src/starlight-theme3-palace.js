@@ -1614,7 +1614,7 @@ export function createPalaceCourtyard({ T, renderer, canvas: cv, notify = () => 
     let lastLv = -1;
     hallLightTick = () => {
       // 층별 안내판: 6m 안으로 오면 보는 쪽으로 천천히 돌아섬 (±70°)
-      if (guideSign && camera) { const gp = guideSign.getWorldPosition(new T.Vector3()), dx = camera.position.x - gp.x, dz = camera.position.z - gp.z, d = Math.hypot(dx, dz); const want = d < 6 && Math.abs(camera.position.y - gp.y - 1.2) < 3 ? Math.max(-1.2, Math.min(1.2, Math.atan2(dx, dz))) : 0.35; guideSign.rotation.y += (want - guideSign.rotation.y) * 0.08; }
+      // (2027-01-02 대표 지시) 별빛전 안내 표지판이 가까이 가면 내 쪽으로 돌아가던 것 → 움직이지 않게 고정(0.35 그대로)
       const ly = (zC - player.z) / K, inside = Math.abs(player.x) / K < xs[5] + 3 && Math.abs(ly) < ys[3] + 3; const lv = ovLv != null ? ovLv : !inside ? 0 : player.y > F3 - 0.6 ? 2 : player.y > F2 - 0.6 ? 1 : 0; if (lv === lastLv) return; lastLv = lv;
       lights.forEach((L, i) => { const p = LP[lv][i]; L.position.set(p[0], p[1], Z(p[2])); L.intensity = p[3] * (mob && i === 0 ? 1.6 : 1); }); };
     hallLightTick();
