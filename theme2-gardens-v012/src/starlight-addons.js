@@ -10,14 +10,14 @@
  * 8. SNS 공유 카드 저장 (실제 3D 정원 캡처 + 9:16/1:1 템플릿 PNG 다운로드)
  */
 
-import { josaOnly } from './ko-josa.js?v=20261212k3';
+import { josa, josaOnly } from './ko-josa.js?v=20261212k3';
 import { mountStarlightSocial } from './starlight-social.js?v=20261222lo1';
 import { createSkyPurposeBillboard } from './starlight-billboard.js?v=20261226lw1';
 import { mountStarlightThemeCustomizer } from './starlight-themes.js?v=20261222usd1';
 import { createPlazaWoodenBoards } from './starlight-plaza-boards.js?v=20261222lo1';
 // 화면에 넣는 저장값·이름은 HTML로 해석되지 않게 바꿔 넣는다 (CodeQL js/xss).
 const escH = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20261231pd2';
+import { createSunsetHillTheme } from './starlight-sunset-hill.js?v=20270101ss1';
 import { shText } from './starlight-sunset-i18n.js?v=20261215bh1506';
 import { SUPPORTED_LANGUAGES, getLang, setLang, t, applyCoreDomTranslations, applyKoMapToTree } from './starlight-i18n.js?v=20261215bh1506';
 import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
@@ -208,7 +208,9 @@ function downloadAnniversaryIcs(anniv) {
   const stamp = `${now.getUTCFullYear()}${pad2(now.getUTCMonth() + 1)}${pad2(now.getUTCDate())}T${pad2(now.getUTCHours())}${pad2(now.getUTCMinutes())}${pad2(now.getUTCSeconds())}Z`;
   const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
   const summary = esc(`[PetStarWay] ${anniv.petName} · ${anniv.label}`);
-  const desc = esc(`별빛 숲에서 ${anniv.petName}의 ${anniv.label}을 기억하는 날입니다.`);
+  // (2027-01-01) 기억하는 날 노을 언덕으로 다시 오게: 캘린더 알림에 노을 언덕 바로가기
+  const hill = typeof location !== 'undefined' ? `${location.origin}${location.pathname}?sunsetPet=${encodeURIComponent(anniv.petName)}` : '';
+  const desc = esc(`별빛 숲에서 ${anniv.petName}의 ${anniv.label}을 기억하는 날입니다.\n오늘 ${josa(anniv.petName, '이/가')} 노을 언덕에서 기다려요.${hill ? `\n${hill}` : ''}`);
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -1495,10 +1497,12 @@ export function mountStarlightAddons({
       const first = matches[0];
       const info = computeDDay(first.month, first.day, first.year, first.label);
       const suffix = info.milestone ? ` · ${info.milestone}` : '';
+      todayBanner.dataset.sunsetPet = first.petName; // 누르면 노을 언덕으로 (2027-01-01)
       todayBanner.textContent = getLang() === 'ko'
-        ? `✨ 오늘 기억하는 날 · ${first.petName} (${first.label}${suffix})${matches.length > 1 ? ` 외 ${matches.length - 1}건` : ''}`
+        ? `🌅 오늘 ${josa(first.petName, '이/가')} 노을 언덕에서 기다려요 · ${first.label}${suffix}${matches.length > 1 ? ` 외 ${matches.length - 1}건` : ''}`
         : `✨ ${t('bannerToday')} · ${first.petName}${matches.length > 1 ? ` +${matches.length - 1}` : ''}`;
     } else if (list.length > 0) {
+      delete todayBanner.dataset.sunsetPet;
       const sorted = [...list]
         .map((a) => ({ ...a, d: computeDDay(a.month, a.day, a.year, a.label) }))
         .sort((a, b) => a.d.days - b.d.days);
@@ -1878,7 +1882,7 @@ export function mountStarlightAddons({
   const sunsetHillGet = () => (sunsetHillReal ||= makeSunsetHill());
   import('./pet-dobj.js?v=20261231pd2').then((m) => m.installPetModelHook()).catch((e) => console.warn('[pet3d] hook', e)); // (12-31) 자리 등록 즉시 도미니온 오브젝트로 아이 3D 모습 만들기
   const sunsetHill = {
-    openSetup: () => sunsetHillGet().openSetup(),
+    openSetup: (o) => sunsetHillGet().openSetup(o),
     enterSunsetHill: (...a) => sunsetHillGet().enterSunsetHill(...a),
     exitSunsetHill: (...a) => sunsetHillReal?.exitSunsetHill(...a),
     update: (dt, now) => { if (sunsetHillReal) sunsetHillReal.update(dt, now); },
@@ -3395,6 +3399,10 @@ syncNote.hidden = !dbFamilyMode;
     }).catch(() => {});
   });
   todayBanner.addEventListener('click', () => {
+    if (todayBanner.dataset.sunsetPet && window.__slSunsetHill) {
+      window.__slSunsetHill.open({ name: todayBanner.dataset.sunsetPet, note: `오늘은 ${todayBanner.dataset.sunsetPet}의 기억하는 날이에요. 천천히 만나고 가세요.` });
+      return;
+    }
     for (const d of document.querySelectorAll('dialog[open]')) {
       if (d !== familyDialog) d.close();
     }
@@ -4002,14 +4010,14 @@ syncNote.hidden = !dbFamilyMode;
   });
 
   // 별빛 기능 독의 '🌅 노을 언덕' 버튼은 없앰 → 테마 엘리베이터 3F에서만 들어감 (2026-12-08 태현님 요청)
-  const openSunsetHillAnywhere = () => {
+  const openSunsetHillAnywhere = (o) => {
     // 노을 언덕은 테마1(별빛 벚꽃 정원)에 있음 → 테마2에 있으면 먼저 테마1로 이동한 뒤 열기 (2026-12-06)
     if (document.body.classList.contains('lh-theme2-on') && typeof window.__lhRideElevator === 'function') {
       window.__lhRideElevator(false);
-      setTimeout(() => sunsetHill.openSetup(), 1500);
+      setTimeout(() => sunsetHill.openSetup(o), 1500);
       return;
     }
-    sunsetHill.openSetup();
+    sunsetHill.openSetup(o);
   };
   // 테마 엘리베이터 3F(노을 언덕)에서 쓰는 연결고리 (2026-12-08)
   window.__slSunsetHill = {
@@ -4017,6 +4025,15 @@ syncNote.hidden = !dbFamilyMode;
     isActive: () => sunsetHill.isActive(),
     exit: (msg) => sunsetHill.exitSunsetHill(msg),
   };
+  // 가족 초대 · 캘린더 알림 링크 (?sunsetPet=<이름>) 로 들어오면 그 아이 이름으로 노을 언덕 입장 창을 엶 (2027-01-01)
+  {
+    const q = new URLSearchParams(location.search), nm = (q.get('sunsetPet') || '').trim().slice(0, 16);
+    if (nm) {
+      q.delete('sunsetPet');
+      history.replaceState(null, '', location.pathname + (q.toString() ? `?${q}` : '') + location.hash);
+      setTimeout(() => openSunsetHillAnywhere({ name: nm, note: `가족이 ${josa(nm, '을/를')} 만나러 노을 언덕에 초대했어요. 함께한 사진을 올리고 들어가 보세요.` }), 2500);
+    }
+  }
 
   // 전역 모달 바깥 화면(Backdrop) 클릭 시 자동 닫기 (닫기 버튼 없이도 바깥 클릭으로 닫힘)
   let backdropDownDialog = null;

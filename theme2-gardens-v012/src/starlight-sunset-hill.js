@@ -12,6 +12,8 @@ import { MODALS_KO_MAP } from './starlight-modals-i18n.js?v=20261215p3';
 import { shText } from './starlight-sunset-i18n.js?v=20261215bh1506';
 import { GLTFLoader } from './gltf-loader.js?v=20261211pf2';
 import { analyzePetPhoto, resolvePetPlan, buildCustomPet, describePlan, CUSTOM_PET_SPECIES, buildPhotoPet } from './starlight-custom-pet.js?v=20261231pf1';
+import { CALL_NAMES, FAV_KINDS, loadStory, saveStory, swapWho, callOut, memoryLines, composeLetter, photoDate, dayCaptions, letterPng, recordCanvas, storyClip, shareOrSave, createSunsetFx } from './sunset-story.js?v=20270101ss1';
+import { josa } from './ko-josa.js?v=20261212k3';
 
 const HILL_CENTER = Object.freeze({ x: 0, y: 0, z: -240 });
 const PLANET_POS = Object.freeze({ x: 0, y: 22, z: -316 });
@@ -1292,6 +1294,7 @@ export function createSunsetHillTheme({
   );
   photoZoneSignGrp.add(photoZoneSignMesh);
   avenueGroup.add(photoZoneSignGrp);
+  photoZoneSignGrp.visible = false; // (2027-01-01 '덜어내기') 문을 지난 뒤에는 안내판 없이 음악과 아이만
 
   // 마지막 무지개다리 앞(피크닉 매트 구간) 시스템 상태창 안내판
   function particleGwaWa(word) {
@@ -1360,6 +1363,7 @@ export function createSunsetHillTheme({
   );
   farewellZoneSignGrp.add(farewellZoneSignMesh);
   avenueGroup.add(farewellZoneSignGrp);
+  farewellZoneSignGrp.visible = false; // (2027-01-01 '덜어내기') 무지개다리 앞 안내판도 숨김 (안내는 잠깐 뜨는 한 줄로)
 
   root.add(avenueGroup);
 
@@ -1488,99 +1492,7 @@ export function createSunsetHillTheme({
     };
   } catch (e) { console.warn('[sunset] planet rainbow ring', e); }
 
-  // ===== 노을 언덕 하늘 전광판 (테마1 전광판 18.6×9.3의 2배 = 37.2×18.6) — "죽은 반려동물 만나는 공간" 소개 영상 (태현님 승인, 2026-12-07) — 타이틀·자막은 9개 언어로 번역되어 영상 위에 그려짐 =====
-  // 행성·무지개 링 바로 위 하늘에 세우고 언덕(입구) 쪽을 바라보게 함. 영상은 노을 언덕에 처음 들어올 때 불러와 반복 재생 (소리 없음)
-  let sunsetBillboardUpdate = null;
-  try {
-    const BB_W = 37.2, BB_H = 18.6;
-    const bbGroup = new T.Group();
-    bbGroup.position.set(PLANET_POS.x, PLANET_POS.y + 28, PLANET_POS.z - 16); // 행성 꼭대기(구름) 위로 여유를 두고 띄움
-    bbGroup.lookAt(HILL_CENTER.x, 10, HILL_CENTER.z - 5);
-    root.add(bbGroup);
-    // 테두리: 짙은 자두색 베젤 + 분홍·금빛 테두리 빛
-    const fc = document.createElement('canvas'); fc.width = 1024; fc.height = 544; const fx = fc.getContext('2d');
-    fx.clearRect(0, 0, 1024, 544);
-    fx.fillStyle = 'rgba(38,16,44,0.96)'; fx.beginPath(); fx.roundRect(8, 8, 1008, 528, 34); fx.fill();
-    const fg = fx.createLinearGradient(0, 0, 1024, 544); fg.addColorStop(0, '#ffc9a0'); fg.addColorStop(0.5, '#ff9fd0'); fg.addColorStop(1, '#c9a8ff');
-    fx.strokeStyle = fg; fx.lineWidth = 7; fx.beginPath(); fx.roundRect(12, 12, 1000, 520, 31); fx.stroke();
-    const frameTex = new T.CanvasTexture(fc); frameTex.colorSpace = T.SRGBColorSpace;
-    const frameMat = new T.MeshBasicMaterial({ map: frameTex, transparent: true, fog: false, toneMapped: false, side: T.DoubleSide });
-    const frame = new T.Mesh(new T.PlaneGeometry(BB_W * 1.045, BB_H * 1.085), frameMat);
-    frame.position.z = -0.06; bbGroup.add(frame);
-    // 뒤로 번지는 은은한 빛
-    const gc2 = document.createElement('canvas'); gc2.width = 256; gc2.height = 128; const gx2 = gc2.getContext('2d');
-    const gg2 = gx2.createRadialGradient(128, 64, 20, 128, 64, 126); gg2.addColorStop(0, 'rgba(255,190,200,0.5)'); gg2.addColorStop(0.6, 'rgba(255,170,140,0.18)'); gg2.addColorStop(1, 'rgba(200,160,255,0)');
-    gx2.fillStyle = gg2; gx2.fillRect(0, 0, 256, 128);
-    const glowTex2 = new T.CanvasTexture(gc2); glowTex2.colorSpace = T.SRGBColorSpace;
-    const bbGlow = new T.Mesh(new T.PlaneGeometry(BB_W * 1.35, BB_H * 1.5), new T.MeshBasicMaterial({ map: glowTex2, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.6 }));
-    bbGlow.position.z = -0.3; bbGroup.add(bbGlow);
-    // 화면: 글자 없는 영상(sunset-billboard-v2-notext.mp4) 위에 타이틀·자막을 현재 언어로 그려 넣음 (번역 버튼을 누르면 바로 바뀜)
-    const BB_TEXT = {"label":{"ko":"PetStarWay  ·  노을 언덕","en":"PetStarWay  ·  Sunset Hill","ja":"PetStarWay  ·  夕焼けの丘","zh-CN":"PetStarWay  ·  落日山丘","zh-TW":"PetStarWay  ·  落日山丘","es":"PetStarWay  ·  Colina del Atardecer","fr":"PetStarWay  ·  Colline du Crépuscule","de":"PetStarWay  ·  Sonnenuntergangshügel","vi":"PetStarWay  ·  Đồi Hoàng Hôn"},"title":{"ko":"죽은 반려동물 만나는 공간","en":"A Place to Meet Your Departed Pet","ja":"亡くなったペットに会える場所","zh-CN":"与离世的宠物相见的地方","zh-TW":"與離世的寵物相見的地方","es":"Un lugar para reencontrarte con tu mascota fallecida","fr":"Un lieu pour retrouver votre animal disparu","de":"Ein Ort, um dein verstorbenes Haustier wiederzusehen","vi":"Nơi gặp lại thú cưng đã mất"},"titleSub":{"ko":"무지개다리 너머, 그리운 아이를 다시 만나는 곳","en":"Beyond the Rainbow Bridge, where you meet your beloved pet again","ja":"虹の橋の向こうで、恋しいあの子にもう一度会える場所","zh-CN":"在彩虹桥的彼端，与思念的它再次相逢","zh-TW":"在彩虹橋的彼端，與思念的牠再次相逢","es":"Más allá del Puente Arcoíris, donde vuelves a ver a quien extrañas","fr":"Au-delà du Pont Arc-en-ciel, là où l’on retrouve celui qui nous manque","de":"Jenseits der Regenbogenbrücke, wo du deinen Liebling wiedersiehst","vi":"Bên kia Cầu Vồng, nơi gặp lại bé yêu bạn hằng nhớ"},"s1":{"ko":"무지개다리를 건넌 아이가 기다리는 노을 언덕","en":"Sunset Hill, where your pet who crossed the Rainbow Bridge waits","ja":"虹の橋を渡ったあの子が待つ夕焼けの丘","zh-CN":"跨过彩虹桥的它正在等你的落日山丘","zh-TW":"跨過彩虹橋的牠正在等你的落日山丘","es":"La Colina del Atardecer, donde te espera quien cruzó el Puente Arcoíris","fr":"La Colline du Crépuscule, où vous attend celui qui a franchi le Pont Arc-en-ciel","de":"Der Sonnenuntergangshügel, wo dein Liebling hinter der Regenbogenbrücke wartet","vi":"Đồi Hoàng Hôn, nơi bé đã qua Cầu Vồng đang chờ bạn"},"s2":{"ko":"보고 싶던 그 모습 그대로, 다시 달려와요","en":"Just as you remember, running back to you","ja":"会いたかったあの姿のまま、また駆け寄ってきます","zh-CN":"还是你思念的模样，再次向你奔来","zh-TW":"還是你思念的模樣，再次向你奔來","es":"Tal como lo recuerdas, vuelve corriendo hacia ti","fr":"Tel que dans vos souvenirs, il revient vers vous en courant","de":"Genau so, wie du ihn vermisst, kommt er wieder angerannt","vi":"Vẫn dáng hình bạn nhớ mong, bé lại chạy về bên bạn"},"s3":{"ko":"못다 한 인사, 이제는 꼭 안아주세요","en":"Say the goodbye you never could, and hold them close","ja":"伝えきれなかった想いを、今度こそ抱きしめて","zh-CN":"没说完的告别，这次请紧紧拥抱它","zh-TW":"沒說完的告別，這次請緊緊擁抱牠","es":"Di el adiós que quedó pendiente y abrázalo fuerte","fr":"Dites l’au revoir resté en suspens, et serrez-le fort","de":"Sag, was ungesagt blieb, und nimm ihn fest in den Arm","vi":"Lời chào còn dang dở, giờ hãy ôm bé thật chặt"},"s4":{"ko":"함께 걷던 산책길을 한 번 더","en":"One more walk down the path you shared","ja":"一緒に歩いた散歩道を、もう一度","zh-CN":"再一起走一次熟悉的散步小路","zh-TW":"再一起走一次熟悉的散步小路","es":"Un paseo más por el camino que compartían","fr":"Une promenade de plus sur votre chemin d’autrefois","de":"Noch einmal den gemeinsamen Spazierweg entlang","vi":"Thêm một lần dạo bước trên con đường quen"},"s5":{"ko":"강아지도, 고양이도, 모든 아이들이 기다려요","en":"Dogs, cats, every beloved pet is waiting","ja":"犬も猫も、すべての子が待っています","zh-CN":"狗狗、猫咪，所有的宝贝都在等你","zh-TW":"狗狗、貓咪，所有的寶貝都在等你","es":"Perros, gatos… todos te están esperando","fr":"Chiens, chats… tous vous attendent","de":"Hunde, Katzen – alle Lieblinge warten auf dich","vi":"Cún, mèo, tất cả các bé đều đang chờ"},"s6":{"ko":"PetStarWay 노을 언덕에서 다시 만나요","en":"See you again on PetStarWay Sunset Hill","ja":"PetStarWay 夕焼けの丘で、また会いましょう","zh-CN":"在 PetStarWay 落日山丘再相见","zh-TW":"在 PetStarWay 落日山丘再相見","es":"Nos vemos de nuevo en la Colina del Atardecer de PetStarWay","fr":"À bientôt sur la Colline du Crépuscule de PetStarWay","de":"Auf Wiedersehen am PetStarWay-Sonnenuntergangshügel","vi":"Hẹn gặp lại tại Đồi Hoàng Hôn PetStarWay"}};
-    const bbTr = (k) => { const m = BB_TEXT[k]; return ((m && (m[getLang()] || m.en || m.ko)) || '').normalize('NFC'); };
-    const BB_SUBS = [ // [시작초, 끝초, 키] — 영상 타임라인과 같은 순서·타이밍
-      [6.0, 10.5, 's1'], [10.8, 15.5, 's2'], [15.8, 20.5, 's3'], [20.8, 25.5, 's4'], [25.8, 30.5, 's5'], [30.6, 37.5, 's6'],
-    ];
-    const BB_LEN = 38.0, CW = 1280, CH = 640;
-    const bbCanvas = document.createElement('canvas'); bbCanvas.width = CW; bbCanvas.height = CH; const bx = bbCanvas.getContext('2d');
-    const bbTex = new T.CanvasTexture(bbCanvas); bbTex.colorSpace = T.SRGBColorSpace; bbTex.minFilter = T.LinearFilter; bbTex.magFilter = T.LinearFilter; bbTex.generateMipmaps = false;
-    const screenMat = new T.MeshBasicMaterial({ map: bbTex, fog: false, toneMapped: false });
-    const screen = new T.Mesh(new T.PlaneGeometry(BB_W, BB_H), screenMat);
-    screen.position.z = 0.02; bbGroup.add(screen);
-    const ease = (v) => (v < 0 ? 0 : v > 1 ? 1 : v * v * (3 - 2 * v));
-    const fitFont = (text, weight, size, minSize, maxW) => { let s = size; do { bx.font = `${weight} ${s}px ${I18N_FONT_STACK}`; if (bx.measureText(text).width <= maxW) break; s -= 2; } while (s > minSize); return s; };
-    const drawOverlay = (t) => {
-      bx.textAlign = 'center'; bx.textBaseline = 'middle';
-      if (t < 6.2) { // 타이틀 카드
-        const a = ease(t / 1.0) * (1 - ease((t - 5.2) / 1.0));
-        bx.save(); bx.globalAlpha = a;
-        fitFont(bbTr('label'), 500, 26, 16, 1100); bx.fillStyle = '#ffd9a8'; bx.fillText(bbTr('label'), CW / 2, CH / 2 - 118);
-        const sc = 0.94 + 0.06 * ease(t / 2.2); bx.translate(CW / 2, CH / 2 - 20); bx.scale(sc, sc);
-        fitFont(bbTr('title'), 800, 74, 34, 1180); bx.shadowColor = 'rgba(255,170,120,0.85)'; bx.shadowBlur = 28; bx.fillStyle = '#ffffff'; bx.fillText(bbTr('title'), 0, 0);
-        bx.shadowBlur = 0; bx.scale(1 / sc, 1 / sc);
-        fitFont(bbTr('titleSub'), 400, 30, 18, 1160); bx.fillStyle = '#ffe9f2'; bx.fillText(bbTr('titleSub'), 0, 86);
-        bx.restore();
-      }
-      for (const [s0, s1, k] of BB_SUBS) { // 자막
-        if (t < s0 || t > s1) continue;
-        const a = ease((t - s0) / 0.6) * (1 - ease((t - (s1 - 0.6)) / 0.6)); if (a <= 0) continue;
-        const text = bbTr(k);
-        bx.save(); bx.globalAlpha = a;
-        fitFont(text, 600, 38, 20, 1120); const tw = bx.measureText(text).width;
-        const bw = tw + 72, bh = 66, bxx = (CW - bw) / 2, byy = CH - 108;
-        bx.fillStyle = 'rgba(28,14,36,0.55)'; bx.beginPath(); bx.roundRect(bxx, byy, bw, bh, 33); bx.fill();
-        bx.fillStyle = '#fff'; bx.shadowColor = 'rgba(0,0,0,0.45)'; bx.shadowBlur = 6; bx.fillText(text, CW / 2, byy + bh / 2 + 1);
-        bx.restore();
-      }
-      if (t > BB_LEN - 5.2) { // 끝 타이틀
-        const a = ease((t - (BB_LEN - 5.2)) / 1.0);
-        bx.save(); bx.globalAlpha = a; fitFont(bbTr('title'), 800, 52, 28, 1180); bx.shadowColor = 'rgba(255,170,120,0.8)'; bx.shadowBlur = 22; bx.fillStyle = '#fff'; bx.fillText(bbTr('title'), CW / 2, 120); bx.restore();
-      }
-    };
-    let bbVideo = null, bbVideoReady = false, lastDraw = -1;
-    const startVideo = () => {
-      if (bbVideo) { if (bbVideo.paused) bbVideo.play().catch(() => {}); return; }
-      bbVideo = document.createElement('video');
-      bbVideo.src = 'assets/sunset/sunset-billboard-v2-notext.mp4?v=20261207bb2';
-      bbVideo.muted = true; bbVideo.loop = true; bbVideo.playsInline = true; bbVideo.preload = 'auto'; bbVideo.crossOrigin = 'anonymous';
-      bbVideo.setAttribute('muted', ''); bbVideo.setAttribute('playsinline', '');
-      bbVideo.addEventListener('loadeddata', () => { bbVideoReady = true; }, { once: true });
-      bbVideo.play().catch(() => { window.addEventListener('pointerdown', () => bbVideo.play().catch(() => {}), { once: true }); }); // 자동재생이 막히면 첫 터치·클릭 때 재생
-    };
-    const drawScreen = (t) => {
-      if (bbVideoReady && bbVideo.readyState >= 2) { bx.drawImage(bbVideo, 0, 0, CW, CH); drawOverlay(bbVideo.currentTime % BB_LEN); }
-      else { bx.fillStyle = '#5a2a4a'; bx.fillRect(0, 0, CW, CH); drawOverlay(1.5); } // 영상 준비 전: 노을빛 바탕 + 타이틀
-      bbTex.needsUpdate = true;
-    };
-    window.addEventListener('petstarway-lang-change', () => { lastDraw = -1; }); // 언어가 바뀌면 다음 프레임에 바로 다시 그림
-    let lastBbTick = 0;
-    sunsetBillboardUpdate = (t) => {
-      if (t - lastBbTick > 1.0) { lastBbTick = t; startVideo(); } // 노을 언덕에 있는 동안만 불러오고 재생 유지
-      if (lastDraw < 0 || t - lastDraw >= 1 / 30) { lastDraw = t; drawScreen(t); } // 화면은 초당 30번까지만 갱신
-      bbGlow.material.opacity = 0.5 + 0.12 * Math.sin(t * 1.1);
-    };
-    // 노을 언덕을 떠나면(업데이트가 멈추면) 영상도 일시정지
-    setInterval(() => { if (bbVideo && !bbVideo.paused && performance.now() * 0.001 - lastBbTick > 2.5) bbVideo.pause(); }, 1500);
-  } catch (e) { console.warn('[sunset] sky billboard', e); }
+  // (2027-01-01 대표 '덜어내기') 하늘 홍보 전광판(영상 · 문구) 없앰: 문을 지나면 음악과 아이만 남게
 
   // 무지개다리 28개 세그먼트 (행성 -> 언덕으로 순차 출현)
   const bridgeGroup = new T.Group();
@@ -1671,7 +1583,7 @@ export function createSunsetHillTheme({
     x.fillStyle = g; x.fillRect(0, 0, 128, 128); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; return tx; })();
   let customPhotoUrls = [];
 
-  function rebuildGalleryFrames(urls) {
+  function rebuildGalleryFrames(urls, captions = []) {
     while (galleryGroup.children.length) galleryGroup.remove(galleryGroup.children[0]);
     galleryFrames = [];
     const list = urls.length ? urls : DEFAULT_MEMORY_PHOTOS;
@@ -1709,6 +1621,16 @@ export function createSunsetHillTheme({
       fakeGf.photoPlane = photoPlane;
       dressMemoryFrame(fakeGf);
 
+      if (captions[i]) { // (2027-01-01) '함께한 날들': 사진마다 날짜와 한 줄
+        const cc = document.createElement('canvas'); cc.width = 512; cc.height = 80; const cx = cc.getContext('2d');
+        cx.fillStyle = 'rgba(40,22,44,0.72)'; cx.beginPath(); cx.roundRect(4, 6, 504, 68, 34); cx.fill();
+        cx.fillStyle = '#ffe9cf'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+        let fsz = 30; do { cx.font = `bold ${fsz}px "Gowun Batang", serif`; fsz -= 2; } while (fsz > 16 && cx.measureText(captions[i]).width > 470);
+        cx.fillText(captions[i], 256, 41);
+        const ct = new T.CanvasTexture(cc); ct.colorSpace = T.SRGBColorSpace;
+        const cap = new T.Mesh(new T.PlaneGeometry(1.6, 0.25), new T.MeshBasicMaterial({ map: ct, transparent: true, depthWrite: false }));
+        cap.position.set(0, -0.86, 0.06); inner.add(cap);
+      }
       texLoader.load(list[i], (tex) => {
         tex.colorSpace = T.SRGBColorSpace;
         photoMat.map = tex;
@@ -1807,6 +1729,53 @@ export function createSunsetHillTheme({
   const introLook = new T.Vector3(), introFwd = new T.Vector3(), introCamPos = new T.Vector3();
   let lastPhotoSpawnZ = HILL_CENTER.z + 3.2;
   let farewellZoneNotified = false;
+  // (2027-01-01 대표 '감동 연출') 우리 아이 이야기: 호칭 · 별명 · 좋아하던 것 · 못 한 말 (이 기기에만 저장)
+  let story = {}, pendingStory = null;
+  const who = () => story.callName || '주인님';
+  const W = (s) => swapWho(s, who());
+  let lastT = 0, reunited = false, favSeen = false, memLines = [], memIdx = 0, nextMemAt = 0;
+  let clipA = null, clipB = null, clipAStarted = false, petStarState = 0, letter = null, letterReady = null;
+  const fx = createSunsetFx(T, root, { center: HILL_CENTER, sunPos: { x: sunSprite.position.x, z: sunSprite.position.z }, mobile: matchMedia('(pointer: coarse)').matches });
+  // 해 진 뒤 하늘 (배웅 장면): 노을 하늘이 보랏빛으로 저물고 해가 언덕 너머로 지며 별이 또렷해짐
+  const skyBase = new T.Color(0xffffff), skyDusk = new T.Color(0x6f5f9e), bgBase = new T.Color('#c86878'), bgDusk = new T.Color('#2e2347'), fogBase = new T.Color('#d88078');
+  const sunBaseY = sunSprite.position.y;
+  function duskApply(k) {
+    fx.dusk(k);
+    skyDome.material.color.copy(skyBase).lerp(skyDusk, k);
+    if (active && scene.background?.isColor) scene.background.copy(bgBase).lerp(bgDusk, k);
+    if (active && scene.fog?.color) scene.fog.color.copy(fogBase).lerp(bgDusk, k * 0.8);
+    sunsetHemi.intensity = 1.35 - 0.55 * k; sunsetSunLight.intensity = 1.25 * (1 - 0.7 * k);
+    sunSprite.position.y = sunBaseY - k * 14;
+  }
+  // 제일 좋아하던 것: 입장하면 바로 보이는 길 위에 놓임
+  const favThing = new T.Group(); favThing.visible = false; favThing.position.set(HILL_CENTER.x - 1.1, 0, HILL_CENTER.z + 6.2); root.add(favThing);
+  function buildFavThing(kind, label) {
+    while (favThing.children.length) favThing.remove(favThing.children[0]);
+    const M = (c, r = 0.55) => new T.MeshStandardMaterial({ color: c, roughness: r });
+    const add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); favThing.add(m); return m; };
+    if (kind === 'ball') { add(new T.SphereGeometry(0.13, 24, 16), M(0xd7e84a, 0.85), 0, 0.13, 0); add(new T.TorusGeometry(0.129, 0.009, 6, 40), M(0xffffff), 0, 0.13, 0).rotation.set(0.6, 0.3, 0); }
+    else if (kind === 'plush') {
+      const b = M(0xb07a4f, 0.95); add(new T.SphereGeometry(0.16, 20, 14), b, 0, 0.16, 0); add(new T.SphereGeometry(0.12, 20, 14), b, 0, 0.38, 0.02);
+      for (const sx of [-1, 1]) { add(new T.SphereGeometry(0.045, 12, 8), b, sx * 0.09, 0.48, 0); add(new T.SphereGeometry(0.05, 12, 8), b, sx * 0.13, 0.13, 0.08); }
+      add(new T.SphereGeometry(0.05, 12, 8), M(0xe8cfa8, 0.9), 0, 0.36, 0.11); add(new T.SphereGeometry(0.018, 8, 6), M(0x2a1a12, 0.3), 0, 0.38, 0.155);
+    } else if (kind === 'snack') {
+      const c = M(0xf3dfb8, 0.7); add(new T.CylinderGeometry(0.04, 0.04, 0.3, 12), c, 0, 0.06, 0).rotation.z = Math.PI / 2;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new T.SphereGeometry(0.055, 12, 8), c, sx * 0.16, 0.06, sz * 0.04);
+    } else {
+      add(new T.TorusGeometry(0.16, 0.02, 8, 40), M(0xd9534f, 0.5), 0, 0.03, 0).rotation.x = Math.PI / 2;
+      add(new T.TorusGeometry(0.07, 0.022, 8, 24), M(0x8b5a2b, 0.6), 0.24, 0.03, 0).rotation.x = Math.PI / 2;
+      add(new T.CylinderGeometry(0.03, 0.03, 0.04, 12), M(0xe0b040, 0.3), 0.16, 0.03, 0);
+    }
+    const glow = new T.Sprite(new T.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.75 }));
+    glow.scale.setScalar(1.3); glow.position.y = 0.2; favThing.add(glow);
+    const lc = document.createElement('canvas'); lc.width = 512; lc.height = 96; const lx = lc.getContext('2d');
+    lx.fillStyle = 'rgba(40,22,44,0.7)'; lx.beginPath(); lx.roundRect(6, 10, 500, 76, 38); lx.fill();
+    lx.fillStyle = '#fff1dc'; lx.textAlign = 'center'; lx.textBaseline = 'middle';
+    const txt = `${FAV_KINDS[kind]?.ico || '🐾'} ${label}`; let fsz = 36; do { lx.font = `bold ${fsz}px "Gowun Batang", serif`; fsz -= 2; } while (fsz > 18 && lx.measureText(txt).width > 470);
+    lx.fillText(txt, 256, 50);
+    const lt = new T.CanvasTexture(lc); lt.colorSpace = T.SRGBColorSpace;
+    const tag = new T.Sprite(new T.SpriteMaterial({ map: lt, transparent: true, depthWrite: false })); tag.scale.set(1.5, 0.28, 1); tag.position.y = 0.8; favThing.add(tag);
+  }
   let activeSongData = {
     songTitle: '🌅 보리에게 보내는 노을빛 노래',
     lyrics: [
@@ -1875,6 +1844,7 @@ export function createSunsetHillTheme({
       <div>
         <h2>🌅 노을 언덕 · 무지개다리 배웅 테마</h2>
         <p class="sl-sub">공동 접속이 아닌 <strong>나와 아이만의 개인 맞춤형 공간</strong>이에요. 정해진 시간 동안 마지막으로 뛰어놀고, 무지개다리가 이어지면 친구들 곁으로 편안히 배웅할 수 있어요.</p>
+        <p class="sl-sunset-note" id="slSunsetSetupNote" hidden></p>
       </div>
       <button type="button" class="sl-close" id="slSunsetSetupClose">닫기</button>
     </div>
@@ -1883,6 +1853,20 @@ export function createSunsetHillTheme({
         <span>🐾 아이 이름</span>
         <input type="text" id="slSunsetPetName" maxlength="16" value="" placeholder="예: 보리, 콩이, 코코">
       </label>
+      <div class="sl-sunset-field sl-sunset-story">
+        <span class="sl-sunset-label-text">💛 우리 아이 이야기 <small>적어 주신 이야기는 이 기기에만 저장되고, 아이의 말과 답장 편지에 담겨요</small></span>
+        <div class="sl-sunset-chips" id="slSunsetCallRow" role="group" aria-label="아이가 나를 부르던 말">
+          <span class="sl-sunset-mini">아이가 나를 부르던 말</span>
+          ${CALL_NAMES.map((c) => `<button type="button" class="sl-custom-chip" data-call="${c}">${c}</button>`).join('')}
+        </div>
+        <input type="text" id="slSunsetNick" maxlength="16" aria-label="집에서 부르던 별명" placeholder="집에서 부르던 별명 (예: 꼬맹이, 우리 똥강아지)">
+        <div class="sl-sunset-chips" id="slSunsetFavRow" role="group" aria-label="제일 좋아하던 것">
+          <span class="sl-sunset-mini">제일 좋아하던 것</span>
+          ${Object.entries(FAV_KINDS).map(([k, v]) => `<button type="button" class="sl-custom-chip" data-fav="${k}">${v.ico} ${v.label}</button>`).join('')}
+        </div>
+        <input type="text" id="slSunsetFavText" maxlength="24" aria-label="좋아하던 것의 이름" placeholder="무엇이었나요? (예: 노란 테니스공)">
+        <textarea id="slSunsetUnsaid" rows="2" maxlength="120" aria-label="끝내 전하지 못한 말" placeholder="끝내 전하지 못한 말 (아이만 듣고, 답장 편지에 담겨요)"></textarea>
+      </div>
       <div class="sl-sunset-field">
         <span class="sl-sunset-label-text">🐶 함께할 아이 모습</span>
         <div class="sl-sunset-chips" id="slSunsetSpeciesRow">
@@ -1970,6 +1954,7 @@ export function createSunsetHillTheme({
         <button type="button" class="sl-sunset-act-btn is-chat" id="slSunsetOpenChatBtn">💬 아이와 대화하기</button>
         <button type="button" class="sl-sunset-act-btn" id="slSunsetPlayBtn">🐾 같이 뛰어놀기</button>
         <button type="button" class="sl-sunset-act-btn" id="slSunsetPetBtn">🤍 쓰다듬기</button>
+        <button type="button" class="sl-sunset-act-btn" id="slSunsetCallBtn">📣 이름 부르기</button>
         <button type="button" class="sl-sunset-act-btn" id="slSunsetSnapBtn">📸 노을 추억 저장</button>
       </div>
     </div>
@@ -2027,11 +2012,31 @@ export function createSunsetHillTheme({
       <div class="sl-sunset-complete-lyrics" id="slCompleteLyrics"></div>
     </div>
     <div class="sl-sunset-farewell-actions">
+      <button type="button" class="sl-sunset-act-btn" id="slSunsetClipBtn">🎬 15초 영상 만들기</button>
+      <button type="button" class="sl-sunset-act-btn" id="slSunsetInviteBtn">👨‍👩‍👧 가족과 함께 오기</button>
       <button type="button" class="sl-sunset-act-btn" id="slSunsetSaveCardBtn">📸 배웅 기념 카드 저장 (SNS)</button>
       <button type="button" class="sl-sunset-enter-btn" id="slSunsetFinishBtn">✨ 별빛 숲으로 돌아가기</button>
     </div>
   `;
   document.body.append(completeDialog);
+
+  // 3-D-2. 아이가 쓰는 답장 편지 (2027-01-01): 배웅이 끝나면 손편지처럼 한 줄씩 나타남
+  const letterDialog = document.createElement('dialog');
+  letterDialog.id = 'slSunsetLetterDialog';
+  letterDialog.className = 'sl-dialog sl-sunset-dialog sl-sunset-letter-dialog';
+  letterDialog.innerHTML = `
+    <div class="sl-letter-paper" id="slSunsetLetterPaper">
+      <p class="sl-letter-to" id="slLetterTo"></p>
+      <div class="sl-letter-body" id="slLetterBody"></div>
+      <p class="sl-letter-from" id="slLetterFrom"></p>
+    </div>
+    <div class="sl-sunset-farewell-actions sl-letter-actions">
+      <button type="button" class="sl-mini-btn" id="slLetterSaveBtn">💾 편지 저장</button>
+      <button type="button" class="sl-mini-btn" id="slLetterPrintBtn">🖨 인쇄</button>
+      <button type="button" class="sl-sunset-enter-btn" id="slLetterNextBtn">다음</button>
+    </div>
+  `;
+  document.body.append(letterDialog);
 
   // 3-E. 원본 사진 색감·아바타 기반 전용 AI 대화창 모달
   const chatDialog = document.createElement('dialog');
@@ -2115,11 +2120,38 @@ export function createSunsetHillTheme({
     setupDialog.querySelectorAll('[data-sec]').forEach((el) => el.classList.toggle('is-selected', el === btn));
   });
 
-  setupDialog.querySelector('#slSunsetPhotosInput').addEventListener('change', (e) => {
+  setupDialog.querySelector('#slSunsetCallRow').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-call]'); if (!b) return;
+    const on = !b.classList.contains('is-selected');
+    setupDialog.querySelectorAll('[data-call]').forEach((el) => el.classList.toggle('is-selected', on && el === b));
+  });
+  setupDialog.querySelector('#slSunsetFavRow').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-fav]'); if (!b) return;
+    const on = !b.classList.contains('is-selected');
+    setupDialog.querySelectorAll('[data-fav]').forEach((el) => el.classList.toggle('is-selected', on && el === b));
+    setupDialog.querySelector('#slSunsetFavText').placeholder = `무엇이었나요? (${on ? FAV_KINDS[b.dataset.fav].hint : '예: 노란 테니스공'})`;
+  });
+  // 전에 만난 아이 이름이면 그때 적은 이야기를 다시 채워 줌
+  function fillStory(name) {
+    const st = loadStory(name) || {}, q = (s) => setupDialog.querySelector(s);
+    q('#slSunsetNick').value = st.nickname || ''; q('#slSunsetFavText').value = st.favText || ''; q('#slSunsetUnsaid').value = st.unsaid || '';
+    setupDialog.querySelectorAll('[data-call]').forEach((el) => el.classList.toggle('is-selected', el.dataset.call === st.callName));
+    setupDialog.querySelectorAll('[data-fav]').forEach((el) => el.classList.toggle('is-selected', el.dataset.fav === st.favKind));
+  }
+  setupDialog.querySelector('#slSunsetPetName').addEventListener('change', (e) => { if (loadStory(e.target.value)) fillStory(e.target.value); });
+
+  let firstPhotoDate = '';
+  setupDialog.querySelector('#slSunsetPhotosInput').addEventListener('change', async (e) => {
     const files = [...(e.target.files || [])].slice(0, 20);
     if (!files.length) return;
-    customPhotoUrls = files.map((f) => URL.createObjectURL(f));
-    rebuildGalleryFrames(customPhotoUrls);
+    // (2027-01-01) '함께한 날들': 찍은 날짜 순서로, 처음 만난 날부터 걸어가게 (날짜 없는 사진은 올린 순서대로 뒤에)
+    const dated = await Promise.all(files.map(async (f) => ({ f, d: await photoDate(f) })));
+    dated.sort((a, b) => (a.d ? a.d.getTime() : 9e15) - (b.d ? b.d.getTime() : 9e15));
+    customPhotoUrls.forEach((u) => URL.revokeObjectURL(u));
+    customPhotoUrls = dated.map((x) => URL.createObjectURL(x.f));
+    firstPhotoDate = dated[0].d ? `${dated[0].d.getFullYear()}-${String(dated[0].d.getMonth() + 1).padStart(2, '0')}-01` : '';
+    try { await document.fonts.load('bold 30px "Gowun Batang"'); } catch { /* 기본 명조 */ }
+    rebuildGalleryFrames(customPhotoUrls, dayCaptions(dated.map((x) => x.d)));
   });
 
   // ===== 사진으로 우리 아이 맞춤 제작 (2026-12-07) =====
@@ -2243,6 +2275,16 @@ export function createSunsetHillTheme({
     spawnedPhotoCount = 0;
     lastPhotoSpawnZ = HILL_CENTER.z + 13.5;
     farewellZoneNotified = false;
+    story = pendingStory || loadStory(petName) || {}; pendingStory = null;
+    story.visits = (story.visits || 0) + 1; story.lastVisit = new Date().toLocaleDateString('sv');
+    saveStory(petName, story);
+    reunited = false; favSeen = false; clipAStarted = false; petStarState = 0; letter = null; letterReady = null; clipA = null; clipB = null;
+    memLines = memoryLines({ petName, who: who(), st: story }); memIdx = 0; nextMemAt = 0;
+    fx.reset(); fx.setStars(story.visits, lastT);
+    favThing.visible = !!story.favKind;
+    if (story.favKind) buildFavThing(story.favKind, story.favText || FAV_KINDS[story.favKind].label);
+    hud.querySelector('#slSunsetCallBtn').textContent = `📣 ${story.nickname || petName} 부르기`;
+    if (story.visits > 1) setTimeout(() => active && notify?.(`✨ ${petName}의 하늘에 별이 하나 더 떴어요 · ${story.visits}번째 만남`), 9500);
     updateGateSign(petName);
     updatePhotoZoneSign(petName);
     updateFarewellZoneSign(petName);
@@ -2306,6 +2348,7 @@ export function createSunsetHillTheme({
     scene.background = new T.Color('#c86878');
     scene.fog = new T.FogExp2('#d88078', 0.0055);
     document.body.classList.add('is-sunset-hill');
+    duskApply(0);
     onModeChange(true);
 
     hud.hidden = false;
@@ -2328,6 +2371,8 @@ export function createSunsetHillTheme({
     active = false;
     farewellCutscene = false;
     if (stopPianoSong) { stopPianoSong(); stopPianoSong = null; }
+    duskApply(0); fx.reset(); petStarState = 0; myPet.grp.visible = true;
+    if (letterDialog.open) letterDialog.close();
     root.visible = false;
     if (nightSkyGroup) nightSkyGroup.visible = true;
     { const mz = scene.getObjectByName('Continuous visual-only masato terrain'); if (mz) mz.visible = true; }
@@ -2372,6 +2417,8 @@ export function createSunsetHillTheme({
   setupDialog.querySelector('#slSunsetEnterBtn').addEventListener('click', () => {
     const nm = setupDialog.querySelector('#slSunsetPetName').value;
     const pt = setupDialog.querySelector('#slSunsetPetPrompt')?.value || '';
+    const q = (s) => setupDialog.querySelector(s), prev = loadStory(String(nm || '').trim() || '우리 아이') || {};
+    pendingStory = { ...prev, callName: q('[data-call].is-selected')?.dataset.call || '', nickname: q('#slSunsetNick').value.trim().slice(0, 16), favKind: q('[data-fav].is-selected')?.dataset.fav || '', favText: q('#slSunsetFavText').value.trim().slice(0, 24), unsaid: q('#slSunsetUnsaid').value.trim().slice(0, 120), firstDate: firstPhotoDate || prev.firstDate || '' };
     setupDialog.close();
     enterSunsetHill({ name: nm, species: selectedSpecies, duration: selectedDuration, prompt: pt });
   });
@@ -2383,13 +2430,21 @@ export function createSunsetHillTheme({
   hud.querySelector('#slSunsetPlayBtn').addEventListener('click', () => {
     playBoostUntil = performance.now() + 6000;
     spawnHeartBurst(myPet.grp.position, 6);
-    notify?.(`🐾 ${petName}가(이) 노을빛 풀밭 위를 신나게 뛰어놀아요!`);
+    notify?.(`🐾 ${josa(petName, '이/가')} 노을빛 풀밭 위를 신나게 뛰어놀아요!`);
+  });
+
+  hud.querySelector('#slSunsetCallBtn').addEventListener('click', () => {
+    showUserBubble(`${callOut(story.nickname || petName)}!`, 3500);
+    petMoodUntil = performance.now() + 5000;
+    spawnHeartBurst(myPet.grp.position, 10);
+    const lines = ['주인님! 불렀어? 나 여기 있어!', '그 이름 들으면 나 아직도 꼬리부터 흔들려.', '주인님이 부르는 소리, 제일 좋아.'];
+    setTimeout(() => { if (active) showPetBubble(lines[Math.floor(Math.random() * lines.length)], 6000); }, 700);
   });
 
   hud.querySelector('#slSunsetPetBtn').addEventListener('click', () => {
     petMoodUntil = performance.now() + 5000;
     spawnHeartBurst(myPet.grp.position, 10);
-    notify?.(`🤍 ${petName}을(를) 따뜻하게 쓰다듬어 주었어요. 기분 좋게 꼬리를 흔드네요.`);
+    notify?.(`🤍 ${josa(petName, '을/를')} 따뜻하게 쓰다듬어 주었어요. 기분 좋게 꼬리를 흔드네요.`);
   });
 
   function captureSunsetMemoryCard(caption) {
@@ -2505,12 +2560,14 @@ export function createSunsetHillTheme({
   }
 
   function showPetBubble(msg, ms = 8500) {
-    petBubbleEl.textContent = `🐾 ${petName}: ${msg}`;
+    petBubbleEl.textContent = `🐾 ${petName}: ${W(msg)}`;
     petBubbleEl.hidden = false;
     petBubbleUntil = performance.now() + ms;
   }
 
   function fallbackPetReply(q) {
+    if (/배고|간식|밥|먹고|츄르|고구마|사료|고기/i.test(q) && story.favKind === 'snack' && story.favText) return `${story.favText}! 그거 생각만 해도 꼬리가 먼저 흔들려 🦴`;
+    if (/놀|장난감|공|인형|산책/i.test(q) && story.favText) return `${story.favText}, 여기에도 있어! 주인님이랑 또 하고 싶었어 🐾`;
     if (/배고|간식|밥|먹고|츄르|고구마|사료|고기/i.test(q)) {
       return '헤헤, 주인님이 챙겨주던 간식 냄새가 여기서도 나는 것 같아! 난 배부르고 행복해 🐾';
     }
@@ -2526,7 +2583,7 @@ export function createSunsetHillTheme({
     if (/보고\s*싶|사랑|미안|고마|그리/i.test(q)) {
       return '나도 주인님이 제일 보고 싶고 사랑해! 함께해 줘서 정말 고마웠어 💛';
     }
-    return `${petName}는 주인님 목소리 들으니까 마음이 너무 따뜻해져! 오늘 나랑 여기서 실컷 놀자 🐾`;
+    return `${josa(petName, '은/는')} 주인님 목소리 들으니까 마음이 너무 따뜻해져! 오늘 나랑 여기서 실컷 놀자 🐾`;
   }
 
   const chatLogEl = chatDialog.querySelector('#slChatDialogLog');
@@ -2538,7 +2595,7 @@ export function createSunsetHillTheme({
     row.className = `sl-sunset-msg-row ${role === 'user' ? 'is-user' : 'is-pet'}`;
     const bubble = document.createElement('div');
     bubble.className = 'sl-sunset-msg-bubble';
-    bubble.textContent = text;
+    bubble.textContent = role === 'pet' ? W(text) : text;
     if (role === 'pet') {
       const av = document.createElement('img');
       av.className = 'sl-sunset-msg-avatar';
@@ -2596,6 +2653,7 @@ export function createSunsetHillTheme({
           petName,
           petSpecies: PET_SPECIES_PRESETS[petSpecies]?.label || '강아지',
           history: chatHistory.slice(-6),
+          callName: who(), nickname: story.nickname || '', favorite: story.favText || '',
           geminiApiKey,
         }),
       });
@@ -2615,7 +2673,7 @@ export function createSunsetHillTheme({
           body: JSON.stringify({
             model: 'gemini-3.5-flash-lite',
             store: false,
-            system_instruction: `You are ${petName}, the user's beloved pet on Sunset Hill in PetStarWay. Reply warmly in Korean (1~2 sentences, <=80 chars) directly answering the user's question.`,
+            system_instruction: `You are ${petName}, the user's beloved pet on Sunset Hill in PetStarWay. Call the user "${who()}".${story.nickname ? ` The user called you "${story.nickname}".` : ''}${story.favText ? ` Your favorite thing was "${story.favText}".` : ''} Reply warmly in Korean (1~2 sentences, <=80 chars) directly answering the user's question.`,
             input: [{ type: 'user_input', content: [{ type: 'text', text: q }] }],
           }),
         });
@@ -2675,12 +2733,15 @@ export function createSunsetHillTheme({
     const raw = choiceDialog.querySelector('#slSunsetFarewellInput').value.trim();
     farewellText = raw || FAREWELL_PRESETS[0];
     choiceDialog.close();
+    letterReady = writeLetter(); // 배웅 장면이 도는 동안 답장을 미리 씀
 
     await prefetchFarewellSong(farewellText);
 
     // 배웅 모노드라마 컷신 (노을 언덕 곡 유지)
     farewellCutscene = true;
     farewellProgress = 0;
+    petStarState = 0;
+    void recordCanvas(canvas, 7200).then((b) => { clipB = b; }); // 15초 영상용: 친구들과 다리를 건너는 장면
     hud.querySelector('#slSunsetActionBar').hidden = true;
     const banner = hud.querySelector('#slSunsetFarewellBanner');
     banner.hidden = false;
@@ -2688,11 +2749,72 @@ export function createSunsetHillTheme({
     hud.querySelector('#slSunsetMonologueBar').hidden = false;
     hud.querySelector('#slSunsetSongTitle').textContent = activeSongData.songTitle;
     spawnHeartBurst(myPet.grp.position, 14);
-    notify?.(`🌈 ${petName}가(이) 추억 사진들과 맞춤 노래를 따라 반려동물 행성으로 출발해요.`);
+    notify?.(`🌈 ${josa(petName, '이/가')} 추억 사진들과 맞춤 노래를 따라 반려동물 행성으로 출발해요.`);
   });
 
   completeDialog.querySelector('#slSunsetSaveCardBtn').addEventListener('click', () => {
     enterCardCameraMode();
+  });
+
+  // 답장 편지: 이야기로 쓴 편지가 기본. Gemini 키가 있는 기기(개발 · 시험)에서는 AI 가 같은 이야기로 다시 씀
+  async function writeLetter() {
+    const base = composeLetter({ petName, who: who(), st: story, farewell: farewellText, species: petSpecies });
+    const key = (() => { try { return localStorage.getItem('petstarway_gemini_api_key_v1') || ''; } catch { return ''; } })();
+    if (!key) return base;
+    try {
+      const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 9000);
+      const resp = await fetch('https://generativelanguage.googleapis.com/v1/interactions', {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          model: 'gemini-3.5-flash-lite', store: false,
+          system_instruction: `You are ${petName}, a pet who crossed the rainbow bridge, writing a short handwritten reply letter in Korean to "${who()}". Warm, plain, no emojis, 5~7 short paragraphs separated by blank lines, under 600 chars. Do not include a greeting line or signature.`,
+          input: [{ type: 'user_input', content: [{ type: 'text', text: JSON.stringify({ farewell: farewellText, nickname: story.nickname, favorite: story.favText, unsaid: story.unsaid, firstMet: story.firstDate }) }] }],
+        }),
+      });
+      clearTimeout(timer);
+      const paras = resp.ok ? String((await resp.json())?.output_text || '').split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean) : [];
+      if (paras.length >= 3 && paras.join('').length > 80) return { ...base, paras: paras.slice(0, 8) };
+    } catch { /* 이야기 편지로 */ }
+    return base;
+  }
+  function openLetter() {
+    letterDialog.querySelector('#slLetterTo').textContent = letter.to;
+    letterDialog.querySelector('#slLetterBody').replaceChildren(...letter.paras.map((p, i) => { const el = document.createElement('p'); el.textContent = p; el.style.setProperty('--i', i); return el; }));
+    letterDialog.querySelector('#slLetterFrom').textContent = letter.from;
+    letterDialog.querySelector('#slLetterFrom').style.setProperty('--i', letter.paras.length);
+    letterDialog.showModal();
+  }
+  letterDialog.querySelector('#slLetterSaveBtn').addEventListener('click', async () => {
+    const png = await letterPng(letter);
+    if (png) await shareOrSave(png, `petstarway-${petName}-letter.png`, letter.to);
+  });
+  letterDialog.querySelector('#slLetterPrintBtn').addEventListener('click', () => {
+    document.body.classList.add('sl-print-letter');
+    const off = () => { document.body.classList.remove('sl-print-letter'); window.removeEventListener('afterprint', off); };
+    window.addEventListener('afterprint', off);
+    window.print();
+  });
+  letterDialog.querySelector('#slLetterNextBtn').addEventListener('click', () => {
+    letterDialog.close();
+    completeDialog.showModal();
+  });
+  completeDialog.querySelector('#slSunsetClipBtn').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    if (btn.disabled) return;
+    if (!clipA && !clipB) { notify?.('이 기기에서는 영상을 만들 수 없어요. 기념 카드로 저장해 주세요.'); return; }
+    const label = btn.textContent; btn.disabled = true;
+    const line = letter?.paras?.[letter.paras.length - 2] || farewellText;
+    const blob = await storyClip({ clips: [clipA, clipB], title: `노을 언덕 · ${petName}`, line, onProgress: (k) => { btn.textContent = `🎬 영상 만드는 중 ${Math.round(k * 15)}초 / 15초`; } }).catch(() => null);
+    btn.textContent = label; btn.disabled = false;
+    if (blob) await shareOrSave(blob, `petstarway-${petName}-sunset.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`, `${josa(petName, '과/와')} 노을 언덕에서`);
+    else notify?.('영상을 만들지 못했어요. 기념 카드로 저장해 주세요.');
+  });
+  completeDialog.querySelector('#slSunsetInviteBtn').addEventListener('click', async () => {
+    const url = `${location.origin}${location.pathname}?sunsetPet=${encodeURIComponent(petName)}`;
+    const text = `${josa(petName, '을/를')} 노을 언덕에서 같이 만나요`;
+    try { if (navigator.share) { await navigator.share({ title: 'PetStarWay 노을 언덕', text, url }); return; } } catch (err) { if (err?.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); notify?.('👨‍👩‍👧 초대 링크를 복사했어요. 가족에게 보내 주세요.'); } catch { notify?.(url); }
   });
 
   // 3-G. 배웅 기념 카드 직접 촬영 카메라 뷰파인더 오버레이
@@ -2744,7 +2866,7 @@ export function createSunsetHillTheme({
 
   completeDialog.querySelector('#slSunsetFinishBtn').addEventListener('click', () => {
     completeDialog.close();
-    exitSunsetHill(`✨ ${petName}을(를) 따뜻하게 배웅하고 별빛 숲으로 돌아왔어요.`);
+    exitSunsetHill(`✨ ${josa(petName, '을/를')} 따뜻하게 배웅하고 별빛 숲으로 돌아왔어요.`);
   });
 
   // ===== 5. 프레임 업데이트 =====
@@ -2752,6 +2874,9 @@ export function createSunsetHillTheme({
   function update(dt, now) {
     if (!active) return;
     const t = now * 0.001;
+    lastT = t;
+    fx.update(dt, t);
+    if (favThing.visible) favThing.rotation.y += dt * 0.5;
 
     // 1) 반려동물 행성 및 로비 천국의 문 스타일 무지개빛 포탈 베일 애니메이션 (15fps 쓰로틀로 GPU 업로드 75% 절감)
     planetBody.rotation.y += dt * 0.14;
@@ -2759,7 +2884,6 @@ export function createSunsetHillTheme({
     if (petPlanetOrbit) petPlanetOrbit.rotation.y = t * 0.06; // 장난감 고리가 천천히 돎
     if (petPlanetFloat) petPlanetFloat.position.y = Math.sin(t * 0.8) * 0.25;
     if (planetAuraUpdate) planetAuraUpdate(t); // 새 행성 + 무지개 링 둥실
-    if (sunsetBillboardUpdate) sunsetBillboardUpdate(t); // 하늘 전광판 영상 재생 유지
     planetClouds.rotation.y += dt * 0.035;
     planetRing.rotation.z = Math.sin(t * 0.35) * 0.06;
     if (!gateEntered && now - lastGateHoloDrawAt >= 66) {
@@ -2834,10 +2958,11 @@ export function createSunsetHillTheme({
       if (gateEntered && bridgePct >= 1 && !bridgeIntroDone) {
         bridgeIntroDone = true;
         spawnHeartBurst(myPet.grp.position, 12); // 다리 끝에 도착 → 보호자에게 반가움의 하트
-        const walkInvite = shText('walkInvite');
-        showPetBubble(walkInvite, 7000);
-        appendChatLogRow('pet', walkInvite);
-        notify?.(shText('walkInviteToast', petName));
+        // (2027-01-01) 보호자가 별명을 부르고, 아이가 그 소리에 달려옴
+        showUserBubble(`${callOut(story.nickname || petName)}!`, 4000);
+        const walkInvite = story.nickname || story.callName ? `${who()}! 나 여기 있어. 그 이름 불러 줄 줄 알았어 🐾` : shText('walkInvite');
+        setTimeout(() => { if (active) { showPetBubble(walkInvite, 7000); appendChatLogRow('pet', walkInvite); } }, 900);
+        notify?.(W(shText('walkInviteToast', petName)));
       }
 
       // 친구들도 다리 끝부분을 따라 마중 나와 기다림
@@ -2875,8 +3000,8 @@ export function createSunsetHillTheme({
       }
       if (bridgeIntroDone && playerZ <= HILL_CENTER.z - 3.5 && !farewellZoneNotified) {
         farewellZoneNotified = true;
-        const josa = particleGwaWa((petName || '우리 아이').trim());
-        setToast(`😢 이제 ${(petName || '우리 아이').trim()}${josa} 헤어져야 할 시간입니다. 마지막 인사를 해주세요.`, 7500);
+        const gw = particleGwaWa((petName || '우리 아이').trim());
+        setToast(`🌈 길 끝에 무지개다리가 보여요. ${(petName || '우리 아이').trim()}${gw} 천천히 걸어가도 괜찮아요.`, 7500);
       }
       for (let i = 0; i < spawnedPhotoCount; i++) {
         const gf = galleryFrames[i];
@@ -2889,16 +3014,16 @@ export function createSunsetHillTheme({
       if (bridgeIntroDone && playerZ <= -251.2 && !borderFarewellTriggered) {
         borderFarewellTriggered = true;
         emotionalUntil = now + 20000;
-        const farewellLine = '여기서부터는 주인님이 갈 수 없어요. 그동안 주인님께 감사하고 너무 즐거웠어요. 안녕, 사랑해요 💛';
+        const farewellLine = W('주인님, 여기까지 같이 걸어 줘서 고마워. 나는 이 다리 건너에서 잘 지낼게.'); // (2027-01-01 '덜어내기') 직접적인 이별 문구 대신 담담하게
         showPetBubble(farewellLine, 12000);
         appendChatLogRow('pet', farewellLine);
         spawnHeartBurst(myPet.grp.position, 14);
-        notify?.(`🥹 ${petName}: "${farewellLine}"`);
+        notify?.(`🌈 ${petName}: "${farewellLine}"`);
         setTimeout(() => {
           if (active && !choiceDialog.open && !farewellCutscene) {
             choiceShown = true;
             choiceDialog.querySelector('#slChoiceHeading').textContent = `🌈 무지개다리 입구에 도착했어요`;
-            choiceDialog.querySelector('#slChoiceSub').textContent = `${petName}가(이) 눈물을 글썽이며 웃고 있어요. 이제 어떤 선택을 할까요?`;
+            choiceDialog.querySelector('#slChoiceSub').textContent = `${josa(petName, '이/가')} 꼬리를 흔들며 ${josa(who(), '을/를')} 바라보고 있어요. 천천히 골라도 괜찮아요.`;
             choiceDialog.querySelector('#slSunsetChoiceStage').hidden = false;
             choiceDialog.querySelector('#slSunsetFarewellStage').hidden = true;
             choiceDialog.showModal();
@@ -2910,7 +3035,7 @@ export function createSunsetHillTheme({
         bridgeCompleted = true;
         choiceShown = true;
         choiceDialog.querySelector('#slChoiceHeading').textContent = `🌈 무지개다리가 노을 언덕에 닿았어요`;
-        choiceDialog.querySelector('#slChoiceSub').textContent = `반려동물 행성에서 친구들이 ${petName}을(를) 마중 나와 꼬리를 흔들며 기다리고 있어요. 오늘 어떤 선택을 할까요?`;
+        choiceDialog.querySelector('#slChoiceSub').textContent = `반려동물 행성에서 친구들이 ${josa(petName, '을/를')} 마중 나와 꼬리를 흔들며 기다리고 있어요. 오늘 어떤 선택을 할까요?`;
         choiceDialog.querySelector('#slSunsetChoiceStage').hidden = false;
         choiceDialog.querySelector('#slSunsetFarewellStage').hidden = true;
         choiceDialog.showModal();
@@ -2966,12 +3091,16 @@ export function createSunsetHillTheme({
     // 3) 내 반려동물 행동 (일반 대기/따라오기 vs 같이 뛰어놀기/쓰다듬기 vs 마지막 배웅 컷신)
     if (farewellCutscene) {
       farewellProgress = Math.min(1, farewellProgress + dt / 7.5);
+      duskApply(Math.min(1, farewellProgress * 1.2)); // 해가 지고 보랏빛 하늘에 별이 또렷해짐
       // 1 -> 0 방향으로 언덕(t=1)에서 행성(t=0)으로 올라감!
       const u = 1 - farewellProgress;
       const pos = bridgePointAt(T, u);
       const hop = Math.abs(Math.sin(t * 10)) * 0.22;
       myPet.grp.position.set(pos.x, pos.y + 0.1 + hop, pos.z);
       myPet.grp.lookAt(BRIDGE_START.x, BRIDGE_START.y + 1, BRIDGE_START.z);
+      // 다리 위쪽에서 아이가 빛이 되어 하늘로 올라 별 하나가 됨
+      if (farewellProgress >= 0.86 && petStarState === 0) { petStarState = 1; fx.burst(myPet.grp.position, 34, 1.1); fx.petToStar(myPet.grp.position, t, () => { petStarState = 2; }); }
+      if (petStarState > 0) myPet.grp.visible = false;
       myPet.tailPivot.rotation.y = Math.sin(t * 16) * 0.55;
       myPet.legs.forEach((lg, li) => {
         lg.rotation.x = Math.sin(t * 14 + li * Math.PI * 0.5) * 0.55;
@@ -3016,16 +3145,21 @@ export function createSunsetHillTheme({
         spawnHeartBurst(myPet.grp.position, 1);
       }
 
-      if (farewellProgress >= 1 && !completeDialog.open) {
+      if (farewellProgress >= 1 && petStarState === 2 && !completeDialog.open && !letterDialog.open) {
         farewellCutscene = false;
         hud.querySelector('#slSunsetMonologueBar').hidden = true;
-        completeDialog.querySelector('#slCompleteTitle').textContent = `🌈 ${petName}을(를) 친구들 곁으로 편안히 배웅했어요`;
+        completeDialog.querySelector('#slCompleteTitle').textContent = `🌈 ${josa(petName, '을/를')} 친구들 곁으로 편안히 배웅했어요`;
         completeDialog.querySelector('#slCompleteQuote').textContent = `"${farewellText}"`;
         // 가사는 아이 이름 · 문구로 만든 노래라 HTML 로 읽지 않고 글자로만 넣음 (12-22 보안 점검)
         completeDialog.querySelector('#slCompleteLyrics').replaceChildren(
           Object.assign(document.createElement('strong'), { textContent: activeSongData.songTitle }),
           ...activeSongData.lyrics.flatMap((l) => [document.createElement('br'), `♪ ${l}`]));
-        completeDialog.showModal();
+        void (letterReady || writeLetter()).then((l) => {
+          letter = l;
+          story.letters = [...(story.letters || []), { date: new Date().toLocaleDateString('sv'), text: farewellText }].slice(-6);
+          saveStory(petName, story);
+          if (active) openLetter();
+        });
       }
     } else if (!gateEntered) {
       // 문 통과 전: 반려동물 행성 위에서 문 통과를 설레며 기다림
@@ -3047,21 +3181,29 @@ export function createSunsetHillTheme({
         lg.rotation.x = Math.sin(t * 16 + li * Math.PI * 0.5) * 0.6;
       });
     } else {
-      myPet.grp.visible = true;
+      myPet.grp.visible = petStarState === 0; // 별이 되어 올라간 뒤에는 다시 나타나지 않음
       // 보호자(플레이어) 곁에서 뛰어놀기/따라오기 + 감동 눈물/웃는 표정 애니메이션
       const isEmotional = now < emotionalUntil;
       if (myPet.emotionalFace) {
         myPet.emotionalFace.visible = isEmotional;
         myPet.normalEyes?.forEach((ey) => { ey.visible = !isEmotional; });
-        if (isEmotional && myPet.tears) {
-          for (const tr of myPet.tears) {
-            const drop = ((t * 0.7 + tr.phase) % 1) * 0.055;
-            tr.mesh.position.y = tr.baseY - drop;
-          }
-        }
+        for (const tr of myPet.tears || []) tr.mesh.visible = false; // (2027-01-01 '덜어내기') 눈물은 빼고 웃는 눈만
       }
       const px = visitor?.g?.position?.x ?? HILL_CENTER.x;
       const pz = visitor?.g?.position?.z ?? HILL_CENTER.z + 2;
+      // (2027-01-01) 만남의 빛 · 좋아하던 것 앞에서 신남 · 산책 중 기억 한마디
+      if (!reunited && Math.hypot(myPet.grp.position.x - px, myPet.grp.position.z - pz) < 1.8) {
+        reunited = true; fx.reunion(myPet.grp.position, t); petMoodUntil = now + 4000; nextMemAt = now + 9000;
+      }
+      // 15초 영상용: 만난 아이와 함께 걷기 시작하는 장면 7초
+      if (reunited && !clipAStarted && pz < HILL_CENTER.z + 11.5) { clipAStarted = true; void recordCanvas(canvas, 7000).then((b) => { clipA = b; }); }
+      if (favThing.visible && !favSeen && Math.hypot(px - favThing.position.x, pz - favThing.position.z) < 2.6) {
+        favSeen = true; playBoostUntil = now + 5000; fx.burst(favThing.position, 14, 0.8);
+        if (memLines[0]) { showPetBubble(memLines[0], 8000); memIdx = 1; nextMemAt = now + 20000; }
+      }
+      if (reunited && now > nextMemAt && now > petBubbleUntil && memLines.length) {
+        showPetBubble(memLines[memIdx % memLines.length], 7500); memIdx++; nextMemAt = now + 21000;
+      }
       const isPlaying = now < playBoostUntil;
       const isPetted = now < petMoodUntil;
 
@@ -3142,7 +3284,11 @@ export function createSunsetHillTheme({
     projectBubble(petBubbleEl, myPet.grp.position.x, myPet.grp.position.y + (myPet.portraitBadge ? 1.68 : 1.15), myPet.grp.position.z, petBubbleUntil);
   }
 
-  function openSetup() {
+  // name: 기념일 · 가족 초대 링크로 들어왔을 때 미리 채울 아이 이름, note: 위에 보여 줄 한 줄
+  function openSetup({ name = '', note = '' } = {}) {
+    if (name) { setupDialog.querySelector('#slSunsetPetName').value = String(name).slice(0, 16); fillStory(name); }
+    const noteEl = setupDialog.querySelector('#slSunsetSetupNote');
+    noteEl.textContent = note; noteEl.hidden = !note;
     setupDialog.showModal();
   }
 
