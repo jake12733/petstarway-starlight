@@ -1,3 +1,4 @@
+import { autoRigQuadruped } from './pet-rig.js?v=20270101rg1';
 /**
  * PetStarWay · 사진으로 우리 아이 맞춤 제작 (2026-12-07)
  *
@@ -425,6 +426,7 @@ export function buildPhotoPet(T, gltf, { targetHeight = 0.62, yaw = 0, scale = 1
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of mats) { if (!m) continue; m.fog = true; if (m.metalness !== undefined) { m.metalness = 0; m.metalnessMap = null; } if (m.map) m.map.anisotropy = 8; if (m.map && m.emissive) { m.emissiveMap = m.map; m.emissive.setHex(0xffffff); m.emissiveIntensity = 0.12; } m.needsUpdate = true; } // 노을빛에서도 사진 색 그대로. 털은 금속이 아님(3D 서버 모델은 금속 값이 1 로 와서 어둡고 탁해 보였음, 2026-12-31). 비스듬히 봐도 털 무늬가 뭉개지지 않게 anisotropy
   });
+  const rig = gltf.animations && gltf.animations.length ? null : autoRigQuadruped(T, model); // 뼈대 없는 사진 3D 는 네발 뼈대 · 걷기를 스스로 붙임. 네발로 선 모양이 아니면 null → 통통 튀기
   const holder = new T.Group(); holder.add(model); holder.rotation.y = yaw;
   const box = new T.Box3().setFromObject(holder); const size = box.getSize(new T.Vector3());
   const s = targetHeight / Math.max(1e-6, size.y);
@@ -443,8 +445,9 @@ export function buildPhotoPet(T, gltf, { targetHeight = 0.62, yaw = 0, scale = 1
   let bob = 0;
   const update = (dt, speed = 1) => {
     if (mixer) { action.timeScale = Math.max(0.15, speed); mixer.update(dt); }
+    else if (rig) rig.update(dt, speed);
     else { bob += dt * 9 * speed; holder.position.y = -box2.min.y + Math.abs(Math.sin(bob)) * 0.025 * Math.min(1, speed); }
   };
   grp.scale.setScalar(scale);
-  return { grp, tailPivot, legs, head: holder, bodyMat: null, earMat: null, portraitBadge: null, normalEyes, emotionalFace, tears, petNameCanvas: null, petNameTex: null, ears, photoModel: true, update, hasAnimation: !!mixer };
+  return { grp, tailPivot, legs, head: holder, bodyMat: null, earMat: null, portraitBadge: null, normalEyes, emotionalFace, tears, petNameCanvas: null, petNameTex: null, ears, photoModel: true, update, hasAnimation: !!(mixer || rig) };
 }
